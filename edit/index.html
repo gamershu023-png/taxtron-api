@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taxtron AI Video Studio — Viral Reels &amp; Shorts Motion Editor</title>
+
+  <meta name="description" content="Auto-edit Reels, YouTube Shorts, and TikToks with Taxtron AI Video Studio. AI Director jump cuts, viral zoom punches, kinetic word-by-word captions, and Claude-style motion graphics right in your browser." />
+  <meta name="keywords" content="AI video editor, Reels editor, YouTube Shorts editor, kinetic captions, motion graphics, auto jump cut, Taxtron AI Video Studio" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+  <link rel="canonical" href="https://taxtron.in/edit" />
+  <link rel="icon" href="/∫ (1).png" />
+
+  <meta property="og:title" content="Taxtron AI Video Studio — Viral Reels &amp; Shorts Motion Editor" />
+  <meta property="og:description" content="Drop raw clips, let Taxtron AI Director cut dead air, sync kinetic captions, and animate number counters, headline walls, and glass cards in seconds." />
+  <meta property="og:url" content="https://taxtron.in/edit" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Taxtron AI" />
+  <meta property="og:image" content="https://taxtron.in/∫ (1).png" />
+  <meta property="og:image:alt" content="Taxtron AI Video Studio" />
+  <meta property="og:locale" content="en_IN" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Taxtron AI Video Studio — Viral Reels &amp; Shorts Motion Editor" />
+  <meta name="twitter:description" content="AI-directed jump cuts, kinetic captions, and motion-graphic overlays for short-form creators." />
+  <meta name="twitter:image" content="https://taxtron.in/∫ (1).png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Taxtron AI Video Studio",
+    "url": "https://taxtron.in/edit",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web Browser",
+    "description": "Browser-based AI Video Director and motion graphics editor for Reels and Shorts with kinetic captions, animated counters, and 1080p HD export.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "INR"
+    },
+    "provider": {
+      "@type": "Organization",
+      "name": "Taxtron AI",
+      "url": "https://taxtron.in/"
+    }
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/edit/studio.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="/" class="brand-link" title="Back to Taxtron Home">
+          <img src="/∫.png" alt="Taxtron AI Logo" class="brand-logo" />
+          <div class="brand-text">
+            <span class="brand-name">Taxtron</span>
+            <span class="brand-badge">AI VIDEO STUDIO</span>
+          </div>
+        </a>
+        <div class="topbar-divider"></div>
+        <div class="project-title-wrap">
+          <input
+            id="projectTitleInput"
+            type="text"
+            class="project-title-input"
+            value="Untitled Viral Reel"
+            maxlength="80"
+            aria-label="Project title"
+          />
+          <span id="edlModelBadge" class="model-badge hidden">AI Ready</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="aspect-group" role="group" aria-label="Canvas aspect ratio">
+          <button type="button" class="aspect-btn active" data-aspect="9:16" title="Vertical Reel / Short (9:16)">9:16</button>
+          <button type="button" class="aspect-btn" data-aspect="16:9" title="Widescreen YouTube (16:9)">16:9</button>
+          <button type="button" class="aspect-btn" data-aspect="1:1" title="Square Post (1:1)">1:1</button>
+        </div>
+
+        <div class="history-group">
+          <button type="button" id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          </button>
+          <button type="button" id="redoBtn" class="icon-btn" title="Redo (Ctrl+Shift+Z)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" id="creditsPillBtn" class="credits-pill" title="Manage 1080p HD export credits">
+          <span class="credits-dot"></span>
+          <span id="creditsCountLabel">0 HD Credits</span>
+          <span class="credits-plus">+</span>
+        </button>
+
+        <button type="button" id="openExportBtn" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT PANEL: MEDIA BIN & AI DIRECTOR -->
+      <aside class="panel panel-left">
+        <!-- Media Bin Section -->
+        <section class="panel-section media-section">
+          <div class="section-header">
+            <h2>Media Bin</h2>
+            <div class="section-actions">
+              <span id="rawDurationMeter" class="meter-pill">0:00 / 5:00</span>
+              <button type="button" id="loadDemoBtn" class="btn-chip" title="Load procedural demo footage to test AI Director &amp; Motion Graphics">
+                Try Demo
+              </button>
+            </div>
+          </div>
+
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload video clips">
+            <input id="fileInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" multiple hidden />
+            <div class="dropzone-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div class="dropzone-copy">
+              <strong>Drop video clips here</strong>
+              <span>MP4, MOV, WebM • up to 20 clips (5 min max)</span>
+            </div>
+          </div>
+
+          <div id="clipList" class="clip-list" aria-live="polite">
+            <div class="empty-hint">
+              No footage loaded yet. Upload clips or click <strong>Try Demo</strong> to explore the studio immediately.
+            </div>
+          </div>
+        </section>
+
+        <!-- AI Director Section -->
+        <section class="panel-section director-section">
+          <div class="section-header">
+            <h2>AI Video Director</h2>
+            <label class="toggle-inline" title="When enabled, your prompt refines the current EDL instead of starting from scratch">
+              <input type="checkbox" id="refineModeToggle" checked />
+              <span>Refine EDL</span>
+            </label>
+          </div>
+
+          <div class="preset-strip" id="presetStrip" role="group" aria-label="Editing style presets">
+            <button type="button" class="preset-pill active" data-preset="Claude Minimal">Claude Minimal</button>
+            <button type="button" class="preset-pill" data-preset="Viral Hook">Viral Hook</button>
+            <button type="button" class="preset-pill" data-preset="Finance Breakdown">Finance ₹</button>
+            <button type="button" class="preset-pill" data-preset="Podcast Clip">Podcast Clip</button>
+            <button type="button" class="preset-pill" data-preset="Tech Launch">Tech Launch</button>
+          </div>
+
+          <div class="prompt-wrap">
+            <textarea
+              id="directorPrompt"
+              class="prompt-input"
+              rows="3"
+              placeholder="Tell Taxtron AI Director how to edit... e.g. Cut pauses, open with a zoom punch hook, add kinetic captions, ₹50,000 counter, and a 3-point glass card."
+            ></textarea>
+
+            <div class="quick-prompts">
+              <button type="button" class="quick-chip" data-prompt="Cut all dead air and pauses. Start with a high-energy zoom punch hook, crisp 3-word kinetic captions, and a glass card summary.">Tight Hook + Cut Pauses</button>
+              <button type="button" class="quick-chip" data-prompt="Highlight every number or stat with an animated ₹/percentage number_counter overlay and gold power-word captions.">Stats &amp; ₹ Counter</button>
+              <button type="button" class="quick-chip" data-prompt="Add a bold headline_wall chapter opener, punchy zoom transitions, and a 3-bullet glass_card takeaway at the end.">Headline + Glass Card</button>
+            </div>
+          </div>
+
+          <button type="button" id="autoEditBtn" class="btn btn-ai">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span id="autoEditBtnLabel">Auto-Edit with AI Director</span>
+          </button>
+
+          <div id="directorStatus" class="director-status hidden" role="status" aria-live="polite">
+            <span class="spinner"></span>
+            <span id="directorStatusText">Extracting 16kHz audio track...</span>
+          </div>
+
+          <div id="directorNotesBox" class="director-notes hidden">
+            <div class="director-notes-header">
+              <span>Director Notes</span>
+              <span id="audioSyncTag" class="sync-tag">Audio Synced</span>
+            </div>
+            <p id="directorNotesText"></p>
+          </div>
+        </section>
+      </aside>
+
+      <!-- CENTER PANEL: PREVIEW STAGE & TRANSPORT -->
+      <section class="stage-panel">
+        <div class="stage-toolbar">
+          <div class="stage-pills">
+            <label class="mini-toggle">
+              <input type="checkbox" id="toggleCaptions" checked />
+              <span>Captions</span>
+            </label>
+            <label class="mini-toggle">
+              <input type="checkbox" id="toggleOverlays" checked />
+              <span>Motion FX</span>
+            </label>
+            <label class="mini-toggle">
+              <input type="checkbox" id="toggleSafeZones" />
+              <span>Safe Zones</span>
+            </label>
+          </div>
+          <div class="stage-meta">
+            <span id="stageResBadge" class="meta-badge">9:16 • Preview</span>
+            <span id="activeCutBadge" class="meta-badge accent">No Cuts</span>
+          </div>
+        </div>
+
+        <div class="canvas-stage" id="canvasStage">
+          <div class="canvas-frame" id="canvasFrame" data-aspect="9:16">
+            <canvas id="previewCanvas" width="540" height="960"></canvas>
+            <div id="stageEmptyOverlay" class="stage-empty-overlay">
+              <img src="/∫.png" alt="Taxtron AI" class="stage-empty-logo" />
+              <h3>Drop Clips. Direct with AI.</h3>
+              <p>Upload raw footage or load our demo reel to preview AI jump cuts, kinetic captions, and live motion graphics.</p>
+              <div class="stage-empty-actions">
+                <button type="button" id="stageUploadBtn" class="btn btn-primary">Upload Video Clips</button>
+                <button type="button" id="stageDemoBtn" class="btn btn-ghost">Launch Demo Reel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TRANSPORT CONTROLS -->
+        <div class="transport-bar">
+          <div class="transport-left">
+            <button type="button" id="jumpStartBtn" class="icon-btn" title="Jump to Start (Home)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+            </button>
+            <button type="button" id="stepBackBtn" class="icon-btn" title="Back 0.5s (Left Arrow)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" id="playPauseBtn" class="play-btn" title="Play / Pause (Space)">
+              <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            </button>
+            <button type="button" id="stepFwdBtn" class="icon-btn" title="Forward 0.5s (Right Arrow)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button type="button" id="jumpEndBtn" class="icon-btn" title="Jump to End (End)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+            </button>
+          </div>
+
+          <div class="transport-center">
+            <span id="timecodeDisplay" class="timecode">00:00.00 / 00:00.00</span>
+          </div>
+
+          <div class="transport-right">
+            <button type="button" id="muteBtn" class="icon-btn" title="Mute / Unmute Preview Audio">
+              <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <svg id="volOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            </button>
+            <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="1" class="mini-slider" aria-label="Preview volume" />
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: INSPECTOR -->
+      <aside class="panel panel-right">
+        <div class="inspector-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="cuts" role="tab" aria-selected="true">
+            Cuts <span id="cutsCountBadge" class="tab-count">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="captions" role="tab" aria-selected="false">
+            Captions <span id="captionsCountBadge" class="tab-count">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="overlays" role="tab" aria-selected="false">
+            Motion FX <span id="overlaysCountBadge" class="tab-count">0</span>
+          </button>
+        </div>
+
+        <!-- TAB: CUTS -->
+        <div id="tab-cuts" class="inspector-pane active">
+          <div class="pane-toolbar">
+            <span class="pane-hint">Stitched sequentially on timeline</span>
+            <button type="button" id="addCutBtn" class="btn-chip">+ Add Cut</button>
+          </div>
+          <div id="cutsInspectorList" class="inspector-list">
+            <div class="empty-hint">Upload clips to inspect and trim cuts.</div>
+          </div>
+        </div>
+
+        <!-- TAB: CAPTIONS -->
+        <div id="tab-captions" class="inspector-pane">
+          <div class="caption-style-card">
+            <div class="field-row">
+              <label for="captionStyleSelect">Kinetic Theme</label>
+              <select id="captionStyleSelect" class="studio-select">
+                <option value="kinetic_pop">Kinetic Pop (Teal Pill)</option>
+                <option value="claude_clean">Claude Clean (Editorial)</option>
+                <option value="gold_bold">Gold Highlight (Viral)</option>
+              </select>
+            </div>
+            <div class="field-row two-col">
+              <div>
+                <label for="captionYRange">Vertical Pos (<span id="captionYVal">76%</span>)</label>
+                <input id="captionYRange" type="range" min="20" max="88" value="76" class="studio-range" />
+              </div>
+              <div>
+                <label for="captionScaleRange">Text Scale (<span id="captionScaleVal">1.0x</span>)</label>
+                <input id="captionScaleRange" type="range" min="0.7" max="1.4" step="0.05" value="1" class="studio-range" />
+              </div>
+            </div>
+          </div>
+
+          <div class="pane-toolbar">
+            <span class="pane-hint">Click words to toggle power highlight</span>
+            <button type="button" id="addCaptionBtn" class="btn-chip">+ Phrase</button>
+          </div>
+          <div id="captionsInspectorList" class="inspector-list">
+            <div class="empty-hint">Run AI Director or add a caption phrase manually.</div>
+          </div>
+        </div>
+
+        <!-- TAB: OVERLAYS / MOTION GRAPHICS -->
+        <div id="tab-overlays" class="inspector-pane">
+          <div class="pane-toolbar">
+            <span class="pane-hint">Synced to edited timeline</span>
+            <div class="overlay-add-group">
+              <button type="button" class="btn-chip" data-add-overlay="number_counter">+ Counter</button>
+              <button type="button" class="btn-chip" data-add-overlay="headline_wall">+ Headline</button>
+              <button type="button" class="btn-chip" data-add-overlay="glass_card">+ Card</button>
+            </div>
+          </div>
+          <div id="overlaysInspectorList" class="inspector-list">
+            <div class="empty-hint">No motion graphics yet. Run AI Director or add a template above.</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM DOCK: MULTI-TRACK TIMELINE -->
+    <footer class="timeline-dock">
+      <div class="timeline-header">
+        <div class="timeline-header-left">
+          <span class="timeline-title">Timeline</span>
+          <span id="timelineSummary" class="timeline-summary">0 cuts • 0.00s total</span>
+        </div>
+        <div class="timeline-header-right">
+          <span class="zoom-label">Zoom</span>
+          <input id="timelineZoom" type="range" min="1" max="4" step="0.25" value="1" class="mini-slider" aria-label="Timeline zoom" />
+        </div>
+      </div>
+
+      <div class="timeline-body">
+        <div class="track-labels">
+          <div class="ruler-corner">TIME</div>
+          <div class="track-label"><span class="track-dot dot-v1"></span>V1 Cuts</div>
+          <div class="track-label"><span class="track-dot dot-t1"></span>T1 Captions</div>
+          <div class="track-label"><span class="track-dot dot-fx"></span>FX Motion</div>
+        </div>
+
+        <div class="timeline-scroll" id="timelineScroll">
+          <div class="timeline-lanes" id="timelineLanes">
+            <div class="timeline-ruler" id="timelineRuler"></div>
+            <div class="timeline-track" id="trackCuts"></div>
+            <div class="timeline-track" id="trackCaptions"></div>
+            <div class="timeline-track" id="trackOverlays"></div>
+            <div class="playhead" id="playhead">
+              <div class="playhead-head"></div>
+              <div class="playhead-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- EXPORT & RAZORPAY CREDITS MODAL -->
+  <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="exportModalTitle">Export Video</h2>
+          <p class="modal-sub">Client-side canvas rendering with synced audio &amp; motion graphics</p>
+        </div>
+        <button type="button" id="closeExportModalBtn" class="icon-btn" aria-label="Close export dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="export-balance-banner">
+        <div>
+          <span class="balance-label">Your 1080p HD Export Balance</span>
+          <strong id="modalCreditsCount">0 Credits</strong>
+        </div>
+        <div class="buy-credits-btns">
+          <button type="button" class="btn btn-gold-outline" data-buy-tier="single_reel">
+            Buy 1 Credit • ₹29
+          </button>
+          <button type="button" class="btn btn-gold" data-buy-tier="creator_pack">
+            Creator Pack (5) • ₹99
+          </button>
+        </div>
+      </div>
+
+      <div class="export-options-grid">
+        <div class="export-option-card">
+          <div class="export-tier-badge free">FREE PREVIEW</div>
+          <h3>720p Preview Export</h3>
+          <p>Instant browser render for testing pacing, captions, and overlays. Includes a subtle Taxtron badge.</p>
+          <ul class="export-specs">
+            <li>720p • 30fps • Synced Audio</li>
+            <li>Subtle Taxtron watermark</li>
+            <li>Unlimited free renders</li>
+          </ul>
+          <button type="button" id="export720Btn" class="btn btn-ghost full-width">Render Free 720p</button>
+        </div>
+
+        <div class="export-option-card featured">
+          <div class="export-tier-badge pro">1080P HD • NO WATERMARK</div>
+          <h3>1080p Watermark-Free HD</h3>
+          <p>Crisp high-bitrate 1080p Reels/Shorts master ready for Instagram, YouTube Shorts, and LinkedIn.</p>
+          <ul class="export-specs">
+            <li>1080p Full HD • 30fps • 8 Mbps</li>
+            <li>Zero watermark • Studio quality</li>
+            <li>Uses 1 HD Credit (₹29 or ₹99/5)</li>
+          </ul>
+          <button type="button" id="export1080Btn" class="btn btn-primary full-width">
+            <span id="export1080Label">Unlock &amp; Render 1080p (₹29)</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="exportProgressBox" class="export-progress-box hidden">
+        <div class="progress-top">
+          <span id="exportProgressLabel">Preparing render pipeline...</span>
+          <span id="exportProgressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="exportProgressFill" class="progress-fill"></div>
+        </div>
+        <div class="progress-actions">
+          <span id="exportProgressMeta" class="progress-meta"></span>
+          <button type="button" id="cancelExportBtn" class="btn-chip danger">Cancel</button>
+        </div>
+      </div>
+
+      <div id="exportResultBox" class="export-result-box hidden">
+        <div class="result-info">
+          <strong id="exportResultTitle">Render Complete!</strong>
+          <span id="exportResultMeta"></span>
+        </div>
+        <div class="result-actions">
+          <a id="exportDownloadLink" class="btn btn-primary" download="taxtron-reel.webm">Download Video</a>
+        </div>
+      </div>
+
+      <div id="exportErrorBox" class="export-error-box hidden"></div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- STUDIO MODULES -->
+  <script src="/edit/edl-engine.js"></script>
+  <script src="/edit/motion-graphics.js"></script>
+  <script src="/edit/export-engine.js"></script>
+  <script src="/edit/studio-app.js"></script>
+</body>
+</html>

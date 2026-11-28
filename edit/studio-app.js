@@ -1,0 +1,1650 @@
+/* ============================================================================
+   Taxtron AI Video Studio — Main Application Controller
+   ============================================================================ */
+
+(function () {
+  "use strict";
+
+  const API_BASE = "https://project-0wxuy.vercel.app/api";
+  const EDL = window.TaxtronEDL;
+  const Motion = window.TaxtronMotion;
+  const Exporter = window.TaxtronExport;
+
+  const PREVIEW_SIZES = {
+    "9:16": { width: 540, height: 960 },
+    "16:9": { width: 960, height: 540 },
+    "1:1": { width: 720, height: 720 }
+  };
+
+  /* --------------------------------------------------------------------------
+     Application State
+     -------------------------------------------------------------------------- */
+  const state = {
+    clips: [],
+    clipsMap: new Map(),
+    videoElements: new Map(),
+    clipCounter: 0,
+    edl: null,
+    history: new EDL.HistoryStack(40),
+    selectedPreset: "Claude Minimal",
+    aspectRatio: "9:16",
+    showCaptions: true,
+    showOverlays: true,
+    showSafeZones: false,
+    captionOptions: {
+      theme: "kinetic_pop",
+      yPct: 76,
+      scale: 1.0
+    },
+    currentTime: 0,
+    isPlaying: false,
+    isMuted: false,
+    volume: 1.0,
+    activeCutIndex: -1,
+    activeVideoEl: null,
+    lastFrameTs: 0,
+    rafId: null,
+    timelineZoom: 1,
+    selectedItem: { type: null, index: -1 },
+    isAiRunning: false,
+    exportAbortController: null,
+    lastExportUrl: null
+  };
+
+  /* --------------------------------------------------------------------------
+     DOM References
+     -------------------------------------------------------------------------- */
+  const dom = {
+    projectTitleInput: document.getElementById("projectTitleInput"),
+    edlModelBadge: document.getElementById("edlModelBadge"),
+    aspectBtns: document.querySelectorAll(".aspect-btn"),
+    undoBtn: document.getElementById("undoBtn"),
+    redoBtn: document.getElementById("redoBtn"),
+    creditsPillBtn: document.getElementById("creditsPillBtn"),
+    creditsCountLabel: document.getElementById("creditsCountLabel"),
+    openExportBtn: document.getElementById("openExportBtn"),
+
+    rawDurationMeter: document.getElementById("rawDurationMeter"),
+    loadDemoBtn: document.getElementById("loadDemoBtn"),
+    dropzone: document.getElementById("dropzone"),
+    fileInput: document.getElementById("fileInput"),
+    clipList: document.getElementById("clipList"),
+
+    refineModeToggle: document.getElementById("refineModeToggle"),
+    presetStrip: document.getElementById("presetStrip"),
+    directorPrompt: document.getElementById("directorPrompt"),
+    autoEditBtn: document.getElementById("autoEditBtn"),
+    autoEditBtnLabel: document.getElementById("autoEditBtnLabel"),
+    directorStatus: document.getElementById("directorStatus"),
+    directorStatusText: document.getElementById("directorStatusText"),
+    directorNotesBox: document.getElementById("directorNotesBox"),
+    directorNotesText: document.getElementById("directorNotesText"),
+    audioSyncTag: document.getElementById("audioSyncTag"),
+
+    toggleCaptions: document.getElementById("toggleCaptions"),
+    toggleOverlays: document.getElementById("toggleOverlays"),
+    toggleSafeZones: document.getElementById("toggleSafeZones"),
+    stageResBadge: document.getElementById("stageResBadge"),
+    activeCutBadge: document.getElementById("activeCutBadge"),
+    canvasFrame: document.getElementById("canvasFrame"),
+    previewCanvas: document.getElementById("previewCanvas"),
+    stageEmptyOverlay: document.getElementById("stageEmptyOverlay"),
+    stageUploadBtn: document.getElementById("stageUploadBtn"),
+    stageDemoBtn: document.getElementById("stageDemoBtn"),
+
+    jumpStartBtn: document.getElementById("jumpStartBtn"),
+    stepBackBtn: document.getElementById("stepBackBtn"),
+    playPauseBtn: document.getElementById("playPauseBtn"),
+    playIcon: document.getElementById("playIcon"),
+    pauseIcon: document.getElementById("pauseIcon"),
+    stepFwdBtn: document.getElementById("stepFwdBtn"),
+    jumpEndBtn: document.getElementById("jumpEndBtn"),
+    timecodeDisplay: document.getElementById("timecodeDisplay"),
+    muteBtn: document.getElementById("muteBtn"),
+    volOnIcon: document.getElementById("volOnIcon"),
+    volOffIcon: document.getElementById("volOffIcon"),
+    volumeSlider: document.getElementById("volumeSlider"),
+
+    tabBtns: document.querySelectorAll(".tab-btn"),
+    cutsCountBadge: document.getElementById("cutsCountBadge"),
+    captionsCountBadge: document.getElementById("captionsCountBadge"),
+    overlaysCountBadge: document.getElementById("overlaysCountBadge"),
+    addCutBtn: document.getElementById("addCutBtn"),
+    cutsInspectorList: document.getElementById("cutsInspectorList"),
+    captionStyleSelect: document.getElementById("captionStyleSelect"),
+    captionYRange: document.getElementById("captionYRange"),
+    captionYVal: document.getElementById("captionYVal"),
+    captionScaleRange: document.getElementById("captionScaleRange"),
+    captionScaleVal: document.getElementById("captionScaleVal"),
+    addCaptionBtn: document.getElementById("addCaptionBtn"),
+    captionsInspectorList: document.getElementById("captionsInspectorList"),
+    overlaysInspectorList: document.getElementById("overlaysInspectorList"),
+
+    timelineSummary: document.getElementById("timelineSummary"),
+    timelineZoom: document.getElementById("timelineZoom"),
+    timelineScroll: document.getElementById("timelineScroll"),
+    timelineLanes: document.getElementById("timelineLanes"),
+    timelineRuler: document.getElementById("timelineRuler"),
+    trackCuts: document.getElementById("trackCuts"),
+    trackCaptions: document.getElementById("trackCaptions"),
+    trackOverlays: document.getElementById("trackOverlays"),
+    playhead: document.getElementById("playhead"),
+
+    exportModal: document.getElementById("exportModal"),
+    closeExportModalBtn: document.getElementById("closeExportModalBtn"),
+    modalCreditsCount: document.getElementById("modalCreditsCount"),
+    export720Btn: document.getElementById("export720Btn"),
+    export1080Btn: document.getElementById("export1080Btn"),
+    export1080Label: document.getElementById("export1080Label"),
+    exportProgressBox: document.getElementById("exportProgressBox"),
+    exportProgressLabel: document.getElementById("exportProgressLabel"),
+    exportProgressPct: document.getElementById("exportProgressPct"),
+    exportProgressFill: document.getElementById("exportProgressFill"),
+    exportProgressMeta: document.getElementById("exportProgressMeta"),
+    cancelExportBtn: document.getElementById("cancelExportBtn"),
+    exportResultBox: document.getElementById("exportResultBox"),
+    exportResultTitle: document.getElementById("exportResultTitle"),
+    exportResultMeta: document.getElementById("exportResultMeta"),
+    exportDownloadLink: document.getElementById("exportDownloadLink"),
+    exportErrorBox: document.getElementById("exportErrorBox"),
+
+    toastStack: document.getElementById("toastStack")
+  };
+
+  const previewCtx = dom.previewCanvas.getContext("2d", { alpha: false });
+
+  /* --------------------------------------------------------------------------
+     Utilities
+     -------------------------------------------------------------------------- */
+  function showToast(message, variant) {
+    const el = document.createElement("div");
+    el.className = "toast" + (variant ? " " + variant : "");
+    el.textContent = message;
+    dom.toastStack.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.25s ease";
+      setTimeout(() => el.remove(), 260);
+    }, 3400);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function updateCreditsUI() {
+    const credits = Exporter.getCredits();
+    dom.creditsCountLabel.textContent = `${credits} HD ${credits === 1 ? "Credit" : "Credits"}`;
+    dom.modalCreditsCount.textContent = `${credits} ${credits === 1 ? "Credit" : "Credits"}`;
+    if (credits > 0) {
+      dom.export1080Label.textContent = `Render 1080p HD (Uses 1 Credit)`;
+    } else {
+      dom.export1080Label.textContent = `Unlock & Render 1080p (₹29)`;
+    }
+  }
+
+  function updateHistoryButtons() {
+    dom.undoBtn.disabled = !state.history.canUndo();
+    dom.redoBtn.disabled = !state.history.canRedo();
+  }
+
+  function setEdl(rawEdl, pushHistory) {
+    const normalized = EDL.normalizeEdl(rawEdl, state.clipsMap);
+    state.edl = normalized;
+    if (pushHistory !== false) {
+      state.history.push(EDL.serializeEdlForApi(normalized));
+    }
+    dom.projectTitleInput.value = normalized.projectTitle;
+    if (normalized.directorNotes) {
+      dom.directorNotesBox.classList.remove("hidden");
+      dom.directorNotesText.textContent = normalized.directorNotes;
+    } else {
+      dom.directorNotesBox.classList.add("hidden");
+    }
+    state.currentTime = EDL.clamp(state.currentTime, 0, Math.max(0, normalized.totalDuration));
+    updateHistoryButtons();
+    renderAllViews();
+    renderPreviewFrame();
+  }
+
+  function refreshClipsMap() {
+    state.clipsMap = new Map(state.clips.map((c) => [c.clipId, c]));
+    const totalRaw = state.clips.reduce((acc, c) => acc + c.durationSec, 0);
+    dom.rawDurationMeter.textContent = `${EDL.formatShortTime(totalRaw)} / 5:00`;
+    dom.rawDurationMeter.classList.toggle("warn", totalRaw > 260);
+    dom.stageEmptyOverlay.classList.toggle("hidden", state.clips.length > 0);
+  }
+
+  /* --------------------------------------------------------------------------
+     Media Ingestion & Procedural Demo Reel
+     -------------------------------------------------------------------------- */
+  function generateDemoThumb(theme, label) {
+    const c = document.createElement("canvas");
+    c.width = 96;
+    c.height = 96;
+    const ctx = c.getContext("2d");
+    Motion.drawVideoFrame(ctx, null, 96, 96, 1, { isDemo: true, demoTheme: theme, demoLabel: label }, 1.2);
+    return c.toDataURL("image/jpeg", 0.75);
+  }
+
+  function loadDemoReel() {
+    stopPlayback();
+    // Clear existing real object URLs if user only had demos, or replace with fresh demo project
+    for (const c of state.clips) {
+      if (c.objectUrl) URL.revokeObjectURL(c.objectUrl);
+    }
+    for (const v of state.videoElements.values()) {
+      v.pause();
+      v.removeAttribute("src");
+    }
+    state.clips = [];
+    state.videoElements.clear();
+    state.history.clear();
+    state.clipCounter = 0;
+
+    const demoSpecs = [
+      { fileName: "01_hook_intro.mp4", durationSec: 4.5, demoTheme: 0, demoLabel: "HOOK SCENE" },
+      { fileName: "02_revenue_proof.mp4", durationSec: 5.0, demoTheme: 1, demoLabel: "GROWTH STATS" },
+      { fileName: "03_blueprint_outro.mp4", durationSec: 5.5, demoTheme: 2, demoLabel: "ACTION PLAN" }
+    ];
+
+    for (const spec of demoSpecs) {
+      const clipId = `clip_${++state.clipCounter}`;
+      state.clips.push({
+        clipId,
+        fileName: spec.fileName,
+        durationSec: spec.durationSec,
+        width: 1080,
+        height: 1920,
+        isDemo: true,
+        demoTheme: spec.demoTheme,
+        demoLabel: spec.demoLabel,
+        thumbUrl: generateDemoThumb(spec.demoTheme, spec.demoLabel),
+        objectUrl: null,
+        file: null,
+        audioBuffer: null
+      });
+    }
+
+    refreshClipsMap();
+    const demoEdl = EDL.buildDemoEdl(state.clips);
+    state.currentTime = 0;
+    dom.edlModelBadge.textContent = "Demo Reel";
+    dom.edlModelBadge.classList.remove("hidden");
+    dom.audioSyncTag.textContent = "Visual Demo";
+    setEdl(demoEdl, true);
+    showToast("Demo Reel loaded! Press Play or prompt AI Director to customize it.", "gold");
+  }
+
+  function extractVideoMetadataAndThumb(file, objectUrl) {
+    return new Promise((resolve, reject) => {
+      const video = document.createElement("video");
+      video.src = objectUrl;
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "auto";
+
+      let settled = false;
+      const fail = (msg) => {
+        if (settled) return;
+        settled = true;
+        reject(new Error(msg));
+      };
+
+      const timeout = setTimeout(() => fail(`Timed out loading ${file.name}`), 15000);
+
+      video.addEventListener(
+        "loadedmetadata",
+        () => {
+          const durationSec = Math.max(0.4, Number(video.duration) || 5);
+          const width = video.videoWidth || 1080;
+          const height = video.videoHeight || 1920;
+
+          const captureThumb = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            let thumbUrl = "";
+            try {
+              const tc = document.createElement("canvas");
+              tc.width = 96;
+              tc.height = 96;
+              const tctx = tc.getContext("2d");
+              Motion.drawVideoFrame(tctx, video, 96, 96, 1, null, 0);
+              thumbUrl = tc.toDataURL("image/jpeg", 0.72);
+            } catch {
+              thumbUrl = "";
+            }
+            try {
+              video.currentTime = 0;
+            } catch {
+              // ignore
+            }
+            resolve({ video, durationSec, width, height, thumbUrl });
+          };
+
+          video.addEventListener("seeked", captureThumb, { once: true });
+          video.addEventListener("loadeddata", () => {
+            try {
+              video.currentTime = Math.min(0.35, durationSec * 0.25);
+            } catch {
+              captureThumb();
+            }
+          }, { once: true });
+        },
+        { once: true }
+      );
+
+      video.addEventListener("error", () => {
+        clearTimeout(timeout);
+        fail(`Unsupported or corrupted video file: ${file.name}`);
+      }, { once: true });
+
+      video.load();
+    });
+  }
+
+  async function handleFilesUpload(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith("video/"));
+    if (!files.length) {
+      showToast("Please select valid video files (MP4, MOV, or WebM).", "error");
+      return;
+    }
+
+    // If only demo clips were loaded, clear them when user uploads real footage
+    if (state.clips.length > 0 && state.clips.every((c) => c.isDemo)) {
+      stopPlayback();
+      state.clips = [];
+      state.videoElements.clear();
+      state.history.clear();
+      state.clipCounter = 0;
+      state.edl = null;
+    }
+
+    let currentRawDur = state.clips.reduce((acc, c) => acc + c.durationSec, 0);
+    let addedCount = 0;
+
+    for (const file of files) {
+      if (state.clips.length >= EDL.MAX_CLIPS) {
+        showToast(`Maximum ${EDL.MAX_CLIPS} clips reached.`, "error");
+        break;
+      }
+
+      const objectUrl = URL.createObjectURL(file);
+      try {
+        const meta = await extractVideoMetadataAndThumb(file, objectUrl);
+        if (currentRawDur + meta.durationSec > EDL.MAX_RAW_DURATION_SEC + 1) {
+          URL.revokeObjectURL(objectUrl);
+          showToast(`Skipped "${file.name}" — exceeds 5-minute Reel tier cap (300s).`, "error");
+          continue;
+        }
+
+        const clipId = `clip_${++state.clipCounter}`;
+        meta.video.muted = state.isMuted;
+        meta.video.volume = state.volume;
+        state.videoElements.set(clipId, meta.video);
+
+        state.clips.push({
+          clipId,
+          fileName: file.name,
+          durationSec: EDL.round3(meta.durationSec),
+          width: meta.width,
+          height: meta.height,
+          isDemo: false,
+          thumbUrl: meta.thumbUrl,
+          objectUrl,
+          file,
+          audioBuffer: null
+        });
+
+        currentRawDur += meta.durationSec;
+        addedCount++;
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        showToast(err.message || `Failed to load ${file.name}`, "error");
+      }
+    }
+
+    if (addedCount > 0) {
+      refreshClipsMap();
+      if (!state.edl || state.edl.cuts.length === 0) {
+        setEdl(EDL.buildDefaultEdl(state.clips), true);
+      } else {
+        // Append newly uploaded clips as cuts at the end of current EDL
+        const nextEdl = EDL.serializeEdlForApi(state.edl);
+        const newClips = state.clips.slice(-addedCount);
+        for (const nc of newClips) {
+          nextEdl.cuts.push({
+            clipId: nc.clipId,
+            startSec: 0,
+            endSec: nc.durationSec,
+            zoomPunch: false
+          });
+        }
+        setEdl(nextEdl, true);
+      }
+      showToast(`Added ${addedCount} clip${addedCount > 1 ? "s" : ""}. Ready for AI Director!`);
+    }
+  }
+
+  function removeClip(clipId) {
+    stopPlayback();
+    const idx = state.clips.findIndex((c) => c.clipId === clipId);
+    if (idx === -1) return;
+    const [removed] = state.clips.splice(idx, 1);
+    if (removed.objectUrl) URL.revokeObjectURL(removed.objectUrl);
+    const vid = state.videoElements.get(clipId);
+    if (vid) {
+      vid.pause();
+      vid.removeAttribute("src");
+      state.videoElements.delete(clipId);
+    }
+
+    refreshClipsMap();
+    if (state.clips.length === 0) {
+      state.edl = null;
+      state.currentTime = 0;
+      state.history.clear();
+      updateHistoryButtons();
+      renderAllViews();
+      renderPreviewFrame();
+      return;
+    }
+
+    if (state.edl) {
+      const next = EDL.serializeEdlForApi(state.edl);
+      next.cuts = next.cuts.filter((c) => c.clipId !== clipId);
+      setEdl(next, true);
+    }
+  }
+
+  function moveClip(clipId, delta) {
+    const idx = state.clips.findIndex((c) => c.clipId === clipId);
+    const target = idx + delta;
+    if (idx === -1 || target < 0 || target >= state.clips.length) return;
+    const [item] = state.clips.splice(idx, 1);
+    state.clips.splice(target, 0, item);
+    refreshClipsMap();
+    renderClipList();
+  }
+
+  /* --------------------------------------------------------------------------
+     AI Video Director API Call (POST https://project-0wxuy.vercel.app/api/auto-edit)
+     -------------------------------------------------------------------------- */
+  async function runAiDirector() {
+    if (state.isAiRunning) return;
+    if (state.clips.length === 0) {
+      showToast("Upload at least one video clip (or click Try Demo) first.", "error");
+      return;
+    }
+
+    stopPlayback();
+    state.isAiRunning = true;
+    dom.autoEditBtn.disabled = true;
+    dom.autoEditBtnLabel.textContent = "Directing Edit...";
+    dom.directorStatus.classList.remove("hidden");
+    dom.directorStatusText.textContent = "Extracting 16kHz mono audio track...";
+
+    try {
+      const audioResult = await EDL.extractConcatenatedAudioWav(state.clips, (msg) => {
+        dom.directorStatusText.textContent = msg;
+      });
+
+      const clipsManifest = state.clips.map((c) => ({
+        clipId: c.clipId,
+        fileName: c.fileName,
+        durationSec: c.durationSec,
+        width: c.width,
+        height: c.height,
+        audioOffsetSec: audioResult.audioOffsets.get(c.clipId) || 0
+      }));
+
+      const useRefine = dom.refineModeToggle.checked && state.edl && state.edl.cuts.length > 0;
+      const promptText = dom.directorPrompt.value.trim();
+
+      dom.directorStatusText.textContent = audioResult.hasAudio
+        ? "Sending audio + manifest to Taxtron AI Director..."
+        : "Sending clip manifest to Taxtron AI Director...";
+
+      const res = await fetch(`${API_BASE}/auto-edit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clipsManifest,
+          prompt: promptText,
+          existingEdl: useRefine ? EDL.serializeEdlForApi(state.edl) : null,
+          audioBase64: audioResult.audioBase64,
+          audioMimeType: audioResult.audioMimeType,
+          stylePreset: state.selectedPreset
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `AI Director request failed (HTTP ${res.status}).`);
+      }
+
+      if (!data.edl) {
+        throw new Error("AI Director returned an empty EDL.");
+      }
+
+      dom.edlModelBadge.textContent = data.model || "Gemini AI";
+      dom.edlModelBadge.classList.remove("hidden");
+      dom.audioSyncTag.textContent = audioResult.hasAudio
+        ? `Audio Synced (${Math.round((audioResult.sampleRate || 16000) / 1000)}kHz)`
+        : "Visual B-Roll Mode";
+
+      state.currentTime = 0;
+      setEdl(data.edl, true);
+      showToast(
+        `AI Director generated ${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions & ${state.edl.overlays.length} overlays!`
+      );
+    } catch (err) {
+      console.error("[Taxtron AI Director]", err);
+      showToast(err.message || "AI Director encountered an error.", "error");
+    } finally {
+      state.isAiRunning = false;
+      dom.autoEditBtn.disabled = false;
+      dom.autoEditBtnLabel.textContent = "Auto-Edit with AI Director";
+      dom.directorStatus.classList.add("hidden");
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     Playback & Preview Compositor Loop
+     -------------------------------------------------------------------------- */
+  function syncActiveVideoForTime(editedTime, shouldPlay) {
+    if (!state.edl || state.edl.cuts.length === 0) return;
+    const mapped = EDL.mapEditedTimeToSource(state.edl, editedTime);
+    if (!mapped) return;
+
+    const clip = state.clipsMap.get(mapped.cut.clipId);
+    const nextVid = clip && !clip.isDemo ? state.videoElements.get(mapped.cut.clipId) || null : null;
+
+    if (state.activeVideoEl && state.activeVideoEl !== nextVid) {
+      try {
+        state.activeVideoEl.pause();
+      } catch {
+        // ignore
+      }
+    }
+
+    const cutChanged = mapped.cutIndex !== state.activeCutIndex;
+    state.activeCutIndex = mapped.cutIndex;
+    state.activeVideoEl = nextVid;
+
+    if (nextVid) {
+      nextVid.muted = state.isMuted;
+      nextVid.volume = state.volume;
+      const drift = Math.abs((nextVid.currentTime || 0) - mapped.sourceTime);
+      if (cutChanged || !shouldPlay || drift > 0.22) {
+        try {
+          nextVid.currentTime = mapped.sourceTime;
+        } catch {
+          // ignore
+        }
+      }
+      if (shouldPlay && nextVid.paused) {
+        nextVid.play().catch(() => {});
+      } else if (!shouldPlay && !nextVid.paused) {
+        nextVid.pause();
+      }
+    }
+  }
+
+  function renderPreviewFrame() {
+    const w = dom.previewCanvas.width;
+    const h = dom.previewCanvas.height;
+
+    if (!state.edl || state.edl.cuts.length === 0) {
+      previewCtx.fillStyle = "#040812";
+      previewCtx.fillRect(0, 0, w, h);
+      dom.timecodeDisplay.textContent = "00:00.00 / 00:00.00";
+      dom.activeCutBadge.textContent = "No Cuts";
+      updatePlayheadUI();
+      return;
+    }
+
+    const mapped = Motion.renderCompositeFrame(previewCtx, {
+      canvasW: w,
+      canvasH: h,
+      edl: state.edl,
+      editedTime: state.currentTime,
+      clipsMap: state.clipsMap,
+      getVideoElement: (id) => state.videoElements.get(id) || null,
+      showCaptions: state.showCaptions,
+      showOverlays: state.showOverlays,
+      showSafeZones: state.showSafeZones,
+      watermark: false,
+      aspectRatio: state.aspectRatio,
+      captionOptions: state.captionOptions
+    });
+
+    dom.timecodeDisplay.textContent = `${EDL.formatTimecode(state.currentTime)} / ${EDL.formatTimecode(state.edl.totalDuration)}`;
+    if (mapped) {
+      const zTag = mapped.cut.zoomPunch ? " • Zoom" : "";
+      dom.activeCutBadge.textContent = `Cut ${mapped.cutIndex + 1}/${state.edl.cuts.length}${zTag}`;
+    }
+    updatePlayheadUI();
+  }
+
+  function startPlayback() {
+    if (!state.edl || state.edl.totalDuration <= 0) return;
+    if (state.currentTime >= state.edl.totalDuration - 0.03) {
+      state.currentTime = 0;
+    }
+    state.isPlaying = true;
+    state.lastFrameTs = performance.now();
+    dom.playIcon.classList.add("hidden");
+    dom.pauseIcon.classList.remove("hidden");
+
+    syncActiveVideoForTime(state.currentTime, true);
+
+    const tick = (now) => {
+      if (!state.isPlaying) return;
+      const dt = Math.min(0.1, (now - state.lastFrameTs) / 1000);
+      state.lastFrameTs = now;
+      state.currentTime += dt;
+
+      if (state.currentTime >= state.edl.totalDuration) {
+        state.currentTime = state.edl.totalDuration;
+        renderPreviewFrame();
+        stopPlayback();
+        return;
+      }
+
+      syncActiveVideoForTime(state.currentTime, true);
+      renderPreviewFrame();
+      state.rafId = requestAnimationFrame(tick);
+    };
+
+    state.rafId = requestAnimationFrame(tick);
+  }
+
+  function stopPlayback() {
+    state.isPlaying = false;
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+    if (state.activeVideoEl) {
+      try {
+        state.activeVideoEl.pause();
+      } catch {
+        // ignore
+      }
+    }
+    dom.playIcon.classList.remove("hidden");
+    dom.pauseIcon.classList.add("hidden");
+  }
+
+  function seekTo(sec) {
+    if (!state.edl) return;
+    state.currentTime = EDL.clamp(sec, 0, Math.max(0, state.edl.totalDuration));
+    syncActiveVideoForTime(state.currentTime, state.isPlaying);
+    renderPreviewFrame();
+  }
+
+  function setAspectRatio(ratio) {
+    if (!PREVIEW_SIZES[ratio]) return;
+    state.aspectRatio = ratio;
+    const dim = PREVIEW_SIZES[ratio];
+    dom.previewCanvas.width = dim.width;
+    dom.previewCanvas.height = dim.height;
+    dom.canvasFrame.dataset.aspect = ratio;
+    dom.stageResBadge.textContent = `${ratio} • Preview`;
+    dom.aspectBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.aspect === ratio));
+    renderPreviewFrame();
+  }
+
+  /* --------------------------------------------------------------------------
+     UI Rendering: Media Bin, Inspector, Timeline
+     -------------------------------------------------------------------------- */
+  function renderAllViews() {
+    renderClipList();
+    renderCutsInspector();
+    renderCaptionsInspector();
+    renderOverlaysInspector();
+    renderTimeline();
+  }
+
+  function renderClipList() {
+    if (state.clips.length === 0) {
+      dom.clipList.innerHTML =
+        '<div class="empty-hint">No footage loaded yet. Upload clips or click <strong>Try Demo</strong> to explore the studio immediately.</div>';
+      return;
+    }
+
+    dom.clipList.innerHTML = state.clips
+      .map(
+        (clip, idx) => `
+      <div class="clip-card" data-clip-id="${escapeHtml(clip.clipId)}">
+        <img class="clip-thumb" src="${clip.thumbUrl || "/∫.png"}" alt="${escapeHtml(clip.fileName)}" />
+        <div class="clip-info">
+          <div class="clip-name" title="${escapeHtml(clip.fileName)}">${escapeHtml(clip.fileName)}</div>
+          <div class="clip-meta">${clip.clipId} • ${clip.durationSec.toFixed(1)}s • ${clip.width}×${clip.height}</div>
+        </div>
+        <div class="clip-actions">
+          <button type="button" class="clip-mini-btn" data-clip-move="up" data-clip-id="${clip.clipId}" title="Move up" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" class="clip-mini-btn" data-clip-move="down" data-clip-id="${clip.clipId}" title="Move down" ${idx === state.clips.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" class="clip-mini-btn del" data-clip-del="${clip.clipId}" title="Remove clip">✕</button>
+        </div>
+      </div>`
+      )
+      .join("");
+  }
+
+  function renderCutsInspector() {
+    const cuts = state.edl ? state.edl.cuts : [];
+    dom.cutsCountBadge.textContent = String(cuts.length);
+
+    if (!cuts.length) {
+      dom.cutsInspectorList.innerHTML = '<div class="empty-hint">Upload clips to inspect and trim cuts.</div>';
+      return;
+    }
+
+    const clipOptions = (selectedId) =>
+      state.clips
+        .map(
+          (c) =>
+            `<option value="${escapeHtml(c.clipId)}" ${c.clipId === selectedId ? "selected" : ""}>${escapeHtml(c.fileName)} (${c.durationSec.toFixed(1)}s)</option>`
+        )
+        .join("");
+
+    dom.cutsInspectorList.innerHTML = cuts
+      .map((cut, i) => {
+        const sel = state.selectedItem.type === "cut" && state.selectedItem.index === i;
+        return `
+        <div class="inspector-card ${sel ? "selected" : ""}" data-cut-idx="${i}">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="card-tag">CUT ${i + 1}</span>
+              <span>${cut.duration.toFixed(2)}s</span>
+            </div>
+            <div class="clip-actions">
+              <button type="button" class="clip-mini-btn" data-jump-sec="${cut.editedStart}" title="Jump playhead here">▶</button>
+              <button type="button" class="clip-mini-btn del" data-del-cut="${i}" title="Delete cut" ${cuts.length <= 1 ? "disabled" : ""}>✕</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <label>Source Clip</label>
+            <select class="studio-select" data-cut-field="clipId" data-cut-idx="${i}">${clipOptions(cut.clipId)}</select>
+          </div>
+          <div class="field-grid">
+            <div class="field-row">
+              <label>In (sec)</label>
+              <input type="number" step="0.1" min="0" class="studio-input mono" value="${cut.startSec}" data-cut-field="startSec" data-cut-idx="${i}" />
+            </div>
+            <div class="field-row">
+              <label>Out (sec)</label>
+              <input type="number" step="0.1" min="0.4" class="studio-input mono" value="${cut.endSec}" data-cut-field="endSec" data-cut-idx="${i}" />
+            </div>
+          </div>
+          <label class="toggle-inline">
+            <input type="checkbox" ${cut.zoomPunch ? "checked" : ""} data-cut-field="zoomPunch" data-cut-idx="${i}" />
+            <span>Viral 1.18x Zoom Punch</span>
+          </label>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function renderCaptionsInspector() {
+    const captions = state.edl ? state.edl.captions : [];
+    dom.captionsCountBadge.textContent = String(captions.length);
+
+    if (!captions.length) {
+      dom.captionsInspectorList.innerHTML =
+        '<div class="empty-hint">Run AI Director or click <strong>+ Phrase</strong> to add kinetic captions.</div>';
+      return;
+    }
+
+    dom.captionsInspectorList.innerHTML = captions
+      .map((cap, i) => {
+        const sel = state.selectedItem.type === "caption" && state.selectedItem.index === i;
+        const phraseText = cap.words.map((w) => w.text).join(" ");
+        const chips = cap.words
+          .map(
+            (w, wi) =>
+              `<button type="button" class="word-chip ${w.highlight ? "highlighted" : ""}" data-toggle-word-hi="${i}:${wi}" title="Toggle highlight">${escapeHtml(w.text)}</button>`
+          )
+          .join("");
+
+        return `
+        <div class="inspector-card ${sel ? "selected" : ""}" data-cap-idx="${i}">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="card-tag">T${i + 1}</span>
+              <span>${cap.startSec.toFixed(2)}s – ${cap.endSec.toFixed(2)}s</span>
+            </div>
+            <div class="clip-actions">
+              <button type="button" class="clip-mini-btn" data-jump-sec="${cap.startSec}" title="Jump to phrase">▶</button>
+              <button type="button" class="clip-mini-btn del" data-del-cap="${i}" title="Delete phrase">✕</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <label>Phrase Words</label>
+            <input type="text" class="studio-input" value="${escapeHtml(phraseText)}" data-cap-text="${i}" />
+          </div>
+          <div class="word-chip-row">${chips}</div>
+          <div class="field-grid">
+            <div class="field-row">
+              <label>Start (sec)</label>
+              <input type="number" step="0.05" min="0" class="studio-input mono" value="${cap.startSec}" data-cap-time="startSec" data-cap-idx="${i}" />
+            </div>
+            <div class="field-row">
+              <label>End (sec)</label>
+              <input type="number" step="0.05" min="0.15" class="studio-input mono" value="${cap.endSec}" data-cap-time="endSec" data-cap-idx="${i}" />
+            </div>
+          </div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function renderOverlaysInspector() {
+    const overlays = state.edl ? state.edl.overlays : [];
+    dom.overlaysCountBadge.textContent = String(overlays.length);
+
+    if (!overlays.length) {
+      dom.overlaysInspectorList.innerHTML =
+        '<div class="empty-hint">No motion graphics yet. Run AI Director or add Counter, Headline, or Glass Card above.</div>';
+      return;
+    }
+
+    dom.overlaysInspectorList.innerHTML = overlays
+      .map((ov, i) => {
+        const sel = state.selectedItem.type === "overlay" && state.selectedItem.index === i;
+        const typeLabel =
+          ov.type === "number_counter"
+            ? "COUNTER"
+            : ov.type === "glass_card"
+            ? "GLASS CARD"
+            : "HEADLINE";
+
+        let extraFields = "";
+        if (ov.type === "number_counter") {
+          extraFields = `
+            <div class="field-grid">
+              <div class="field-row">
+                <label>From</label>
+                <input type="number" class="studio-input mono" value="${ov.fromValue}" data-ov-field="fromValue" data-ov-idx="${i}" />
+              </div>
+              <div class="field-row">
+                <label>To</label>
+                <input type="number" class="studio-input mono" value="${ov.toValue}" data-ov-field="toValue" data-ov-idx="${i}" />
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field-row">
+                <label>Prefix (₹, $, +)</label>
+                <input type="text" class="studio-input mono" value="${escapeHtml(ov.prefix)}" data-ov-field="prefix" data-ov-idx="${i}" />
+              </div>
+              <div class="field-row">
+                <label>Suffix (%, +, K)</label>
+                <input type="text" class="studio-input mono" value="${escapeHtml(ov.suffix)}" data-ov-field="suffix" data-ov-idx="${i}" />
+              </div>
+            </div>`;
+        } else if (ov.type === "glass_card") {
+          extraFields = `
+            <div class="field-row">
+              <label>Bullets (one per line, max 3)</label>
+              <textarea rows="3" class="studio-input" data-ov-field="bullets" data-ov-idx="${i}">${escapeHtml((ov.bullets || []).join("\n"))}</textarea>
+            </div>`;
+        }
+
+        return `
+        <div class="inspector-card ${sel ? "selected" : ""}" data-ov-idx="${i}">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="card-tag gold">${typeLabel}</span>
+              <span>${ov.startSec.toFixed(1)}s – ${ov.endSec.toFixed(1)}s</span>
+            </div>
+            <div class="clip-actions">
+              <button type="button" class="clip-mini-btn" data-jump-sec="${ov.startSec + 0.3}" title="Preview overlay">▶</button>
+              <button type="button" class="clip-mini-btn del" data-del-ov="${i}" title="Delete overlay">✕</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <label>Title</label>
+            <input type="text" class="studio-input" value="${escapeHtml(ov.title)}" data-ov-field="title" data-ov-idx="${i}" />
+          </div>
+          <div class="field-row">
+            <label>Subtitle</label>
+            <input type="text" class="studio-input" value="${escapeHtml(ov.subtitle)}" data-ov-field="subtitle" data-ov-idx="${i}" />
+          </div>
+          ${extraFields}
+          <div class="field-grid">
+            <div class="field-row">
+              <label>Start (sec)</label>
+              <input type="number" step="0.1" min="0" class="studio-input mono" value="${ov.startSec}" data-ov-field="startSec" data-ov-idx="${i}" />
+            </div>
+            <div class="field-row">
+              <label>End (sec)</label>
+              <input type="number" step="0.1" min="0.4" class="studio-input mono" value="${ov.endSec}" data-ov-field="endSec" data-ov-idx="${i}" />
+            </div>
+          </div>
+          <div class="field-row">
+            <label>Accent Color</label>
+            <input type="color" class="studio-input" style="height:30px;padding:2px 4px;cursor:pointer;" value="${escapeHtml(ov.accentColor || "#38d6c4")}" data-ov-field="accentColor" data-ov-idx="${i}" />
+          </div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  /* --------------------------------------------------------------------------
+     Timeline Rendering & Playhead Scrubbing
+     -------------------------------------------------------------------------- */
+  function getTimelinePixelsPerSec() {
+    const total = state.edl ? Math.max(4, state.edl.totalDuration) : 10;
+    const viewportW = Math.max(400, dom.timelineScroll.clientWidth - 20);
+    return (viewportW / total) * state.timelineZoom;
+  }
+
+  function renderTimeline() {
+    if (!state.edl || state.edl.totalDuration <= 0) {
+      dom.timelineSummary.textContent = "0 cuts • 0.00s total";
+      dom.timelineRuler.innerHTML = "";
+      dom.trackCuts.innerHTML = "";
+      dom.trackCaptions.innerHTML = "";
+      dom.trackOverlays.innerHTML = "";
+      dom.timelineLanes.style.width = "100%";
+      updatePlayheadUI();
+      return;
+    }
+
+    const total = state.edl.totalDuration;
+    const pps = getTimelinePixelsPerSec();
+    const lanesW = Math.max(dom.timelineScroll.clientWidth, Math.ceil(total * pps) + 32);
+    dom.timelineLanes.style.width = lanesW + "px";
+
+    dom.timelineSummary.textContent = `${state.edl.cuts.length} cuts • ${state.edl.captions.length} captions • ${state.edl.overlays.length} FX • ${total.toFixed(2)}s`;
+
+    // Ruler ticks
+    const tickStep = pps >= 70 ? 1 : pps >= 30 ? 2 : 5;
+    let ticksHtml = "";
+    for (let s = 0; s <= Math.ceil(total); s += tickStep) {
+      const left = Math.round(s * pps);
+      ticksHtml += `<div class="ruler-tick" style="left:${left}px">${EDL.formatShortTime(s)}</div>`;
+    }
+    dom.timelineRuler.innerHTML = ticksHtml;
+
+    // V1 Cuts track
+    dom.trackCuts.innerHTML = state.edl.cuts
+      .map((cut, i) => {
+        const left = cut.editedStart * pps;
+        const width = Math.max(24, cut.duration * pps - 2);
+        const clip = state.clipsMap.get(cut.clipId);
+        const label = clip ? clip.fileName : cut.clipId;
+        const sel = state.selectedItem.type === "cut" && state.selectedItem.index === i;
+        return `<div class="tl-block tl-cut ${cut.zoomPunch ? "zoom-punch" : ""} ${sel ? "selected" : ""}"
+          style="left:${left}px;width:${width}px"
+          data-tl-select="cut:${i}"
+          data-tl-time="${cut.editedStart}"
+          title="${escapeHtml(label)} (${cut.startSec.toFixed(1)}s–${cut.endSec.toFixed(1)}s)">
+          ${cut.zoomPunch ? "⚡ " : ""}${escapeHtml(label)}
+        </div>`;
+      })
+      .join("");
+
+    // T1 Captions track
+    dom.trackCaptions.innerHTML = state.edl.captions
+      .map((cap, i) => {
+        const left = cap.startSec * pps;
+        const width = Math.max(22, (cap.endSec - cap.startSec) * pps - 2);
+        const txt = cap.words.map((w) => w.text).join(" ");
+        const sel = state.selectedItem.type === "caption" && state.selectedItem.index === i;
+        return `<div class="tl-block tl-caption ${sel ? "selected" : ""}"
+          style="left:${left}px;width:${width}px"
+          data-tl-select="caption:${i}"
+          data-tl-time="${cap.startSec}"
+          title="${escapeHtml(txt)}">
+          ${escapeHtml(txt)}
+        </div>`;
+      })
+      .join("");
+
+    // FX Overlays track
+    dom.trackOverlays.innerHTML = state.edl.overlays
+      .map((ov, i) => {
+        const left = ov.startSec * pps;
+        const width = Math.max(26, (ov.endSec - ov.startSec) * pps - 2);
+        const sel = state.selectedItem.type === "overlay" && state.selectedItem.index === i;
+        return `<div class="tl-block tl-overlay ${sel ? "selected" : ""}"
+          style="left:${left}px;width:${width}px;border-color:${escapeHtml(ov.accentColor || "#f5a524")}"
+          data-tl-select="overlay:${i}"
+          data-tl-time="${ov.startSec + 0.25}"
+          title="${escapeHtml(ov.title)} (${ov.type})">
+          ✦ ${escapeHtml(ov.title)}
+        </div>`;
+      })
+      .join("");
+
+    updatePlayheadUI();
+  }
+
+  function updatePlayheadUI() {
+    if (!state.edl || state.edl.totalDuration <= 0) {
+      dom.playhead.style.transform = "translateX(0px)";
+      return;
+    }
+    const pps = getTimelinePixelsPerSec();
+    const x = Math.max(0, state.currentTime * pps);
+    dom.playhead.style.transform = `translateX(${x}px)`;
+  }
+
+  function switchInspectorTab(tabName) {
+    dom.tabBtns.forEach((b) => {
+      const active = b.dataset.tab === tabName;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll(".inspector-pane").forEach((pane) => {
+      pane.classList.toggle("active", pane.id === `tab-${tabName}`);
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+     Export Modal & Razorpay Flow
+     -------------------------------------------------------------------------- */
+  function openExportModal() {
+    if (!state.edl || state.edl.cuts.length === 0) {
+      showToast("Add clips to your timeline before exporting.", "error");
+      return;
+    }
+    stopPlayback();
+    updateCreditsUI();
+    dom.exportErrorBox.classList.add("hidden");
+    dom.exportModal.classList.remove("hidden");
+  }
+
+  function closeExportModal() {
+    if (state.exportAbortController) {
+      state.exportAbortController.abort();
+      state.exportAbortController = null;
+    }
+    dom.exportModal.classList.add("hidden");
+  }
+
+  function showExportError(msg) {
+    dom.exportErrorBox.textContent = msg;
+    dom.exportErrorBox.classList.remove("hidden");
+  }
+
+  async function handleBuyTier(tier) {
+    dom.exportErrorBox.classList.add("hidden");
+    const buttons = dom.exportModal.querySelectorAll("[data-buy-tier]");
+    buttons.forEach((b) => (b.disabled = true));
+
+    try {
+      const result = await Exporter.purchaseExportCredits(
+        tier,
+        state.edl ? state.edl.projectTitle : "Taxtron Reel",
+        (statusMsg) => showToast(statusMsg, "gold")
+      );
+      updateCreditsUI();
+      showToast(`Payment verified! Added ${result.addedCredits} HD credit${result.addedCredits > 1 ? "s" : ""}.`, "gold");
+      return true;
+    } catch (err) {
+      showExportError(err.message || "Payment could not be completed.");
+      return false;
+    } finally {
+      buttons.forEach((b) => (b.disabled = false));
+    }
+  }
+
+  async function runExport(quality) {
+    dom.exportErrorBox.classList.add("hidden");
+    dom.exportResultBox.classList.add("hidden");
+
+    if (quality === "1080p" && Exporter.getCredits() <= 0) {
+      const purchased = await handleBuyTier("single_reel");
+      if (!purchased || Exporter.getCredits() <= 0) return;
+    }
+
+    if (state.lastExportUrl) {
+      URL.revokeObjectURL(state.lastExportUrl);
+      state.lastExportUrl = null;
+    }
+
+    const controller = new AbortController();
+    state.exportAbortController = controller;
+
+    dom.export720Btn.disabled = true;
+    dom.export1080Btn.disabled = true;
+    dom.exportProgressBox.classList.remove("hidden");
+    dom.exportProgressFill.style.width = "2%";
+    dom.exportProgressPct.textContent = "2%";
+
+    try {
+      const result = await Exporter.exportVideo({
+        edl: state.edl,
+        clipsMap: state.clipsMap,
+        quality,
+        aspectRatio: state.aspectRatio,
+        captionOptions: state.captionOptions,
+        showCaptions: state.showCaptions,
+        showOverlays: state.showOverlays,
+        watermark: quality !== "1080p",
+        signal: controller.signal,
+        onProgress: (ratio, label, meta) => {
+          const pct = Math.round(ratio * 100);
+          dom.exportProgressFill.style.width = `${pct}%`;
+          dom.exportProgressPct.textContent = `${pct}%`;
+          dom.exportProgressLabel.textContent = label || "Rendering...";
+          dom.exportProgressMeta.textContent = meta || "";
+        }
+      });
+
+      if (quality === "1080p") {
+        Exporter.consumeCredit();
+        updateCreditsUI();
+      }
+
+      state.lastExportUrl = result.url;
+      dom.exportResultTitle.textContent = `${quality.toUpperCase()} Render Complete!`;
+      dom.exportResultMeta.textContent = `${result.width}×${result.height} • ${result.durationSec.toFixed(1)}s • ${(result.sizeBytes / (1024 * 1024)).toFixed(2)} MB`;
+      dom.exportDownloadLink.href = result.url;
+      dom.exportDownloadLink.download = result.fileName;
+      dom.exportResultBox.classList.remove("hidden");
+
+      showToast(`${quality.toUpperCase()} export ready for download!`);
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        showExportError(err.message || "Export failed.");
+      } else {
+        showToast("Export canceled.");
+      }
+    } finally {
+      state.exportAbortController = null;
+      dom.exportProgressBox.classList.add("hidden");
+      dom.export720Btn.disabled = false;
+      dom.export1080Btn.disabled = false;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     Event Wiring
+     -------------------------------------------------------------------------- */
+  function bindEvents() {
+    // Project title
+    dom.projectTitleInput.addEventListener("change", () => {
+      if (!state.edl) return;
+      const next = EDL.serializeEdlForApi(state.edl);
+      next.projectTitle = dom.projectTitleInput.value.trim() || "Untitled Viral Reel";
+      setEdl(next, true);
+    });
+
+    // Aspect ratio buttons
+    dom.aspectBtns.forEach((btn) => {
+      btn.addEventListener("click", () => setAspectRatio(btn.dataset.aspect));
+    });
+
+    // Undo / Redo
+    dom.undoBtn.addEventListener("click", () => {
+      const prev = state.history.undo();
+      if (prev) setEdl(prev, false);
+    });
+    dom.redoBtn.addEventListener("click", () => {
+      const next = state.history.redo();
+      if (next) setEdl(next, false);
+    });
+
+    // File upload & drag/drop
+    dom.dropzone.addEventListener("click", () => dom.fileInput.click());
+    dom.stageUploadBtn.addEventListener("click", () => dom.fileInput.click());
+    dom.dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        dom.fileInput.click();
+      }
+    });
+    dom.fileInput.addEventListener("change", (e) => {
+      handleFilesUpload(e.target.files);
+      dom.fileInput.value = "";
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dom.dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dom.dropzone.classList.add("drag-over");
+      });
+    });
+    ["dragleave", "drop"].forEach((evt) => {
+      dom.dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dom.dropzone.classList.remove("drag-over");
+      });
+    });
+    dom.dropzone.addEventListener("drop", (e) => {
+      if (e.dataTransfer && e.dataTransfer.files) {
+        handleFilesUpload(e.dataTransfer.files);
+      }
+    });
+
+    // Demo loader
+    dom.loadDemoBtn.addEventListener("click", loadDemoReel);
+    dom.stageDemoBtn.addEventListener("click", loadDemoReel);
+
+    // Clip list actions (delegated)
+    dom.clipList.addEventListener("click", (e) => {
+      const delBtn = e.target.closest("[data-clip-del]");
+      if (delBtn) {
+        removeClip(delBtn.dataset.clipDel);
+        return;
+      }
+      const moveBtn = e.target.closest("[data-clip-move]");
+      if (moveBtn) {
+        moveClip(moveBtn.dataset.clipId, moveBtn.dataset.clipMove === "up" ? -1 : 1);
+      }
+    });
+
+    // Presets & Quick prompts
+    dom.presetStrip.addEventListener("click", (e) => {
+      const btn = e.target.closest(".preset-pill");
+      if (!btn) return;
+      state.selectedPreset = btn.dataset.preset;
+      dom.presetStrip.querySelectorAll(".preset-pill").forEach((p) => p.classList.toggle("active", p === btn));
+    });
+
+    document.querySelectorAll(".quick-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        dom.directorPrompt.value = chip.dataset.prompt || "";
+        dom.directorPrompt.focus();
+      });
+    });
+
+    // Auto-edit button
+    dom.autoEditBtn.addEventListener("click", runAiDirector);
+
+    // Stage toggles
+    dom.toggleCaptions.addEventListener("change", () => {
+      state.showCaptions = dom.toggleCaptions.checked;
+      renderPreviewFrame();
+    });
+    dom.toggleOverlays.addEventListener("change", () => {
+      state.showOverlays = dom.toggleOverlays.checked;
+      renderPreviewFrame();
+    });
+    dom.toggleSafeZones.addEventListener("change", () => {
+      state.showSafeZones = dom.toggleSafeZones.checked;
+      renderPreviewFrame();
+    });
+
+    // Transport controls
+    dom.playPauseBtn.addEventListener("click", () => {
+      if (state.isPlaying) stopPlayback();
+      else startPlayback();
+    });
+    dom.jumpStartBtn.addEventListener("click", () => seekTo(0));
+    dom.jumpEndBtn.addEventListener("click", () => {
+      if (state.edl) seekTo(state.edl.totalDuration);
+    });
+    dom.stepBackBtn.addEventListener("click", () => seekTo(state.currentTime - 0.5));
+    dom.stepFwdBtn.addEventListener("click", () => seekTo(state.currentTime + 0.5));
+
+    dom.muteBtn.addEventListener("click", () => {
+      state.isMuted = !state.isMuted;
+      dom.volOnIcon.classList.toggle("hidden", state.isMuted);
+      dom.volOffIcon.classList.toggle("hidden", !state.isMuted);
+      if (state.activeVideoEl) state.activeVideoEl.muted = state.isMuted;
+    });
+    dom.volumeSlider.addEventListener("input", () => {
+      state.volume = Number(dom.volumeSlider.value);
+      if (state.activeVideoEl) state.activeVideoEl.volume = state.volume;
+    });
+
+    // Inspector tabs
+    dom.tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => switchInspectorTab(btn.dataset.tab));
+    });
+
+    // Caption global style controls
+    dom.captionStyleSelect.addEventListener("change", () => {
+      state.captionOptions.theme = dom.captionStyleSelect.value;
+      renderPreviewFrame();
+    });
+    dom.captionYRange.addEventListener("input", () => {
+      state.captionOptions.yPct = Number(dom.captionYRange.value);
+      dom.captionYVal.textContent = `${state.captionOptions.yPct}%`;
+      renderPreviewFrame();
+    });
+    dom.captionScaleRange.addEventListener("input", () => {
+      state.captionOptions.scale = Number(dom.captionScaleRange.value);
+      dom.captionScaleVal.textContent = `${state.captionOptions.scale.toFixed(2)}x`;
+      renderPreviewFrame();
+    });
+
+    // Add Cut
+    dom.addCutBtn.addEventListener("click", () => {
+      if (!state.clips.length) {
+        showToast("Upload a clip first.", "error");
+        return;
+      }
+      const base = state.edl ? EDL.serializeEdlForApi(state.edl) : EDL.serializeEdlForApi(EDL.buildDefaultEdl(state.clips));
+      const clip = state.clips[0];
+      base.cuts.push({
+        clipId: clip.clipId,
+        startSec: 0,
+        endSec: Math.min(3, clip.durationSec),
+        zoomPunch: false
+      });
+      setEdl(base, true);
+    });
+
+    // Cuts inspector edits
+    dom.cutsInspectorList.addEventListener("change", (e) => {
+      const el = e.target;
+      const field = el.dataset.cutField;
+      if (!field || !state.edl) return;
+      const idx = Number(el.dataset.cutIdx);
+      const next = EDL.serializeEdlForApi(state.edl);
+      if (!next.cuts[idx]) return;
+      if (field === "zoomPunch") next.cuts[idx].zoomPunch = el.checked;
+      else if (field === "clipId") next.cuts[idx].clipId = el.value;
+      else next.cuts[idx][field] = Number(el.value);
+      setEdl(next, true);
+    });
+    dom.cutsInspectorList.addEventListener("click", (e) => {
+      const del = e.target.closest("[data-del-cut]");
+      if (del && state.edl && state.edl.cuts.length > 1) {
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.cuts.splice(Number(del.dataset.delCut), 1);
+        setEdl(next, true);
+        return;
+      }
+      const jump = e.target.closest("[data-jump-sec]");
+      if (jump) seekTo(Number(jump.dataset.jumpSec));
+    });
+
+    // Add Caption
+    dom.addCaptionBtn.addEventListener("click", () => {
+      if (!state.edl || state.edl.totalDuration <= 0) {
+        showToast("Add clips to your timeline first.", "error");
+        return;
+      }
+      const next = EDL.serializeEdlForApi(state.edl);
+      const start = EDL.clamp(state.currentTime, 0, Math.max(0, state.edl.totalDuration - 0.5));
+      const end = EDL.clamp(start + 1.8, start + 0.5, state.edl.totalDuration);
+      const mid = (start + end) / 2;
+      next.captions.push({
+        startSec: start,
+        endSec: end,
+        words: [
+          { text: "NEW", startSec: start, endSec: mid, highlight: false },
+          { text: "CAPTION", startSec: mid, endSec: end, highlight: true }
+        ]
+      });
+      setEdl(next, true);
+    });
+
+    // Captions inspector edits
+    dom.captionsInspectorList.addEventListener("change", (e) => {
+      if (!state.edl) return;
+      const el = e.target;
+      const next = EDL.serializeEdlForApi(state.edl);
+
+      if (el.dataset.capText !== undefined) {
+        const idx = Number(el.dataset.capText);
+        const cap = next.captions[idx];
+        if (!cap) return;
+        const tokens = el.value.trim().split(/\s+/).filter(Boolean);
+        if (!tokens.length) return;
+        const dur = Math.max(0.2, cap.endSec - cap.startSec);
+        const step = dur / tokens.length;
+        cap.words = tokens.map((t, wi) => ({
+          text: t.toUpperCase(),
+          startSec: EDL.round3(cap.startSec + wi * step),
+          endSec: EDL.round3(cap.startSec + (wi + 1) * step),
+          highlight: Boolean(cap.words[wi] && cap.words[wi].highlight)
+        }));
+        setEdl(next, true);
+      } else if (el.dataset.capTime) {
+        const idx = Number(el.dataset.capIdx);
+        const cap = next.captions[idx];
+        if (!cap) return;
+        cap[el.dataset.capTime] = Number(el.value);
+        // Re-distribute word timings evenly across updated phrase window
+        const dur = Math.max(0.2, cap.endSec - cap.startSec);
+        const step = dur / Math.max(1, cap.words.length);
+        cap.words.forEach((w, wi) => {
+          w.startSec = EDL.round3(cap.startSec + wi * step);
+          w.endSec = EDL.round3(cap.startSec + (wi + 1) * step);
+        });
+        setEdl(next, true);
+      }
+    });
+
+    dom.captionsInspectorList.addEventListener("click", (e) => {
+      if (!state.edl) return;
+      const hiBtn = e.target.closest("[data-toggle-word-hi]");
+      if (hiBtn) {
+        const [ci, wi] = hiBtn.dataset.toggleWordHi.split(":").map(Number);
+        const next = EDL.serializeEdlForApi(state.edl);
+        if (next.captions[ci] && next.captions[ci].words[wi]) {
+          next.captions[ci].words[wi].highlight = !next.captions[ci].words[wi].highlight;
+          setEdl(next, true);
+        }
+        return;
+      }
+      const del = e.target.closest("[data-del-cap]");
+      if (del) {
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.captions.splice(Number(del.dataset.delCap), 1);
+        setEdl(next, true);
+        return;
+      }
+      const jump = e.target.closest("[data-jump-sec]");
+      if (jump) seekTo(Number(jump.dataset.jumpSec));
+    });
+
+    // Add Motion Graphic Overlays
+    document.querySelectorAll("[data-add-overlay]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!state.edl || state.edl.totalDuration <= 0) {
+          showToast("Add clips to your timeline first.", "error");
+          return;
+        }
+        const type = btn.dataset.addOverlay;
+        const next = EDL.serializeEdlForApi(state.edl);
+        const start = EDL.clamp(state.currentTime, 0, Math.max(0, state.edl.totalDuration - 0.8));
+        const end = EDL.clamp(start + (type === "glass_card" ? 3.2 : 2.4), start + 0.8, state.edl.totalDuration);
+
+        if (type === "number_counter") {
+          next.overlays.push({
+            type,
+            startSec: start,
+            endSec: end,
+            title: "REVENUE GROWTH",
+            subtitle: "Monthly creator milestone",
+            bullets: [],
+            fromValue: 0,
+            toValue: 50000,
+            prefix: "₹",
+            suffix: "+",
+            accentColor: "#f5a524"
+          });
+        } else if (type === "glass_card") {
+          next.overlays.push({
+            type,
+            startSec: start,
+            endSec: end,
+            title: "3 Key Takeaways",
+            subtitle: "Taxtron AI Framework",
+            bullets: ["Hook in first 2 seconds", "Cut silent dead air", "End with a crisp CTA"],
+            fromValue: 0,
+            toValue: 0,
+            prefix: "",
+            suffix: "",
+            accentColor: "#38d6c4"
+          });
+        } else {
+          next.overlays.push({
+            type: "headline_wall",
+            startSec: start,
+            endSec: end,
+            title: "THE BIG SHIFT",
+            subtitle: "Chapter 01",
+            bullets: [],
+            fromValue: 0,
+            toValue: 0,
+            prefix: "",
+            suffix: "",
+            accentColor: "#38d6c4"
+          });
+        }
+
+        setEdl(next, true);
+        seekTo(start + 0.45);
+      });
+    });
+
+    // Overlays inspector edits
+    dom.overlaysInspectorList.addEventListener("change", (e) => {
+      if (!state.edl) return;
+      const el = e.target;
+      const field = el.dataset.ovField;
+      if (!field) return;
+      const idx = Number(el.dataset.ovIdx);
+      const next = EDL.serializeEdlForApi(state.edl);
+      if (!next.overlays[idx]) return;
+
+      if (field === "bullets") {
+        next.overlays[idx].bullets = el.value
+          .split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 3);
+      } else if (["fromValue", "toValue", "startSec", "endSec"].includes(field)) {
+        next.overlays[idx][field] = Number(el.value);
+      } else {
+        next.overlays[idx][field] = el.value;
+      }
+      setEdl(next, true);
+    });
+
+    dom.overlaysInspectorList.addEventListener("click", (e) => {
+      if (!state.edl) return;
+      const del = e.target.closest("[data-del-ov]");
+      if (del) {
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.overlays.splice(Number(del.dataset.delOv), 1);
+        setEdl(next, true);
+        return;
+      }
+      const jump = e.target.closest("[data-jump-sec]");
+      if (jump) seekTo(Number(jump.dataset.jumpSec));
+    });
+
+    // Timeline Zoom & Scrubbing
+    dom.timelineZoom.addEventListener("input", () => {
+      state.timelineZoom = Number(dom.timelineZoom.value);
+      renderTimeline();
+    });
+
+    let isScrubbing = false;
+    const scrubFromClientX = (clientX) => {
+      if (!state.edl || state.edl.totalDuration <= 0) return;
+      const rect = dom.timelineLanes.getBoundingClientRect();
+      const x = Math.max(0, clientX - rect.left);
+      const pps = getTimelinePixelsPerSec();
+      seekTo(x / pps);
+    };
+
+    dom.timelineRuler.addEventListener("pointerdown", (e) => {
+      isScrubbing = true;
+      dom.timelineRuler.setPointerCapture(e.pointerId);
+      scrubFromClientX(e.clientX);
+    });
+    dom.timelineRuler.addEventListener("pointermove", (e) => {
+      if (isScrubbing) scrubFromClientX(e.clientX);
+    });
+    dom.timelineRuler.addEventListener("pointerup", () => {
+      isScrubbing = false;
+    });
+
+    dom.timelineLanes.addEventListener("click", (e) => {
+      const block = e.target.closest("[data-tl-select]");
+      if (!block) return;
+      const [type, idxStr] = block.dataset.tlSelect.split(":");
+      state.selectedItem = { type, index: Number(idxStr) };
+      if (type === "cut") switchInspectorTab("cuts");
+      else if (type === "caption") switchInspectorTab("captions");
+      else if (type === "overlay") switchInspectorTab("overlays");
+      renderAllViews();
+      seekTo(Number(block.dataset.tlTime) || 0);
+    });
+
+    window.addEventListener("resize", renderTimeline);
+
+    // Export modal & Razorpay
+    dom.openExportBtn.addEventListener("click", openExportModal);
+    dom.creditsPillBtn.addEventListener("click", openExportModal);
+    dom.closeExportModalBtn.addEventListener("click", closeExportModal);
+    dom.exportModal.addEventListener("click", (e) => {
+      if (e.target === dom.exportModal) closeExportModal();
+    });
+
+    dom.exportModal.querySelectorAll("[data-buy-tier]").forEach((btn) => {
+      btn.addEventListener("click", () => handleBuyTier(btn.dataset.buyTier));
+    });
+
+    dom.export720Btn.addEventListener("click", () => runExport("720p"));
+    dom.export1080Btn.addEventListener("click", () => runExport("1080p"));
+    dom.cancelExportBtn.addEventListener("click", () => {
+      if (state.exportAbortController) state.exportAbortController.abort();
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) || "";
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (state.isPlaying) stopPlayback();
+        else startPlayback();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) {
+          const next = state.history.redo();
+          if (next) setEdl(next, false);
+        } else {
+          const prev = state.history.undo();
+          if (prev) setEdl(prev, false);
+        }
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        seekTo(state.currentTime - 0.5);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        seekTo(state.currentTime + 0.5);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        seekTo(0);
+      } else if (e.key === "End" && state.edl) {
+        e.preventDefault();
+        seekTo(state.edl.totalDuration);
+      }
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+     Bootstrap
+     -------------------------------------------------------------------------- */
+  function init() {
+    updateCreditsUI();
+    updateHistoryButtons();
+    setAspectRatio("9:16");
+    bindEvents();
+    renderAllViews();
+    renderPreviewFrame();
+  }
+
+  init();
+})();
