@@ -348,7 +348,17 @@
             settled = true;
             clearTimeout(timeout);
             let thumbUrl = "";
+            let posterCanvas = null;
             try {
+              if (video.videoWidth > 0 && video.videoHeight > 0) {
+                const maxEdge = 720;
+                const scaleRatio = Math.min(1, maxEdge / Math.max(video.videoWidth, video.videoHeight));
+                posterCanvas = document.createElement("canvas");
+                posterCanvas.width = Math.max(2, Math.round(video.videoWidth * scaleRatio));
+                posterCanvas.height = Math.max(2, Math.round(video.videoHeight * scaleRatio));
+                const pctx = posterCanvas.getContext("2d", { alpha: false });
+                if (pctx) pctx.drawImage(video, 0, 0, posterCanvas.width, posterCanvas.height);
+              }
               const tc = document.createElement("canvas");
               tc.width = 96;
               tc.height = 96;
@@ -363,7 +373,7 @@
             } catch {
               // ignore
             }
-            resolve({ video, durationSec, width, height, thumbUrl });
+            resolve({ video, durationSec, width, height, thumbUrl, posterCanvas });
           };
 
           video.addEventListener("seeked", captureThumb, { once: true });
@@ -445,7 +455,7 @@
           isDemo: false,
           thumbUrl: meta.thumbUrl,
           _thumbImg: thumbImg,
-          _lastFrameCanvas: null,
+          _lastFrameCanvas: meta.posterCanvas || null,
           objectUrl,
           file,
           audioBuffer: null
@@ -609,7 +619,7 @@
      -------------------------------------------------------------------------- */
   function syncActiveVideoForTime(editedTime, shouldPlay) {
     if (!state.edl || state.edl.cuts.length === 0) return;
-    const mapped = EDL.mapEditedTimeToSource(state.edl, editedTime);
+    const mapped = EDL.mapEditedTimeToSource(state.edl, editedTime, state.clipsMap);
     if (!mapped) return;
 
     const clip = state.clipsMap.get(mapped.cut.clipId);

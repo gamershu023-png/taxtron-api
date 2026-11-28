@@ -360,8 +360,17 @@
     });
   }
 
-  async function cloneHiddenVideos(clipsMap) {
+  async function cloneHiddenVideos(clipsMap, edl) {
     const clones = new Map();
+    const firstCutStartByClip = new Map();
+    if (edl && Array.isArray(edl.cuts)) {
+      for (const cut of edl.cuts) {
+        if (!firstCutStartByClip.has(cut.clipId)) {
+          firstCutStartByClip.set(cut.clipId, Math.max(0, Number(cut.startSec) || 0));
+        }
+      }
+    }
+
     const tasks = [];
     for (const [clipId, clip] of clipsMap.entries()) {
       if (clip.isDemo || !clip.objectUrl) continue;
@@ -373,19 +382,29 @@
       vid.crossOrigin = "anonymous";
       clones.set(clipId, vid);
 
+      const initialSeek = firstCutStartByClip.has(clipId) ? firstCutStartByClip.get(clipId) : 0.001;
+
       tasks.push(
         new Promise((resolve) => {
-          if (vid.readyState >= 2) {
+          const primeFrame = async () => {
+            try {
+              await waitForSeek(vid, initialSeek);
+            } catch {
+              // ignore
+            }
             resolve();
+          };
+          if (vid.readyState >= 2) {
+            primeFrame();
             return;
           }
           const done = () => {
             vid.removeEventListener("loadeddata", done);
             vid.removeEventListener("error", done);
             clearTimeout(timer);
-            resolve();
+            primeFrame();
           };
-          const timer = setTimeout(done, 5000);
+          const timer = setTimeout(() => resolve(), 5000);
           vid.addEventListener("loadeddata", done, { once: true });
           vid.addEventListener("error", done, { once: true });
           vid.load();
@@ -570,7 +589,7 @@
         if (encoderError) throw encoderError;
 
         const editedTime = Math.min(totalDur, frameIdx / EXPORT_FPS);
-        const mapped = global.TaxtronEDL.mapEditedTimeToSource(edl, editedTime);
+        const mapped = global.TaxtronEDL.mapEditedTimeToSource(edl, editedTime, clipsMap);
 
         if (mapped) {
           const vid = clonedVideos.get(mapped.cut.clipId);
@@ -777,7 +796,7 @@
 
           const elapsedSec = (performance.now() - startWall) / 1000;
           const clampedTime = Math.min(elapsedSec, totalDur);
-          const mapped = global.TaxtronEDL.mapEditedTimeToSource(edl, clampedTime);
+          const mapped = global.TaxtronEDL.mapEditedTimeToSource(edl, clampedTime, clipsMap);
 
           if (mapped && mapped.cutIndex !== activeCutIdx) {
             if (activeVideo) {
@@ -915,7 +934,7 @@
     exportCanvas.height = height;
     const ctx = exportCanvas.getContext("2d", { alpha: false });
 
-    const clonedVideos = await cloneHiddenVideos(clipsMap);
+    const clonedVideos = await cloneHiddenVideos(clipsMap, edl);
 
     try {
       let blob = null;

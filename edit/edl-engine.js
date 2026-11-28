@@ -9,7 +9,7 @@
   const MAX_RAW_DURATION_SEC = 300;
   const MAX_BASE64_LEN = 4_200_000; // Safely under backend's 4,500,000 char guard
   const MIN_CUT_SEC = 0.4;
-  const VALID_OVERLAY_TYPES = ["number_counter", "headline_wall", "glass_card"];
+  const VALID_OVERLAY_TYPES = ["number_counter", "headline_wall", "glass_card", "slate", "end_card"];
 
   function clamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
@@ -330,6 +330,7 @@
 
         overlays.push({
           type,
+          fullscreen: Boolean(ov.fullscreen || type === "slate" || type === "end_card"),
           startSec: round3(startSec),
           endSec: round3(endSec),
           title: String(ov.title || "Key Highlight").slice(0, 90),
@@ -513,41 +514,94 @@
   /**
    * Map a timestamp on the final edited timeline back to the active cut and source timestamp.
    */
-  function mapEditedTimeToSource(edl, editedTime) {
-    if (!edl || !Array.isArray(edl.cuts) || edl.cuts.length === 0) return null;
-    const total = Math.max(0, Number(edl.totalDuration) || 0);
-    const t = clamp(Number(editedTime) || 0, 0, total);
+  function mapEditedTimeToSource(edl, editedTime, clipsMap) {
+    const hasClipsMap = clipsMap instanceof Map && clipsMap.size > 0;
+    const cuts = edl && Array.isArray(edl.cuts) ? edl.cuts : [];
 
-    for (let i = 0; i < edl.cuts.length; i++) {
-      const cut = edl.cuts[i];
-      const isLast = i === edl.cuts.length - 1;
+    if (cuts.length === 0) {
+      if (!hasClipsMap) return null;
+      const firstClip = clipsMap.values().next().value;
+      const dur = Math.max(0.1, Number(firstClip.durationSec) || 5);
+      const tSafe = clamp(Number(editedTime) || 0, 0, Math.max(0, dur - 0.015));
+      return {
+        cutIndex: 0,
+        cut: {
+          clipId: firstClip.clipId,
+          startSec: 0,
+          endSec: dur,
+          inSec: 0,
+          outSec: dur,
+          zoomPunch: false,
+          duration: dur,
+          editedStart: 0,
+          editedEnd: dur
+        },
+        localTime: tSafe,
+        localProgress: clamp(tSafe / dur, 0, 1),
+        cutDuration: dur,
+        sourceTime: tSafe
+      };
+    }
+
+    const lastCut = cuts[cuts.length - 1];
+    const total = Math.max(Number(edl.totalDuration) || 0, Number(lastCut.editedEnd) || 0);
+    const t = clamp(Number(editedTime) || 0, 0, Math.max(0, total));
+
+    let chosenIdx = -1;
+    for (let i = 0; i < cuts.length; i++) {
+      const cut = cuts[i];
+      const isLast = i === cuts.length - 1;
       if (t >= cut.editedStart - 0.0005 && (t < cut.editedEnd || isLast)) {
-        const localTime = clamp(t - cut.editedStart, 0, Math.max(0, cut.duration));
-        const cutDuration = Math.max(0.001, cut.duration);
-        const localProgress = clamp(localTime / cutDuration, 0, 1);
-        const safeMaxSource = Math.max(cut.startSec, cut.endSec - 0.015);
-        const sourceTime = clamp(cut.startSec + localTime, cut.startSec, safeMaxSource);
-        return {
-          cutIndex: i,
-          cut,
-          localTime,
-          localProgress,
-          cutDuration,
-          sourceTime
-        };
+        chosenIdx = i;
+        break;
       }
     }
 
-    // Fallback to final cut so a valid frame is always resolved
-    const lastCut = edl.cuts[edl.cuts.length - 1];
-    const safeEnd = Math.max(lastCut.startSec, lastCut.endSec - 0.015);
+    // If timestamp fell in any tiny seam between cuts, pick the nearest cut by distance
+    if (chosenIdx === -1) {
+      let bestDist = Infinity;
+      for (let i = 0; i < cuts.length; i++) {
+        const cut = cuts[i];
+        const dist = t < cut.editedStart ? cut.editedStart - t : t > cut.editedEnd ? t - cut.editedEnd : 0;
+        if (dist < bestDist) {
+          bestDist = dist;
+          chosenIdx = i;
+        }
+      }
+    }
+
+    if (chosenIdx < 0) chosenIdx = cuts.length - 1;
+
+    // If clipsMap is provided and chosen cut references a missing clip, snap to nearest valid cut
+    if (hasClipsMap && !clipsMap.has(cuts[chosenIdx].clipId)) {
+      let nearestValid = -1;
+      let bestGap = Infinity;
+      for (let i = 0; i < cuts.length; i++) {
+        if (clipsMap.has(cuts[i].clipId)) {
+          const gap = Math.abs(i - chosenIdx);
+          if (gap < bestGap) {
+            bestGap = gap;
+            nearestValid = i;
+          }
+        }
+      }
+      if (nearestValid !== -1) chosenIdx = nearestValid;
+    }
+
+    const cut = cuts[chosenIdx];
+    const localTime = clamp(t - cut.editedStart, 0, Math.max(0, cut.duration));
+    const cutDuration = Math.max(0.001, cut.duration);
+    const localProgress = clamp(localTime / cutDuration, 0, 1);
+    const safeMaxSource = Math.max(cut.startSec, cut.endSec - 0.015);
+    const sourceTime = clamp(cut.startSec + localTime, cut.startSec, safeMaxSource);
+
     return {
-      cutIndex: edl.cuts.length - 1,
-      cut: lastCut,
-      localTime: lastCut.duration,
-      localProgress: 1,
-      cutDuration: Math.max(0.001, lastCut.duration),
-      sourceTime: safeEnd
+      cutIndex: chosenIdx,
+      cut,
+      localTime,
+      localProgress,
+      cutDuration,
+      sourceTime
     };
   }
 

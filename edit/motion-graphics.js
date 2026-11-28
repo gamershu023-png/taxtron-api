@@ -229,10 +229,11 @@
 
   /**
    * Draw active video element (or demo scene) with aspect-fill cover crop and smooth zoom punch.
-   * Never drops to an empty black frame during seeks/cut transitions: falls back to the clip's
-   * last decoded frame, clip thumbnail, or last rendered video frame.
+   * Always draws the crisp, unobstructed video frame first without any full-screen dark veil.
+   * Never drops to a blank dark frame while footage exists: falls back to the clip's last
+   * decoded frame, nearest valid clip frame, clip thumbnail, or last rendered good frame.
    */
-  function drawVideoFrame(ctx, sourceEl, canvasW, canvasH, zoomScale, clip, sourceTime) {
+  function drawVideoFrame(ctx, sourceEl, canvasW, canvasH, zoomScale, clip, sourceTime, fallbackCtx) {
     const scale = Math.max(1.0, Number(zoomScale) || 1.0);
     let drewVideo = false;
 
@@ -249,7 +250,7 @@
       }
     }
 
-    // Fallback 1: clip's last decoded frame (eliminates seek flicker on active cuts)
+    // Fallback 1: same clip's high-res last decoded frame
     if (!drewVideo && clip && clip._lastFrameCanvas && clip._lastFrameCanvas.width > 0) {
       drewVideo = drawCoverMedia(
         ctx,
@@ -262,20 +263,7 @@
       );
     }
 
-    // Fallback 2: clip's extracted thumbnail image
-    if (!drewVideo && clip && clip._thumbImg && clip._thumbImg.complete && clip._thumbImg.naturalWidth > 0) {
-      drewVideo = drawCoverMedia(
-        ctx,
-        clip._thumbImg,
-        clip._thumbImg.naturalWidth,
-        clip._thumbImg.naturalHeight,
-        canvasW,
-        canvasH,
-        scale
-      );
-    }
-
-    // Fallback 3: global last good rendered frame (prevents black flash on cut transition)
+    // Fallback 2: global last rendered good video frame
     if (!drewVideo && globalLastFrameCanvas && globalLastFrameCanvas.width > 0) {
       drewVideo = drawCoverMedia(
         ctx,
@@ -288,7 +276,47 @@
       );
     }
 
-    // Final fallback only if zero frames exist yet
+    // Fallback 3: nearest valid clip's live video or cached frame in clipsMap
+    if (!drewVideo && fallbackCtx && fallbackCtx.clipsMap instanceof Map) {
+      for (const candidate of fallbackCtx.clipsMap.values()) {
+        const candVid =
+          typeof fallbackCtx.getVideoElement === "function" ? fallbackCtx.getVideoElement(candidate.clipId) : null;
+        if (candVid && candVid.readyState >= 2 && candVid.videoWidth > 0 && candVid.videoHeight > 0) {
+          drewVideo = drawCoverMedia(ctx, candVid, candVid.videoWidth, candVid.videoHeight, canvasW, canvasH, scale);
+          if (drewVideo) {
+            globalLastFrameCanvas = cacheFrameSnapshot(globalLastFrameCanvas, candVid);
+            break;
+          }
+        }
+        if (candidate._lastFrameCanvas && candidate._lastFrameCanvas.width > 0) {
+          drewVideo = drawCoverMedia(
+            ctx,
+            candidate._lastFrameCanvas,
+            candidate._lastFrameCanvas.width,
+            candidate._lastFrameCanvas.height,
+            canvasW,
+            canvasH,
+            scale
+          );
+          if (drewVideo) break;
+        }
+      }
+    }
+
+    // Fallback 4: clip's extracted thumbnail image
+    if (!drewVideo && clip && clip._thumbImg && clip._thumbImg.complete && clip._thumbImg.naturalWidth > 0) {
+      drewVideo = drawCoverMedia(
+        ctx,
+        clip._thumbImg,
+        clip._thumbImg.naturalWidth,
+        clip._thumbImg.naturalHeight,
+        canvasW,
+        canvasH,
+        scale
+      );
+    }
+
+    // Final fallback only if zero footage exists in the project
     if (!drewVideo) {
       const grad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
       grad.addColorStop(0, "#0b1426");
@@ -296,20 +324,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvasW, canvasH);
     }
-
-    // Light cinematic edge vignette that keeps the active video crisp & unobstructed
-    const vig = ctx.createRadialGradient(
-      canvasW * 0.5,
-      canvasH * 0.48,
-      Math.min(canvasW, canvasH) * 0.36,
-      canvasW * 0.5,
-      canvasH * 0.5,
-      Math.max(canvasW, canvasH) * 0.82
-    );
-    vig.addColorStop(0, "rgba(0, 0, 0, 0)");
-    vig.addColorStop(1, "rgba(3, 6, 14, 0.16)");
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, canvasW, canvasH);
   }
 
   /**
@@ -760,8 +774,54 @@
     ctx.restore();
   }
 
+  /* --------------------------------------------------------------------------
+     Motion Graphic Template 4: Explicit Full-Screen Slate / End-Card ONLY
+     -------------------------------------------------------------------------- */
+  function drawFullscreenSlate(ctx, overlay, localTime, duration, w, h) {
+    const accent = overlay.accentColor || "#38d6c4";
+    const enter = easeOutExpo(clamp(localTime / 0.34, 0, 1));
+    const exit = easeOutCubic(clamp((duration - localTime) / 0.28, 0, 1));
+    const alpha = enter * exit;
+    const minDim = Math.min(w, h);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Dedicated full-screen opaque slate/end-card (only rendered when explicitly active)
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, "#071020");
+    grad.addColorStop(1, "#0f1e36");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.translate(w / 2, h / 2);
+    const titleSize = Math.round(minDim * 0.085);
+    ctx.font = `800 ${titleSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const lines = wrapLines(ctx, String(overlay.title || "THANK YOU").toUpperCase(), w * 0.82, 3);
+    const lh = titleSize * 1.18;
+    const startY = -((lines.length - 1) * lh) / 2;
+
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < lines.length; i++) {
+      ctx.fillText(lines[i], 0, startY + i * lh);
+    }
+
+    if (overlay.subtitle) {
+      const subSize = Math.round(minDim * 0.032);
+      ctx.font = `600 ${subSize}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = accent;
+      ctx.fillText(String(overlay.subtitle).slice(0, 60), 0, startY + lines.length * lh + minDim * 0.04);
+    }
+
+    ctx.restore();
+  }
+
   /**
    * Dispatch active motion-graphic overlay renderer.
+   * Regular cards (number_counter, headline_wall, glass_card) stay transparent around their box;
+   * full-screen opaque backgrounds are ONLY drawn for explicit slate/end_card overlays.
    */
   function drawMotionOverlay(ctx, overlay, editedTime, canvasW, canvasH) {
     if (!overlay) return;
@@ -769,7 +829,9 @@
     const duration = Math.max(0.4, overlay.endSec - overlay.startSec);
     if (localTime < 0 || localTime > duration) return;
 
-    if (overlay.type === "number_counter") {
+    if (overlay.fullscreen === true || overlay.type === "slate" || overlay.type === "end_card") {
+      drawFullscreenSlate(ctx, overlay, localTime, duration, canvasW, canvasH);
+    } else if (overlay.type === "number_counter") {
       drawNumberCounter(ctx, overlay, localTime, duration, canvasW, canvasH);
     } else if (overlay.type === "glass_card") {
       drawGlassCard(ctx, overlay, localTime, duration, canvasW, canvasH);
@@ -823,7 +885,7 @@
     const y = minDim * 0.04;
 
     roundRectPath(ctx, x, y, bw, bh, bh / 2);
-    ctx.fillStyle = "rgba(8, 14, 26, 0.62)";
+    ctx.fillStyle = "rgba(8, 14, 26, 0.56)";
     ctx.fill();
     ctx.strokeStyle = "rgba(56, 214, 196, 0.45)";
     ctx.lineWidth = Math.max(1, minDim * 0.002);
@@ -837,7 +899,11 @@
   }
 
   /**
-   * Render a complete composite frame (video + motion graphics + captions + optional guides/watermark).
+   * Render a complete composite frame:
+   * 1. ALWAYS draw active video frame first (falling back to nearest valid clip/frame if seeking)
+   * 2. Composite translucent motion graphics on top (keeping video visible underneath)
+   * 3. Composite kinetic captions on top
+   * 4. Optional watermark / preview safe-zone guides
    */
   function renderCompositeFrame(ctx, params) {
     const {
@@ -855,27 +921,40 @@
       captionOptions = {}
     } = params;
 
-    const mapped = global.TaxtronEDL.mapEditedTimeToSource(edl, editedTime);
-    if (!mapped) {
+    const mapped = global.TaxtronEDL.mapEditedTimeToSource(edl, editedTime, clipsMap);
+    const clip = mapped && clipsMap instanceof Map
+      ? clipsMap.get(mapped.cut.clipId) || clipsMap.values().next().value || null
+      : clipsMap instanceof Map
+      ? clipsMap.values().next().value || null
+      : null;
+
+    if (!mapped && !clip) {
       ctx.fillStyle = "#040812";
       ctx.fillRect(0, 0, canvasW, canvasH);
       return null;
     }
 
-    const clip = clipsMap.get(mapped.cut.clipId);
-    const zoomScale = global.TaxtronEDL.getZoomScale(mapped.cut, mapped.localProgress);
-    const videoEl = typeof getVideoElement === "function" ? getVideoElement(mapped.cut.clipId) : null;
+    const activeClipId = clip ? clip.clipId : mapped.cut.clipId;
+    const zoomScale = mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, mapped.localProgress) : 1.0;
+    const sourceTime = mapped ? mapped.sourceTime : 0;
+    const videoEl = typeof getVideoElement === "function" ? getVideoElement(activeClipId) : null;
 
-    drawVideoFrame(ctx, videoEl, canvasW, canvasH, zoomScale, clip, mapped.sourceTime);
+    // Step 1: ALWAYS draw the active video frame onto the canvas FIRST
+    drawVideoFrame(ctx, videoEl, canvasW, canvasH, zoomScale, clip, sourceTime, {
+      clipsMap,
+      getVideoElement
+    });
 
-    if (showOverlays) {
+    // Step 2: Composite motion graphic overlays cleanly on top of the video
+    if (showOverlays && edl) {
       const overlays = global.TaxtronEDL.getActiveOverlays(edl, editedTime);
       for (const ov of overlays) {
         drawMotionOverlay(ctx, ov, editedTime, canvasW, canvasH);
       }
     }
 
-    if (showCaptions) {
+    // Step 3: Composite kinetic captions cleanly on top
+    if (showCaptions && edl) {
       const caption = global.TaxtronEDL.getActiveCaption(edl, editedTime);
       if (caption) {
         drawKineticCaptions(ctx, caption, editedTime, canvasW, canvasH, captionOptions);
