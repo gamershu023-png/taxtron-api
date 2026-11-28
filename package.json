@@ -5,7 +5,8 @@
   "main": "api/generate.js",
   "type": "module",
   "dependencies": {
-    "@google/generative-ai": "latest"
+    "@google/generative-ai": "latest",
+    "razorpay": "^2.9.6"
   },
   "engines": {
     "node": "22.x"
