@@ -80,6 +80,7 @@
 
     refineModeToggle: document.getElementById("refineModeToggle"),
     presetStrip: document.getElementById("presetStrip"),
+    brandPrPresetBtn: document.getElementById("brandPrPresetBtn"),
     directorPrompt: document.getElementById("directorPrompt"),
     autoEditBtn: document.getElementById("autoEditBtn"),
     autoEditBtnLabel: document.getElementById("autoEditBtnLabel"),
@@ -545,6 +546,7 @@
     stopPlayback();
     state.isAiRunning = true;
     dom.autoEditBtn.disabled = true;
+    if (dom.brandPrPresetBtn) dom.brandPrPresetBtn.disabled = true;
     dom.autoEditBtnLabel.textContent = "Directing Edit...";
     dom.directorStatus.classList.remove("hidden");
     dom.directorStatusText.textContent = "Extracting 16kHz mono audio track...";
@@ -564,7 +566,8 @@
       }));
 
       const useRefine = dom.refineModeToggle.checked && state.edl && state.edl.cuts.length > 0;
-      const promptText = dom.directorPrompt.value.trim();
+      const presetDefaultPrompt = (EDL.PRESET_PROMPTS && EDL.PRESET_PROMPTS[state.selectedPreset]) || "";
+      const promptText = dom.directorPrompt.value.trim() || presetDefaultPrompt;
 
       dom.directorStatusText.textContent = audioResult.hasAudio
         ? "Sending audio + manifest to Taxtron AI Director..."
@@ -609,6 +612,7 @@
     } finally {
       state.isAiRunning = false;
       dom.autoEditBtn.disabled = false;
+      if (dom.brandPrPresetBtn) dom.brandPrPresetBtn.disabled = false;
       dom.autoEditBtnLabel.textContent = "Auto-Edit with AI Director";
       dom.directorStatus.classList.add("hidden");
     }
@@ -928,6 +932,8 @@
             ? "COUNTER"
             : ov.type === "glass_card"
             ? "GLASS CARD"
+            : ov.type === "brand_pr_badge"
+            ? "BRAND PR"
             : "HEADLINE";
 
         let extraFields = "";
@@ -1474,12 +1480,37 @@
     });
 
     // Presets & Quick prompts
+    const selectPreset = (presetName) => {
+      state.selectedPreset = presetName;
+      dom.presetStrip.querySelectorAll(".preset-pill").forEach((p) => {
+        p.classList.toggle("active", p.dataset.preset === presetName);
+      });
+    };
+
     dom.presetStrip.addEventListener("click", (e) => {
       const btn = e.target.closest(".preset-pill");
       if (!btn) return;
-      state.selectedPreset = btn.dataset.preset;
-      dom.presetStrip.querySelectorAll(".preset-pill").forEach((p) => p.classList.toggle("active", p === btn));
+      selectPreset(btn.dataset.preset);
+      if (EDL.PRESET_PROMPTS && EDL.PRESET_PROMPTS[btn.dataset.preset] && !dom.directorPrompt.value.trim()) {
+        dom.directorPrompt.value = EDL.PRESET_PROMPTS[btn.dataset.preset];
+      }
     });
+
+    if (dom.brandPrPresetBtn) {
+      dom.brandPrPresetBtn.addEventListener("click", () => {
+        const presetName = "Brand & PR (Viral + Finance)";
+        selectPreset(presetName);
+        dom.directorPrompt.value =
+          (EDL.PRESET_PROMPTS && EDL.PRESET_PROMPTS[presetName]) ||
+          "Create a viral Brand & PR + Finance/Value product reel with a 1.18x zoom-punch hook, Brand PR badge, kinetic captions, ₹/value counter, and translucent 3-bullet glass card.";
+        if (state.clips.length > 0) {
+          runAiDirector();
+        } else {
+          dom.directorPrompt.focus();
+          showToast("Brand & PR (Viral + Finance) preset loaded! Upload a clip or click Try Demo to run.", "gold");
+        }
+      });
+    }
 
     document.querySelectorAll(".quick-chip").forEach((chip) => {
       chip.addEventListener("click", () => {

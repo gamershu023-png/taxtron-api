@@ -818,9 +818,80 @@
     ctx.restore();
   }
 
+  /* --------------------------------------------------------------------------
+     Motion Graphic Template 4b: brand_pr_badge (Compact Translucent PR Pill)
+     -------------------------------------------------------------------------- */
+  function drawBrandPrBadge(ctx, overlay, localTime, duration, w, h) {
+    const accent = overlay.accentColor || "#f5a524";
+    const enter = easeOutBack(clamp(localTime / 0.34, 0, 1));
+    const exit = easeOutCubic(clamp((duration - localTime) / 0.25, 0, 1));
+    const alpha = clamp(enter, 0, 1) * exit;
+    const minDim = Math.min(w, h);
+
+    const titleText = String(overlay.title || "FEATURED BRAND").toUpperCase().slice(0, 34);
+    const subText = String(overlay.subtitle || "OFFICIAL PR • VALUE SPOTLIGHT").slice(0, 44);
+
+    const titleSize = Math.round(minDim * 0.042);
+    const subSize = Math.round(minDim * 0.023);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `800 ${titleSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    const tw = ctx.measureText(titleText).width;
+    ctx.font = `600 ${subSize}px "JetBrains Mono", monospace`;
+    const sw = ctx.measureText(subText).width;
+
+    const dotArea = Math.round(minDim * 0.055);
+    const padX = Math.round(minDim * 0.042);
+    const padY = Math.round(minDim * 0.028);
+    const cardW = Math.min(w * 0.86, Math.max(tw, sw) + dotArea + padX * 2);
+    const cardH = padY * 2 + titleSize * 1.25 + subSize * 1.35;
+    const x = (w - cardW) / 2;
+    const y = h * 0.14 + (1 - clamp(enter, 0, 1)) * -18;
+
+    // Compact translucent pill — car/product footage remains fully visible around and behind it
+    roundRectPath(ctx, x, y, cardW, cardH, cardH * 0.32);
+    ctx.fillStyle = "rgba(8, 14, 26, 0.54)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
+    ctx.shadowBlur = minDim * 0.036;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = hexToRgba(accent, 0.72);
+    ctx.lineWidth = Math.max(1.6, minDim * 0.0032);
+    ctx.stroke();
+
+    // Glowing accent pulse dot
+    const dotX = x + padX + dotArea * 0.32;
+    const dotY = y + cardH / 2;
+    const dotR = Math.max(4, minDim * 0.011);
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, dotR * 1.7, 0, Math.PI * 2);
+    ctx.fillStyle = hexToRgba(accent, 0.24);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, dotR, 0, Math.PI * 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+
+    // Brand PR eyebrow + bold headline
+    const textX = x + padX + dotArea;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.font = `700 ${subSize}px "JetBrains Mono", monospace`;
+    ctx.fillStyle = accent;
+    ctx.fillText(subText.toUpperCase(), textX, y + padY + subSize * 0.55);
+
+    ctx.font = `800 ${titleSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+    ctx.shadowBlur = 5;
+    ctx.fillText(titleText, textX, y + cardH - padY - titleSize * 0.45);
+    ctx.restore();
+  }
+
   /**
    * Dispatch active motion-graphic overlay renderer.
-   * Regular cards (number_counter, headline_wall, glass_card) stay transparent around their box;
+   * Regular cards (brand_pr_badge, number_counter, headline_wall, glass_card) stay transparent around their box;
    * full-screen opaque backgrounds are ONLY drawn for explicit slate/end_card overlays.
    */
   function drawMotionOverlay(ctx, overlay, editedTime, canvasW, canvasH) {
@@ -831,6 +902,8 @@
 
     if (overlay.fullscreen === true || overlay.type === "slate" || overlay.type === "end_card") {
       drawFullscreenSlate(ctx, overlay, localTime, duration, canvasW, canvasH);
+    } else if (overlay.type === "brand_pr_badge") {
+      drawBrandPrBadge(ctx, overlay, localTime, duration, canvasW, canvasH);
     } else if (overlay.type === "number_counter") {
       drawNumberCounter(ctx, overlay, localTime, duration, canvasW, canvasH);
     } else if (overlay.type === "glass_card") {

@@ -9,7 +9,19 @@
   const MAX_RAW_DURATION_SEC = 300;
   const MAX_BASE64_LEN = 4_200_000; // Safely under backend's 4,500,000 char guard
   const MIN_CUT_SEC = 0.4;
-  const VALID_OVERLAY_TYPES = ["number_counter", "headline_wall", "glass_card", "slate", "end_card"];
+  const VALID_OVERLAY_TYPES = [
+    "number_counter",
+    "headline_wall",
+    "glass_card",
+    "brand_pr_badge",
+    "slate",
+    "end_card"
+  ];
+
+  const PRESET_PROMPTS = {
+    "Brand & PR (Viral + Finance)":
+      "Create a viral Brand & PR + Finance/Value product reel. Cut dead air and open immediately with a 1.18x zoom-punch hook. Add a sleek Brand PR headline badge (headline_wall) introducing the product/brand, kinetic 2-4 word power captions with highlighted value/brand words paced smoothly across the full timeline, an animated ₹/value number_counter highlighting price, savings, ROI, or key metric, and a translucent 3-bullet glass_card summarizing top specs or value takeaways. Keep all overlays compact, non-overlapping, and timed cleanly across the entire cut duration so the product footage stays visible underneath."
+  };
 
   function clamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
@@ -889,6 +901,7 @@
     MAX_CLIPS,
     MAX_RAW_DURATION_SEC,
     MIN_CUT_SEC,
+    PRESET_PROMPTS,
     clamp,
     round3,
     formatTimecode,

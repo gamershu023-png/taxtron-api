@@ -336,6 +336,22 @@ body::before {
   transform: translateY(-1px);
 }
 
+.btn-brand-pr {
+  width: 100%;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, rgba(245, 165, 36, 0.22) 0%, rgba(56, 214, 196, 0.18) 100%);
+  border: 1px solid rgba(245, 165, 36, 0.55);
+  color: var(--gold-hi);
+  font-weight: 700;
+  font-size: 12px;
+  box-shadow: 0 4px 14px rgba(245, 165, 36, 0.14);
+}
+.btn-brand-pr:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(245, 165, 36, 0.34) 0%, rgba(56, 214, 196, 0.28) 100%);
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
 .btn-gold {
   background: var(--gold);
   color: #1c1002;
