@@ -173,44 +173,123 @@
     ctx.restore();
   }
 
+  let globalLastFrameCanvas = null;
+
+  function drawCoverMedia(ctx, media, mediaW, mediaH, canvasW, canvasH, scale) {
+    if (!media || !mediaW || !mediaH) return false;
+    const canvasRatio = canvasW / canvasH;
+    const mediaRatio = mediaW / mediaH;
+
+    let drawW = canvasW;
+    let drawH = canvasH;
+    if (mediaRatio > canvasRatio) {
+      drawH = canvasH;
+      drawW = canvasH * mediaRatio;
+    } else {
+      drawW = canvasW;
+      drawH = canvasW / mediaRatio;
+    }
+
+    drawW *= scale;
+    drawH *= scale;
+
+    const dx = (canvasW - drawW) / 2;
+    const dy = (canvasH - drawH) / 2;
+
+    ctx.save();
+    ctx.drawImage(media, dx, dy, drawW, drawH);
+    ctx.restore();
+    return true;
+  }
+
+  function cacheFrameSnapshot(targetCanvas, sourceEl) {
+    const sw = sourceEl.videoWidth;
+    const sh = sourceEl.videoHeight;
+    if (!sw || !sh) return targetCanvas;
+    // Cap snapshot dimensions to 720px on long edge so caching stays fast & lightweight
+    const maxEdge = 720;
+    const ratio = Math.min(1, maxEdge / Math.max(sw, sh));
+    const cw = Math.max(2, Math.round(sw * ratio));
+    const ch = Math.max(2, Math.round(sh * ratio));
+    const canvas = targetCanvas || document.createElement("canvas");
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+    const cctx = canvas.getContext("2d", { alpha: false });
+    if (cctx) {
+      try {
+        cctx.drawImage(sourceEl, 0, 0, cw, ch);
+      } catch {
+        // ignore transient frame read errors
+      }
+    }
+    return canvas;
+  }
+
   /**
    * Draw active video element (or demo scene) with aspect-fill cover crop and smooth zoom punch.
+   * Never drops to an empty black frame during seeks/cut transitions: falls back to the clip's
+   * last decoded frame, clip thumbnail, or last rendered video frame.
    */
   function drawVideoFrame(ctx, sourceEl, canvasW, canvasH, zoomScale, clip, sourceTime) {
-    ctx.fillStyle = "#040812";
-    ctx.fillRect(0, 0, canvasW, canvasH);
-
     const scale = Math.max(1.0, Number(zoomScale) || 1.0);
+    let drewVideo = false;
 
     if (clip && clip.isDemo) {
       drawDemoScene(ctx, clip, sourceTime, canvasW, canvasH, scale);
+      drewVideo = true;
     } else if (sourceEl && sourceEl.readyState >= 2 && sourceEl.videoWidth > 0 && sourceEl.videoHeight > 0) {
-      const vw = sourceEl.videoWidth;
-      const vh = sourceEl.videoHeight;
-      const canvasRatio = canvasW / canvasH;
-      const videoRatio = vw / vh;
-
-      let drawW = canvasW;
-      let drawH = canvasH;
-      if (videoRatio > canvasRatio) {
-        drawH = canvasH;
-        drawW = canvasH * videoRatio;
-      } else {
-        drawW = canvasW;
-        drawH = canvasW / videoRatio;
+      drewVideo = drawCoverMedia(ctx, sourceEl, sourceEl.videoWidth, sourceEl.videoHeight, canvasW, canvasH, scale);
+      if (drewVideo) {
+        if (clip) {
+          clip._lastFrameCanvas = cacheFrameSnapshot(clip._lastFrameCanvas, sourceEl);
+        }
+        globalLastFrameCanvas = cacheFrameSnapshot(globalLastFrameCanvas, sourceEl);
       }
+    }
 
-      drawW *= scale;
-      drawH *= scale;
+    // Fallback 1: clip's last decoded frame (eliminates seek flicker on active cuts)
+    if (!drewVideo && clip && clip._lastFrameCanvas && clip._lastFrameCanvas.width > 0) {
+      drewVideo = drawCoverMedia(
+        ctx,
+        clip._lastFrameCanvas,
+        clip._lastFrameCanvas.width,
+        clip._lastFrameCanvas.height,
+        canvasW,
+        canvasH,
+        scale
+      );
+    }
 
-      const dx = (canvasW - drawW) / 2;
-      const dy = (canvasH - drawH) / 2;
+    // Fallback 2: clip's extracted thumbnail image
+    if (!drewVideo && clip && clip._thumbImg && clip._thumbImg.complete && clip._thumbImg.naturalWidth > 0) {
+      drewVideo = drawCoverMedia(
+        ctx,
+        clip._thumbImg,
+        clip._thumbImg.naturalWidth,
+        clip._thumbImg.naturalHeight,
+        canvasW,
+        canvasH,
+        scale
+      );
+    }
 
-      ctx.save();
-      ctx.drawImage(sourceEl, dx, dy, drawW, drawH);
-      ctx.restore();
-    } else {
-      // Fallback gradient frame while video buffers
+    // Fallback 3: global last good rendered frame (prevents black flash on cut transition)
+    if (!drewVideo && globalLastFrameCanvas && globalLastFrameCanvas.width > 0) {
+      drewVideo = drawCoverMedia(
+        ctx,
+        globalLastFrameCanvas,
+        globalLastFrameCanvas.width,
+        globalLastFrameCanvas.height,
+        canvasW,
+        canvasH,
+        scale
+      );
+    }
+
+    // Final fallback only if zero frames exist yet
+    if (!drewVideo) {
       const grad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
       grad.addColorStop(0, "#0b1426");
       grad.addColorStop(1, "#13233e");
@@ -218,17 +297,17 @@
       ctx.fillRect(0, 0, canvasW, canvasH);
     }
 
-    // Subtle cinematic edge vignette for caption legibility
+    // Light cinematic edge vignette that keeps the active video crisp & unobstructed
     const vig = ctx.createRadialGradient(
       canvasW * 0.5,
       canvasH * 0.48,
-      Math.min(canvasW, canvasH) * 0.3,
+      Math.min(canvasW, canvasH) * 0.36,
       canvasW * 0.5,
       canvasH * 0.5,
-      Math.max(canvasW, canvasH) * 0.78
+      Math.max(canvasW, canvasH) * 0.82
     );
     vig.addColorStop(0, "rgba(0, 0, 0, 0)");
-    vig.addColorStop(1, "rgba(3, 6, 14, 0.44)");
+    vig.addColorStop(1, "rgba(3, 6, 14, 0.16)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, canvasW, canvasH);
   }
@@ -378,7 +457,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     Motion Graphic Template 1: number_counter
+     Motion Graphic Template 1: number_counter (Translucent Lower-Third Badge)
      -------------------------------------------------------------------------- */
   function drawNumberCounter(ctx, overlay, localTime, duration, w, h) {
     const accent = overlay.accentColor || "#f5a524";
@@ -400,64 +479,65 @@
     const displayNum = `${prefix}${formattedNum}${suffix}`;
 
     const minDim = Math.min(w, h);
-    const cardW = Math.min(w * 0.84, minDim * 0.86);
-    const cardH = Math.round(minDim * 0.34);
+    const isPortrait = h >= w;
+    const cardW = Math.min(w * 0.78, minDim * 0.78);
+    const cardH = Math.round(minDim * 0.27);
     const cx = w / 2;
-    const cy = h * 0.34;
-    const slideY = (1 - clamp(enter, 0, 1)) * 28;
+    const cy = isPortrait ? h * 0.59 : h * 0.58;
+    const slideY = (1 - clamp(enter, 0, 1)) * 22;
 
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(cx, cy + slideY);
-    const sc = 0.9 + 0.1 * clamp(enter, 0, 1);
+    const sc = 0.92 + 0.08 * clamp(enter, 0, 1);
     ctx.scale(sc, sc);
 
-    // Frosted glass card
-    roundRectPath(ctx, -cardW / 2, -cardH / 2, cardW, cardH, minDim * 0.04);
-    ctx.fillStyle = "rgba(9, 15, 28, 0.86)";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
-    ctx.shadowBlur = minDim * 0.06;
+    // Compact translucent glass card — underlying video stays clearly visible
+    roundRectPath(ctx, -cardW / 2, -cardH / 2, cardW, cardH, minDim * 0.036);
+    ctx.fillStyle = "rgba(9, 15, 28, 0.58)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
+    ctx.shadowBlur = minDim * 0.045;
     ctx.fill();
     ctx.shadowBlur = 0;
 
-    // Accent border & subtle top glow
-    ctx.strokeStyle = hexToRgba(accent, 0.68);
-    ctx.lineWidth = Math.max(2, minDim * 0.004);
+    // Accent border
+    ctx.strokeStyle = hexToRgba(accent, 0.75);
+    ctx.lineWidth = Math.max(2, minDim * 0.0038);
     ctx.stroke();
 
     // Accent top bar
-    const barW = cardW * 0.38;
-    roundRectPath(ctx, -barW / 2, -cardH / 2, barW, Math.max(4, minDim * 0.009), 4);
+    const barW = cardW * 0.34;
+    roundRectPath(ctx, -barW / 2, -cardH / 2, barW, Math.max(3.5, minDim * 0.008), 4);
     ctx.fillStyle = accent;
     ctx.fill();
 
     // Title eyebrow
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const titleSize = Math.round(minDim * 0.03);
+    const titleSize = Math.round(minDim * 0.027);
     ctx.font = `700 ${titleSize}px "JetBrains Mono", monospace`;
     ctx.fillStyle = accent;
-    ctx.fillText(String(overlay.title || "METRIC").toUpperCase().slice(0, 36), 0, -cardH * 0.29);
+    ctx.fillText(String(overlay.title || "METRIC").toUpperCase().slice(0, 36), 0, -cardH * 0.3);
 
     // Big animated counter
-    let numSize = Math.round(minDim * 0.125);
+    let numSize = Math.round(minDim * 0.105);
     ctx.font = `800 ${numSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
-    while (ctx.measureText(displayNum).width > cardW * 0.86 && numSize > minDim * 0.055) {
+    while (ctx.measureText(displayNum).width > cardW * 0.86 && numSize > minDim * 0.05) {
       numSize -= 2;
       ctx.font = `800 ${numSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
     }
     ctx.fillStyle = "#ffffff";
-    ctx.shadowColor = hexToRgba(accent, 0.4);
-    ctx.shadowBlur = minDim * 0.04;
-    ctx.fillText(displayNum, 0, cardH * 0.02);
+    ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+    ctx.shadowBlur = minDim * 0.025;
+    ctx.fillText(displayNum, 0, cardH * 0.01);
     ctx.shadowBlur = 0;
 
     // Progress meter inside card
-    const trackW = cardW * 0.72;
-    const trackH = Math.max(5, minDim * 0.011);
+    const trackW = cardW * 0.7;
+    const trackH = Math.max(4, minDim * 0.009);
     const trackY = cardH * 0.27;
     roundRectPath(ctx, -trackW / 2, trackY, trackW, trackH, trackH / 2);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
     ctx.fill();
 
     roundRectPath(ctx, -trackW / 2, trackY, Math.max(trackH, trackW * countProg), trackH, trackH / 2);
@@ -466,17 +546,17 @@
 
     // Optional subtitle
     if (overlay.subtitle) {
-      const subSize = Math.round(minDim * 0.026);
+      const subSize = Math.round(minDim * 0.023);
       ctx.font = `500 ${subSize}px "Inter", sans-serif`;
-      ctx.fillStyle = "rgba(226, 232, 240, 0.82)";
-      ctx.fillText(String(overlay.subtitle).slice(0, 52), 0, cardH * 0.39);
+      ctx.fillStyle = "rgba(238, 244, 252, 0.9)";
+      ctx.fillText(String(overlay.subtitle).slice(0, 52), 0, cardH * 0.4);
     }
 
     ctx.restore();
   }
 
   /* --------------------------------------------------------------------------
-     Motion Graphic Template 2: headline_wall
+     Motion Graphic Template 2: headline_wall (Compact Floating Banner — No Opaque Veil)
      -------------------------------------------------------------------------- */
   function drawHeadlineWall(ctx, overlay, localTime, duration, w, h) {
     const accent = overlay.accentColor || "#38d6c4";
@@ -485,77 +565,79 @@
     const alpha = enter * exit;
 
     const minDim = Math.min(w, h);
-    const cardW = w * 0.88;
+    const isPortrait = h >= w;
+    const maxTextW = w * 0.78;
     const cx = w / 2;
-    const cy = h * 0.36;
+    const cy = isPortrait ? h * 0.21 : h * 0.22;
 
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    // Subtle full-width cinematic dark veil behind headline
-    const veilH = minDim * 0.44;
-    const veilGrad = ctx.createLinearGradient(0, cy - veilH * 0.75, 0, cy + veilH * 0.75);
-    veilGrad.addColorStop(0, "rgba(6, 11, 20, 0)");
-    veilGrad.addColorStop(0.25, "rgba(6, 11, 20, 0.78)");
-    veilGrad.addColorStop(0.75, "rgba(6, 11, 20, 0.78)");
-    veilGrad.addColorStop(1, "rgba(6, 11, 20, 0)");
-    ctx.fillStyle = veilGrad;
-    ctx.fillRect(0, cy - veilH * 0.75, w, veilH * 1.5);
+    const headSize = Math.round(minDim * 0.068);
+    ctx.font = `800 ${headSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    const lines = wrapLines(ctx, String(overlay.title || "KEY INSIGHT").toUpperCase(), maxTextW, 2);
+    const lh = headSize * 1.16;
 
-    const slideX = (1 - enter) * -32;
-    ctx.translate(cx + slideX, cy);
+    const tagSize = Math.round(minDim * 0.024);
+    const hasSub = Boolean(overlay.subtitle);
+    const padX = Math.round(minDim * 0.05);
+    const padY = Math.round(minDim * 0.032);
+    const widestLine = Math.max(...lines.map((l) => ctx.measureText(l).width), minDim * 0.36);
+    const cardW = Math.min(w * 0.86, widestLine + padX * 2);
+    const cardH = padY * 2 + lines.length * lh + (hasSub ? tagSize * 1.9 : 0) + minDim * 0.028;
 
-    // Animated accent badge / subtitle above
-    if (overlay.subtitle) {
-      const tagSize = Math.round(minDim * 0.028);
+    const slideY = (1 - enter) * -18;
+    ctx.translate(cx, cy + slideY);
+
+    // Compact translucent floating banner — never covers the full video frame
+    roundRectPath(ctx, -cardW / 2, -cardH / 2, cardW, cardH, minDim * 0.034);
+    ctx.fillStyle = "rgba(8, 14, 26, 0.56)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
+    ctx.shadowBlur = minDim * 0.04;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = hexToRgba(accent, 0.62);
+    ctx.lineWidth = Math.max(1.5, minDim * 0.003);
+    ctx.stroke();
+
+    let cursorY = -cardH / 2 + padY;
+
+    // Animated accent eyebrow badge
+    if (hasSub) {
       ctx.font = `700 ${tagSize}px "JetBrains Mono", monospace`;
       const tagText = String(overlay.subtitle).toUpperCase().slice(0, 42);
-      const tagW = ctx.measureText(tagText).width + tagSize * 1.8;
-      const tagH = tagSize * 2.05;
-      roundRectPath(ctx, -tagW / 2, -minDim * 0.14, tagW, tagH, tagH / 2);
-      ctx.fillStyle = hexToRgba(accent, 0.18);
-      ctx.fill();
-      ctx.strokeStyle = hexToRgba(accent, 0.7);
-      ctx.lineWidth = Math.max(1.5, minDim * 0.003);
-      ctx.stroke();
-
       ctx.fillStyle = accent;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(tagText, 0, -minDim * 0.14 + tagH / 2);
+      ctx.fillText(tagText, 0, cursorY + tagSize * 0.55);
+      cursorY += tagSize * 1.7;
     }
 
-    // Main bold editorial headline
-    const headSize = Math.round(minDim * 0.088);
+    // Crisp editorial headline
     ctx.font = `800 ${headSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const lines = wrapLines(ctx, String(overlay.title || "KEY INSIGHT").toUpperCase(), cardW, 3);
-    const lh = headSize * 1.14;
-    const startY = -((lines.length - 1) * lh) / 2 + minDim * 0.03;
-
     ctx.fillStyle = "#ffffff";
     ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
-    ctx.shadowBlur = minDim * 0.04;
+    ctx.shadowBlur = minDim * 0.024;
     for (let i = 0; i < lines.length; i++) {
-      ctx.fillText(lines[i], 0, startY + i * lh);
+      ctx.fillText(lines[i], 0, cursorY + lh * 0.5 + i * lh);
     }
     ctx.shadowBlur = 0;
 
     // Animated wipe accent bar underneath
-    const wipeW = Math.min(cardW * 0.56, minDim * 0.52) * enter;
-    const barY = startY + (lines.length - 0.5) * lh + minDim * 0.035;
-    roundRectPath(ctx, -wipeW / 2, barY, wipeW, Math.max(5, minDim * 0.011), 6);
+    const wipeW = Math.min(cardW * 0.52, minDim * 0.45) * enter;
+    const barY = cardH / 2 - padY * 0.55;
+    roundRectPath(ctx, -wipeW / 2, barY, wipeW, Math.max(4, minDim * 0.009), 5);
     ctx.fillStyle = accent;
-    ctx.shadowColor = hexToRgba(accent, 0.55);
-    ctx.shadowBlur = minDim * 0.03;
     ctx.fill();
 
     ctx.restore();
   }
 
   /* --------------------------------------------------------------------------
-     Motion Graphic Template 3: glass_card
+     Motion Graphic Template 3: glass_card (Translucent Lower-Third Bullet Card)
      -------------------------------------------------------------------------- */
   function drawGlassCard(ctx, overlay, localTime, duration, w, h) {
     const accent = overlay.accentColor || "#38d6c4";
@@ -564,90 +646,96 @@
     const alpha = enter * exit;
 
     const minDim = Math.min(w, h);
+    const isPortrait = h >= w;
     const bullets = Array.isArray(overlay.bullets) && overlay.bullets.length
       ? overlay.bullets.slice(0, 3)
       : ["Key insight synced to timeline"];
 
-    const cardW = Math.min(w * 0.86, minDim * 0.88);
-    const padX = Math.round(minDim * 0.055);
-    const padY = Math.round(minDim * 0.048);
-    const titleSize = Math.round(minDim * 0.046);
-    const subSize = Math.round(minDim * 0.028);
-    const bulletSize = Math.round(minDim * 0.033);
-    const rowH = Math.round(bulletSize * 2.05);
+    const cardW = Math.min(w * 0.84, minDim * 0.84);
+    const padX = Math.round(minDim * 0.048);
+    const padY = Math.round(minDim * 0.036);
+    const titleSize = Math.round(minDim * 0.041);
+    const subSize = Math.round(minDim * 0.024);
+    const bulletSize = Math.round(minDim * 0.029);
+    const rowH = Math.round(bulletSize * 1.9);
 
-    const headerH = titleSize * 1.4 + (overlay.subtitle ? subSize * 1.55 : 0);
-    const cardH = padY * 2 + headerH + bullets.length * rowH + minDim * 0.025;
+    const headerH = titleSize * 1.3 + (overlay.subtitle ? subSize * 1.45 : 0);
+    const cardH = padY * 2 + headerH + bullets.length * rowH + minDim * 0.02;
     const x = (w - cardW) / 2;
-    const y = h * 0.22 + (1 - enter) * 26;
+    // Lower-third placement (above kinetic captions) so the speaker/subject in upper/mid frame stays clear
+    const targetBottom = isPortrait ? h * 0.69 : h * 0.72;
+    const y = Math.max(h * 0.14, targetBottom - cardH) + (1 - enter) * 20;
 
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    // Glass body
-    roundRectPath(ctx, x, y, cardW, cardH, minDim * 0.04);
-    ctx.fillStyle = "rgba(10, 17, 32, 0.86)";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.58)";
-    ctx.shadowBlur = minDim * 0.065;
+    // Translucent glass card — keeps underlying video clearly visible
+    roundRectPath(ctx, x, y, cardW, cardH, minDim * 0.036);
+    ctx.fillStyle = "rgba(9, 15, 28, 0.60)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+    ctx.shadowBlur = minDim * 0.05;
     ctx.fill();
     ctx.shadowBlur = 0;
 
-    ctx.strokeStyle = hexToRgba(accent, 0.52);
-    ctx.lineWidth = Math.max(1.8, minDim * 0.0035);
+    ctx.strokeStyle = hexToRgba(accent, 0.62);
+    ctx.lineWidth = Math.max(1.6, minDim * 0.0032);
     ctx.stroke();
 
     // Left vertical accent edge strip
-    roundRectPath(ctx, x, y + minDim * 0.035, Math.max(5, minDim * 0.01), cardH - minDim * 0.07, 4);
+    roundRectPath(ctx, x, y + minDim * 0.03, Math.max(4.5, minDim * 0.009), cardH - minDim * 0.06, 4);
     ctx.fillStyle = accent;
     ctx.fill();
 
     // Title
-    let cursorY = y + padY + titleSize * 0.5;
+    let cursorY = y + padY + titleSize * 0.45;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.font = `800 ${titleSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
     ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
+    ctx.shadowBlur = 6;
     ctx.fillText(String(overlay.title || "Takeaways").slice(0, 34), x + padX, cursorY);
+    ctx.shadowBlur = 0;
 
-    cursorY += titleSize * 0.9;
+    cursorY += titleSize * 0.85;
     if (overlay.subtitle) {
       ctx.font = `600 ${subSize}px "JetBrains Mono", monospace`;
       ctx.fillStyle = accent;
       ctx.fillText(String(overlay.subtitle).slice(0, 48), x + padX, cursorY);
-      cursorY += subSize * 1.45;
+      cursorY += subSize * 1.35;
     } else {
-      cursorY += minDim * 0.02;
+      cursorY += minDim * 0.015;
     }
 
     // Subtle divider
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(x + padX, cursorY - minDim * 0.01);
-    ctx.lineTo(x + cardW - padX, cursorY - minDim * 0.01);
+    ctx.moveTo(x + padX, cursorY - minDim * 0.008);
+    ctx.lineTo(x + cardW - padX, cursorY - minDim * 0.008);
     ctx.stroke();
 
-    cursorY += minDim * 0.032;
+    cursorY += minDim * 0.026;
 
     // Staggered bullet items
     ctx.font = `600 ${bulletSize}px "Inter", sans-serif`;
     for (let i = 0; i < bullets.length; i++) {
       const delay = 0.14 + i * 0.2;
       const bEnter = easeOutExpo(clamp((localTime - delay) / 0.3, 0, 1));
-      const bx = x + padX + (1 - bEnter) * 18;
+      const bx = x + padX + (1 - bEnter) * 16;
       const by = cursorY + i * rowH;
 
       ctx.save();
       ctx.globalAlpha = alpha * bEnter;
 
       // Bullet icon pill
-      const badgeR = bulletSize * 0.44;
+      const badgeR = bulletSize * 0.42;
       ctx.beginPath();
       ctx.arc(bx + badgeR, by, badgeR, 0, Math.PI * 2);
-      ctx.fillStyle = hexToRgba(accent, 0.2);
+      ctx.fillStyle = hexToRgba(accent, 0.25);
       ctx.fill();
       ctx.strokeStyle = accent;
-      ctx.lineWidth = Math.max(1.5, minDim * 0.003);
+      ctx.lineWidth = Math.max(1.4, minDim * 0.0028);
       ctx.stroke();
 
       ctx.fillStyle = accent;
@@ -657,13 +745,15 @@
 
       ctx.textAlign = "left";
       ctx.font = `600 ${bulletSize}px "Inter", sans-serif`;
-      ctx.fillStyle = "#e8f0fa";
+      ctx.fillStyle = "#f1f5f9";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+      ctx.shadowBlur = 4;
       const textMaxW = cardW - padX * 2 - badgeR * 3;
       let txt = String(bullets[i]);
       while (ctx.measureText(txt).width > textMaxW && txt.length > 6) {
         txt = txt.slice(0, -2) + "…";
       }
-      ctx.fillText(txt, bx + badgeR * 2.8, by);
+      ctx.fillText(txt, bx + badgeR * 2.7, by);
       ctx.restore();
     }
 

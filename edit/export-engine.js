@@ -198,8 +198,25 @@
   }
 
   /* --------------------------------------------------------------------------
-     Client-Side Video Renderer (Canvas + Scheduled Web Audio + MediaRecorder)
+     Client-Side WhatsApp-Compatible MP4 Renderer
+     Primary: WebCodecs H.264 (avc1.42E01F / avc1.640028) + 48kHz AAC (mp4a.40.2)
+              muxed into fast-start .mp4 via mp4-muxer
+     Fallback: Native MediaRecorder video/mp4 (H.264 + 48kHz AAC)
      -------------------------------------------------------------------------- */
+
+  const EXPORT_FPS = 30;
+  const EXPORT_AUDIO_SAMPLE_RATE = 48000;
+  const EXPORT_AUDIO_CHANNELS = 2;
+  const EXPORT_AUDIO_BITRATE = 128_000;
+  const MP4_MUXER_CDN = "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs";
+
+  let cachedMp4MuxerModule = null;
+
+  async function loadMp4Muxer() {
+    if (cachedMp4MuxerModule) return cachedMp4MuxerModule;
+    cachedMp4MuxerModule = await import(MP4_MUXER_CDN);
+    return cachedMp4MuxerModule;
+  }
 
   function getExportDimensions(aspectRatio, quality) {
     const is1080 = quality === "1080p";
@@ -209,25 +226,97 @@
     if (aspectRatio === "1:1") {
       return is1080 ? { width: 1080, height: 1080 } : { width: 720, height: 720 };
     }
-    // Default 9:16 Reels / Shorts
+    // Default 9:16 Reels / Shorts (even multiples of 16 for H.264)
     return is1080 ? { width: 1080, height: 1920 } : { width: 720, height: 1280 };
   }
 
-  function pickRecorderMimeType() {
-    if (typeof global.MediaRecorder === "undefined") {
-      throw new Error("MediaRecorder is not supported in this browser. Please use Chrome, Edge, or Firefox.");
+  function getH264CodecPriority(width, height) {
+    const is1080 = Math.max(width, height) >= 1440;
+    // Level 4.0 (avc1.640028 / avc1.4D4028 / avc1.42E028) for 1080p;
+    // Constrained Baseline Level 3.1 (avc1.42E01F) first for 720p WhatsApp max compatibility.
+    return is1080
+      ? ["avc1.640028", "avc1.4D4028", "avc1.42E028", "avc1.42E01F"]
+      : ["avc1.42E01F", "avc1.640028", "avc1.4D4028", "avc1.42E028"];
+  }
+
+  async function probeWebCodecsMp4Support(width, height, bitrate) {
+    if (
+      typeof global.VideoEncoder !== "function" ||
+      typeof global.AudioEncoder !== "function" ||
+      typeof global.VideoFrame !== "function" ||
+      typeof global.AudioData !== "function"
+    ) {
+      return null;
     }
-    const candidates = [
-      { mime: "video/mp4;codecs=avc1.42E01E,mp4a.40.2", ext: "mp4" },
-      { mime: "video/mp4", ext: "mp4" },
-      { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
-      { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
-      { mime: "video/webm", ext: "webm" }
-    ];
+
+    const codecs = getH264CodecPriority(width, height);
+    let chosenVideoConfig = null;
+
+    for (const codec of codecs) {
+      for (const accel of ["prefer-hardware", "no-preference"]) {
+        const cfg = {
+          codec,
+          width,
+          height,
+          bitrate,
+          framerate: EXPORT_FPS,
+          avc: { format: "avc" },
+          hardwareAcceleration: accel
+        };
+        try {
+          const sup = await global.VideoEncoder.isConfigSupported(cfg);
+          if (sup && sup.supported) {
+            chosenVideoConfig = sup.config || cfg;
+            break;
+          }
+        } catch {
+          // try next profile
+        }
+      }
+      if (chosenVideoConfig) break;
+    }
+
+    if (!chosenVideoConfig) return null;
+
+    const audioConfig = {
+      codec: "mp4a.40.2",
+      sampleRate: EXPORT_AUDIO_SAMPLE_RATE,
+      numberOfChannels: EXPORT_AUDIO_CHANNELS,
+      bitrate: EXPORT_AUDIO_BITRATE
+    };
+
+    try {
+      const audioSup = await global.AudioEncoder.isConfigSupported(audioConfig);
+      if (!audioSup || !audioSup.supported) return null;
+      return {
+        videoConfig: chosenVideoConfig,
+        audioConfig: audioSup.config || audioConfig
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function pickMp4RecorderMimeType(width, height) {
+    if (typeof global.MediaRecorder === "undefined") {
+      throw new Error("This browser cannot export MP4 videos. Please use Chrome, Edge, or Safari.");
+    }
+    const codecs = getH264CodecPriority(width, height);
+    const candidates = [];
+    for (const c of codecs) {
+      candidates.push({ mime: `video/mp4;codecs=${c},mp4a.40.2`, ext: "mp4" });
+    }
+    candidates.push(
+      { mime: "video/mp4;codecs=avc1,mp4a.40.2", ext: "mp4" },
+      { mime: "video/mp4;codecs=avc1.640028", ext: "mp4" },
+      { mime: "video/mp4;codecs=avc1.42E01F", ext: "mp4" },
+      { mime: "video/mp4", ext: "mp4" }
+    );
+
     for (const c of candidates) {
       if (MediaRecorder.isTypeSupported(c.mime)) return c;
     }
-    return { mime: "", ext: "webm" };
+    return null;
   }
 
   function waitForSeek(videoEl, targetSec) {
@@ -236,8 +325,9 @@
         resolve();
         return;
       }
-      const clamped = Math.max(0, Math.min(targetSec, Math.max(0, (videoEl.duration || targetSec) - 0.02)));
-      if (Math.abs(videoEl.currentTime - clamped) < 0.04) {
+      const maxT = Math.max(0, (Number(videoEl.duration) || targetSec) - 0.02);
+      const clamped = Math.max(0, Math.min(targetSec, maxT));
+      if (Math.abs(videoEl.currentTime - clamped) < 0.015 && videoEl.readyState >= 2) {
         resolve();
         return;
       }
@@ -245,12 +335,23 @@
       const finish = () => {
         if (done) return;
         done = true;
-        videoEl.removeEventListener("seeked", finish);
+        videoEl.removeEventListener("seeked", onSeeked);
+        videoEl.removeEventListener("canplay", onCanPlay);
         clearTimeout(timer);
         resolve();
       };
-      const timer = setTimeout(finish, 450);
-      videoEl.addEventListener("seeked", finish, { once: true });
+      const onCanPlay = () => {
+        if (videoEl.readyState >= 2) finish();
+      };
+      const onSeeked = () => {
+        if (videoEl.readyState >= 2) {
+          finish();
+        } else {
+          videoEl.addEventListener("canplay", onCanPlay, { once: true });
+        }
+      };
+      const timer = setTimeout(finish, 420);
+      videoEl.addEventListener("seeked", onSeeked, { once: true });
       try {
         videoEl.currentTime = clamped;
       } catch {
@@ -281,8 +382,10 @@
           const done = () => {
             vid.removeEventListener("loadeddata", done);
             vid.removeEventListener("error", done);
+            clearTimeout(timer);
             resolve();
           };
+          const timer = setTimeout(done, 5000);
           vid.addEventListener("loadeddata", done, { once: true });
           vid.addEventListener("error", done, { once: true });
           vid.load();
@@ -308,6 +411,51 @@
     }
   }
 
+  /**
+   * Render all cut audio tracks offline into a single 48kHz stereo AudioBuffer for exact AAC muxing.
+   */
+  async function mixTimelineAudio48kHz(edl, clipsMap) {
+    const OfflineCtx = global.OfflineAudioContext || global.webkitOfflineAudioContext;
+    const totalFrames = Math.max(EXPORT_AUDIO_SAMPLE_RATE, Math.ceil(edl.totalDuration * EXPORT_AUDIO_SAMPLE_RATE));
+
+    if (!OfflineCtx) {
+      return {
+        sampleRate: EXPORT_AUDIO_SAMPLE_RATE,
+        numberOfChannels: EXPORT_AUDIO_CHANNELS,
+        length: totalFrames,
+        getChannelData: () => new Float32Array(totalFrames)
+      };
+    }
+
+    const offlineCtx = new OfflineCtx(EXPORT_AUDIO_CHANNELS, totalFrames, EXPORT_AUDIO_SAMPLE_RATE);
+    await ensureAudioBuffers(clipsMap, offlineCtx);
+
+    for (const cut of edl.cuts) {
+      const clip = clipsMap.get(cut.clipId);
+      if (!clip || !clip.audioBuffer) continue;
+      const src = offlineCtx.createBufferSource();
+      src.buffer = clip.audioBuffer;
+      const gain = offlineCtx.createGain();
+      // Gentle 8ms fade-in/out on cut edges to prevent audio clicks
+      const fade = Math.min(0.008, cut.duration * 0.2);
+      const tStart = Math.max(0, cut.editedStart);
+      const tEnd = Math.max(tStart + 0.02, cut.editedEnd);
+      gain.gain.setValueAtTime(0, tStart);
+      gain.gain.linearRampToValueAtTime(1, tStart + fade);
+      gain.gain.setValueAtTime(1, Math.max(tStart + fade, tEnd - fade));
+      gain.gain.linearRampToValueAtTime(0, tEnd);
+
+      src.connect(gain);
+      gain.connect(offlineCtx.destination);
+
+      const offset = Math.max(0, Math.min(cut.startSec, Math.max(0, clip.audioBuffer.duration - 0.05)));
+      const dur = Math.max(0.05, Math.min(cut.duration, Math.max(0.05, clip.audioBuffer.duration - offset)));
+      src.start(tStart, offset, dur);
+    }
+
+    return offlineCtx.startRendering();
+  }
+
   function sanitizeFileName(name) {
     return (
       String(name || "taxtron-reel")
@@ -319,49 +467,219 @@
   }
 
   /**
-   * Render the edited timeline to a downloadable video Blob.
+   * Primary WhatsApp-Compatible Exporter: WebCodecs H.264 (avc1) + 48kHz AAC (mp4a.40.2) + mp4-muxer fastStart.
    */
-  async function exportVideo(opts) {
-    const {
-      edl,
-      clipsMap,
-      quality = "720p",
-      aspectRatio = "9:16",
-      captionOptions = {},
-      showCaptions = true,
-      showOverlays = true,
-      watermark = true,
-      onProgress,
-      signal
-    } = opts;
+  async function exportWithWebCodecsMp4({
+    edl,
+    clipsMap,
+    clonedVideos,
+    exportCanvas,
+    ctx,
+    width,
+    height,
+    quality,
+    aspectRatio,
+    captionOptions,
+    showCaptions,
+    showOverlays,
+    watermark,
+    codecsConfig,
+    onProgress,
+    signal
+  }) {
+    const { Muxer, ArrayBufferTarget } = await loadMp4Muxer();
 
-    if (!edl || !edl.cuts || edl.cuts.length === 0 || edl.totalDuration <= 0) {
-      throw new Error("Timeline is empty. Upload at least one clip before exporting.");
+    const target = new ArrayBufferTarget();
+    const muxer = new Muxer({
+      target,
+      video: {
+        codec: "avc",
+        width,
+        height
+      },
+      audio: {
+        codec: "aac",
+        numberOfChannels: EXPORT_AUDIO_CHANNELS,
+        sampleRate: EXPORT_AUDIO_SAMPLE_RATE
+      },
+      fastStart: "in-memory",
+      firstTimestampBehavior: "offset"
+    });
+
+    let encoderError = null;
+
+    const videoEncoder = new global.VideoEncoder({
+      output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+      error: (err) => {
+        encoderError = err || new Error("H.264 VideoEncoder error.");
+      }
+    });
+    videoEncoder.configure(codecsConfig.videoConfig);
+
+    const audioEncoder = new global.AudioEncoder({
+      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+      error: (err) => {
+        encoderError = err || new Error("AAC AudioEncoder error.");
+      }
+    });
+    audioEncoder.configure(codecsConfig.audioConfig);
+
+    try {
+      // 1. Mix & encode 48kHz stereo AAC audio offline first (exact sample-accurate sync)
+      if (typeof onProgress === "function") {
+        onProgress(0.05, "Mixing 48kHz AAC audio track...", `${width}×${height} • H.264 + AAC`);
+      }
+
+      const mixedAudio = await mixTimelineAudio48kHz(edl, clipsMap);
+      const ch0 = mixedAudio.getChannelData(0);
+      const ch1 = mixedAudio.numberOfChannels > 1 ? mixedAudio.getChannelData(1) : ch0;
+      const chunkFrames = 1024;
+
+      for (let pos = 0; pos < mixedAudio.length; pos += chunkFrames) {
+        if (signal && signal.aborted) throw new Error("Export canceled by user.");
+        if (encoderError) throw encoderError;
+
+        const frames = Math.min(chunkFrames, mixedAudio.length - pos);
+        const planar = new Float32Array(frames * 2);
+        planar.set(ch0.subarray(pos, pos + frames), 0);
+        planar.set(ch1.subarray(pos, pos + frames), frames);
+
+        const audioData = new global.AudioData({
+          format: "f32-planar",
+          sampleRate: EXPORT_AUDIO_SAMPLE_RATE,
+          numberOfFrames: frames,
+          numberOfChannels: EXPORT_AUDIO_CHANNELS,
+          timestamp: Math.round((pos * 1_000_000) / EXPORT_AUDIO_SAMPLE_RATE),
+          data: planar
+        });
+        audioEncoder.encode(audioData);
+        audioData.close();
+
+        if (audioEncoder.encodeQueueSize > 24) {
+          await audioEncoder.flush();
+        }
+      }
+
+      // 2. Render & encode H.264 video frames deterministically at 30fps (zero black gaps!)
+      const totalDur = edl.totalDuration;
+      const totalFrames = Math.max(1, Math.ceil(totalDur * EXPORT_FPS));
+      const frameDurationUs = Math.round(1_000_000 / EXPORT_FPS);
+
+      for (let frameIdx = 0; frameIdx < totalFrames; frameIdx++) {
+        if (signal && signal.aborted) throw new Error("Export canceled by user.");
+        if (encoderError) throw encoderError;
+
+        const editedTime = Math.min(totalDur, frameIdx / EXPORT_FPS);
+        const mapped = global.TaxtronEDL.mapEditedTimeToSource(edl, editedTime);
+
+        if (mapped) {
+          const vid = clonedVideos.get(mapped.cut.clipId);
+          if (vid) {
+            await waitForSeek(vid, mapped.sourceTime);
+          }
+        }
+
+        global.TaxtronMotion.renderCompositeFrame(ctx, {
+          canvasW: width,
+          canvasH: height,
+          edl,
+          editedTime,
+          clipsMap,
+          getVideoElement: (id) => clonedVideos.get(id),
+          showCaptions,
+          showOverlays,
+          showSafeZones: false,
+          watermark,
+          aspectRatio,
+          captionOptions
+        });
+
+        const videoFrame = new global.VideoFrame(exportCanvas, {
+          timestamp: frameIdx * frameDurationUs,
+          duration: frameDurationUs
+        });
+
+        const keyFrame = frameIdx === 0 || frameIdx % (EXPORT_FPS * 2) === 0;
+        videoEncoder.encode(videoFrame, { keyFrame });
+        videoFrame.close();
+
+        while (videoEncoder.encodeQueueSize > 8) {
+          await new Promise((r) => setTimeout(r, 8));
+        }
+
+        if (typeof onProgress === "function" && (frameIdx % 3 === 0 || frameIdx === totalFrames - 1)) {
+          const ratio = 0.1 + (frameIdx / totalFrames) * 0.86;
+          onProgress(
+            ratio,
+            `Encoding WhatsApp MP4 (${quality} H.264 + AAC)...`,
+            `${global.TaxtronEDL.formatTimecode(editedTime)} / ${global.TaxtronEDL.formatTimecode(totalDur)}`
+          );
+        }
+      }
+
+      if (typeof onProgress === "function") {
+        onProgress(0.97, "Muxing fast-start MP4 container...", "Writing moov/mdat atoms");
+      }
+
+      await videoEncoder.flush();
+      await audioEncoder.flush();
+      if (encoderError) throw encoderError;
+
+      muxer.finalize();
+      return new Blob([target.buffer], { type: "video/mp4" });
+    } finally {
+      try {
+        if (videoEncoder.state !== "closed") videoEncoder.close();
+      } catch {
+        // ignore
+      }
+      try {
+        if (audioEncoder.state !== "closed") audioEncoder.close();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  /**
+   * Fallback Exporter: Native MediaRecorder video/mp4 with H.264 + 48kHz AAC audio.
+   */
+  async function exportWithMediaRecorderMp4({
+    edl,
+    clipsMap,
+    clonedVideos,
+    exportCanvas,
+    ctx,
+    width,
+    height,
+    quality,
+    aspectRatio,
+    captionOptions,
+    showCaptions,
+    showOverlays,
+    watermark,
+    bitrate,
+    onProgress,
+    signal
+  }) {
+    const picked = pickMp4RecorderMimeType(width, height);
+    if (!picked) {
+      throw new Error(
+        "Your browser does not support H.264/AAC MP4 export. Please use Chrome, Edge, or Safari for WhatsApp-compatible MP4 downloads."
+      );
     }
 
-    const { width, height } = getExportDimensions(aspectRatio, quality);
-    const { mime, ext } = pickRecorderMimeType();
-    const bitrate = quality === "1080p" ? 8_000_000 : 3_500_000;
-
-    if (typeof onProgress === "function") {
-      onProgress(0.02, "Preparing video elements & audio mixer...", `${width}×${height}`);
-    }
-
-    const exportCanvas = document.createElement("canvas");
-    exportCanvas.width = width;
-    exportCanvas.height = height;
-    const ctx = exportCanvas.getContext("2d", { alpha: false });
-
-    const clonedVideos = await cloneHiddenVideos(clipsMap);
-
-    // Prepare Web Audio mixer for exact cut-aligned audio
     const AudioCtx = global.AudioContext || global.webkitAudioContext;
     let audioCtx = null;
     let audioDest = null;
     const scheduledSources = [];
 
     if (AudioCtx) {
-      audioCtx = new AudioCtx();
+      try {
+        audioCtx = new AudioCtx({ sampleRate: EXPORT_AUDIO_SAMPLE_RATE });
+      } catch {
+        audioCtx = new AudioCtx();
+      }
       if (audioCtx.state === "suspended") {
         try {
           await audioCtx.resume();
@@ -371,19 +689,29 @@
       }
       await ensureAudioBuffers(clipsMap, audioCtx);
       audioDest = audioCtx.createMediaStreamDestination();
+
+      // Keep a silent 48kHz audio carrier alive so AAC track stays continuous even on silent/demo cuts
+      const silentOsc = audioCtx.createOscillator();
+      const silentGain = audioCtx.createGain();
+      silentGain.gain.value = 0;
+      silentOsc.connect(silentGain);
+      silentGain.connect(audioDest);
+      silentOsc.start();
+      scheduledSources.push(silentOsc);
     }
 
-    const canvasStream = exportCanvas.captureStream(30);
+    const canvasStream = exportCanvas.captureStream(EXPORT_FPS);
     const combinedTracks = [...canvasStream.getVideoTracks()];
     if (audioDest && audioDest.stream.getAudioTracks().length > 0) {
       combinedTracks.push(...audioDest.stream.getAudioTracks());
     }
     const outputStream = new MediaStream(combinedTracks);
 
-    const recorderOpts = { videoBitsPerSecond: bitrate };
-    if (mime) recorderOpts.mimeType = mime;
-
-    const recorder = new MediaRecorder(outputStream, recorderOpts);
+    const recorder = new MediaRecorder(outputStream, {
+      mimeType: picked.mime,
+      videoBitsPerSecond: bitrate,
+      audioBitsPerSecond: EXPORT_AUDIO_BITRATE
+    });
     const chunks = [];
     recorder.ondataavailable = (ev) => {
       if (ev.data && ev.data.size > 0) chunks.push(ev.data);
@@ -391,54 +719,19 @@
 
     const stoppedPromise = new Promise((resolve, reject) => {
       recorder.onstop = () => resolve();
-      recorder.onerror = (ev) => reject(ev.error || new Error("MediaRecorder failed during export."));
+      recorder.onerror = (ev) => reject(ev.error || new Error("MediaRecorder failed during MP4 export."));
     });
-
-    const cleanup = async () => {
-      for (const s of scheduledSources) {
-        try {
-          s.stop();
-        } catch {
-          // ignore
-        }
-      }
-      for (const v of clonedVideos.values()) {
-        try {
-          v.pause();
-          v.removeAttribute("src");
-          v.load();
-        } catch {
-          // ignore
-        }
-      }
-      for (const tr of outputStream.getTracks()) {
-        try {
-          tr.stop();
-        } catch {
-          // ignore
-        }
-      }
-      if (audioCtx) {
-        try {
-          await audioCtx.close();
-        } catch {
-          // ignore
-        }
-      }
-    };
 
     let activeVideo = null;
     let activeCutIdx = -1;
 
     try {
-      // Pre-seek first cut before starting MediaRecorder
       const firstCut = edl.cuts[0];
       const firstVid = clonedVideos.get(firstCut.clipId);
       if (firstVid) {
         await waitForSeek(firstVid, firstCut.startSec);
       }
 
-      // Draw initial frame
       global.TaxtronMotion.renderCompositeFrame(ctx, {
         canvasW: width,
         canvasH: height,
@@ -454,7 +747,6 @@
         captionOptions
       });
 
-      // Schedule cut audio buffers cleanly on the Web Audio clock
       if (audioCtx && audioDest) {
         const baseAudioTime = audioCtx.currentTime + 0.04;
         for (const cut of edl.cuts) {
@@ -463,15 +755,16 @@
             const srcNode = audioCtx.createBufferSource();
             srcNode.buffer = clip.audioBuffer;
             srcNode.connect(audioDest);
-            const offset = Math.max(0, Math.min(cut.startSec, clip.audioBuffer.duration - 0.05));
-            const dur = Math.max(0.05, Math.min(cut.duration, clip.audioBuffer.duration - offset));
+            const offset = Math.max(0, Math.min(cut.startSec, Math.max(0, clip.audioBuffer.duration - 0.05)));
+            const dur = Math.max(0.05, Math.min(cut.duration, Math.max(0.05, clip.audioBuffer.duration - offset)));
             srcNode.start(baseAudioTime + cut.editedStart, offset, dur);
             scheduledSources.push(srcNode);
           }
         }
       }
 
-      recorder.start(250);
+      // Start without timeslice to avoid unnecessary MP4 fragmentation
+      recorder.start();
       const startWall = performance.now();
       const totalDur = edl.totalDuration;
 
@@ -498,14 +791,13 @@
             activeVideo = clonedVideos.get(mapped.cut.clipId) || null;
             if (activeVideo) {
               try {
-                activeVideo.currentTime = mapped.sourceTime;
+                await waitForSeek(activeVideo, mapped.sourceTime);
                 await activeVideo.play().catch(() => {});
               } catch {
                 // ignore
               }
             }
           } else if (activeVideo && mapped) {
-            // Keep video element gently synced if it drifts > 0.16s
             if (Math.abs(activeVideo.currentTime - mapped.sourceTime) > 0.16) {
               try {
                 activeVideo.currentTime = mapped.sourceTime;
@@ -531,10 +823,10 @@
           });
 
           if (typeof onProgress === "function") {
-            const pct = Math.min(0.98, 0.05 + (clampedTime / Math.max(0.1, totalDur)) * 0.93);
+            const pct = Math.min(0.97, 0.05 + (clampedTime / Math.max(0.1, totalDur)) * 0.92);
             onProgress(
               pct,
-              `Rendering ${quality} (${width}×${height})...`,
+              `Rendering MP4 (${quality} H.264 + AAC)...`,
               `${global.TaxtronEDL.formatTimecode(clampedTime)} / ${global.TaxtronEDL.formatTimecode(totalDur)}`
             );
           }
@@ -550,40 +842,12 @@
         requestAnimationFrame(step);
       });
 
-      if (typeof onProgress === "function") {
-        onProgress(0.99, "Finalizing video container...", "Encoding final frames");
-      }
-
       if (recorder.state !== "inactive") {
         recorder.stop();
       }
       await stoppedPromise;
 
-      const blob = new Blob(chunks, { type: mime || "video/webm" });
-
-      if (typeof onProgress === "function") {
-        onProgress(0.99, "Verifying video integrity...", "Checking container & playback metadata");
-      }
-
-      const integrity = await verifyMp4Integrity(blob, totalDur);
-      const url = URL.createObjectURL(blob);
-      const fileName = `${sanitizeFileName(edl.projectTitle)}-${quality}.${ext}`;
-
-      if (typeof onProgress === "function") {
-        onProgress(1, "Export complete!", `${(blob.size / (1024 * 1024)).toFixed(2)} MB • Verified`);
-      }
-
-      return {
-        blob,
-        url,
-        fileName,
-        mimeType: blob.type,
-        sizeBytes: blob.size,
-        durationSec: totalDur,
-        width,
-        height,
-        integrity
-      };
+      return new Blob(chunks, { type: "video/mp4" });
     } catch (err) {
       if (recorder.state !== "inactive") {
         try {
@@ -594,20 +858,166 @@
       }
       throw err;
     } finally {
-      await cleanup();
+      for (const s of scheduledSources) {
+        try {
+          s.stop();
+        } catch {
+          // ignore
+        }
+      }
+      for (const tr of outputStream.getTracks()) {
+        try {
+          tr.stop();
+        } catch {
+          // ignore
+        }
+      }
+      if (audioCtx) {
+        try {
+          await audioCtx.close();
+        } catch {
+          // ignore
+        }
+      }
     }
   }
 
   /**
-   * Verify exported video container bytes (MP4 ftyp+moov/mdat or WebM EBML) and confirm
+   * Render the edited timeline to a WhatsApp-compatible downloadable .mp4 Blob (H.264 + 48kHz AAC).
+   */
+  async function exportVideo(opts) {
+    const {
+      edl,
+      clipsMap,
+      quality = "720p",
+      aspectRatio = "9:16",
+      captionOptions = {},
+      showCaptions = true,
+      showOverlays = true,
+      watermark = true,
+      onProgress,
+      signal
+    } = opts;
+
+    if (!edl || !edl.cuts || edl.cuts.length === 0 || edl.totalDuration <= 0) {
+      throw new Error("Timeline is empty. Upload at least one clip before exporting.");
+    }
+
+    const { width, height } = getExportDimensions(aspectRatio, quality);
+    const bitrate = quality === "1080p" ? 6_500_000 : 3_200_000;
+
+    if (typeof onProgress === "function") {
+      onProgress(0.02, "Preparing video elements & H.264/AAC pipeline...", `${width}×${height}`);
+    }
+
+    const exportCanvas = document.createElement("canvas");
+    exportCanvas.width = width;
+    exportCanvas.height = height;
+    const ctx = exportCanvas.getContext("2d", { alpha: false });
+
+    const clonedVideos = await cloneHiddenVideos(clipsMap);
+
+    try {
+      let blob = null;
+      const webCodecsConfig = await probeWebCodecsMp4Support(width, height, bitrate);
+
+      if (webCodecsConfig) {
+        try {
+          blob = await exportWithWebCodecsMp4({
+            edl,
+            clipsMap,
+            clonedVideos,
+            exportCanvas,
+            ctx,
+            width,
+            height,
+            quality,
+            aspectRatio,
+            captionOptions,
+            showCaptions,
+            showOverlays,
+            watermark,
+            codecsConfig: webCodecsConfig,
+            onProgress,
+            signal
+          });
+        } catch (wcErr) {
+          if (signal && signal.aborted) throw wcErr;
+          console.warn("[TaxtronExport] WebCodecs MP4 fallback to MediaRecorder:", wcErr);
+        }
+      }
+
+      if (!blob) {
+        blob = await exportWithMediaRecorderMp4({
+          edl,
+          clipsMap,
+          clonedVideos,
+          exportCanvas,
+          ctx,
+          width,
+          height,
+          quality,
+          aspectRatio,
+          captionOptions,
+          showCaptions,
+          showOverlays,
+          watermark,
+          bitrate,
+          onProgress,
+          signal
+        });
+      }
+
+      if (typeof onProgress === "function") {
+        onProgress(0.99, "Verifying MP4 integrity...", "Checking H.264/AAC container & decode");
+      }
+
+      const integrity = await verifyMp4Integrity(blob, edl.totalDuration);
+      const url = URL.createObjectURL(blob);
+      const fileName = `${sanitizeFileName(edl.projectTitle)}-${quality}.mp4`;
+
+      if (typeof onProgress === "function") {
+        onProgress(1, "MP4 Export complete!", `${(blob.size / (1024 * 1024)).toFixed(2)} MB • WhatsApp Ready`);
+      }
+
+      return {
+        blob,
+        url,
+        fileName,
+        mimeType: "video/mp4",
+        sizeBytes: blob.size,
+        durationSec: edl.totalDuration,
+        width,
+        height,
+        integrity
+      };
+    } finally {
+      for (const v of clonedVideos.values()) {
+        try {
+          v.pause();
+          v.removeAttribute("src");
+          v.load();
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+
+  /**
+   * Verify exported MP4 container bytes (ISO BMFF ftyp + moov/mdat) and confirm
    * the browser can decode valid video dimensions before deducting any 1080p credit.
    */
   async function verifyMp4Integrity(blob, expectedDurationSec) {
     if (!(blob instanceof Blob) || blob.size < 4096) {
-      throw new Error("Export integrity check failed: output video is empty or truncated. No credit was deducted.");
+      throw new Error("MP4 integrity check failed: output video is empty or truncated. No credit was deducted.");
     }
 
     const mimeLower = String(blob.type || "").toLowerCase();
+    if (!mimeLower.includes("mp4")) {
+      throw new Error("MP4 integrity check failed: output is not a valid video/mp4 file. No credit was deducted.");
+    }
+
     const headBytes = new Uint8Array(await blob.slice(0, Math.min(blob.size, 65536)).arrayBuffer());
     const hasAscii = (bytes, str) => {
       const target = Array.from(str).map((ch) => ch.charCodeAt(0));
@@ -620,30 +1030,16 @@
       return false;
     };
 
-    let format = "unknown";
-    if (mimeLower.includes("mp4")) {
-      const hasFtyp = hasAscii(headBytes.subarray(0, 64), "ftyp");
-      let hasMoovOrMdat = hasAscii(headBytes, "moov") || hasAscii(headBytes, "mdat");
-      if (!hasMoovOrMdat && blob.size > 65536) {
-        const tailBytes = new Uint8Array(await blob.slice(Math.max(0, blob.size - 131072)).arrayBuffer());
-        hasMoovOrMdat = hasAscii(tailBytes, "moov") || hasAscii(tailBytes, "mdat");
-      }
-      if (!hasFtyp || !hasMoovOrMdat) {
-        throw new Error("MP4 integrity verification failed (missing ftyp/moov atom). No credit was deducted.");
-      }
-      format = "mp4";
-    } else {
-      // WebM fallback when browser MediaRecorder does not natively encode MP4
-      const isEbml =
-        headBytes.length >= 4 &&
-        headBytes[0] === 0x1a &&
-        headBytes[1] === 0x45 &&
-        headBytes[2] === 0xdf &&
-        headBytes[3] === 0xa3;
-      if (!isEbml) {
-        throw new Error("Video container integrity check failed (invalid header bytes). No credit was deducted.");
-      }
-      format = "webm";
+    const hasFtyp = hasAscii(headBytes.subarray(0, 64), "ftyp");
+    let hasMoov = hasAscii(headBytes, "moov");
+    let hasMdat = hasAscii(headBytes, "mdat");
+    if ((!hasMoov || !hasMdat) && blob.size > 65536) {
+      const tailBytes = new Uint8Array(await blob.slice(Math.max(0, blob.size - 262144)).arrayBuffer());
+      if (!hasMoov) hasMoov = hasAscii(tailBytes, "moov");
+      if (!hasMdat) hasMdat = hasAscii(tailBytes, "mdat");
+    }
+    if (!hasFtyp || (!hasMoov && !hasMdat)) {
+      throw new Error("MP4 integrity verification failed (missing ftyp/moov atom). No credit was deducted.");
     }
 
     const testUrl = URL.createObjectURL(blob);
@@ -672,18 +1068,18 @@
         };
 
         const timer = setTimeout(
-          () => finish(new Error("Video decode integrity check timed out. No credit was deducted.")),
+          () => finish(new Error("MP4 decode integrity check timed out. No credit was deducted.")),
           8000
         );
 
         vid.onloadedmetadata = () => {
           if (vid.error || !vid.videoWidth || !vid.videoHeight) {
-            finish(new Error("Exported video failed decoder metadata verification. No credit was deducted."));
+            finish(new Error("Exported MP4 failed decoder metadata verification. No credit was deducted."));
             return;
           }
           const dur = Number(vid.duration);
           if (Number.isFinite(dur) && expectedDurationSec > 0.8 && dur < 0.2) {
-            finish(new Error("Exported video duration is corrupted. No credit was deducted."));
+            finish(new Error("Exported MP4 duration is corrupted. No credit was deducted."));
             return;
           }
           finish(null, {
@@ -694,7 +1090,7 @@
         };
 
         vid.onerror = () => {
-          finish(new Error("Exported video could not be decoded cleanly. No credit was deducted."));
+          finish(new Error("Exported MP4 could not be decoded cleanly. No credit was deducted."));
         };
 
         vid.src = testUrl;
@@ -702,7 +1098,7 @@
 
       return {
         ok: true,
-        format,
+        format: "mp4",
         width: meta.width,
         height: meta.height,
         duration: meta.duration,

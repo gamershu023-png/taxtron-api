@@ -41,6 +41,80 @@
     return fallback || "#38d6c4";
   }
 
+  function distributeWordTimings(rawWords, capStart, capEnd, scale) {
+    const clean = rawWords
+      .filter((w) => w && String(w.text || "").trim())
+      .map((w) => ({
+        text: String(w.text).trim(),
+        rawStart: Number.isFinite(Number(w.startSec)) ? Number(w.startSec) * scale : NaN,
+        rawEnd: Number.isFinite(Number(w.endSec)) ? Number(w.endSec) * scale : NaN,
+        highlight: Boolean(w.highlight)
+      }));
+
+    if (clean.length === 0) return [];
+
+    const phraseDur = Math.max(0.15, capEnd - capStart);
+
+    // Check if existing word timings are already monotonically ordered and span the phrase cleanly
+    let timingsValid = true;
+    let prevEnd = capStart - 0.01;
+    for (let i = 0; i < clean.length; i++) {
+      const w = clean[i];
+      if (!Number.isFinite(w.rawStart) || !Number.isFinite(w.rawEnd) || w.rawEnd <= w.rawStart + 0.03 || w.rawStart < prevEnd - 0.05) {
+        timingsValid = false;
+        break;
+      }
+      prevEnd = w.rawEnd;
+    }
+    if (timingsValid) {
+      const firstS = clean[0].rawStart;
+      const lastE = clean[clean.length - 1].rawEnd;
+      const spanRatio = (lastE - firstS) / phraseDur;
+      if (spanRatio < 0.45 || firstS < capStart - 0.15 || lastE > capEnd + 0.15) {
+        timingsValid = false;
+      }
+    }
+
+    if (timingsValid) {
+      const firstS = clean[0].rawStart;
+      const lastE = Math.max(firstS + 0.1, clean[clean.length - 1].rawEnd);
+      const localScale = phraseDur / (lastE - firstS);
+      let cursor = capStart;
+      return clean.map((w, idx) => {
+        const isLast = idx === clean.length - 1;
+        const ws = idx === 0 ? capStart : clamp(capStart + (w.rawStart - firstS) * localScale, cursor, capEnd - 0.04);
+        const we = isLast
+          ? capEnd
+          : clamp(capStart + (w.rawEnd - firstS) * localScale, ws + 0.04, capEnd);
+        cursor = we;
+        return {
+          text: w.text,
+          startSec: round3(ws),
+          endSec: round3(we),
+          highlight: w.highlight
+        };
+      });
+    }
+
+    // Proportional character-weighted distribution across [capStart, capEnd] so no word is bunched or cut off
+    const weights = clean.map((w) => Math.max(2, w.text.length));
+    const totalWeight = weights.reduce((a, b) => a + b, 0) || clean.length;
+    let cursor = capStart;
+    return clean.map((w, idx) => {
+      const isLast = idx === clean.length - 1;
+      const slice = (weights[idx] / totalWeight) * phraseDur;
+      const ws = cursor;
+      const we = isLast ? capEnd : Math.min(capEnd, cursor + slice);
+      cursor = we;
+      return {
+        text: w.text,
+        startSec: round3(ws),
+        endSec: round3(we),
+        highlight: w.highlight
+      };
+    });
+  }
+
   /**
    * Normalize, validate, and compute cumulative timeline offsets for an EDL.
    */
@@ -60,12 +134,26 @@
       const clip = map.get(item.clipId) || fallbackClip;
       if (!clip) continue;
 
-      const maxDur = Math.max(MIN_CUT_SEC, Number(clip.durationSec) || 5);
-      let startSec = clamp(Number(item.startSec) || 0, 0, Math.max(0, maxDur - MIN_CUT_SEC));
-      let endSec = clamp(Number(item.endSec) || maxDur, startSec + MIN_CUT_SEC, maxDur);
-      if (endSec - startSec < MIN_CUT_SEC) {
-        startSec = Math.max(0, maxDur - MIN_CUT_SEC);
-        endSec = maxDur;
+      // Clamp strictly to the actual source video duration
+      const clipDur = Math.max(0.1, Number(clip.durationSec) || 5);
+      const effectiveMinCut = Math.min(MIN_CUT_SEC, clipDur);
+
+      const rawIn = Number.isFinite(Number(item.startSec))
+        ? Number(item.startSec)
+        : Number.isFinite(Number(item.inSec))
+        ? Number(item.inSec)
+        : 0;
+      const rawOut = Number.isFinite(Number(item.endSec))
+        ? Number(item.endSec)
+        : Number.isFinite(Number(item.outSec))
+        ? Number(item.outSec)
+        : clipDur;
+
+      let startSec = clamp(rawIn, 0, Math.max(0, clipDur - effectiveMinCut));
+      let endSec = clamp(rawOut, startSec + effectiveMinCut, clipDur);
+      if (endSec - startSec < effectiveMinCut) {
+        startSec = Math.max(0, clipDur - effectiveMinCut);
+        endSec = clipDur;
       }
 
       const duration = round3(endSec - startSec);
@@ -76,6 +164,8 @@
         clipId: clip.clipId,
         startSec: round3(startSec),
         endSec: round3(endSec),
+        inSec: round3(startSec),
+        outSec: round3(endSec),
         zoomPunch: Boolean(item.zoomPunch),
         duration,
         editedStart,
@@ -89,13 +179,15 @@
     if (cuts.length === 0 && allClips.length > 0) {
       for (let i = 0; i < allClips.length; i++) {
         const clip = allClips[i];
-        const dur = round3(Math.max(MIN_CUT_SEC, clip.durationSec || 5));
+        const dur = round3(Math.max(0.1, Number(clip.durationSec) || 5));
         const editedStart = round3(cursor);
         const editedEnd = round3(cursor + dur);
         cuts.push({
           clipId: clip.clipId,
           startSec: 0,
           endSec: dur,
+          inSec: 0,
+          outSec: dur,
           zoomPunch: i === 0,
           duration: dur,
           editedStart,
@@ -107,68 +199,152 @@
 
     const totalDuration = round3(cursor);
 
-    // Normalize kinetic captions
+    // ------------------------------------------------------------------------
+    // Normalize kinetic captions: prevent out-of-range cutoffs, overlaps, or start bunching
+    // ------------------------------------------------------------------------
     const rawCaptions = Array.isArray(src.captions) ? src.captions : [];
-    const captions = [];
+    const parsedCaps = [];
     for (const cap of rawCaptions) {
       if (!cap || typeof cap !== "object") continue;
-      const capStart = clamp(Number(cap.startSec) || 0, 0, Math.max(0, totalDuration - 0.1));
-      const capEnd = clamp(Number(cap.endSec) || capStart + 1.2, capStart + 0.15, Math.max(capStart + 0.15, totalDuration));
-      const rawWords = Array.isArray(cap.words) ? cap.words : [];
+      const rawWords = Array.isArray(cap.words)
+        ? cap.words.filter((w) => w && String(w.text || "").trim())
+        : [];
       if (rawWords.length === 0) continue;
 
-      const sliceDur = (capEnd - capStart) / rawWords.length;
-      const words = rawWords
-        .filter((w) => w && String(w.text || "").trim())
-        .map((w, idx) => {
-          const defaultS = capStart + idx * sliceDur;
-          const defaultE = capStart + (idx + 1) * sliceDur;
-          const ws = clamp(Number.isFinite(Number(w.startSec)) ? Number(w.startSec) : defaultS, capStart, capEnd);
-          const we = clamp(Number.isFinite(Number(w.endSec)) ? Number(w.endSec) : defaultE, ws + 0.05, capEnd);
-          return {
-            text: String(w.text).trim(),
-            startSec: round3(ws),
-            endSec: round3(we),
-            highlight: Boolean(w.highlight)
-          };
-        });
+      const s = Math.max(0, Number.isFinite(Number(cap.startSec)) ? Number(cap.startSec) : 0);
+      const fallbackDur = Math.max(0.6, rawWords.length * 0.35);
+      const e = Number.isFinite(Number(cap.endSec)) && Number(cap.endSec) > s ? Number(cap.endSec) : s + fallbackDur;
+      parsedCaps.push({ rawStart: s, rawEnd: e, rawWords });
+    }
+    parsedCaps.sort((a, b) => a.rawStart - b.rawStart);
 
-      if (words.length > 0) {
-        captions.push({
-          startSec: round3(capStart),
-          endSec: round3(capEnd),
-          words
-        });
+    const captions = [];
+    if (parsedCaps.length > 0 && totalDuration > 0.2) {
+      const maxRawCapEnd = Math.max(...parsedCaps.map((c) => c.rawEnd));
+      const minRawCapStart = Math.min(...parsedCaps.map((c) => c.rawStart));
+
+      // Detect if AI bunched captions tightly at the start (e.g. 3+ phrases squeezed into <35% of timeline)
+      // or had severe overlap across most phrases.
+      let overlapCount = 0;
+      for (let i = 1; i < parsedCaps.length; i++) {
+        if (parsedCaps[i].rawStart < parsedCaps[i - 1].rawEnd - 0.08) overlapCount++;
+      }
+      const isBunchedAtStart =
+        parsedCaps.length >= 3 &&
+        totalDuration >= 5.0 &&
+        maxRawCapEnd < totalDuration * 0.38 &&
+        minRawCapStart < totalDuration * 0.15;
+      const isHeavilyOverlapping = parsedCaps.length >= 2 && overlapCount >= Math.ceil(parsedCaps.length * 0.6);
+
+      if (isBunchedAtStart || isHeavilyOverlapping) {
+        // Cleanly pace every phrase across [pad, totalDuration - pad] weighted by word count
+        const pad = Math.min(0.15, totalDuration * 0.03);
+        const usable = Math.max(0.4, totalDuration - pad * 2);
+        const gap = Math.min(0.08, usable / (parsedCaps.length * 10));
+        const totalGap = gap * Math.max(0, parsedCaps.length - 1);
+        const speechBudget = Math.max(0.3, usable - totalGap);
+        const phraseWeights = parsedCaps.map((c) => Math.max(1, c.rawWords.length));
+        const weightSum = phraseWeights.reduce((a, b) => a + b, 0);
+
+        let tCursor = pad;
+        for (let i = 0; i < parsedCaps.length; i++) {
+          const item = parsedCaps[i];
+          const dur = (phraseWeights[i] / weightSum) * speechBudget;
+          const capStart = round3(tCursor);
+          const capEnd = round3(i === parsedCaps.length - 1 ? totalDuration - pad : tCursor + dur);
+          tCursor = capEnd + gap;
+          captions.push({
+            startSec: capStart,
+            endSec: Math.max(capStart + 0.15, capEnd),
+            words: distributeWordTimings(item.rawWords, capStart, Math.max(capStart + 0.15, capEnd), 1)
+          });
+        }
+      } else {
+        // Rescale proportionally if captions overflow totalDuration (e.g. raw clip timestamps)
+        const scale = maxRawCapEnd > totalDuration * 1.02 ? (totalDuration - 0.05) / maxRawCapEnd : 1;
+        let prevEnd = 0;
+
+        for (let i = 0; i < parsedCaps.length; i++) {
+          const item = parsedCaps[i];
+          const remainingPhrases = parsedCaps.length - i;
+          const minNeededTail = (remainingPhrases - 1) * 0.35;
+          const maxAllowedStart = Math.max(0, totalDuration - minNeededTail - 0.3);
+
+          let capStart = clamp(item.rawStart * scale, prevEnd, maxAllowedStart);
+          const desiredDur = Math.max(0.35, (item.rawEnd - item.rawStart) * scale);
+          const maxAllowedEnd = Math.max(capStart + 0.25, totalDuration - minNeededTail);
+          let capEnd = clamp(capStart + desiredDur, capStart + 0.25, maxAllowedEnd);
+
+          // Avoid clipping final phrase prematurely when room remains
+          if (i === parsedCaps.length - 1 && capEnd > totalDuration) {
+            capEnd = totalDuration;
+          }
+          if (capEnd <= capStart + 0.1) continue;
+
+          prevEnd = capEnd + 0.02;
+          captions.push({
+            startSec: round3(capStart),
+            endSec: round3(capEnd),
+            words: distributeWordTimings(item.rawWords, capStart, capEnd, scale)
+          });
+        }
       }
     }
-    captions.sort((a, b) => a.startSec - b.startSec);
 
-    // Normalize motion-graphic overlays
+    // ------------------------------------------------------------------------
+    // Normalize motion-graphic overlays: clamp to timeline and prevent stacking overlaps
+    // ------------------------------------------------------------------------
     const rawOverlays = Array.isArray(src.overlays) ? src.overlays : [];
-    const overlays = [];
+    const parsedOverlays = [];
     for (const ov of rawOverlays) {
       if (!ov || typeof ov !== "object") continue;
       const type = VALID_OVERLAY_TYPES.includes(ov.type) ? ov.type : "headline_wall";
-      const startSec = clamp(Number(ov.startSec) || 0, 0, Math.max(0, totalDuration - 0.2));
-      const endSec = clamp(Number(ov.endSec) || startSec + 2.2, startSec + 0.4, Math.max(startSec + 0.4, totalDuration));
-
-      overlays.push({
-        type,
-        startSec: round3(startSec),
-        endSec: round3(endSec),
-        title: String(ov.title || "Key Highlight").slice(0, 90),
-        subtitle: String(ov.subtitle || "").slice(0, 140),
-        bullets: Array.isArray(ov.bullets)
-          ? ov.bullets.map((b) => String(b || "").trim()).filter(Boolean).slice(0, 4)
-          : [],
-        fromValue: Number.isFinite(Number(ov.fromValue)) ? Number(ov.fromValue) : 0,
-        toValue: Number.isFinite(Number(ov.toValue)) ? Number(ov.toValue) : 100,
-        prefix: String(ov.prefix || "").slice(0, 8),
-        suffix: String(ov.suffix || "").slice(0, 8),
-        accentColor: sanitizeColor(ov.accentColor, type === "number_counter" ? "#f5a524" : "#38d6c4")
-      });
+      const s = Math.max(0, Number.isFinite(Number(ov.startSec)) ? Number(ov.startSec) : 0);
+      const defaultDur = type === "glass_card" ? 3.2 : 2.2;
+      const e = Number.isFinite(Number(ov.endSec)) && Number(ov.endSec) > s ? Number(ov.endSec) : s + defaultDur;
+      parsedOverlays.push({ ov, type, rawStart: s, rawEnd: e });
     }
-    overlays.sort((a, b) => a.startSec - b.startSec);
+    parsedOverlays.sort((a, b) => a.rawStart - b.rawStart);
+
+    const overlays = [];
+    if (parsedOverlays.length > 0 && totalDuration > 0.4) {
+      const maxRawOvEnd = Math.max(...parsedOverlays.map((o) => o.rawEnd));
+      const ovScale = maxRawOvEnd > totalDuration * 1.02 ? (totalDuration - 0.1) / maxRawOvEnd : 1;
+
+      let prevOvEnd = 0;
+      const minOvDur = Math.min(1.1, totalDuration / Math.max(1, parsedOverlays.length) * 0.75);
+
+      for (let i = 0; i < parsedOverlays.length; i++) {
+        const { ov, type, rawStart, rawEnd } = parsedOverlays[i];
+        const remaining = parsedOverlays.length - i;
+        const tailReserve = (remaining - 1) * (minOvDur + 0.1);
+        const maxStart = Math.max(0, totalDuration - tailReserve - minOvDur);
+
+        let startSec = clamp(rawStart * ovScale, prevOvEnd, maxStart);
+        const desiredDur = Math.max(minOvDur, (rawEnd - rawStart) * ovScale);
+        const maxEnd = Math.max(startSec + 0.4, totalDuration - tailReserve);
+        let endSec = clamp(startSec + desiredDur, startSec + 0.4, Math.min(totalDuration, maxEnd));
+
+        if (endSec - startSec < 0.35) continue;
+        prevOvEnd = endSec + 0.08;
+
+        overlays.push({
+          type,
+          startSec: round3(startSec),
+          endSec: round3(endSec),
+          title: String(ov.title || "Key Highlight").slice(0, 90),
+          subtitle: String(ov.subtitle || "").slice(0, 140),
+          bullets: Array.isArray(ov.bullets)
+            ? ov.bullets.map((b) => String(b || "").trim()).filter(Boolean).slice(0, 4)
+            : [],
+          fromValue: Number.isFinite(Number(ov.fromValue)) ? Number(ov.fromValue) : 0,
+          toValue: Number.isFinite(Number(ov.toValue)) ? Number(ov.toValue) : 100,
+          prefix: String(ov.prefix || "").slice(0, 8),
+          suffix: String(ov.suffix || "").slice(0, 8),
+          accentColor: sanitizeColor(ov.accentColor, type === "number_counter" ? "#f5a524" : "#38d6c4")
+        });
+      }
+    }
 
     return {
       projectTitle: String(src.projectTitle || "Untitled Viral Reel").slice(0, 80),
@@ -339,16 +515,18 @@
    */
   function mapEditedTimeToSource(edl, editedTime) {
     if (!edl || !Array.isArray(edl.cuts) || edl.cuts.length === 0) return null;
-    const t = clamp(Number(editedTime) || 0, 0, Math.max(0, edl.totalDuration));
+    const total = Math.max(0, Number(edl.totalDuration) || 0);
+    const t = clamp(Number(editedTime) || 0, 0, total);
 
     for (let i = 0; i < edl.cuts.length; i++) {
       const cut = edl.cuts[i];
       const isLast = i === edl.cuts.length - 1;
-      if (t >= cut.editedStart && (t < cut.editedEnd || (isLast && t <= cut.editedEnd))) {
-        const localTime = Math.max(0, t - cut.editedStart);
+      if (t >= cut.editedStart - 0.0005 && (t < cut.editedEnd || isLast)) {
+        const localTime = clamp(t - cut.editedStart, 0, Math.max(0, cut.duration));
         const cutDuration = Math.max(0.001, cut.duration);
         const localProgress = clamp(localTime / cutDuration, 0, 1);
-        const sourceTime = clamp(cut.startSec + localTime, cut.startSec, cut.endSec);
+        const safeMaxSource = Math.max(cut.startSec, cut.endSec - 0.015);
+        const sourceTime = clamp(cut.startSec + localTime, cut.startSec, safeMaxSource);
         return {
           cutIndex: i,
           cut,
@@ -359,7 +537,18 @@
         };
       }
     }
-    return null;
+
+    // Fallback to final cut so a valid frame is always resolved
+    const lastCut = edl.cuts[edl.cuts.length - 1];
+    const safeEnd = Math.max(lastCut.startSec, lastCut.endSec - 0.015);
+    return {
+      cutIndex: edl.cuts.length - 1,
+      cut: lastCut,
+      localTime: lastCut.duration,
+      localProgress: 1,
+      cutDuration: Math.max(0.001, lastCut.duration),
+      sourceTime: safeEnd
+    };
   }
 
   /**

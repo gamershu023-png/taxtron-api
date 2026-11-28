@@ -425,7 +425,16 @@
         const clipId = `clip_${++state.clipCounter}`;
         meta.video.muted = state.isMuted;
         meta.video.volume = state.volume;
+        meta.video.addEventListener("seeked", () => {
+          if (!state.isPlaying) renderPreviewFrame();
+        });
         state.videoElements.set(clipId, meta.video);
+
+        let thumbImg = null;
+        if (meta.thumbUrl) {
+          thumbImg = new Image();
+          thumbImg.src = meta.thumbUrl;
+        }
 
         state.clips.push({
           clipId,
@@ -435,6 +444,8 @@
           height: meta.height,
           isDemo: false,
           thumbUrl: meta.thumbUrl,
+          _thumbImg: thumbImg,
+          _lastFrameCanvas: null,
           objectUrl,
           file,
           audioBuffer: null
@@ -619,10 +630,12 @@
     if (nextVid) {
       nextVid.muted = state.isMuted;
       nextVid.volume = state.volume;
-      const drift = Math.abs((nextVid.currentTime || 0) - mapped.sourceTime);
+      const vidMax = Math.max(0, (Number(nextVid.duration) || (clip ? clip.durationSec : 5)) - 0.02);
+      const safeTarget = EDL.clamp(mapped.sourceTime, 0, vidMax);
+      const drift = Math.abs((nextVid.currentTime || 0) - safeTarget);
       if (cutChanged || !shouldPlay || drift > 0.22) {
         try {
-          nextVid.currentTime = mapped.sourceTime;
+          nextVid.currentTime = safeTarget;
         } catch {
           // ignore
         }
@@ -797,6 +810,8 @@
     dom.cutsInspectorList.innerHTML = cuts
       .map((cut, i) => {
         const sel = state.selectedItem.type === "cut" && state.selectedItem.index === i;
+        const srcClip = state.clipsMap.get(cut.clipId);
+        const clipMax = srcClip ? EDL.round3(srcClip.durationSec) : cut.endSec;
         return `
         <div class="inspector-card ${sel ? "selected" : ""}" data-cut-idx="${i}">
           <div class="card-head">
@@ -816,11 +831,11 @@
           <div class="field-grid">
             <div class="field-row">
               <label>In (sec)</label>
-              <input type="number" step="0.1" min="0" class="studio-input mono" value="${cut.startSec}" data-cut-field="startSec" data-cut-idx="${i}" />
+              <input type="number" step="0.1" min="0" max="${clipMax}" class="studio-input mono" value="${cut.startSec}" data-cut-field="startSec" data-cut-idx="${i}" />
             </div>
             <div class="field-row">
               <label>Out (sec)</label>
-              <input type="number" step="0.1" min="0.4" class="studio-input mono" value="${cut.endSec}" data-cut-field="endSec" data-cut-idx="${i}" />
+              <input type="number" step="0.1" min="0.1" max="${clipMax}" class="studio-input mono" value="${cut.endSec}" data-cut-field="endSec" data-cut-idx="${i}" />
             </div>
           </div>
           <label class="toggle-inline">
@@ -1541,17 +1556,45 @@
       setEdl(base, true);
     });
 
-    // Cuts inspector edits
+    // Cuts inspector edits (strictly clamped to source clip bounds)
     dom.cutsInspectorList.addEventListener("change", (e) => {
       const el = e.target;
       const field = el.dataset.cutField;
       if (!field || !state.edl) return;
       const idx = Number(el.dataset.cutIdx);
       const next = EDL.serializeEdlForApi(state.edl);
-      if (!next.cuts[idx]) return;
-      if (field === "zoomPunch") next.cuts[idx].zoomPunch = el.checked;
-      else if (field === "clipId") next.cuts[idx].clipId = el.value;
-      else next.cuts[idx][field] = Number(el.value);
+      const cut = next.cuts[idx];
+      if (!cut) return;
+
+      if (field === "zoomPunch") {
+        cut.zoomPunch = el.checked;
+      } else if (field === "clipId") {
+        cut.clipId = el.value;
+        const targetClip = state.clipsMap.get(el.value);
+        if (targetClip) {
+          const maxDur = Math.max(0.1, Number(targetClip.durationSec) || 5);
+          const minCut = Math.min(EDL.MIN_CUT_SEC, maxDur);
+          cut.startSec = EDL.clamp(cut.startSec, 0, Math.max(0, maxDur - minCut));
+          cut.endSec = EDL.clamp(cut.endSec, cut.startSec + minCut, maxDur);
+        }
+      } else {
+        const srcClip = state.clipsMap.get(cut.clipId);
+        const maxDur = srcClip ? Math.max(0.1, Number(srcClip.durationSec) || 5) : 300;
+        const minCut = Math.min(EDL.MIN_CUT_SEC, maxDur);
+        const parsed = Number(el.value);
+        if (!Number.isFinite(parsed)) return;
+        if (field === "startSec") {
+          cut.startSec = EDL.clamp(parsed, 0, Math.max(0, maxDur - minCut));
+          if (cut.endSec < cut.startSec + minCut) {
+            cut.endSec = EDL.clamp(cut.startSec + minCut, minCut, maxDur);
+          }
+        } else if (field === "endSec") {
+          cut.endSec = EDL.clamp(parsed, minCut, maxDur);
+          if (cut.startSec > cut.endSec - minCut) {
+            cut.startSec = Math.max(0, cut.endSec - minCut);
+          }
+        }
+      }
       setEdl(next, true);
     });
     dom.cutsInspectorList.addEventListener("click", (e) => {
@@ -1612,7 +1655,17 @@
         const idx = Number(el.dataset.capIdx);
         const cap = next.captions[idx];
         if (!cap) return;
-        cap[el.dataset.capTime] = Number(el.value);
+        const totalDur = Math.max(0.25, state.edl.totalDuration);
+        const val = Number(el.value);
+        if (!Number.isFinite(val)) return;
+        if (el.dataset.capTime === "startSec") {
+          cap.startSec = EDL.clamp(val, 0, Math.max(0, totalDur - 0.2));
+          if (cap.endSec < cap.startSec + 0.2) {
+            cap.endSec = Math.min(totalDur, cap.startSec + 0.6);
+          }
+        } else {
+          cap.endSec = EDL.clamp(val, Math.min(totalDur, cap.startSec + 0.2), totalDur);
+        }
         // Re-distribute word timings evenly across updated phrase window
         const dur = Math.max(0.2, cap.endSec - cap.startSec);
         const step = dur / Math.max(1, cap.words.length);
