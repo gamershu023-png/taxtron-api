@@ -48,7 +48,10 @@
     selectedItem: { type: null, index: -1 },
     isAiRunning: false,
     exportAbortController: null,
-    lastExportUrl: null
+    lastExportUrl: null,
+    user: null,
+    credits: 0,
+    pendingAuthAction: null
   };
 
   /* --------------------------------------------------------------------------
@@ -60,6 +63,11 @@
     aspectBtns: document.querySelectorAll(".aspect-btn"),
     undoBtn: document.getElementById("undoBtn"),
     redoBtn: document.getElementById("redoBtn"),
+    googleSignInBtn: document.getElementById("googleSignInBtn"),
+    userAccountChip: document.getElementById("userAccountChip"),
+    userAvatarImg: document.getElementById("userAvatarImg"),
+    userDisplayName: document.getElementById("userDisplayName"),
+    signOutBtn: document.getElementById("signOutBtn"),
     creditsPillBtn: document.getElementById("creditsPillBtn"),
     creditsCountLabel: document.getElementById("creditsCountLabel"),
     openExportBtn: document.getElementById("openExportBtn"),
@@ -133,6 +141,7 @@
     exportModal: document.getElementById("exportModal"),
     closeExportModalBtn: document.getElementById("closeExportModalBtn"),
     modalCreditsCount: document.getElementById("modalCreditsCount"),
+    modalAuthStatus: document.getElementById("modalAuthStatus"),
     export720Btn: document.getElementById("export720Btn"),
     export1080Btn: document.getElementById("export1080Btn"),
     export1080Label: document.getElementById("export1080Label"),
@@ -147,6 +156,13 @@
     exportResultMeta: document.getElementById("exportResultMeta"),
     exportDownloadLink: document.getElementById("exportDownloadLink"),
     exportErrorBox: document.getElementById("exportErrorBox"),
+
+    authPromptModal: document.getElementById("authPromptModal"),
+    authPromptSubtitle: document.getElementById("authPromptSubtitle"),
+    authPromptError: document.getElementById("authPromptError"),
+    authPromptGoogleBtn: document.getElementById("authPromptGoogleBtn"),
+    authPromptCancelBtn: document.getElementById("authPromptCancelBtn"),
+    closeAuthPromptBtn: document.getElementById("closeAuthPromptBtn"),
 
     toastStack: document.getElementById("toastStack")
   };
@@ -176,11 +192,34 @@
       .replace(/"/g, "&quot;");
   }
 
+  function updateAuthUI() {
+    const user = state.user;
+    if (user) {
+      dom.googleSignInBtn.classList.add("hidden");
+      dom.userAccountChip.classList.remove("hidden");
+      dom.userDisplayName.textContent = user.displayName || user.email || "Creator";
+      dom.userAvatarImg.src = user.photoURL || "/∫.png";
+      if (dom.modalAuthStatus) {
+        dom.modalAuthStatus.textContent = `Synced to ${user.email || user.displayName || "Google account"}`;
+        dom.modalAuthStatus.classList.add("synced");
+      }
+    } else {
+      dom.googleSignInBtn.classList.remove("hidden");
+      dom.userAccountChip.classList.add("hidden");
+      if (dom.modalAuthStatus) {
+        dom.modalAuthStatus.textContent = "Sign in with Google to buy & sync HD credits across devices";
+        dom.modalAuthStatus.classList.remove("synced");
+      }
+    }
+  }
+
   function updateCreditsUI() {
-    const credits = Exporter.getCredits();
+    const credits = state.user ? state.credits : Exporter.getCredits();
     dom.creditsCountLabel.textContent = `${credits} HD ${credits === 1 ? "Credit" : "Credits"}`;
     dom.modalCreditsCount.textContent = `${credits} ${credits === 1 ? "Credit" : "Credits"}`;
-    if (credits > 0) {
+    if (!state.user) {
+      dom.export1080Label.textContent = `Sign in & Unlock 1080p (₹29)`;
+    } else if (credits > 0) {
       dom.export1080Label.textContent = `Render 1080p HD (Uses 1 Credit)`;
     } else {
       dom.export1080Label.textContent = `Unlock & Render 1080p (₹29)`;
@@ -1050,6 +1089,133 @@
   }
 
   /* --------------------------------------------------------------------------
+     Google Authentication & Auth Prompt Modal
+     -------------------------------------------------------------------------- */
+  function openAuthPromptModal(reasonText, pendingAction) {
+    state.pendingAuthAction = typeof pendingAction === "function" ? pendingAction : null;
+    if (reasonText && dom.authPromptSubtitle) {
+      dom.authPromptSubtitle.textContent = reasonText;
+    }
+    dom.authPromptError.classList.add("hidden");
+    dom.authPromptModal.classList.remove("hidden");
+  }
+
+  function closeAuthPromptModal(clearPending) {
+    dom.authPromptModal.classList.add("hidden");
+    dom.authPromptError.classList.add("hidden");
+    if (clearPending !== false) {
+      state.pendingAuthAction = null;
+    }
+  }
+
+  async function triggerGoogleSignIn(fromModal) {
+    const fb = window.TaxtronFirebase;
+    if (!fb || typeof fb.signInWithGoogle !== "function") {
+      const msg = "Firebase Sign-In is still initializing. Please try again in a second.";
+      if (fromModal) {
+        dom.authPromptError.textContent = msg;
+        dom.authPromptError.classList.remove("hidden");
+      } else {
+        showToast(msg, "error");
+      }
+      return null;
+    }
+
+    const activeBtn = fromModal ? dom.authPromptGoogleBtn : dom.googleSignInBtn;
+    if (activeBtn) activeBtn.disabled = true;
+    dom.authPromptError.classList.add("hidden");
+
+    try {
+      const user = await fb.signInWithGoogle();
+      state.user = user;
+      const latestCredits = await fb.getCreditsOnce().catch(() => state.credits);
+      state.credits = latestCredits;
+      Exporter.syncAuthState(user, latestCredits);
+      updateAuthUI();
+      updateCreditsUI();
+
+      const pending = state.pendingAuthAction;
+      closeAuthPromptModal(true);
+      showToast(`Signed in as ${user.displayName || user.email}`, "gold");
+
+      if (typeof pending === "function") {
+        // Brief tick so Firestore onSnapshot & modal state settle cleanly
+        setTimeout(() => pending(), 120);
+      }
+      return user;
+    } catch (err) {
+      const msg =
+        err && err.code === "auth/popup-closed-by-user"
+          ? "Google sign-in popup was closed before completing login."
+          : (err && err.message) || "Google sign-in failed. Please try again.";
+      if (fromModal) {
+        dom.authPromptError.textContent = msg;
+        dom.authPromptError.classList.remove("hidden");
+      } else {
+        showToast(msg, "error");
+      }
+      return null;
+    } finally {
+      if (activeBtn) activeBtn.disabled = false;
+    }
+  }
+
+  async function triggerSignOut() {
+    const fb = window.TaxtronFirebase;
+    if (!fb || typeof fb.signOutUser !== "function") return;
+    try {
+      await fb.signOutUser();
+      state.user = null;
+      state.credits = 0;
+      Exporter.syncAuthState(null, 0);
+      updateAuthUI();
+      updateCreditsUI();
+      showToast("Signed out of Taxtron Video Studio.");
+    } catch (err) {
+      showToast((err && err.message) || "Failed to sign out.", "error");
+    }
+  }
+
+  function initFirebaseAuthSync() {
+    const attach = () => {
+      const fb = window.TaxtronFirebase;
+      if (!fb || typeof fb.subscribeAuthAndCredits !== "function") return;
+
+      fb.subscribeAuthAndCredits({
+        onAuthChange: (user) => {
+          state.user = user || null;
+          if (!user) {
+            state.credits = 0;
+          }
+          Exporter.syncAuthState(state.user, state.credits);
+          updateAuthUI();
+          updateCreditsUI();
+        },
+        onCreditsChange: (credits) => {
+          state.credits = Math.max(0, Number(credits) || 0);
+          Exporter.syncAuthState(state.user, state.credits);
+          updateCreditsUI();
+        },
+        onGuestMigrated: (count) => {
+          showToast(
+            `Migrated ${count} existing HD credit${count > 1 ? "s" : ""} into your Google account!`,
+            "gold"
+          );
+        },
+        onError: (err) => {
+          console.warn("[TaxtronStudio] Firestore credit sync warning:", err);
+        }
+      });
+    };
+
+    if (window.TaxtronFirebase) {
+      attach();
+    } else {
+      window.addEventListener("taxtron:firebase-ready", attach, { once: true });
+    }
+  }
+
+  /* --------------------------------------------------------------------------
      Export Modal & Razorpay Flow
      -------------------------------------------------------------------------- */
   function openExportModal() {
@@ -1058,6 +1224,7 @@
       return;
     }
     stopPlayback();
+    updateAuthUI();
     updateCreditsUI();
     dom.exportErrorBox.classList.add("hidden");
     dom.exportModal.classList.remove("hidden");
@@ -1078,6 +1245,16 @@
 
   async function handleBuyTier(tier) {
     dom.exportErrorBox.classList.add("hidden");
+
+    if (!state.user) {
+      const packLabel = tier === "creator_pack" ? "₹99 Creator Pack (5 credits)" : "₹29 Single Reel (1 credit)";
+      openAuthPromptModal(
+        `Sign in with Google before purchasing the ${packLabel} so your credits and Razorpay receipt are saved permanently to your account.`,
+        () => handleBuyTier(tier)
+      );
+      return false;
+    }
+
     const buttons = dom.exportModal.querySelectorAll("[data-buy-tier]");
     buttons.forEach((b) => (b.disabled = true));
 
@@ -1087,11 +1264,23 @@
         state.edl ? state.edl.projectTitle : "Taxtron Reel",
         (statusMsg) => showToast(statusMsg, "gold")
       );
+      state.credits = result.totalCredits;
       updateCreditsUI();
-      showToast(`Payment verified! Added ${result.addedCredits} HD credit${result.addedCredits > 1 ? "s" : ""}.`, "gold");
+      if (result.alreadyRecorded) {
+        showToast("This Razorpay payment was already credited to your account.", "gold");
+      } else {
+        showToast(
+          `Payment verified & saved! Added +${result.addedCredits} HD credit${result.addedCredits > 1 ? "s" : ""}.`,
+          "gold"
+        );
+      }
       return true;
     } catch (err) {
-      showExportError(err.message || "Payment could not be completed.");
+      if (err && err.code === "AUTH_REQUIRED") {
+        openAuthPromptModal(err.message, () => handleBuyTier(tier));
+      } else {
+        showExportError(err.message || "Payment could not be completed.");
+      }
       return false;
     } finally {
       buttons.forEach((b) => (b.disabled = false));
@@ -1102,9 +1291,19 @@
     dom.exportErrorBox.classList.add("hidden");
     dom.exportResultBox.classList.add("hidden");
 
-    if (quality === "1080p" && Exporter.getCredits() <= 0) {
-      const purchased = await handleBuyTier("single_reel");
-      if (!purchased || Exporter.getCredits() <= 0) return;
+    if (quality === "1080p") {
+      if (!state.user) {
+        openAuthPromptModal(
+          "Sign in with Google to unlock 1080p watermark-free HD exports and sync your credits across devices.",
+          () => runExport("1080p")
+        );
+        return;
+      }
+
+      if (Exporter.getCredits() <= 0) {
+        const purchased = await handleBuyTier("single_reel");
+        if (!purchased || Exporter.getCredits() <= 0) return;
+      }
     }
 
     if (state.lastExportUrl) {
@@ -1141,19 +1340,24 @@
         }
       });
 
+      // Deduct 1 Firestore credit ONLY after 1080p watermark-free render passes verifyMp4Integrity
       if (quality === "1080p") {
-        Exporter.consumeCredit();
+        if (!result.integrity || !result.integrity.ok) {
+          throw new Error("1080p video integrity verification did not pass. No credit was deducted.");
+        }
+        const remaining = await Exporter.deductExportCredit();
+        state.credits = remaining;
         updateCreditsUI();
       }
 
       state.lastExportUrl = result.url;
       dom.exportResultTitle.textContent = `${quality.toUpperCase()} Render Complete!`;
-      dom.exportResultMeta.textContent = `${result.width}×${result.height} • ${result.durationSec.toFixed(1)}s • ${(result.sizeBytes / (1024 * 1024)).toFixed(2)} MB`;
+      dom.exportResultMeta.textContent = `${result.width}×${result.height} • ${result.durationSec.toFixed(1)}s • ${(result.sizeBytes / (1024 * 1024)).toFixed(2)} MB • Verified`;
       dom.exportDownloadLink.href = result.url;
       dom.exportDownloadLink.download = result.fileName;
       dom.exportResultBox.classList.remove("hidden");
 
-      showToast(`${quality.toUpperCase()} export ready for download!`);
+      showToast(`${quality.toUpperCase()} export verified & ready for download!`);
     } catch (err) {
       if (!controller.signal.aborted) {
         showExportError(err.message || "Export failed.");
@@ -1582,9 +1786,25 @@
 
     window.addEventListener("resize", renderTimeline);
 
+    // Google Auth & Auth Prompt Modal
+    dom.googleSignInBtn.addEventListener("click", () => triggerGoogleSignIn(false));
+    dom.signOutBtn.addEventListener("click", triggerSignOut);
+    dom.authPromptGoogleBtn.addEventListener("click", () => triggerGoogleSignIn(true));
+    dom.authPromptCancelBtn.addEventListener("click", () => closeAuthPromptModal(true));
+    dom.closeAuthPromptBtn.addEventListener("click", () => closeAuthPromptModal(true));
+    dom.authPromptModal.addEventListener("click", (e) => {
+      if (e.target === dom.authPromptModal) closeAuthPromptModal(true);
+    });
+
     // Export modal & Razorpay
     dom.openExportBtn.addEventListener("click", openExportModal);
-    dom.creditsPillBtn.addEventListener("click", openExportModal);
+    dom.creditsPillBtn.addEventListener("click", () => {
+      stopPlayback();
+      updateAuthUI();
+      updateCreditsUI();
+      dom.exportErrorBox.classList.add("hidden");
+      dom.exportModal.classList.remove("hidden");
+    });
     dom.closeExportModalBtn.addEventListener("click", closeExportModal);
     dom.exportModal.addEventListener("click", (e) => {
       if (e.target === dom.exportModal) closeExportModal();
@@ -1594,8 +1814,20 @@
       btn.addEventListener("click", () => handleBuyTier(btn.dataset.buyTier));
     });
 
-    dom.export720Btn.addEventListener("click", () => runExport("720p"));
-    dom.export1080Btn.addEventListener("click", () => runExport("1080p"));
+    dom.export720Btn.addEventListener("click", () => {
+      if (!state.edl || state.edl.cuts.length === 0) {
+        showExportError("Add clips to your timeline before rendering.");
+        return;
+      }
+      runExport("720p");
+    });
+    dom.export1080Btn.addEventListener("click", () => {
+      if (!state.edl || state.edl.cuts.length === 0) {
+        showExportError("Add clips to your timeline before rendering.");
+        return;
+      }
+      runExport("1080p");
+    });
     dom.cancelExportBtn.addEventListener("click", () => {
       if (state.exportAbortController) state.exportAbortController.abort();
     });
@@ -1638,10 +1870,12 @@
      Bootstrap
      -------------------------------------------------------------------------- */
   function init() {
+    updateAuthUI();
     updateCreditsUI();
     updateHistoryButtons();
     setAspectRatio("9:16");
     bindEvents();
+    initFirebaseAuthSync();
     renderAllViews();
     renderPreviewFrame();
   }

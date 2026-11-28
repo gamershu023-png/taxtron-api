@@ -98,6 +98,22 @@
       </div>
 
       <div class="topbar-right">
+        <button type="button" id="googleSignInBtn" class="btn btn-google" title="Sign in with Google to sync HD credits across devices">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.73 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>Sign in</span>
+        </button>
+
+        <div id="userAccountChip" class="user-chip hidden">
+          <img id="userAvatarImg" class="user-avatar" src="/∫.png" alt="User avatar" referrerpolicy="no-referrer" />
+          <span id="userDisplayName" class="user-name">Creator</span>
+          <button type="button" id="signOutBtn" class="user-signout-btn" title="Sign out">Sign out</button>
+        </div>
+
         <button type="button" id="creditsPillBtn" class="credits-pill" title="Manage 1080p HD export credits">
           <span class="credits-dot"></span>
           <span id="creditsCountLabel">0 HD Credits</span>
@@ -399,6 +415,7 @@
         <div>
           <span class="balance-label">Your 1080p HD Export Balance</span>
           <strong id="modalCreditsCount">0 Credits</strong>
+          <span id="modalAuthStatus" class="balance-auth-note">Sign in with Google to save &amp; sync credits</span>
         </div>
         <div class="buy-credits-btns">
           <button type="button" class="btn btn-gold-outline" data-buy-tier="single_reel">
@@ -458,7 +475,7 @@
           <span id="exportResultMeta"></span>
         </div>
         <div class="result-actions">
-          <a id="exportDownloadLink" class="btn btn-primary" download="taxtron-reel.webm">Download Video</a>
+          <a id="exportDownloadLink" class="btn btn-primary" download="taxtron-reel.mp4">Download Video</a>
         </div>
       </div>
 
@@ -466,8 +483,345 @@
     </div>
   </div>
 
+  <!-- GOOGLE SIGN-IN REQUIRED MODAL -->
+  <div id="authPromptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authPromptTitle">
+    <div class="modal-card auth-prompt-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="authPromptTitle">Sign in to Protect Your Credits</h2>
+          <p class="modal-sub" id="authPromptSubtitle">
+            Sign in with Google before purchasing ₹29 or ₹99 HD export packs so your credits and Razorpay receipts sync safely across refreshes and devices.
+          </p>
+        </div>
+        <button type="button" id="closeAuthPromptBtn" class="icon-btn" aria-label="Close sign-in dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="auth-prompt-benefits">
+        <div>✓ Credits stored permanently in your Taxtron account</div>
+        <div>✓ Verified Razorpay payment receipts backed up to cloud</div>
+        <div>✓ Any existing browser credits migrate automatically on first sign-in</div>
+      </div>
+
+      <div id="authPromptError" class="export-error-box hidden"></div>
+
+      <div class="auth-prompt-actions">
+        <button type="button" id="authPromptGoogleBtn" class="btn btn-google-lg full-width">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.73 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+        <button type="button" id="authPromptCancelBtn" class="btn btn-ghost full-width">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST CONTAINER -->
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- FIREBASE v10.12.5 GOOGLE AUTH + FIRESTORE PERSISTENCE (Matches taxtron.in) -->
+  <script type="module">
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot,
+      increment,
+      serverTimestamp,
+      runTransaction
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAi0b3zJoFQBt_9izjsbJTLvQh3ZQoOpuI",
+      authDomain: "taxtron-ai.firebaseapp.com",
+      projectId: "taxtron-ai",
+      appId: "1:1009675616284:web:27c8e67f2107d9a4255fd9"
+    };
+
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: "select_account" });
+
+    const LEGACY_WALLET_KEY = "taxtron_video_studio_wallet_v1";
+
+    function readLegacyGuestCredits() {
+      try {
+        const raw = localStorage.getItem(LEGACY_WALLET_KEY);
+        if (!raw) return 0;
+        const parsed = JSON.parse(raw);
+        if (parsed && !parsed.migratedToUid && Number(parsed.credits) > 0) {
+          return Math.floor(Number(parsed.credits));
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return 0;
+    }
+
+    function markLegacyGuestCreditsMigrated(uid) {
+      try {
+        const raw = localStorage.getItem(LEGACY_WALLET_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        parsed.credits = 0;
+        parsed.migratedToUid = uid;
+        parsed.migratedAt = Date.now();
+        localStorage.setItem(LEGACY_WALLET_KEY, JSON.stringify(parsed));
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    async function ensureUserDocAndMigrate(user) {
+      const userRef = doc(db, "users", user.uid);
+      const guestCredits = readLegacyGuestCredits();
+      let migratedCount = 0;
+
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(userRef);
+        const profilePatch = {
+          email: user.email || "",
+          displayName: user.displayName || "",
+          photoURL: user.photoURL || "",
+          updatedAt: serverTimestamp()
+        };
+
+        if (!snap.exists()) {
+          tx.set(
+            userRef,
+            {
+              ...profilePatch,
+              videoExportCredits: guestCredits,
+              migratedGuestCredits: guestCredits > 0
+            },
+            { merge: true }
+          );
+          migratedCount = guestCredits;
+        } else {
+          const data = snap.data() || {};
+          const updates = { ...profilePatch };
+          if (typeof data.videoExportCredits !== "number") {
+            updates.videoExportCredits = guestCredits;
+            if (guestCredits > 0) {
+              updates.migratedGuestCredits = true;
+              migratedCount = guestCredits;
+            }
+          } else if (guestCredits > 0 && !data.migratedGuestCredits) {
+            updates.videoExportCredits = increment(guestCredits);
+            updates.migratedGuestCredits = true;
+            migratedCount = guestCredits;
+          }
+          tx.set(userRef, updates, { merge: true });
+        }
+      });
+
+      if (migratedCount > 0) {
+        markLegacyGuestCreditsMigrated(user.uid);
+      }
+      return migratedCount;
+    }
+
+    /**
+     * Atomically save verified Razorpay receipt to users/{uid}/payments/{paymentId}
+     * and increment users/{uid}.videoExportCredits using increment(creditsAdded),
+     * guarded against duplicate paymentId replays.
+     */
+    async function recordVerifiedPayment({
+      orderId,
+      paymentId,
+      signature,
+      plan,
+      amountInr,
+      creditsAdded
+    }) {
+      const user = auth.currentUser;
+      if (!user) {
+        throw new Error("Please sign in with Google to save your purchased credits.");
+      }
+      if (!paymentId) {
+        throw new Error("Missing Razorpay paymentId for Firestore receipt.");
+      }
+
+      const safeCredits = Math.max(1, Number(creditsAdded) || 1);
+      const safeAmount = Number(amountInr) || (plan === "creator_pack" ? 99 : 29);
+      const userRef = doc(db, "users", user.uid);
+      const paymentRef = doc(db, "users", user.uid, "payments", String(paymentId));
+
+      return runTransaction(db, async (tx) => {
+        const [paySnap, userSnap] = await Promise.all([tx.get(paymentRef), tx.get(userRef)]);
+
+        if (paySnap.exists()) {
+          const currentCredits = userSnap.exists() ? Math.max(0, Number(userSnap.data().videoExportCredits) || 0) : 0;
+          return {
+            alreadyRecorded: true,
+            creditsAdded: 0,
+            totalCredits: currentCredits
+          };
+        }
+
+        tx.set(paymentRef, {
+          orderId: String(orderId || ""),
+          paymentId: String(paymentId),
+          signature: String(signature || ""),
+          plan: plan === "creator_pack" ? "creator_pack" : "single_reel",
+          amountInr: safeAmount,
+          creditsAdded: safeCredits,
+          status: "paid",
+          createdAt: serverTimestamp()
+        });
+
+        const baseUserFields = {
+          email: user.email || "",
+          displayName: user.displayName || "",
+          photoURL: user.photoURL || "",
+          updatedAt: serverTimestamp()
+        };
+
+        if (userSnap.exists()) {
+          const prevCredits = Math.max(0, Number(userSnap.data().videoExportCredits) || 0);
+          tx.update(userRef, {
+            ...baseUserFields,
+            videoExportCredits: increment(safeCredits)
+          });
+          return {
+            alreadyRecorded: false,
+            creditsAdded: safeCredits,
+            totalCredits: prevCredits + safeCredits
+          };
+        } else {
+          tx.set(
+            userRef,
+            {
+              ...baseUserFields,
+              videoExportCredits: increment(safeCredits)
+            },
+            { merge: true }
+          );
+          return {
+            alreadyRecorded: false,
+            creditsAdded: safeCredits,
+            totalCredits: safeCredits
+          };
+        }
+      });
+    }
+
+    /**
+     * Atomically deduct 1 credit from users/{uid}.videoExportCredits via increment(-1).
+     * Called strictly after a 1080p watermark-free render passes verifyMp4Integrity.
+     */
+    async function deductExportCredit() {
+      const user = auth.currentUser;
+      if (!user) {
+        throw new Error("Sign in with Google is required to use 1080p HD export credits.");
+      }
+
+      const userRef = doc(db, "users", user.uid);
+      return runTransaction(db, async (tx) => {
+        const snap = await tx.get(userRef);
+        const current = snap.exists() ? Math.max(0, Number(snap.data().videoExportCredits) || 0) : 0;
+        if (current < 1) {
+          throw new Error("Insufficient 1080p HD export credits.");
+        }
+        tx.update(userRef, {
+          videoExportCredits: increment(-1),
+          updatedAt: serverTimestamp()
+        });
+        return current - 1;
+      });
+    }
+
+    function subscribeAuthAndCredits({ onAuthChange, onCreditsChange, onGuestMigrated, onError }) {
+      let unsubUserDoc = null;
+
+      const unsubAuth = onAuthStateChanged(auth, async (user) => {
+        if (unsubUserDoc) {
+          unsubUserDoc();
+          unsubUserDoc = null;
+        }
+
+        if (typeof onAuthChange === "function") {
+          onAuthChange(user);
+        }
+
+        if (!user) {
+          if (typeof onCreditsChange === "function") {
+            onCreditsChange(0, null);
+          }
+          return;
+        }
+
+        try {
+          const migrated = await ensureUserDocAndMigrate(user);
+          if (migrated > 0 && typeof onGuestMigrated === "function") {
+            onGuestMigrated(migrated);
+          }
+        } catch (err) {
+          console.error("[TaxtronFirebase] User init error:", err);
+          if (typeof onError === "function") onError(err);
+        }
+
+        const userRef = doc(db, "users", user.uid);
+        unsubUserDoc = onSnapshot(
+          userRef,
+          (snap) => {
+            const data = snap.exists() ? snap.data() : null;
+            const credits = data ? Math.max(0, Number(data.videoExportCredits) || 0) : 0;
+            if (typeof onCreditsChange === "function") {
+              onCreditsChange(credits, data);
+            }
+          },
+          (err) => {
+            console.error("[TaxtronFirebase] onSnapshot error:", err);
+            if (typeof onError === "function") onError(err);
+          }
+        );
+      });
+
+      return () => {
+        if (unsubUserDoc) unsubUserDoc();
+        unsubAuth();
+      };
+    }
+
+    window.TaxtronFirebase = {
+      app,
+      auth,
+      db,
+      getCurrentUser: () => auth.currentUser,
+      signInWithGoogle: async () => {
+        const cred = await signInWithPopup(auth, googleProvider);
+        return cred.user;
+      },
+      signOutUser: () => signOut(auth),
+      getCreditsOnce: async () => {
+        const user = auth.currentUser;
+        if (!user) return 0;
+        const snap = await getDoc(doc(db, "users", user.uid));
+        return snap.exists() ? Math.max(0, Number(snap.data().videoExportCredits) || 0) : 0;
+      },
+      subscribeAuthAndCredits,
+      recordVerifiedPayment,
+      deductExportCredit
+    };
+
+    window.dispatchEvent(new CustomEvent("taxtron:firebase-ready"));
+  </script>
 
   <!-- STUDIO MODULES -->
   <script src="/edit/edl-engine.js"></script>

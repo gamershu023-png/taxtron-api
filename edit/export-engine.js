@@ -9,7 +9,10 @@
   const API_BASE = "https://project-0wxuy.vercel.app/api";
   const WALLET_KEY = "taxtron_video_studio_wallet_v1";
 
-  function loadWallet() {
+  let authUser = null;
+  let syncedFirestoreCredits = 0;
+
+  function loadLegacyWallet() {
     try {
       const raw = localStorage.getItem(WALLET_KEY);
       if (raw) {
@@ -17,72 +20,77 @@
         if (parsed && typeof parsed === "object") {
           return {
             userId: parsed.userId || generateUserId(),
-            credits: Math.max(0, Number(parsed.credits) || 0),
-            tokens: Array.isArray(parsed.tokens) ? parsed.tokens : []
+            credits: parsed.migratedToUid ? 0 : Math.max(0, Number(parsed.credits) || 0),
+            migratedToUid: parsed.migratedToUid || null
           };
         }
       }
     } catch {
       // ignore storage errors
     }
-    const fresh = { userId: generateUserId(), credits: 0, tokens: [] };
-    saveWallet(fresh);
-    return fresh;
-  }
-
-  function saveWallet(wallet) {
-    try {
-      localStorage.setItem(WALLET_KEY, JSON.stringify(wallet));
-    } catch {
-      // ignore storage errors
-    }
+    return { userId: generateUserId(), credits: 0, migratedToUid: null };
   }
 
   function generateUserId() {
     return "tx_guest_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
   }
 
+  function syncAuthState(user, credits) {
+    authUser = user || null;
+    if (authUser) {
+      syncedFirestoreCredits = Math.max(0, Number(credits) || 0);
+    } else {
+      syncedFirestoreCredits = 0;
+    }
+  }
+
+  function isSignedIn() {
+    const fbUser = global.TaxtronFirebase && typeof global.TaxtronFirebase.getCurrentUser === "function"
+      ? global.TaxtronFirebase.getCurrentUser()
+      : null;
+    return Boolean(fbUser || authUser);
+  }
+
   function getCredits() {
-    return loadWallet().credits;
+    if (isSignedIn()) {
+      return syncedFirestoreCredits;
+    }
+    return loadLegacyWallet().credits;
   }
 
   function getUserId() {
-    return loadWallet().userId;
+    const fbUser = global.TaxtronFirebase && typeof global.TaxtronFirebase.getCurrentUser === "function"
+      ? global.TaxtronFirebase.getCurrentUser()
+      : authUser;
+    return fbUser ? fbUser.uid : loadLegacyWallet().userId;
   }
 
-  function addVerifiedCredits(verification) {
-    const wallet = loadWallet();
-    const added = Math.max(1, Number(verification.credits) || 1);
-    wallet.credits += added;
-    if (verification.exportToken) {
-      wallet.tokens.push({
-        token: verification.exportToken,
-        orderId: verification.orderId,
-        paymentId: verification.paymentId,
-        tier: verification.tier,
-        credits: added,
-        addedAt: Date.now()
-      });
+  async function deductExportCredit() {
+    if (!global.TaxtronFirebase || typeof global.TaxtronFirebase.deductExportCredit !== "function") {
+      throw new Error("Cloud credit sync is unavailable. Please reload the page.");
     }
-    saveWallet(wallet);
-    return wallet.credits;
-  }
-
-  function consumeCredit() {
-    const wallet = loadWallet();
-    if (wallet.credits <= 0) return false;
-    wallet.credits -= 1;
-    saveWallet(wallet);
-    return true;
+    const remaining = await global.TaxtronFirebase.deductExportCredit();
+    syncedFirestoreCredits = Math.max(0, Number(remaining) || 0);
+    return syncedFirestoreCredits;
   }
 
   /**
-   * Create a Razorpay order via backend, open Razorpay Checkout modal, and verify signature.
+   * Create a Razorpay order via backend, open Razorpay Checkout modal, verify signature,
+   * and atomically persist the receipt + increment credits in Firestore.
+   * Requires Google Sign-In so credits are never lost on refresh or device switch.
    */
   async function purchaseExportCredits(tier, projectTitle, onStatus) {
+    const fb = global.TaxtronFirebase;
+    const user = fb && typeof fb.getCurrentUser === "function" ? fb.getCurrentUser() : authUser;
+    if (!user) {
+      const authErr = new Error("Please sign in with Google before purchasing 1080p HD export credits.");
+      authErr.code = "AUTH_REQUIRED";
+      throw authErr;
+    }
+
     if (typeof onStatus === "function") onStatus("Creating Razorpay order...");
 
-    const userId = getUserId();
+    const userId = user.uid;
     const orderRes = await fetch(`${API_BASE}/create-export-order`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -114,6 +122,10 @@
         description: orderData.label || "1080p Watermark-Free HD Export Credits",
         image: `${global.location.origin}/∫.png`,
         order_id: orderData.orderId,
+        prefill: {
+          name: user.displayName || "",
+          email: user.email || ""
+        },
         theme: { color: "#38d6c4" },
         handler: function (response) {
           settled = true;
@@ -158,13 +170,30 @@
       throw new Error(verifyData.error || "Payment verification failed.");
     }
 
-    const totalCredits = addVerifiedCredits(verifyData);
+    if (typeof onStatus === "function") onStatus("Saving receipt & syncing credits to your account...");
+
+    const plan = verifyData.tier === "creator_pack" || tier === "creator_pack" ? "creator_pack" : "single_reel";
+    const amountInr = plan === "creator_pack" ? 99 : 29;
+    const creditsAdded = Math.max(1, Number(verifyData.credits) || (plan === "creator_pack" ? 5 : 1));
+
+    const persistResult = await fb.recordVerifiedPayment({
+      orderId: verifyData.orderId || paymentResponse.razorpay_order_id,
+      paymentId: verifyData.paymentId || paymentResponse.razorpay_payment_id,
+      signature: paymentResponse.razorpay_signature,
+      plan,
+      amountInr,
+      creditsAdded
+    });
+
+    syncedFirestoreCredits = Math.max(0, Number(persistResult.totalCredits) || syncedFirestoreCredits);
+
     return {
       verified: true,
-      addedCredits: verifyData.credits,
-      totalCredits,
-      orderId: verifyData.orderId,
-      paymentId: verifyData.paymentId
+      alreadyRecorded: Boolean(persistResult.alreadyRecorded),
+      addedCredits: persistResult.creditsAdded,
+      totalCredits: syncedFirestoreCredits,
+      orderId: verifyData.orderId || paymentResponse.razorpay_order_id,
+      paymentId: verifyData.paymentId || paymentResponse.razorpay_payment_id
     };
   }
 
@@ -531,11 +560,17 @@
       await stoppedPromise;
 
       const blob = new Blob(chunks, { type: mime || "video/webm" });
+
+      if (typeof onProgress === "function") {
+        onProgress(0.99, "Verifying video integrity...", "Checking container & playback metadata");
+      }
+
+      const integrity = await verifyMp4Integrity(blob, totalDur);
       const url = URL.createObjectURL(blob);
       const fileName = `${sanitizeFileName(edl.projectTitle)}-${quality}.${ext}`;
 
       if (typeof onProgress === "function") {
-        onProgress(1, "Export complete!", `${(blob.size / (1024 * 1024)).toFixed(2)} MB`);
+        onProgress(1, "Export complete!", `${(blob.size / (1024 * 1024)).toFixed(2)} MB • Verified`);
       }
 
       return {
@@ -546,7 +581,8 @@
         sizeBytes: blob.size,
         durationSec: totalDur,
         width,
-        height
+        height,
+        integrity
       };
     } catch (err) {
       if (recorder.state !== "inactive") {
@@ -562,12 +598,130 @@
     }
   }
 
+  /**
+   * Verify exported video container bytes (MP4 ftyp+moov/mdat or WebM EBML) and confirm
+   * the browser can decode valid video dimensions before deducting any 1080p credit.
+   */
+  async function verifyMp4Integrity(blob, expectedDurationSec) {
+    if (!(blob instanceof Blob) || blob.size < 4096) {
+      throw new Error("Export integrity check failed: output video is empty or truncated. No credit was deducted.");
+    }
+
+    const mimeLower = String(blob.type || "").toLowerCase();
+    const headBytes = new Uint8Array(await blob.slice(0, Math.min(blob.size, 65536)).arrayBuffer());
+    const hasAscii = (bytes, str) => {
+      const target = Array.from(str).map((ch) => ch.charCodeAt(0));
+      outer: for (let i = 0; i <= bytes.length - target.length; i++) {
+        for (let j = 0; j < target.length; j++) {
+          if (bytes[i + j] !== target[j]) continue outer;
+        }
+        return true;
+      }
+      return false;
+    };
+
+    let format = "unknown";
+    if (mimeLower.includes("mp4")) {
+      const hasFtyp = hasAscii(headBytes.subarray(0, 64), "ftyp");
+      let hasMoovOrMdat = hasAscii(headBytes, "moov") || hasAscii(headBytes, "mdat");
+      if (!hasMoovOrMdat && blob.size > 65536) {
+        const tailBytes = new Uint8Array(await blob.slice(Math.max(0, blob.size - 131072)).arrayBuffer());
+        hasMoovOrMdat = hasAscii(tailBytes, "moov") || hasAscii(tailBytes, "mdat");
+      }
+      if (!hasFtyp || !hasMoovOrMdat) {
+        throw new Error("MP4 integrity verification failed (missing ftyp/moov atom). No credit was deducted.");
+      }
+      format = "mp4";
+    } else {
+      // WebM fallback when browser MediaRecorder does not natively encode MP4
+      const isEbml =
+        headBytes.length >= 4 &&
+        headBytes[0] === 0x1a &&
+        headBytes[1] === 0x45 &&
+        headBytes[2] === 0xdf &&
+        headBytes[3] === 0xa3;
+      if (!isEbml) {
+        throw new Error("Video container integrity check failed (invalid header bytes). No credit was deducted.");
+      }
+      format = "webm";
+    }
+
+    const testUrl = URL.createObjectURL(blob);
+    try {
+      const meta = await new Promise((resolve, reject) => {
+        const vid = document.createElement("video");
+        vid.preload = "metadata";
+        vid.muted = true;
+        vid.playsInline = true;
+        let settled = false;
+
+        const finish = (err, data) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          vid.onloadedmetadata = null;
+          vid.onerror = null;
+          try {
+            vid.removeAttribute("src");
+            vid.load();
+          } catch {
+            // ignore
+          }
+          if (err) reject(err);
+          else resolve(data);
+        };
+
+        const timer = setTimeout(
+          () => finish(new Error("Video decode integrity check timed out. No credit was deducted.")),
+          8000
+        );
+
+        vid.onloadedmetadata = () => {
+          if (vid.error || !vid.videoWidth || !vid.videoHeight) {
+            finish(new Error("Exported video failed decoder metadata verification. No credit was deducted."));
+            return;
+          }
+          const dur = Number(vid.duration);
+          if (Number.isFinite(dur) && expectedDurationSec > 0.8 && dur < 0.2) {
+            finish(new Error("Exported video duration is corrupted. No credit was deducted."));
+            return;
+          }
+          finish(null, {
+            width: vid.videoWidth,
+            height: vid.videoHeight,
+            duration: Number.isFinite(dur) ? dur : expectedDurationSec
+          });
+        };
+
+        vid.onerror = () => {
+          finish(new Error("Exported video could not be decoded cleanly. No credit was deducted."));
+        };
+
+        vid.src = testUrl;
+      });
+
+      return {
+        ok: true,
+        format,
+        width: meta.width,
+        height: meta.height,
+        duration: meta.duration,
+        sizeBytes: blob.size
+      };
+    } finally {
+      URL.revokeObjectURL(testUrl);
+    }
+  }
+
   global.TaxtronExport = {
     API_BASE,
+    syncAuthState,
+    isSignedIn,
     getCredits,
     getUserId,
-    consumeCredit,
+    deductExportCredit,
     purchaseExportCredits,
+    verifyMp4Integrity,
     exportVideo
   };
 })(window);

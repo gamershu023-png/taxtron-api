@@ -1627,6 +1627,118 @@ body::before {
 }
 
 /* ============================================================================
+   GOOGLE AUTH TOPBAR & SIGN-IN MODAL
+   ============================================================================ */
+
+.btn-google {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(255, 255, 255, 0.25);
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.btn-google:hover:not(:disabled) {
+  background: #f1f5f9;
+  transform: translateY(-1px);
+}
+.btn-google svg {
+  width: 15px;
+  height: 15px;
+}
+
+.btn-google-lg {
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 11px 16px;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.btn-google-lg:hover:not(:disabled) {
+  background: #f1f5f9;
+  transform: translateY(-1px);
+}
+.btn-google-lg svg {
+  width: 18px;
+  height: 18px;
+}
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  border-radius: 999px;
+  padding: 3px 10px 3px 4px;
+}
+.user-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(56, 214, 196, 0.45);
+  background: var(--surface-2);
+}
+.user-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  max-width: 110px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-signout-btn {
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border);
+  padding-left: 7px;
+  margin-left: 2px;
+  color: var(--text-m);
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.14s;
+}
+.user-signout-btn:hover {
+  color: var(--danger);
+}
+
+.balance-auth-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-m);
+}
+.balance-auth-note.synced {
+  color: var(--success);
+}
+
+.auth-prompt-card {
+  max-width: 440px;
+}
+.auth-prompt-benefits {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text);
+}
+.auth-prompt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ============================================================================
    RESPONSIVE FALLBACKS
    ============================================================================ */
 
@@ -1637,6 +1749,9 @@ body::before {
   }
   .project-title-input {
     width: 145px;
+  }
+  .user-name {
+    display: none;
   }
 }
 
