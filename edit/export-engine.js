@@ -946,11 +946,37 @@
       throw new Error("Timeline is empty. Upload at least one clip before exporting.");
     }
 
-    // Mandatory pre-export cross-check: validates bounds, caption/FX sync, compositing safety, MP4/H.264/AAC & credit state
+    // Mandatory pre-export self-review & cross-check (bounds, sync, visual compositing, MP4 H.264/AAC & credit state)
     let edl = rawEdl;
     let captionOptions = rawCaptionOptions;
     let preExportCrossCheck = null;
-    if (global.TaxtronEDL && typeof global.TaxtronEDL.runEveryTurnCrossCheck === "function") {
+    if (global.TaxtronEDL && typeof global.TaxtronEDL.reviewAndRepairEdit === "function" && !opts.preReviewed) {
+      if (typeof onProgress === "function") {
+        onProgress(0.01, "Self-reviewing timeline & frames before export...", "QA Pass 1/3");
+      }
+      preExportCrossCheck = await global.TaxtronEDL.reviewAndRepairEdit({
+        turnType: "pre_export",
+        rawEdl,
+        clipsMap,
+        captionOptions: rawCaptionOptions,
+        aspectRatio,
+        showCaptions,
+        showOverlays,
+        ensureFullCoverage: false,
+        maxPasses: 3,
+        exportCheck: {
+          quality,
+          aspectRatio,
+          isSignedIn: isSignedIn(),
+          credits: getCredits()
+        }
+      });
+      edl = preExportCrossCheck.edl;
+      captionOptions = preExportCrossCheck.captionOptions;
+      if (preExportCrossCheck.lastCrossCheck && !preExportCrossCheck.lastCrossCheck.ok && preExportCrossCheck.warnings.length > 0) {
+        throw new Error(preExportCrossCheck.warnings[0]);
+      }
+    } else if (global.TaxtronEDL && typeof global.TaxtronEDL.runEveryTurnCrossCheck === "function") {
       preExportCrossCheck = global.TaxtronEDL.runEveryTurnCrossCheck({
         turnType: "pre_export",
         rawEdl,

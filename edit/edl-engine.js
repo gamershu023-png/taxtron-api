@@ -1307,6 +1307,250 @@
   }
 
   /* --------------------------------------------------------------------------
+     Automated Self-Review & Iterative Repair Loop (Up to 3 Repair Cycles)
+     Combines timeline/cut/caption/FX audit with Canvas pixel sampling QA to
+     catch and auto-repair blank frames, opaque covered video, frozen frames,
+     out-of-bounds cuts, and early cutoffs before finalizing or exporting.
+     -------------------------------------------------------------------------- */
+  async function reviewAndRepairEdit(context) {
+    const ctx = context && typeof context === "object" ? context : {};
+    const turnType = String(ctx.turnType || "ai_director");
+    const clipsMap = ctx.clipsMap instanceof Map ? ctx.clipsMap : new Map();
+    const maxPasses = clamp(Math.round(Number(ctx.maxPasses) || 3), 1, 3);
+    const ensureFullCoverage =
+      typeof ctx.ensureFullCoverage === "boolean"
+        ? ctx.ensureFullCoverage
+        : turnType === "ai_director" || turnType === "template_switch";
+
+    let workingEdl = ctx.rawEdl && typeof ctx.rawEdl === "object" ? ctx.rawEdl : {};
+    let workingCapOpts = ctx.captionOptions && typeof ctx.captionOptions === "object"
+      ? { ...ctx.captionOptions }
+      : { theme: "kinetic_pop", yPct: 76, scale: 1.0 };
+
+    const allRepairs = [];
+    const repairSeen = new Set();
+    const recordRepair = (msg) => {
+      if (!msg || repairSeen.has(msg)) return;
+      repairSeen.add(msg);
+      allRepairs.push(msg);
+    };
+
+    let lastCrossCheck = null;
+    let lastVisual = { sampledCount: 0, blankFrames: [], coveredFrames: [], frozenFrames: [], samples: [] };
+    let passesRun = 0;
+    let remainingIssues = [];
+
+    for (let pass = 1; pass <= maxPasses; pass++) {
+      passesRun = pass;
+      if (typeof ctx.onStage === "function") {
+        ctx.onStage(
+          pass === 1 ? "reviewing" : "repairing",
+          pass === 1
+            ? "Cross-checking timeline & reviewing sampled frames..."
+            : `Repairing & re-verifying edit (Pass ${pass}/${maxPasses})...`,
+          pass
+        );
+      }
+
+      // Phase A: Structural Timeline, Cut, Caption, Motion FX & Format Audit + Auto-Repair
+      const cross = runEveryTurnCrossCheck({
+        turnType,
+        rawEdl: workingEdl,
+        clipsMap,
+        captionOptions: workingCapOpts,
+        ensureFullCoverage,
+        exportCheck: ctx.exportCheck || null
+      });
+      lastCrossCheck = cross;
+      workingEdl = cross.edl;
+      workingCapOpts = cross.captionOptions;
+
+      for (const fixMsg of cross.fixes || []) {
+        recordRepair(fixMsg);
+      }
+
+      // Phase B: Visual Frame Inspection via Canvas Sampling (start, cut boundaries, every ~2-3s, end)
+      const samplerFn =
+        typeof ctx.visualSampler === "function"
+          ? ctx.visualSampler
+          : global.TaxtronMotion && typeof global.TaxtronMotion.sampleTimelineFrames === "function"
+          ? global.TaxtronMotion.sampleTimelineFrames
+          : null;
+
+      if (samplerFn && workingEdl.cuts.length > 0 && workingEdl.totalDuration > 0.1) {
+        try {
+          lastVisual = await samplerFn({
+            edl: workingEdl,
+            clipsMap,
+            getVideoElement: ctx.getVideoElement,
+            aspectRatio: ctx.aspectRatio || "9:16",
+            captionOptions: workingCapOpts,
+            showCaptions: ctx.showCaptions !== false,
+            showOverlays: ctx.showOverlays !== false,
+            maxSamples: ctx.maxSamples || 12,
+            pass
+          });
+        } catch (err) {
+          console.warn("[Taxtron Self-Review] Visual sampling skipped on pass", pass, err);
+          lastVisual = { sampledCount: 0, blankFrames: [], coveredFrames: [], frozenFrames: [], samples: [] };
+        }
+      }
+
+      const blankFrames = Array.isArray(lastVisual.blankFrames) ? lastVisual.blankFrames : [];
+      const coveredFrames = Array.isArray(lastVisual.coveredFrames) ? lastVisual.coveredFrames : [];
+      const frozenFrames = Array.isArray(lastVisual.frozenFrames) ? lastVisual.frozenFrames : [];
+
+      const hasVisualDefects = blankFrames.length > 0 || coveredFrames.length > 0 || frozenFrames.length > 0;
+      const hasStructuralWarnings = Array.isArray(cross.warnings) && cross.warnings.length > 0;
+
+      // Early exit: zero visual defects and cross-check passed cleanly!
+      if (!hasVisualDefects && cross.ok && !hasStructuralWarnings) {
+        remainingIssues = [];
+        break;
+      }
+
+      // If this was the final pass, record any unresolved defects and stop
+      if (pass >= maxPasses) {
+        remainingIssues = [
+          ...(cross.warnings || []),
+          ...blankFrames.map((f) => `Dark/blank frame near ${Number(f.time).toFixed(1)}s`),
+          ...coveredFrames.map((f) => `Overlay obscuring footage near ${Number(f.time).toFixed(1)}s`),
+          ...frozenFrames.map((f) => `Static/frozen frame near ${Number(f.time).toFixed(1)}s`)
+        ];
+        break;
+      }
+
+      // Phase C: Targeted Auto-Repair for Visual Defects before next verification pass
+      const patched = serializeEdlForApi(workingEdl);
+      let mutated = false;
+
+      // 1. Repair blank / black frames by trimming cut boundaries away from dead leader/trailer frames
+      const repairedCutIndices = new Set();
+      for (const bf of blankFrames) {
+        const ci = Number(bf.cutIndex);
+        if (!Number.isInteger(ci) || ci < 0 || ci >= patched.cuts.length || repairedCutIndices.has(ci)) continue;
+        const cut = patched.cuts[ci];
+        const clip = clipsMap.get(cut.clipId);
+        const clipDur = clip ? Math.max(0.4, Number(clip.durationSec) || 5) : cut.endSec;
+        const span = cut.endSec - cut.startSec;
+
+        if (bf.localProgress <= 0.38 && span > MIN_CUT_SEC + 0.35) {
+          const trimIn = Math.min(0.45, span - MIN_CUT_SEC);
+          cut.startSec = round3(clamp(cut.startSec + trimIn, 0, Math.max(0, cut.endSec - MIN_CUT_SEC)));
+          repairedCutIndices.add(ci);
+          mutated = true;
+          recordRepair(`Trimmed blank intro frame at ${Number(bf.time).toFixed(1)}s on Cut ${ci + 1}`);
+        } else if (bf.localProgress >= 0.62 && span > MIN_CUT_SEC + 0.35) {
+          const trimOut = Math.min(0.45, span - MIN_CUT_SEC);
+          cut.endSec = round3(clamp(cut.endSec - trimOut, cut.startSec + MIN_CUT_SEC, clipDur));
+          repairedCutIndices.add(ci);
+          mutated = true;
+          recordRepair(`Trimmed dark trailing frame at ${Number(bf.time).toFixed(1)}s on Cut ${ci + 1}`);
+        } else if (clip && Array.isArray(clip.speechSegments) && clip.speechSegments.length > 0) {
+          // Shift cut into the first active speech window inside the clip
+          const seg = clip.speechSegments[0];
+          const newStart = clamp(Number(seg.startSec) || 0, 0, Math.max(0, clipDur - MIN_CUT_SEC));
+          const newEnd = clamp(Math.max(newStart + Math.min(span, 3.0), Number(seg.endSec) || clipDur), newStart + MIN_CUT_SEC, clipDur);
+          if (Math.abs(newStart - cut.startSec) > 0.1 || Math.abs(newEnd - cut.endSec) > 0.1) {
+            cut.startSec = round3(newStart);
+            cut.endSec = round3(newEnd);
+            repairedCutIndices.add(ci);
+            mutated = true;
+            recordRepair(`Shifted Cut ${ci + 1} onto active footage away from blank frame at ${Number(bf.time).toFixed(1)}s`);
+          }
+        }
+      }
+
+      // 2. Repair opaque full-screen overlays covering the underlying video
+      if (coveredFrames.length > 0) {
+        let ovFixed = 0;
+        for (const cf of coveredFrames) {
+          const t = Number(cf.time) || 0;
+          for (const ov of patched.overlays) {
+            if (t >= ov.startSec - 0.1 && t <= ov.endSec + 0.1) {
+              if (ov.fullscreen === true || ov.type === "slate" || ov.type === "end_card") {
+                ov.fullscreen = false;
+                if (ov.type === "slate" || ov.type === "end_card") {
+                  ov.type = patched.templateId === "3d_graphics" ? "plate_3d" : "headline_wall";
+                }
+                ovFixed++;
+                mutated = true;
+              }
+            }
+          }
+        }
+        // If covered frame persisted despite non-slate types, also trim overly large caption scale
+        if (ovFixed === 0 && workingCapOpts.scale > 1.05) {
+          workingCapOpts = { ...workingCapOpts, scale: 0.98 };
+          mutated = true;
+          recordRepair("Reduced oversized caption scale to keep underlying footage visible");
+        } else if (ovFixed > 0) {
+          recordRepair(`Converted ${ovFixed} opaque overlay${ovFixed > 1 ? "s" : ""} to transparent card so video stays visible`);
+        }
+      }
+
+      // 3. Repair frozen/static frames on cut boundaries
+      for (const ff of frozenFrames) {
+        const ci = Number(ff.cutIndex);
+        if (!Number.isInteger(ci) || ci < 0 || ci >= patched.cuts.length || repairedCutIndices.has(ci)) continue;
+        const cut = patched.cuts[ci];
+        const span = cut.endSec - cut.startSec;
+        if (span > MIN_CUT_SEC + 0.3) {
+          cut.startSec = round3(cut.startSec + 0.25);
+          repairedCutIndices.add(ci);
+          mutated = true;
+          recordRepair(`Adjusted Cut ${ci + 1} timing away from static frame at ${Number(ff.time).toFixed(1)}s`);
+        }
+      }
+
+      if (!mutated) {
+        remainingIssues = [
+          ...(cross.warnings || []),
+          ...blankFrames.map((f) => `Dark/blank frame near ${Number(f.time).toFixed(1)}s`),
+          ...coveredFrames.map((f) => `Overlay obscuring footage near ${Number(f.time).toFixed(1)}s`),
+          ...frozenFrames.map((f) => `Static/frozen frame near ${Number(f.time).toFixed(1)}s`)
+        ];
+        break;
+      }
+
+      workingEdl = patched;
+    }
+
+    const ok = Boolean(lastCrossCheck && lastCrossCheck.ok && remainingIssues.length === 0);
+    const passed = ok;
+    const summary =
+      allRepairs.length > 0
+        ? `Self-Reviewed (${passesRun} pass${passesRun > 1 ? "es" : ""}): ${allRepairs.length} issue${allRepairs.length > 1 ? "s" : ""} auto-repaired`
+        : remainingIssues.length > 0
+        ? `Self-Review flagged ${remainingIssues.length} issue${remainingIssues.length > 1 ? "s" : ""}: ${remainingIssues[0]}`
+        : `Self-Reviewed (${passesRun} pass${passesRun > 1 ? "es" : ""}): Ready • ${lastVisual.sampledCount} frames verified`;
+
+    return {
+      ok,
+      passed,
+      turnType,
+      passesRun,
+      maxPasses,
+      timestamp: Date.now(),
+      edl: workingEdl,
+      captionOptions: workingCapOpts,
+      repairs: allRepairs,
+      fixes: allRepairs,
+      warnings: remainingIssues,
+      remainingIssues,
+      visualSummary: {
+        sampledCount: lastVisual.sampledCount || 0,
+        blankCount: (lastVisual.blankFrames || []).length,
+        coveredCount: (lastVisual.coveredFrames || []).length,
+        frozenCount: (lastVisual.frozenFrames || []).length
+      },
+      checks: lastCrossCheck ? lastCrossCheck.checks : null,
+      lastCrossCheck,
+      summary
+    };
+  }
+
+  /* --------------------------------------------------------------------------
      16kHz Mono WAV Extraction for Gemini Multimodal Audio Understanding
      -------------------------------------------------------------------------- */
 
@@ -1636,6 +1880,7 @@
     formatShortTime,
     normalizeEdl,
     runEveryTurnCrossCheck,
+    reviewAndRepairEdit,
     buildDefaultEdl,
     buildDemoEdl,
     mapEditedTimeToSource,

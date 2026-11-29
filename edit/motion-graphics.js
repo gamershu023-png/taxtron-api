@@ -1522,11 +1522,363 @@
     const safeTime = clampSafeSourceTime(targetTime, clip ? clip.durationSec : NaN, videoEl);
 
     if (videoEl && !(clip && clip.isDemo)) {
-      await waitForSafeVideoFrame(videoEl, safeTime, timeoutMs);
+      let ok = await waitForSafeVideoFrame(videoEl, safeTime, timeoutMs);
+      if (!ok && videoEl.readyState < 2) {
+        // One internal retry on transient browser seek hiccup
+        await waitForSafeVideoFrame(videoEl, Math.max(0, safeTime - 0.02), Math.min(600, (timeoutMs || 420) + 150));
+      }
     }
 
     drawVideoFrame(ctx, videoEl, canvasW, canvasH, zoomScale, clip, safeTime, fallbackCtx);
     return safeTime;
+  }
+
+  /* --------------------------------------------------------------------------
+     Automated Visual Frame Inspection (Canvas Pixel Sampling QA)
+     -------------------------------------------------------------------------- */
+
+  /**
+   * Inspect rendered canvas pixels for blank/black frames, opaque full-screen coverage,
+   * and compute a compact 4x4 luminance fingerprint for frozen-frame detection.
+   */
+  function analyzeCanvasPixels(ctx, w, h, activeOverlays) {
+    if (!ctx || typeof ctx.getImageData !== "function" || !w || !h) {
+      return {
+        meanLuminance: 64,
+        stdDevLuminance: 24,
+        darkPixelRatio: 0,
+        borderMeanLuminance: 64,
+        borderStdDev: 24,
+        isBlankOrBlack: false,
+        isOpaqueCovered: false,
+        frameHash: null
+      };
+    }
+
+    let data;
+    try {
+      data = ctx.getImageData(0, 0, w, h).data;
+    } catch {
+      return {
+        meanLuminance: 64,
+        stdDevLuminance: 24,
+        darkPixelRatio: 0,
+        borderMeanLuminance: 64,
+        borderStdDev: 24,
+        isBlankOrBlack: false,
+        isOpaqueCovered: false,
+        frameHash: null
+      };
+    }
+
+    const stride = Math.max(1, Math.floor(Math.min(w, h) / 48));
+    let count = 0;
+    let sumL = 0;
+    let sumL2 = 0;
+    let darkCount = 0;
+
+    let borderCount = 0;
+    let borderSum = 0;
+    let borderSum2 = 0;
+
+    // 4x4 grid luminance fingerprint
+    const bins = new Float64Array(16);
+    const binCounts = new Uint32Array(16);
+
+    for (let y = 0; y < h; y += stride) {
+      const gy = Math.min(3, Math.floor((y * 4) / h));
+      const isBorderY = y < h * 0.1 || y > h * 0.9;
+      for (let x = 0; x < w; x += stride) {
+        const idx = (y * w + x) * 4;
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+        count++;
+        sumL += luma;
+        sumL2 += luma * luma;
+        if (luma < 14) darkCount++;
+
+        const gx = Math.min(3, Math.floor((x * 4) / w));
+        const bIdx = gy * 4 + gx;
+        bins[bIdx] += luma;
+        binCounts[bIdx]++;
+
+        const isBorder = isBorderY || x < w * 0.08 || x > w * 0.92;
+        if (isBorder) {
+          borderCount++;
+          borderSum += luma;
+          borderSum2 += luma * luma;
+        }
+      }
+    }
+
+    const safeCount = Math.max(1, count);
+    const meanLuminance = sumL / safeCount;
+    const variance = Math.max(0, sumL2 / safeCount - meanLuminance * meanLuminance);
+    const stdDevLuminance = Math.sqrt(variance);
+    const darkPixelRatio = darkCount / safeCount;
+
+    const safeBorder = Math.max(1, borderCount);
+    const borderMeanLuminance = borderSum / safeBorder;
+    const borderStdDev = Math.sqrt(Math.max(0, borderSum2 / safeBorder - borderMeanLuminance * borderMeanLuminance));
+
+    const frameHash = [];
+    for (let i = 0; i < 16; i++) {
+      frameHash.push(binCounts[i] ? Math.round(bins[i] / binCounts[i]) : 0);
+    }
+
+    const hasExplicitSlate = Array.isArray(activeOverlays) && activeOverlays.some(
+      (o) => o && (o.type === "slate" || o.type === "end_card")
+    );
+    const hasNonSlateOverlay = Array.isArray(activeOverlays) && activeOverlays.some(
+      (o) => o && o.type !== "slate" && o.type !== "end_card"
+    );
+
+    const isBlankOrBlack =
+      (meanLuminance < 11 && stdDevLuminance < 4.5) ||
+      darkPixelRatio > 0.965;
+
+    // Detect an opaque dark/flat wall covering outer video borders while a non-slate overlay is active
+    const isOpaqueCovered =
+      !hasExplicitSlate &&
+      hasNonSlateOverlay &&
+      borderStdDev < 3.5 &&
+      borderMeanLuminance < 26 &&
+      !isBlankOrBlack;
+
+    return {
+      meanLuminance: Math.round(meanLuminance * 10) / 10,
+      stdDevLuminance: Math.round(stdDevLuminance * 10) / 10,
+      darkPixelRatio: Math.round(darkPixelRatio * 1000) / 1000,
+      borderMeanLuminance: Math.round(borderMeanLuminance * 10) / 10,
+      borderStdDev: Math.round(borderStdDev * 10) / 10,
+      isBlankOrBlack,
+      isOpaqueCovered,
+      frameHash
+    };
+  }
+
+  function frameHashDiff(hashA, hashB) {
+    if (!Array.isArray(hashA) || !Array.isArray(hashB) || hashA.length !== hashB.length) return 999;
+    let sum = 0;
+    for (let i = 0; i < hashA.length; i++) {
+      sum += Math.abs(hashA[i] - hashB[i]);
+    }
+    return sum / hashA.length;
+  }
+
+  /**
+   * Build strategic QA sample timestamps across start, cut boundaries, every ~2.5-3s, midpoint, and end.
+   */
+  function buildSampleTimestamps(edl, maxSamples) {
+    if (!edl || !Array.isArray(edl.cuts) || edl.cuts.length === 0 || edl.totalDuration <= 0.1) {
+      return [];
+    }
+    const total = edl.totalDuration;
+    const cap = Math.max(4, Number(maxSamples) || 14);
+    const pts = new Set();
+
+    const addPt = (t) => {
+      const clamped = clamp(Math.round(t * 100) / 100, 0.08, Math.max(0.08, total - 0.12));
+      pts.add(clamped);
+    };
+
+    // Start, midpoint, and near-end
+    addPt(Math.min(0.25, total * 0.1));
+    addPt(total * 0.5);
+    addPt(Math.max(0.15, total - 0.25));
+
+    // Key cut boundaries (inside start and near end of each cut)
+    for (const cut of edl.cuts) {
+      addPt(cut.editedStart + Math.min(0.25, cut.duration * 0.2));
+      if (cut.duration >= 1.2) {
+        addPt(cut.editedEnd - Math.min(0.25, cut.duration * 0.2));
+      }
+    }
+
+    // Regular ~2.8s cadence across full duration
+    const interval = Math.max(2.2, total / Math.max(4, cap - 2));
+    for (let t = interval; t < total - 0.3; t += interval) {
+      addPt(t);
+    }
+
+    const sorted = Array.from(pts).sort((a, b) => a - b);
+    if (sorted.length <= cap) return sorted;
+
+    // Evenly subsample while preserving first and last timestamps
+    const picked = [sorted[0]];
+    const step = (sorted.length - 1) / (cap - 1);
+    for (let i = 1; i < cap - 1; i++) {
+      picked.push(sorted[Math.round(i * step)]);
+    }
+    picked.push(sorted[sorted.length - 1]);
+    return picked;
+  }
+
+  /**
+   * Sample frames across the timeline on a lightweight offscreen QA canvas and inspect pixels
+   * for black/blank frames, frozen frames, and opaque full-screen overlays masking the video.
+   */
+  async function sampleTimelineFrames(params) {
+    const {
+      edl,
+      clipsMap,
+      getVideoElement,
+      aspectRatio = "9:16",
+      captionOptions = {},
+      showCaptions = true,
+      showOverlays = true,
+      maxSamples = 12,
+      onSampleProgress
+    } = params || {};
+
+    const timestamps = buildSampleTimestamps(edl, maxSamples);
+    if (timestamps.length === 0) {
+      return { sampledCount: 0, blankFrames: [], coveredFrames: [], frozenFrames: [], samples: [] };
+    }
+
+    // Lightweight QA canvas dimensions (fast pixel readback, preserves aspect ratio)
+    const qaW = aspectRatio === "16:9" ? 288 : aspectRatio === "1:1" ? 200 : 180;
+    const qaH = aspectRatio === "16:9" ? 162 : aspectRatio === "1:1" ? 200 : 320;
+
+    let qaCanvas = null;
+    let qaCtx = null;
+    if (typeof document !== "undefined" && typeof document.createElement === "function") {
+      qaCanvas = document.createElement("canvas");
+      qaCanvas.width = qaW;
+      qaCanvas.height = qaH;
+      qaCtx = qaCanvas.getContext("2d", { willReadFrequently: true });
+    }
+
+    const samples = [];
+    const blankFrames = [];
+    const coveredFrames = [];
+    const frozenFrames = [];
+
+    // Remember original video playback positions so sampling doesn't disturb user scrub point
+    const savedVideoTimes = new Map();
+    if (typeof getVideoElement === "function" && clipsMap instanceof Map) {
+      for (const clipId of clipsMap.keys()) {
+        const v = getVideoElement(clipId);
+        if (v && Number.isFinite(v.currentTime)) {
+          savedVideoTimes.set(clipId, v.currentTime);
+        }
+      }
+    }
+
+    try {
+      for (let i = 0; i < timestamps.length; i++) {
+        const t = timestamps[i];
+        if (typeof onSampleProgress === "function") {
+          onSampleProgress(i + 1, timestamps.length, t);
+        }
+
+        const mapped = global.TaxtronEDL.mapEditedTimeToSource(edl, t, clipsMap);
+        const clip = mapped && clipsMap instanceof Map ? clipsMap.get(mapped.cut.clipId) || null : null;
+        const videoEl = clip && typeof getVideoElement === "function" ? getVideoElement(clip.clipId) : null;
+        const zoomScale = mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, mapped.localProgress) : 1.0;
+        const activeOverlays = showOverlays ? global.TaxtronEDL.getActiveOverlays(edl, t) : [];
+
+        if (qaCtx) {
+          await drawFrameSafely(qaCtx, {
+            videoEl,
+            targetTime: mapped ? mapped.sourceTime : 0,
+            canvasW: qaW,
+            canvasH: qaH,
+            zoomScale,
+            clip,
+            fallbackCtx: { clipsMap, getVideoElement },
+            timeoutMs: 360
+          });
+
+          if (showOverlays && edl) {
+            if (edl.templateId === "brand" && edl.brandCornerTag) {
+              drawBrandCornerTag(qaCtx, edl.brandCornerTag, qaW, qaH);
+            }
+            for (const ov of activeOverlays) {
+              drawMotionOverlay(qaCtx, ov, t, qaW, qaH);
+            }
+          }
+
+          if (showCaptions && edl) {
+            const cap = global.TaxtronEDL.getActiveCaption(edl, t);
+            if (cap) {
+              drawKineticCaptions(qaCtx, cap, t, qaW, qaH, captionOptions);
+            }
+          }
+        }
+
+        const metrics = qaCtx
+          ? analyzeCanvasPixels(qaCtx, qaW, qaH, activeOverlays)
+          : {
+              meanLuminance: 64,
+              stdDevLuminance: 24,
+              darkPixelRatio: 0,
+              borderMeanLuminance: 64,
+              borderStdDev: 24,
+              isBlankOrBlack: false,
+              isOpaqueCovered: false,
+              frameHash: null
+            };
+
+        const sample = {
+          time: t,
+          cutIndex: mapped ? mapped.cutIndex : -1,
+          clipId: mapped ? mapped.cut.clipId : null,
+          sourceTime: mapped ? mapped.sourceTime : 0,
+          localProgress: mapped ? mapped.localProgress : 0,
+          isDemo: Boolean(clip && clip.isDemo),
+          activeOverlayTypes: activeOverlays.map((o) => o.type),
+          ...metrics
+        };
+
+        if (sample.isBlankOrBlack) {
+          blankFrames.push(sample);
+        }
+        if (sample.isOpaqueCovered) {
+          coveredFrames.push(sample);
+        }
+
+        // Check for frozen frame: identical pixel hash on same real clip across >= 1.8s source delta
+        if (samples.length > 0 && !sample.isDemo && sample.frameHash) {
+          const prev = samples[samples.length - 1];
+          if (
+            prev.clipId === sample.clipId &&
+            Math.abs(sample.sourceTime - prev.sourceTime) >= 1.8 &&
+            frameHashDiff(prev.frameHash, sample.frameHash) < 1.2 &&
+            !sample.isBlankOrBlack
+          ) {
+            frozenFrames.push(sample);
+          }
+        }
+
+        samples.push(sample);
+      }
+    } finally {
+      // Restore original video seek positions quietly
+      if (typeof getVideoElement === "function") {
+        for (const [clipId, origTime] of savedVideoTimes.entries()) {
+          const v = getVideoElement(clipId);
+          if (v && v.readyState >= 1) {
+            try {
+              v.currentTime = origTime;
+            } catch {
+              // ignore restore error
+            }
+          }
+        }
+      }
+    }
+
+    return {
+      sampledCount: samples.length,
+      blankFrames,
+      coveredFrames,
+      frozenFrames,
+      samples
+    };
   }
 
   global.TaxtronMotion = {
@@ -1539,6 +1891,9 @@
     drawBrandCornerTag,
     drawSafeZones,
     drawWatermark,
-    renderCompositeFrame
+    renderCompositeFrame,
+    analyzeCanvasPixels,
+    buildSampleTimestamps,
+    sampleTimelineFrames
   };
 })(window);

@@ -90,6 +90,7 @@
     autoEditBtn: document.getElementById("autoEditBtn"),
     autoEditBtnLabel: document.getElementById("autoEditBtnLabel"),
     directorStatus: document.getElementById("directorStatus"),
+    directorStepPill: document.getElementById("directorStepPill"),
     directorStatusText: document.getElementById("directorStatusText"),
     directorNotesBox: document.getElementById("directorNotesBox"),
     directorNotesText: document.getElementById("directorNotesText"),
@@ -732,8 +733,85 @@
   }
 
   /* --------------------------------------------------------------------------
-     AI Video Director API Call (POST https://project-0wxuy.vercel.app/api/auto-edit)
+     True One-Click Auto-Edit + Automated Self-Review & Repair Loop
+     (POST https://project-0wxuy.vercel.app/api/auto-edit -> reviewAndRepairEdit)
      -------------------------------------------------------------------------- */
+  function setDirectorStage(stepTag, statusMsg, btnLabel) {
+    if (dom.directorStepPill && stepTag) {
+      dom.directorStepPill.textContent = stepTag;
+    }
+    if (dom.directorStatusText && statusMsg) {
+      dom.directorStatusText.textContent = statusMsg;
+    }
+    if (dom.autoEditBtnLabel && btnLabel) {
+      dom.autoEditBtnLabel.textContent = btnLabel;
+    }
+  }
+
+  function setAiControlsLocked(locked) {
+    dom.autoEditBtn.disabled = locked;
+    if (dom.brandPrPresetBtn) dom.brandPrPresetBtn.disabled = locked;
+    if (dom.templateStrip) {
+      dom.templateStrip.querySelectorAll(".template-pill").forEach((b) => {
+        b.disabled = locked;
+      });
+    }
+  }
+
+  async function fetchAutoEditWithRetry(payload, onAttempt) {
+    const maxAttempts = 3;
+    let lastError = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (attempt > 1 && typeof onAttempt === "function") {
+        onAttempt(attempt, maxAttempts);
+      }
+      try {
+        const res = await fetch(`${API_BASE}/auto-edit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+
+        const isTransientHttp = res.status === 429 || res.status >= 500;
+        if (!res.ok) {
+          const err = new Error(data.error || `AI Director request failed (HTTP ${res.status}).`);
+          if (isTransientHttp && attempt < maxAttempts) {
+            lastError = err;
+            await new Promise((r) => setTimeout(r, 850 * attempt));
+            continue;
+          }
+          throw err;
+        }
+
+        if (!data || !data.edl || !Array.isArray(data.edl.cuts)) {
+          const err = new Error("AI Director returned an incomplete EDL.");
+          if (attempt < maxAttempts) {
+            lastError = err;
+            await new Promise((r) => setTimeout(r, 750 * attempt));
+            continue;
+          }
+          throw err;
+        }
+
+        return data;
+      } catch (err) {
+        lastError = err;
+        const isNetworkErr = err && (err.name === "TypeError" || /network|fetch|timeout/i.test(String(err.message)));
+        if (isNetworkErr && attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 900 * attempt));
+          continue;
+        }
+        if (attempt >= maxAttempts) {
+          throw lastError;
+        }
+        throw err;
+      }
+    }
+    throw lastError || new Error("AI Director request failed after retries.");
+  }
+
   async function runAiDirector() {
     if (state.isAiRunning) return;
     if (state.clips.length === 0) {
@@ -743,15 +821,13 @@
 
     stopPlayback();
     state.isAiRunning = true;
-    dom.autoEditBtn.disabled = true;
-    if (dom.brandPrPresetBtn) dom.brandPrPresetBtn.disabled = true;
-    dom.autoEditBtnLabel.textContent = "Directing Edit...";
+    setAiControlsLocked(true);
     dom.directorStatus.classList.remove("hidden");
-    dom.directorStatusText.textContent = "Extracting 16kHz mono audio track...";
+    setDirectorStage("1/4", "Analyzing audio & generating edit plan...", "1/4 Analyzing & Planning...");
 
     try {
       const audioResult = await EDL.extractConcatenatedAudioWav(state.clips, (msg) => {
-        dom.directorStatusText.textContent = msg;
+        setDirectorStage("1/4", msg, "1/4 Analyzing Audio...");
       });
 
       const clipsManifest = state.clips.map((c) => ({
@@ -767,18 +843,21 @@
           []
       }));
 
-      const useRefine = dom.refineModeToggle.checked && state.edl && state.edl.cuts.length > 0;
+      // Default to a clean fresh draft replacement unless the user explicitly enabled Refine mode
+      const useRefine = Boolean(dom.refineModeToggle && dom.refineModeToggle.checked && state.edl && state.edl.cuts.length > 0);
       const presetDefaultPrompt = (EDL.PRESET_PROMPTS && EDL.PRESET_PROMPTS[state.selectedPreset]) || "";
       const promptText = dom.directorPrompt.value.trim() || presetDefaultPrompt;
 
-      dom.directorStatusText.textContent = audioResult.hasAudio
-        ? "Sending audio + manifest to Taxtron AI Director..."
-        : "Sending clip manifest to Taxtron AI Director...";
+      setDirectorStage(
+        "1/4",
+        audioResult.hasAudio
+          ? "Analyzing speech & generating full-timeline plan..."
+          : "Generating visual edit plan across clips...",
+        "1/4 Generating Plan..."
+      );
 
-      const res = await fetch(`${API_BASE}/auto-edit`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await fetchAutoEditWithRetry(
+        {
           clipsManifest,
           prompt: promptText,
           existingEdl: useRefine ? EDL.serializeEdlForApi(state.edl) : null,
@@ -787,17 +866,15 @@
           audioSampleRate: audioResult.sampleRate || 16000,
           audioDurationSec: audioResult.totalAudioDurationSec || null,
           stylePreset: state.selectedPreset
-        })
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `AI Director request failed (HTTP ${res.status}).`);
-      }
-
-      if (!data.edl) {
-        throw new Error("AI Director returned an empty EDL.");
-      }
+        },
+        (attempt, maxAttempts) => {
+          setDirectorStage(
+            "1/4",
+            `Retrying AI Director automatically (${attempt}/${maxAttempts})...`,
+            `1/4 Retrying (${attempt}/${maxAttempts})...`
+          );
+        }
+      );
 
       dom.edlModelBadge.textContent = data.model || "Gemini AI";
       dom.edlModelBadge.classList.remove("hidden");
@@ -805,9 +882,13 @@
         ? `Audio Synced (${Math.round((audioResult.sampleRate || 16000) / 1000)}kHz)`
         : "Visual B-Roll Mode";
 
+      // Cleanly reset transient draft state so re-running Auto-Edit never stacks stale selections/cuts
+      state.selectedItem = { type: null, index: -1 };
       state.currentTime = 0;
+      state.activeCutIndex = -1;
+
       const activeTpl = Templates ? Templates.getTemplate(state.selectedTemplate) : null;
-      const enrichedEdl = {
+      const draftEdl = {
         ...data.edl,
         templateId: state.selectedTemplate,
         brandCornerTag:
@@ -815,21 +896,56 @@
             ? String(data.edl.projectTitle || "TAXTRON BRAND").slice(0, 26)
             : ""
       };
-      if (activeTpl) {
-        state.captionOptions = { ...activeTpl.captionOptions };
-        syncCaptionControlsUI();
+      const targetCaptionOptions = activeTpl ? { ...activeTpl.captionOptions } : { ...state.captionOptions };
+
+      // Step 2 & 3: Automated Self-Review & Iterative Repair Loop (up to 3 cycles with visual Canvas QA)
+      setDirectorStage("2/4", "Cross-checking timeline & reviewing sampled frames...", "2/4 Self-Reviewing...");
+
+      const review = await EDL.reviewAndRepairEdit({
+        turnType: "ai_director",
+        rawEdl: draftEdl,
+        clipsMap: state.clipsMap,
+        captionOptions: targetCaptionOptions,
+        getVideoElement: (clipId) => state.videoElements.get(clipId) || null,
+        aspectRatio: state.aspectRatio,
+        showCaptions: state.showCaptions,
+        showOverlays: state.showOverlays,
+        ensureFullCoverage: true,
+        maxPasses: 3,
+        onStage: (stage, message, pass) => {
+          if (stage === "repairing") {
+            setDirectorStage("3/4", message, `3/4 Repairing (${pass}/3)...`);
+          } else {
+            setDirectorStage("2/4", message, "2/4 Self-Reviewing...");
+          }
+        }
+      });
+
+      // Step 4: Finalize & display self-reviewed draft cleanly
+      setDirectorStage("4/4", "Ready! Applying verified timeline...", "4/4 Ready!");
+      state.captionOptions = review.captionOptions;
+      syncCaptionControlsUI();
+
+      // Commit cleanly without double-notifying fixes; then display the full self-review report
+      setEdl(review.edl, true, { ensureFullCoverage: false, turnType: "ai_director", notifyFixes: false });
+      applyCrossCheckReport(review, { forceShow: review.repairs.length > 0, notifyFixes: false });
+
+      if (review.repairs.length > 0) {
+        showToast(
+          `Auto-Edit ready! ${review.summary} (${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions, ${state.edl.overlays.length} FX)`,
+          "gold"
+        );
+      } else {
+        showToast(
+          `Auto-Edit ready! ${review.summary} (${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions, ${state.edl.overlays.length} FX)`
+        );
       }
-      setEdl(enrichedEdl, true, { ensureFullCoverage: true, turnType: "ai_director" });
-      showToast(
-        `AI Director generated ${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions & ${state.edl.overlays.length} overlays!`
-      );
     } catch (err) {
       console.error("[Taxtron AI Director]", err);
       showToast(err.message || "AI Director encountered an error.", "error");
     } finally {
       state.isAiRunning = false;
-      dom.autoEditBtn.disabled = false;
-      if (dom.brandPrPresetBtn) dom.brandPrPresetBtn.disabled = false;
+      setAiControlsLocked(false);
       dom.autoEditBtnLabel.textContent = "Auto-Edit with AI Director";
       dom.directorStatus.classList.add("hidden");
     }
@@ -1563,29 +1679,6 @@
       }
     }
 
-    // Mandatory pre-export cross-check (bounds, sync, visual compositing, MP4 H.264/AAC & credit/auth state)
-    const preExportCheck = EDL.runEveryTurnCrossCheck({
-      turnType: "pre_export",
-      rawEdl: state.edl,
-      clipsMap: state.clipsMap,
-      captionOptions: state.captionOptions,
-      ensureFullCoverage: false,
-      exportCheck: {
-        quality,
-        aspectRatio: state.aspectRatio,
-        isSignedIn: Boolean(state.user),
-        credits: Exporter.getCredits()
-      }
-    });
-    state.edl = preExportCheck.edl;
-    state.captionOptions = preExportCheck.captionOptions;
-    syncCaptionControlsUI();
-    applyCrossCheckReport(preExportCheck);
-    if (!preExportCheck.ok) {
-      showExportError(preExportCheck.warnings[0] || "Pre-export cross-check failed.");
-      return;
-    }
-
     if (state.lastExportUrl) {
       URL.revokeObjectURL(state.lastExportUrl);
       state.lastExportUrl = null;
@@ -1597,10 +1690,49 @@
     dom.export720Btn.disabled = true;
     dom.export1080Btn.disabled = true;
     dom.exportProgressBox.classList.remove("hidden");
-    dom.exportProgressFill.style.width = "2%";
-    dom.exportProgressPct.textContent = "2%";
+    dom.exportProgressFill.style.width = "1%";
+    dom.exportProgressPct.textContent = "1%";
+    dom.exportProgressLabel.textContent = "Self-reviewing timeline & frames before export...";
+    dom.exportProgressMeta.textContent = "QA Pass 1/3";
 
     try {
+      // Mandatory Pre-Export Automated Self-Review & Repair Loop (up to 3 cycles)
+      const preExportReview = await EDL.reviewAndRepairEdit({
+        turnType: "pre_export",
+        rawEdl: state.edl,
+        clipsMap: state.clipsMap,
+        captionOptions: state.captionOptions,
+        getVideoElement: (clipId) => state.videoElements.get(clipId) || null,
+        aspectRatio: state.aspectRatio,
+        showCaptions: state.showCaptions,
+        showOverlays: state.showOverlays,
+        ensureFullCoverage: false,
+        maxPasses: 3,
+        exportCheck: {
+          quality,
+          aspectRatio: state.aspectRatio,
+          isSignedIn: Boolean(state.user),
+          credits: Exporter.getCredits()
+        },
+        onStage: (stage, msg, pass) => {
+          dom.exportProgressLabel.textContent = msg;
+          dom.exportProgressMeta.textContent = stage === "repairing" ? `Auto-Repair Pass ${pass}/3` : `QA Pass ${pass}/3`;
+        }
+      });
+
+      state.edl = preExportReview.edl;
+      state.captionOptions = preExportReview.captionOptions;
+      syncCaptionControlsUI();
+      applyCrossCheckReport(preExportReview, { forceShow: preExportReview.repairs.length > 0, notifyFixes: false });
+
+      if (preExportReview.lastCrossCheck && !preExportReview.lastCrossCheck.ok) {
+        throw new Error(preExportReview.warnings[0] || "Pre-export self-review failed. No credit was deducted.");
+      }
+
+      if (preExportReview.repairs.length > 0) {
+        showToast(`Pre-export ${preExportReview.summary}`, "gold");
+      }
+
       const result = await Exporter.exportVideo({
         edl: state.edl,
         clipsMap: state.clipsMap,
@@ -1610,6 +1742,7 @@
         showCaptions: state.showCaptions,
         showOverlays: state.showOverlays,
         watermark: quality !== "1080p",
+        preReviewed: true,
         signal: controller.signal,
         onProgress: (ratio, label, meta) => {
           const pct = Math.round(ratio * 100);

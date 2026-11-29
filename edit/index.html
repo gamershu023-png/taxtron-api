@@ -294,8 +294,8 @@
             <details class="disclosure-box">
               <summary>Prompt Ideas &amp; Options</summary>
               <div class="disclosure-body">
-                <label class="toggle-inline" title="When enabled, your prompt refines the current EDL instead of starting from scratch">
-                  <input type="checkbox" id="refineModeToggle" checked />
+                <label class="toggle-inline" title="When enabled, refines your current timeline instead of generating a fresh single-pass draft">
+                  <input type="checkbox" id="refineModeToggle" />
                   <span>Refine existing timeline</span>
                 </label>
                 <div class="quick-prompts">
@@ -314,7 +314,8 @@
 
           <div id="directorStatus" class="director-status hidden" role="status" aria-live="polite">
             <span class="spinner"></span>
-            <span id="directorStatusText">Extracting 16kHz audio track...</span>
+            <span id="directorStepPill" class="step-pill">1/4</span>
+            <span id="directorStatusText">Analyzing &amp; Generating Plan...</span>
           </div>
 
           <div id="directorNotesBox" class="director-notes hidden">
@@ -327,7 +328,7 @@
 
           <div id="crossCheckBox" class="crosscheck-box hidden" role="status" aria-live="polite">
             <div class="crosscheck-header">
-              <span>Every-Turn Cross-Check</span>
+              <span>Self-Review &amp; Cross-Check</span>
               <span id="crossCheckTurnTag" class="sync-tag">Verified</span>
             </div>
             <p id="crossCheckSummaryText" class="crosscheck-summary"></p>
