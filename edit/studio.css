@@ -124,6 +124,14 @@ body::before {
   gap: 10px;
 }
 
+.topbar-left {
+  min-width: 0;
+}
+
+.topbar-right {
+  flex-shrink: 0;
+}
+
 .brand-link {
   display: flex;
   align-items: center;
@@ -1757,15 +1765,18 @@ body::before {
 .user-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  flex-shrink: 0;
+  max-width: 280px;
   background: var(--surface);
   border: 1px solid var(--border-hi);
   border-radius: 999px;
-  padding: 3px 10px 3px 4px;
+  padding: 3px 12px 3px 4px;
 }
 .user-avatar {
   width: 24px;
   height: 24px;
+  flex-shrink: 0;
   border-radius: 50%;
   object-fit: cover;
   border: 1px solid rgba(56, 214, 196, 0.45);
@@ -1775,7 +1786,8 @@ body::before {
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
-  max-width: 110px;
+  min-width: 0;
+  max-width: 145px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1784,12 +1796,15 @@ body::before {
   background: transparent;
   border: none;
   border-left: 1px solid var(--border);
-  padding-left: 7px;
+  padding: 2px 2px 2px 9px;
   margin-left: 2px;
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--text-m);
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
+  line-height: 1;
   cursor: pointer;
   transition: color 0.14s;
 }
@@ -1947,6 +1962,15 @@ body::before {
   .user-name {
     display: none;
   }
+  .user-chip {
+    gap: 6px;
+    padding: 3px 10px 3px 4px;
+  }
+  .user-signout-btn {
+    border-left: none;
+    padding-left: 2px;
+    margin-left: 0;
+  }
   .workspace {
     grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
     grid-template-rows: 44px minmax(0, 1fr) var(--timeline-h);
@@ -2062,17 +2086,29 @@ body::before {
   }
   .topbar-right {
     gap: 6px;
+    flex-shrink: 0;
   }
   .credits-pill {
     padding: 5px 9px;
     font-size: 11px;
     gap: 5px;
+    white-space: nowrap;
   }
   .credits-plus {
     display: none;
   }
   .user-name {
     display: none;
+  }
+  .user-chip {
+    gap: 5px;
+    padding: 2px 9px 2px 3px;
+  }
+  .user-signout-btn {
+    border-left: none;
+    padding-left: 2px;
+    margin-left: 0;
+    font-size: 11px;
   }
   .btn-google {
     padding: 6px 10px;

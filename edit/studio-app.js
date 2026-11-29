@@ -277,8 +277,8 @@
     dom.redoBtn.disabled = !state.history.canRedo();
   }
 
-  function setEdl(rawEdl, pushHistory) {
-    const normalized = EDL.normalizeEdl(rawEdl, state.clipsMap);
+  function setEdl(rawEdl, pushHistory, normOptions) {
+    const normalized = EDL.normalizeEdl(rawEdl, state.clipsMap, normOptions);
     state.edl = normalized;
     if (pushHistory !== false) {
       state.history.push(EDL.serializeEdlForApi(normalized));
@@ -607,7 +607,11 @@
         durationSec: c.durationSec,
         width: c.width,
         height: c.height,
-        audioOffsetSec: audioResult.audioOffsets.get(c.clipId) || 0
+        audioOffsetSec: audioResult.audioOffsets.get(c.clipId) || 0,
+        speechSegments:
+          (audioResult.speechSegmentsByClip && audioResult.speechSegmentsByClip.get(c.clipId)) ||
+          c.speechSegments ||
+          []
       }));
 
       const useRefine = dom.refineModeToggle.checked && state.edl && state.edl.cuts.length > 0;
@@ -627,6 +631,8 @@
           existingEdl: useRefine ? EDL.serializeEdlForApi(state.edl) : null,
           audioBase64: audioResult.audioBase64,
           audioMimeType: audioResult.audioMimeType,
+          audioSampleRate: audioResult.sampleRate || 16000,
+          audioDurationSec: audioResult.totalAudioDurationSec || null,
           stylePreset: state.selectedPreset
         })
       });
@@ -647,7 +653,7 @@
         : "Visual B-Roll Mode";
 
       state.currentTime = 0;
-      setEdl(data.edl, true);
+      setEdl(data.edl, true, { ensureFullCoverage: true });
       showToast(
         `AI Director generated ${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions & ${state.edl.overlays.length} overlays!`
       );

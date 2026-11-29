@@ -130,7 +130,7 @@
   /**
    * Normalize, validate, and compute cumulative timeline offsets for an EDL.
    */
-  function normalizeEdl(rawEdl, clipsMap) {
+  function normalizeEdl(rawEdl, clipsMap, options) {
     const map = clipsMap instanceof Map ? clipsMap : new Map();
     const allClips = Array.from(map.values());
     const fallbackClip = allClips[0] || null;
@@ -216,9 +216,14 @@
     }
 
     const totalDuration = round3(cursor);
+    const opts = options && typeof options === "object" ? options : {};
+    const ensureFullCoverage = Boolean(opts.ensureFullCoverage);
+
+    // Build per-cut timeline speech/beat slots from detected clip speechSegments (or cut rhythm fallback)
+    const cutSlots = buildTimelineBeatSlots(cuts, map);
 
     // ------------------------------------------------------------------------
-    // Normalize kinetic captions: prevent out-of-range cutoffs, overlaps, or start bunching
+    // Normalize kinetic captions: full-timeline coverage (0s -> totalDuration) across every cut
     // ------------------------------------------------------------------------
     const rawCaptions = Array.isArray(src.captions) ? src.captions : [];
     const parsedCaps = [];
@@ -241,22 +246,22 @@
       const maxRawCapEnd = Math.max(...parsedCaps.map((c) => c.rawEnd));
       const minRawCapStart = Math.min(...parsedCaps.map((c) => c.rawStart));
 
-      // Detect if AI bunched captions tightly at the start (e.g. 3+ phrases squeezed into <35% of timeline)
-      // or had severe overlap across most phrases.
       let overlapCount = 0;
       for (let i = 1; i < parsedCaps.length; i++) {
         if (parsedCaps[i].rawStart < parsedCaps[i - 1].rawEnd - 0.08) overlapCount++;
       }
-      const isBunchedAtStart =
-        parsedCaps.length >= 3 &&
-        totalDuration >= 5.0 &&
-        maxRawCapEnd < totalDuration * 0.38 &&
-        minRawCapStart < totalDuration * 0.15;
-      const isHeavilyOverlapping = parsedCaps.length >= 2 && overlapCount >= Math.ceil(parsedCaps.length * 0.6);
 
-      if (isBunchedAtStart || isHeavilyOverlapping) {
-        // Cleanly pace every phrase across [pad, totalDuration - pad] weighted by word count
-        const pad = Math.min(0.15, totalDuration * 0.03);
+      const endsTooEarly =
+        totalDuration >= 6.0 &&
+        parsedCaps.length >= 2 &&
+        maxRawCapEnd < totalDuration * 0.75 &&
+        (ensureFullCoverage || minRawCapStart < totalDuration * 0.2);
+      const isHeavilyOverlapping = parsedCaps.length >= 2 && overlapCount >= Math.ceil(parsedCaps.length * 0.6);
+      const minNaturalPhrases = Math.max(cuts.length, Math.ceil(totalDuration / 4.2));
+
+      if ((endsTooEarly || isHeavilyOverlapping) && parsedCaps.length >= minNaturalPhrases) {
+        // Enough phrases exist — pace them cleanly across full [pad, totalDuration - pad]
+        const pad = Math.min(0.15, totalDuration * 0.02);
         const usable = Math.max(0.4, totalDuration - pad * 2);
         const gap = Math.min(0.08, usable / (parsedCaps.length * 10));
         const totalGap = gap * Math.max(0, parsedCaps.length - 1);
@@ -289,11 +294,10 @@
           const maxAllowedStart = Math.max(0, totalDuration - minNeededTail - 0.3);
 
           let capStart = clamp(item.rawStart * scale, prevEnd, maxAllowedStart);
-          const desiredDur = Math.max(0.35, (item.rawEnd - item.rawStart) * scale);
+          const desiredDur = Math.max(0.4, (item.rawEnd - item.rawStart) * scale);
           const maxAllowedEnd = Math.max(capStart + 0.25, totalDuration - minNeededTail);
           let capEnd = clamp(capStart + desiredDur, capStart + 0.25, maxAllowedEnd);
 
-          // Avoid clipping final phrase prematurely when room remains
           if (i === parsedCaps.length - 1 && capEnd > totalDuration) {
             capEnd = totalDuration;
           }
@@ -306,11 +310,61 @@
             words: distributeWordTimings(item.rawWords, capStart, capEnd, scale)
           });
         }
+
+        // If AI stopped captions early (e.g., ~14s on a 37s 4-cut edit) or skipped middle cuts,
+        // fill uncovered speech/beat slots across every cut right up to totalDuration.
+        const lastCapEnd = captions.length ? captions[captions.length - 1].endSec : 0;
+        const hasUncoveredCut =
+          ensureFullCoverage &&
+          cuts.some(
+            (cut) =>
+              cut.duration >= 2.2 &&
+              !captions.some((c) => c.endSec > cut.editedStart + 0.25 && c.startSec < cut.editedEnd - 0.25)
+          );
+        if ((ensureFullCoverage || endsTooEarly) && totalDuration >= 6.0 && (lastCapEnd < totalDuration * 0.78 || hasUncoveredCut)) {
+          const fillerCues = buildContextualCaptionCues(src.projectTitle, src.stylePreset, src.overlays, cuts);
+          let cueIdx = 0;
+
+          for (const slot of cutSlots) {
+            const overlapsExisting = captions.some(
+              (c) => c.endSec > slot.startSec - 0.06 && c.startSec < slot.endSec + 0.06
+            );
+            if (overlapsExisting) continue;
+            const s = round3(Math.max(0.08, slot.startSec));
+            const e = round3(Math.min(totalDuration - 0.08, slot.endSec));
+            if (e - s < 0.55) continue;
+
+            const cueWords = fillerCues[cueIdx % fillerCues.length];
+            cueIdx++;
+            captions.push({
+              startSec: s,
+              endSec: e,
+              words: distributeWordTimings(cueWords, s, e, 1)
+            });
+          }
+          captions.sort((a, b) => a.startSec - b.startSec);
+        }
+      }
+    } else if (ensureFullCoverage && totalDuration >= 4.0 && cutSlots.length > 0) {
+      // AI returned zero captions — populate full-timeline captions across every cut's speech/beat slots
+      const fillerCues = buildContextualCaptionCues(src.projectTitle, src.stylePreset, src.overlays, cuts);
+      let cueIdx = 0;
+      for (const slot of cutSlots) {
+        const s = round3(Math.max(0.08, slot.startSec));
+        const e = round3(Math.min(totalDuration - 0.08, slot.endSec));
+        if (e - s < 0.55) continue;
+        const cueWords = fillerCues[cueIdx % fillerCues.length];
+        cueIdx++;
+        captions.push({
+          startSec: s,
+          endSec: e,
+          words: distributeWordTimings(cueWords, s, e, 1)
+        });
       }
     }
 
     // ------------------------------------------------------------------------
-    // Normalize motion-graphic overlays: clamp to timeline and prevent stacking overlaps
+    // Normalize motion-graphic overlays: full-timeline coverage across all cuts + zero overlaps
     // ------------------------------------------------------------------------
     const rawOverlays = Array.isArray(src.overlays) ? src.overlays : [];
     const parsedOverlays = [];
@@ -318,7 +372,7 @@
       if (!ov || typeof ov !== "object") continue;
       const type = VALID_OVERLAY_TYPES.includes(ov.type) ? ov.type : "headline_wall";
       const s = Math.max(0, Number.isFinite(Number(ov.startSec)) ? Number(ov.startSec) : 0);
-      const defaultDur = type === "glass_card" ? 3.2 : 2.2;
+      const defaultDur = type === "glass_card" ? 3.2 : 2.4;
       const e = Number.isFinite(Number(ov.endSec)) && Number(ov.endSec) > s ? Number(ov.endSec) : s + defaultDur;
       parsedOverlays.push({ ov, type, rawStart: s, rawEnd: e });
     }
@@ -327,41 +381,134 @@
     const overlays = [];
     if (parsedOverlays.length > 0 && totalDuration > 0.4) {
       const maxRawOvEnd = Math.max(...parsedOverlays.map((o) => o.rawEnd));
-      const ovScale = maxRawOvEnd > totalDuration * 1.02 ? (totalDuration - 0.1) / maxRawOvEnd : 1;
+      const ovEndsTooEarly =
+        totalDuration >= 10.0 &&
+        parsedOverlays.length >= 2 &&
+        maxRawOvEnd < totalDuration * 0.72 &&
+        (ensureFullCoverage || cuts.length >= 2);
 
-      let prevOvEnd = 0;
-      const minOvDur = Math.min(1.1, totalDuration / Math.max(1, parsedOverlays.length) * 0.75);
+      if (ovEndsTooEarly) {
+        // Spread existing overlays evenly across the entire timeline (aligned near cut starts)
+        const targetCount = parsedOverlays.length;
+        const slotSpan = totalDuration / targetCount;
+        let prevOvEnd = 0;
 
-      for (let i = 0; i < parsedOverlays.length; i++) {
-        const { ov, type, rawStart, rawEnd } = parsedOverlays[i];
-        const remaining = parsedOverlays.length - i;
-        const tailReserve = (remaining - 1) * (minOvDur + 0.1);
-        const maxStart = Math.max(0, totalDuration - tailReserve - minOvDur);
+        for (let i = 0; i < targetCount; i++) {
+          const { ov, type, rawStart, rawEnd } = parsedOverlays[i];
+          const desiredDur = clamp(rawEnd - rawStart, 1.8, Math.min(4.2, slotSpan * 0.72));
+          const cutIdx = Math.min(cuts.length - 1, Math.floor((i * cuts.length) / targetCount));
+          const anchorCut = cuts[cutIdx];
+          const idealStart = i === 0
+            ? Math.min(0.25, totalDuration * 0.05)
+            : Math.max(i * slotSpan + 0.15, anchorCut ? anchorCut.editedStart + 0.2 : i * slotSpan);
 
-        let startSec = clamp(rawStart * ovScale, prevOvEnd, maxStart);
-        const desiredDur = Math.max(minOvDur, (rawEnd - rawStart) * ovScale);
-        const maxEnd = Math.max(startSec + 0.4, totalDuration - tailReserve);
-        let endSec = clamp(startSec + desiredDur, startSec + 0.4, Math.min(totalDuration, maxEnd));
+          const startSec = round3(clamp(idealStart, prevOvEnd + 0.12, Math.max(0, totalDuration - 1.2)));
+          const endSec = round3(clamp(startSec + desiredDur, startSec + 0.8, totalDuration - 0.1));
+          if (endSec - startSec < 0.4) continue;
+          prevOvEnd = endSec;
 
-        if (endSec - startSec < 0.35) continue;
-        prevOvEnd = endSec + 0.08;
+          overlays.push(buildNormalizedOverlay(ov, type, startSec, endSec));
+        }
+      } else {
+        const ovScale = maxRawOvEnd > totalDuration * 1.02 ? (totalDuration - 0.1) / maxRawOvEnd : 1;
+        let prevOvEnd = 0;
+        const minOvDur = Math.min(1.1, (totalDuration / Math.max(1, parsedOverlays.length)) * 0.75);
 
-        overlays.push({
-          type,
-          fullscreen: Boolean(ov.fullscreen || type === "slate" || type === "end_card"),
-          startSec: round3(startSec),
-          endSec: round3(endSec),
-          title: String(ov.title || "Key Highlight").slice(0, 90),
-          subtitle: String(ov.subtitle || "").slice(0, 140),
-          bullets: Array.isArray(ov.bullets)
-            ? ov.bullets.map((b) => String(b || "").trim()).filter(Boolean).slice(0, 4)
-            : [],
-          fromValue: Number.isFinite(Number(ov.fromValue)) ? Number(ov.fromValue) : 0,
-          toValue: Number.isFinite(Number(ov.toValue)) ? Number(ov.toValue) : 100,
-          prefix: String(ov.prefix || "").slice(0, 8),
-          suffix: String(ov.suffix || "").slice(0, 8),
-          accentColor: sanitizeColor(ov.accentColor, type === "number_counter" ? "#f5a524" : "#38d6c4")
-        });
+        for (let i = 0; i < parsedOverlays.length; i++) {
+          const { ov, type, rawStart, rawEnd } = parsedOverlays[i];
+          const remaining = parsedOverlays.length - i;
+          const tailReserve = (remaining - 1) * (minOvDur + 0.1);
+          const maxStart = Math.max(0, totalDuration - tailReserve - minOvDur);
+
+          const startSec = round3(clamp(rawStart * ovScale, prevOvEnd, maxStart));
+          const desiredDur = Math.max(minOvDur, (rawEnd - rawStart) * ovScale);
+          const maxEnd = Math.max(startSec + 0.4, totalDuration - tailReserve);
+          const endSec = round3(clamp(startSec + desiredDur, startSec + 0.4, Math.min(totalDuration, maxEnd)));
+
+          if (endSec - startSec < 0.35) continue;
+          prevOvEnd = endSec + 0.08;
+
+          overlays.push(buildNormalizedOverlay(ov, type, startSec, endSec));
+        }
+      }
+    }
+
+    // Ensure every cut on multi-cut AI edits gets Motion FX coverage right up to the final cut
+    if (ensureFullCoverage && totalDuration >= 10.0 && cuts.length >= 2) {
+      const lastOvEnd = overlays.length ? overlays[overlays.length - 1].endSec : 0;
+      const missingCutIndices = [];
+      for (let ci = 0; ci < cuts.length; ci++) {
+        const cut = cuts[ci];
+        if (cut.duration < 2.2) continue;
+        const hasOvInCut = overlays.some(
+          (o) => o.endSec > cut.editedStart + 0.3 && o.startSec < cut.editedEnd - 0.3
+        );
+        if (!hasOvInCut) missingCutIndices.push(ci);
+      }
+
+      if (missingCutIndices.length > 0 || lastOvEnd < totalDuration * 0.72) {
+        const targets = missingCutIndices.length > 0 ? missingCutIndices : [cuts.length - 1];
+        const isBrandPr = /brand|pr|finance|viral/i.test(String(src.stylePreset || ""));
+        const baseTitle = String(src.projectTitle || "Key Highlight").slice(0, 32);
+
+        for (let k = 0; k < targets.length; k++) {
+          const cutIdx = targets[k];
+          const cut = cuts[cutIdx];
+          const isTailBoost = missingCutIndices.length === 0;
+
+          const prevEnd = overlays.reduce((mx, o) => {
+            if (isTailBoost ? o.endSec < cut.editedEnd - 1.2 : o.endSec <= cut.editedStart + 0.5) {
+              return Math.max(mx, o.endSec);
+            }
+            return mx;
+          }, 0);
+          const nextStart = isTailBoost
+            ? totalDuration
+            : overlays.reduce(
+                (mn, o) => (o.startSec >= cut.editedStart ? Math.min(mn, o.startSec) : mn),
+                totalDuration
+              );
+
+          const availStart = Math.max(cut.editedStart + 0.35, prevEnd + 0.25);
+          const availEnd = Math.min(cut.editedEnd - 0.2, nextStart - 0.2);
+          if (availEnd - availStart < 1.2) continue;
+
+          const dur = Math.min(3.4, Math.max(1.8, (availEnd - availStart) * 0.65));
+          const s = round3(isTailBoost ? Math.max(availStart, availEnd - dur) : availStart);
+          const e = round3(Math.min(availEnd, s + dur));
+
+          const isLastCut = cutIdx === cuts.length - 1;
+          const autoOv = isLastCut
+            ? {
+                type: "glass_card",
+                title: isBrandPr ? "Key Value Takeaways" : `${baseTitle} Recap`,
+                subtitle: `Part ${cutIdx + 1} of ${cuts.length}`,
+                bullets: isBrandPr
+                  ? ["High-impact brand positioning", "Clear value & ROI breakdown", "Built for high retention"]
+                  : ["Tight pacing across every cut", "Synced kinetic captions", "Share-ready HD finish"],
+                accentColor: "#38d6c4"
+              }
+            : cutIdx % 2 === 1
+            ? {
+                type: "number_counter",
+                title: isBrandPr ? "VALUE IMPACT" : "RETENTION LIFT",
+                subtitle: `Cut ${cutIdx + 1} highlight`,
+                fromValue: 0,
+                toValue: isBrandPr ? 100 : 3,
+                prefix: "",
+                suffix: isBrandPr ? "%" : "x",
+                accentColor: "#f5a524"
+              }
+            : {
+                type: isBrandPr ? "brand_pr_badge" : "headline_wall",
+                title: `KEY MOMENT 0${cutIdx + 1}`,
+                subtitle: baseTitle,
+                accentColor: "#38d6c4"
+              };
+
+          overlays.push(buildNormalizedOverlay(autoOv, autoOv.type, s, e));
+        }
+        overlays.sort((a, b) => a.startSec - b.startSec);
       }
     }
 
@@ -374,6 +521,129 @@
       directorNotes: String(src.directorNotes || ""),
       totalDuration
     };
+  }
+
+  function buildNormalizedOverlay(ov, type, startSec, endSec) {
+    return {
+      type,
+      fullscreen: Boolean(ov.fullscreen || type === "slate" || type === "end_card"),
+      startSec: round3(startSec),
+      endSec: round3(endSec),
+      title: String(ov.title || "Key Highlight").slice(0, 90),
+      subtitle: String(ov.subtitle || "").slice(0, 140),
+      bullets: Array.isArray(ov.bullets)
+        ? ov.bullets.map((b) => String(b || "").trim()).filter(Boolean).slice(0, 4)
+        : [],
+      fromValue: Number.isFinite(Number(ov.fromValue)) ? Number(ov.fromValue) : 0,
+      toValue: Number.isFinite(Number(ov.toValue)) ? Number(ov.toValue) : 100,
+      prefix: String(ov.prefix || "").slice(0, 8),
+      suffix: String(ov.suffix || "").slice(0, 8),
+      accentColor: sanitizeColor(ov.accentColor, type === "number_counter" ? "#f5a524" : "#38d6c4")
+    };
+  }
+
+  /**
+   * Project detected per-clip speechSegments into edited timeline beat slots across all cuts.
+   */
+  function buildTimelineBeatSlots(cuts, clipsMap) {
+    const slots = [];
+    for (let ci = 0; ci < cuts.length; ci++) {
+      const cut = cuts[ci];
+      const clip = clipsMap.get(cut.clipId);
+      const rawSegs = clip && Array.isArray(clip.speechSegments) ? clip.speechSegments : [];
+
+      const cutSpeech = [];
+      for (const seg of rawSegs) {
+        const overlapStart = Math.max(cut.startSec, Number(seg.startSec) || 0);
+        const overlapEnd = Math.min(cut.endSec, Number(seg.endSec) || 0);
+        if (overlapEnd - overlapStart >= 0.4) {
+          const edStart = cut.editedStart + (overlapStart - cut.startSec);
+          const edEnd = cut.editedStart + (overlapEnd - cut.startSec);
+          // Subdivide long voiced runs into 2.0–2.8s kinetic caption beats
+          const span = edEnd - edStart;
+          const parts = Math.max(1, Math.round(span / 2.4));
+          const step = span / parts;
+          for (let p = 0; p < parts; p++) {
+            cutSpeech.push({
+              cutIndex: ci,
+              startSec: round3(edStart + p * step),
+              endSec: round3(edStart + (p + 1) * step - 0.06)
+            });
+          }
+        }
+      }
+
+      if (cutSpeech.length > 0) {
+        slots.push(...cutSpeech);
+      } else {
+        // Fallback evenly paced visual beats across this cut's [editedStart, editedEnd]
+        const usableStart = cut.editedStart + Math.min(0.15, cut.duration * 0.08);
+        const usableEnd = cut.editedEnd - Math.min(0.15, cut.duration * 0.08);
+        const span = Math.max(0.5, usableEnd - usableStart);
+        const count = Math.max(1, Math.round(span / 2.6));
+        const step = span / count;
+        for (let k = 0; k < count; k++) {
+          slots.push({
+            cutIndex: ci,
+            startSec: round3(usableStart + k * step),
+            endSec: round3(usableStart + (k + 1) * step - 0.08)
+          });
+        }
+      }
+    }
+    return slots;
+  }
+
+  /**
+   * Build concise contextual kinetic caption cues when AI stops captions early on long multi-cut edits.
+   */
+  function buildContextualCaptionCues(projectTitle, stylePreset, rawOverlays, cuts) {
+    const cues = [];
+    const makePhrase = (words, hiIdx) =>
+      words.map((w, idx) => ({
+        text: String(w).toUpperCase(),
+        highlight: idx === hiIdx
+      }));
+
+    if (Array.isArray(rawOverlays)) {
+      for (const ov of rawOverlays) {
+        if (ov && ov.title) {
+          const toks = String(ov.title).trim().split(/\s+/).filter(Boolean).slice(0, 4);
+          if (toks.length >= 2) cues.push(makePhrase(toks, toks.length - 1));
+        }
+        if (ov && Array.isArray(ov.bullets)) {
+          for (const b of ov.bullets.slice(0, 3)) {
+            const toks = String(b).trim().split(/\s+/).filter(Boolean).slice(0, 4);
+            if (toks.length >= 2) cues.push(makePhrase(toks, 0));
+          }
+        }
+      }
+    }
+
+    const isBrandPr = /brand|pr|finance/i.test(String(stylePreset || ""));
+    const defaults = isBrandPr
+      ? [
+          makePhrase(["BUILT", "FOR", "REAL", "VALUE"], 3),
+          makePhrase(["LOOK", "AT", "THE", "DETAILS"], 3),
+          makePhrase(["DESIGNED", "TO", "STAND", "OUT"], 2),
+          makePhrase(["SMART", "FINANCE", "SMART", "CHOICE"], 1),
+          makePhrase(["EVERY", "RUPEE", "COUNTS"], 1),
+          makePhrase(["WATCH", "TILL", "THE", "END"], 3)
+        ]
+      : [
+          makePhrase(["WATCH", "THIS", "CLOSELY"], 1),
+          makePhrase(["HERE", "IS", "THE", "KEY"], 3),
+          makePhrase(["NEXT", "BIG", "MOMENT"], 1),
+          makePhrase(["SEE", "THE", "DIFFERENCE"], 2),
+          makePhrase(["FINAL", "TAKEAWAY", "HERE"], 1)
+        ];
+
+    const titleToks = String(projectTitle || "").trim().split(/\s+/).filter(Boolean).slice(0, 4);
+    if (titleToks.length >= 2) {
+      cues.push(makePhrase(titleToks, titleToks.length - 1));
+    }
+
+    return cues.length >= 3 ? [...cues, ...defaults] : defaults;
   }
 
   /**
@@ -769,8 +1039,78 @@
   }
 
   /**
+   * Detect voiced/speech timestamp segments inside a clip's mono PCM track using 50ms RMS energy windows.
+   */
+  function detectSpeechSegments(mono, sampleRate, clipDurationSec) {
+    if (!mono || mono.length === 0 || !sampleRate) return [];
+    const sr = Math.max(1000, Number(sampleRate) || 16000);
+    const clipDur = Math.max(0.1, Number(clipDurationSec) || mono.length / sr);
+    const winSamples = Math.max(1, Math.round(sr * 0.05)); // 50ms window
+    const numWindows = Math.floor(mono.length / winSamples);
+    if (numWindows === 0) return [];
+
+    const energies = new Float32Array(numWindows);
+    let maxRms = 0;
+    for (let w = 0; w < numWindows; w++) {
+      let sumSq = 0;
+      const base = w * winSamples;
+      for (let i = 0; i < winSamples; i++) {
+        const v = mono[base + i];
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / winSamples);
+      energies[w] = rms;
+      if (rms > maxRms) maxRms = rms;
+    }
+
+    if (maxRms < 0.004) return [];
+
+    // Compute adaptive noise floor from lower quartile (25th percentile) of window RMS
+    const sorted = Array.from(energies).sort((a, b) => a - b);
+    const q25 = sorted[Math.floor(sorted.length * 0.25)] || 0;
+    const threshold = Math.max(0.008, Math.min(maxRms * 0.45, q25 * 2.2 + maxRms * 0.08));
+
+    const rawSegs = [];
+    let inVoice = false;
+    let segStartWin = 0;
+    for (let w = 0; w < numWindows; w++) {
+      const voiced = energies[w] >= threshold;
+      if (voiced && !inVoice) {
+        inVoice = true;
+        segStartWin = w;
+      } else if (!voiced && inVoice) {
+        inVoice = false;
+        rawSegs.push({
+          startSec: round3((segStartWin * winSamples) / sr),
+          endSec: round3(Math.min(clipDur, (w * winSamples) / sr))
+        });
+      }
+    }
+    if (inVoice) {
+      rawSegs.push({
+        startSec: round3((segStartWin * winSamples) / sr),
+        endSec: round3(clipDur)
+      });
+    }
+
+    // Merge tiny pauses (< 0.38s) and drop brief clicks/blips (< 0.25s)
+    const merged = [];
+    for (const seg of rawSegs) {
+      if (merged.length > 0 && seg.startSec - merged[merged.length - 1].endSec < 0.38) {
+        merged[merged.length - 1].endSec = seg.endSec;
+      } else {
+        merged.push({ startSec: seg.startSec, endSec: seg.endSec });
+      }
+    }
+
+    return merged
+      .filter((s) => s.endSec - s.startSec >= 0.25)
+      .slice(0, 60);
+  }
+
+  /**
    * Decode & concatenate all clips' audio tracks in manifest order into a compact WAV base64 string.
-   * Also caches decoded `audioBuffer` on each clip object for rock-solid export audio mixing.
+   * Also caches decoded `audioBuffer` and detected `speechSegments` on each clip object.
    */
   async function extractConcatenatedAudioWav(clips, onProgress) {
     const totalRawDur = clips.reduce((acc, c) => acc + (c.durationSec || 0), 0);
@@ -779,10 +1119,19 @@
 
     const AudioCtx = global.AudioContext || global.webkitAudioContext;
     if (!AudioCtx) {
-      return { audioBase64: null, audioMimeType: "audio/wav", audioOffsets: new Map(), hasAudio: false };
+      return {
+        audioBase64: null,
+        audioMimeType: "audio/wav",
+        audioOffsets: new Map(),
+        speechSegmentsByClip: new Map(),
+        totalAudioDurationSec: round3(totalRawDur),
+        hasAudio: false,
+        sampleRate: targetRate
+      };
     }
 
     const audioOffsets = new Map();
+    const speechSegmentsByClip = new Map();
     const segments = [];
     let totalSamples = 0;
     let hasAnyRealAudio = false;
@@ -817,11 +1166,16 @@
               break;
             }
           }
+          const speechSegs = detectSpeechSegments(mono, targetRate, clip.durationSec);
+          clip.speechSegments = speechSegs;
+          speechSegmentsByClip.set(clip.clipId, speechSegs);
           segments.push(mono);
           totalSamples += mono.length;
         } else {
           // Insert exact silence padding so subsequent clip audioOffsetSec remains aligned
           const silentLen = Math.max(1, Math.round((clip.durationSec || 1) * targetRate));
+          clip.speechSegments = [];
+          speechSegmentsByClip.set(clip.clipId, []);
           segments.push(new Float32Array(silentLen));
           totalSamples += silentLen;
         }
@@ -834,8 +1188,18 @@
       }
     }
 
+    const totalAudioDurationSec = round3(totalSamples / targetRate);
+
     if (!hasAnyRealAudio || totalSamples === 0) {
-      return { audioBase64: null, audioMimeType: "audio/wav", audioOffsets, hasAudio: false };
+      return {
+        audioBase64: null,
+        audioMimeType: "audio/wav",
+        audioOffsets,
+        speechSegmentsByClip,
+        totalAudioDurationSec,
+        hasAudio: false,
+        sampleRate: targetRate
+      };
     }
 
     const merged = new Float32Array(totalSamples);
@@ -848,13 +1212,24 @@
     const wavBytes = encodeMonoWav(merged, targetRate);
     const b64 = uint8ToBase64(wavBytes);
     if (b64.length > MAX_BASE64_LEN) {
-      return { audioBase64: null, audioMimeType: "audio/wav", audioOffsets, hasAudio: false, oversized: true };
+      return {
+        audioBase64: null,
+        audioMimeType: "audio/wav",
+        audioOffsets,
+        speechSegmentsByClip,
+        totalAudioDurationSec,
+        hasAudio: false,
+        oversized: true,
+        sampleRate: targetRate
+      };
     }
 
     return {
       audioBase64: b64,
       audioMimeType: "audio/wav",
       audioOffsets,
+      speechSegmentsByClip,
+      totalAudioDurationSec,
       hasAudio: true,
       sampleRate: targetRate
     };
@@ -922,6 +1297,7 @@
     getActiveCaption,
     getActiveOverlays,
     serializeEdlForApi,
+    detectSpeechSegments,
     extractConcatenatedAudioWav,
     HistoryStack
   };
