@@ -29,6 +29,8 @@
     history: new EDL.HistoryStack(40),
     selectedTemplate: "2d",
     selectedPreset: "Claude Minimal",
+    cloudTemplates: [],
+    cloudMusic: [],
     lastCrossCheck: null,
     aspectRatio: "9:16",
     showCaptions: true,
@@ -83,6 +85,7 @@
 
     templateStrip: document.getElementById("templateStrip"),
     templateDescHint: document.getElementById("templateDescHint"),
+    cloudTemplateSelect: document.getElementById("cloudTemplateSelect"),
     refineModeToggle: document.getElementById("refineModeToggle"),
     presetStrip: document.getElementById("presetStrip"),
     brandPrPresetBtn: document.getElementById("brandPrPresetBtn"),
@@ -856,6 +859,18 @@
         "1/4 Generating Plan..."
       );
 
+      const availableTemplates =
+        Templates && typeof Templates.getAvailableTemplatesForApi === "function"
+          ? Templates.getAvailableTemplatesForApi(promptText)
+          : [];
+      const availableMusic = (state.cloudMusic || []).slice(0, 20).map((m) => ({
+        id: m.id,
+        title: m.title,
+        mood: m.mood || "",
+        bpm: Number(m.bpm) || 110,
+        tags: Array.isArray(m.tags) ? m.tags : []
+      }));
+
       const data = await fetchAutoEditWithRetry(
         {
           clipsManifest,
@@ -865,7 +880,10 @@
           audioMimeType: audioResult.audioMimeType,
           audioSampleRate: audioResult.sampleRate || 16000,
           audioDurationSec: audioResult.totalAudioDurationSec || null,
-          stylePreset: state.selectedPreset
+          stylePreset: state.selectedPreset,
+          availableTemplates,
+          availableMusic,
+          allowAutoTemplateSynthesis: true
         },
         (attempt, maxAttempts) => {
           setDirectorStage(
@@ -887,13 +905,32 @@
       state.currentTime = 0;
       state.activeCutIndex = -1;
 
-      const activeTpl = Templates ? Templates.getTemplate(state.selectedTemplate) : null;
+      // Register & persist any autonomously synthesized template returned by /api/auto-edit
+      let synthesizedNote = "";
+      let resolvedTemplateId = state.selectedTemplate;
+      if (data.synthesizedTemplate && Templates && typeof Templates.registerDynamicTemplates === "function") {
+        const registered = Templates.registerDynamicTemplates([data.synthesizedTemplate]);
+        if (registered.length > 0) {
+          resolvedTemplateId = registered[0].id;
+          synthesizedNote = `Synthesized new template "${registered[0].label}"`;
+          // Persist safely to Firestore edit_templates/{id} (source: "auto-director") in background
+          if (window.TaxtronFirebase && typeof window.TaxtronFirebase.saveAutoSynthesizedTemplate === "function") {
+            window.TaxtronFirebase.saveAutoSynthesizedTemplate(data.synthesizedTemplate).catch((saveErr) => {
+              console.warn("[Taxtron Auto-Template Save]", saveErr?.message || saveErr);
+            });
+          }
+        }
+      } else if (data.matchedTemplateId && Templates) {
+        resolvedTemplateId = data.matchedTemplateId;
+      }
+
+      const activeTpl = Templates ? Templates.getTemplate(resolvedTemplateId) : null;
       const draftEdl = {
         ...data.edl,
-        templateId: state.selectedTemplate,
+        templateId: activeTpl && activeTpl.showBrandCorner ? "brand" : resolvedTemplateId,
         brandCornerTag:
           activeTpl && activeTpl.showBrandCorner
-            ? String(data.edl.projectTitle || "TAXTRON BRAND").slice(0, 26)
+            ? String(activeTpl.cornerLabel || data.edl.projectTitle || "TAXTRON BRAND").slice(0, 26)
             : ""
       };
       const targetCaptionOptions = activeTpl ? { ...activeTpl.captionOptions } : { ...state.captionOptions };
@@ -925,14 +962,21 @@
       setDirectorStage("4/4", "Ready! Applying verified timeline...", "4/4 Ready!");
       state.captionOptions = review.captionOptions;
       syncCaptionControlsUI();
+      if (activeTpl) {
+        syncTemplateUI(activeTpl.isDynamic ? activeTpl.family : activeTpl.id);
+        if (dom.cloudTemplateSelect && activeTpl.isDynamic) {
+          dom.cloudTemplateSelect.value = activeTpl.id;
+        }
+      }
 
       // Commit cleanly without double-notifying fixes; then display the full self-review report
       setEdl(review.edl, true, { ensureFullCoverage: false, turnType: "ai_director", notifyFixes: false });
       applyCrossCheckReport(review, { forceShow: review.repairs.length > 0, notifyFixes: false });
 
-      if (review.repairs.length > 0) {
+      const suffix = synthesizedNote ? ` • ${synthesizedNote}` : "";
+      if (review.repairs.length > 0 || synthesizedNote) {
         showToast(
-          `Auto-Edit ready! ${review.summary} (${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions, ${state.edl.overlays.length} FX)`,
+          `Auto-Edit ready! ${review.summary}${suffix} (${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions, ${state.edl.overlays.length} FX)`,
           "gold"
         );
       } else {
@@ -1575,6 +1619,42 @@
           console.warn("[TaxtronStudio] Firestore credit sync warning:", err);
         }
       });
+
+      // Live sync of admin-created & auto-director templates from Firestore `edit_templates`
+      if (typeof fb.subscribeDynamicTemplates === "function") {
+        fb.subscribeDynamicTemplates((list) => {
+          state.cloudTemplates = Array.isArray(list) ? list : [];
+          if (Templates && typeof Templates.registerDynamicTemplates === "function") {
+            Templates.registerDynamicTemplates(state.cloudTemplates);
+          }
+          if (dom.cloudTemplateSelect) {
+            if (state.cloudTemplates.length > 0) {
+              const currentVal = dom.cloudTemplateSelect.value;
+              dom.cloudTemplateSelect.innerHTML =
+                `<option value="">✦ Cloud Studio Templates (${state.cloudTemplates.length})...</option>` +
+                state.cloudTemplates
+                  .map(
+                    (t) =>
+                      `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name || t.id)} (${escapeHtml(
+                        t.source === "auto-director" ? "AI" : t.category || "custom"
+                      )})</option>`
+                  )
+                  .join("");
+              dom.cloudTemplateSelect.value = currentVal;
+              dom.cloudTemplateSelect.classList.remove("hidden");
+            } else {
+              dom.cloudTemplateSelect.classList.add("hidden");
+            }
+          }
+        });
+      }
+
+      // Live sync of royalty-free music tracks from Firestore `edit_music`
+      if (typeof fb.subscribeMusicLibrary === "function") {
+        fb.subscribeMusicLibrary((tracks) => {
+          state.cloudMusic = Array.isArray(tracks) ? tracks : [];
+        });
+      }
     };
 
     if (window.TaxtronFirebase) {
@@ -1866,7 +1946,16 @@
       dom.templateStrip.addEventListener("click", (e) => {
         const btn = e.target.closest(".template-pill");
         if (!btn) return;
+        if (dom.cloudTemplateSelect) dom.cloudTemplateSelect.value = "";
         applyProductionTemplate(btn.dataset.template, { forcePrompt: true });
+      });
+    }
+
+    if (dom.cloudTemplateSelect) {
+      dom.cloudTemplateSelect.addEventListener("change", () => {
+        const id = dom.cloudTemplateSelect.value;
+        if (!id) return;
+        applyProductionTemplate(id, { forcePrompt: true });
       });
     }
 

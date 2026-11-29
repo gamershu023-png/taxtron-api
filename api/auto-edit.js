@@ -1,6 +1,17 @@
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
+import { sanitizeTemplateSpec } from "./generate-template.js";
 
-const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const MODELS = ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
+
+const SAFE_OVERLAY_ENUM = [
+  "number_counter",
+  "headline_wall",
+  "glass_card",
+  "brand_pr_badge",
+  "callout_2d",
+  "card_3d",
+  "plate_3d"
+];
 
 const EDL_RESPONSE_SCHEMA = {
   type: SchemaType.OBJECT,
@@ -12,6 +23,95 @@ const EDL_RESPONSE_SCHEMA = {
     stylePreset: {
       type: SchemaType.STRING,
       description: "Active editing style preset name"
+    },
+    matchedTemplateId: {
+      type: SchemaType.STRING,
+      description: "ID of the best matching template from availableTemplates, or empty string if synthesizing a new template"
+    },
+    matchedMusicId: {
+      type: SchemaType.STRING,
+      description: "ID of the best matching background music track from availableMusic, or empty string if none matches"
+    },
+    synthesizedTemplate: {
+      type: SchemaType.OBJECT,
+      nullable: true,
+      description: "Populate ONLY when no existing template in availableTemplates fits the clip topic/request well. Produces a reusable, transparent, schema-validated template.",
+      properties: {
+        id: { type: SchemaType.STRING, description: "URL-safe lowercase kebab-case slug" },
+        name: { type: SchemaType.STRING, description: "Clean 2-5 word template name" },
+        category: {
+          type: SchemaType.STRING,
+          format: "enum",
+          enum: ["brand", "vlog", "2d", "3d_captions", "3d_graphics"]
+        },
+        description: { type: SchemaType.STRING },
+        tags: { type: SchemaType.ARRAY, items: { type: SchemaType.STRING } },
+        palette: {
+          type: SchemaType.OBJECT,
+          properties: {
+            primary: { type: SchemaType.STRING },
+            secondary: { type: SchemaType.STRING },
+            surface: { type: SchemaType.STRING },
+            text: { type: SchemaType.STRING }
+          },
+          required: ["primary", "secondary", "surface", "text"]
+        },
+        captionStyle: {
+          type: SchemaType.OBJECT,
+          properties: {
+            theme: {
+              type: SchemaType.STRING,
+              format: "enum",
+              enum: ["kinetic_pop", "depth_3d", "brand_clean", "vlog_natural", "claude_clean", "gold_bold"]
+            },
+            yPct: { type: SchemaType.NUMBER },
+            scale: { type: SchemaType.NUMBER },
+            depth3d: { type: SchemaType.BOOLEAN },
+            uppercase: { type: SchemaType.BOOLEAN }
+          },
+          required: ["theme", "yPct", "scale", "depth3d", "uppercase"]
+        },
+        motionPreset: {
+          type: SchemaType.OBJECT,
+          properties: {
+            preferredOverlays: {
+              type: SchemaType.ARRAY,
+              items: { type: SchemaType.STRING, format: "enum", enum: SAFE_OVERLAY_ENUM }
+            },
+            zoomPolicy: {
+              type: SchemaType.STRING,
+              format: "enum",
+              enum: ["hook_and_climax", "conversational", "rhythmic", "emphasis", "showcase"]
+            },
+            showBrandCorner: { type: SchemaType.BOOLEAN },
+            cornerLabel: { type: SchemaType.STRING },
+            defaultOverlayTitle: { type: SchemaType.STRING },
+            defaultOverlaySubtitle: { type: SchemaType.STRING }
+          },
+          required: ["preferredOverlays", "zoomPolicy", "showBrandCorner", "defaultOverlayTitle", "defaultOverlaySubtitle"]
+        },
+        pacingRule: {
+          type: SchemaType.OBJECT,
+          properties: {
+            avgCutSec: { type: SchemaType.NUMBER },
+            cutStyle: { type: SchemaType.STRING },
+            introHookSec: { type: SchemaType.NUMBER }
+          },
+          required: ["avgCutSec", "cutStyle", "introHookSec"]
+        },
+        musicMood: {
+          type: SchemaType.OBJECT,
+          properties: {
+            mood: { type: SchemaType.STRING },
+            bpmMin: { type: SchemaType.NUMBER },
+            bpmMax: { type: SchemaType.NUMBER },
+            energy: { type: SchemaType.STRING }
+          },
+          required: ["mood", "bpmMin", "bpmMax", "energy"]
+        },
+        prompt: { type: SchemaType.STRING }
+      },
+      required: ["id", "name", "category", "tags", "palette", "captionStyle", "motionPreset", "pacingRule", "musicMood", "prompt"]
     },
     cuts: {
       type: SchemaType.ARRAY,
@@ -61,8 +161,8 @@ const EDL_RESPONSE_SCHEMA = {
           type: {
             type: SchemaType.STRING,
             format: "enum",
-            enum: ["number_counter", "headline_wall", "glass_card"],
-            description: "Motion graphic template type"
+            enum: SAFE_OVERLAY_ENUM,
+            description: "Safe transparent 2D/3D motion graphic overlay type"
           },
           startSec: { type: SchemaType.NUMBER, description: "Overlay start time on edited timeline in seconds" },
           endSec: { type: SchemaType.NUMBER, description: "Overlay end time on edited timeline in seconds" },
@@ -73,8 +173,8 @@ const EDL_RESPONSE_SCHEMA = {
             items: { type: SchemaType.STRING },
             description: "Up to 3 concise bullet points (used for glass_card)"
           },
-          fromValue: { type: SchemaType.NUMBER, description: "Counter starting value (used for number_counter)" },
-          toValue: { type: SchemaType.NUMBER, description: "Counter target value (used for number_counter)" },
+          fromValue: { type: SchemaType.NUMBER, description: "Counter starting value (used for number_counter or card_3d)" },
+          toValue: { type: SchemaType.NUMBER, description: "Counter target value (used for number_counter or card_3d)" },
           prefix: { type: SchemaType.STRING, description: "Numeric prefix such as ₹, $, +" },
           suffix: { type: SchemaType.STRING, description: "Numeric suffix such as %, +, K, L" },
           accentColor: { type: SchemaType.STRING, description: "Hex color e.g. #38d6c4 or #f5a524" }
@@ -84,13 +184,13 @@ const EDL_RESPONSE_SCHEMA = {
     },
     directorNotes: {
       type: SchemaType.STRING,
-      description: "Concise 2-3 sentence explanation of pacing, cuts, captions, and motion graphics choices"
+      description: "Concise 2-3 sentence explanation of pacing, cuts, captions, template choice, and motion graphics"
     }
   },
   required: ["projectTitle", "stylePreset", "cuts", "captions", "overlays", "directorNotes"]
 };
 
-const SYSTEM_INSTRUCTION = `You are the Taxtron AI Video Director — an elite short-form Reels/Shorts editor specializing in viral, "Claude-style" high-retention motion graphics edits.
+const SYSTEM_INSTRUCTION = `You are the Taxtron AI Video Director — an elite short-form Reels/Shorts editor specializing in viral, high-retention 2D/3D motion graphics edits.
 
 STRICT RULES:
 1. Only reference clipId values that exist verbatim in clipsManifest.
@@ -102,11 +202,19 @@ STRICT RULES:
    - Transcribe and caption ALL spoken segments across EVERY single cut (Cut 1 through Cut N), spanning continuously from 0.0s right up to the final cut's end (at least 90% of totalEditedDuration).
    - For a 25-60s edit, generate crisp 2-4 word kinetic caption phrases across the ENTIRE duration (~1 phrase every 1.5-2.8s) and place at least 1 Motion FX overlay per cut (or every 6-10s) spanning from the opening hook through the final cut.
 6. Group kinetic captions into crisp 2 to 4 word phrases. Give every word accurate sequential startSec/endSec inside its phrase, and mark high-impact keywords/numbers with highlight: true.
-7. Place motion-graphic overlays tastefully across ALL cuts so they NEVER overlap simultaneously:
-   - "number_counter": Whenever money, stats, growth, percentages, prices, or counts are mentioned (e.g. ₹0 -> ₹50,000).
-   - "headline_wall": For dramatic topic shifts, brand PR callouts, hooks, or chapter titles (keep duration 1.8s - 3.0s).
-   - "glass_card": For structured 2-3 point takeaways, specs, frameworks, or checklists (keep duration 2.8s - 4.5s).
-8. Use Taxtron accent colors by default (#38d6c4 teal or #f5a524 gold) unless the user asks for another color.
+7. Place compact, transparent motion-graphic overlays across ALL cuts so they NEVER overlap simultaneously and NEVER cover the video with an opaque full-screen box:
+   - "brand_pr_badge": Brand/product callout pill.
+   - "callout_2d": Lightweight 2D marker for vlogs and story beats.
+   - "card_3d": Tilted 3D metric/stat counter card.
+   - "plate_3d": Angled 3D depth callout plate.
+   - "number_counter": Animated ₹/percentage/stat counter.
+   - "headline_wall": Compact floating editorial headline banner (1.8s - 3.0s).
+   - "glass_card": Translucent 2-3 point takeaway card (2.8s - 4.5s).
+8. AUTONOMOUS TEMPLATE MATCHING & SYNTHESIS:
+   - Review availableTemplates (loaded from Taxtron's Firestore template library).
+   - If an existing template closely matches the user's clip topic & prompt, set matchedTemplateId to its exact id and leave synthesizedTemplate null.
+   - If NO existing template fits the user's clip topic/request well, synthesize a brand-new, high-craft reusable template in synthesizedTemplate (transparent overlays only, safe yPct 20-88, scale 0.75-1.35) and apply its palette & overlay style to this EDL!
+   - If availableMusic is provided, set matchedMusicId to the best matching track id (or "" if none fits).
 9. If existingEdl is provided, treat the user prompt as an iterative refinement: preserve everything the user didn't ask to change and apply their requested tweaks cleanly.
 10. Return strictly valid JSON conforming to the response schema.`;
 
@@ -118,9 +226,9 @@ function setCors(res) {
 
 function isRetryableError(err) {
   if (!err) return false;
-  if (err.status === 503 || err.status === 429) return true;
+  if (err.status === 503 || err.status === 429 || err.status === 404) return true;
   const msg = String(err.message || "");
-  return /\b(503|429)\b|overloaded|rate.?limit|resource.?exhausted/i.test(msg);
+  return /\b(503|429|404)\b|not.?found|overloaded|rate.?limit|resource.?exhausted/i.test(msg);
 }
 
 function sanitizeManifest(clipsManifest) {
@@ -144,6 +252,39 @@ function sanitizeManifest(clipsManifest) {
               endSec: Math.max(0, Number(s.endSec))
             }))
         : []
+    }));
+}
+
+function sanitizeAvailableTemplates(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((t) => t && typeof t === "object" && t.id)
+    .slice(0, 25)
+    .map((t) => ({
+      id: String(t.id).slice(0, 60),
+      name: String(t.name || t.label || t.id).slice(0, 60),
+      category: String(t.category || "2d").slice(0, 24),
+      tags: Array.isArray(t.tags) ? t.tags.slice(0, 8).map((x) => String(x).slice(0, 24)) : [],
+      captionTheme: t.captionStyle?.theme || t.captionOptions?.theme || "kinetic_pop",
+      overlays: Array.isArray(t.motionPreset?.preferredOverlays)
+        ? t.motionPreset.preferredOverlays.slice(0, 3)
+        : Array.isArray(t.preferredOverlays)
+        ? t.preferredOverlays.slice(0, 3)
+        : []
+    }));
+}
+
+function sanitizeAvailableMusic(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((m) => m && typeof m === "object" && m.id)
+    .slice(0, 20)
+    .map((m) => ({
+      id: String(m.id).slice(0, 60),
+      title: String(m.title || "Track").slice(0, 64),
+      mood: String(m.mood || "").slice(0, 32),
+      bpm: Number(m.bpm) || 110,
+      tags: Array.isArray(m.tags) ? m.tags.slice(0, 6).map((x) => String(x).slice(0, 24)) : []
     }));
 }
 
@@ -171,7 +312,10 @@ export default async function handler(req, res) {
       audioMimeType = "audio/wav",
       audioSampleRate = 16000,
       audioDurationSec = null,
-      stylePreset = ""
+      stylePreset = "",
+      availableTemplates = [],
+      availableMusic = [],
+      allowAutoTemplateSynthesis = true
     } = req.body || {};
 
     const cleanManifest = sanitizeManifest(clipsManifest);
@@ -184,6 +328,9 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Raw footage exceeds the 5-minute Reel tier cap (300s)." });
     }
 
+    const cleanTemplates = sanitizeAvailableTemplates(availableTemplates);
+    const cleanMusic = sanitizeAvailableMusic(availableMusic);
+
     const userPrompt = String(prompt || "").trim() || (
       stylePreset
         ? `Apply the "${stylePreset}" style preset with tight pacing, kinetic captions, and impactful motion graphics.`
@@ -194,7 +341,6 @@ export default async function handler(req, res) {
 
     if (audioBase64 && typeof audioBase64 === "string") {
       const cleanBase64 = audioBase64.includes(",") ? audioBase64.split(",")[1] : audioBase64;
-      // Guard against oversized audio payloads (~4MB base64 ≈ 3MB raw)
       if (cleanBase64.length > 0 && cleanBase64.length <= 4_500_000) {
         const allowedMimes = ["audio/wav", "audio/ogg", "audio/webm", "audio/mpeg", "audio/mp4"];
         const safeMime = allowedMimes.includes(audioMimeType) ? audioMimeType : "audio/wav";
@@ -218,6 +364,15 @@ export default async function handler(req, res) {
         ? `AUDIO NOTE: The attached ${Math.round(Number(audioSampleRate) || 16000)}Hz mono audio track (${effectiveAudioDur.toFixed(2)}s total) concatenates ALL clips in exact manifest order (each clip begins at its audioOffsetSec, and speechSegments show detected voiced ranges inside each clip). Listen to the ENTIRE audio from 0.0s to ${effectiveAudioDur.toFixed(2)}s — transcribe and caption EVERY cut all the way to the end of the stitched timeline without stopping early.`
         : `AUDIO NOTE: Clips have no extracted audio track (silent or visual B-roll, total duration ${totalRawDuration.toFixed(2)}s). Design rhythmic visual cuts, high-impact hook captions, and Motion FX spanning 100% of the stitched timeline from 0.0s to the final cut's end.`,
       `COVERAGE REQUIREMENT: Ensure captions and Motion FX overlays span ALL cuts from 0.0s through the final second of the stitched timeline (sum of all cut durations). Do NOT stop captions or overlays midway.`,
+      cleanTemplates.length > 0
+        ? `AVAILABLE TEMPLATES LIBRARY (${cleanTemplates.length}):\n${JSON.stringify(cleanTemplates)}`
+        : "AVAILABLE TEMPLATES LIBRARY: [] (No custom Firestore templates loaded yet.)",
+      allowAutoTemplateSynthesis
+        ? "TEMPLATE SYNTHESIS RULE: If an existing template in AVAILABLE TEMPLATES LIBRARY strongly matches the clip topic & prompt, set matchedTemplateId to its id and set synthesizedTemplate to null. Otherwise, synthesize a brand-new, reusable transparent template in synthesizedTemplate (source: auto-director) tailored to this niche and apply it cleanly to this edit."
+        : "TEMPLATE SYNTHESIS RULE: Set synthesizedTemplate to null.",
+      cleanMusic.length > 0
+        ? `AVAILABLE BACKGROUND MUSIC TRACKS (${cleanMusic.length}):\n${JSON.stringify(cleanMusic)}`
+        : "",
       stylePreset ? `SELECTED STYLE PRESET: ${stylePreset}` : "",
       existingEdl ? `EXISTING EDL TO REFINE:\n${JSON.stringify(existingEdl)}` : "",
       `USER DIRECTION:\n${userPrompt}`
@@ -259,9 +414,38 @@ export default async function handler(req, res) {
           throw new Error("AI Director response missing required cuts array.");
         }
 
+        // Validate & sanitize any autonomously synthesized template so it NEVER covers video with opaque walls
+        let cleanSynthesizedTemplate = null;
+        if (allowAutoTemplateSynthesis && parsed.synthesizedTemplate && typeof parsed.synthesizedTemplate === "object") {
+          cleanSynthesizedTemplate = sanitizeTemplateSpec(parsed.synthesizedTemplate, "auto-director");
+        }
+
+        const matchedTemplateId = cleanSynthesizedTemplate
+          ? cleanSynthesizedTemplate.id
+          : typeof parsed.matchedTemplateId === "string"
+          ? parsed.matchedTemplateId.trim()
+          : "";
+
+        const matchedMusicId =
+          typeof parsed.matchedMusicId === "string" && cleanMusic.some((m) => m.id === parsed.matchedMusicId.trim())
+            ? parsed.matchedMusicId.trim()
+            : "";
+
+        // Ensure no overlay in the returned EDL attempts an unsafe type
+        if (Array.isArray(parsed.overlays)) {
+          parsed.overlays = parsed.overlays.map((ov) => ({
+            ...ov,
+            type: SAFE_OVERLAY_ENUM.includes(ov?.type) ? ov.type : "headline_wall",
+            fullscreen: false
+          }));
+        }
+
         return res.status(200).json({
           edl: parsed,
-          model: modelName
+          model: modelName,
+          matchedTemplateId,
+          matchedMusicId,
+          synthesizedTemplate: cleanSynthesizedTemplate
         });
       } catch (err) {
         lastErr = err;

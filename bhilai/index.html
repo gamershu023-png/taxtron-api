@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#060b16" />
+  <title>Taxtron Bhilai — Admin Template &amp; Asset Studio</title>
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/bhilai/bhilai.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <!-- AUTH GATE (Signed Out) -->
+  <section id="gateSignIn" class="gate-shell">
+    <div class="gate-card">
+      <img src="/∫.png" alt="Taxtron" class="gate-logo" />
+      <h1>Admin Studio Access</h1>
+      <p>Restricted to the Taxtron owner account. Sign in with Google to unlock the Template, Theme &amp; Music Asset Studio.</p>
+      <button type="button" id="adminSignInBtn" class="btn btn-primary" style="width:100%;">
+        Sign in with Google
+      </button>
+      <p id="gateError" class="sub-hint" style="color:#fca5a5;margin-top:12px;"></p>
+    </div>
+  </section>
+
+  <!-- ACCESS DENIED (Wrong UID) -->
+  <section id="gateDenied" class="gate-shell hidden">
+    <div class="gate-card denied">
+      <img src="/∫.png" alt="Taxtron" class="gate-logo" />
+      <h1>Access Denied</h1>
+      <p>Your account does not have permission to access this internal studio.</p>
+      <div id="deniedUidPill" class="uid-pill">UID: unknown</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" id="deniedSignOutBtn" class="btn btn-danger">Sign Out</button>
+        <a href="/" class="btn">Return to taxtron.in</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- UNLOCKED ADMIN STUDIO -->
+  <div id="adminApp" class="admin-shell hidden">
+    <header class="admin-topbar">
+      <div class="brand-row">
+        <img src="/∫.png" alt="Taxtron" />
+        <span class="brand-title">Taxtron Bhilai</span>
+        <span class="brand-tag">ADMIN STUDIO</span>
+      </div>
+
+      <nav class="topbar-tabs" role="tablist">
+        <button type="button" class="nav-tab active" data-view="generator">AI Generator &amp; Preview</button>
+        <button type="button" class="nav-tab" data-view="templates">Templates Library (<span id="tplCountBadge">0</span>)</button>
+        <button type="button" class="nav-tab" data-view="music">Music Assets (<span id="musicCountBadge">0</span>)</button>
+      </nav>
+
+      <div class="topbar-right">
+        <a href="/edit" class="btn btn-sm" target="_blank" rel="noopener">Open /edit →</a>
+        <div class="admin-user-pill">
+          <img id="adminAvatar" src="/∫.png" alt="Admin" referrerpolicy="no-referrer" />
+          <span id="adminEmailLabel">Admin</span>
+          <button type="button" id="adminSignOutBtn" class="btn btn-sm btn-danger" style="padding:3px 8px;font-size:11px;">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <div id="adminStatusBanner" class="status-banner hidden" style="margin-bottom:16px;"></div>
+
+      <!-- VIEW 1: TOPIC-TO-TEMPLATE AI GENERATOR + LIVE CANVAS PREVIEW -->
+      <section id="view-generator" class="studio-grid">
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <!-- AI Generator Box -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>1. Topic-to-Template AI Generator</h2>
+                <p class="sub-hint">Describe any niche or style and generate a compositor-safe 2D/3D template JSON.</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="topicInput">Topic / Niche Prompt</label>
+              <input id="topicInput" class="input" type="text" placeholder="e.g. Car Detailing Brand PR, Finance ₹ Counter Hook, Aesthetic Travel Vlog" />
+            </div>
+
+            <div class="chip-row">
+              <button type="button" class="chip-btn" data-topic-preset="Car Detailing Brand PR with luxury gold badges, value counter and sleek lower-thirds">Car Detailing Brand PR</button>
+              <button type="button" class="chip-btn" data-topic-preset="Finance ₹ Counter Hook with animated rupee numbers, 3D metric cards and viral highlight captions">Finance ₹ Counter Hook</button>
+              <button type="button" class="chip-btn" data-topic-preset="Aesthetic Travel Vlog with natural airy captions, gentle pacing and lightweight 2D location badges">Aesthetic Travel Vlog</button>
+              <button type="button" class="chip-btn" data-topic-preset="Tech Product Unboxing with tilted 3D depth plates and bold 3D extruded captions">Tech 3D Showcase</button>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="modelTierSelect">Gemini Model Tier</label>
+                <select id="modelTierSelect" class="select">
+                  <option value="gemini-3.8-flash" selected>gemini-3.8-flash (Default • Fast / Free-Tier Friendly)</option>
+                  <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra-Fast Lite)</option>
+                  <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Deep Creative Pack)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="categoryHintSelect">Category Hint</label>
+                <select id="categoryHintSelect" class="select">
+                  <option value="">Auto-detect best family</option>
+                  <option value="brand">Brand &amp; PR</option>
+                  <option value="vlog">Vlog Natural</option>
+                  <option value="2d">2D Motion &amp; Captions</option>
+                  <option value="3d_captions">3D Captions</option>
+                  <option value="3d_graphics">3D Graphics</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="styleNotesInput">Extra Style Notes (optional)</label>
+              <input id="styleNotesInput" class="input" type="text" placeholder="e.g. Use ₹ counters, warm gold highlights, subtle top-left brand badge..." />
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="generateTemplateBtn" class="btn btn-primary">✦ Generate Template with AI</button>
+              <button type="button" id="resetEditorBtn" class="btn">Reset Blank Draft</button>
+            </div>
+          </div>
+
+          <!-- Quick-Tweak Form Editor -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>2. Quick-Tweak &amp; Publish to Firestore</h2>
+                <p class="sub-hint">Every edit updates the live 9:16 preview instantly before saving to <code>edit_templates</code>.</p>
+              </div>
+              <span id="editorSourceBadge" class="badge teal">admin-bhilai</span>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="tplNameInput">Template Name</label>
+                <input id="tplNameInput" class="input" type="text" value="Car Detailing Brand PR" />
+              </div>
+              <div class="field">
+                <label for="tplIdInput">Template ID (Firestore doc ID)</label>
+                <input id="tplIdInput" class="input mono" type="text" value="car-detailing-brand-pr" />
+              </div>
+            </div>
+
+            <div class="row-3">
+              <div class="field">
+                <label for="tplCategoryInput">Category</label>
+                <select id="tplCategoryInput" class="select">
+                  <option value="brand">brand</option>
+                  <option value="vlog">vlog</option>
+                  <option value="2d">2d</option>
+                  <option value="3d_captions">3d_captions</option>
+                  <option value="3d_graphics">3d_graphics</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="tplStatusInput">Status</label>
+                <select id="tplStatusInput" class="select">
+                  <option value="active">active (Live on /edit)</option>
+                  <option value="draft">draft (Hidden from /edit)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="tplZoomPolicyInput">Zoom Pacing</label>
+                <select id="tplZoomPolicyInput" class="select">
+                  <option value="hook_and_climax">hook_and_climax</option>
+                  <option value="conversational">conversational</option>
+                  <option value="rhythmic">rhythmic</option>
+                  <option value="emphasis">emphasis</option>
+                  <option value="showcase">showcase</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="tplTagsInput">Tags (comma-separated for AI matching)</label>
+              <input id="tplTagsInput" class="input mono" type="text" value="car, detailing, luxury, brand, pr, automotive" />
+            </div>
+
+            <div class="row-3">
+              <div class="field">
+                <label for="tplPrimaryColor">Primary Accent</label>
+                <input id="tplPrimaryColor" class="input" type="color" value="#f5a524" style="height:38px;padding:3px;" />
+              </div>
+              <div class="field">
+                <label for="tplSecondaryColor">Secondary Accent</label>
+                <input id="tplSecondaryColor" class="input" type="color" value="#38d6c4" style="height:38px;padding:3px;" />
+              </div>
+              <div class="field">
+                <label for="tplCapTheme">Caption Style (2D / 3D)</label>
+                <select id="tplCapTheme" class="select">
+                  <option value="brand_clean">brand_clean</option>
+                  <option value="depth_3d">depth_3d (3D Extruded)</option>
+                  <option value="kinetic_pop">kinetic_pop (2D Pill)</option>
+                  <option value="vlog_natural">vlog_natural</option>
+                  <option value="claude_clean">claude_clean</option>
+                  <option value="gold_bold">gold_bold</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row-3">
+              <div class="field">
+                <label for="tplCapY">Caption Y% (20–88)</label>
+                <input id="tplCapY" class="input mono" type="number" min="20" max="88" value="78" />
+              </div>
+              <div class="field">
+                <label for="tplCapScale">Caption Scale (0.75–1.35)</label>
+                <input id="tplCapScale" class="input mono" type="number" min="0.75" max="1.35" step="0.05" value="1.0" />
+              </div>
+              <div class="field">
+                <label for="tplMusicMood">Music Mood / BPM</label>
+                <input id="tplMusicMood" class="input mono" type="text" value="luxury-pulse • 110-128 BPM" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Preferred Transparent Overlays (Zero Opaque Full-Screen Walls)</label>
+              <div id="overlayCheckboxes" class="overlay-checkboxes">
+                <label class="overlay-check"><input type="checkbox" value="brand_pr_badge" checked /> brand_pr_badge</label>
+                <label class="overlay-check"><input type="checkbox" value="number_counter" checked /> number_counter</label>
+                <label class="overlay-check"><input type="checkbox" value="glass_card" /> glass_card</label>
+                <label class="overlay-check"><input type="checkbox" value="callout_2d" /> callout_2d</label>
+                <label class="overlay-check"><input type="checkbox" value="card_3d" /> card_3d</label>
+                <label class="overlay-check"><input type="checkbox" value="plate_3d" /> plate_3d</label>
+                <label class="overlay-check"><input type="checkbox" value="headline_wall" /> headline_wall</label>
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="tplOverlayTitle">Preview Overlay Headline</label>
+                <input id="tplOverlayTitle" class="input" type="text" value="CERAMIC COAT FINISH" />
+              </div>
+              <div class="field">
+                <label for="tplOverlaySub">Preview Overlay Subtitle</label>
+                <input id="tplOverlaySub" class="input" type="text" value="BRAND PR • VALUE SPOTLIGHT" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="tplBrandCornerCheck" checked />
+                <span>Show subtle top-left brand corner pill</span>
+              </label>
+            </div>
+
+            <div class="field">
+              <label for="tplPromptInput">AI Director Prompt Instruction</label>
+              <textarea id="tplPromptInput" class="textarea" rows="3">Create a glossy Brand PR reel with a 1.18x zoom-punch hook, sleek brand_pr_badge callout, animated ₹ value counter, and crisp synced captions across 100% of the timeline while keeping footage clearly visible.</textarea>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="saveTemplateBtn" class="btn btn-gold">💾 Save Template to Firestore</button>
+              <button type="button" id="copyJsonBtn" class="btn">Copy JSON</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Mini-Canvas Preview Column -->
+        <div class="card preview-panel">
+          <div class="card-head">
+            <div>
+              <h2>Live 9:16 Canvas Preview</h2>
+              <p class="sub-hint">Exact TaxtronMotion compositor over sample video footage.</p>
+            </div>
+            <button type="button" id="previewPlayBtn" class="btn btn-sm">⏸ Pause</button>
+          </div>
+
+          <div class="mini-canvas-wrap">
+            <canvas id="templatePreviewCanvas" width="360" height="640"></canvas>
+          </div>
+
+          <div class="preview-controls">
+            <span id="previewTimeLabel" style="font-family:var(--mono);font-size:11.5px;color:var(--text-m);">0.0s</span>
+            <input id="previewScrub" type="range" min="0" max="9" step="0.05" value="1.2" />
+            <span style="font-family:var(--mono);font-size:11.5px;color:var(--text-dim);">9.0s</span>
+          </div>
+
+          <div id="safetyStatusPill" class="safety-pill">
+            ✓ Compositor Safe: Video-first, 0 full-screen opaque walls, safe caption margins
+          </div>
+
+          <div class="field">
+            <label for="jsonPreviewBox">Validated Template JSON</label>
+            <textarea id="jsonPreviewBox" class="textarea mono" rows="10" readonly></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SAVED & AUTO-DIRECTOR TEMPLATES LIBRARY -->
+      <section id="view-templates" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Firestore Template Library (<code>edit_templates</code>)</h2>
+              <p class="sub-hint">Review, preview, edit, approve, or delete admin-created and autonomous <code>auto-director</code> templates.</p>
+            </div>
+            <div class="chip-row" id="libraryFilterBar">
+              <button type="button" class="chip-btn active" data-filter="all">All</button>
+              <button type="button" class="chip-btn" data-filter="admin">Admin Created</button>
+              <button type="button" class="chip-btn" data-filter="auto-director">Auto-Director</button>
+              <button type="button" class="chip-btn" data-filter="draft">Drafts</button>
+            </div>
+          </div>
+          <div id="templatesLibraryList" class="library-list">
+            <p class="sub-hint">Loading templates from Firestore...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: MUSIC & ASSET MANAGER -->
+      <section id="view-music" class="hidden" style="display:flex;flex-direction:column;gap:18px;">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Add Royalty-Free Background Track (<code>edit_music</code>)</h2>
+              <p class="sub-hint">Tracks saved here are automatically sent as mood candidates to <code>/api/auto-edit</code>.</p>
+            </div>
+          </div>
+
+          <div class="row-3">
+            <div class="field">
+              <label for="musicTitleInput">Track Title</label>
+              <input id="musicTitleInput" class="input" type="text" placeholder="e.g. Midnight Luxury Beat" />
+            </div>
+            <div class="field">
+              <label for="musicMoodInput">Mood Tag</label>
+              <input id="musicMoodInput" class="input" type="text" placeholder="e.g. luxury-pulse, lofi-chill, corporate-upbeat" />
+            </div>
+            <div class="field">
+              <label for="musicBpmInput">BPM</label>
+              <input id="musicBpmInput" class="input mono" type="number" min="50" max="200" value="116" />
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="musicUrlInput">Direct Audio URL (MP3 / WAV / OGG HTTPS)</label>
+              <input id="musicUrlInput" class="input mono" type="url" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label for="musicTagsInput">Niche Tags (comma-separated)</label>
+              <input id="musicTagsInput" class="input mono" type="text" placeholder="brand, finance, vlog, tech" />
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;">
+            <button type="button" id="saveMusicBtn" class="btn btn-primary">+ Save Music Track</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Saved Music Tracks</h2>
+          </div>
+          <div id="musicLibraryList" class="library-list">
+            <p class="sub-hint">Loading music tracks from Firestore...</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reuse exact Taxtron Studio compositor modules for accurate live canvas preview -->
+  <script src="/edit/edl-engine.js"></script>
+  <script src="/edit/templates-engine.js"></script>
+  <script src="/edit/motion-graphics.js"></script>
+  <script type="module" src="/bhilai/bhilai.js"></script>
+</body>
+</html>

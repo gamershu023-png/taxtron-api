@@ -352,12 +352,159 @@
     return seeded;
   }
 
+  const SAFE_DYNAMIC_OVERLAYS = [
+    "brand_pr_badge",
+    "callout_2d",
+    "card_3d",
+    "plate_3d",
+    "number_counter",
+    "headline_wall",
+    "glass_card"
+  ];
+  const SAFE_DYNAMIC_THEMES = [
+    "kinetic_pop",
+    "depth_3d",
+    "brand_clean",
+    "vlog_natural",
+    "claude_clean",
+    "gold_bold"
+  ];
+  const DYNAMIC_REGISTRY = {};
+
+  function clampVal(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function sanitizeHexColor(hex, fallback) {
+    if (typeof hex === "string" && /^#[0-9a-fA-F]{3,8}$/.test(hex.trim())) {
+      return hex.trim();
+    }
+    return fallback;
+  }
+
   /**
-   * Apply a structured production template coherently across cuts, captions, and overlays.
+   * Convert a Firestore `edit_templates` document (admin-created or auto-director synthesized)
+   * into a validated, compositor-safe runtime template object (NEVER allows opaque full-screen boxes).
+   */
+  function normalizeDynamicTemplate(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const rawId = String(raw.id || raw.name || "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+    if (!rawId) return null;
+
+    const category = TEMPLATE_REGISTRY[raw.category] ? raw.category : "2d";
+    const baseFam = TEMPLATE_REGISTRY[category];
+    const palette = raw.palette && typeof raw.palette === "object" ? raw.palette : {};
+    const cap = raw.captionStyle && typeof raw.captionStyle === "object" ? raw.captionStyle : {};
+    const motion = raw.motionPreset && typeof raw.motionPreset === "object" ? raw.motionPreset : {};
+
+    const prefOverlays = Array.isArray(motion.preferredOverlays)
+      ? motion.preferredOverlays.filter((t) => SAFE_DYNAMIC_OVERLAYS.includes(t)).slice(0, 3)
+      : [];
+
+    const theme = SAFE_DYNAMIC_THEMES.includes(cap.theme) ? cap.theme : baseFam.captionOptions.theme;
+
+    return {
+      id: rawId,
+      label: String(raw.name || raw.label || rawId).slice(0, 48),
+      shortLabel: String(raw.name || rawId).slice(0, 18),
+      family: category,
+      category,
+      isDynamic: true,
+      source: String(raw.source || "admin-bhilai"),
+      status: raw.status === "draft" ? "draft" : "active",
+      description: String(raw.description || baseFam.description).slice(0, 180),
+      tags: Array.isArray(raw.tags) ? raw.tags.map((t) => String(t || "").toLowerCase().trim()).filter(Boolean) : [],
+      presetName: String(raw.name || baseFam.presetName).slice(0, 60),
+      accentColor: sanitizeHexColor(palette.primary, baseFam.accentColor),
+      secondaryColor: sanitizeHexColor(palette.secondary, baseFam.secondaryColor),
+      palette: {
+        primary: sanitizeHexColor(palette.primary, baseFam.accentColor),
+        secondary: sanitizeHexColor(palette.secondary, baseFam.secondaryColor),
+        surface: sanitizeHexColor(palette.surface, "#0b1426"),
+        text: sanitizeHexColor(palette.text, "#eef4fc")
+      },
+      captionOptions: {
+        theme,
+        yPct: Math.round(clampVal(Number(cap.yPct) || baseFam.captionOptions.yPct, 20, 88)),
+        scale: Math.round(clampVal(Number(cap.scale) || baseFam.captionOptions.scale, 0.75, 1.35) * 100) / 100
+      },
+      captionStyle: {
+        theme,
+        yPct: Math.round(clampVal(Number(cap.yPct) || baseFam.captionOptions.yPct, 20, 88)),
+        scale: Math.round(clampVal(Number(cap.scale) || baseFam.captionOptions.scale, 0.75, 1.35) * 100) / 100,
+        depth3d: Boolean(cap.depth3d || theme === "depth_3d"),
+        uppercase: cap.uppercase !== false
+      },
+      preferredOverlays: prefOverlays.length ? prefOverlays : baseFam.preferredOverlays,
+      motionPreset: {
+        preferredOverlays: prefOverlays.length ? prefOverlays : baseFam.preferredOverlays,
+        zoomPolicy: motion.zoomPolicy || baseFam.zoomPolicy,
+        showBrandCorner: Boolean(motion.showBrandCorner),
+        cornerLabel: String(motion.cornerLabel || raw.name || "TAXTRON").slice(0, 26),
+        allowFullscreen: false
+      },
+      zoomPolicy: motion.zoomPolicy || baseFam.zoomPolicy,
+      showBrandCorner: Boolean(motion.showBrandCorner),
+      cornerLabel: String(motion.cornerLabel || raw.name || "TAXTRON").slice(0, 26),
+      musicMood: raw.musicMood || null,
+      prompt: String(raw.prompt || baseFam.prompt).slice(0, 700)
+    };
+  }
+
+  function registerDynamicTemplates(list) {
+    if (!Array.isArray(list)) return [];
+    const added = [];
+    for (const raw of list) {
+      const clean = normalizeDynamicTemplate(raw);
+      if (clean && clean.status !== "draft") {
+        DYNAMIC_REGISTRY[clean.id] = clean;
+        added.push(clean);
+      }
+    }
+    return added;
+  }
+
+  function listDynamicTemplates() {
+    return Object.values(DYNAMIC_REGISTRY);
+  }
+
+  /**
+   * Return compact, prompt-ranked template candidates (Firestore + built-in) for /api/auto-edit.
+   */
+  function getAvailableTemplatesForApi(promptText) {
+    const tokens = String(promptText || "")
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((t) => t.length >= 3);
+
+    const all = [...listDynamicTemplates(), ...listTemplates()];
+    const scored = all.map((tpl) => {
+      const hay = `${tpl.id} ${tpl.label} ${tpl.category || tpl.family} ${(tpl.tags || []).join(" ")} ${tpl.description}`.toLowerCase();
+      let score = tpl.isDynamic ? 1 : 0;
+      for (const tok of tokens) {
+        if (hay.includes(tok)) score += 3;
+      }
+      return { tpl, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 18).map(({ tpl }) => ({
+      id: tpl.id,
+      name: tpl.label,
+      category: tpl.category || tpl.family,
+      tags: tpl.tags || [],
+      captionStyle: tpl.captionStyle || tpl.captionOptions,
+      motionPreset: { preferredOverlays: tpl.preferredOverlays }
+    }));
+  }
+
+  /**
+   * Apply a structured production template (built-in or Firestore cloud template) coherently across cuts, captions, and overlays.
    * Returns `{ template, edl, captionOptions }`.
    */
   function applyTemplateToEdl(rawEdl, templateId, clipsMap) {
-    const tpl = getTemplate(templateId);
+    const key = String(templateId || "").toLowerCase().trim();
+    const tpl = DYNAMIC_REGISTRY[key] || getTemplate(key);
     const EDL = global.TaxtronEDL;
 
     // First normalize base EDL to get accurate cut timings & totalDuration
@@ -366,19 +513,31 @@
       : rawEdl || { cuts: [], captions: [], overlays: [], totalDuration: 0 };
 
     const pacedCuts = applyCutPacingForTemplate(base.cuts, tpl.zoomPolicy);
-    const adaptedOverlays = adaptOverlaysForTemplate(
+    // For dynamic templates, adapt using their underlying family AND custom palette/preferredOverlays
+    const familyStub = { ...tpl, id: tpl.isDynamic ? tpl.family : tpl.id };
+    let adaptedOverlays = adaptOverlaysForTemplate(
       base.overlays,
       pacedCuts,
       base.totalDuration,
-      tpl,
+      familyStub,
       base.projectTitle
     );
 
+    if (tpl.isDynamic && Array.isArray(tpl.preferredOverlays) && tpl.preferredOverlays.length > 0) {
+      adaptedOverlays = adaptedOverlays.map((ov, idx) => ({
+        ...ov,
+        type: tpl.preferredOverlays[idx % tpl.preferredOverlays.length],
+        fullscreen: false,
+        accentColor: idx % 2 === 0 ? tpl.accentColor : tpl.secondaryColor
+      }));
+    }
+
     const updatedRaw = {
       ...base,
-      templateId: tpl.id,
+      templateId: tpl.showBrandCorner ? "brand" : tpl.id,
+      activeCloudTemplateId: tpl.isDynamic ? tpl.id : "",
       stylePreset: tpl.presetName,
-      brandCornerTag: tpl.showBrandCorner ? String(base.projectTitle || "TAXTRON BRAND").slice(0, 26) : "",
+      brandCornerTag: tpl.showBrandCorner ? String(tpl.cornerLabel || base.projectTitle || "TAXTRON BRAND").slice(0, 26) : "",
       cuts: pacedCuts,
       overlays: adaptedOverlays,
       directorNotes:
@@ -397,11 +556,21 @@
     };
   }
 
+  function getTemplateIncludingDynamic(templateId) {
+    const key = String(templateId || "").toLowerCase().trim();
+    return DYNAMIC_REGISTRY[key] || getTemplate(key);
+  }
+
   global.TaxtronTemplates = {
     TEMPLATE_ORDER,
     TEMPLATE_REGISTRY,
-    getTemplate,
+    DYNAMIC_REGISTRY,
+    getTemplate: getTemplateIncludingDynamic,
     listTemplates,
+    listDynamicTemplates,
+    normalizeDynamicTemplate,
+    registerDynamicTemplates,
+    getAvailableTemplatesForApi,
     inferTemplateIdFromPreset,
     applyTemplateToEdl
   };

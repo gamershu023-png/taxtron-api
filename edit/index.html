@@ -273,6 +273,9 @@
             <div id="templateDescHint" class="template-desc-hint">
               2D Motion: Crisp 2D kinetic captions, vivid highlight pills &amp; speech-synced badges.
             </div>
+            <select id="cloudTemplateSelect" class="studio-select hidden" aria-label="Cloud Studio Templates">
+              <option value="">✦ Cloud Studio Templates...</option>
+            </select>
           </div>
 
           <div class="preset-strip" id="presetStrip" role="group" aria-label="Editing style presets">
@@ -681,6 +684,7 @@
     } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
     import {
       getFirestore,
+      collection,
       doc,
       getDoc,
       setDoc,
@@ -944,6 +948,65 @@
       };
     }
 
+    function subscribeDynamicTemplates(onUpdate) {
+      return onSnapshot(
+        collection(db, "edit_templates"),
+        (snap) => {
+          const list = [];
+          snap.forEach((docSnap) => {
+            const data = docSnap.data() || {};
+            if (data.status !== "draft") {
+              list.push({ id: docSnap.id, ...data });
+            }
+          });
+          if (typeof onUpdate === "function") onUpdate(list);
+        },
+        (err) => {
+          console.warn("[TaxtronFirebase] edit_templates read skipped:", err.message);
+        }
+      );
+    }
+
+    function subscribeMusicLibrary(onUpdate) {
+      return onSnapshot(
+        collection(db, "edit_music"),
+        (snap) => {
+          const list = [];
+          snap.forEach((docSnap) => {
+            const data = docSnap.data() || {};
+            if (data.active !== false && data.audioUrl) {
+              list.push({ id: docSnap.id, ...data });
+            }
+          });
+          if (typeof onUpdate === "function") onUpdate(list);
+        },
+        (err) => {
+          console.warn("[TaxtronFirebase] edit_music read skipped:", err.message);
+        }
+      );
+    }
+
+    async function saveAutoSynthesizedTemplate(tpl) {
+      const user = auth.currentUser;
+      if (!user || !tpl || !tpl.id) return false;
+      const safeId = String(tpl.id).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+      if (!safeId) return false;
+      const ref = doc(db, "edit_templates", safeId);
+      const existing = await getDoc(ref);
+      // Never overwrite an existing admin-curated or previously synthesized template
+      if (existing.exists()) return false;
+      await setDoc(ref, {
+        ...tpl,
+        id: safeId,
+        source: "auto-director",
+        status: "active",
+        createdBy: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      return true;
+    }
+
     window.TaxtronFirebase = {
       app,
       auth,
@@ -961,6 +1024,9 @@
         return snap.exists() ? Math.max(0, Number(snap.data().videoExportCredits) || 0) : 0;
       },
       subscribeAuthAndCredits,
+      subscribeDynamicTemplates,
+      subscribeMusicLibrary,
+      saveAutoSynthesizedTemplate,
       recordVerifiedPayment,
       deductExportCredit
     };

@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.uid == "VxlPIeqMleUaw0cXuFM9TBbuhqt2";
+    }
+
+    function isValidAutoDirectorTemplate(data) {
+      return data.source == "auto-director"
+        && data.status == "active"
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 64
+        && data.category in ["brand", "vlog", "2d", "3d_captions", "3d_graphics"]
+        && data.captionStyle is map
+        && data.captionStyle.yPct >= 20 && data.captionStyle.yPct <= 88
+        && data.captionStyle.scale >= 0.75 && data.captionStyle.scale <= 1.35
+        && data.motionPreset is map
+        && data.motionPreset.allowFullscreen == false;
+    }
+
+    // Per-user profile, 1080p HD export credits & verified Razorpay payment receipts
+    match /users/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+
+      match /payments/{paymentId} {
+        allow read: if isSignedIn() && request.auth.uid == uid;
+        allow create: if isSignedIn()
+          && request.auth.uid == uid
+          && request.resource.data.status == "paid"
+          && request.resource.data.paymentId == paymentId;
+        allow update, delete: if false;
+      }
+    }
+
+    // Dynamic AI Video Studio Templates (/bhilai admin studio + /api/auto-edit auto-synthesis)
+    match /edit_templates/{templateId} {
+      allow read: if true;
+      allow write: if isAdmin();
+      // Safe create-only path for validated templates synthesized autonomously by AI Director
+      allow create: if isSignedIn()
+        && !exists(/databases/$(database)/documents/edit_templates/$(templateId))
+        && isValidAutoDirectorTemplate(request.resource.data);
+    }
+
+    // Royalty-free background music assets managed in /bhilai
+    match /edit_music/{trackId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Live platform updates feed (/updates & /notifications)
+    match /taxtron_updates/{updateId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
