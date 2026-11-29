@@ -614,8 +614,11 @@
           }
         });
 
-        // 2. Composite translucent motion graphics cleanly on top
+        // 2. Composite translucent 2D/3D motion graphics cleanly on top
         if (showOverlays) {
+          if (edl.templateId === "brand" && edl.brandCornerTag && typeof global.TaxtronMotion.drawBrandCornerTag === "function") {
+            global.TaxtronMotion.drawBrandCornerTag(ctx, edl.brandCornerTag, width, height);
+          }
           const overlays = global.TaxtronEDL.getActiveOverlays(edl, editedTime);
           for (const ov of overlays) {
             global.TaxtronMotion.drawMotionOverlay(ctx, ov, editedTime, width, height);
@@ -927,11 +930,11 @@
    */
   async function exportVideo(opts) {
     const {
-      edl,
+      edl: rawEdl,
       clipsMap,
       quality = "720p",
       aspectRatio = "9:16",
-      captionOptions = {},
+      captionOptions: rawCaptionOptions = {},
       showCaptions = true,
       showOverlays = true,
       watermark = true,
@@ -939,8 +942,33 @@
       signal
     } = opts;
 
-    if (!edl || !edl.cuts || edl.cuts.length === 0 || edl.totalDuration <= 0) {
+    if (!rawEdl || !rawEdl.cuts || rawEdl.cuts.length === 0 || rawEdl.totalDuration <= 0) {
       throw new Error("Timeline is empty. Upload at least one clip before exporting.");
+    }
+
+    // Mandatory pre-export cross-check: validates bounds, caption/FX sync, compositing safety, MP4/H.264/AAC & credit state
+    let edl = rawEdl;
+    let captionOptions = rawCaptionOptions;
+    let preExportCrossCheck = null;
+    if (global.TaxtronEDL && typeof global.TaxtronEDL.runEveryTurnCrossCheck === "function") {
+      preExportCrossCheck = global.TaxtronEDL.runEveryTurnCrossCheck({
+        turnType: "pre_export",
+        rawEdl,
+        clipsMap,
+        captionOptions: rawCaptionOptions,
+        ensureFullCoverage: false,
+        exportCheck: {
+          quality,
+          aspectRatio,
+          isSignedIn: isSignedIn(),
+          credits: getCredits()
+        }
+      });
+      edl = preExportCrossCheck.edl;
+      captionOptions = preExportCrossCheck.captionOptions;
+      if (!preExportCrossCheck.ok && preExportCrossCheck.warnings.length > 0) {
+        throw new Error(preExportCrossCheck.warnings[0]);
+      }
     }
 
     const { width, height } = getExportDimensions(aspectRatio, quality);
@@ -1029,7 +1057,8 @@
         durationSec: edl.totalDuration,
         width,
         height,
-        integrity
+        integrity,
+        crossCheck: preExportCrossCheck
       };
     } finally {
       for (const v of clonedVideos.values()) {

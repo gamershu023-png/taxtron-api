@@ -147,6 +147,9 @@
             </label>
           </div>
           <div class="stage-meta">
+            <button type="button" id="crossCheckBadge" class="meta-badge check-badge" title="Every-turn cross-check status (click to inspect details)">
+              ✓ Verified
+            </button>
             <span id="stageResBadge" class="meta-badge desktop-tablet-only">9:16 • Preview</span>
             <span id="activeCutBadge" class="meta-badge accent">No Cuts</span>
           </div>
@@ -253,18 +256,31 @@
         <!-- AI Director Section -->
         <section class="panel-section director-section">
           <div class="section-header">
-            <h2>2. AI Style &amp; Prompt</h2>
+            <h2>2. Template &amp; AI Style</h2>
             <button type="button" id="brandPrPresetBtn" class="btn-chip gold-chip" title="1-click viral hook + Brand PR badge + ₹/value counter edit for product &amp; brand demos">
               ✦ Brand &amp; PR
             </button>
           </div>
 
+          <div class="template-engine-block">
+            <div class="template-strip" id="templateStrip" role="group" aria-label="Production template family">
+              <button type="button" class="template-pill" data-template="brand" title="Lower-third brand callouts, value cards &amp; subtle brand accent">Brand</button>
+              <button type="button" class="template-pill" data-template="vlog" title="Natural pacing, conversational rhythm &amp; unobtrusive story beats">Vlog</button>
+              <button type="button" class="template-pill active" data-template="2d" title="Crisp 2D kinetic captions, highlight pills &amp; lightweight 2D badges">2D</button>
+              <button type="button" class="template-pill" data-template="3d_captions" title="Depth-styled 3D captions with layered extrusion &amp; perspective tilt">3D Captions</button>
+              <button type="button" class="template-pill" data-template="3d_graphics" title="Tilted 3D metric/stat cards &amp; translucent 3D depth plates">3D Graphics</button>
+            </div>
+            <div id="templateDescHint" class="template-desc-hint">
+              2D Motion: Crisp 2D kinetic captions, vivid highlight pills &amp; speech-synced badges.
+            </div>
+          </div>
+
           <div class="preset-strip" id="presetStrip" role="group" aria-label="Editing style presets">
             <button type="button" class="preset-pill active" data-preset="Claude Minimal">Claude Minimal</button>
             <button type="button" class="preset-pill" data-preset="Brand & PR (Viral + Finance)">Brand &amp; PR (Viral + ₹)</button>
-            <button type="button" class="preset-pill" data-preset="Viral Hook">Viral Hook</button>
-            <button type="button" class="preset-pill" data-preset="Finance Breakdown">Finance ₹</button>
-            <button type="button" class="preset-pill" data-preset="Podcast Clip">Podcast</button>
+            <button type="button" class="preset-pill" data-preset="Vlog Natural">Vlog Natural</button>
+            <button type="button" class="preset-pill" data-preset="3D Depth Captions">3D Captions</button>
+            <button type="button" class="preset-pill" data-preset="3D Motion Graphics">3D Graphics</button>
           </div>
 
           <div class="prompt-wrap">
@@ -272,7 +288,7 @@
               id="directorPrompt"
               class="prompt-input"
               rows="2"
-              placeholder="Describe your edit... e.g. Cut pauses, zoom-punch hook, Brand PR badge, kinetic captions, and ₹ value counter."
+              placeholder="Describe your edit... e.g. Cut pauses, zoom-punch hook, Brand PR badge, 3D captions, or 3D metric card."
             ></textarea>
 
             <details class="disclosure-box">
@@ -308,6 +324,15 @@
             </div>
             <p id="directorNotesText"></p>
           </div>
+
+          <div id="crossCheckBox" class="crosscheck-box hidden" role="status" aria-live="polite">
+            <div class="crosscheck-header">
+              <span>Every-Turn Cross-Check</span>
+              <span id="crossCheckTurnTag" class="sync-tag">Verified</span>
+            </div>
+            <p id="crossCheckSummaryText" class="crosscheck-summary"></p>
+            <ul id="crossCheckFixesList" class="crosscheck-fixes hidden"></ul>
+          </div>
         </section>
       </aside>
 
@@ -342,10 +367,13 @@
             <summary>Caption Style &amp; Position</summary>
             <div class="disclosure-body">
               <div class="field-row">
-                <label for="captionStyleSelect">Kinetic Theme</label>
+                <label for="captionStyleSelect">Kinetic &amp; 3D Theme</label>
                 <select id="captionStyleSelect" class="studio-select">
-                  <option value="kinetic_pop">Kinetic Pop (Teal Pill)</option>
-                  <option value="claude_clean">Claude Clean (Editorial)</option>
+                  <option value="kinetic_pop">2D Kinetic Pop (Teal Pill)</option>
+                  <option value="depth_3d">3D Depth Captions (Extruded Tilt)</option>
+                  <option value="brand_clean">Brand Clean (Editorial Bar)</option>
+                  <option value="vlog_natural">Vlog Natural (Clean Airy)</option>
+                  <option value="claude_clean">Claude Clean (Minimal Pill)</option>
                   <option value="gold_bold">Gold Highlight (Viral)</option>
                 </select>
               </div>
@@ -376,13 +404,15 @@
           <div class="pane-toolbar">
             <span class="pane-hint">Transparent over video</span>
             <div class="overlay-add-group">
+              <button type="button" class="btn-chip" data-add-overlay="callout_2d">+ 2D Badge</button>
+              <button type="button" class="btn-chip" data-add-overlay="card_3d">+ 3D Card</button>
+              <button type="button" class="btn-chip" data-add-overlay="plate_3d">+ 3D Plate</button>
               <button type="button" class="btn-chip" data-add-overlay="number_counter">+ ₹ Counter</button>
-              <button type="button" class="btn-chip" data-add-overlay="headline_wall">+ Headline</button>
               <button type="button" class="btn-chip" data-add-overlay="glass_card">+ Card</button>
             </div>
           </div>
           <div id="overlaysInspectorList" class="inspector-list">
-            <div class="empty-hint">No motion graphics yet. Run AI Director or add a template above.</div>
+            <div class="empty-hint">No motion graphics yet. Pick a Template, run AI Director, or add a 2D/3D block above.</div>
           </div>
         </div>
       </aside>
@@ -904,6 +934,7 @@
 
   <!-- STUDIO MODULES -->
   <script src="/edit/edl-engine.js"></script>
+  <script src="/edit/templates-engine.js"></script>
   <script src="/edit/motion-graphics.js"></script>
   <script src="/edit/export-engine.js"></script>
   <script src="/edit/studio-app.js"></script>

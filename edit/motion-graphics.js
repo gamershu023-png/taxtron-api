@@ -387,24 +387,28 @@
     const totalH = lines.length * lineHeight;
     const baseY = canvasH * yPct - totalH / 2 + lineHeight / 2;
 
-    // Subtle frosted backdrop for Claude Clean theme
-    if (theme === "claude_clean") {
+    // Subtle compact frosted backdrop for Claude Clean & Brand Clean themes (never full-screen)
+    if (theme === "claude_clean" || theme === "brand_clean") {
       const widest = Math.max(...lines.map((l) => l.width));
-      const padX = fontSize * 0.55;
-      const padY = fontSize * 0.35;
-      roundRectPath(
-        ctx,
-        (canvasW - widest) / 2 - padX,
-        baseY - lineHeight / 2 - padY,
-        widest + padX * 2,
-        totalH + padY * 2,
-        fontSize * 0.38
-      );
-      ctx.fillStyle = "rgba(8, 14, 26, 0.72)";
+      const padX = fontSize * 0.52;
+      const padY = fontSize * 0.32;
+      const bx = (canvasW - widest) / 2 - padX;
+      const by = baseY - lineHeight / 2 - padY;
+      const bw = widest + padX * 2;
+      const bh = totalH + padY * 2;
+      roundRectPath(ctx, bx, by, bw, bh, fontSize * 0.34);
+      ctx.fillStyle = theme === "brand_clean" ? "rgba(8, 13, 24, 0.62)" : "rgba(8, 14, 26, 0.68)";
       ctx.fill();
-      ctx.strokeStyle = "rgba(56, 214, 196, 0.28)";
+      ctx.strokeStyle = theme === "brand_clean" ? "rgba(245, 165, 36, 0.42)" : "rgba(56, 214, 196, 0.28)";
       ctx.lineWidth = Math.max(1.5, minDim * 0.0025);
       ctx.stroke();
+
+      if (theme === "brand_clean") {
+        // Sleek left brand accent bar
+        roundRectPath(ctx, bx + 2, by + bh * 0.18, Math.max(3.5, minDim * 0.007), bh * 0.64, 3);
+        ctx.fillStyle = "#f5a524";
+        ctx.fill();
+      }
     }
 
     for (let li = 0; li < lines.length; li++) {
@@ -415,17 +419,22 @@
       for (const item of line.items) {
         const cx = x + item.width / 2;
         const popScale = item.isActive
-          ? 1 + 0.13 * Math.sin(clamp(item.activeProg * 2.2, 0, 1) * Math.PI)
+          ? 1 + (theme === "vlog_natural" ? 0.06 : 0.13) * Math.sin(clamp(item.activeProg * 2.2, 0, 1) * Math.PI)
           : 1;
 
         ctx.save();
         ctx.translate(cx, y);
         ctx.scale(popScale, popScale);
+        if (theme === "depth_3d") {
+          // Subtle perspective tilt & italic shear strictly bounded inside safe margins
+          const tiltY = item.isActive ? -0.045 : -0.025;
+          ctx.transform(1, tiltY, -0.09, 1, 0, 0);
+        }
         ctx.translate(-item.width / 2, 0);
 
         const isPower = item.word.highlight;
 
-        // Active word pill highlight for kinetic_pop
+        // Active word pill highlight for kinetic_pop & subtle warm pill for vlog_natural
         if (theme === "kinetic_pop" && item.isActive) {
           const px = fontSize * 0.24;
           const py = fontSize * 0.18;
@@ -435,32 +444,92 @@
           ctx.shadowBlur = fontSize * 0.45;
           ctx.fill();
           ctx.shadowBlur = 0;
+        } else if (theme === "vlog_natural" && item.isActive) {
+          const px = fontSize * 0.2;
+          const py = fontSize * 0.12;
+          roundRectPath(ctx, -px, -fontSize * 0.5 - py * 0.4, item.width + px * 2, fontSize * 1.0 + py * 0.8, fontSize * 0.28);
+          ctx.fillStyle = isPower ? "rgba(245, 165, 36, 0.26)" : "rgba(56, 214, 196, 0.24)";
+          ctx.fill();
         }
 
-        // Crisp dark outline & drop shadow for universal legibility
-        if (!(theme === "kinetic_pop" && item.isActive)) {
-          ctx.lineWidth = Math.max(4, fontSize * 0.17);
+        if (theme === "depth_3d") {
+          // 3D Depth Captions: multi-layer extrusion stack + drop shadow + crisp specular bevel face
+          const depthLayers = Math.max(4, Math.round(fontSize * 0.12));
+          const stepX = Math.max(1.2, fontSize * 0.024);
+          const stepY = Math.max(1.4, fontSize * 0.028);
+
+          // Soft ambient floor shadow behind extrusion
+          ctx.save();
+          ctx.fillStyle = "rgba(3, 7, 16, 0.58)";
+          ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+          ctx.shadowBlur = fontSize * 0.34;
+          ctx.fillText(item.text, depthLayers * stepX + 2, depthLayers * stepY + 4);
+          ctx.restore();
+
+          // Extruded 3D side layers (back to front)
+          const sideColor = item.isActive
+            ? isPower
+              ? "#9a5607"
+              : "#0f7268"
+            : isPower
+            ? "#7c470b"
+            : "#17253e";
+          for (let d = depthLayers; d >= 1; d--) {
+            ctx.fillStyle = d === depthLayers ? "rgba(5, 10, 22, 0.92)" : sideColor;
+            ctx.fillText(item.text, d * stepX, d * stepY);
+          }
+
+          // Outer edge stroke for crisp legibility over bright footage
+          ctx.lineWidth = Math.max(2.5, fontSize * 0.09);
           ctx.lineJoin = "round";
-          ctx.strokeStyle = "rgba(4, 8, 18, 0.94)";
-          ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
-          ctx.shadowBlur = fontSize * 0.28;
-          ctx.shadowOffsetY = fontSize * 0.08;
+          ctx.strokeStyle = "rgba(5, 10, 22, 0.9)";
           ctx.strokeText(item.text, 0, 0);
-          ctx.shadowBlur = 0;
-          ctx.shadowOffsetY = 0;
-        }
 
-        // Fill color by theme
-        if (theme === "kinetic_pop") {
-          ctx.fillStyle = item.isActive ? "#05141a" : isPower ? "#ffbe4d" : item.isSpoken ? "#ffffff" : "rgba(255,255,255,0.78)";
-        } else if (theme === "gold_bold") {
-          ctx.fillStyle = item.isActive ? "#ffbe4d" : isPower ? "#38d6c4" : "#ffffff";
+          // Top bright gradient face
+          const faceGrad = ctx.createLinearGradient(0, -fontSize * 0.55, 0, fontSize * 0.55);
+          if (item.isActive) {
+            faceGrad.addColorStop(0, "#ffffff");
+            faceGrad.addColorStop(0.55, isPower ? "#ffd166" : "#5ef2e0");
+            faceGrad.addColorStop(1, isPower ? "#f59e0b" : "#14b8a6");
+          } else if (isPower) {
+            faceGrad.addColorStop(0, "#fff4cc");
+            faceGrad.addColorStop(1, "#f5a524");
+          } else {
+            faceGrad.addColorStop(0, "#ffffff");
+            faceGrad.addColorStop(1, "#cbd5e1");
+          }
+          ctx.fillStyle = faceGrad;
+          ctx.fillText(item.text, 0, 0);
         } else {
-          // claude_clean
-          ctx.fillStyle = item.isActive ? "#38d6c4" : isPower ? "#ffbe4d" : "rgba(241, 245, 249, 0.95)";
-        }
+          // Crisp dark outline & drop shadow for universal legibility
+          if (!(theme === "kinetic_pop" && item.isActive)) {
+            ctx.lineWidth = Math.max(4, fontSize * 0.17);
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = "rgba(4, 8, 18, 0.94)";
+            ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+            ctx.shadowBlur = fontSize * 0.28;
+            ctx.shadowOffsetY = fontSize * 0.08;
+            ctx.strokeText(item.text, 0, 0);
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+          }
 
-        ctx.fillText(item.text, 0, 0);
+          // Fill color by theme
+          if (theme === "kinetic_pop") {
+            ctx.fillStyle = item.isActive ? "#05141a" : isPower ? "#ffbe4d" : item.isSpoken ? "#ffffff" : "rgba(255,255,255,0.78)";
+          } else if (theme === "gold_bold") {
+            ctx.fillStyle = item.isActive ? "#ffbe4d" : isPower ? "#38d6c4" : "#ffffff";
+          } else if (theme === "vlog_natural") {
+            ctx.fillStyle = item.isActive ? (isPower ? "#ffcf66" : "#67f0df") : isPower ? "#ffbe4d" : "#f8fafc";
+          } else if (theme === "brand_clean") {
+            ctx.fillStyle = item.isActive ? "#f5a524" : isPower ? "#38d6c4" : "#f8fafc";
+          } else {
+            // claude_clean
+            ctx.fillStyle = item.isActive ? "#38d6c4" : isPower ? "#ffbe4d" : "rgba(241, 245, 249, 0.95)";
+          }
+
+          ctx.fillText(item.text, 0, 0);
+        }
         ctx.restore();
 
         x += item.width + wordGap;
@@ -889,9 +958,312 @@
     ctx.restore();
   }
 
+  /* --------------------------------------------------------------------------
+     Motion Graphic Template 5: callout_2d (Lightweight 2D Motion / Vlog Marker)
+     -------------------------------------------------------------------------- */
+  function drawCallout2D(ctx, overlay, localTime, duration, w, h) {
+    const accent = overlay.accentColor || "#38d6c4";
+    const enter = easeOutBack(clamp(localTime / 0.3, 0, 1));
+    const exit = easeOutCubic(clamp((duration - localTime) / 0.24, 0, 1));
+    const alpha = clamp(enter, 0, 1) * exit;
+    const minDim = Math.min(w, h);
+
+    const titleText = String(overlay.title || "KEY MOMENT").toUpperCase().slice(0, 30);
+    const subText = String(overlay.subtitle || "").slice(0, 38);
+
+    const titleSize = Math.round(minDim * 0.036);
+    const subSize = Math.round(minDim * 0.022);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `800 ${titleSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    const tw = ctx.measureText(titleText).width;
+    ctx.font = `600 ${subSize}px "JetBrains Mono", monospace`;
+    const sw = subText ? ctx.measureText(subText).width : 0;
+
+    const padX = Math.round(minDim * 0.036);
+    const padY = Math.round(minDim * 0.022);
+    const barGap = Math.round(minDim * 0.028);
+    const cardW = Math.min(w * 0.78, Math.max(tw, sw) + padX * 2 + barGap);
+    const cardH = padY * 2 + titleSize * 1.2 + (subText ? subSize * 1.35 : 0);
+
+    // Compact top-left safe-zone placement so vlogger/subject stays completely clear
+    const x = Math.round(w * 0.06) + (1 - clamp(enter, 0, 1)) * -20;
+    const y = Math.round(h * 0.14);
+
+    roundRectPath(ctx, x, y, cardW, cardH, minDim * 0.024);
+    ctx.fillStyle = "rgba(8, 14, 26, 0.52)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+    ctx.shadowBlur = minDim * 0.028;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = hexToRgba(accent, 0.65);
+    ctx.lineWidth = Math.max(1.5, minDim * 0.0028);
+    ctx.stroke();
+
+    // Crisp 2D left marker pill
+    roundRectPath(ctx, x + padX * 0.45, y + padY * 0.8, Math.max(4, minDim * 0.009), cardH - padY * 1.6, 4);
+    ctx.fillStyle = accent;
+    ctx.fill();
+
+    const tx = x + padX * 0.45 + barGap;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    if (subText) {
+      ctx.font = `700 ${subSize}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = accent;
+      ctx.fillText(subText.toUpperCase(), tx, y + padY + subSize * 0.5);
+      ctx.font = `800 ${titleSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(titleText, tx, y + cardH - padY - titleSize * 0.48);
+    } else {
+      ctx.font = `800 ${titleSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(titleText, tx, y + cardH / 2);
+    }
+
+    ctx.restore();
+  }
+
+  /* --------------------------------------------------------------------------
+     Motion Graphic Template 6: card_3d (Tilted 3D Metric / Stat Card — Translucent)
+     -------------------------------------------------------------------------- */
+  function drawCard3D(ctx, overlay, localTime, duration, w, h) {
+    const accent = overlay.accentColor || "#f5a524";
+    const enter = easeOutBack(clamp(localTime / 0.38, 0, 1));
+    const exit = easeOutCubic(clamp((duration - localTime) / 0.26, 0, 1));
+    const alpha = clamp(enter, 0, 1) * exit;
+    const countProg = easeOutExpo(clamp((localTime - 0.08) / Math.max(0.55, duration * 0.66), 0, 1));
+
+    const fromVal = Number(overlay.fromValue) || 0;
+    const toVal = Number(overlay.toValue) || 100;
+    const currentVal = fromVal + (toVal - fromVal) * countProg;
+    const isInt = Number.isInteger(fromVal) && Number.isInteger(toVal);
+    const prefix = overlay.prefix || "";
+    const suffix = overlay.suffix || "";
+    const locale = prefix.includes("₹") ? "en-IN" : "en-US";
+    const formattedNum = isInt
+      ? Math.round(currentVal).toLocaleString(locale)
+      : currentVal.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const displayNum = `${prefix}${formattedNum}${suffix}`;
+
+    const minDim = Math.min(w, h);
+    const isPortrait = h >= w;
+    const cardW = Math.min(w * 0.74, minDim * 0.74);
+    const cardH = Math.round(minDim * 0.27);
+    const radius = minDim * 0.036;
+    const cx = w / 2;
+    const cy = isPortrait ? h * 0.56 : h * 0.55;
+    const floatY = Math.sin(localTime * 2.6) * (minDim * 0.008);
+    const slideY = (1 - clamp(enter, 0, 1)) * 26;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy + slideY + floatY);
+    const sc = 0.9 + 0.1 * clamp(enter, 0, 1);
+    ctx.scale(sc, sc);
+    // Controlled 3D perspective tilt keeping card strictly inside safe margins
+    ctx.transform(1, -0.04, -0.08, 0.98, 0, 0);
+
+    // 3D depth extrusion base layers (back-to-front thickness wall)
+    const depthSteps = 7;
+    const dxStep = minDim * 0.0026;
+    const dyStep = minDim * 0.0036;
+    for (let d = depthSteps; d >= 1; d--) {
+      roundRectPath(ctx, -cardW / 2 + d * dxStep, -cardH / 2 + d * dyStep, cardW, cardH, radius);
+      ctx.fillStyle = d === depthSteps ? "rgba(4, 9, 18, 0.55)" : hexToRgba(accent, 0.18 + (1 - d / depthSteps) * 0.16);
+      ctx.fill();
+    }
+
+    // Main translucent 3D front face (underlying video remains clearly visible)
+    const faceGrad = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
+    faceGrad.addColorStop(0, "rgba(18, 30, 54, 0.64)");
+    faceGrad.addColorStop(1, "rgba(7, 13, 25, 0.56)");
+    roundRectPath(ctx, -cardW / 2, -cardH / 2, cardW, cardH, radius);
+    ctx.fillStyle = faceGrad;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+    ctx.shadowBlur = minDim * 0.04;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Top specular glass highlight edge
+    ctx.strokeStyle = hexToRgba(accent, 0.82);
+    ctx.lineWidth = Math.max(2, minDim * 0.0038);
+    ctx.stroke();
+
+    // Subtle glossy diagonal sheen stripe
+    ctx.save();
+    roundRectPath(ctx, -cardW / 2, -cardH / 2, cardW, cardH, radius);
+    ctx.clip();
+    const sheenGrad = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW * 0.25, cardH * 0.25);
+    sheenGrad.addColorStop(0, "rgba(255, 255, 255, 0.14)");
+    sheenGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = sheenGrad;
+    ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH * 0.55);
+    ctx.restore();
+
+    // Eyebrow badge
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const titleSize = Math.round(minDim * 0.026);
+    ctx.font = `700 ${titleSize}px "JetBrains Mono", monospace`;
+    ctx.fillStyle = accent;
+    ctx.fillText(String(overlay.title || "3D METRIC").toUpperCase().slice(0, 32), 0, -cardH * 0.3);
+
+    // Extruded 3D metric value
+    let numSize = Math.round(minDim * 0.098);
+    ctx.font = `800 ${numSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    while (ctx.measureText(displayNum).width > cardW * 0.84 && numSize > minDim * 0.048) {
+      numSize -= 2;
+      ctx.font = `800 ${numSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    }
+    ctx.fillStyle = "rgba(5, 10, 22, 0.82)";
+    ctx.fillText(displayNum, 3, cardH * 0.02 + 4);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(displayNum, 0, cardH * 0.01);
+
+    // 3D metric bar
+    const trackW = cardW * 0.68;
+    const trackH = Math.max(4, minDim * 0.01);
+    const trackY = cardH * 0.26;
+    roundRectPath(ctx, -trackW / 2, trackY, trackW, trackH, trackH / 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.fill();
+    roundRectPath(ctx, -trackW / 2, trackY, Math.max(trackH, trackW * countProg), trackH, trackH / 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+
+    if (overlay.subtitle) {
+      const subSize = Math.round(minDim * 0.022);
+      ctx.font = `600 ${subSize}px "Inter", sans-serif`;
+      ctx.fillStyle = "rgba(235, 243, 252, 0.9)";
+      ctx.fillText(String(overlay.subtitle).slice(0, 44), 0, cardH * 0.4);
+    }
+
+    ctx.restore();
+  }
+
+  /* --------------------------------------------------------------------------
+     Motion Graphic Template 7: plate_3d (Tilted 3D Depth Callout Plate — Translucent)
+     -------------------------------------------------------------------------- */
+  function drawPlate3D(ctx, overlay, localTime, duration, w, h) {
+    const accent = overlay.accentColor || "#38d6c4";
+    const enter = easeOutExpo(clamp(localTime / 0.34, 0, 1));
+    const exit = easeOutCubic(clamp((duration - localTime) / 0.25, 0, 1));
+    const alpha = enter * exit;
+    const minDim = Math.min(w, h);
+    const isPortrait = h >= w;
+
+    const titleText = String(overlay.title || "3D CALLOUT").toUpperCase().slice(0, 32);
+    const subText = String(overlay.subtitle || "STUDIO MOTION").toUpperCase().slice(0, 40);
+
+    const titleSize = Math.round(minDim * 0.048);
+    const subSize = Math.round(minDim * 0.022);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `800 ${titleSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    const tw = ctx.measureText(titleText).width;
+    ctx.font = `700 ${subSize}px "JetBrains Mono", monospace`;
+    const sw = ctx.measureText(subText).width;
+
+    const padX = Math.round(minDim * 0.048);
+    const padY = Math.round(minDim * 0.028);
+    const cardW = Math.min(w * 0.78, Math.max(tw, sw, minDim * 0.36) + padX * 2);
+    const cardH = padY * 2 + titleSize * 1.24 + subSize * 1.45;
+    const radius = minDim * 0.032;
+
+    const cx = w / 2;
+    const cy = (isPortrait ? h * 0.2 : h * 0.21) + (1 - enter) * -18;
+    const floatY = Math.sin(localTime * 2.4) * (minDim * 0.006);
+
+    ctx.translate(cx, cy + floatY);
+    // Subtle opposite perspective tilt for dynamic 3D plate look inside safe bounds
+    ctx.transform(1, 0.028, -0.075, 0.99, 0, 0);
+
+    // Multi-layer 3D extruded bevel edge
+    const layers = 6;
+    const sx = minDim * 0.0024;
+    const sy = minDim * 0.0034;
+    for (let d = layers; d >= 1; d--) {
+      roundRectPath(ctx, -cardW / 2 + d * sx, -cardH / 2 + d * sy, cardW, cardH, radius);
+      ctx.fillStyle = d === layers ? "rgba(4, 9, 18, 0.56)" : hexToRgba(accent, 0.2 + (1 - d / layers) * 0.18);
+      ctx.fill();
+    }
+
+    // Translucent 3D plate body
+    const bodyGrad = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
+    bodyGrad.addColorStop(0, "rgba(16, 28, 50, 0.62)");
+    bodyGrad.addColorStop(1, "rgba(7, 13, 24, 0.54)");
+    roundRectPath(ctx, -cardW / 2, -cardH / 2, cardW, cardH, radius);
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    ctx.strokeStyle = hexToRgba(accent, 0.8);
+    ctx.lineWidth = Math.max(1.8, minDim * 0.0034);
+    ctx.stroke();
+
+    // Accent eyebrow & extruded 3D title
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `700 ${subSize}px "JetBrains Mono", monospace`;
+    ctx.fillStyle = accent;
+    ctx.fillText(subText, 0, -cardH / 2 + padY + subSize * 0.52);
+
+    ctx.font = `800 ${titleSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    const ty = cardH / 2 - padY - titleSize * 0.45;
+    ctx.fillStyle = "rgba(4, 9, 18, 0.85)";
+    ctx.fillText(titleText, 2.5, ty + 3);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(titleText, 0, ty);
+
+    ctx.restore();
+  }
+
+  /* --------------------------------------------------------------------------
+     Subtle Brand Corner Accent (Only when Brand template is active)
+     -------------------------------------------------------------------------- */
+  function drawBrandCornerTag(ctx, label, w, h) {
+    const clean = String(label || "").trim().slice(0, 24);
+    if (!clean) return;
+    const minDim = Math.min(w, h);
+    const fontSize = Math.round(minDim * 0.022);
+
+    ctx.save();
+    ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+    const text = clean.toUpperCase();
+    const tw = ctx.measureText(text).width;
+    const padX = fontSize * 0.85;
+    const padY = fontSize * 0.48;
+    const dotSpace = fontSize * 0.9;
+    const bw = Math.min(w * 0.46, tw + padX * 2 + dotSpace);
+    const bh = fontSize + padY * 2;
+    const x = minDim * 0.04;
+    const y = minDim * 0.04;
+
+    roundRectPath(ctx, x, y, bw, bh, bh / 2);
+    ctx.fillStyle = "rgba(8, 14, 26, 0.48)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(245, 165, 36, 0.52)";
+    ctx.lineWidth = Math.max(1, minDim * 0.002);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x + padX * 0.85, y + bh / 2, Math.max(3, fontSize * 0.24), 0, Math.PI * 2);
+    ctx.fillStyle = "#f5a524";
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x + padX * 0.85 + dotSpace * 0.72, y + bh / 2);
+    ctx.restore();
+  }
+
   /**
    * Dispatch active motion-graphic overlay renderer.
-   * Regular cards (brand_pr_badge, number_counter, headline_wall, glass_card) stay transparent around their box;
+   * All 2D & 3D cards stay translucent and bounded around their box;
    * full-screen opaque backgrounds are ONLY drawn for explicit slate/end_card overlays.
    */
   function drawMotionOverlay(ctx, overlay, editedTime, canvasW, canvasH) {
@@ -900,10 +1272,16 @@
     const duration = Math.max(0.4, overlay.endSec - overlay.startSec);
     if (localTime < 0 || localTime > duration) return;
 
-    if (overlay.fullscreen === true || overlay.type === "slate" || overlay.type === "end_card") {
+    if (overlay.type === "slate" || overlay.type === "end_card") {
       drawFullscreenSlate(ctx, overlay, localTime, duration, canvasW, canvasH);
     } else if (overlay.type === "brand_pr_badge") {
       drawBrandPrBadge(ctx, overlay, localTime, duration, canvasW, canvasH);
+    } else if (overlay.type === "callout_2d") {
+      drawCallout2D(ctx, overlay, localTime, duration, canvasW, canvasH);
+    } else if (overlay.type === "card_3d") {
+      drawCard3D(ctx, overlay, localTime, duration, canvasW, canvasH);
+    } else if (overlay.type === "plate_3d") {
+      drawPlate3D(ctx, overlay, localTime, duration, canvasW, canvasH);
     } else if (overlay.type === "number_counter") {
       drawNumberCounter(ctx, overlay, localTime, duration, canvasW, canvasH);
     } else if (overlay.type === "glass_card") {
@@ -974,8 +1352,8 @@
   /**
    * Render a complete composite frame:
    * 1. ALWAYS draw active video frame first (falling back to nearest valid clip/frame if seeking)
-   * 2. Composite translucent motion graphics on top (keeping video visible underneath)
-   * 3. Composite kinetic captions on top
+   * 2. Composite translucent 2D/3D motion graphics & optional brand corner accent on top
+   * 3. Composite kinetic / 3D captions on top
    * 4. Optional watermark / preview safe-zone guides
    */
   function renderCompositeFrame(ctx, params) {
@@ -1018,15 +1396,18 @@
       getVideoElement
     });
 
-    // Step 2: Composite motion graphic overlays cleanly on top of the video
+    // Step 2: Composite 2D/3D motion graphic overlays cleanly on top of the video
     if (showOverlays && edl) {
+      if (edl.templateId === "brand" && edl.brandCornerTag) {
+        drawBrandCornerTag(ctx, edl.brandCornerTag, canvasW, canvasH);
+      }
       const overlays = global.TaxtronEDL.getActiveOverlays(edl, editedTime);
       for (const ov of overlays) {
         drawMotionOverlay(ctx, ov, editedTime, canvasW, canvasH);
       }
     }
 
-    // Step 3: Composite kinetic captions cleanly on top
+    // Step 3: Composite kinetic / 3D captions cleanly on top
     if (showCaptions && edl) {
       const caption = global.TaxtronEDL.getActiveCaption(edl, editedTime);
       if (caption) {
@@ -1155,6 +1536,7 @@
     drawVideoFrame,
     drawKineticCaptions,
     drawMotionOverlay,
+    drawBrandCornerTag,
     drawSafeZones,
     drawWatermark,
     renderCompositeFrame

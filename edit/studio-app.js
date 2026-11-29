@@ -7,6 +7,7 @@
 
   const API_BASE = "https://project-0wxuy.vercel.app/api";
   const EDL = window.TaxtronEDL;
+  const Templates = window.TaxtronTemplates;
   const Motion = window.TaxtronMotion;
   const Exporter = window.TaxtronExport;
 
@@ -26,7 +27,9 @@
     clipCounter: 0,
     edl: null,
     history: new EDL.HistoryStack(40),
+    selectedTemplate: "2d",
     selectedPreset: "Claude Minimal",
+    lastCrossCheck: null,
     aspectRatio: "9:16",
     showCaptions: true,
     showOverlays: true,
@@ -78,6 +81,8 @@
     fileInput: document.getElementById("fileInput"),
     clipList: document.getElementById("clipList"),
 
+    templateStrip: document.getElementById("templateStrip"),
+    templateDescHint: document.getElementById("templateDescHint"),
     refineModeToggle: document.getElementById("refineModeToggle"),
     presetStrip: document.getElementById("presetStrip"),
     brandPrPresetBtn: document.getElementById("brandPrPresetBtn"),
@@ -89,6 +94,11 @@
     directorNotesBox: document.getElementById("directorNotesBox"),
     directorNotesText: document.getElementById("directorNotesText"),
     audioSyncTag: document.getElementById("audioSyncTag"),
+    crossCheckBadge: document.getElementById("crossCheckBadge"),
+    crossCheckBox: document.getElementById("crossCheckBox"),
+    crossCheckTurnTag: document.getElementById("crossCheckTurnTag"),
+    crossCheckSummaryText: document.getElementById("crossCheckSummaryText"),
+    crossCheckFixesList: document.getElementById("crossCheckFixesList"),
 
     toggleCaptions: document.getElementById("toggleCaptions"),
     toggleOverlays: document.getElementById("toggleOverlays"),
@@ -277,9 +287,114 @@
     dom.redoBtn.disabled = !state.history.canRedo();
   }
 
+  function syncCaptionControlsUI() {
+    if (dom.captionStyleSelect && state.captionOptions.theme) {
+      dom.captionStyleSelect.value = state.captionOptions.theme;
+    }
+    if (dom.captionYRange) {
+      dom.captionYRange.value = String(Math.round(state.captionOptions.yPct));
+    }
+    if (dom.captionYVal) {
+      dom.captionYVal.textContent = `${Math.round(state.captionOptions.yPct)}%`;
+    }
+    if (dom.captionScaleRange) {
+      dom.captionScaleRange.value = String(state.captionOptions.scale);
+    }
+    if (dom.captionScaleVal) {
+      dom.captionScaleVal.textContent = `${Number(state.captionOptions.scale).toFixed(2)}x`;
+    }
+  }
+
+  function syncTemplateUI(templateId) {
+    if (!Templates) return;
+    const tpl = Templates.getTemplate(templateId);
+    state.selectedTemplate = tpl.id;
+    if (dom.templateStrip) {
+      dom.templateStrip.querySelectorAll(".template-pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.template === tpl.id);
+      });
+    }
+    if (dom.templateDescHint) {
+      dom.templateDescHint.textContent = `${tpl.label}: ${tpl.description}`;
+    }
+  }
+
+  function applyCrossCheckReport(report, options) {
+    if (!report) return;
+    state.lastCrossCheck = report;
+    const opts = options || {};
+    const fixCount = Array.isArray(report.fixes) ? report.fixes.length : 0;
+    const warnCount = Array.isArray(report.warnings) ? report.warnings.length : 0;
+
+    if (dom.crossCheckBadge) {
+      dom.crossCheckBadge.classList.remove("repaired", "warn");
+      if (warnCount > 0 || !report.ok) {
+        dom.crossCheckBadge.classList.add("warn");
+        dom.crossCheckBadge.textContent = `⚠ Check (${warnCount || 1})`;
+      } else if (fixCount > 0) {
+        dom.crossCheckBadge.classList.add("repaired");
+        dom.crossCheckBadge.textContent = `✦ Fixed (${fixCount})`;
+      } else {
+        dom.crossCheckBadge.textContent = "✓ Verified";
+      }
+      dom.crossCheckBadge.title = report.summary;
+    }
+
+    if (dom.crossCheckBox && dom.crossCheckSummaryText && dom.crossCheckTurnTag && dom.crossCheckFixesList) {
+      dom.crossCheckBox.classList.remove("repaired", "warn");
+      if (warnCount > 0 || !report.ok) {
+        dom.crossCheckBox.classList.add("warn");
+        dom.crossCheckTurnTag.textContent = "Needs Attention";
+      } else if (fixCount > 0) {
+        dom.crossCheckBox.classList.add("repaired");
+        dom.crossCheckTurnTag.textContent = `Auto-Fixed (${fixCount})`;
+      } else {
+        dom.crossCheckTurnTag.textContent = "All Checks Passed";
+      }
+      dom.crossCheckSummaryText.textContent = report.summary;
+
+      const items = [...(report.fixes || []), ...(report.warnings || [])];
+      if (items.length > 0) {
+        dom.crossCheckFixesList.innerHTML = items.map((line) => `<li>${escapeHtml(line)}</li>`).join("");
+        dom.crossCheckFixesList.classList.remove("hidden");
+        dom.crossCheckBox.classList.remove("hidden");
+      } else {
+        dom.crossCheckFixesList.innerHTML = "";
+        dom.crossCheckFixesList.classList.add("hidden");
+        if (opts.forceShow) {
+          dom.crossCheckBox.classList.remove("hidden");
+        }
+      }
+    }
+
+    if (fixCount > 0 && opts.notifyFixes !== false) {
+      console.info("[Taxtron Cross-Check]", report.turnType, report.fixes);
+    }
+  }
+
   function setEdl(rawEdl, pushHistory, normOptions) {
-    const normalized = EDL.normalizeEdl(rawEdl, state.clipsMap, normOptions);
+    const opts = normOptions && typeof normOptions === "object" ? normOptions : {};
+    const turnType = opts.turnType || (opts.ensureFullCoverage ? "ai_director" : "timeline_update");
+
+    // Mandatory Every-Turn Cross-Check runs on EVERY EDL update
+    const report = EDL.runEveryTurnCrossCheck({
+      turnType,
+      rawEdl,
+      clipsMap: state.clipsMap,
+      captionOptions: state.captionOptions,
+      ensureFullCoverage: Boolean(opts.ensureFullCoverage),
+      exportCheck: opts.exportCheck || null
+    });
+
+    const normalized = report.edl;
     state.edl = normalized;
+    state.captionOptions = report.captionOptions;
+    syncCaptionControlsUI();
+    if (normalized.templateId) {
+      syncTemplateUI(normalized.templateId);
+    }
+    applyCrossCheckReport(report, { notifyFixes: opts.notifyFixes !== false });
+
     if (pushHistory !== false) {
       state.history.push(EDL.serializeEdlForApi(normalized));
     }
@@ -294,6 +409,44 @@
     updateHistoryButtons();
     renderAllViews();
     renderPreviewFrame();
+
+    if (report.fixes.length > 0 && (turnType === "ai_director" || turnType === "template_switch")) {
+      showToast(`Cross-check auto-fixed ${report.fixes.length} item${report.fixes.length > 1 ? "s" : ""}: ${report.fixes[0]}`, "gold");
+    }
+    return report;
+  }
+
+  function applyProductionTemplate(templateId, opts) {
+    if (!Templates) return;
+    const options = opts || {};
+    const tpl = Templates.getTemplate(templateId);
+    syncTemplateUI(tpl.id);
+
+    state.selectedPreset = tpl.presetName;
+    if (dom.presetStrip) {
+      dom.presetStrip.querySelectorAll(".preset-pill").forEach((p) => {
+        p.classList.toggle("active", p.dataset.preset === tpl.presetName);
+      });
+    }
+
+    if (options.updatePrompt !== false && (!dom.directorPrompt.value.trim() || options.forcePrompt)) {
+      dom.directorPrompt.value = tpl.prompt;
+    }
+
+    state.captionOptions = { ...tpl.captionOptions };
+    syncCaptionControlsUI();
+
+    if (state.clips.length > 0) {
+      const baseRaw = state.edl ? EDL.serializeEdlForApi(state.edl) : EDL.serializeEdlForApi(EDL.buildDefaultEdl(state.clips));
+      const applied = Templates.applyTemplateToEdl(baseRaw, tpl.id, state.clipsMap);
+      state.captionOptions = { ...applied.captionOptions };
+      syncCaptionControlsUI();
+      setEdl(applied.edl, true, { ensureFullCoverage: true, turnType: "template_switch" });
+      showToast(`${tpl.label} template applied across cuts, captions & motion graphics!`);
+    } else {
+      renderPreviewFrame();
+      showToast(`${tpl.label} template selected — upload clips or click Try Demo to preview.`, "gold");
+    }
   }
 
   function refreshClipsMap() {
@@ -653,7 +806,20 @@
         : "Visual B-Roll Mode";
 
       state.currentTime = 0;
-      setEdl(data.edl, true, { ensureFullCoverage: true });
+      const activeTpl = Templates ? Templates.getTemplate(state.selectedTemplate) : null;
+      const enrichedEdl = {
+        ...data.edl,
+        templateId: state.selectedTemplate,
+        brandCornerTag:
+          activeTpl && activeTpl.showBrandCorner
+            ? String(data.edl.projectTitle || "TAXTRON BRAND").slice(0, 26)
+            : ""
+      };
+      if (activeTpl) {
+        state.captionOptions = { ...activeTpl.captionOptions };
+        syncCaptionControlsUI();
+      }
+      setEdl(enrichedEdl, true, { ensureFullCoverage: true, turnType: "ai_director" });
       showToast(
         `AI Director generated ${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions & ${state.edl.overlays.length} overlays!`
       );
@@ -980,6 +1146,12 @@
         const typeLabel =
           ov.type === "number_counter"
             ? "COUNTER"
+            : ov.type === "card_3d"
+            ? "3D CARD"
+            : ov.type === "plate_3d"
+            ? "3D PLATE"
+            : ov.type === "callout_2d"
+            ? "2D BADGE"
             : ov.type === "glass_card"
             ? "GLASS CARD"
             : ov.type === "brand_pr_badge"
@@ -987,7 +1159,7 @@
             : "HEADLINE";
 
         let extraFields = "";
-        if (ov.type === "number_counter") {
+        if (ov.type === "number_counter" || ov.type === "card_3d") {
           extraFields = `
             <div class="field-grid">
               <div class="field-row">
@@ -1391,6 +1563,29 @@
       }
     }
 
+    // Mandatory pre-export cross-check (bounds, sync, visual compositing, MP4 H.264/AAC & credit/auth state)
+    const preExportCheck = EDL.runEveryTurnCrossCheck({
+      turnType: "pre_export",
+      rawEdl: state.edl,
+      clipsMap: state.clipsMap,
+      captionOptions: state.captionOptions,
+      ensureFullCoverage: false,
+      exportCheck: {
+        quality,
+        aspectRatio: state.aspectRatio,
+        isSignedIn: Boolean(state.user),
+        credits: Exporter.getCredits()
+      }
+    });
+    state.edl = preExportCheck.edl;
+    state.captionOptions = preExportCheck.captionOptions;
+    syncCaptionControlsUI();
+    applyCrossCheckReport(preExportCheck);
+    if (!preExportCheck.ok) {
+      showExportError(preExportCheck.warnings[0] || "Pre-export cross-check failed.");
+      return;
+    }
+
     if (state.lastExportUrl) {
       URL.revokeObjectURL(state.lastExportUrl);
       state.lastExportUrl = null;
@@ -1533,6 +1728,37 @@
       }
     });
 
+    // Template Production Engine strip (Brand, Vlog, 2D, 3D Captions, 3D Graphics)
+    if (dom.templateStrip) {
+      dom.templateStrip.addEventListener("click", (e) => {
+        const btn = e.target.closest(".template-pill");
+        if (!btn) return;
+        applyProductionTemplate(btn.dataset.template, { forcePrompt: true });
+      });
+    }
+
+    // Cross-Check status badge click: toggle detailed cross-check report
+    if (dom.crossCheckBadge) {
+      dom.crossCheckBadge.addEventListener("click", () => {
+        if (state.edl) {
+          const check = EDL.runEveryTurnCrossCheck({
+            turnType: "manual_check",
+            rawEdl: state.edl,
+            clipsMap: state.clipsMap,
+            captionOptions: state.captionOptions,
+            ensureFullCoverage: false
+          });
+          applyCrossCheckReport(check, { forceShow: true, notifyFixes: false });
+        }
+        if (dom.crossCheckBox) {
+          dom.crossCheckBox.classList.toggle("hidden");
+        }
+        if (dom.studioShell && window.innerWidth <= 1024 && dom.crossCheckBox && !dom.crossCheckBox.classList.contains("hidden")) {
+          dom.studioShell.dataset.activeSheet = "ai";
+        }
+      });
+    }
+
     // Presets & Quick prompts
     const selectPreset = (presetName) => {
       state.selectedPreset = presetName;
@@ -1545,6 +1771,10 @@
       const btn = e.target.closest(".preset-pill");
       if (!btn) return;
       selectPreset(btn.dataset.preset);
+      if (Templates) {
+        const inferred = Templates.inferTemplateIdFromPreset(btn.dataset.preset);
+        syncTemplateUI(inferred);
+      }
       if (EDL.PRESET_PROMPTS && EDL.PRESET_PROMPTS[btn.dataset.preset] && !dom.directorPrompt.value.trim()) {
         dom.directorPrompt.value = EDL.PRESET_PROMPTS[btn.dataset.preset];
       }
@@ -1554,6 +1784,12 @@
       dom.brandPrPresetBtn.addEventListener("click", () => {
         const presetName = "Brand & PR (Viral + Finance)";
         selectPreset(presetName);
+        syncTemplateUI("brand");
+        if (Templates) {
+          const tpl = Templates.getTemplate("brand");
+          state.captionOptions = { ...tpl.captionOptions };
+          syncCaptionControlsUI();
+        }
         dom.directorPrompt.value =
           (EDL.PRESET_PROMPTS && EDL.PRESET_PROMPTS[presetName]) ||
           "Create a viral Brand & PR + Finance/Value product reel with a 1.18x zoom-punch hook, Brand PR badge, kinetic captions, ₹/value counter, and translucent 3-bullet glass card.";
@@ -1618,20 +1854,36 @@
       btn.addEventListener("click", () => switchInspectorTab(btn.dataset.tab));
     });
 
-    // Caption global style controls
+    // Caption global style controls (every adjustment runs cross-check on safe margins & scale)
+    const runCaptionOptionsCrossCheck = () => {
+      if (state.edl) {
+        const rep = EDL.runEveryTurnCrossCheck({
+          turnType: "manual_edit",
+          rawEdl: state.edl,
+          clipsMap: state.clipsMap,
+          captionOptions: state.captionOptions,
+          ensureFullCoverage: false
+        });
+        state.captionOptions = rep.captionOptions;
+        syncCaptionControlsUI();
+        applyCrossCheckReport(rep, { notifyFixes: false });
+      }
+      renderPreviewFrame();
+    };
+
     dom.captionStyleSelect.addEventListener("change", () => {
       state.captionOptions.theme = dom.captionStyleSelect.value;
-      renderPreviewFrame();
+      runCaptionOptionsCrossCheck();
     });
     dom.captionYRange.addEventListener("input", () => {
       state.captionOptions.yPct = Number(dom.captionYRange.value);
       dom.captionYVal.textContent = `${state.captionOptions.yPct}%`;
-      renderPreviewFrame();
+      runCaptionOptionsCrossCheck();
     });
     dom.captionScaleRange.addEventListener("input", () => {
       state.captionOptions.scale = Number(dom.captionScaleRange.value);
       dom.captionScaleVal.textContent = `${state.captionOptions.scale.toFixed(2)}x`;
-      renderPreviewFrame();
+      runCaptionOptionsCrossCheck();
     });
 
     // Add Cut
@@ -1821,6 +2073,48 @@
             suffix: "+",
             accentColor: "#f5a524"
           });
+        } else if (type === "card_3d") {
+          next.overlays.push({
+            type,
+            startSec: start,
+            endSec: end,
+            title: "3D METRIC LIFT",
+            subtitle: "Verified performance jump",
+            bullets: [],
+            fromValue: 0,
+            toValue: 350,
+            prefix: "+",
+            suffix: "%",
+            accentColor: "#f5a524"
+          });
+        } else if (type === "plate_3d") {
+          next.overlays.push({
+            type,
+            startSec: start,
+            endSec: end,
+            title: "3D SPOTLIGHT",
+            subtitle: "DEPTH CALLOUT",
+            bullets: [],
+            fromValue: 0,
+            toValue: 0,
+            prefix: "",
+            suffix: "",
+            accentColor: "#38d6c4"
+          });
+        } else if (type === "callout_2d") {
+          next.overlays.push({
+            type,
+            startSec: start,
+            endSec: end,
+            title: "KEY MOMENT",
+            subtitle: "2D Story Beat",
+            bullets: [],
+            fromValue: 0,
+            toValue: 0,
+            prefix: "",
+            suffix: "",
+            accentColor: "#38d6c4"
+          });
         } else if (type === "glass_card") {
           next.overlays.push({
             type,
@@ -1851,7 +2145,7 @@
           });
         }
 
-        setEdl(next, true);
+        setEdl(next, true, { turnType: "manual_edit" });
         seekTo(start + 0.45);
       });
     });

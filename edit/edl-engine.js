@@ -14,13 +14,24 @@
     "headline_wall",
     "glass_card",
     "brand_pr_badge",
+    "callout_2d",
+    "card_3d",
+    "plate_3d",
     "slate",
     "end_card"
   ];
 
   const PRESET_PROMPTS = {
     "Brand & PR (Viral + Finance)":
-      "Create a viral Brand & PR + Finance/Value product reel. Cut dead air and open immediately with a 1.18x zoom-punch hook. Add a sleek Brand PR headline badge (headline_wall) introducing the product/brand, kinetic 2-4 word power captions with highlighted value/brand words paced smoothly across the full timeline, an animated ₹/value number_counter highlighting price, savings, ROI, or key metric, and a translucent 3-bullet glass_card summarizing top specs or value takeaways. Keep all overlays compact, non-overlapping, and timed cleanly across the entire cut duration so the product footage stays visible underneath."
+      "Create a viral Brand & PR + Finance/Value product reel. Cut dead air and open immediately with a 1.18x zoom-punch hook. Add a sleek Brand PR lower-third badge (brand_pr_badge) introducing the product/brand, kinetic 2-4 word power captions with highlighted value/brand words paced smoothly across the full timeline, an animated ₹/value number_counter highlighting price, savings, ROI, or key metric, and a translucent 3-bullet glass_card summarizing top specs or value takeaways. Keep all overlays compact, non-overlapping, and timed cleanly across the entire cut duration so the product footage stays visible underneath.",
+    "Vlog Natural":
+      "Edit this with natural conversational vlog pacing. Trim long silent pauses without jarring jump cuts, add gentle hook emphasis, crisp unobtrusive captions across 100% of the timeline, and lightweight 2D story-beat callout markers that keep the speaker and scene completely visible.",
+    "2D Kinetic Motion":
+      "Create a crisp 2D motion-graphics edit with speech-synced cuts, punchy 2-4 word kinetic pop captions with active highlight pills spanning the entire timeline, and clean 2D callout badges and headline markers aligned to every cut.",
+    "3D Depth Captions":
+      "Produce a bold 3D-caption short-form reel with short 2-3 word power phrases and highlighted focal words across the entire duration, paired with minimal translucent 3D callout plates so the footage remains clearly visible behind the 3D text.",
+    "3D Motion Graphics":
+      "Create a 3D motion-graphics edit featuring tilted 3D metric/stat cards, angled 3D depth callout plates, and crisp 3D depth captions spanning every cut from 0s to the final second while keeping the underlying video clearly visible."
   };
 
   function clamp(val, min, max) {
@@ -478,7 +489,52 @@
           const e = round3(Math.min(availEnd, s + dur));
 
           const isLastCut = cutIdx === cuts.length - 1;
-          const autoOv = isLastCut
+          const activeTplId = String(src.templateId || "").toLowerCase();
+          const is3dGraphics = activeTplId === "3d_graphics";
+          const is3dCaptions = activeTplId === "3d_captions";
+          const isVlog = activeTplId === "vlog";
+          const is2d = activeTplId === "2d";
+
+          const autoOv = isVlog
+            ? {
+                type: "callout_2d",
+                title: isLastCut ? "FINAL TAKEAWAY" : `STORY BEAT 0${cutIdx + 1}`,
+                subtitle: baseTitle,
+                accentColor: cutIdx % 2 === 0 ? "#38d6c4" : "#f5a524"
+              }
+            : is3dGraphics
+            ? cutIdx % 2 === 1
+              ? {
+                  type: "card_3d",
+                  title: "IMPACT METRIC",
+                  subtitle: `Part ${cutIdx + 1} highlight`,
+                  fromValue: 0,
+                  toValue: 350,
+                  prefix: "+",
+                  suffix: "%",
+                  accentColor: "#f5a524"
+                }
+              : {
+                  type: "plate_3d",
+                  title: isLastCut ? "KEY TAKEAWAY" : `HIGHLIGHT 0${cutIdx + 1}`,
+                  subtitle: baseTitle,
+                  accentColor: "#38d6c4"
+                }
+            : is3dCaptions
+            ? {
+                type: cutIdx === 0 ? "plate_3d" : "callout_2d",
+                title: `KEY MOMENT 0${cutIdx + 1}`,
+                subtitle: baseTitle,
+                accentColor: "#38d6c4"
+              }
+            : is2d
+            ? {
+                type: cutIdx % 2 === 0 ? "callout_2d" : "headline_wall",
+                title: isLastCut ? "FINAL POINT" : `BEAT 0${cutIdx + 1}`,
+                subtitle: baseTitle,
+                accentColor: "#38d6c4"
+              }
+            : isLastCut
             ? {
                 type: "glass_card",
                 title: isBrandPr ? "Key Value Takeaways" : `${baseTitle} Recap`,
@@ -512,9 +568,18 @@
       }
     }
 
+    const inferredTemplateId =
+      typeof src.templateId === "string" && src.templateId.trim()
+        ? src.templateId.trim().toLowerCase()
+        : global.TaxtronTemplates && typeof global.TaxtronTemplates.inferTemplateIdFromPreset === "function"
+        ? global.TaxtronTemplates.inferTemplateIdFromPreset(src.stylePreset)
+        : "2d";
+
     return {
       projectTitle: String(src.projectTitle || "Untitled Viral Reel").slice(0, 80),
       stylePreset: String(src.stylePreset || "Claude Minimal"),
+      templateId: inferredTemplateId,
+      brandCornerTag: String(src.brandCornerTag || "").slice(0, 32),
       cuts,
       captions,
       overlays,
@@ -524,9 +589,10 @@
   }
 
   function buildNormalizedOverlay(ov, type, startSec, endSec) {
+    const isExplicitFullscreen = type === "slate" || type === "end_card";
     return {
       type,
-      fullscreen: Boolean(ov.fullscreen || type === "slate" || type === "end_card"),
+      fullscreen: isExplicitFullscreen,
       startSec: round3(startSec),
       endSec: round3(endSec),
       title: String(ov.title || "Key Highlight").slice(0, 90),
@@ -538,7 +604,7 @@
       toValue: Number.isFinite(Number(ov.toValue)) ? Number(ov.toValue) : 100,
       prefix: String(ov.prefix || "").slice(0, 8),
       suffix: String(ov.suffix || "").slice(0, 8),
-      accentColor: sanitizeColor(ov.accentColor, type === "number_counter" ? "#f5a524" : "#38d6c4")
+      accentColor: sanitizeColor(ov.accentColor, type === "number_counter" || type === "card_3d" ? "#f5a524" : "#38d6c4")
     };
   }
 
@@ -929,6 +995,8 @@
     return {
       projectTitle: edl.projectTitle,
       stylePreset: edl.stylePreset,
+      templateId: edl.templateId || "2d",
+      brandCornerTag: edl.brandCornerTag || "",
       cuts: (edl.cuts || []).map((c) => ({
         clipId: c.clipId,
         startSec: round3(c.startSec),
@@ -947,6 +1015,7 @@
       })),
       overlays: (edl.overlays || []).map((ov) => ({
         type: ov.type,
+        fullscreen: Boolean(ov.fullscreen && (ov.type === "slate" || ov.type === "end_card")),
         startSec: round3(ov.startSec),
         endSec: round3(ov.endSec),
         title: ov.title,
@@ -959,6 +1028,281 @@
         accentColor: ov.accentColor || "#38d6c4"
       })),
       directorNotes: edl.directorNotes || ""
+    };
+  }
+
+  /* --------------------------------------------------------------------------
+     Mandatory Every-Turn Cross-Checker & Auto-Repair Validator
+     Runs on every AI response, template switch, manual edit, timeline update,
+     and pre-export pass so the EDL and export state remain rock-solid.
+     -------------------------------------------------------------------------- */
+  function runEveryTurnCrossCheck(context) {
+    const ctx = context && typeof context === "object" ? context : {};
+    const turnType = String(ctx.turnType || "timeline_update");
+    const clipsMap = ctx.clipsMap instanceof Map ? ctx.clipsMap : new Map();
+    const rawEdl = ctx.rawEdl && typeof ctx.rawEdl === "object" ? ctx.rawEdl : {};
+    const ensureFullCoverage =
+      typeof ctx.ensureFullCoverage === "boolean"
+        ? ctx.ensureFullCoverage
+        : turnType === "ai_director" || turnType === "template_switch";
+
+    const fixes = [];
+    const warnings = [];
+    const checks = {
+      durationBounds: { ok: true, repaired: 0, detail: "All cuts within clip bounds" },
+      captionFxSync: { ok: true, repaired: 0, detail: "Captions & Motion FX aligned" },
+      visualCompositing: { ok: true, repaired: 0, detail: "Video-first layer order & safe margins verified" },
+      exportFormat: { ok: true, repaired: 0, detail: "WhatsApp H.264/AAC MP4 ready" }
+    };
+
+    // 1. Pre-scan Duration & Cut Bounds issues before auto-repair
+    const rawCuts = Array.isArray(rawEdl.cuts) ? rawEdl.cuts : [];
+    let cutBoundFixes = 0;
+    let prevRawEdEnd = 0;
+    let rawGapDetected = false;
+    for (let i = 0; i < rawCuts.length; i++) {
+      const c = rawCuts[i];
+      if (!c || typeof c !== "object") {
+        cutBoundFixes++;
+        continue;
+      }
+      const clip = clipsMap.get(c.clipId);
+      if (!clip && clipsMap.size > 0) {
+        cutBoundFixes++;
+        continue;
+      }
+      const clipDur = clip ? Math.max(0.1, Number(clip.durationSec) || 5) : Infinity;
+      const inVal = Number.isFinite(Number(c.startSec))
+        ? Number(c.startSec)
+        : Number.isFinite(Number(c.inSec))
+        ? Number(c.inSec)
+        : NaN;
+      const outVal = Number.isFinite(Number(c.endSec))
+        ? Number(c.endSec)
+        : Number.isFinite(Number(c.outSec))
+        ? Number(c.outSec)
+        : NaN;
+
+      if (!Number.isFinite(inVal) || !Number.isFinite(outVal) || inVal < 0 || outVal > clipDur + 0.01 || outVal - inVal < MIN_CUT_SEC - 0.001) {
+        cutBoundFixes++;
+      }
+      if (Number.isFinite(Number(c.editedStart)) && i > 0 && Math.abs(Number(c.editedStart) - prevRawEdEnd) > 0.05) {
+        rawGapDetected = true;
+      }
+      if (Number.isFinite(Number(c.editedEnd))) {
+        prevRawEdEnd = Number(c.editedEnd);
+      }
+    }
+    if (rawCuts.length === 0 && clipsMap.size > 0) {
+      cutBoundFixes++;
+    }
+    if (cutBoundFixes > 0 || rawGapDetected) {
+      checks.durationBounds.repaired = cutBoundFixes + (rawGapDetected ? 1 : 0);
+      const msg =
+        cutBoundFixes > 0
+          ? `Clamped ${cutBoundFixes} out-of-range cut${cutBoundFixes > 1 ? "s" : ""} to valid clip bounds`
+          : "Eliminated timeline seam gap between cuts";
+      fixes.push(msg);
+      checks.durationBounds.detail = msg;
+    }
+
+    // 2. Pre-scan Visual Visibility & Unauthorized Fullscreen Overlays
+    const rawOverlays = Array.isArray(rawEdl.overlays) ? rawEdl.overlays : [];
+    let blockedFullscreenCount = 0;
+    let invalidOverlayTypeCount = 0;
+    for (const ov of rawOverlays) {
+      if (!ov || typeof ov !== "object") continue;
+      if (ov.type && !VALID_OVERLAY_TYPES.includes(ov.type)) {
+        invalidOverlayTypeCount++;
+      }
+      if (ov.fullscreen === true && ov.type !== "slate" && ov.type !== "end_card") {
+        blockedFullscreenCount++;
+      }
+    }
+
+    const rawCapOpts = ctx.captionOptions && typeof ctx.captionOptions === "object" ? ctx.captionOptions : {};
+    const safeCaptionOptions = {
+      theme: String(rawCapOpts.theme || "kinetic_pop"),
+      yPct: clamp(Number.isFinite(Number(rawCapOpts.yPct)) ? Number(rawCapOpts.yPct) : 76, 20, 88),
+      scale: round3(clamp(Number.isFinite(Number(rawCapOpts.scale)) ? Number(rawCapOpts.scale) : 1.0, 0.7, 1.4))
+    };
+    let marginRepairs = 0;
+    if (Number.isFinite(Number(rawCapOpts.yPct)) && (Number(rawCapOpts.yPct) < 20 || Number(rawCapOpts.yPct) > 88)) {
+      marginRepairs++;
+    }
+    if (Number.isFinite(Number(rawCapOpts.scale)) && (Number(rawCapOpts.scale) < 0.7 || Number(rawCapOpts.scale) > 1.4)) {
+      marginRepairs++;
+    }
+
+    if (blockedFullscreenCount > 0 || invalidOverlayTypeCount > 0 || marginRepairs > 0) {
+      checks.visualCompositing.repaired = blockedFullscreenCount + invalidOverlayTypeCount + marginRepairs;
+      if (blockedFullscreenCount > 0) {
+        fixes.push(`Disabled unauthorized opaque full-screen backdrop on ${blockedFullscreenCount} overlay${blockedFullscreenCount > 1 ? "s" : ""}`);
+      }
+      if (marginRepairs > 0) {
+        fixes.push("Clamped caption position/scale inside safe video margins");
+      }
+      if (invalidOverlayTypeCount > 0) {
+        fixes.push(`Mapped ${invalidOverlayTypeCount} unknown overlay type${invalidOverlayTypeCount > 1 ? "s" : ""} to safe template`);
+      }
+      checks.visualCompositing.detail = "Auto-repaired overlay transparency & safe margins";
+    }
+
+    // 3. Pre-scan Caption & Motion FX Sync (early cutoffs, overlaps, out-of-bounds)
+    const rawCaps = Array.isArray(rawEdl.captions) ? rawEdl.captions : [];
+    let rawCapOverlap = 0;
+    let rawOvOverlap = 0;
+    let prevCapEnd = -1;
+    for (const c of [...rawCaps].sort((a, b) => (Number(a?.startSec) || 0) - (Number(b?.startSec) || 0))) {
+      const s = Number(c?.startSec);
+      const e = Number(c?.endSec);
+      if (Number.isFinite(s) && prevCapEnd > 0 && s < prevCapEnd - 0.05) rawCapOverlap++;
+      if (Number.isFinite(e)) prevCapEnd = Math.max(prevCapEnd, e);
+    }
+    let prevOvEnd = -1;
+    for (const o of [...rawOverlays].sort((a, b) => (Number(a?.startSec) || 0) - (Number(b?.startSec) || 0))) {
+      const s = Number(o?.startSec);
+      const e = Number(o?.endSec);
+      if (Number.isFinite(s) && prevOvEnd > 0 && s < prevOvEnd - 0.05) rawOvOverlap++;
+      if (Number.isFinite(e)) prevOvEnd = Math.max(prevOvEnd, e);
+    }
+
+    // Run canonical EDL normalization & full-coverage auto-repair
+    const normalized = normalizeEdl(rawEdl, clipsMap, { ensureFullCoverage });
+    const total = normalized.totalDuration;
+
+    // Detect if normalization expanded early-ending captions or overlays
+    const rawMaxCapEnd = rawCaps.length ? Math.max(...rawCaps.map((c) => Number(c?.endSec) || 0)) : 0;
+    const rawMaxOvEnd = rawOverlays.length ? Math.max(...rawOverlays.map((o) => Number(o?.endSec) || 0)) : 0;
+    const finalMaxCapEnd = normalized.captions.length
+      ? normalized.captions[normalized.captions.length - 1].endSec
+      : 0;
+    const finalMaxOvEnd = normalized.overlays.length
+      ? normalized.overlays[normalized.overlays.length - 1].endSec
+      : 0;
+
+    let syncRepairs = rawCapOverlap + rawOvOverlap;
+    if (total >= 6.0 && rawMaxCapEnd > 0 && rawMaxCapEnd < total * 0.75 && finalMaxCapEnd > rawMaxCapEnd + 1.5) {
+      syncRepairs++;
+      fixes.push(`Extended captions from ${rawMaxCapEnd.toFixed(1)}s to ${finalMaxCapEnd.toFixed(1)}s across all cuts`);
+    } else if (ensureFullCoverage && rawCaps.length === 0 && normalized.captions.length > 0) {
+      syncRepairs++;
+      fixes.push(`Generated ${normalized.captions.length} synced captions across full ${total.toFixed(1)}s timeline`);
+    } else if (rawMaxCapEnd > total + 0.25 && normalized.captions.length > 0) {
+      syncRepairs++;
+      fixes.push(`Clamped overflowing captions to ${total.toFixed(1)}s timeline end`);
+    }
+
+    if (total >= 10.0 && rawMaxOvEnd > 0 && rawMaxOvEnd < total * 0.72 && finalMaxOvEnd > rawMaxOvEnd + 1.5) {
+      syncRepairs++;
+      fixes.push(`Distributed Motion FX across all cuts up to ${finalMaxOvEnd.toFixed(1)}s`);
+    } else if (ensureFullCoverage && rawOverlays.length === 0 && normalized.overlays.length > 0) {
+      syncRepairs++;
+      fixes.push(`Added ${normalized.overlays.length} template Motion FX cues across cuts`);
+    } else if (rawMaxOvEnd > total + 0.25 && normalized.overlays.length > 0) {
+      syncRepairs++;
+      fixes.push(`Clamped overflowing Motion FX to ${total.toFixed(1)}s timeline end`);
+    }
+
+    if (rawCapOverlap > 0) {
+      fixes.push(`Resolved ${rawCapOverlap} overlapping caption segment${rawCapOverlap > 1 ? "s" : ""}`);
+    }
+    if (rawOvOverlap > 0) {
+      fixes.push(`Resolved ${rawOvOverlap} overlapping Motion FX cue${rawOvOverlap > 1 ? "s" : ""}`);
+    }
+
+    if (syncRepairs > 0) {
+      checks.captionFxSync.repaired = syncRepairs;
+      checks.captionFxSync.detail = `Auto-repaired ${syncRepairs} caption/FX timing issue${syncRepairs > 1 ? "s" : ""}`;
+    }
+
+    // Post-repair invariant assertion on cuts continuity
+    let continuityOk = true;
+    for (let i = 0; i < normalized.cuts.length; i++) {
+      const cut = normalized.cuts[i];
+      if (!Number.isFinite(cut.startSec) || !Number.isFinite(cut.endSec) || cut.endSec <= cut.startSec) {
+        continuityOk = false;
+      }
+      if (i > 0 && Math.abs(cut.editedStart - normalized.cuts[i - 1].editedEnd) > 0.01) {
+        continuityOk = false;
+      }
+    }
+    checks.durationBounds.ok = continuityOk;
+    if (!continuityOk) {
+      warnings.push("Timeline continuity check flagged a cut seam anomaly.");
+    }
+
+    // 4. Export & Format Check (especially enforced on pre_export)
+    if (ctx.exportCheck && typeof ctx.exportCheck === "object") {
+      const exp = ctx.exportCheck;
+      const quality = exp.quality === "1080p" ? "1080p" : "720p";
+      const aspectRatio = ["9:16", "16:9", "1:1"].includes(exp.aspectRatio) ? exp.aspectRatio : "9:16";
+      const expectedDims =
+        aspectRatio === "16:9"
+          ? quality === "1080p"
+            ? { width: 1920, height: 1080 }
+            : { width: 1280, height: 720 }
+          : aspectRatio === "1:1"
+          ? quality === "1080p"
+            ? { width: 1080, height: 1080 }
+            : { width: 720, height: 720 }
+          : quality === "1080p"
+          ? { width: 1080, height: 1920 }
+          : { width: 720, height: 1280 };
+
+      const dimsEven = expectedDims.width % 2 === 0 && expectedDims.height % 2 === 0;
+      const hasTimeline = normalized.cuts.length > 0 && normalized.totalDuration > 0.1;
+
+      if (!hasTimeline) {
+        checks.exportFormat.ok = false;
+        checks.exportFormat.detail = "Timeline has no valid clips to export";
+        warnings.push("Export blocked: timeline is empty.");
+      } else if (!dimsEven) {
+        checks.exportFormat.ok = false;
+        checks.exportFormat.detail = "Export dimensions must be even for H.264";
+        warnings.push("Export dimensions failed H.264 even-pixel check.");
+      } else if (quality === "1080p") {
+        const signedIn = Boolean(exp.isSignedIn);
+        const credits = Math.max(0, Number(exp.credits) || 0);
+        if (!signedIn) {
+          checks.exportFormat.ok = false;
+          checks.exportFormat.detail = "Google Sign-In required for 1080p HD export";
+          warnings.push("Sign in with Google to use 1080p HD credits.");
+        } else if (credits <= 0) {
+          checks.exportFormat.ok = false;
+          checks.exportFormat.detail = "No 1080p HD credits available";
+          warnings.push("Purchase a ₹29 or ₹99 pack to unlock 1080p HD export.");
+        } else {
+          checks.exportFormat.detail = `MP4 H.264/AAC 48kHz (${expectedDims.width}×${expectedDims.height}) • ${credits} credit${credits === 1 ? "" : "s"} ready`;
+        }
+      } else {
+        checks.exportFormat.detail = `MP4 H.264/AAC 48kHz (${expectedDims.width}×${expectedDims.height}) • WhatsApp ready`;
+      }
+    }
+
+    const ok =
+      checks.durationBounds.ok &&
+      checks.captionFxSync.ok &&
+      checks.visualCompositing.ok &&
+      checks.exportFormat.ok;
+
+    const summary =
+      fixes.length > 0
+        ? `Cross-check auto-repaired ${fixes.length} item${fixes.length > 1 ? "s" : ""}: ${fixes[0]}`
+        : warnings.length > 0
+        ? `Cross-check warning: ${warnings[0]}`
+        : `Cross-check passed (${normalized.cuts.length} cuts • ${normalized.captions.length} captions • ${normalized.overlays.length} FX • ${total.toFixed(1)}s)`;
+
+    return {
+      ok,
+      turnType,
+      timestamp: Date.now(),
+      edl: normalized,
+      captionOptions: safeCaptionOptions,
+      fixes,
+      warnings,
+      checks,
+      summary
     };
   }
 
@@ -1284,12 +1628,14 @@
     MAX_CLIPS,
     MAX_RAW_DURATION_SEC,
     MIN_CUT_SEC,
+    VALID_OVERLAY_TYPES,
     PRESET_PROMPTS,
     clamp,
     round3,
     formatTimecode,
     formatShortTime,
     normalizeEdl,
+    runEveryTurnCrossCheck,
     buildDefaultEdl,
     buildDemoEdl,
     mapEditedTimeToSource,
