@@ -85,4 +85,12 @@
   <loc>https://taxtron.in/edit</loc>
 </url>
 
+<url>
+  <loc>https://taxtron.in/refund</loc>
+</url>
+
+<url>
+  <loc>https://taxtron.in/shipping</loc>
+</url>
+
 </urlset>
