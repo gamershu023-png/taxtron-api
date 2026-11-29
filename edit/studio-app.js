@@ -139,6 +139,17 @@
     trackOverlays: document.getElementById("trackOverlays"),
     playhead: document.getElementById("playhead"),
 
+    studioShell: document.getElementById("studioShell"),
+    sheetSwitcher: document.getElementById("sheetSwitcher"),
+    inlineCreditsCount: document.getElementById("inlineCreditsCount"),
+    inlineAuthStatus: document.getElementById("inlineAuthStatus"),
+    inlineExport720Btn: document.getElementById("inlineExport720Btn"),
+    inlineExport1080Btn: document.getElementById("inlineExport1080Btn"),
+    inlineExport1080Label: document.getElementById("inlineExport1080Label"),
+    mobileExport720Btn: document.getElementById("mobileExport720Btn"),
+    mobileExport1080Btn: document.getElementById("mobileExport1080Btn"),
+    mobileExport1080Label: document.getElementById("mobileExport1080Label"),
+
     exportModal: document.getElementById("exportModal"),
     closeExportModalBtn: document.getElementById("closeExportModalBtn"),
     modalCreditsCount: document.getElementById("modalCreditsCount"),
@@ -193,6 +204,20 @@
       .replace(/"/g, "&quot;");
   }
 
+  function setActiveSheet(sheetName) {
+    const valid = ["ai", "inspect", "export"].includes(sheetName) ? sheetName : "ai";
+    if (dom.studioShell) {
+      dom.studioShell.dataset.activeSheet = valid;
+    }
+    if (dom.sheetSwitcher) {
+      dom.sheetSwitcher.querySelectorAll(".sheet-tab").forEach((btn) => {
+        const isActive = btn.dataset.sheet === valid;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-selected", String(isActive));
+      });
+    }
+  }
+
   function updateAuthUI() {
     const user = state.user;
     if (user) {
@@ -200,16 +225,26 @@
       dom.userAccountChip.classList.remove("hidden");
       dom.userDisplayName.textContent = user.displayName || user.email || "Creator";
       dom.userAvatarImg.src = user.photoURL || "/∫.png";
+      const syncedText = `Synced to ${user.email || user.displayName || "Google account"}`;
       if (dom.modalAuthStatus) {
-        dom.modalAuthStatus.textContent = `Synced to ${user.email || user.displayName || "Google account"}`;
+        dom.modalAuthStatus.textContent = syncedText;
         dom.modalAuthStatus.classList.add("synced");
+      }
+      if (dom.inlineAuthStatus) {
+        dom.inlineAuthStatus.textContent = syncedText;
+        dom.inlineAuthStatus.classList.add("synced");
       }
     } else {
       dom.googleSignInBtn.classList.remove("hidden");
       dom.userAccountChip.classList.add("hidden");
+      const guestText = "Sign in with Google to buy & sync HD credits across devices";
       if (dom.modalAuthStatus) {
-        dom.modalAuthStatus.textContent = "Sign in with Google to buy & sync HD credits across devices";
+        dom.modalAuthStatus.textContent = guestText;
         dom.modalAuthStatus.classList.remove("synced");
+      }
+      if (dom.inlineAuthStatus) {
+        dom.inlineAuthStatus.textContent = guestText;
+        dom.inlineAuthStatus.classList.remove("synced");
       }
     }
   }
@@ -218,13 +253,23 @@
     const credits = state.user ? state.credits : Exporter.getCredits();
     dom.creditsCountLabel.textContent = `${credits} HD ${credits === 1 ? "Credit" : "Credits"}`;
     dom.modalCreditsCount.textContent = `${credits} ${credits === 1 ? "Credit" : "Credits"}`;
-    if (!state.user) {
-      dom.export1080Label.textContent = `Sign in & Unlock 1080p (₹29)`;
-    } else if (credits > 0) {
-      dom.export1080Label.textContent = `Render 1080p HD (Uses 1 Credit)`;
-    } else {
-      dom.export1080Label.textContent = `Unlock & Render 1080p (₹29)`;
+    if (dom.inlineCreditsCount) {
+      dom.inlineCreditsCount.textContent = `${credits} ${credits === 1 ? "Credit" : "Credits"}`;
     }
+
+    let full1080Label = "Unlock & Render 1080p (₹29)";
+    let mobile1080Label = "Unlock 1080p";
+    if (!state.user) {
+      full1080Label = "Sign in & Unlock 1080p (₹29)";
+      mobile1080Label = "Unlock 1080p";
+    } else if (credits > 0) {
+      full1080Label = "Render 1080p HD (Uses 1 Credit)";
+      mobile1080Label = "Render 1080p HD";
+    }
+
+    dom.export1080Label.textContent = full1080Label;
+    if (dom.inlineExport1080Label) dom.inlineExport1080Label.textContent = full1080Label;
+    if (dom.mobileExport1080Label) dom.mobileExport1080Label.textContent = mobile1080Label;
   }
 
   function updateHistoryButtons() {
@@ -644,8 +689,7 @@
     if (nextVid) {
       nextVid.muted = state.isMuted;
       nextVid.volume = state.volume;
-      const vidMax = Math.max(0, (Number(nextVid.duration) || (clip ? clip.durationSec : 5)) - 0.02);
-      const safeTarget = EDL.clamp(mapped.sourceTime, 0, vidMax);
+      const safeTarget = Motion.clampSafeSourceTime(mapped.sourceTime, clip ? clip.durationSec : NaN, nextVid);
       const drift = Math.abs((nextVid.currentTime || 0) - safeTarget);
       if (cutChanged || !shouldPlay || drift > 0.22) {
         try {
@@ -1286,7 +1330,7 @@
       return false;
     }
 
-    const buttons = dom.exportModal.querySelectorAll("[data-buy-tier]");
+    const buttons = document.querySelectorAll("[data-buy-tier]");
     buttons.forEach((b) => (b.disabled = true));
 
     try {
@@ -1310,7 +1354,11 @@
       if (err && err.code === "AUTH_REQUIRED") {
         openAuthPromptModal(err.message, () => handleBuyTier(tier));
       } else {
-        showExportError(err.message || "Payment could not be completed.");
+        const msg = (err && err.message) || "Payment could not be completed.";
+        showExportError(msg);
+        if (dom.exportModal.classList.contains("hidden")) {
+          showToast(msg, "error");
+        }
       }
       return false;
     } finally {
@@ -1871,12 +1919,22 @@
       if (!block) return;
       const [type, idxStr] = block.dataset.tlSelect.split(":");
       state.selectedItem = { type, index: Number(idxStr) };
+      setActiveSheet("inspect");
       if (type === "cut") switchInspectorTab("cuts");
       else if (type === "caption") switchInspectorTab("captions");
       else if (type === "overlay") switchInspectorTab("overlays");
       renderAllViews();
       seekTo(Number(block.dataset.tlTime) || 0);
     });
+
+    // Mobile & Tablet focused sheet switcher
+    if (dom.sheetSwitcher) {
+      dom.sheetSwitcher.addEventListener("click", (e) => {
+        const tab = e.target.closest(".sheet-tab");
+        if (!tab) return;
+        setActiveSheet(tab.dataset.sheet);
+      });
+    }
 
     window.addEventListener("resize", renderTimeline);
 
@@ -1904,9 +1962,24 @@
       if (e.target === dom.exportModal) closeExportModal();
     });
 
-    dom.exportModal.querySelectorAll("[data-buy-tier]").forEach((btn) => {
+    // Bind Razorpay buy buttons across BOTH Export Modal and Mobile/Tablet inline Export panel
+    document.querySelectorAll("[data-buy-tier]").forEach((btn) => {
       btn.addEventListener("click", () => handleBuyTier(btn.dataset.buyTier));
     });
+
+    const launchExportFromSheet = (quality) => {
+      if (!state.edl || state.edl.cuts.length === 0) {
+        showToast("Upload clips or click Try Demo before exporting.", "error");
+        return;
+      }
+      openExportModal();
+      runExport(quality);
+    };
+
+    if (dom.inlineExport720Btn) dom.inlineExport720Btn.addEventListener("click", () => launchExportFromSheet("720p"));
+    if (dom.inlineExport1080Btn) dom.inlineExport1080Btn.addEventListener("click", () => launchExportFromSheet("1080p"));
+    if (dom.mobileExport720Btn) dom.mobileExport720Btn.addEventListener("click", () => launchExportFromSheet("720p"));
+    if (dom.mobileExport1080Btn) dom.mobileExport1080Btn.addEventListener("click", () => launchExportFromSheet("1080p"));
 
     dom.export720Btn.addEventListener("click", () => {
       if (!state.edl || state.edl.cuts.length === 0) {

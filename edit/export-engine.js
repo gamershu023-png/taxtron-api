@@ -319,13 +319,17 @@
     return null;
   }
 
-  function waitForSeek(videoEl, targetSec) {
+  function waitForSeek(videoEl, targetSec, clipDurationSec) {
+    if (global.TaxtronMotion && typeof global.TaxtronMotion.waitForSafeVideoFrame === "function") {
+      const clamped = global.TaxtronMotion.clampSafeSourceTime(targetSec, clipDurationSec, videoEl);
+      return global.TaxtronMotion.waitForSafeVideoFrame(videoEl, clamped, 420);
+    }
     return new Promise((resolve) => {
       if (!videoEl || videoEl.readyState < 1) {
         resolve();
         return;
       }
-      const maxT = Math.max(0, (Number(videoEl.duration) || targetSec) - 0.02);
+      const maxT = Math.max(0, (Number(videoEl.duration) || targetSec) - 0.04);
       const clamped = Math.max(0, Math.min(targetSec, maxT));
       if (Math.abs(videoEl.currentTime - clamped) < 0.015 && videoEl.readyState >= 2) {
         resolve();
@@ -590,28 +594,45 @@
 
         const editedTime = Math.min(totalDur, frameIdx / EXPORT_FPS);
         const mapped = global.TaxtronEDL.mapEditedTimeToSource(edl, editedTime, clipsMap);
+        const activeClip = mapped
+          ? clipsMap.get(mapped.cut.clipId) || clipsMap.values().next().value || null
+          : clipsMap.values().next().value || null;
+        const activeVid = activeClip ? clonedVideos.get(activeClip.clipId) || null : null;
+        const zoomScale = mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, mapped.localProgress) : 1.0;
 
-        if (mapped) {
-          const vid = clonedVideos.get(mapped.cut.clipId);
-          if (vid) {
-            await waitForSeek(vid, mapped.sourceTime);
+        // 1. Always seek safely & draw active video frame FIRST
+        await global.TaxtronMotion.drawFrameSafely(ctx, {
+          videoEl: activeVid,
+          targetTime: mapped ? mapped.sourceTime : 0,
+          canvasW: width,
+          canvasH: height,
+          zoomScale,
+          clip: activeClip,
+          fallbackCtx: {
+            clipsMap,
+            getVideoElement: (id) => clonedVideos.get(id)
+          }
+        });
+
+        // 2. Composite translucent motion graphics cleanly on top
+        if (showOverlays) {
+          const overlays = global.TaxtronEDL.getActiveOverlays(edl, editedTime);
+          for (const ov of overlays) {
+            global.TaxtronMotion.drawMotionOverlay(ctx, ov, editedTime, width, height);
           }
         }
 
-        global.TaxtronMotion.renderCompositeFrame(ctx, {
-          canvasW: width,
-          canvasH: height,
-          edl,
-          editedTime,
-          clipsMap,
-          getVideoElement: (id) => clonedVideos.get(id),
-          showCaptions,
-          showOverlays,
-          showSafeZones: false,
-          watermark,
-          aspectRatio,
-          captionOptions
-        });
+        // 3. Composite kinetic captions cleanly on top
+        if (showCaptions) {
+          const caption = global.TaxtronEDL.getActiveCaption(edl, editedTime);
+          if (caption) {
+            global.TaxtronMotion.drawKineticCaptions(ctx, caption, editedTime, width, height, captionOptions);
+          }
+        }
+
+        if (watermark) {
+          global.TaxtronMotion.drawWatermark(ctx, width, height);
+        }
 
         const videoFrame = new global.VideoFrame(exportCanvas, {
           timestamp: frameIdx * frameDurationUs,

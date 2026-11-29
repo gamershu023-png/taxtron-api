@@ -1045,7 +1045,113 @@
     return mapped;
   }
 
+  /**
+   * Clamp any target source timestamp strictly inside [0, clipDuration - 0.04]
+   * so browsers never seek onto an ended/blank trailing frame.
+   */
+  function clampSafeSourceTime(targetSec, clipDurationSec, videoEl) {
+    const vidDur = videoEl && Number.isFinite(Number(videoEl.duration)) && videoEl.duration > 0
+      ? Number(videoEl.duration)
+      : NaN;
+    const clipDur = Number.isFinite(Number(clipDurationSec)) && clipDurationSec > 0
+      ? Number(clipDurationSec)
+      : NaN;
+    const effectiveDur = Number.isFinite(vidDur) && Number.isFinite(clipDur)
+      ? Math.min(vidDur, clipDur)
+      : Number.isFinite(vidDur)
+      ? vidDur
+      : Number.isFinite(clipDur)
+      ? clipDur
+      : Math.max(0.04, Number(targetSec) || 0.04);
+    const maxSafe = Math.max(0, effectiveDur - 0.04);
+    return clamp(Number(targetSec) || 0, 0, maxSafe);
+  }
+
+  /**
+   * Wait for videoEl to finish seeking to clampedSec with readyState >= 2 (bounded timeout).
+   */
+  function waitForSafeVideoFrame(videoEl, clampedSec, timeoutMs) {
+    return new Promise((resolve) => {
+      if (!videoEl || videoEl.readyState < 1) {
+        resolve(false);
+        return;
+      }
+      const alreadyAtFrame =
+        Math.abs((videoEl.currentTime || 0) - clampedSec) <= 0.02 &&
+        videoEl.readyState >= 2 &&
+        !videoEl.seeking;
+      if (alreadyAtFrame) {
+        resolve(true);
+        return;
+      }
+
+      let settled = false;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        videoEl.removeEventListener("seeked", onSeeked);
+        videoEl.removeEventListener("canplay", onReady);
+        videoEl.removeEventListener("loadeddata", onReady);
+        resolve(Boolean(ok));
+      };
+
+      const onReady = () => {
+        if (videoEl.readyState >= 2 && !videoEl.seeking) finish(true);
+      };
+
+      const onSeeked = () => {
+        if (videoEl.readyState >= 2) {
+          finish(true);
+        } else {
+          videoEl.addEventListener("canplay", onReady, { once: true });
+          videoEl.addEventListener("loadeddata", onReady, { once: true });
+        }
+      };
+
+      const timer = setTimeout(() => finish(videoEl.readyState >= 2), timeoutMs || 420);
+      videoEl.addEventListener("seeked", onSeeked, { once: true });
+      try {
+        videoEl.currentTime = clampedSec;
+      } catch {
+        finish(videoEl.readyState >= 2);
+      }
+    });
+  }
+
+  /**
+   * Safe async video frame drawer:
+   * - Clamps targetTime within [0, clip.duration - 0.04]
+   * - Waits for `seeked` & `video.readyState >= 2` when seeking
+   * - Draws active source video frame first and falls back to the last valid rendered frame
+   *   rather than ever painting a blank/black frame during fast seeks or exports.
+   */
+  async function drawFrameSafely(ctx, opts) {
+    const {
+      videoEl,
+      targetTime = 0,
+      canvasW,
+      canvasH,
+      zoomScale = 1.0,
+      clip = null,
+      fallbackCtx = null,
+      timeoutMs = 420
+    } = opts || {};
+
+    const safeTime = clampSafeSourceTime(targetTime, clip ? clip.durationSec : NaN, videoEl);
+
+    if (videoEl && !(clip && clip.isDemo)) {
+      await waitForSafeVideoFrame(videoEl, safeTime, timeoutMs);
+    }
+
+    drawVideoFrame(ctx, videoEl, canvasW, canvasH, zoomScale, clip, safeTime, fallbackCtx);
+    return safeTime;
+  }
+
   global.TaxtronMotion = {
+    clampSafeSourceTime,
+    waitForSafeVideoFrame,
+    drawFrameSafely,
     drawVideoFrame,
     drawKineticCaptions,
     drawMotionOverlay,

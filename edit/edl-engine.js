@@ -154,11 +154,15 @@
         ? Number(item.startSec)
         : Number.isFinite(Number(item.inSec))
         ? Number(item.inSec)
+        : Number.isFinite(Number(item.start))
+        ? Number(item.start)
         : 0;
       const rawOut = Number.isFinite(Number(item.endSec))
         ? Number(item.endSec)
         : Number.isFinite(Number(item.outSec))
         ? Number(item.outSec)
+        : Number.isFinite(Number(item.end))
+        ? Number(item.end)
         : clipDur;
 
       let startSec = clamp(rawIn, 0, Math.max(0, clipDur - effectiveMinCut));
@@ -178,6 +182,8 @@
         endSec: round3(endSec),
         inSec: round3(startSec),
         outSec: round3(endSec),
+        start: round3(startSec),
+        end: round3(endSec),
         zoomPunch: Boolean(item.zoomPunch),
         duration,
         editedStart,
@@ -604,8 +610,10 @@
     const localTime = clamp(t - cut.editedStart, 0, Math.max(0, cut.duration));
     const cutDuration = Math.max(0.001, cut.duration);
     const localProgress = clamp(localTime / cutDuration, 0, 1);
-    const safeMaxSource = Math.max(cut.startSec, cut.endSec - 0.015);
-    const sourceTime = clamp(cut.startSec + localTime, cut.startSec, safeMaxSource);
+    const clipObj = hasClipsMap ? clipsMap.get(cut.clipId) : null;
+    const clipCap = clipObj ? Math.max(0, (Number(clipObj.durationSec) || cut.endSec) - 0.04) : Math.max(0, cut.endSec - 0.04);
+    const safeMaxSource = Math.min(clipCap, Math.max(cut.startSec, cut.endSec - 0.04));
+    const sourceTime = clamp(cut.startSec + localTime, Math.min(cut.startSec, safeMaxSource), Math.max(0, safeMaxSource));
 
     return {
       cutIndex: chosenIdx,

@@ -55,7 +55,7 @@
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 </head>
 <body>
-  <div class="studio-shell">
+  <div class="studio-shell" id="studioShell" data-active-sheet="ai">
     <!-- TOP BAR -->
     <header class="topbar">
       <div class="topbar-left">
@@ -63,11 +63,11 @@
           <img src="/∫.png" alt="Taxtron AI Logo" class="brand-logo" />
           <div class="brand-text">
             <span class="brand-name">Taxtron</span>
-            <span class="brand-badge">AI VIDEO STUDIO</span>
+            <span class="brand-badge">VIDEO STUDIO</span>
           </div>
         </a>
-        <div class="topbar-divider"></div>
-        <div class="project-title-wrap">
+        <div class="topbar-divider desktop-only"></div>
+        <div class="project-title-wrap desktop-only">
           <input
             id="projectTitleInput"
             type="text"
@@ -98,6 +98,12 @@
       </div>
 
       <div class="topbar-right">
+        <button type="button" id="creditsPillBtn" class="credits-pill" title="Manage 1080p HD export credits">
+          <span class="credits-dot"></span>
+          <span id="creditsCountLabel">0 HD Credits</span>
+          <span class="credits-plus">+</span>
+        </button>
+
         <button type="button" id="googleSignInBtn" class="btn btn-google" title="Sign in with Google to sync HD credits across devices">
           <svg viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.73 17.74 9.5 24 9.5z"/>
@@ -111,30 +117,113 @@
         <div id="userAccountChip" class="user-chip hidden">
           <img id="userAvatarImg" class="user-avatar" src="/∫.png" alt="User avatar" referrerpolicy="no-referrer" />
           <span id="userDisplayName" class="user-name">Creator</span>
-          <button type="button" id="signOutBtn" class="user-signout-btn" title="Sign out">Sign out</button>
+          <button type="button" id="signOutBtn" class="user-signout-btn" title="Sign out">Out</button>
         </div>
 
-        <button type="button" id="creditsPillBtn" class="credits-pill" title="Manage 1080p HD export credits">
-          <span class="credits-dot"></span>
-          <span id="creditsCountLabel">0 HD Credits</span>
-          <span class="credits-plus">+</span>
-        </button>
-
-        <button type="button" id="openExportBtn" class="btn btn-primary">
+        <button type="button" id="openExportBtn" class="btn btn-primary topbar-export-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Export</span>
         </button>
       </div>
     </header>
 
-    <!-- MAIN 3-COLUMN WORKSPACE -->
+    <!-- MAIN RESPONSIVE WORKSPACE -->
     <main class="workspace">
+      <!-- STAGE COLUMN (Top on Mobile, Left on Tablet, Center on Desktop) -->
+      <section class="stage-panel">
+        <div class="stage-toolbar">
+          <div class="stage-pills">
+            <label class="mini-toggle">
+              <input type="checkbox" id="toggleCaptions" checked />
+              <span>Captions</span>
+            </label>
+            <label class="mini-toggle">
+              <input type="checkbox" id="toggleOverlays" checked />
+              <span>Motion FX</span>
+            </label>
+            <label class="mini-toggle desktop-tablet-only">
+              <input type="checkbox" id="toggleSafeZones" />
+              <span>Safe Zones</span>
+            </label>
+          </div>
+          <div class="stage-meta">
+            <span id="stageResBadge" class="meta-badge desktop-tablet-only">9:16 • Preview</span>
+            <span id="activeCutBadge" class="meta-badge accent">No Cuts</span>
+          </div>
+        </div>
+
+        <div class="canvas-stage" id="canvasStage">
+          <div class="canvas-frame" id="canvasFrame" data-aspect="9:16">
+            <canvas id="previewCanvas" width="540" height="960"></canvas>
+            <div id="stageEmptyOverlay" class="stage-empty-overlay">
+              <img src="/∫.png" alt="Taxtron AI" class="stage-empty-logo" />
+              <h3>Upload. Direct. Export.</h3>
+              <p>Drop clips or launch a demo reel for AI jump cuts, kinetic captions, and WhatsApp-ready MP4 export.</p>
+              <div class="stage-empty-actions">
+                <button type="button" id="stageUploadBtn" class="btn btn-primary">Upload Clips</button>
+                <button type="button" id="stageDemoBtn" class="btn btn-ghost">Try Demo Reel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TRANSPORT CONTROLS -->
+        <div class="transport-bar">
+          <div class="transport-left">
+            <button type="button" id="jumpStartBtn" class="icon-btn desktop-tablet-only" title="Jump to Start (Home)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+            </button>
+            <button type="button" id="stepBackBtn" class="icon-btn" title="Back 0.5s (Left Arrow)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" id="playPauseBtn" class="play-btn" title="Play / Pause (Space)">
+              <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            </button>
+            <button type="button" id="stepFwdBtn" class="icon-btn" title="Forward 0.5s (Right Arrow)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button type="button" id="jumpEndBtn" class="icon-btn desktop-tablet-only" title="Jump to End (End)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+            </button>
+          </div>
+
+          <div class="transport-center">
+            <span id="timecodeDisplay" class="timecode">00:00.00 / 00:00.00</span>
+          </div>
+
+          <div class="transport-right">
+            <button type="button" id="muteBtn" class="icon-btn" title="Mute / Unmute Preview Audio">
+              <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <svg id="volOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            </button>
+            <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="1" class="mini-slider desktop-only" aria-label="Preview volume" />
+          </div>
+        </div>
+      </section>
+
+      <!-- MOBILE & TABLET FOCUSED SHEET SWITCHER -->
+      <nav class="sheet-switcher" id="sheetSwitcher" role="tablist" aria-label="Studio workspace views">
+        <button type="button" class="sheet-tab active" data-sheet="ai" role="tab" aria-selected="true">
+          <span class="mobile-label">AI Edit</span>
+          <span class="tablet-label">AI Director</span>
+        </button>
+        <button type="button" class="sheet-tab" data-sheet="inspect" role="tab" aria-selected="false">
+          <span class="mobile-label">Captions &amp; Cuts</span>
+          <span class="tablet-label">Cuts &amp; Captions</span>
+        </button>
+        <button type="button" class="sheet-tab" data-sheet="export" role="tab" aria-selected="false">
+          <span class="mobile-label">Export</span>
+          <span class="tablet-label">Export &amp; Credits</span>
+        </button>
+      </nav>
+
       <!-- LEFT PANEL: MEDIA BIN & AI DIRECTOR -->
-      <aside class="panel panel-left">
+      <aside class="panel panel-left" data-sheet-panel="ai">
         <!-- Media Bin Section -->
         <section class="panel-section media-section">
           <div class="section-header">
-            <h2>Media Bin</h2>
+            <h2>1. Footage</h2>
             <div class="section-actions">
               <span id="rawDurationMeter" class="meter-pill">0:00 / 5:00</span>
               <button type="button" id="loadDemoBtn" class="btn-chip" title="Load procedural demo footage to test AI Director &amp; Motion Graphics">
@@ -149,14 +238,14 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             </div>
             <div class="dropzone-copy">
-              <strong>Drop video clips here</strong>
-              <span>MP4, MOV, WebM • up to 20 clips (5 min max)</span>
+              <strong>Upload video clips</strong>
+              <span>MP4, MOV, WebM • up to 5 min</span>
             </div>
           </div>
 
           <div id="clipList" class="clip-list" aria-live="polite">
             <div class="empty-hint">
-              No footage loaded yet. Upload clips or click <strong>Try Demo</strong> to explore the studio immediately.
+              Drop clips above or click <strong>Try Demo</strong> to start.
             </div>
           </div>
         </section>
@@ -164,11 +253,10 @@
         <!-- AI Director Section -->
         <section class="panel-section director-section">
           <div class="section-header">
-            <h2>AI Video Director</h2>
-            <label class="toggle-inline" title="When enabled, your prompt refines the current EDL instead of starting from scratch">
-              <input type="checkbox" id="refineModeToggle" checked />
-              <span>Refine EDL</span>
-            </label>
+            <h2>2. AI Style &amp; Prompt</h2>
+            <button type="button" id="brandPrPresetBtn" class="btn-chip gold-chip" title="1-click viral hook + Brand PR badge + ₹/value counter edit for product &amp; brand demos">
+              ✦ Brand &amp; PR
+            </button>
           </div>
 
           <div class="preset-strip" id="presetStrip" role="group" aria-label="Editing style presets">
@@ -176,28 +264,31 @@
             <button type="button" class="preset-pill" data-preset="Brand & PR (Viral + Finance)">Brand &amp; PR (Viral + ₹)</button>
             <button type="button" class="preset-pill" data-preset="Viral Hook">Viral Hook</button>
             <button type="button" class="preset-pill" data-preset="Finance Breakdown">Finance ₹</button>
-            <button type="button" class="preset-pill" data-preset="Podcast Clip">Podcast Clip</button>
-            <button type="button" class="preset-pill" data-preset="Tech Launch">Tech Launch</button>
+            <button type="button" class="preset-pill" data-preset="Podcast Clip">Podcast</button>
           </div>
-
-          <button type="button" id="brandPrPresetBtn" class="btn btn-brand-pr" title="1-click viral hook + Brand PR badge + ₹/value counter edit for product &amp; brand demos">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
-            <span>1-Click: Brand &amp; PR (Viral + Finance)</span>
-          </button>
 
           <div class="prompt-wrap">
             <textarea
               id="directorPrompt"
               class="prompt-input"
-              rows="3"
-              placeholder="Tell Taxtron AI Director how to edit... e.g. Cut pauses, open with a zoom punch hook, add kinetic captions, ₹50,000 counter, and a 3-point glass card."
+              rows="2"
+              placeholder="Describe your edit... e.g. Cut pauses, zoom-punch hook, Brand PR badge, kinetic captions, and ₹ value counter."
             ></textarea>
 
-            <div class="quick-prompts">
-              <button type="button" class="quick-chip" data-prompt="Cut all dead air and pauses. Start with a high-energy zoom punch hook, crisp 3-word kinetic captions, and a glass card summary.">Tight Hook + Cut Pauses</button>
-              <button type="button" class="quick-chip" data-prompt="Highlight every number or stat with an animated ₹/percentage number_counter overlay and gold power-word captions.">Stats &amp; ₹ Counter</button>
-              <button type="button" class="quick-chip" data-prompt="Add a bold headline_wall chapter opener, punchy zoom transitions, and a 3-bullet glass_card takeaway at the end.">Headline + Glass Card</button>
-            </div>
+            <details class="disclosure-box">
+              <summary>Prompt Ideas &amp; Options</summary>
+              <div class="disclosure-body">
+                <label class="toggle-inline" title="When enabled, your prompt refines the current EDL instead of starting from scratch">
+                  <input type="checkbox" id="refineModeToggle" checked />
+                  <span>Refine existing timeline</span>
+                </label>
+                <div class="quick-prompts">
+                  <button type="button" class="quick-chip" data-prompt="Cut all dead air and pauses. Start with a high-energy zoom punch hook, crisp 3-word kinetic captions, and a glass card summary.">Tight Hook + Cut Pauses</button>
+                  <button type="button" class="quick-chip" data-prompt="Highlight every number or stat with an animated ₹/percentage number_counter overlay and gold power-word captions.">Stats &amp; ₹ Counter</button>
+                  <button type="button" class="quick-chip" data-prompt="Add a bold headline_wall chapter opener, punchy zoom transitions, and a 3-bullet glass_card takeaway at the end.">Headline + Glass Card</button>
+                </div>
+              </div>
+            </details>
           </div>
 
           <button type="button" id="autoEditBtn" class="btn btn-ai">
@@ -220,81 +311,8 @@
         </section>
       </aside>
 
-      <!-- CENTER PANEL: PREVIEW STAGE & TRANSPORT -->
-      <section class="stage-panel">
-        <div class="stage-toolbar">
-          <div class="stage-pills">
-            <label class="mini-toggle">
-              <input type="checkbox" id="toggleCaptions" checked />
-              <span>Captions</span>
-            </label>
-            <label class="mini-toggle">
-              <input type="checkbox" id="toggleOverlays" checked />
-              <span>Motion FX</span>
-            </label>
-            <label class="mini-toggle">
-              <input type="checkbox" id="toggleSafeZones" />
-              <span>Safe Zones</span>
-            </label>
-          </div>
-          <div class="stage-meta">
-            <span id="stageResBadge" class="meta-badge">9:16 • Preview</span>
-            <span id="activeCutBadge" class="meta-badge accent">No Cuts</span>
-          </div>
-        </div>
-
-        <div class="canvas-stage" id="canvasStage">
-          <div class="canvas-frame" id="canvasFrame" data-aspect="9:16">
-            <canvas id="previewCanvas" width="540" height="960"></canvas>
-            <div id="stageEmptyOverlay" class="stage-empty-overlay">
-              <img src="/∫.png" alt="Taxtron AI" class="stage-empty-logo" />
-              <h3>Drop Clips. Direct with AI.</h3>
-              <p>Upload raw footage or load our demo reel to preview AI jump cuts, kinetic captions, and live motion graphics.</p>
-              <div class="stage-empty-actions">
-                <button type="button" id="stageUploadBtn" class="btn btn-primary">Upload Video Clips</button>
-                <button type="button" id="stageDemoBtn" class="btn btn-ghost">Launch Demo Reel</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TRANSPORT CONTROLS -->
-        <div class="transport-bar">
-          <div class="transport-left">
-            <button type="button" id="jumpStartBtn" class="icon-btn" title="Jump to Start (Home)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
-            </button>
-            <button type="button" id="stepBackBtn" class="icon-btn" title="Back 0.5s (Left Arrow)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-            </button>
-            <button type="button" id="playPauseBtn" class="play-btn" title="Play / Pause (Space)">
-              <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-            </button>
-            <button type="button" id="stepFwdBtn" class="icon-btn" title="Forward 0.5s (Right Arrow)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
-            <button type="button" id="jumpEndBtn" class="icon-btn" title="Jump to End (End)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
-            </button>
-          </div>
-
-          <div class="transport-center">
-            <span id="timecodeDisplay" class="timecode">00:00.00 / 00:00.00</span>
-          </div>
-
-          <div class="transport-right">
-            <button type="button" id="muteBtn" class="icon-btn" title="Mute / Unmute Preview Audio">
-              <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-              <svg id="volOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-            </button>
-            <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="1" class="mini-slider" aria-label="Preview volume" />
-          </div>
-        </div>
-      </section>
-
       <!-- RIGHT PANEL: INSPECTOR -->
-      <aside class="panel panel-right">
+      <aside class="panel panel-right" data-sheet-panel="inspect">
         <div class="inspector-tabs" role="tablist">
           <button type="button" class="tab-btn active" data-tab="cuts" role="tab" aria-selected="true">
             Cuts <span id="cutsCountBadge" class="tab-count">0</span>
@@ -310,7 +328,7 @@
         <!-- TAB: CUTS -->
         <div id="tab-cuts" class="inspector-pane active">
           <div class="pane-toolbar">
-            <span class="pane-hint">Stitched sequentially on timeline</span>
+            <span class="pane-hint">Stitched sequentially</span>
             <button type="button" id="addCutBtn" class="btn-chip">+ Add Cut</button>
           </div>
           <div id="cutsInspectorList" class="inspector-list">
@@ -320,29 +338,32 @@
 
         <!-- TAB: CAPTIONS -->
         <div id="tab-captions" class="inspector-pane">
-          <div class="caption-style-card">
-            <div class="field-row">
-              <label for="captionStyleSelect">Kinetic Theme</label>
-              <select id="captionStyleSelect" class="studio-select">
-                <option value="kinetic_pop">Kinetic Pop (Teal Pill)</option>
-                <option value="claude_clean">Claude Clean (Editorial)</option>
-                <option value="gold_bold">Gold Highlight (Viral)</option>
-              </select>
-            </div>
-            <div class="field-row two-col">
-              <div>
-                <label for="captionYRange">Vertical Pos (<span id="captionYVal">76%</span>)</label>
-                <input id="captionYRange" type="range" min="20" max="88" value="76" class="studio-range" />
+          <details class="disclosure-box">
+            <summary>Caption Style &amp; Position</summary>
+            <div class="disclosure-body">
+              <div class="field-row">
+                <label for="captionStyleSelect">Kinetic Theme</label>
+                <select id="captionStyleSelect" class="studio-select">
+                  <option value="kinetic_pop">Kinetic Pop (Teal Pill)</option>
+                  <option value="claude_clean">Claude Clean (Editorial)</option>
+                  <option value="gold_bold">Gold Highlight (Viral)</option>
+                </select>
               </div>
-              <div>
-                <label for="captionScaleRange">Text Scale (<span id="captionScaleVal">1.0x</span>)</label>
-                <input id="captionScaleRange" type="range" min="0.7" max="1.4" step="0.05" value="1" class="studio-range" />
+              <div class="field-row two-col">
+                <div>
+                  <label for="captionYRange">Vertical Pos (<span id="captionYVal">76%</span>)</label>
+                  <input id="captionYRange" type="range" min="20" max="88" value="76" class="studio-range" />
+                </div>
+                <div>
+                  <label for="captionScaleRange">Text Scale (<span id="captionScaleVal">1.0x</span>)</label>
+                  <input id="captionScaleRange" type="range" min="0.7" max="1.4" step="0.05" value="1" class="studio-range" />
+                </div>
               </div>
             </div>
-          </div>
+          </details>
 
           <div class="pane-toolbar">
-            <span class="pane-hint">Click words to toggle power highlight</span>
+            <span class="pane-hint">Tap words to highlight</span>
             <button type="button" id="addCaptionBtn" class="btn-chip">+ Phrase</button>
           </div>
           <div id="captionsInspectorList" class="inspector-list">
@@ -353,9 +374,9 @@
         <!-- TAB: OVERLAYS / MOTION GRAPHICS -->
         <div id="tab-overlays" class="inspector-pane">
           <div class="pane-toolbar">
-            <span class="pane-hint">Synced to edited timeline</span>
+            <span class="pane-hint">Transparent over video</span>
             <div class="overlay-add-group">
-              <button type="button" class="btn-chip" data-add-overlay="number_counter">+ Counter</button>
+              <button type="button" class="btn-chip" data-add-overlay="number_counter">+ ₹ Counter</button>
               <button type="button" class="btn-chip" data-add-overlay="headline_wall">+ Headline</button>
               <button type="button" class="btn-chip" data-add-overlay="glass_card">+ Card</button>
             </div>
@@ -365,43 +386,95 @@
           </div>
         </div>
       </aside>
-    </main>
 
-    <!-- BOTTOM DOCK: MULTI-TRACK TIMELINE -->
-    <footer class="timeline-dock">
-      <div class="timeline-header">
-        <div class="timeline-header-left">
-          <span class="timeline-title">Timeline</span>
-          <span id="timelineSummary" class="timeline-summary">0 cuts • 0.00s total</span>
-        </div>
-        <div class="timeline-header-right">
-          <span class="zoom-label">Zoom</span>
-          <input id="timelineZoom" type="range" min="1" max="4" step="0.25" value="1" class="mini-slider" aria-label="Timeline zoom" />
-        </div>
-      </div>
+      <!-- INLINE EXPORT & CREDITS PANEL (Active on Mobile & Tablet "Export" tab) -->
+      <aside class="panel panel-export-inline" data-sheet-panel="export">
+        <div class="panel-section">
+          <div class="section-header">
+            <h2>Export &amp; HD Credits</h2>
+            <span class="meter-pill">WhatsApp MP4</span>
+          </div>
 
-      <div class="timeline-body">
-        <div class="track-labels">
-          <div class="ruler-corner">TIME</div>
-          <div class="track-label"><span class="track-dot dot-v1"></span>V1 Cuts</div>
-          <div class="track-label"><span class="track-dot dot-t1"></span>T1 Captions</div>
-          <div class="track-label"><span class="track-dot dot-fx"></span>FX Motion</div>
-        </div>
+          <div class="inline-balance-card">
+            <div class="inline-balance-top">
+              <div>
+                <span class="balance-label">1080p HD Balance</span>
+                <strong id="inlineCreditsCount">0 Credits</strong>
+              </div>
+              <span id="inlineAuthStatus" class="balance-auth-note">Sign in with Google to sync</span>
+            </div>
+            <div class="inline-buy-row">
+              <button type="button" class="btn btn-gold-outline" data-buy-tier="single_reel">1 Credit • ₹29</button>
+              <button type="button" class="btn btn-gold" data-buy-tier="creator_pack">5 Credits • ₹99</button>
+            </div>
+          </div>
 
-        <div class="timeline-scroll" id="timelineScroll">
-          <div class="timeline-lanes" id="timelineLanes">
-            <div class="timeline-ruler" id="timelineRuler"></div>
-            <div class="timeline-track" id="trackCuts"></div>
-            <div class="timeline-track" id="trackCaptions"></div>
-            <div class="timeline-track" id="trackOverlays"></div>
-            <div class="playhead" id="playhead">
-              <div class="playhead-head"></div>
-              <div class="playhead-line"></div>
+          <div class="inline-export-cards">
+            <div class="inline-export-item">
+              <div>
+                <strong>Free 720p Preview MP4</strong>
+                <p>H.264 + 48kHz AAC • Subtle Taxtron badge</p>
+              </div>
+              <button type="button" id="inlineExport720Btn" class="btn btn-ghost full-width">Render Free 720p</button>
+            </div>
+
+            <div class="inline-export-item featured">
+              <div>
+                <strong>1080p Watermark-Free HD MP4</strong>
+                <p>Full HD • WhatsApp, Reels &amp; Shorts ready • 1 Credit</p>
+              </div>
+              <button type="button" id="inlineExport1080Btn" class="btn btn-primary full-width">
+                <span id="inlineExport1080Label">Sign in &amp; Unlock 1080p (₹29)</span>
+              </button>
             </div>
           </div>
         </div>
-      </div>
-    </footer>
+      </aside>
+
+      <!-- MULTI-TRACK TIMELINE (Bottom Dock on Desktop, Compact Under Preview on Tablet) -->
+      <footer class="timeline-dock">
+        <div class="timeline-header">
+          <div class="timeline-header-left">
+            <span class="timeline-title">Timeline</span>
+            <span id="timelineSummary" class="timeline-summary">0 cuts • 0.00s total</span>
+          </div>
+          <div class="timeline-header-right">
+            <span class="zoom-label">Zoom</span>
+            <input id="timelineZoom" type="range" min="1" max="4" step="0.25" value="1" class="mini-slider" aria-label="Timeline zoom" />
+          </div>
+        </div>
+
+        <div class="timeline-body">
+          <div class="track-labels">
+            <div class="ruler-corner">TIME</div>
+            <div class="track-label"><span class="track-dot dot-v1"></span>V1 Cuts</div>
+            <div class="track-label"><span class="track-dot dot-t1"></span>T1 Captions</div>
+            <div class="track-label"><span class="track-dot dot-fx"></span>FX Motion</div>
+          </div>
+
+          <div class="timeline-scroll" id="timelineScroll">
+            <div class="timeline-lanes" id="timelineLanes">
+              <div class="timeline-ruler" id="timelineRuler"></div>
+              <div class="timeline-track" id="trackCuts"></div>
+              <div class="timeline-track" id="trackCaptions"></div>
+              <div class="timeline-track" id="trackOverlays"></div>
+              <div class="playhead" id="playhead">
+                <div class="playhead-head"></div>
+                <div class="playhead-line"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- MOBILE STICKY BOTTOM EXPORT BAR (< 768px) -->
+    <div class="mobile-bottom-bar" id="mobileBottomBar">
+      <button type="button" id="mobileExport720Btn" class="btn btn-ghost">Free 720p</button>
+      <button type="button" id="mobileExport1080Btn" class="btn btn-primary">
+        <span id="mobileExport1080Label">Unlock 1080p</span>
+      </button>
+    </div>
   </div>
 
   <!-- EXPORT & RAZORPAY CREDITS MODAL -->
