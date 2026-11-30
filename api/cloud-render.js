@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { upsertJobState } from "./render-status.js";
 
+const DEFAULT_FIREBASE_BUCKET = "taxtron-ai.firebasestorage.app";
+
 function setCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -19,18 +21,16 @@ export default async function handler(req, res) {
 
   try {
     const modalWebhookUrl = (process.env.MODAL_WEBHOOK_URL || "").trim();
-    const r2Configured = Boolean(
-      process.env.R2_ACCOUNT_ID &&
-        process.env.R2_ACCESS_KEY_ID &&
-        process.env.R2_SECRET_ACCESS_KEY &&
-        process.env.R2_BUCKET_NAME
-    );
+    const storageBucket = (process.env.FIREBASE_STORAGE_BUCKET || DEFAULT_FIREBASE_BUCKET)
+      .trim()
+      .replace(/^gs:\/\//, "")
+      .replace(/\/+$/, "");
 
-    if (!modalWebhookUrl || !r2Configured) {
+    if (!modalWebhookUrl) {
       return res.status(200).json({
         cloudConfigured: false,
         fallback: "browser",
-        reason: "Cloud render worker env vars (MODAL_WEBHOOK_URL / R2_*) are not configured yet; using browser MP4 renderer."
+        reason: "MODAL_WEBHOOK_URL is not configured yet; using local browser H.264/AAC MP4 renderer."
       });
     }
 
@@ -44,7 +44,9 @@ export default async function handler(req, res) {
       quality = "1080p",
       fps = 60,
       watermark = false,
-      inputKeys = {},
+      inputPaths = {},
+      inputUrls = {},
+      storageBucket: clientBucket = "",
       musicUrl = ""
     } = req.body || {};
 
@@ -55,6 +57,7 @@ export default async function handler(req, res) {
     const jobId =
       String(rawJobId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) ||
       `job_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
+    const safeUid = String(userId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || "guest";
 
     const hostHeader = req.headers["x-forwarded-host"] || req.headers.host || "project-0wxuy.vercel.app";
     const proto = req.headers["x-forwarded-proto"] || "https";
@@ -62,16 +65,17 @@ export default async function handler(req, res) {
 
     const initialJob = upsertJobState(jobId, {
       jobId,
-      userId: String(userId).slice(0, 64),
+      userId: safeUid,
       projectTitle: String(projectTitle).slice(0, 80),
       status: "transcribing",
       stage: "transcribing",
-      progress: 12,
+      progress: 15,
       message: "Dispatched to Taxtron Cloud GPU worker (Whisper + 1080p 60fps FFmpeg)...",
       quality,
       fps: Number(fps) || 60,
       aspectRatio,
       mode: "cloud",
+      downloadUrl: null,
       outputUrl: null,
       error: null
     });
@@ -81,9 +85,11 @@ export default async function handler(req, res) {
       webhookHeaders["X-Taxtron-Webhook-Secret"] = process.env.MODAL_WEBHOOK_SECRET;
     }
 
+    const resolvedBucket = String(clientBucket || storageBucket).trim().replace(/^gs:\/\//, "").replace(/\/+$/, "");
+
     const dispatchPayload = {
       jobId,
-      userId: String(userId).slice(0, 64),
+      userId: safeUid,
       projectTitle: String(projectTitle).slice(0, 80),
       edl,
       captionOptions,
@@ -91,7 +97,10 @@ export default async function handler(req, res) {
       quality,
       fps: Number(fps) || 60,
       watermark: Boolean(watermark),
-      inputKeys,
+      storageBucket: resolvedBucket,
+      inputPaths,
+      inputUrls,
+      outputPath: `edit-renders/${safeUid}/${jobId}/output.mp4`,
       musicUrl: String(musicUrl || "").slice(0, 500),
       callbackUrl,
       webhookSecret: process.env.MODAL_WEBHOOK_SECRET || ""
@@ -104,7 +113,7 @@ export default async function handler(req, res) {
     });
 
     const modalData = await modalRes.json().catch(() => ({}));
-    if (!modalRes.ok) {
+    if (!modalRes.ok || modalData.ok === false) {
       upsertJobState(jobId, {
         status: "failed",
         stage: "failed",

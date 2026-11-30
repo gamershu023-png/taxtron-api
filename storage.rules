@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.uid == 'VxlPIeqMleUaw0cXuFM9TBbuhqt2';
+    }
+
+    // Authenticated users upload raw source clips (max 150 MB video) for Cloud 1080p 60fps rendering
+    match /edit-uploads/{uid}/{allPaths=**} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isSignedIn()
+        && (request.auth.uid == uid || isAdmin())
+        && (
+          request.resource == null
+          || (
+            request.resource.size <= 150 * 1024 * 1024
+            && (
+              request.resource.contentType.matches('video/.*')
+              || request.resource.contentType == 'application/octet-stream'
+            )
+          )
+        );
+    }
+
+    // Rendered 1080p 60fps MP4 outputs uploaded by Modal worker (firebase-admin bypasses rules)
+    match /edit-renders/{uid}/{allPaths=**} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Deny all other paths by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

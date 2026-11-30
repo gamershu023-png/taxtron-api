@@ -7,7 +7,7 @@ const VALID_STAGES = [
   "failed"
 ];
 
-// Ephemeral warm-instance job cache (persisted authoritatively to Firestore `edit_jobs/{jobId}` by client/worker)
+// Ephemeral warm-instance job cache (authoritative state is also written to Firestore `edit_jobs/{jobId}` by Modal worker)
 const JOB_STORE = globalThis.__TAXTRON_RENDER_JOBS__ || new Map();
 globalThis.__TAXTRON_RENDER_JOBS__ = JOB_STORE;
 
@@ -18,6 +18,7 @@ export function upsertJobState(jobId, patch) {
     stage: "uploading",
     progress: 5,
     message: "Preparing cloud render job...",
+    downloadUrl: null,
     outputUrl: null,
     error: null,
     createdAt: Date.now()
@@ -29,7 +30,6 @@ export function upsertJobState(jobId, patch) {
   };
   JOB_STORE.set(jobId, next);
 
-  // Cap in-memory cache cleanly
   if (JOB_STORE.size > 400) {
     const oldestKey = JOB_STORE.keys().next().value;
     if (oldestKey) JOB_STORE.delete(oldestKey);
@@ -48,7 +48,7 @@ export default async function handler(req, res) {
 
   if (req.method === "OPTIONS") return res.status(200).end();
 
-  // POST: Callback from Modal worker updating live render progress & final R2 MP4 URL
+  // POST: Callback from Modal worker updating live render progress & Firebase Storage download URL
   if (req.method === "POST") {
     try {
       const expectedSecret = process.env.MODAL_WEBHOOK_SECRET || "";
@@ -68,13 +68,17 @@ export default async function handler(req, res) {
       const rawStage = String(body.stage || body.status || "rendering");
       const stage = VALID_STAGES.includes(rawStage) ? rawStage : "rendering";
       const progress = Math.max(0, Math.min(100, Number(body.progress) || 0));
+      const candidateUrl = body.downloadUrl || body.outputUrl;
+      const validUrl = typeof candidateUrl === "string" && /^https:\/\//i.test(candidateUrl) ? candidateUrl : undefined;
 
       const updated = upsertJobState(jobId, {
         status: stage,
         stage,
         progress: stage === "ready" ? 100 : progress,
         message: String(body.message || `Stage: ${stage}`).slice(0, 200),
-        outputUrl: typeof body.outputUrl === "string" && /^https:\/\//i.test(body.outputUrl) ? body.outputUrl : body.outputUrl === null ? null : undefined,
+        downloadUrl: validUrl !== undefined ? validUrl : candidateUrl === null ? null : undefined,
+        outputUrl: validUrl !== undefined ? validUrl : candidateUrl === null ? null : undefined,
+        storagePath: body.storagePath ? String(body.storagePath).slice(0, 200) : undefined,
         sizeBytes: Number(body.sizeBytes) || undefined,
         durationSec: Number(body.durationSec) || undefined,
         width: Number(body.width) || undefined,
@@ -91,7 +95,7 @@ export default async function handler(req, res) {
     }
   }
 
-  // GET: Polled by /edit client for live stage updates
+  // GET: Polled by /edit client alongside live Firestore `edit_jobs/{jobId}` listener
   if (req.method === "GET") {
     const jobId = String(req.query?.jobId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
     if (!jobId) {
@@ -100,33 +104,6 @@ export default async function handler(req, res) {
 
     const job = JOB_STORE.get(jobId);
     if (!job) {
-      // Also check direct public R2 output URL if worker already uploaded while cold instance restarted
-      const publicBase = (process.env.R2_PUBLIC_URL || "").replace(/\/+$/, "");
-      const uid = String(req.query?.userId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
-      if (publicBase && uid) {
-        const candidateUrl = `${publicBase}/exports/${uid}/${jobId}.mp4`;
-        try {
-          const headRes = await fetch(candidateUrl, { method: "HEAD" });
-          if (headRes.ok) {
-            const sizeBytes = Number(headRes.headers.get("content-length")) || 0;
-            if (sizeBytes > 4096) {
-              const recovered = upsertJobState(jobId, {
-                status: "ready",
-                stage: "ready",
-                progress: 100,
-                message: "Cloud 1080p 60fps MP4 ready!",
-                outputUrl: candidateUrl,
-                sizeBytes,
-                fps: 60
-              });
-              return res.status(200).json({ ok: true, job: recovered });
-            }
-          }
-        } catch {
-          // ignore probe error
-        }
-      }
-
       return res.status(200).json({
         ok: true,
         job: {
@@ -134,7 +111,7 @@ export default async function handler(req, res) {
           status: "rendering",
           stage: "rendering",
           progress: 35,
-          message: "Processing on cloud GPU worker..."
+          message: "Processing on Taxtron Cloud GPU worker..."
         }
       });
     }

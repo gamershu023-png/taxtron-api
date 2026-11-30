@@ -1783,11 +1783,14 @@
       const id = item && (item.jobId || item.id);
       if (!id) continue;
       const existing = byId.get(id);
+      const remoteUrl = item.downloadUrl || item.outputUrl || "";
       byId.set(id, {
         ...item,
         jobId: id,
-        // Prefer live session blob URL if cloud outputUrl is empty (browser-rendered export metadata)
-        url: item.outputUrl || (existing && existing.url) || ""
+        downloadUrl: remoteUrl,
+        outputUrl: remoteUrl,
+        // Prefer live session blob URL if cloud URL is empty (browser-rendered export metadata)
+        url: remoteUrl || (existing && existing.url) || ""
       });
     }
     return Array.from(byId.values()).sort(
@@ -1813,9 +1816,10 @@
       if (err && err.name === "AbortError") return;
     }
 
+    const remoteUrl = item.downloadUrl || item.outputUrl || "";
     const shareUrl =
-      item.outputUrl && /^https:\/\//i.test(item.outputUrl)
-        ? `${shareText}\n${item.outputUrl}`
+      remoteUrl && /^https:\/\//i.test(remoteUrl)
+        ? `${shareText}\n${remoteUrl}`
         : `${shareText} — Download the MP4 and attach it directly on WhatsApp.`;
     window.open(`https://wa.me/?text=${encodeURIComponent(shareUrl)}`, "_blank", "noopener");
   }
@@ -1835,7 +1839,7 @@
 
     dom.exportsVaultList.innerHTML = items
       .map((item) => {
-        const playableUrl = item.url || item.outputUrl || "";
+        const playableUrl = item.url || item.downloadUrl || item.outputUrl || "";
         const isCloud = item.mode === "cloud" && /^https:\/\//i.test(playableUrl);
         const dims = item.width && item.height ? `${item.width}×${item.height}` : (item.quality || "HD").toUpperCase();
         const dur = item.durationSec ? `${Number(item.durationSec).toFixed(1)}s` : "";
@@ -2125,6 +2129,7 @@
         sizeBytes: result.sizeBytes,
         fileName: result.fileName,
         url: result.url,
+        downloadUrl: result.downloadUrl || (result.mode === "cloud" ? result.url : ""),
         outputUrl: result.mode === "cloud" ? result.url : "",
         blob: result.blob || null,
         updatedAtMs: Date.now(),

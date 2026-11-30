@@ -1373,8 +1373,9 @@
 
     if (shouldTryCloud) {
       try {
-        emitStage("uploading", 6, "Requesting Cloudflare R2 upload slots...", "Cloud 1080p 60fps");
+        emitStage("uploading", 6, "Preparing Firebase Storage cloud render...", "Cloud 1080p 60fps");
 
+        const fb = global.TaxtronFirebase;
         const uploadUrlRes = await fetch(`${API_BASE}/upload-url`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1392,32 +1393,46 @@
 
         const uploadData = await uploadUrlRes.json().catch(() => ({}));
 
-        if (uploadUrlRes.ok && uploadData.cloudConfigured && Array.isArray(uploadData.uploads) && uploadData.uploads.length > 0) {
-          const inputKeys = {};
+        if (
+          uploadUrlRes.ok &&
+          uploadData.cloudConfigured &&
+          Array.isArray(uploadData.uploads) &&
+          uploadData.uploads.length > 0 &&
+          fb &&
+          typeof fb.uploadClipToStorage === "function"
+        ) {
+          const inputPaths = {};
+          const inputUrls = {};
+          const storageBucket = uploadData.bucket || "taxtron-ai.firebasestorage.app";
+
           for (let i = 0; i < uploadData.uploads.length; i++) {
             const slot = uploadData.uploads[i];
             const clip = clipsMap.get(slot.clipId);
             if (!clip || !clip.file) {
               throw new Error(`Source file missing for clip ${slot.clipId}.`);
             }
-            const pct = 10 + Math.round(((i + 0.5) / uploadData.uploads.length) * 16);
-            emitStage(
-              "uploading",
-              pct,
-              `Uploading clip ${i + 1}/${uploadData.uploads.length} to Cloudflare R2...`,
-              `${((clip.file.size || 0) / (1024 * 1024)).toFixed(1)} MB`
-            );
+            const basePct = 8 + Math.round((i / uploadData.uploads.length) * 18);
+            const sliceSpan = Math.max(4, Math.round(18 / uploadData.uploads.length));
 
-            const putRes = await fetch(slot.uploadUrl, {
-              method: "PUT",
-              headers: { "Content-Type": slot.contentType || "video/mp4" },
-              body: clip.file,
-              signal
+            const uploaded = await fb.uploadClipToStorage(clip.file, slot.storagePath, {
+              bucket: storageBucket,
+              contentType: slot.contentType || "video/mp4",
+              signal,
+              onProgress: (ratio) => {
+                const pct = basePct + Math.round(ratio * sliceSpan);
+                emitStage(
+                  "uploading",
+                  pct,
+                  `Uploading clip ${i + 1}/${uploadData.uploads.length} to Firebase Storage...`,
+                  `${Math.round(ratio * 100)}% • ${((clip.file.size || 0) / (1024 * 1024)).toFixed(1)} MB`
+                );
+              }
             });
-            if (!putRes.ok) {
-              throw new Error(`R2 upload failed for clip ${i + 1} (HTTP ${putRes.status}).`);
+
+            inputPaths[slot.clipId] = uploaded.storagePath || slot.storagePath;
+            if (uploaded.downloadUrl) {
+              inputUrls[slot.clipId] = uploaded.downloadUrl;
             }
-            inputKeys[slot.clipId] = slot.key;
           }
 
           emitStage("transcribing", 28, "Dispatching 1080p 60fps render to Taxtron Cloud GPU...", "Modal Worker");
@@ -1436,64 +1451,100 @@
               quality: "1080p",
               fps: 60,
               watermark: false,
-              inputKeys
+              storageBucket,
+              inputPaths,
+              inputUrls
             })
           });
 
           const renderData = await renderRes.json().catch(() => ({}));
           if (renderRes.ok && renderData.cloudConfigured) {
-            const pollStart = Date.now();
-            const maxPollMs = 12 * 60 * 1000;
+            let latestFirestoreJob = null;
+            let unsubJob = null;
 
-            while (Date.now() - pollStart < maxPollMs) {
-              await sleepWithSignal(2500, signal);
-
-              const pollRes = await fetch(
-                `${API_BASE}/render-status?jobId=${encodeURIComponent(jobId)}&userId=${encodeURIComponent(userId)}`,
-                { signal }
-              );
-              const pollData = await pollRes.json().catch(() => ({}));
-              const job = pollData.job || {};
-              const stage = job.stage || job.status || "rendering";
-              const pct = Math.max(30, Math.min(98, Number(job.progress) || 50));
-
-              if (stage === "failed") {
-                throw new Error(job.error || "Cloud render worker encountered an error. No credit was deducted.");
-              }
-
-              if (stage === "ready" && job.outputUrl) {
-                emitStage("ready", 98, "Verifying Cloud 1080p 60fps MP4 stream...", "Validating MP4");
-                const integrity = await verifyPlayableMp4Url(job.outputUrl, edl.totalDuration);
-                emitStage("ready", 100, "Cloud 1080p 60fps MP4 verified & ready!", "WhatsApp H.264/AAC");
-
-                return {
-                  mode: "cloud",
-                  status: "ready",
-                  jobId,
-                  url: job.outputUrl,
-                  fileName: `${safeTitle}-1080p60-cloud.mp4`,
-                  mimeType: "video/mp4",
-                  sizeBytes: Number(job.sizeBytes) || 0,
-                  durationSec: Number(job.durationSec) || integrity.duration || edl.totalDuration,
-                  width: Number(job.width) || integrity.width,
-                  height: Number(job.height) || integrity.height,
-                  fps: Number(job.fps) || 60,
-                  integrity,
-                  selfReviewSummary: job.selfReviewSummary || "Cloud 5-frame visual self-review passed."
-                };
-              }
-
-              emitStage(stage, pct, job.message || `Cloud worker stage: ${stage}`, "1080p 60fps Cloud");
+            if (typeof fb.subscribeExportJob === "function") {
+              unsubJob = fb.subscribeExportJob(jobId, (docData) => {
+                if (docData) latestFirestoreJob = docData;
+              });
             }
 
-            throw new Error("Cloud render timed out before completion. No credit was deducted.");
+            try {
+              const pollStart = Date.now();
+              const maxPollMs = 12 * 60 * 1000;
+
+              while (Date.now() - pollStart < maxPollMs) {
+                await sleepWithSignal(2200, signal);
+
+                let job = latestFirestoreJob;
+                if (!job || (job.status !== "ready" && job.status !== "failed")) {
+                  try {
+                    const pollRes = await fetch(
+                      `${API_BASE}/render-status?jobId=${encodeURIComponent(jobId)}&userId=${encodeURIComponent(userId)}`,
+                      { signal }
+                    );
+                    const pollData = await pollRes.json().catch(() => ({}));
+                    if (pollData && pollData.job) {
+                      if (
+                        !job ||
+                        pollData.job.status === "ready" ||
+                        pollData.job.status === "failed" ||
+                        (Number(pollData.job.progress) || 0) >= (Number(job.progress) || 0)
+                      ) {
+                        job = pollData.job;
+                      }
+                    }
+                  } catch (pollErr) {
+                    if (signal && signal.aborted) throw pollErr;
+                  }
+                }
+
+                job = job || {};
+                const stage = job.stage || job.status || "rendering";
+                const pct = Math.max(30, Math.min(98, Number(job.progress) || 50));
+                const readyUrl = job.downloadUrl || job.outputUrl || "";
+
+                if (stage === "failed") {
+                  throw new Error(job.error || "Cloud render worker encountered an error. No credit was deducted.");
+                }
+
+                if (stage === "ready" && readyUrl) {
+                  emitStage("ready", 98, "Verifying Cloud 1080p 60fps MP4 stream...", "Validating MP4");
+                  const integrity = await verifyPlayableMp4Url(readyUrl, edl.totalDuration);
+                  emitStage("ready", 100, "Cloud 1080p 60fps MP4 verified & ready!", "WhatsApp H.264/AAC");
+
+                  return {
+                    mode: "cloud",
+                    status: "ready",
+                    jobId,
+                    url: readyUrl,
+                    downloadUrl: readyUrl,
+                    outputUrl: readyUrl,
+                    fileName: job.fileName || `${safeTitle}-1080p60-cloud.mp4`,
+                    mimeType: "video/mp4",
+                    sizeBytes: Number(job.sizeBytes) || 0,
+                    durationSec: Number(job.durationSec) || integrity.duration || edl.totalDuration,
+                    width: Number(job.width) || integrity.width,
+                    height: Number(job.height) || integrity.height,
+                    fps: Number(job.fps) || 60,
+                    integrity,
+                    selfReviewSummary: job.selfReviewSummary || "Cloud 5-frame visual self-review passed."
+                  };
+                }
+
+                emitStage(stage, pct, job.message || `Cloud worker stage: ${stage}`, "1080p 60fps Cloud");
+              }
+
+              throw new Error("Cloud render timed out before completion. No credit was deducted.");
+            } finally {
+              if (typeof unsubJob === "function") unsubJob();
+            }
           }
 
           if (typeof onFallbackNotice === "function") {
             onFallbackNotice(renderData.reason || "Cloud GPU worker not configured yet — rendering in browser H.264/AAC engine.");
           }
         } else if (typeof onFallbackNotice === "function") {
-          onFallbackNotice(uploadData.reason || "Cloud storage not configured yet — rendering seamlessly in browser H.264/AAC engine.");
+          onFallbackNotice(uploadData.reason || "Cloud GPU worker not configured yet — rendering seamlessly in browser H.264/AAC engine.");
         }
       } catch (cloudErr) {
         if (signal && signal.aborted) throw cloudErr;

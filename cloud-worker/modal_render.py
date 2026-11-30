@@ -1,16 +1,14 @@
 """
-Taxtron AI Video Studio — Cloud Render Worker (Modal + Whisper + Chromium + FFmpeg + Cloudflare R2)
+Taxtron AI Video Studio — Cloud Render Worker (Modal + Whisper + Chromium + FFmpeg + Firebase Storage)
 
-Deploy with:
+Auto-deployed via GitHub Actions (.github/workflows/deploy-modal.yml) on push to `main`
+or manually via:
     modal deploy cloud-worker/modal_render.py
 
 Expected Modal Secret ("taxtron-render-secrets"):
-    R2_ACCOUNT_ID
-    R2_ACCESS_KEY_ID
-    R2_SECRET_ACCESS_KEY
-    R2_BUCKET_NAME
-    R2_PUBLIC_URL
-    MODAL_WEBHOOK_SECRET   (optional, must match Vercel env var if set)
+    FIREBASE_SERVICE_ACCOUNT   (Full Firebase Admin Service Account JSON string for taxtron-ai)
+    FIREBASE_STORAGE_BUCKET    (e.g. taxtron-ai.firebasestorage.app or taxtron-ai.appspot.com)
+    MODAL_WEBHOOK_SECRET       (optional, must match Vercel env var if set)
 """
 
 from __future__ import annotations
@@ -22,12 +20,16 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
+import uuid
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import modal
 
 APP_NAME = "taxtron-cloud-render"
+DEFAULT_FIREBASE_BUCKET = "taxtron-ai.firebasestorage.app"
 
 render_image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -50,7 +52,7 @@ render_image = (
     )
     .pip_install(
         "fastapi[standard]>=0.115.0",
-        "boto3>=1.35.0",
+        "firebase-admin>=6.5.0",
         "faster-whisper>=1.0.3",
         "playwright>=1.48.0",
         "pillow>=10.4.0",
@@ -64,52 +66,82 @@ app = modal.App(APP_NAME, image=render_image)
 render_secret = modal.Secret.from_name("taxtron-render-secrets")
 
 
-def _get_r2_client():
-    import boto3
-    from botocore.config import Config
+def _get_firebase_clients(bucket_override: str | None = None):
+    """Lazily initialize Firebase Admin SDK using FIREBASE_SERVICE_ACCOUNT + FIREBASE_STORAGE_BUCKET."""
+    import firebase_admin
+    from firebase_admin import credentials, firestore, storage
 
-    account_id = os.environ["R2_ACCOUNT_ID"].strip()
-    access_key = os.environ["R2_ACCESS_KEY_ID"].strip()
-    secret_key = os.environ["R2_SECRET_ACCESS_KEY"].strip()
-    endpoint = f"https://{account_id}.r2.cloudflarestorage.com"
+    raw_sa = (os.environ.get("FIREBASE_SERVICE_ACCOUNT") or "").strip()
+    if not raw_sa:
+        raise RuntimeError("Missing FIREBASE_SERVICE_ACCOUNT environment secret in Modal.")
 
-    return boto3.client(
-        "s3",
-        endpoint_url=endpoint,
-        aws_access_key_id=access_key,
-        aws_secret_access_key=secret_key,
-        region_name="auto",
-        config=Config(signature_version="s3v4"),
+    sa_dict = json.loads(raw_sa)
+    bucket_name = (
+        (bucket_override or "").strip()
+        or (os.environ.get("FIREBASE_STORAGE_BUCKET") or "").strip()
+        or DEFAULT_FIREBASE_BUCKET
     )
+    bucket_name = bucket_name.replace("gs://", "").rstrip("/")
+
+    if not firebase_admin._apps:
+        cred = credentials.Certificate(sa_dict)
+        firebase_admin.initialize_app(cred, {"storageBucket": bucket_name})
+
+    db = firestore.client()
+    bucket = storage.bucket(bucket_name)
+    return db, bucket
 
 
-def _post_status(
+def _update_job_status(
+    db: Any,
     callback_url: str,
     webhook_secret: str,
     job_id: str,
+    user_id: str,
+    project_title: str,
     stage: str,
     progress: int,
     message: str,
     extra: dict[str, Any] | None = None,
 ) -> None:
+    """Update BOTH Firestore `edit_jobs/{jobId}` and Vercel `/api/render-status`."""
     import requests
+    from firebase_admin import firestore
+
+    now_ms = int(time.time() * 1000)
+    clamped_progress = max(0, min(100, int(progress)))
+    doc_patch: dict[str, Any] = {
+        "jobId": job_id,
+        "uid": user_id,
+        "projectTitle": project_title[:80],
+        "status": stage,
+        "stage": stage,
+        "progress": clamped_progress,
+        "message": message[:200],
+        "mode": "cloud",
+        "updatedAtMs": now_ms,
+        "updatedAt": firestore.SERVER_TIMESTAMP,
+    }
+    if extra:
+        doc_patch.update(extra)
+
+    try:
+        if db is not None and job_id:
+            db.collection("edit_jobs").document(job_id).set(doc_patch, merge=True)
+    except Exception as exc:
+        print(f"[taxtron-cloud] Firestore edit_jobs update warning ({stage}): {exc}")
 
     if not callback_url:
         return
-    payload: dict[str, Any] = {
-        "jobId": job_id,
-        "status": stage,
-        "stage": stage,
-        "progress": max(0, min(100, int(progress))),
-        "message": message[:200],
+
+    webhook_payload = {
+        k: v for k, v in doc_patch.items() if k != "updatedAt"
     }
-    if extra:
-        payload.update(extra)
     headers = {"Content-Type": "application/json"}
     if webhook_secret:
         headers["X-Taxtron-Webhook-Secret"] = webhook_secret
     try:
-        requests.post(callback_url, json=payload, headers=headers, timeout=10)
+        requests.post(callback_url, json=webhook_payload, headers=headers, timeout=10)
     except Exception as exc:
         print(f"[taxtron-cloud] status callback warning ({stage}): {exc}")
 
@@ -258,15 +290,19 @@ def _normalize_edl_for_cloud(
     total_duration = max(0.5, round(total_duration, 3))
 
     captions = list(edl.get("captions") or [])
-    last_cap_end = max((float(c.get("end") or 0.0) for c in captions), default=0.0)
+    last_cap_end = max((float(c.get("end") or c.get("endSec") or 0.0) for c in captions), default=0.0)
     if whisper_captions and (len(captions) == 0 or last_cap_end < total_duration * 0.72):
         captions = whisper_captions
 
     clean_captions: list[dict[str, Any]] = []
     for cap in captions:
-        start = max(0.0, min(float(cap.get("start") or 0.0), max(0.0, total_duration - 0.25)))
-        end = max(start + 0.25, min(float(cap.get("end") or start + 1.2), total_duration))
+        start_val = float(cap.get("start") if cap.get("start") is not None else cap.get("startSec") or 0.0)
+        end_val = float(cap.get("end") if cap.get("end") is not None else cap.get("endSec") or (start_val + 1.2))
+        start = max(0.0, min(start_val, max(0.0, total_duration - 0.25)))
+        end = max(start + 0.25, min(end_val, total_duration))
         text = str(cap.get("text") or "").strip()
+        if not text and isinstance(cap.get("words"), list):
+            text = " ".join(str(w.get("text") or "").strip() for w in cap["words"]).strip()
         if text:
             clean_captions.append(
                 {
@@ -281,11 +317,12 @@ def _normalize_edl_for_cloud(
     clean_overlays: list[dict[str, Any]] = []
     for ov in overlays:
         ov_type = str(ov.get("type") or "lower_third")
-        # Never allow opaque full-screen occlusion over active footage during repair pass
         if safe_repair_pass > 0 and ov_type in {"title_card", "end_card"}:
             continue
-        start = max(0.0, min(float(ov.get("start") or 0.0), max(0.0, total_duration - 0.3)))
-        end = max(start + 0.35, min(float(ov.get("end") or start + 2.4), total_duration))
+        start_val = float(ov.get("start") if ov.get("start") is not None else ov.get("startSec") or 0.0)
+        end_val = float(ov.get("end") if ov.get("end") is not None else ov.get("endSec") or (start_val + 2.4))
+        start = max(0.0, min(start_val, max(0.0, total_duration - 0.3)))
+        end = max(start + 0.35, min(end_val, total_duration))
         clean_overlays.append(
             {
                 **ov,
@@ -447,7 +484,7 @@ def _render_transparent_overlay_mov(
     """
     HyperFrames-style Chromium HTML5 Canvas renderer.
     Draws strictly transparent RGBA motion graphics (2D/3D captions, brand PR badges,
-    ₹ value counters, lower-thirds) frame-by-frame and pipes raw RGBA to FFmpeg qtrle/png mov.
+    ₹ value counters, lower-thirds) frame-by-frame into an alpha-channel MOV for FFmpeg compositing.
     """
     from playwright.sync_api import sync_playwright
 
@@ -478,8 +515,9 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const W = CFG.width;
 const H = CFG.height;
-const CAP_STYLE = (CFG.captionOptions && CFG.captionOptions.style) || '3d_extruded';
-const CAP_SIZE = Number((CFG.captionOptions && CFG.captionOptions.size) || 1);
+const CAP_STYLE = (CFG.captionOptions && (CFG.captionOptions.theme || CFG.captionOptions.style)) || 'depth_3d';
+const CAP_SIZE = Number((CFG.captionOptions && (CFG.captionOptions.scale || CFG.captionOptions.size)) || 1);
+const CAP_YPCT = Number((CFG.captionOptions && CFG.captionOptions.yPct) || 78);
 const ACCENT = (CFG.edl && CFG.edl.palette && CFG.edl.palette.accent) || '#38d6c4';
 const PRIMARY = (CFG.edl && CFG.edl.palette && CFG.edl.palette.primary) || '#f6f8fc';
 
@@ -502,7 +540,7 @@ window.renderFrameAt = function(t) {{
   ctx.clearRect(0, 0, W, H);
   const scaleUnit = Math.min(W, H) / 1080;
 
-  // 1. Transparent Motion FX Overlays (never paint full-screen opaque background)
+  // 1. Transparent Motion FX Overlays (never paint opaque full-screen background)
   const overlays = (CFG.edl && CFG.edl.overlays) || [];
   for (const ov of overlays) {{
     if (t < ov.start || t > ov.end) continue;
@@ -516,45 +554,46 @@ window.renderFrameAt = function(t) {{
     ctx.save();
     ctx.globalAlpha = alpha;
     const type = String(ov.type || 'lower_third');
+    const accent = ov.accentColor || ACCENT;
 
-    if (type === 'counter' || type === 'stat_badge') {{
+    if (type === 'counter' || type === 'number_counter' || type === 'stat_badge') {{
       const px = Math.round(W * 0.06);
       const py = Math.round(H * 0.11);
-      const val = Number(ov.value || 199);
-      const shown = Math.round(val * easeOut(Math.min(1, local * 1.45)));
-      const prefix = String(ov.prefix || '₹');
+      const fromV = Number(ov.fromValue || 0);
+      const toV = Number(ov.toValue || ov.value || 199);
+      const shown = Math.round(fromV + (toV - fromV) * easeOut(Math.min(1, local * 1.45)));
+      const prefix = String(ov.prefix != null ? ov.prefix : '₹');
       const suffix = String(ov.suffix || '');
-      const label = String(ov.text || ov.label || 'VALUE').toUpperCase().slice(0, 26);
-      const boxW = Math.round(330 * scaleUnit);
-      const boxH = Math.round(126 * scaleUnit);
+      const label = String(ov.title || ov.text || ov.label || 'VALUE').toUpperCase().slice(0, 26);
+      const boxW = Math.round(350 * scaleUnit);
+      const boxH = Math.round(130 * scaleUnit);
 
       ctx.fillStyle = 'rgba(10, 14, 24, 0.78)';
       roundRect(ctx, px, py, boxW, boxH, 20 * scaleUnit);
       ctx.fill();
-      ctx.strokeStyle = ACCENT;
+      ctx.strokeStyle = accent;
       ctx.lineWidth = 3 * scaleUnit;
       ctx.stroke();
 
-      ctx.fillStyle = ACCENT;
+      ctx.fillStyle = accent;
       ctx.font = `800 ${{Math.round(22 * scaleUnit)}}px "DejaVu Sans", sans-serif`;
       ctx.fillText(label, px + 22 * scaleUnit, py + 42 * scaleUnit);
 
       ctx.fillStyle = '#ffffff';
       ctx.font = `900 ${{Math.round(52 * scaleUnit)}}px "DejaVu Sans", sans-serif`;
-      ctx.fillText(`${{prefix}}${{shown.toLocaleString('en-IN')}}${{suffix}}`, px + 22 * scaleUnit, py + 100 * scaleUnit);
+      ctx.fillText(`${{prefix}}${{shown.toLocaleString('en-IN')}}${{suffix}}`, px + 22 * scaleUnit, py + 102 * scaleUnit);
     }} else {{
-      // Brand PR badge / Lower third / Callout pill
-      const title = String(ov.text || ov.title || 'FEATURED').slice(0, 42);
-      const sub = String(ov.subtext || ov.subtitle || '').slice(0, 48);
+      const title = String(ov.title || ov.text || 'FEATURED').slice(0, 42);
+      const sub = String(ov.subtitle || ov.subtext || '').slice(0, 48);
       const px = Math.round(W * 0.06);
-      const py = type.includes('badge') ? Math.round(H * 0.08) : Math.round(H * 0.66);
+      const py = type.includes('badge') || type.includes('callout') ? Math.round(H * 0.08) : Math.round(H * 0.64);
       const boxW = Math.min(Math.round(W * 0.84), Math.round(540 * scaleUnit));
       const boxH = Math.round((sub ? 106 : 74) * scaleUnit);
 
       ctx.fillStyle = 'rgba(12, 16, 28, 0.80)';
       roundRect(ctx, px, py, boxW, boxH, 18 * scaleUnit);
       ctx.fill();
-      ctx.fillStyle = ACCENT;
+      ctx.fillStyle = accent;
       roundRect(ctx, px, py, 8 * scaleUnit, boxH, 4 * scaleUnit);
       ctx.fill();
 
@@ -579,13 +618,12 @@ window.renderFrameAt = function(t) {{
     const pop = 0.92 + 0.08 * easeOut(Math.min(1, (t - cap.start) / 0.14));
     const fontSize = Math.round(52 * scaleUnit * Math.max(0.75, Math.min(1.45, CAP_SIZE)));
     ctx.save();
-    ctx.translate(W / 2, H * 0.80);
+    ctx.translate(W / 2, H * (Math.max(20, Math.min(88, CAP_YPCT)) / 100));
     ctx.scale(pop, pop);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `900 ${{fontSize}}px "DejaVu Sans", sans-serif`;
 
-    // Wrap into max 2 lines cleanly
     const words = text.split(/\\s+/);
     const lines = [];
     let current = '';
@@ -625,7 +663,7 @@ window.renderFrameAt = function(t) {{
     break;
   }}
 
-  // 3. Subtle Free Starter Watermark (ONLY when watermark=true)
+  // 3. Subtle Watermark ONLY when watermark=true
   if (CFG.watermark) {{
     ctx.save();
     const wmW = Math.round(230 * scaleUnit);
@@ -783,6 +821,19 @@ def _self_review_rendered_mp4(mp4_path: Path, duration_sec: float, work_dir: Pat
     return True, "Visual self-review passed (5/5 checkpoints crisp, active video visible, H.264+AAC valid)."
 
 
+def _delete_temp_firebase_inputs(bucket: Any, input_paths: dict[str, str]) -> None:
+    """Delete temporary uploaded input clip(s) from Firebase Storage `edit-uploads/` after render."""
+    for storage_path in set(input_paths.values()):
+        if not storage_path or not str(storage_path).startswith("edit-uploads/"):
+            continue
+        try:
+            blob = bucket.blob(str(storage_path))
+            if blob.exists():
+                blob.delete()
+        except Exception as exc:
+            print(f"[taxtron-cloud] Temp input delete warning ({storage_path}): {exc}")
+
+
 @app.function(
     timeout=900,
     cpu=4.0,
@@ -790,47 +841,73 @@ def _self_review_rendered_mp4(mp4_path: Path, duration_sec: float, work_dir: Pat
     secrets=[render_secret],
 )
 def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
+    import requests
+
     job_id = str(payload.get("jobId") or "job_unknown")
     user_id = str(payload.get("userId") or "guest")
+    project_title = str(payload.get("projectTitle") or "Taxtron Reel")
     edl = payload.get("edl") or {}
     caption_options = payload.get("captionOptions") or {}
     aspect_ratio = str(payload.get("aspectRatio") or "9:16")
     quality = str(payload.get("quality") or "1080p")
     fps = 60 if int(payload.get("fps") or 60) >= 60 else 30
     watermark = bool(payload.get("watermark", False))
-    input_keys: dict[str, str] = payload.get("inputKeys") or {}
+    input_paths: dict[str, str] = payload.get("inputPaths") or {}
+    input_urls: dict[str, str] = payload.get("inputUrls") or {}
+    output_path = str(payload.get("outputPath") or f"edit-renders/{user_id}/{job_id}/output.mp4")
+    storage_bucket_override = str(payload.get("storageBucket") or "")
     callback_url = str(payload.get("callbackUrl") or "")
     webhook_secret = str(payload.get("webhookSecret") or os.environ.get("MODAL_WEBHOOK_SECRET", ""))
 
-    bucket = os.environ["R2_BUCKET_NAME"].strip()
-    public_base = os.environ["R2_PUBLIC_URL"].strip().rstrip("/")
-    r2 = _get_r2_client()
+    db, bucket = _get_firebase_clients(storage_bucket_override)
     width, height = _resolve_dimensions(aspect_ratio, quality)
 
     work_dir = Path(tempfile.mkdtemp(prefix=f"taxtron_{job_id}_"))
     try:
-        _post_status(
+        _update_job_status(
+            db,
             callback_url,
             webhook_secret,
             job_id,
+            user_id,
+            project_title,
             "transcribing",
             18,
-            "Downloading source clips from R2 & running Whisper word-level timing...",
+            "Downloading source clips from Firebase Storage & running Whisper timing...",
+            extra={"quality": quality, "aspectRatio": aspect_ratio, "fps": fps},
         )
 
         clip_paths: dict[str, Path] = {}
         clip_durations: dict[str, float] = {}
-        for clip_id, obj_key in input_keys.items():
-            ext = Path(obj_key).suffix or ".mp4"
+
+        all_clip_ids = list(dict.fromkeys([*input_paths.keys(), *input_urls.keys()]))
+        for clip_id in all_clip_ids:
+            storage_path = str(input_paths.get(clip_id) or "")
+            download_url = str(input_urls.get(clip_id) or "")
+            ext = Path(storage_path).suffix if storage_path else ".mp4"
+            if ext not in {".mp4", ".mov", ".webm", ".mkv", ".m4v"}:
+                ext = ".mp4"
             local_path = work_dir / f"src_{clip_id}{ext}"
-            r2.download_file(bucket, obj_key, str(local_path))
+
+            if storage_path:
+                blob = bucket.blob(storage_path)
+                blob.download_to_filename(str(local_path))
+            elif download_url.startswith("https://"):
+                with requests.get(download_url, stream=True, timeout=120) as resp:
+                    resp.raise_for_status()
+                    with open(local_path, "wb") as fp:
+                        for chunk in resp.iter_content(chunk_size=1024 * 1024):
+                            if chunk:
+                                fp.write(chunk)
+            else:
+                continue
+
             clip_paths[clip_id] = local_path
             clip_durations[clip_id] = _probe_media_duration(local_path)
 
         if not clip_paths:
-            raise RuntimeError("No source clips found in inputKeys.")
+            raise RuntimeError("No source clips found in inputPaths or inputUrls.")
 
-        # Initial cut concat so Whisper can inspect the stitched timeline audio cleanly
         base_mp4 = work_dir / "base_concat.mp4"
         initial_edl, total_duration = _normalize_edl_for_cloud(edl, clip_durations, [], safe_repair_pass=0)
         _concat_cuts_ffmpeg(
@@ -843,7 +920,6 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
             work_dir,
         )
 
-        # Transcribe with Whisper if captions are missing or do not span the timeline
         whisper_captions: list[dict[str, Any]] = []
         existing_caps = initial_edl.get("captions") or []
         last_cap = max((float(c.get("end") or 0.0) for c in existing_caps), default=0.0)
@@ -853,10 +929,13 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
             except Exception as exc:
                 print(f"[taxtron-cloud] Whisper fallback warning: {exc}")
 
-        _post_status(
+        _update_job_status(
+            db,
             callback_url,
             webhook_secret,
             job_id,
+            user_id,
+            project_title,
             "directing_and_reviewing",
             44,
             "Auditing cut timing, caption sync & transparent motion graphics...",
@@ -865,7 +944,6 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
         final_mp4 = work_dir / "final_1080p60.mp4"
         review_summary = "Visual self-review passed."
 
-        # Render + automated visual self-review & repair loop (max 2 passes)
         for attempt in range(2):
             normalized_edl, total_duration = _normalize_edl_for_cloud(
                 edl,
@@ -884,10 +962,13 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
                     work_dir,
                 )
 
-            _post_status(
+            _update_job_status(
+                db,
                 callback_url,
                 webhook_secret,
                 job_id,
+                user_id,
+                project_title,
                 "rendering",
                 64 if attempt == 0 else 80,
                 "Rendering 1080p 60fps H.264/AAC MP4 with Chromium overlays..."
@@ -916,33 +997,49 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
                 break
 
         size_bytes = final_mp4.stat().st_size
-        out_key = f"exports/{user_id}/{job_id}.mp4"
-        r2.upload_file(
-            str(final_mp4),
-            bucket,
-            out_key,
-            ExtraArgs={
-                "ContentType": "video/mp4",
-                "CacheControl": "public, max-age=31536000, immutable",
-            },
-        )
-        output_url = f"{public_base}/{out_key}"
 
-        _post_status(
+        # Upload verified 1080p 60fps MP4 to Firebase Storage (`edit-renders/{uid}/{jobId}/output.mp4`)
+        download_token = str(uuid.uuid4())
+        out_blob = bucket.blob(output_path)
+        out_blob.metadata = {"firebaseStorageDownloadTokens": download_token}
+        out_blob.cache_control = "public, max-age=31536000, immutable"
+        out_blob.upload_from_filename(str(final_mp4), content_type="video/mp4")
+
+        encoded_path = quote(output_path, safe="")
+        download_url = (
+            f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}"
+            f"?alt=media&token={download_token}"
+        )
+
+        # Immediately purge temporary uploaded source clip(s) from `edit-uploads/`
+        _delete_temp_firebase_inputs(bucket, input_paths)
+
+        safe_slug = "".join(c if c.isalnum() else "-" for c in project_title.lower()).strip("-")[:48] or "taxtron-reel"
+
+        _update_job_status(
+            db,
             callback_url,
             webhook_secret,
             job_id,
+            user_id,
+            project_title,
             "ready",
             100,
             "Cloud 1080p 60fps H.264/AAC MP4 ready!",
             extra={
-                "outputUrl": output_url,
+                "downloadUrl": download_url,
+                "outputUrl": download_url,
+                "storagePath": output_path,
+                "fileName": f"{safe_slug}-1080p60-cloud.mp4",
                 "sizeBytes": size_bytes,
                 "durationSec": round(total_duration, 2),
                 "width": width,
                 "height": height,
                 "fps": fps,
+                "quality": quality,
+                "aspectRatio": aspect_ratio,
                 "selfReviewSummary": review_summary,
+                "error": None,
             },
         )
 
@@ -950,17 +1047,23 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
             "ok": True,
             "jobId": job_id,
             "status": "ready",
-            "outputUrl": output_url,
+            "downloadUrl": download_url,
+            "outputUrl": download_url,
+            "storagePath": output_path,
             "sizeBytes": size_bytes,
             "durationSec": round(total_duration, 2),
             "selfReviewSummary": review_summary,
         }
     except Exception as exc:
         err_msg = f"Cloud render failed: {exc}"
-        _post_status(
+        _delete_temp_firebase_inputs(bucket, input_paths)
+        _update_job_status(
+            db,
             callback_url,
             webhook_secret,
             job_id,
+            user_id,
+            project_title,
             "failed",
             0,
             err_msg,
@@ -998,23 +1101,19 @@ def trigger_render(payload: dict[str, Any]) -> dict[str, Any]:
     secrets=[render_secret],
 )
 def cleanup_temp_uploads() -> dict[str, int]:
-    """Automatically purge temporary uploaded raw clips in R2 `uploads/` older than 24 hours."""
-    bucket = os.environ["R2_BUCKET_NAME"].strip()
-    r2 = _get_r2_client()
+    """Safety sweep: purge any orphaned temporary clips in Firebase Storage `edit-uploads/` older than 24 hours."""
+    _, bucket = _get_firebase_clients()
     cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)
 
     deleted = 0
-    paginator = r2.get_paginator("list_objects_v2")
-    for page in paginator.paginate(Bucket=bucket, Prefix="uploads/"):
-        objects = page.get("Contents") or []
-        expired = [
-            {"Key": obj["Key"]}
-            for obj in objects
-            if obj.get("LastModified") and obj["LastModified"] < cutoff
-        ]
-        if expired:
-            r2.delete_objects(Bucket=bucket, Delete={"Objects": expired})
-            deleted += len(expired)
+    for blob in bucket.list_blobs(prefix="edit-uploads/"):
+        updated = getattr(blob, "updated", None)
+        if updated and updated < cutoff:
+            try:
+                blob.delete()
+                deleted += 1
+            except Exception as exc:
+                print(f"[taxtron-cloud] Orphan cleanup warning ({blob.name}): {exc}")
 
-    print(f"[taxtron-cloud] cleanup_temp_uploads deleted {deleted} expired temp clips.")
+    print(f"[taxtron-cloud] cleanup_temp_uploads deleted {deleted} orphaned temp clips.")
     return {"deleted": deleted}

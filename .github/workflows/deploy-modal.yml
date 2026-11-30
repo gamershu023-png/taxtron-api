@@ -1,0 +1,45 @@
+name: Deploy Modal Cloud Worker
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "cloud-worker/**"
+      - ".github/workflows/deploy-modal.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-modal-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy taxtron-cloud-render to Modal
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Modal CLI
+        run: python -m pip install --upgrade pip modal
+
+      - name: Validate Modal worker syntax
+        run: python -m py_compile cloud-worker/modal_render.py
+
+      - name: Deploy Modal worker
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
+            echo "::error::Missing GitHub Secrets MODAL_TOKEN_ID or MODAL_TOKEN_SECRET. Add them in Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          modal deploy cloud-worker/modal_render.py
