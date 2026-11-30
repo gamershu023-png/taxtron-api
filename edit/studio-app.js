@@ -2058,6 +2058,16 @@
   }
 
   async function runExport(quality) {
+    if (state.isExporting) return;
+    if (state.exportAbortController) {
+      try {
+        state.exportAbortController.abort();
+      } catch {
+        // ignore stale abort errors
+      }
+      state.exportAbortController = null;
+    }
+
     state.lastExportQuality = quality;
     hideExportError();
     dom.exportResultBox.classList.add("hidden");
@@ -2092,11 +2102,13 @@
       }
     }
 
+    state.isExporting = true;
     const controller = new AbortController();
     state.exportAbortController = controller;
 
     dom.export720Btn.disabled = true;
     dom.export1080Btn.disabled = true;
+    if (dom.exportRetryBtn) dom.exportRetryBtn.disabled = true;
     dom.exportProgressBox.classList.remove("hidden");
     setExportStage("directing_and_reviewing");
     dom.exportProgressFill.style.width = "3%";
@@ -2233,10 +2245,12 @@
         showToast("Export canceled.");
       }
     } finally {
+      state.isExporting = false;
       state.exportAbortController = null;
       dom.exportProgressBox.classList.add("hidden");
       dom.export720Btn.disabled = false;
       dom.export1080Btn.disabled = false;
+      if (dom.exportRetryBtn) dom.exportRetryBtn.disabled = false;
     }
   }
 

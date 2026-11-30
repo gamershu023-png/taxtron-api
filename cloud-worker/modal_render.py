@@ -631,10 +631,15 @@ def _build_ass_subtitles(
 
     scale_unit = min(width, height) / 1080.0
     cap_scale = max(0.75, min(1.35, float(caption_options.get("scale") or 1.0)))
-    y_pct = max(20.0, min(86.0, float(caption_options.get("yPct") or 76.0)))
+    is_portrait_916 = height > width
+    # Strict 9:16 Reels/Shorts safe-zone margins so captions never overlap bottom UI or right action buttons
+    max_y_pct = 78.0 if is_portrait_916 else 86.0
+    y_pct = max(20.0, min(max_y_pct, float(caption_options.get("yPct") or 75.0)))
     font_size = max(28, int(round(56 * scale_unit * cap_scale)))
-    margin_v = max(48, int(round(height * (1.0 - y_pct / 100.0))))
-    margin_lr = max(48, int(round(width * 0.08)))
+    margin_v = max(int(round(height * (0.21 if is_portrait_916 else 0.08))), int(round(height * (1.0 - y_pct / 100.0))))
+    margin_lr = max(48, int(round(width * (0.10 if is_portrait_916 else 0.08))))
+    base_bord = max(3, int(round(5 * scale_unit)))
+    active_bord = max(4, int(round(6.5 * scale_unit)))
     theme = str(caption_options.get("theme") or "kinetic_pop")
     # ASS colors are &HAABBGGRR
     active_color = "&H0024A5F5" if "gold" in theme or "brand" in theme else "&H00C4D638"
@@ -653,7 +658,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Kinetic,{font_name},{font_size},&H00FFFFFF,{active_color},&H00120A07,&H80000000,-1,0,0,0,100,100,0,0,1,{max(3, int(round(5 * scale_unit)))},{max(2, int(round(4 * scale_unit)))},2,{margin_lr},{margin_lr},{margin_v},1
+Style: Kinetic,{font_name},{font_size},&H00FFFFFF,{active_color},&H00120A07,&H80000000,-1,0,0,0,100,100,0,0,1,{base_bord},{max(2, int(round(4 * scale_unit)))},2,{margin_lr},{margin_lr},{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -675,20 +680,24 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     if not txt:
                         continue
                     if j == idx:
-                        rendered_tokens.append(f"{{\\c{active_color}\\fscx108\\fscy108}}{txt}{{\\r}}")
+                        # True kinetic spring-pop animation on the spoken word (122% -> 106% in 95ms)
+                        rendered_tokens.append(
+                            f"{{\\c{active_color}\\bord{active_bord}\\fscx122\\fscy122\\t(0,95,\\fscx106\\fscy106)}}{txt}{{\\r}}"
+                        )
                     elif w.get("highlight"):
                         rendered_tokens.append(f"{{\\c&H0024A5F5}}{txt}{{\\r}}")
                     else:
                         rendered_tokens.append(txt)
                 if rendered_tokens:
+                    fade_prefix = "{\\fad(45,45)}" if idx == 0 else ""
                     lines.append(
-                        f"Dialogue: 0,{_format_ass_time(w_start)},{_format_ass_time(w_end)},Kinetic,,0,0,0,,{' '.join(rendered_tokens)}"
+                        f"Dialogue: 0,{_format_ass_time(w_start)},{_format_ass_time(w_end)},Kinetic,,0,0,0,,{fade_prefix}{' '.join(rendered_tokens)}"
                     )
         else:
             txt = str(cap.get("text") or "").replace("{", "").replace("}", "").replace("\\", "").strip()
             if txt:
                 lines.append(
-                    f"Dialogue: 0,{_format_ass_time(c_start)},{_format_ass_time(c_end)},Kinetic,,0,0,0,,{txt}"
+                    f"Dialogue: 0,{_format_ass_time(c_start)},{_format_ass_time(c_end)},Kinetic,,0,0,0,,{{\\fad(60,60)}}{txt}"
                 )
 
     out_ass.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -708,7 +717,7 @@ def _concat_cuts_ffmpeg(
     vignette: bool = False,
     motion_blur: bool = False,
 ) -> None:
-    """Trim, scale/crop, speed-ramp, LUT color-grade, vignette/motion-blur, apply transitions, and stitch 60fps segments."""
+    """Trim, scale/crop, apply dynamic zoom/pan emphasis on key cuts, speed-ramp, LUT color-grade, and stitch 60fps segments."""
     grade_vf = _get_color_grade_filter(color_grade, vignette=vignette, motion_blur=motion_blur)
     segment_files: list[Path] = []
     seg_durations: list[float] = []
@@ -718,14 +727,31 @@ def _concat_cuts_ffmpeg(
         in_sec = float(cut["inSec"])
         dur_sec = max(0.25, float(cut["outSec"]) - in_sec)
         speed = max(0.65, min(1.75, float(cut.get("speed") or 1.0)))
+        zoom_punch = bool(cut.get("zoomPunch", False)) or (idx == 0 and dur_sec >= 1.2)
         seg_out = work_dir / f"seg_{idx:03d}.mp4"
 
-        vf_parts = [
-            f"scale={width}:{height}:force_original_aspect_ratio=increase",
-            f"crop={width}:{height}",
-            f"setpts=PTS/{speed:.4f}",
-            f"fps={fps}",
-        ]
+        if zoom_punch:
+            # Smooth 60fps dynamic zoom-in + subtle horizontal drift emphasis on hook/climax cuts
+            pre_w = int(round(width * 1.14))
+            pre_h = int(round(height * 1.14))
+            # Ensure even dimensions for YUV420P
+            pre_w += pre_w % 2
+            pre_h += pre_h % 2
+            vf_parts = [
+                f"scale={pre_w}:{pre_h}:force_original_aspect_ratio=increase",
+                f"crop={pre_w}:{pre_h}",
+                f"setpts=PTS/{speed:.4f}",
+                f"fps={fps}",
+                f"scale=w='trunc(iw*(1+0.09*min(1,t/0.45))/2)*2':h=-2:eval=frame",
+                f"crop={width}:{height}:'max(0,min(iw-{width},(iw-{width})/2+round(10*sin(t*1.1))))':'max(0,min(ih-{height},(ih-{height})/2))'",
+            ]
+        else:
+            vf_parts = [
+                f"scale={width}:{height}:force_original_aspect_ratio=increase",
+                f"crop={width}:{height}",
+                f"setpts=PTS/{speed:.4f}",
+                f"fps={fps}",
+            ]
         if grade_vf:
             vf_parts.append(grade_vf)
         vf_parts.append("format=yuv420p")
@@ -1395,10 +1421,14 @@ def _mix_audio_with_ducking(
             next_idx += 1
 
         fc: list[str] = []
+        # Studio vocal mastering: strip low-end phone rumble (75Hz highpass) + gentle broadcast vocal compression
+        vocal_chain = "aresample=48000,highpass=f=75,acompressor=threshold=-20dB:ratio=3:attack=8:release=140:makeup=2"
         if vo_idx is not None:
-            fc.append(f"[0:a]volume=0.85[orig];[{vo_idx}:a]aresample=48000,volume=1.15[vo];[orig][vo]amix=inputs=2:duration=first:normalize=0[speech]")
+            fc.append(
+                f"[0:a]volume=0.85[orig];[{vo_idx}:a]aresample=48000,volume=1.15[vo];[orig][vo]amix=inputs=2:duration=first:normalize=0,{vocal_chain}[speech]"
+            )
         else:
-            fc.append("[0:a]aresample=48000[speech]")
+            fc.append(f"[0:a]{vocal_chain}[speech]")
 
         if music_idx is not None:
             # Sidechain ducking: music automatically lowers when speech/voiceover is active
