@@ -9,21 +9,21 @@
   <meta name="keywords" content="AI video editor, Reels editor, YouTube Shorts editor, kinetic captions, motion graphics, auto jump cut, Taxtron AI Video Studio" />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
   <link rel="canonical" href="https://taxtron.in/edit" />
-  <link rel="icon" href="/∫ (1).png" />
+  <link rel="icon" href="/∫.png" />
 
   <meta property="og:title" content="Taxtron AI Video Studio — Viral Reels &amp; Shorts Motion Editor" />
   <meta property="og:description" content="Drop raw clips, let Taxtron AI Director cut dead air, sync kinetic captions, and animate number counters, headline walls, and glass cards in seconds." />
   <meta property="og:url" content="https://taxtron.in/edit" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Taxtron AI" />
-  <meta property="og:image" content="https://taxtron.in/∫ (1).png" />
+  <meta property="og:image" content="https://taxtron.in/%E2%88%AB.png" />
   <meta property="og:image:alt" content="Taxtron AI Video Studio" />
   <meta property="og:locale" content="en_IN" />
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Taxtron AI Video Studio — Viral Reels &amp; Shorts Motion Editor" />
   <meta name="twitter:description" content="AI-directed jump cuts, kinetic captions, and motion-graphic overlays for short-form creators." />
-  <meta name="twitter:image" content="https://taxtron.in/∫ (1).png" />
+  <meta name="twitter:image" content="https://taxtron.in/%E2%88%AB.png" />
 
   <script type="application/ld+json">
   {
@@ -49,7 +49,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="/edit/studio.css" />
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
@@ -473,6 +473,7 @@
                     <option value="warm_vlog">Warm Golden Vlog</option>
                     <option value="punchy_brand">Punchy Brand Pop</option>
                     <option value="noir_contrast">Noir High-Contrast</option>
+                    <option value="clean_studio">Clean Studio</option>
                     <option value="film_grain">35mm Film Grain</option>
                   </select>
                 </div>
@@ -487,6 +488,16 @@
                     <option value="shake">Impact Shake</option>
                   </select>
                 </div>
+              </div>
+              <div class="field-row two-col">
+                <label class="toggle-inline">
+                  <input type="checkbox" id="vignetteToggle" />
+                  <span>Cinematic Vignette</span>
+                </label>
+                <label class="toggle-inline">
+                  <input type="checkbox" id="motionBlurToggle" />
+                  <span>Motion Blur</span>
+                </label>
               </div>
               <label class="toggle-inline">
                 <input type="checkbox" id="beatSyncToggle" checked />
@@ -513,11 +524,11 @@
               </div>
             </div>
 
-            <!-- Voiceover (Free English + Sarvam AI Hindi/Indian Languages) -->
+            <!-- Voiceover (Edge-TTS Neural English + Sarvam AI Hindi/Indian Languages) -->
             <div class="ai-asset-card">
               <div class="ai-asset-head">
                 <strong>AI Voiceover</strong>
-                <span class="asset-tag">Free EN + Sarvam IN</span>
+                <span class="asset-tag">Edge-TTS EN + Sarvam IN</span>
               </div>
               <select id="aiVoiceEngineSelect" class="studio-select" aria-label="Voiceover engine and language">
                 <option value="tts_sarvam:hi-IN">Sarvam AI — Hindi (हिन्दी)</option>
@@ -527,7 +538,10 @@
                 <option value="tts_sarvam:te-IN">Sarvam AI — Telugu (తెలుగు)</option>
                 <option value="tts_sarvam:bn-IN">Sarvam AI — Bengali (বাংলা)</option>
                 <option value="tts_sarvam:gu-IN">Sarvam AI — Gujarati (ગુજરાતી)</option>
-                <option value="tts_free:en-US">Free Browser Preview — English ($0)</option>
+                <option value="tts_edge:en-US-JennyNeural">Edge-TTS Neural — English US Female ($0)</option>
+                <option value="tts_edge:en-US-GuyNeural">Edge-TTS Neural — English US Male ($0)</option>
+                <option value="tts_edge:en-IN-NeerjaNeural">Edge-TTS Neural — English India Female ($0)</option>
+                <option value="tts_free:en-US">Browser Instant Preview — English ($0)</option>
               </select>
               <textarea id="aiVoiceScript" class="studio-input" rows="2" placeholder="Write voiceover script (Hindi, Hinglish, or English)..." maxlength="500"></textarea>
               <button type="button" id="generateVoiceBtn" class="btn btn-primary compact-btn full-width">✦ Generate Voiceover</button>
@@ -538,17 +552,17 @@
               </div>
             </div>
 
-            <!-- Dual-Mode B-Roll & Thumbnails (Instant Free Stock + Pro SDXL-Turbo T4) -->
+            <!-- Dual-Mode B-Roll, Stock Auto-Place & User Image/Logo Multi-Layer Overlays -->
             <div class="ai-asset-card">
               <div class="ai-asset-head">
-                <strong>B-Roll &amp; Thumbnails</strong>
-                <span class="asset-tag">Free Stock + Pro T4</span>
+                <strong>B-Roll, Logos &amp; Image Layers</strong>
+                <span class="asset-tag">Stock + Upload + T4 AI</span>
               </div>
               <input id="aiBrollPrompt" type="text" class="studio-input" placeholder="e.g. Modern laptop desk city night skyline" maxlength="200" />
               <div class="field-row two-col">
                 <select id="aiBrollType" class="studio-select" aria-label="B-roll source mode">
                   <option value="stock">Instant Free Stock ($0)</option>
-                  <option value="pro_ai">Pro AI SDXL-Turbo (Pro Credit)</option>
+                  <option value="pro_ai">Pro AI SDXL-Turbo / FLUX (Pro Credit)</option>
                 </select>
                 <select id="aiBrollMotion" class="studio-select" aria-label="Ken Burns animation">
                   <option value="zoom_in">Ken Burns Zoom In</option>
@@ -556,9 +570,42 @@
                   <option value="pan_left">Pan Left</option>
                   <option value="pan_right">Pan Right</option>
                   <option value="parallax_float">Parallax Float</option>
+                  <option value="none">Static (No Motion)</option>
                 </select>
               </div>
-              <button type="button" id="generateBrollBtn" class="btn btn-primary compact-btn full-width">✦ Insert B-Roll at Playhead</button>
+              <div class="field-row two-col">
+                <button type="button" id="generateBrollBtn" class="btn btn-primary compact-btn">✦ Insert at Playhead</button>
+                <button type="button" id="autoPlaceStockBrollBtn" class="btn btn-ghost compact-btn" title="Auto-fill matching $0 stock B-roll across your timeline">⚡ Auto-Place Stock</button>
+              </div>
+
+              <!-- User-Uploaded Images, Logos & Watermarks -->
+              <div class="field-row two-col" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);">
+                <select id="overlayLayerModeSelect" class="studio-select" aria-label="Uploaded image placement mode">
+                  <option value="overlay">Logo / PiP Overlay</option>
+                  <option value="fullscreen">Full-Screen B-Roll Slide</option>
+                </select>
+                <select id="overlayBlendSelect" class="studio-select" aria-label="Overlay blend mode">
+                  <option value="normal">Blend: Normal</option>
+                  <option value="screen">Blend: Screen</option>
+                  <option value="multiply">Blend: Multiply</option>
+                  <option value="overlay">Blend: Overlay</option>
+                </select>
+              </div>
+              <div class="field-row two-col">
+                <label class="field-mini">X % <input id="overlayXInput" type="number" class="studio-input small-num" value="80" min="5" max="95" /></label>
+                <label class="field-mini">Y % <input id="overlayYInput" type="number" class="studio-input small-num" value="18" min="5" max="95" /></label>
+              </div>
+              <div class="field-row two-col">
+                <label class="field-mini">Scale % <input id="overlayScaleInput" type="number" class="studio-input small-num" value="28" min="12" max="95" /></label>
+                <label class="field-mini">Opacity % <input id="overlayOpacityInput" type="number" class="studio-input small-num" value="95" min="15" max="100" /></label>
+              </div>
+              <label class="toggle-inline">
+                <input type="checkbox" id="overlayShadowToggle" checked />
+                <span>Rounded corners + drop shadow on uploaded overlay</span>
+              </label>
+              <input id="overlayImageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+              <button type="button" id="uploadOverlayImageBtn" class="btn btn-ghost compact-btn full-width">+ Upload PNG / JPG / WebP Image or Logo</button>
+
               <div id="aiBrollStatus" class="asset-status hidden"></div>
               <div id="brollAssetsList" class="broll-assets-list"></div>
             </div>
@@ -1067,6 +1114,7 @@
           email: user.email || "",
           displayName: user.displayName || "",
           photoURL: user.photoURL || "",
+          lastPaymentId: String(paymentId),
           updatedAt: serverTimestamp()
         };
 
@@ -1499,6 +1547,35 @@
       }
     }
 
+    async function rateCloudTemplate(templateId, stars) {
+      const user = auth.currentUser;
+      const safeId = String(templateId || "").trim().toLowerCase();
+      const score = Math.max(1, Math.min(5, Math.round(Number(stars) || 5)));
+      if (!user || !safeId || ["brand", "vlog", "2d", "3d_captions", "3d_graphics"].includes(safeId)) return false;
+      try {
+        const ref = doc(db, "edit_templates", safeId);
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return;
+          const d = snap.data() || {};
+          const prevSum = Number(d.ratingSum) || (Number(d.userRating) || 4.5) * (Number(d.ratingCount) || 1);
+          const prevCnt = Number(d.ratingCount) || 1;
+          const nextCnt = prevCnt + 1;
+          const nextSum = prevSum + score;
+          const nextAvg = Number((nextSum / nextCnt).toFixed(2));
+          tx.update(ref, {
+            ratingSum: nextSum,
+            ratingCount: nextCnt,
+            userRating: nextAvg,
+            updatedAt: serverTimestamp()
+          });
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     async function uploadAssetToStorage(blob, fileName, contentType) {
       const user = auth.currentUser;
       if (!user || !(blob instanceof Blob)) {
@@ -1535,6 +1612,7 @@
       saveUserTemplate,
       checkAndConsumeAiDraftQuota,
       recordTemplateMetric,
+      rateCloudTemplate,
       uploadClipToStorage,
       uploadAssetToStorage,
       subscribeExportJob,

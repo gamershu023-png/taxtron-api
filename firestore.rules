@@ -27,7 +27,47 @@ service cloud.firestore {
 
     // Per-user profile, 1080p Pro export credits, daily free AI draft counter & verified Razorpay receipts
     match /users/{uid} {
-      allow read, write: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Admin SDK (server/Modal/webhook) bypasses rules; client cannot forge `credits` or `proCredits`
+      allow create: if isSignedIn()
+        && (request.auth.uid == uid || isAdmin())
+        && !("credits" in request.resource.data)
+        && !("proCredits" in request.resource.data)
+        && (!("videoExportCredits" in request.resource.data)
+            || (request.resource.data.videoExportCredits is int
+                && request.resource.data.videoExportCredits >= 0
+                && request.resource.data.videoExportCredits <= 5));
+
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["credits", "proCredits"])
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(["videoExportCredits"])
+          || (
+            request.resource.data.videoExportCredits is int
+            && request.resource.data.videoExportCredits >= 0
+            && (
+              // Allow 1-credit deduction after verified 1080p export
+              request.resource.data.videoExportCredits == resource.data.get("videoExportCredits", 0) - 1
+              // Or verified Razorpay tier increment (1 or 5 credits) backed by a paid receipt in the same transaction
+              || (
+                request.resource.data.videoExportCredits <= resource.data.get("videoExportCredits", 0) + 5
+                && (
+                  request.resource.data.get("migratedGuestCredits", false) == true
+                  || (
+                    "lastPaymentId" in request.resource.data
+                    && existsAfter(/databases/$(database)/documents/users/$(uid)/payments/$(request.resource.data.lastPaymentId))
+                  )
+                )
+              )
+            )
+          )
+        )
+      );
+
+      allow delete: if isAdmin();
 
       match /payments/{paymentId} {
         allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
@@ -47,7 +87,7 @@ service cloud.firestore {
       allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
     }
 
-    // Self-Evolving Cloud Templates (< 15 KB compact JSON docs + anonymized telemetry counters)
+    // Self-Evolving Cloud Templates (< 15 KB compact JSON docs + anonymized telemetry & userRating counters)
     match /edit_templates/{templateId} {
       allow read: if resource.data.visibility != "private"
         || (isSignedIn() && (resource.data.createdBy == request.auth.uid || isAdmin()));
@@ -66,6 +106,9 @@ service cloud.firestore {
           "exportsCount",
           "keptWithoutEditRatio",
           "avgRetentionScore",
+          "userRating",
+          "ratingSum",
+          "ratingCount",
           "rendersCompleted",
           "exportsCompleted",
           "userOverrides",

@@ -168,6 +168,8 @@
 
     colorGradeSelect: document.getElementById("colorGradeSelect"),
     defaultTransitionSelect: document.getElementById("defaultTransitionSelect"),
+    vignetteToggle: document.getElementById("vignetteToggle"),
+    motionBlurToggle: document.getElementById("motionBlurToggle"),
     beatSyncToggle: document.getElementById("beatSyncToggle"),
     aiMusicPrompt: document.getElementById("aiMusicPrompt"),
     aiMusicBpm: document.getElementById("aiMusicBpm"),
@@ -187,6 +189,16 @@
     aiBrollType: document.getElementById("aiBrollType"),
     aiBrollMotion: document.getElementById("aiBrollMotion"),
     generateBrollBtn: document.getElementById("generateBrollBtn"),
+    autoPlaceStockBrollBtn: document.getElementById("autoPlaceStockBrollBtn"),
+    overlayLayerModeSelect: document.getElementById("overlayLayerModeSelect"),
+    overlayBlendSelect: document.getElementById("overlayBlendSelect"),
+    overlayXInput: document.getElementById("overlayXInput"),
+    overlayYInput: document.getElementById("overlayYInput"),
+    overlayScaleInput: document.getElementById("overlayScaleInput"),
+    overlayOpacityInput: document.getElementById("overlayOpacityInput"),
+    overlayShadowToggle: document.getElementById("overlayShadowToggle"),
+    overlayImageInput: document.getElementById("overlayImageInput"),
+    uploadOverlayImageBtn: document.getElementById("uploadOverlayImageBtn"),
     aiBrollStatus: document.getElementById("aiBrollStatus"),
     brollAssetsList: document.getElementById("brollAssetsList"),
 
@@ -970,6 +982,7 @@
           audioSampleRate: audioResult.sampleRate || 16000,
           audioDurationSec: audioResult.totalAudioDurationSec || null,
           stylePreset: state.selectedPreset,
+          aspectRatio: state.aspectRatio || "9:16",
           availableTemplates,
           availableMusic,
           allowAutoTemplateSynthesis: true
@@ -3077,6 +3090,12 @@
     if (dom.colorGradeSelect && edl) {
       dom.colorGradeSelect.value = edl.colorGrade || "none";
     }
+    if (dom.vignetteToggle && edl) {
+      dom.vignetteToggle.checked = Boolean(edl.vignette);
+    }
+    if (dom.motionBlurToggle && edl) {
+      dom.motionBlurToggle.checked = Boolean(edl.motionBlur);
+    }
     if (dom.beatSyncToggle && edl) {
       dom.beatSyncToggle.checked = edl.beatSync !== false;
     }
@@ -3111,16 +3130,20 @@
         dom.brollAssetsList.innerHTML = "";
       } else {
         dom.brollAssetsList.innerHTML = brolls
-          .map(
-            (b, idx) => `<div class="broll-item">
+          .map((b, idx) => {
+            const modeTag =
+              b.layerMode === "overlay"
+                ? `LOGO/PIP ${Math.round(Number(b.xPct) || 50)}%,${Math.round(Number(b.yPct) || 50)}%`
+                : escapeHtml(b.kenBurns || "zoom_in");
+            return `<div class="broll-item">
               <img class="broll-thumb" src="${escapeHtml(b.url)}" alt="${escapeHtml(b.prompt || "B-Roll")}" />
               <div class="broll-info">
-                <strong>${escapeHtml(b.prompt || "AI B-Roll")}</strong>
-                <span>${Number(b.startSec).toFixed(1)}s–${Number(b.endSec).toFixed(1)}s • ${escapeHtml(b.kenBurns || "zoom_in")}</span>
+                <strong>${escapeHtml(b.prompt || "Image / B-Roll")}</strong>
+                <span>${Number(b.startSec).toFixed(1)}s–${Number(b.endSec).toFixed(1)}s • ${modeTag}</span>
               </div>
               <button type="button" class="btn-chip danger" data-del-broll="${idx}">×</button>
-            </div>`
-          )
+            </div>`;
+          })
           .join("");
       }
     }
@@ -3209,70 +3232,103 @@
     const [mode, param] = rawSel.split(":");
     if (dom.generateVoiceBtn) dom.generateVoiceBtn.disabled = true;
 
-    // Zero-Bleed Free English Preview: uses browser Web Speech API at $0 API cost
+    const speakBrowserFallback = (msg) => {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = param && param.includes("-") ? param.slice(0, 5) : "en-US";
+        utter.rate = 1.02;
+        window.speechSynthesis.speak(utter);
+        setAssetStatus(dom.aiVoiceStatus, msg, false);
+        showToast("Playing free browser voiceover preview ($0).", "gold");
+      } else {
+        setAssetStatus(
+          dom.aiVoiceStatus,
+          "Browser speech preview unavailable — select Sarvam AI or deploy Modal Edge-TTS for an exportable audio track.",
+          true
+        );
+      }
+    };
+
     if (mode === "tts_free") {
       try {
-        if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = param || "en-US";
-          utter.rate = 1.02;
-          window.speechSynthesis.speak(utter);
-          setAssetStatus(
-            dom.aiVoiceStatus,
-            "✓ Playing $0 free English preview. Select any Sarvam AI Indian/English voice above to bake WAV narration into your MP4 export.",
-            false
-          );
-          showToast("Playing free browser voiceover preview ($0).", "gold");
-        } else {
-          setAssetStatus(
-            dom.aiVoiceStatus,
-            "Browser speech preview unavailable here — select Sarvam AI (Indian English / Hindi) to generate an exportable WAV track.",
-            true
-          );
-        }
+        speakBrowserFallback(
+          "✓ Playing $0 free English preview. Choose Edge-TTS Neural or Sarvam AI above to bake narration into your MP4 export."
+        );
       } finally {
         if (dom.generateVoiceBtn) dom.generateVoiceBtn.disabled = false;
       }
       return;
     }
 
-    setAssetStatus(dom.aiVoiceStatus, "Generating Indian-language voiceover via Sarvam AI...", false);
+    const isEdge = mode === "tts_edge";
+    setAssetStatus(
+      dom.aiVoiceStatus,
+      isEdge
+        ? `Synthesizing $0 Neural English voiceover via Edge-TTS (${param || "en-US-JennyNeural"})...`
+        : "Generating Indian-language voiceover via Sarvam AI...",
+      false
+    );
 
     try {
-      const payload = { mode: "tts_sarvam", text, languageCode: param || "hi-IN" };
+      const userId =
+        (Exporter && typeof Exporter.getUserId === "function" && Exporter.getUserId()) ||
+        (state.user && state.user.uid) ||
+        "guest";
+      const payload = isEdge
+        ? { mode: "tts_edge", text, voiceName: param || "en-US-JennyNeural", userId }
+        : { mode: "tts_sarvam", text, languageCode: param || "hi-IN" };
+
       const res = await fetch(`${API_BASE}/generate-audio`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.audioBase64) {
+      if (!res.ok) {
         throw new Error(data.error || `Voiceover generation failed (HTTP ${res.status})`);
       }
 
-      const blob = base64ToBlob(data.audioBase64, data.mimeType || "audio/wav");
-      let finalUrl = URL.createObjectURL(blob);
-      let storagePath = "";
-      const fb = window.TaxtronFirebase;
-      if (state.user && fb && typeof fb.uploadAssetToStorage === "function") {
-        setAssetStatus(dom.aiVoiceStatus, "Saving voiceover to Firebase Storage (edit-assets)...", false);
-        try {
-          const uploaded = await fb.uploadAssetToStorage(blob, `voiceover_${param || "in"}.wav`, blob.type || "audio/wav");
-          if (uploaded.downloadUrl) {
-            finalUrl = uploaded.downloadUrl;
-            storagePath = uploaded.storagePath;
+      if (data.clientSynthesize && !data.audioUrl && !data.audioBase64) {
+        speakBrowserFallback(
+          "✓ Modal Edge-TTS not connected yet — playing $0 browser English preview. Deploy Modal or pick Sarvam AI for MP4-baked audio."
+        );
+        return;
+      }
+
+      let finalUrl = data.audioUrl || "";
+      let storagePath = data.storagePath || "";
+      if (!finalUrl && data.audioBase64) {
+        const mime = data.mimeType || (isEdge ? "audio/mpeg" : "audio/wav");
+        const ext = mime.includes("mpeg") ? "mp3" : "wav";
+        const blob = base64ToBlob(data.audioBase64, mime);
+        finalUrl = URL.createObjectURL(blob);
+        const fb = window.TaxtronFirebase;
+        if (state.user && fb && typeof fb.uploadAssetToStorage === "function") {
+          setAssetStatus(dom.aiVoiceStatus, "Saving voiceover to Firebase Storage (edit-assets)...", false);
+          try {
+            const uploaded = await fb.uploadAssetToStorage(blob, `voiceover_${param || "en"}.${ext}`, mime);
+            if (uploaded.downloadUrl) {
+              finalUrl = uploaded.downloadUrl;
+              storagePath = uploaded.storagePath;
+            }
+          } catch (upErr) {
+            console.warn("[TaxtronStudio] Voiceover Storage upload fallback to local blob:", upErr);
           }
-        } catch (upErr) {
-          console.warn("[TaxtronStudio] Voiceover Storage upload fallback to local blob:", upErr);
         }
       }
 
+      if (!finalUrl) throw new Error("No playable audio returned from voiceover engine.");
+
       const next = EDL.serializeEdlForApi(state.edl);
-      next.voiceoverTrack = { url: finalUrl, storagePath, text: text.slice(0, 120), language: param || "hi-IN" };
+      next.voiceoverTrack = { url: finalUrl, storagePath, text: text.slice(0, 120), language: param || "en-US" };
       setEdl(next, true, { turnType: "manual_edit" });
-      setAssetStatus(dom.aiVoiceStatus, `✓ Voiceover ready (${data.model || "sarvam:bulbul:v2"}) — auto-ducks music on render`, false);
-      showToast("Sarvam AI voiceover attached to timeline!", "gold");
+      setAssetStatus(
+        dom.aiVoiceStatus,
+        `✓ Voiceover ready (${data.model || (isEdge ? "edge-tts-neural" : "sarvam:bulbul:v2")}) — auto-ducks music & normalizes to -14 LUFS`,
+        false
+      );
+      showToast(`${isEdge ? "Edge-TTS Neural ($0)" : "Sarvam AI"} voiceover attached!`, "gold");
     } catch (err) {
       setAssetStatus(dom.aiVoiceStatus, err.message || "Voiceover generation failed.", true);
     } finally {
@@ -3301,10 +3357,10 @@
     if (mode === "pro_ai" && !hasProCredits) {
       setAssetStatus(
         dom.aiBrollStatus,
-        "Pro AI SDXL-Turbo B-Roll requires at least 1 Pro credit. Switch to Instant Free Stock ($0) or unlock Pro credits.",
+        "Pro AI SDXL-Turbo / FLUX B-Roll requires at least 1 Pro credit. Switch to Instant Free Stock ($0) or unlock Pro credits.",
         true
       );
-      showToast("Switch to Instant Free Stock ($0) or unlock Pro credits for SDXL-Turbo B-Roll.", "error");
+      showToast("Switch to Instant Free Stock ($0) or unlock Pro credits for AI Image B-Roll.", "error");
       return;
     }
 
@@ -3312,13 +3368,14 @@
     setAssetStatus(
       dom.aiBrollStatus,
       mode === "pro_ai"
-        ? "Generating Pro AI B-roll on Modal T4 (SDXL-Turbo)..."
-        : "Finding $0 high-res stock B-roll (Gemini Free Tier keywords)...",
+        ? "Generating Pro AI B-roll on Modal T4 (SDXL-Turbo / FLUX)..."
+        : "Finding $0 high-res stock B-roll via /api/stock-broll...",
       false
     );
 
     try {
-      const res = await fetch(`${API_BASE}/generate-broll`, {
+      const endpoint = mode === "stock" ? `${API_BASE}/stock-broll` : `${API_BASE}/generate-broll`;
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -3368,6 +3425,7 @@
         storagePath,
         prompt: prompt.slice(0, 120),
         source: data.source || mode,
+        layerMode: "fullscreen",
         startSec,
         endSec,
         kenBurns,
@@ -3375,7 +3433,7 @@
       });
       setEdl(next, true, { turnType: "manual_edit" });
       seekTo(startSec + 0.35);
-      const srcLabel = data.source === "modal_sdxl_turbo" ? "SDXL-Turbo T4" : data.source || "Free Stock";
+      const srcLabel = data.source === "modal_sdxl_turbo" ? "Modal T4 AI" : data.source || "Free Stock";
       setAssetStatus(
         dom.aiBrollStatus,
         `✓ Inserted ${srcLabel} B-roll at ${startSec.toFixed(1)}s–${endSec.toFixed(1)}s (${kenBurns})`,
@@ -3389,15 +3447,169 @@
     }
   }
 
+  async function handleAutoPlaceStockBroll() {
+    if (!state.edl) loadDemoReel();
+    const total = Math.max(4, (state.edl && state.edl.totalDuration) || 12);
+    const basePrompt =
+      (dom.aiBrollPrompt && dom.aiBrollPrompt.value.trim()) ||
+      (dom.directorPrompt && dom.directorPrompt.value.trim()) ||
+      (state.edl && state.edl.projectTitle) ||
+      "modern studio creator desk";
+
+    const suggestions =
+      state.edl && Array.isArray(state.edl.brollSuggestions) && state.edl.brollSuggestions.length
+        ? state.edl.brollSuggestions.slice(0, 3)
+        : [
+            {
+              prompt: (state.edl.captions && state.edl.captions[0] && state.edl.captions[0].text) || basePrompt,
+              startSec: Number((total * 0.22).toFixed(2)),
+              endSec: Number(Math.min(total - 0.5, total * 0.22 + 2.4).toFixed(2))
+            },
+            {
+              prompt:
+                (state.edl.captions && state.edl.captions[Math.floor(state.edl.captions.length / 2)] && state.edl.captions[Math.floor(state.edl.captions.length / 2)].text) ||
+                `${basePrompt} close up`,
+              startSec: Number((total * 0.62).toFixed(2)),
+              endSec: Number(Math.min(total - 0.4, total * 0.62 + 2.4).toFixed(2))
+            }
+          ];
+
+    if (dom.autoPlaceStockBrollBtn) dom.autoPlaceStockBrollBtn.disabled = true;
+    setAssetStatus(dom.aiBrollStatus, "Extracting scene keywords & auto-placing $0 stock B-roll across timeline...", false);
+
+    try {
+      const res = await fetch(`${API_BASE}/stock-broll`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scenes: suggestions,
+          aspectRatio: state.aspectRatio,
+          kenBurns: (dom.aiBrollMotion && dom.aiBrollMotion.value) || "zoom_in"
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !Array.isArray(data.items) || data.items.length === 0) {
+        throw new Error(data.error || "Could not find matching free stock visuals for these scenes.");
+      }
+
+      const next = EDL.serializeEdlForApi(state.edl);
+      next.brollAssets = Array.isArray(next.brollAssets) ? next.brollAssets : [];
+      for (const item of data.items) {
+        next.brollAssets.push({
+          id: `stock_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+          url: item.imageUrl,
+          storagePath: "",
+          prompt: item.prompt || item.keywords || "Free Stock B-Roll",
+          source: item.source || "stock",
+          layerMode: "fullscreen",
+          startSec: item.startSec,
+          endSec: item.endSec,
+          kenBurns: item.kenBurns || "zoom_in",
+          opacity: 1.0
+        });
+      }
+      setEdl(next, true, { turnType: "manual_edit" });
+      seekTo(data.items[0].startSec + 0.3);
+      setAssetStatus(dom.aiBrollStatus, `✓ Auto-placed ${data.items.length} free stock B-roll slides ($0) onto timeline`, false);
+      showToast(`Auto-placed ${data.items.length} matching free stock B-roll slides!`, "gold");
+    } catch (err) {
+      setAssetStatus(dom.aiBrollStatus, err.message || "Auto-place stock failed.", true);
+    } finally {
+      if (dom.autoPlaceStockBrollBtn) dom.autoPlaceStockBrollBtn.disabled = false;
+    }
+  }
+
+  async function handleUploadOverlayImage(file) {
+    if (!file) return;
+    if (!state.edl) loadDemoReel();
+    if (!/^image\/(png|jpeg|webp)$/i.test(file.type || "")) {
+      setAssetStatus(dom.aiBrollStatus, "Please upload a PNG, JPG, or WebP image/logo.", true);
+      return;
+    }
+    if (file.size > 30 * 1024 * 1024) {
+      setAssetStatus(dom.aiBrollStatus, "Image/logo must be 30 MB or smaller.", true);
+      return;
+    }
+
+    const layerMode = (dom.overlayLayerModeSelect && dom.overlayLayerModeSelect.value) || "overlay";
+    const blendMode = (dom.overlayBlendSelect && dom.overlayBlendSelect.value) || "normal";
+    const xPct = Math.max(5, Math.min(95, Number(dom.overlayXInput && dom.overlayXInput.value) || 80));
+    const yPct = Math.max(5, Math.min(95, Number(dom.overlayYInput && dom.overlayYInput.value) || 18));
+    const scale = Math.max(0.12, Math.min(0.95, (Number(dom.overlayScaleInput && dom.overlayScaleInput.value) || 28) / 100));
+    const opacity = Math.max(0.15, Math.min(1.0, (Number(dom.overlayOpacityInput && dom.overlayOpacityInput.value) || 95) / 100));
+    const shadow = Boolean(dom.overlayShadowToggle ? dom.overlayShadowToggle.checked : true);
+    const kenBurns = (dom.aiBrollMotion && dom.aiBrollMotion.value) || (layerMode === "overlay" ? "parallax_float" : "zoom_in");
+
+    if (dom.uploadOverlayImageBtn) dom.uploadOverlayImageBtn.disabled = true;
+    setAssetStatus(dom.aiBrollStatus, `Adding "${file.name}" (${layerMode === "overlay" ? "Logo/PiP Overlay" : "Full-Screen Slide"})...`, false);
+
+    try {
+      let finalUrl = URL.createObjectURL(file);
+      let storagePath = "";
+      const fb = window.TaxtronFirebase;
+      if (state.user && fb && typeof fb.uploadAssetToStorage === "function") {
+        setAssetStatus(dom.aiBrollStatus, `Uploading "${file.name}" to Firebase Storage (edit-assets)...`, false);
+        try {
+          const uploaded = await fb.uploadAssetToStorage(file, file.name, file.type || "image/png");
+          if (uploaded.downloadUrl) {
+            finalUrl = uploaded.downloadUrl;
+            storagePath = uploaded.storagePath;
+          }
+        } catch (upErr) {
+          console.warn("[TaxtronStudio] Overlay upload fallback to local object URL:", upErr);
+        }
+      }
+
+      const total = Math.max(2, (state.edl && state.edl.totalDuration) || 8);
+      const startSec = layerMode === "overlay" ? 0 : Number(Math.min(Math.max(0, state.currentTime), Math.max(0, total - 1.5)).toFixed(2));
+      const endSec = layerMode === "overlay" ? Number(total.toFixed(2)) : Number(Math.min(total, startSec + 3.0).toFixed(2));
+
+      const next = EDL.serializeEdlForApi(state.edl);
+      next.brollAssets = Array.isArray(next.brollAssets) ? next.brollAssets : [];
+      next.brollAssets.push({
+        id: `img_${Date.now().toString(36)}`,
+        url: finalUrl,
+        storagePath,
+        prompt: file.name.slice(0, 60),
+        source: "user_upload",
+        layerMode,
+        xPct,
+        yPct,
+        scale,
+        blendMode,
+        borderRadius: shadow ? 18 : 0,
+        shadow,
+        startSec,
+        endSec,
+        kenBurns,
+        opacity
+      });
+      setEdl(next, true, { turnType: "manual_edit" });
+      seekTo(Math.min(total - 0.1, startSec + 0.25));
+      setAssetStatus(
+        dom.aiBrollStatus,
+        `✓ Added "${file.name}" (${layerMode === "overlay" ? `Overlay ${xPct}%,${yPct}%` : `${startSec.toFixed(1)}s–${endSec.toFixed(1)}s`})`,
+        false
+      );
+      showToast(`Uploaded "${file.name}" to video timeline!`, "gold");
+    } catch (err) {
+      setAssetStatus(dom.aiBrollStatus, err.message || "Image upload failed.", true);
+    } finally {
+      if (dom.uploadOverlayImageBtn) dom.uploadOverlayImageBtn.disabled = false;
+      if (dom.overlayImageInput) dom.overlayImageInput.value = "";
+    }
+  }
+
   function renderTemplateBrowser() {
     if (!dom.templateBrowserGrid || !Templates) return;
     const all = [...Templates.listDynamicTemplates(), ...Templates.listTemplates()];
-    all.sort((a, b) => (Number(b.exportsCompleted) || 0) - (Number(a.exportsCompleted) || 0));
+    all.sort((a, b) => (Number(b.exportsCount || b.exportsCompleted) || 0) - (Number(a.exportsCount || a.exportsCompleted) || 0));
 
     dom.templateBrowserGrid.innerHTML = all
       .map((tpl) => {
-        const exportsCnt = Number(tpl.exportsCompleted) || 0;
-        const keepPct = Math.round((Number(tpl.keepRate) || 0.85) * 100);
+        const exportsCnt = Number(tpl.exportsCount || tpl.exportsCompleted) || 0;
+        const keepPct = Math.round((Number(tpl.keptWithoutEditRatio ?? tpl.keepRate) || 0.85) * 100);
+        const ratingVal = Number(tpl.userRating || 4.8).toFixed(1);
         const vis = tpl.visibility === "private" ? "PRIVATE" : tpl.isDynamic ? "CLOUD" : "BUILT-IN";
         return `<article class="tpl-browser-card">
           <div class="tpl-card-head">
@@ -3409,9 +3621,16 @@
             <span>${escapeHtml((tpl.category || tpl.family || "2d").toUpperCase())}</span>
             <span>•</span>
             <span>LUT: ${escapeHtml(tpl.colorGrade || "none")}</span>
-            ${tpl.isDynamic ? `<span>• ${exportsCnt} exports (${keepPct}% keep)</span>` : ""}
+            ${tpl.isDynamic ? `<span>• ${exportsCnt} exports • ${keepPct}% keep • ★ ${ratingVal}</span>` : ""}
           </div>
-          <button type="button" class="btn btn-primary compact-btn full-width" data-browser-apply="${escapeHtml(tpl.id)}">Apply Template</button>
+          <div class="tpl-card-actions">
+            <button type="button" class="btn btn-primary compact-btn" data-browser-apply="${escapeHtml(tpl.id)}">Apply Template</button>
+            ${
+              tpl.isDynamic
+                ? `<button type="button" class="btn-chip" data-rate-tpl="${escapeHtml(tpl.id)}" title="Upvote this template for AI Director learning">★ Like</button>`
+                : ""
+            }
+          </div>
         </article>`;
       })
       .join("");
@@ -3449,6 +3668,7 @@
       name,
       category,
       visibility,
+      aspectRatio: state.aspectRatio || "9:16",
       description: `Custom ${category} style with ${state.captionOptions.theme} captions & ${(state.edl && state.edl.colorGrade) || "natural"} LUT.`,
       tags: [category, (state.edl && state.edl.colorGrade) || "clean", "custom"],
       colorGrade: (state.edl && state.edl.colorGrade) || "none",
@@ -3509,7 +3729,25 @@
     }
     if (dom.saveTplConfirmBtn) dom.saveTplConfirmBtn.addEventListener("click", handleSaveCurrentTemplate);
     if (dom.templateBrowserGrid) {
-      dom.templateBrowserGrid.addEventListener("click", (e) => {
+      dom.templateBrowserGrid.addEventListener("click", async (e) => {
+        const rateBtn = e.target.closest("[data-rate-tpl]");
+        if (rateBtn) {
+          const tplId = rateBtn.dataset.rateTpl;
+          const fb = window.TaxtronFirebase;
+          if (!state.user || !fb || typeof fb.rateCloudTemplate !== "function") {
+            showToast("Sign in with Google to rate community templates.", "error");
+            return;
+          }
+          rateBtn.disabled = true;
+          const ok = await fb.rateCloudTemplate(tplId, 5);
+          if (ok) {
+            rateBtn.textContent = "★ Rated";
+            showToast("Thanks! AI Director will prioritize this template style.", "gold");
+          } else {
+            rateBtn.disabled = false;
+          }
+          return;
+        }
         const btn = e.target.closest("[data-browser-apply]");
         if (!btn) return;
         const tplId = btn.dataset.browserApply;
@@ -3531,6 +3769,24 @@
         if (state.edl.activeCloudTemplateId && fb && typeof fb.recordTemplateMetric === "function") {
           fb.recordTemplateMetric(state.edl.activeCloudTemplateId, "userOverrides");
         }
+      });
+    }
+
+    if (dom.vignetteToggle) {
+      dom.vignetteToggle.addEventListener("change", () => {
+        if (!state.edl) loadDemoReel();
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.vignette = dom.vignetteToggle.checked;
+        setEdl(next, true, { turnType: "manual_edit" });
+      });
+    }
+
+    if (dom.motionBlurToggle) {
+      dom.motionBlurToggle.addEventListener("change", () => {
+        if (!state.edl) loadDemoReel();
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.motionBlur = dom.motionBlurToggle.checked;
+        setEdl(next, true, { turnType: "manual_edit" });
       });
     }
 
@@ -3575,6 +3831,14 @@
     }
 
     if (dom.generateBrollBtn) dom.generateBrollBtn.addEventListener("click", handleGenerateBroll);
+    if (dom.autoPlaceStockBrollBtn) dom.autoPlaceStockBrollBtn.addEventListener("click", handleAutoPlaceStockBroll);
+    if (dom.uploadOverlayImageBtn && dom.overlayImageInput) {
+      dom.uploadOverlayImageBtn.addEventListener("click", () => dom.overlayImageInput.click());
+      dom.overlayImageInput.addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) handleUploadOverlayImage(f);
+      });
+    }
     if (dom.brollAssetsList) {
       dom.brollAssetsList.addEventListener("click", (e) => {
         const del = e.target.closest("[data-del-broll]");

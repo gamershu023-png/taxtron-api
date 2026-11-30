@@ -45,7 +45,17 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Provide at least one clip in `files` to prepare Firebase Storage upload paths." });
     }
 
+    const MAX_CLIP_BYTES = 150 * 1024 * 1024;
     const clippedFiles = files.slice(0, 20);
+    for (const f of clippedFiles) {
+      const sz = Number(f?.sizeBytes || f?.size || 0);
+      if (sz > MAX_CLIP_BYTES) {
+        return res.status(413).json({
+          error: `Clip "${String(f?.fileName || "video").slice(0, 60)}" exceeds the 150 MB limit per 1 Pro export credit.`
+        });
+      }
+    }
+
     const uploads = clippedFiles.map((f, idx) => {
       const clipId = String(f.clipId || `clip_${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
       const rawName = String(f.fileName || "input.mp4");

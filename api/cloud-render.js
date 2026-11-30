@@ -61,6 +61,18 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Valid EDL with at least one cut is required for cloud rendering." });
     }
 
+    // Margin protection: max 3 minutes (180s) per 1 Pro export credit
+    const computedDuration = edl.cuts.reduce(
+      (sum, c) => sum + Math.max(0, (Number(c?.endSec) || 0) - (Number(c?.startSec) || 0)),
+      0
+    );
+    const effectiveDuration = Math.max(Number(edl.totalDuration) || 0, computedDuration);
+    if (effectiveDuration > 180.5) {
+      return res.status(400).json({
+        error: `Timeline duration (${Math.round(effectiveDuration)}s) exceeds the 3-minute (180s) maximum per 1 Pro export credit. Trim your reel to 3:00 or shorter.`
+      });
+    }
+
     const jobId =
       String(rawJobId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) ||
       `job_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
@@ -95,13 +107,22 @@ export default async function handler(req, res) {
     const resolvedBucket = String(clientBucket || storageBucket).trim().replace(/^gs:\/\//, "").replace(/\/+$/, "");
 
     const cleanBroll = Array.isArray(brollAssets)
-      ? brollAssets.slice(0, 8).map((b) => ({
+      ? brollAssets.slice(0, 12).map((b) => ({
           url: String(b?.url || "").slice(0, 600),
           storagePath: String(b?.storagePath || "").slice(0, 220),
+          layerMode: b?.layerMode === "overlay" ? "overlay" : "fullscreen",
+          xPct: Math.max(5, Math.min(95, Number(b?.xPct) || 50)),
+          yPct: Math.max(5, Math.min(95, Number(b?.yPct) || 50)),
+          scale: Math.max(0.12, Math.min(1.0, Number(b?.scale) || (b?.layerMode === "overlay" ? 0.34 : 1.0))),
+          blendMode: ["normal", "screen", "multiply", "overlay"].includes(String(b?.blendMode || ""))
+            ? String(b.blendMode)
+            : "normal",
+          borderRadius: Math.max(0, Math.min(48, Number(b?.borderRadius) || 0)),
+          shadow: Boolean(b?.shadow),
           startSec: Math.max(0, Number(b?.startSec) || 0),
           endSec: Math.max(0.5, Number(b?.endSec) || 3),
           kenBurns: String(b?.kenBurns || "zoom_in").slice(0, 24),
-          opacity: Math.max(0.2, Math.min(1, Number(b?.opacity) || 1))
+          opacity: Math.max(0.15, Math.min(1, Number(b?.opacity) || 1))
         }))
       : [];
 
@@ -123,6 +144,8 @@ export default async function handler(req, res) {
       voiceoverUrl: String(voiceoverUrl || "").slice(0, 600),
       brollAssets: cleanBroll,
       colorGrade: String(colorGrade || edl?.colorGrade || "none").slice(0, 32),
+      vignette: Boolean(req.body?.vignette ?? edl?.vignette),
+      motionBlur: Boolean(req.body?.motionBlur ?? edl?.motionBlur),
       beatSync: Boolean(beatSync),
       musicDuckingDb: Math.max(-24, Math.min(-4, Number(musicDuckingDb) || -14)),
       useProceduralMusic: Boolean(req.body?.useProceduralMusic),

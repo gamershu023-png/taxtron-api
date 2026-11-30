@@ -101,19 +101,62 @@ export default async function handler(req, res) {
       return res.status(200).json(result);
     }
 
-    if (mode === "tts_free" || mode === "tts_gemini") {
+    if (mode === "tts_edge" || mode === "tts_free" || mode === "tts_gemini") {
       const cleanText = String(body.text || "").trim().slice(0, 600);
       if (!cleanText) {
         return res.status(400).json({ error: "Voiceover script text is required." });
       }
-      // Zero-cost voiceover mode: synthesized via free Edge/Browser Speech engine or Modal free TTS
+      const voiceName = String(body.voiceName || body.voice || "en-US-JennyNeural").slice(0, 48);
+
+      // Try $0 Modal Edge-TTS CPU worker for real exportable MP3 voiceover when Modal is configured
+      const explicitTtsUrl = (process.env.MODAL_TTS_WEBHOOK_URL || "").trim();
+      const renderWebhook = (process.env.MODAL_WEBHOOK_URL || "").trim();
+      const edgeTtsUrl =
+        explicitTtsUrl ||
+        (renderWebhook.includes("trigger-render")
+          ? renderWebhook.replace("trigger-render", "generate-edge-tts")
+          : renderWebhook.includes("trigger_render")
+          ? renderWebhook.replace("trigger_render", "generate_edge_tts")
+          : "");
+
+      if (mode === "tts_edge" && edgeTtsUrl) {
+        try {
+          const edgeRes = await fetch(edgeTtsUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              text: cleanText,
+              voice: voiceName,
+              userId: String(body.userId || "guest").slice(0, 48),
+              webhookSecret: (process.env.MODAL_WEBHOOK_SECRET || "").trim()
+            })
+          });
+          const edgeData = await edgeRes.json().catch(() => ({}));
+          if (edgeRes.ok && edgeData.ok && (edgeData.audioBase64 || edgeData.downloadUrl)) {
+            return res.status(200).json({
+              ok: true,
+              mode: "tts_edge",
+              model: "edge-tts-neural",
+              audioUrl: edgeData.downloadUrl || "",
+              storagePath: edgeData.storagePath || "",
+              audioBase64: edgeData.audioBase64 || "",
+              mimeType: edgeData.mimeType || "audio/mpeg",
+              voiceName
+            });
+          }
+        } catch (edgeErr) {
+          console.warn("[generate-audio] Edge-TTS worker fallback to browser preview:", edgeErr.message);
+        }
+      }
+
+      // Zero-cost graceful fallback: client browser speech synthesis preview
       return res.status(200).json({
         ok: true,
         mode: "tts_free",
         model: "zero-cost-speech-engine",
         clientSynthesize: true,
         text: cleanText,
-        voiceName: String(body.voiceName || "en-US").slice(0, 32)
+        voiceName
       });
     }
 

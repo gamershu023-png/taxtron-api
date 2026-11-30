@@ -1382,9 +1382,8 @@
     return entry;
   }
 
-  function applyColorGradeOverlay(ctx, colorGrade, w, h) {
+  function applyColorGradeOverlay(ctx, colorGrade, w, h, vignette = false) {
     const grade = String(colorGrade || "none").toLowerCase();
-    if (!grade || grade === "none") return;
     ctx.save();
     if (grade === "cinema_teal") {
       ctx.globalCompositeOperation = "soft-light";
@@ -1400,6 +1399,10 @@
     } else if (grade === "punchy_brand") {
       ctx.globalCompositeOperation = "overlay";
       ctx.fillStyle = "rgba(56, 214, 196, 0.10)";
+      ctx.fillRect(0, 0, w, h);
+    } else if (grade === "clean_studio") {
+      ctx.globalCompositeOperation = "soft-light";
+      ctx.fillStyle = "rgba(235, 244, 255, 0.10)";
       ctx.fillRect(0, 0, w, h);
     } else if (grade === "noir_contrast") {
       ctx.globalCompositeOperation = "saturation";
@@ -1420,6 +1423,16 @@
         }
       }
     }
+
+    if (vignette) {
+      ctx.globalCompositeOperation = "source-over";
+      const rad = Math.max(w, h) * 0.72;
+      const vg = ctx.createRadialGradient(w / 2, h / 2, rad * 0.38, w / 2, h / 2, rad);
+      vg.addColorStop(0, "rgba(0, 0, 0, 0)");
+      vg.addColorStop(1, "rgba(0, 0, 0, 0.46)");
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+    }
     ctx.restore();
   }
 
@@ -1438,13 +1451,63 @@
 
       const dur = Math.max(0.4, end - start);
       const p = clamp((editedTime - start) / dur, 0, 1);
-      const fadeIn = cubicBezier(0.22, 1, 0.36, 1, clamp((editedTime - start) / 0.24, 0, 1));
-      const fadeOut = cubicBezier(0.4, 0, 0.2, 1, clamp((end - editedTime) / 0.24, 0, 1));
+      const fadeIn = cubicBezier(0.22, 1, 0.36, 1, clamp((editedTime - start) / 0.22, 0, 1));
+      const fadeOut = cubicBezier(0.4, 0, 0.2, 1, clamp((end - editedTime) / 0.22, 0, 1));
       const alpha = clamp(Math.min(fadeIn, fadeOut) * (Number(item.opacity) || 1), 0, 1);
       if (alpha <= 0.01) continue;
 
       const motion = String(item.kenBurns || "zoom_in");
-      let scale = 1.0 + 0.16 * p;
+      const layerMode = item.layerMode === "overlay" ? "overlay" : "fullscreen";
+      const blendMap = { normal: "source-over", screen: "screen", multiply: "multiply", overlay: "overlay" };
+      const compositeOp = blendMap[String(item.blendMode || "normal")] || "source-over";
+
+      if (layerMode === "overlay") {
+        // Positioned Logo / Image / Watermark / PiP card with X/Y %, scale, rounded corners, shadow & parallax
+        const xPct = clamp(Number(item.xPct) || 50, 5, 95);
+        const yPct = clamp(Number(item.yPct) || 50, 5, 95);
+        const scaleFrac = clamp(Number(item.scale) || 0.34, 0.12, 0.95);
+        const radius = Math.max(0, Number(item.borderRadius) || 0) * (Math.min(w, h) / 720);
+        const natW = entry.img.naturalWidth || 300;
+        const natH = entry.img.naturalHeight || 300;
+        const drawW = w * scaleFrac;
+        const drawH = drawW * (natH / Math.max(1, natW));
+
+        let dx = (w * xPct) / 100 - drawW / 2;
+        let dy = (h * yPct) / 100 - drawH / 2;
+        let animScale = 1.0;
+
+        if (motion === "zoom_in") animScale = 1.0 + 0.08 * p;
+        else if (motion === "zoom_out") animScale = 1.08 - 0.08 * p;
+        else if (motion === "pan_left") dx += (0.5 - p) * w * 0.04;
+        else if (motion === "pan_right") dx += (p - 0.5) * w * 0.04;
+        else if (motion === "parallax_float") dy += Math.sin(p * Math.PI * 2) * h * 0.012;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.globalCompositeOperation = compositeOp;
+        const cx = dx + drawW / 2;
+        const cy = dy + drawH / 2;
+        ctx.translate(cx, cy);
+        ctx.scale(animScale, animScale);
+        ctx.translate(-drawW / 2, -drawH / 2);
+
+        if (item.shadow) {
+          ctx.shadowColor = "rgba(0, 0, 0, 0.52)";
+          ctx.shadowBlur = Math.max(10, Math.round(w * 0.025));
+          ctx.shadowOffsetY = Math.max(4, Math.round(h * 0.008));
+        }
+
+        if (radius > 0) {
+          roundRectPath(ctx, 0, 0, drawW, drawH, radius);
+          ctx.clip();
+        }
+        ctx.drawImage(entry.img, 0, 0, drawW, drawH);
+        ctx.restore();
+        continue;
+      }
+
+      // Full-screen B-roll mode with Ken Burns motion
+      let scale = motion === "none" ? 1.0 : 1.0 + 0.16 * p;
       let offsetX = 0;
       let offsetY = 0;
       if (motion === "zoom_out") {
@@ -1462,6 +1525,7 @@
 
       ctx.save();
       ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = compositeOp;
       ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
       ctx.scale(scale, scale);
       ctx.translate(-w / 2, -h / 2);
@@ -1555,9 +1619,9 @@
       getVideoElement
     });
 
-    // Step 1b: Subtle LUT color grade, Ken Burns B-roll & cubic-bezier cut transition accents
-    if (edl && edl.colorGrade && edl.colorGrade !== "none") {
-      applyColorGradeOverlay(ctx, edl.colorGrade, canvasW, canvasH);
+    // Step 1b: Subtle LUT color grade + vignette, multi-layer B-roll/logos & cubic-bezier cut transition accents
+    if (edl && ((edl.colorGrade && edl.colorGrade !== "none") || edl.vignette)) {
+      applyColorGradeOverlay(ctx, edl.colorGrade, canvasW, canvasH, Boolean(edl.vignette));
     }
     if (edl) {
       drawBrollKenBurnsLayer(ctx, edl, editedTime, canvasW, canvasH);

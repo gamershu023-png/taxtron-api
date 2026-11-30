@@ -580,27 +580,43 @@
         ? global.TaxtronTemplates.inferTemplateIdFromPreset(src.stylePreset)
         : "2d";
 
-    const safeColorGrade = ["none", "cinema_teal", "warm_vlog", "punchy_brand", "noir_contrast", "film_grain"].includes(
-      String(src.colorGrade || "none").toLowerCase()
-    )
+    const safeColorGrade = [
+      "none",
+      "cinema_teal",
+      "warm_vlog",
+      "punchy_brand",
+      "noir_contrast",
+      "clean_studio",
+      "film_grain"
+    ].includes(String(src.colorGrade || "none").toLowerCase())
       ? String(src.colorGrade).toLowerCase()
       : "none";
 
     const cleanBrollAssets = Array.isArray(src.brollAssets)
       ? src.brollAssets
           .filter((b) => b && b.url)
-          .slice(0, 8)
+          .slice(0, 12)
           .map((b, i) => ({
             id: String(b.id || `broll_${i + 1}`),
             url: String(b.url),
             storagePath: String(b.storagePath || ""),
-            prompt: String(b.prompt || "AI B-Roll").slice(0, 120),
+            prompt: String(b.prompt || "Image / B-Roll").slice(0, 120),
+            source: String(b.source || ""),
+            layerMode: b.layerMode === "overlay" ? "overlay" : "fullscreen",
+            xPct: round3(clamp(Number(b.xPct) || 50, 5, 95)),
+            yPct: round3(clamp(Number(b.yPct) || 50, 5, 95)),
+            scale: round3(clamp(Number(b.scale) || (b.layerMode === "overlay" ? 0.34 : 1.0), 0.12, 1.0)),
+            blendMode: ["normal", "screen", "multiply", "overlay"].includes(String(b.blendMode || ""))
+              ? String(b.blendMode)
+              : "normal",
+            borderRadius: Math.round(clamp(Number(b.borderRadius) || 0, 0, 48)),
+            shadow: Boolean(b.shadow),
             startSec: round3(clamp(Number(b.startSec) || 0, 0, Math.max(0, totalDuration - 0.5))),
             endSec: round3(clamp(Number(b.endSec) || Math.min(totalDuration, (Number(b.startSec) || 0) + 2.8), 0.5, Math.max(0.5, totalDuration))),
-            kenBurns: ["zoom_in", "zoom_out", "pan_left", "pan_right", "parallax_float"].includes(String(b.kenBurns))
+            kenBurns: ["zoom_in", "zoom_out", "pan_left", "pan_right", "parallax_float", "none"].includes(String(b.kenBurns))
               ? String(b.kenBurns)
               : "zoom_in",
-            opacity: clamp(Number(b.opacity) || 1, 0.2, 1)
+            opacity: clamp(Number(b.opacity) || 1, 0.15, 1)
           }))
       : [];
 
@@ -610,6 +626,8 @@
       templateId: inferredTemplateId,
       activeCloudTemplateId: String(src.activeCloudTemplateId || "").slice(0, 60),
       colorGrade: safeColorGrade,
+      vignette: Boolean(src.vignette),
+      motionBlur: Boolean(src.motionBlur),
       beatSync: src.beatSync !== false,
       musicDuckingDb: clamp(Number(src.musicDuckingDb) || -14, -24, -4),
       musicTrack: src.musicTrack && src.musicTrack.url ? { ...src.musicTrack } : null,
@@ -1035,6 +1053,8 @@
       templateId: edl.templateId || "2d",
       activeCloudTemplateId: edl.activeCloudTemplateId || "",
       colorGrade: edl.colorGrade || "none",
+      vignette: Boolean(edl.vignette),
+      motionBlur: Boolean(edl.motionBlur),
       beatSync: edl.beatSync !== false,
       musicDuckingDb: Number(edl.musicDuckingDb) || -14,
       musicTrack: edl.musicTrack || null,

@@ -16,7 +16,7 @@ const EXPORT_TIERS = {
 function setCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
 }
 
 export default async function handler(req, res) {
@@ -67,7 +67,7 @@ export default async function handler(req, res) {
       })
     });
 
-    const data = await rzpRes.json();
+    const data = await rzpRes.json().catch(() => ({}));
     if (!rzpRes.ok) {
       return res.status(rzpRes.status).json({
         error: data?.error?.description || "Failed to create Razorpay order."

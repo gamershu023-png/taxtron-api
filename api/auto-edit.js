@@ -299,26 +299,42 @@ function sanitizeManifest(clipsManifest) {
     }));
 }
 
-function sanitizeAvailableTemplates(list) {
+function sanitizeAvailableTemplates(list, aspectRatio = "9:16") {
   if (!Array.isArray(list)) return [];
-  return list
+  const mapped = list
     .filter((t) => t && typeof t === "object" && t.id)
-    .slice(0, 25)
-    .map((t) => ({
-      id: String(t.id).slice(0, 60),
-      name: String(t.name || t.label || t.id).slice(0, 60),
-      category: String(t.category || "2d").slice(0, 24),
-      tags: Array.isArray(t.tags) ? t.tags.slice(0, 8).map((x) => String(x).slice(0, 24)) : [],
-      captionTheme: t.captionStyle?.theme || t.captionOptions?.theme || "kinetic_pop",
-      colorGrade: String(t.colorGrade || "none").slice(0, 24),
-      exportsCompleted: Number(t.exportsCompleted || t.metrics?.exportsCompleted || 0),
-      keepRate: Number(t.keepRate || t.metrics?.keepRate || 0.8),
-      overlays: Array.isArray(t.motionPreset?.preferredOverlays)
-        ? t.motionPreset.preferredOverlays.slice(0, 3)
-        : Array.isArray(t.preferredOverlays)
-        ? t.preferredOverlays.slice(0, 3)
-        : []
-    }));
+    .map((t) => {
+      const exportsCount = Number(t.exportsCount || t.exportsCompleted || t.metrics?.exportsCompleted || 0);
+      const keptWithoutEditRatio = Number(
+        t.keptWithoutEditRatio ?? t.keepRate ?? t.metrics?.keepRate ?? 0.8
+      );
+      const userRating = Number(t.userRating ?? t.metrics?.userRating ?? 4.5);
+      const tplAspect = String(t.aspectRatio || "");
+      const aspectBonus = tplAspect && tplAspect === aspectRatio ? 1.2 : 1.0;
+      const evolutionScore = Number(
+        ((Math.log2(exportsCount + 2) * 0.45 + keptWithoutEditRatio * 3.0 + (userRating / 5.0) * 2.5) * aspectBonus).toFixed(2)
+      );
+      return {
+        id: String(t.id).slice(0, 60),
+        name: String(t.name || t.label || t.id).slice(0, 60),
+        category: String(t.category || "2d").slice(0, 24),
+        aspectRatio: tplAspect || aspectRatio,
+        tags: Array.isArray(t.tags) ? t.tags.slice(0, 8).map((x) => String(x).slice(0, 24)) : [],
+        captionTheme: t.captionStyle?.theme || t.captionOptions?.theme || "kinetic_pop",
+        colorGrade: String(t.colorGrade || "none").slice(0, 24),
+        exportsCount,
+        keptWithoutEditRatio: Number(keptWithoutEditRatio.toFixed(2)),
+        userRating: Number(userRating.toFixed(2)),
+        evolutionScore,
+        overlays: Array.isArray(t.motionPreset?.preferredOverlays)
+          ? t.motionPreset.preferredOverlays.slice(0, 3)
+          : Array.isArray(t.preferredOverlays)
+          ? t.preferredOverlays.slice(0, 3)
+          : []
+      };
+    });
+  mapped.sort((a, b) => b.evolutionScore - a.evolutionScore);
+  return mapped.slice(0, 20);
 }
 
 function sanitizeAvailableMusic(list) {
@@ -360,6 +376,7 @@ export default async function handler(req, res) {
       audioSampleRate = 16000,
       audioDurationSec = null,
       stylePreset = "",
+      aspectRatio = "9:16",
       availableTemplates = [],
       availableMusic = [],
       allowAutoTemplateSynthesis = true
@@ -375,7 +392,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Raw footage exceeds the 5-minute Reel tier cap (300s)." });
     }
 
-    const cleanTemplates = sanitizeAvailableTemplates(availableTemplates);
+    const cleanTemplates = sanitizeAvailableTemplates(availableTemplates, String(aspectRatio || "9:16"));
     const cleanMusic = sanitizeAvailableMusic(availableMusic);
 
     const userPrompt = String(prompt || "").trim() || (

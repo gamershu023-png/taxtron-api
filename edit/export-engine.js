@@ -1405,11 +1405,23 @@
           const inputUrls = {};
           const storageBucket = uploadData.bucket || "taxtron-ai.firebasestorage.app";
 
+          const MAX_CLOUD_BYTES = 150 * 1024 * 1024;
+          if (edl && Number(edl.totalDuration) > 180.5) {
+            throw new Error(
+              `Timeline duration (${Math.round(edl.totalDuration)}s) exceeds the 3-minute (180s) max per 1 Pro credit. Trim your edit to 3:00 or shorter.`
+            );
+          }
+
           for (let i = 0; i < uploadData.uploads.length; i++) {
             const slot = uploadData.uploads[i];
             const clip = clipsMap.get(slot.clipId);
             if (!clip || !clip.file) {
               throw new Error(`Source file missing for clip ${slot.clipId}.`);
+            }
+            if ((clip.file.size || 0) > MAX_CLOUD_BYTES) {
+              throw new Error(
+                `Clip "${clip.fileName || slot.clipId}" exceeds the 150 MB max size per 1 Pro export credit.`
+              );
             }
             const basePct = 8 + Math.round((i / uploadData.uploads.length) * 18);
             const sliceSpan = Math.max(4, Math.round(18 / uploadData.uploads.length));
@@ -1461,6 +1473,8 @@
               voiceoverUrl: (edl && edl.voiceoverTrack && edl.voiceoverTrack.url) || "",
               brollAssets: (edl && Array.isArray(edl.brollAssets) ? edl.brollAssets : []),
               colorGrade: (edl && edl.colorGrade) || "none",
+              vignette: Boolean(edl && edl.vignette),
+              motionBlur: Boolean(edl && edl.motionBlur),
               beatSync: edl ? edl.beatSync !== false : true,
               musicDuckingDb: (edl && Number(edl.musicDuckingDb)) || -14,
               templateId: (edl && (edl.activeCloudTemplateId || edl.templateId)) || "",

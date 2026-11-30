@@ -1,9 +1,10 @@
 """
 Taxtron AI Video Studio — Zero-Bleed GPU/CPU Cloud Render Worker
-(Modal T4 NVENC / CPU libx264 + min_containers=0 + scaledown_window=20 + Modal Volume Cache +
- Faster-Whisper + Librosa Beat-Sync + $0 Procedural Music/SFX + ASS/libass +
+(Modal T4 NVENC / CPU libx264 + min_containers=0 + scaledown_window=30 + timeout=180 + Modal Volume Cache +
+ Faster-Whisper + Librosa Beat-Sync + $0 Procedural Music/SFX + -14 LUFS Loudnorm +
+ Devanagari/Latin ASS/libass + Multi-Layer Image/Logo/B-Roll Compositing + Edge-TTS Neural EN +
  Chromium Cubic-Bezier FX + 6-Frame gemini-3.5-flash-lite Contact Sheet QA +
- SDXL-Turbo Pro B-Roll + 7-Day Firebase Storage Auto-Expiry)
+ SDXL-Turbo / FLUX.1-schnell Pro B-Roll + 7-Day Firebase Storage Auto-Expiry)
 
 Auto-deployed via GitHub Actions (.github/workflows/deploy-modal.yml) on push to `main`
 or manually via:
@@ -46,6 +47,8 @@ render_image = (
         "libass9",
         "fonts-dejavu-core",
         "fonts-liberation",
+        "fonts-noto-core",
+        "fonts-lohit-devanagari",
         "libnss3",
         "libatk1.0-0",
         "libatk-bridge2.0-0",
@@ -63,6 +66,7 @@ render_image = (
         "fastapi[standard]>=0.115.0",
         "firebase-admin>=6.5.0",
         "faster-whisper>=1.0.3",
+        "edge-tts>=6.1.12",
         "librosa>=0.10.2",
         "soundfile>=0.12.1",
         "scipy>=1.13.0",
@@ -237,19 +241,27 @@ def _select_h264_encoder() -> tuple[str, list[str]]:
     )
 
 
-def _get_color_grade_filter(color_grade: str) -> str:
+def _get_color_grade_filter(color_grade: str, vignette: bool = False, motion_blur: bool = False) -> str:
     grade = str(color_grade or "none").lower().strip()
+    parts: list[str] = []
     if grade == "cinema_teal":
-        return "eq=contrast=1.08:saturation=1.12:brightness=-0.01,colorbalance=rs=-0.04:gs=0.02:bs=0.07:rh=0.05:gh=0.02:bh=-0.03"
-    if grade == "warm_vlog":
-        return "eq=contrast=1.04:saturation=1.10:brightness=0.02,colorbalance=rs=0.05:gs=0.02:bs=-0.04:rh=0.04:gh=0.01:bh=-0.03"
-    if grade == "punchy_brand":
-        return "eq=contrast=1.12:saturation=1.18:brightness=0.01"
-    if grade == "noir_contrast":
-        return "eq=contrast=1.22:saturation=0.25:brightness=-0.02"
-    if grade == "film_grain":
-        return "noise=alls=10:allf=t+u,eq=contrast=1.06:saturation=0.95"
-    return ""
+        parts.append("eq=contrast=1.08:saturation=1.12:brightness=-0.01,colorbalance=rs=-0.04:gs=0.02:bs=0.07:rh=0.05:gh=0.02:bh=-0.03")
+    elif grade == "warm_vlog":
+        parts.append("eq=contrast=1.04:saturation=1.10:brightness=0.02,colorbalance=rs=0.05:gs=0.02:bs=-0.04:rh=0.04:gh=0.01:bh=-0.03")
+    elif grade in ("punchy_brand", "vibrant_reels"):
+        parts.append("eq=contrast=1.12:saturation=1.18:brightness=0.01")
+    elif grade in ("noir_contrast", "moody_contrast"):
+        parts.append("eq=contrast=1.22:saturation=0.25:brightness=-0.02")
+    elif grade == "clean_studio":
+        parts.append("eq=contrast=1.05:saturation=1.06:brightness=0.02")
+    elif grade == "film_grain":
+        parts.append("noise=alls=10:allf=t+u,eq=contrast=1.06:saturation=0.95")
+
+    if motion_blur:
+        parts.append("tblend=all_mode=average:all_opacity=0.22")
+    if vignette:
+        parts.append("vignette=angle=PI/5")
+    return ",".join(parts)
 
 
 def _synthesize_procedural_music_wav(bpm: int, mood: str, duration_sec: float, out_wav: Path) -> Path:
@@ -627,6 +639,11 @@ def _build_ass_subtitles(
     # ASS colors are &HAABBGGRR
     active_color = "&H0024A5F5" if "gold" in theme or "brand" in theme else "&H00C4D638"
 
+    # Auto-select Devanagari-capable font whenever Hindi/Marathi script appears in captions
+    all_caption_text = " ".join(str(c.get("text") or "") for c in captions)
+    has_devanagari = any("\u0900" <= ch <= "\u097F" for ch in all_caption_text)
+    font_name = "Lohit Devanagari" if has_devanagari else "Noto Sans"
+
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {width}
@@ -636,7 +653,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Kinetic,DejaVu Sans,{font_size},&H00FFFFFF,{active_color},&H00120A07,&H80000000,-1,0,0,0,100,100,0,0,1,{max(3, int(round(5 * scale_unit)))},{max(2, int(round(4 * scale_unit)))},2,{margin_lr},{margin_lr},{margin_v},1
+Style: Kinetic,{font_name},{font_size},&H00FFFFFF,{active_color},&H00120A07,&H80000000,-1,0,0,0,100,100,0,0,1,{max(3, int(round(5 * scale_unit)))},{max(2, int(round(4 * scale_unit)))},2,{margin_lr},{margin_lr},{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -688,9 +705,11 @@ def _concat_cuts_ffmpeg(
     encoder_args: list[str],
     out_base_mp4: Path,
     work_dir: Path,
+    vignette: bool = False,
+    motion_blur: bool = False,
 ) -> None:
-    """Trim, scale/crop, speed-ramp, LUT color-grade, apply transitions, and stitch 60fps segments."""
-    grade_vf = _get_color_grade_filter(color_grade)
+    """Trim, scale/crop, speed-ramp, LUT color-grade, vignette/motion-blur, apply transitions, and stitch 60fps segments."""
+    grade_vf = _get_color_grade_filter(color_grade, vignette=vignette, motion_blur=motion_blur)
     segment_files: list[Path] = []
     seg_durations: list[float] = []
 
@@ -873,6 +892,55 @@ def _concat_cuts_ffmpeg(
     )
 
 
+def _prepare_overlay_png(
+    src_img_path: Path,
+    target_w: int,
+    border_radius: int,
+    shadow: bool,
+    opacity: float,
+    out_png: Path,
+) -> tuple[int, int]:
+    """Prepare crisp RGBA PNG for positioned logo/image overlay with optional rounded corners, drop shadow & opacity."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    img = Image.open(src_img_path).convert("RGBA")
+    orig_w, orig_h = img.size
+    if orig_w <= 0 or orig_h <= 0:
+        raise ValueError("Invalid overlay image dimensions")
+
+    new_w = max(32, int(round(target_w)))
+    new_h = max(32, int(round(orig_h * (new_w / float(orig_w)))))
+    img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+
+    if border_radius > 0:
+        rad = min(border_radius, new_w // 2, new_h // 2)
+        mask = Image.new("L", (new_w, new_h), 0)
+        draw = ImageDraw.Draw(mask)
+        draw.rounded_rectangle([(0, 0), (new_w - 1, new_h - 1)], radius=rad, fill=255)
+        alpha = img.getchannel("A")
+        combined = Image.composite(alpha, Image.new("L", (new_w, new_h), 0), mask)
+        img.putalpha(combined)
+
+    if opacity < 0.99:
+        alpha = img.getchannel("A").point(lambda v: int(round(v * max(0.1, min(1.0, opacity)))))
+        img.putalpha(alpha)
+
+    if shadow:
+        pad = 24
+        canvas = Image.new("RGBA", (new_w + pad * 2, new_h + pad * 2), (0, 0, 0, 0))
+        shadow_alpha = img.getchannel("A").point(lambda v: int(v * 0.45))
+        shadow_layer = Image.new("RGBA", (new_w, new_h), (0, 0, 0, 255))
+        shadow_layer.putalpha(shadow_alpha)
+        canvas.paste(shadow_layer, (pad, pad + 8), shadow_layer)
+        canvas = canvas.filter(ImageFilter.GaussianBlur(radius=10))
+        canvas.paste(img, (pad, pad), img)
+        canvas.save(out_png, format="PNG")
+        return canvas.size
+
+    img.save(out_png, format="PNG")
+    return img.size
+
+
 def _apply_broll_ken_burns(
     base_mp4: Path,
     broll_assets: list[dict[str, Any]],
@@ -884,12 +952,16 @@ def _apply_broll_ken_burns(
     out_mp4: Path,
     work_dir: Path,
 ) -> Path:
-    """Download AI B-roll stills and composite them with smooth Ken Burns zoompan over `[startSec, endSec]`."""
+    """
+    Multi-layer compositor supporting:
+    - Full-screen B-roll slides (Stock / SDXL-Turbo / User Upload) with Ken Burns zoom/pan/parallax
+    - Positioned Image & Logo overlays (PNG/JPG/WebP) with X/Y %, scale, opacity, rounded corners, shadow & parallax
+    """
     if not broll_assets:
         return base_mp4
 
     current = base_mp4
-    for idx, item in enumerate(broll_assets[:6]):
+    for idx, item in enumerate(broll_assets[:12]):
         img_dest = work_dir / f"broll_{idx}.png"
         downloaded = _download_optional_asset(
             bucket,
@@ -901,22 +973,92 @@ def _apply_broll_ken_burns(
             continue
 
         start_s = max(0.0, float(item.get("startSec") or 0.0))
-        end_s = max(start_s + 0.6, float(item.get("endSec") or (start_s + 2.5)))
-        dur_s = min(10.0, end_s - start_s)
+        end_s = max(start_s + 0.5, float(item.get("endSec") or (start_s + 2.5)))
+        dur_s = min(180.0, end_s - start_s)
         motion = str(item.get("kenBurns") or "zoom_in")
-        frames = max(15, int(round(dur_s * fps)))
-        broll_clip = work_dir / f"broll_clip_{idx}.mp4"
-
-        if motion == "zoom_out":
-            zp = f"zoompan=z='max(1.0,1.18-0.18*on/{frames})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
-        elif motion == "pan_left":
-            zp = f"zoompan=z='1.12':x='(iw-iw/zoom)*(1-on/{frames})':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
-        elif motion == "pan_right":
-            zp = f"zoompan=z='1.12':x='(iw-iw/zoom)*(on/{frames})':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
-        else:
-            zp = f"zoompan=z='min(1.18,1.0+0.18*on/{frames})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
+        layer_mode = str(item.get("layerMode") or "fullscreen").lower()
+        opacity = max(0.15, min(1.0, float(item.get("opacity") or 1.0)))
 
         try:
+            step_out = work_dir / f"with_broll_{idx}.mp4"
+            if layer_mode == "overlay":
+                x_pct = max(5.0, min(95.0, float(item.get("xPct") or 50.0)))
+                y_pct = max(5.0, min(95.0, float(item.get("yPct") or 50.0)))
+                scale = max(0.12, min(0.95, float(item.get("scale") or 0.34)))
+                border_radius = max(0, min(48, int(item.get("borderRadius") or 0)))
+                shadow = bool(item.get("shadow", False))
+                target_w = max(64, int(round(width * scale)))
+
+                prep_png = work_dir / f"overlay_prep_{idx}.png"
+                ov_w, ov_h = _prepare_overlay_png(downloaded, target_w, border_radius, shadow, opacity, prep_png)
+                pos_x = int(round((width * x_pct / 100.0) - (ov_w / 2.0)))
+                pos_y = int(round((height * y_pct / 100.0) - (ov_h / 2.0)))
+
+                if motion == "parallax_float":
+                    y_expr = f"{pos_y}+round(10*sin((t-{start_s:.2f})*2.2))"
+                elif motion in ("pan_left", "pan_right"):
+                    sign = -1 if motion == "pan_left" else 1
+                    y_expr = str(pos_y)
+                    pos_x_expr = f"{pos_x}+round({sign}*18*((t-{start_s:.2f})/{max(0.5, dur_s):.2f}))"
+                else:
+                    y_expr = str(pos_y)
+                    pos_x_expr = str(pos_x)
+                if motion == "parallax_float":
+                    pos_x_expr = str(pos_x)
+
+                fade_out_st = max(start_s + 0.15, end_s - 0.22)
+                fc = (
+                    f"[1:v]format=rgba,"
+                    f"fade=t=in:st={start_s:.2f}:d=0.20:alpha=1,"
+                    f"fade=t=out:st={fade_out_st:.2f}:d=0.20:alpha=1[ov];"
+                    f"[0:v][ov]overlay=x='{pos_x_expr}':y='{y_expr}':enable='between(t,{start_s:.2f},{end_s:.2f})':shortest=1[v]"
+                )
+                subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-y",
+                        "-i",
+                        str(current),
+                        "-loop",
+                        "1",
+                        "-i",
+                        str(prep_png),
+                        "-filter_complex",
+                        fc,
+                        "-map",
+                        "[v]",
+                        "-map",
+                        "0:a:0",
+                        *encoder_args,
+                        "-pix_fmt",
+                        "yuv420p",
+                        "-c:a",
+                        "copy",
+                        str(step_out),
+                    ],
+                    check=True,
+                    capture_output=True,
+                )
+                current = step_out
+                continue
+
+            # Full-screen B-roll mode with Ken Burns zoompan
+            fs_dur = min(15.0, dur_s)
+            frames = max(15, int(round(fs_dur * fps)))
+            broll_clip = work_dir / f"broll_clip_{idx}.mov"
+
+            if motion == "zoom_out":
+                zp = f"zoompan=z='max(1.0,1.18-0.18*on/{frames})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
+            elif motion == "pan_left":
+                zp = f"zoompan=z='1.12':x='(iw-iw/zoom)*(1-on/{frames})':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
+            elif motion == "pan_right":
+                zp = f"zoompan=z='1.12':x='(iw-iw/zoom)*(on/{frames})':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
+            elif motion == "none":
+                zp = f"zoompan=z='1.0':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
+            else:
+                zp = f"zoompan=z='min(1.18,1.0+0.18*on/{frames})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
+
+            alpha_mul = f",colorchannelmixer=aa={opacity:.3f}" if opacity < 0.99 else ""
             subprocess.run(
                 [
                     "ffmpeg",
@@ -926,19 +1068,18 @@ def _apply_broll_ken_burns(
                     "-i",
                     str(downloaded),
                     "-vf",
-                    f"scale={width * 2}:{height * 2}:force_original_aspect_ratio=increase,crop={width * 2}:{height * 2},{zp},format=yuva420p,fade=t=in:st=0:d=0.22:alpha=1,fade=t=out:st={max(0.2, dur_s - 0.25):.2f}:d=0.22:alpha=1",
+                    f"scale={width * 2}:{height * 2}:force_original_aspect_ratio=increase,crop={width * 2}:{height * 2},{zp},format=rgba{alpha_mul},fade=t=in:st=0:d=0.22:alpha=1,fade=t=out:st={max(0.2, fs_dur - 0.25):.2f}:d=0.22:alpha=1",
                     "-t",
-                    f"{dur_s:.2f}",
+                    f"{fs_dur:.2f}",
                     "-c:v",
                     "qtrle",
                     "-pix_fmt",
                     "argb",
-                    str(broll_clip.with_suffix(".mov")),
+                    str(broll_clip),
                 ],
                 check=True,
                 capture_output=True,
             )
-            step_out = work_dir / f"with_broll_{idx}.mp4"
             subprocess.run(
                 [
                     "ffmpeg",
@@ -948,9 +1089,9 @@ def _apply_broll_ken_burns(
                     "-itsoffset",
                     f"{start_s:.2f}",
                     "-i",
-                    str(broll_clip.with_suffix(".mov")),
+                    str(broll_clip),
                     "-filter_complex",
-                    f"[0:v][1:v]overlay=0:0:enable='between(t,{start_s:.2f},{end_s:.2f})':eof_action=pass[v]",
+                    f"[0:v][1:v]overlay=0:0:enable='between(t,{start_s:.2f},{start_s + fs_dur:.2f})':eof_action=pass[v]",
                     "-map",
                     "[v]",
                     "-map",
@@ -967,7 +1108,7 @@ def _apply_broll_ken_burns(
             )
             current = step_out
         except Exception as exc:
-            print(f"[taxtron-cloud] B-roll {idx} composite skipped: {exc}")
+            print(f"[taxtron-cloud] B-roll/overlay {idx} composite skipped: {exc}")
 
     if current != base_mp4:
         shutil.copy2(current, out_mp4)
@@ -1236,10 +1377,7 @@ def _mix_audio_with_ducking(
     ducking_db: float,
     out_mp4: Path,
 ) -> Path:
-    """Mix clip dialogue + optional AI voiceover + optional AI music with automatic sidechain ducking."""
-    if not music_path and not voiceover_path:
-        return video_mp4
-
+    """Mix clip dialogue + optional AI voiceover + optional AI music with automatic sidechain ducking & -14 LUFS normalization."""
     try:
         inputs = ["-i", str(video_mp4)]
         music_idx = None
@@ -1265,12 +1403,12 @@ def _mix_audio_with_ducking(
         if music_idx is not None:
             # Sidechain ducking: music automatically lowers when speech/voiceover is active
             music_gain = max(0.08, min(0.45, math.pow(10.0, float(ducking_db) / 20.0) * 1.4))
-            fc.append(f"[speech]asplit=2[sp_sc][sp_mix]")
+            fc.append("[speech]asplit=2[sp_sc][sp_mix]")
             fc.append(f"[{music_idx}:a]aresample=48000,volume={music_gain:.3f}[mus_raw]")
             fc.append("[mus_raw][sp_sc]sidechaincompress=threshold=0.025:ratio=6:attack=15:release=260[mus_duck]")
-            fc.append("[sp_mix][mus_duck]amix=inputs=2:duration=first:normalize=0[aout]")
+            fc.append("[sp_mix][mus_duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
         else:
-            fc.append("[speech]anull[aout]")
+            fc.append("[speech]loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
 
         subprocess.run(
             [
@@ -1302,7 +1440,7 @@ def _mix_audio_with_ducking(
         )
         return out_mp4
     except Exception as exc:
-        print(f"[taxtron-cloud] Audio ducking mix skipped: {exc}")
+        print(f"[taxtron-cloud] Audio ducking/loudnorm mix skipped: {exc}")
         return video_mp4
 
 
@@ -1616,6 +1754,8 @@ def _execute_render_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
     voiceover_url = str(payload.get("voiceoverUrl") or "")
     broll_assets = payload.get("brollAssets") if isinstance(payload.get("brollAssets"), list) else []
     color_grade = str(payload.get("colorGrade") or edl.get("colorGrade") or "none")
+    vignette = bool(payload.get("vignette", edl.get("vignette", False)))
+    motion_blur = bool(payload.get("motionBlur", edl.get("motionBlur", False)))
     beat_sync = bool(payload.get("beatSync", True))
     music_ducking_db = float(payload.get("musicDuckingDb") or -14.0)
     use_procedural_music = bool(payload.get("useProceduralMusic", False))
@@ -1697,6 +1837,11 @@ def _execute_render_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
             beat_sync=beat_sync,
             safe_repair_pass=0,
         )
+        if total_duration > 180.5:
+            raise RuntimeError(
+                f"Edited timeline ({total_duration:.1f}s) exceeds the 3-minute (180s) cap per 1 Pro credit."
+            )
+
         _concat_cuts_ffmpeg(
             initial_edl["cuts"],
             clip_paths,
@@ -1707,6 +1852,8 @@ def _execute_render_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
             encoder_args,
             base_mp4,
             work_dir,
+            vignette=vignette,
+            motion_blur=motion_blur,
         )
 
         whisper_captions: list[dict[str, Any]] = []
@@ -1727,7 +1874,7 @@ def _execute_render_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
             project_title,
             "directing_and_reviewing",
             42,
-            f"Auditing cuts, {len(beat_times)} beats, word-level ASS captions & Ken Burns B-roll...",
+            f"Auditing cuts, {len(beat_times)} beats, word-level ASS captions & multi-layer overlays...",
             extra={"beatsDetected": len(beat_times)},
         )
 
@@ -1768,6 +1915,8 @@ def _execute_render_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
                     encoder_args,
                     base_mp4,
                     work_dir,
+                    vignette=vignette,
+                    motion_blur=motion_blur,
                 )
                 broll_mp4 = base_mp4
 
@@ -1934,8 +2083,8 @@ def _execute_render_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
 @app.function(
     gpu="T4",
     min_containers=0,
-    scaledown_window=20,
-    timeout=900,
+    scaledown_window=30,
+    timeout=180,
     cpu=4.0,
     memory=12288,
     volumes={MODEL_CACHE_MOUNT: model_cache_vol},
@@ -1953,8 +2102,8 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
 
 @app.function(
     min_containers=0,
-    scaledown_window=20,
-    timeout=900,
+    scaledown_window=30,
+    timeout=180,
     cpu=4.0,
     memory=8192,
     volumes={MODEL_CACHE_MOUNT: model_cache_vol},
@@ -1967,7 +2116,8 @@ def render_video_job_cpu(payload: dict[str, Any]) -> dict[str, Any]:
 
 @app.function(
     min_containers=0,
-    scaledown_window=20,
+    scaledown_window=30,
+    timeout=180,
     secrets=[render_secret],
 )
 @modal.fastapi_endpoint(method="POST")
@@ -1997,7 +2147,7 @@ def trigger_render(payload: dict[str, Any]) -> dict[str, Any]:
     image=sdxl_image,
     gpu="T4",
     min_containers=0,
-    scaledown_window=20,
+    scaledown_window=30,
     timeout=180,
     volumes={MODEL_CACHE_MOUNT: model_cache_vol},
     secrets=[render_secret],
@@ -2005,7 +2155,7 @@ def trigger_render(payload: dict[str, Any]) -> dict[str, Any]:
 @modal.fastapi_endpoint(method="POST")
 def generate_pro_broll_image(payload: dict[str, Any]) -> dict[str, Any]:
     """
-    Pro AI B-Roll & Thumbnail Generator (SDXL-Turbo 4-step on Modal T4, ~1.5s = ~$0.0003/image).
+    Pro AI B-Roll & Thumbnail Generator (SDXL-Turbo / optional FLUX.1-schnell on Modal T4, ~1.5s = ~$0.0003/image).
     Model weights cached persistently on `taxtron-model-cache` Volume. Saves to `edit-assets/{uid}/` (7-day expiry).
     """
     import torch
@@ -2025,26 +2175,45 @@ def generate_pro_broll_image(payload: dict[str, Any]) -> dict[str, Any]:
     aspect = str(payload.get("aspectRatio") or "9:16")
     w, h = (768, 512) if aspect == "16:9" else (512, 512) if aspect == "1:1" else (512, 768)
 
-    pipe = AutoPipelineForText2Image.from_pretrained(
-        "stabilityai/sdxl-turbo",
-        torch_dtype=torch.float16,
-        variant="fp16",
-        cache_dir=f"{MODEL_CACHE_MOUNT}/hf",
-    ).to("cuda")
+    model_id = (os.environ.get("BROLL_MODEL_ID") or "stabilityai/sdxl-turbo").strip()
+    is_flux = "flux" in model_id.lower()
 
-    image = pipe(
-        prompt=f"{prompt}, crisp editorial photography, studio lighting, clean composition, no text, no watermark",
-        num_inference_steps=4,
-        guidance_scale=0.0,
-        width=w,
-        height=h,
-    ).images[0]
+    if is_flux:
+        from diffusers import FluxPipeline
+
+        pipe = FluxPipeline.from_pretrained(
+            model_id,
+            torch_dtype=torch.bfloat16,
+            cache_dir=f"{MODEL_CACHE_MOUNT}/hf",
+        )
+        pipe.enable_model_cpu_offload()
+        image = pipe(
+            prompt=f"{prompt}, crisp editorial photography, studio lighting, clean composition, no text, no watermark",
+            num_inference_steps=4,
+            guidance_scale=0.0,
+            width=w,
+            height=h,
+        ).images[0]
+    else:
+        pipe = AutoPipelineForText2Image.from_pretrained(
+            model_id,
+            torch_dtype=torch.float16,
+            variant="fp16",
+            cache_dir=f"{MODEL_CACHE_MOUNT}/hf",
+        ).to("cuda")
+        image = pipe(
+            prompt=f"{prompt}, crisp editorial photography, studio lighting, clean composition, no text, no watermark",
+            num_inference_steps=4,
+            guidance_scale=0.0,
+            width=w,
+            height=h,
+        ).images[0]
 
     tmp_path = Path(tempfile.gettempdir()) / f"tx_broll_{uuid.uuid4().hex[:10]}.png"
     try:
         image.save(tmp_path, format="PNG")
         _, bucket = _get_firebase_clients()
-        storage_path = f"edit-assets/{user_id}/sdxl_{int(time.time())}_{uuid.uuid4().hex[:6]}.png"
+        storage_path = f"edit-assets/{user_id}/ai_{int(time.time())}_{uuid.uuid4().hex[:6]}.png"
         token = str(uuid.uuid4())
         blob = bucket.blob(storage_path)
         blob.metadata = {"firebaseStorageDownloadTokens": token}
@@ -2060,7 +2229,7 @@ def generate_pro_broll_image(payload: dict[str, Any]) -> dict[str, Any]:
 
         return {
             "ok": True,
-            "model": "sdxl-turbo-modal-t4",
+            "model": "flux-schnell-modal-t4" if is_flux else "sdxl-turbo-modal-t4",
             "storagePath": storage_path,
             "downloadUrl": download_url,
             "width": w,
@@ -2072,7 +2241,70 @@ def generate_pro_broll_image(payload: dict[str, Any]) -> dict[str, Any]:
 
 @app.function(
     min_containers=0,
-    scaledown_window=20,
+    scaledown_window=30,
+    timeout=180,
+    cpu=1.0,
+    memory=1024,
+    secrets=[render_secret],
+)
+@modal.fastapi_endpoint(method="POST")
+async def generate_edge_tts(payload: dict[str, Any]) -> dict[str, Any]:
+    """
+    Zero-API-cost neural English voiceover generator using Edge-TTS on lightweight CPU container.
+    Uploads MP3 to Firebase Storage `edit-assets/{uid}/` (7-day auto-expiry) and returns playable URL + base64.
+    """
+    import edge_tts
+
+    expected_secret = os.environ.get("MODAL_WEBHOOK_SECRET", "").strip()
+    if expected_secret:
+        provided = str(payload.get("webhookSecret") or "").strip()
+        if provided != expected_secret:
+            return {"ok": False, "error": "Unauthorized webhook secret."}
+
+    text = str(payload.get("text") or "").strip()[:600]
+    if not text:
+        return {"ok": False, "error": "Voiceover script text is required."}
+
+    voice = str(payload.get("voice") or "en-US-JennyNeural").strip()[:48]
+    user_id = "".join(c for c in str(payload.get("userId") or "guest") if c.isalnum() or c in "_-")[:48] or "guest"
+
+    tmp_mp3 = Path(tempfile.gettempdir()) / f"tx_edge_{uuid.uuid4().hex[:10]}.mp3"
+    try:
+        comm = edge_tts.Communicate(text=text, voice=voice)
+        await comm.save(str(tmp_mp3))
+        audio_bytes = tmp_mp3.read_bytes()
+
+        storage_path = ""
+        download_url = ""
+        try:
+            _, bucket = _get_firebase_clients()
+            storage_path = f"edit-assets/{user_id}/edge_tts_{int(time.time())}_{uuid.uuid4().hex[:6]}.mp3"
+            token = str(uuid.uuid4())
+            blob = bucket.blob(storage_path)
+            blob.metadata = {"firebaseStorageDownloadTokens": token}
+            blob.cache_control = "public, max-age=604800"
+            blob.upload_from_filename(str(tmp_mp3), content_type="audio/mpeg")
+            encoded = quote(storage_path, safe="")
+            download_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded}?alt=media&token={token}"
+        except Exception as upload_exc:
+            print(f"[taxtron-cloud] Edge-TTS storage upload fallback to base64: {upload_exc}")
+
+        return {
+            "ok": True,
+            "model": "edge-tts-neural",
+            "voice": voice,
+            "mimeType": "audio/mpeg",
+            "storagePath": storage_path,
+            "downloadUrl": download_url,
+            "audioBase64": base64.b64encode(audio_bytes).decode("ascii"),
+        }
+    finally:
+        tmp_mp3.unlink(missing_ok=True)
+
+
+@app.function(
+    min_containers=0,
+    scaledown_window=30,
     schedule=modal.Period(hours=6),
     secrets=[render_secret],
 )

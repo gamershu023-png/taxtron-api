@@ -2958,6 +2958,24 @@ body::before {
   }
 }
 
-
-
-
+.field-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-m);
+}
+.field-mini .small-num {
+  width: 64px;
+  text-align: center;
+  padding: 5px 6px;
+}
+.tpl-card-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tpl-card-actions .btn-primary {
+  flex: 1;
+}
