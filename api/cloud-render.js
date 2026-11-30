@@ -125,8 +125,12 @@ export default async function handler(req, res) {
       colorGrade: String(colorGrade || edl?.colorGrade || "none").slice(0, 32),
       beatSync: Boolean(beatSync),
       musicDuckingDb: Math.max(-24, Math.min(-4, Number(musicDuckingDb) || -14)),
+      useProceduralMusic: Boolean(req.body?.useProceduralMusic),
+      musicBpm: Math.max(90, Math.min(140, Number(req.body?.musicBpm) || 118)),
+      musicMood: String(req.body?.musicMood || "modern_upbeat").slice(0, 32),
       templateId: String(templateId || edl?.activeCloudTemplateId || edl?.templateId || "").slice(0, 60),
       enableGeminiQa: Boolean(enableGeminiQa),
+      creditPreDeducted: Boolean(req.body?.creditPreDeducted),
       callbackUrl,
       webhookSecret: process.env.MODAL_WEBHOOK_SECRET || ""
     };

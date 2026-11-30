@@ -185,7 +185,7 @@
 
       const speed = clamp(Number(item.speed) || 1.0, 0.65, 1.75);
       const rawTrans = String(item.transition || "cut").toLowerCase();
-      const transition = ["cut", "whip_pan", "zoom_in", "glitch", "dissolve"].includes(rawTrans) ? rawTrans : "cut";
+      const transition = ["cut", "whip_pan", "zoom_in", "glitch", "dissolve", "shake"].includes(rawTrans) ? rawTrans : "cut";
       const duration = round3((endSec - startSec) / speed);
       const editedStart = round3(cursor);
       const editedEnd = round3(cursor + duration);
@@ -580,7 +580,7 @@
         ? global.TaxtronTemplates.inferTemplateIdFromPreset(src.stylePreset)
         : "2d";
 
-    const safeColorGrade = ["none", "cinema_teal", "warm_vlog", "punchy_brand", "noir_contrast"].includes(
+    const safeColorGrade = ["none", "cinema_teal", "warm_vlog", "punchy_brand", "noir_contrast", "film_grain"].includes(
       String(src.colorGrade || "none").toLowerCase()
     )
       ? String(src.colorGrade).toLowerCase()

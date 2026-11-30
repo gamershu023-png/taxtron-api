@@ -1,7 +1,13 @@
+import crypto from "node:crypto";
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { sanitizeTemplateSpec } from "./generate-template.js";
 
-const MODELS = ["gemini-3.8-flash", "gemini-4-argon", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
+// Strictly Gemini API Free Tier models ONLY (never paid-only tiers)
+const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+
+const EDL_CACHE = globalThis.__TAXTRON_EDL_CACHE__ || new Map();
+globalThis.__TAXTRON_EDL_CACHE__ = EDL_CACHE;
+const EDL_CACHE_TTL_MS = 30 * 60 * 1000;
 
 const SAFE_OVERLAY_ENUM = [
   "number_counter",
@@ -13,8 +19,8 @@ const SAFE_OVERLAY_ENUM = [
   "plate_3d"
 ];
 
-const SAFE_TRANSITIONS = ["cut", "whip_pan", "zoom_in", "glitch", "dissolve"];
-const SAFE_COLOR_GRADES = ["none", "cinema_teal", "warm_vlog", "punchy_brand", "noir_contrast"];
+const SAFE_TRANSITIONS = ["cut", "whip_pan", "zoom_in", "glitch", "dissolve", "shake"];
+const SAFE_COLOR_GRADES = ["none", "cinema_teal", "warm_vlog", "punchy_brand", "noir_contrast", "film_grain"];
 
 const EDL_RESPONSE_SCHEMA = {
   type: SchemaType.OBJECT,
@@ -421,80 +427,111 @@ export default async function handler(req, res) {
 
     parts.push({ text: directorBrief });
 
+    // SHA-256 EDL Cache: identical clip manifest + prompt + preset avoids burning Gemini Free Tier RPD quota
+    const cacheKey = crypto
+      .createHash("sha256")
+      .update(
+        JSON.stringify({
+          clips: cleanManifest,
+          prompt: userPrompt,
+          stylePreset,
+          existingEdl: existingEdl ? { cuts: existingEdl.cuts?.length, title: existingEdl.projectTitle } : null,
+          hasAudio: Boolean(audioBase64),
+          audioHash: audioBase64 ? crypto.createHash("md5").update(String(audioBase64).slice(0, 64000)).digest("hex") : ""
+        })
+      )
+      .digest("hex");
+
+    const cachedEntry = EDL_CACHE.get(cacheKey);
+    if (cachedEntry && Date.now() - cachedEntry.ts < EDL_CACHE_TTL_MS) {
+      return res.status(200).json({ ...cachedEntry.payload, cached: true });
+    }
+
     const genAI = new GoogleGenerativeAI(apiKey);
     let lastErr = null;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     for (const modelName of MODELS) {
-      try {
-        const model = genAI.getGenerativeModel({
-          model: modelName,
-          systemInstruction: SYSTEM_INSTRUCTION,
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: EDL_RESPONSE_SCHEMA,
-            temperature: 0.35,
-            maxOutputTokens: 8192
-          }
-        });
-
-        const result = await model.generateContent({
-          contents: [{ role: "user", parts }]
-        });
-
-        const rawText = result.response.text();
-        let parsed;
+      for (let retry = 0; retry < 2; retry++) {
         try {
-          parsed = JSON.parse(rawText);
-        } catch {
-          const match = rawText.match(/\{[\s\S]*\}/);
-          if (!match) throw new Error("AI Director returned malformed JSON.");
-          parsed = JSON.parse(match[0]);
-        }
+          if (retry > 0) await sleep(retry === 1 ? 650 : 1400);
 
-        if (!parsed || !Array.isArray(parsed.cuts)) {
-          throw new Error("AI Director response missing required cuts array.");
-        }
+          const model = genAI.getGenerativeModel({
+            model: modelName,
+            systemInstruction: SYSTEM_INSTRUCTION,
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: EDL_RESPONSE_SCHEMA,
+              temperature: 0.35,
+              maxOutputTokens: 8192
+            }
+          });
 
-        // Validate & sanitize any autonomously synthesized template so it NEVER covers video with opaque walls
-        let cleanSynthesizedTemplate = null;
-        if (allowAutoTemplateSynthesis && parsed.synthesizedTemplate && typeof parsed.synthesizedTemplate === "object") {
-          cleanSynthesizedTemplate = sanitizeTemplateSpec(parsed.synthesizedTemplate, "auto-director");
-        }
+          const result = await model.generateContent({
+            contents: [{ role: "user", parts }]
+          });
 
-        const matchedTemplateId = cleanSynthesizedTemplate
-          ? cleanSynthesizedTemplate.id
-          : typeof parsed.matchedTemplateId === "string"
-          ? parsed.matchedTemplateId.trim()
-          : "";
+          const rawText = result.response.text();
+          let parsed;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch {
+            const match = rawText.match(/\{[\s\S]*\}/);
+            if (!match) throw new Error("AI Director returned malformed JSON.");
+            parsed = JSON.parse(match[0]);
+          }
 
-        const matchedMusicId =
-          typeof parsed.matchedMusicId === "string" && cleanMusic.some((m) => m.id === parsed.matchedMusicId.trim())
-            ? parsed.matchedMusicId.trim()
+          if (!parsed || !Array.isArray(parsed.cuts)) {
+            throw new Error("AI Director response missing required cuts array.");
+          }
+
+          let cleanSynthesizedTemplate = null;
+          if (allowAutoTemplateSynthesis && parsed.synthesizedTemplate && typeof parsed.synthesizedTemplate === "object") {
+            cleanSynthesizedTemplate = sanitizeTemplateSpec(parsed.synthesizedTemplate, "auto-director");
+          }
+
+          const matchedTemplateId = cleanSynthesizedTemplate
+            ? cleanSynthesizedTemplate.id
+            : typeof parsed.matchedTemplateId === "string"
+            ? parsed.matchedTemplateId.trim()
             : "";
 
-        // Ensure no overlay in the returned EDL attempts an unsafe type
-        if (Array.isArray(parsed.overlays)) {
-          parsed.overlays = parsed.overlays.map((ov) => ({
-            ...ov,
-            type: SAFE_OVERLAY_ENUM.includes(ov?.type) ? ov.type : "headline_wall",
-            fullscreen: false
-          }));
-        }
+          const matchedMusicId =
+            typeof parsed.matchedMusicId === "string" && cleanMusic.some((m) => m.id === parsed.matchedMusicId.trim())
+              ? parsed.matchedMusicId.trim()
+              : "";
 
-        return res.status(200).json({
-          edl: parsed,
-          model: modelName,
-          matchedTemplateId,
-          matchedMusicId,
-          synthesizedTemplate: cleanSynthesizedTemplate
-        });
-      } catch (err) {
-        lastErr = err;
-        if (!isRetryableError(err)) throw err;
+          if (Array.isArray(parsed.overlays)) {
+            parsed.overlays = parsed.overlays.map((ov) => ({
+              ...ov,
+              type: SAFE_OVERLAY_ENUM.includes(ov?.type) ? ov.type : "headline_wall",
+              fullscreen: false
+            }));
+          }
+
+          const responsePayload = {
+            edl: parsed,
+            model: modelName,
+            matchedTemplateId,
+            matchedMusicId,
+            synthesizedTemplate: cleanSynthesizedTemplate
+          };
+
+          EDL_CACHE.set(cacheKey, { ts: Date.now(), payload: responsePayload });
+          if (EDL_CACHE.size > 150) {
+            const oldestKey = EDL_CACHE.keys().next().value;
+            if (oldestKey) EDL_CACHE.delete(oldestKey);
+          }
+
+          return res.status(200).json(responsePayload);
+        } catch (err) {
+          lastErr = err;
+          if (!isRetryableError(err)) throw err;
+        }
       }
     }
 
-    throw lastErr || new Error("All Gemini models failed to respond.");
+    throw lastErr || new Error("All Gemini Free Tier models failed to respond.");
   } catch (err) {
     console.error("[auto-edit] Error:", err);
     const status = err.status || 500;

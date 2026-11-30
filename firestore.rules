@@ -15,6 +15,8 @@ service cloud.firestore {
         && data.status in ["active", "draft"]
         && (!("visibility" in data) || data.visibility in ["public", "private"])
         && data.name is string && data.name.size() > 0 && data.name.size() <= 64
+        && (!("description" in data) || (data.description is string && data.description.size() <= 300))
+        && (!("prompt" in data) || (data.prompt is string && data.prompt.size() <= 800))
         && data.category in ["brand", "vlog", "2d", "3d_captions", "3d_graphics"]
         && data.captionStyle is map
         && data.captionStyle.yPct >= 20 && data.captionStyle.yPct <= 88
@@ -23,7 +25,7 @@ service cloud.firestore {
         && data.motionPreset.allowFullscreen == false;
     }
 
-    // Per-user profile, 1080p Pro export credits & verified Razorpay payment receipts
+    // Per-user profile, 1080p Pro export credits, daily free AI draft counter & verified Razorpay receipts
     match /users/{uid} {
       allow read, write: if isSignedIn() && (request.auth.uid == uid || isAdmin());
 
@@ -37,7 +39,7 @@ service cloud.firestore {
       }
     }
 
-    // Per-user Cloud & Browser Export Jobs (My Exports Vault + Modal GPU live progress)
+    // Per-user Cloud & Browser Export Jobs (My Exports Vault + Modal live progress)
     match /edit_jobs/{jobId} {
       allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
@@ -45,25 +47,29 @@ service cloud.firestore {
       allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
     }
 
-    // Self-Evolving Cloud Templates (/edit Template Browser + /bhilai + /api/auto-edit)
+    // Self-Evolving Cloud Templates (< 15 KB compact JSON docs + anonymized telemetry counters)
     match /edit_templates/{templateId} {
-      // Public templates readable by everyone; private templates readable only by owner or admin
       allow read: if resource.data.visibility != "private"
         || (isSignedIn() && (resource.data.createdBy == request.auth.uid || isAdmin()));
 
       allow write: if isAdmin();
 
-      // Signed-in users & AI Director can create validated reusable templates
       allow create: if isSignedIn()
         && request.resource.data.createdBy == request.auth.uid
         && !exists(/databases/$(database)/documents/edit_templates/$(templateId))
         && isValidTemplateDoc(request.resource.data);
 
-      // Owners can update/delete their own templates; any signed-in user may increment telemetry counters only
       allow update: if isSignedIn() && (
         resource.data.createdBy == request.auth.uid
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          "metrics", "rendersCompleted", "exportsCompleted", "userOverrides", "updatedAt"
+          "metrics",
+          "exportsCount",
+          "keptWithoutEditRatio",
+          "avgRetentionScore",
+          "rendersCompleted",
+          "exportsCompleted",
+          "userOverrides",
+          "updatedAt"
         ])
       );
       allow delete: if isSignedIn() && resource.data.createdBy == request.auth.uid;

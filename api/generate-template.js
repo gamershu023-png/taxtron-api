@@ -2,10 +2,11 @@ import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 
 const ADMIN_UID = "VxlPIeqMleUaw0cXuFM9TBbuhqt2";
 
+// STRICT ZERO-BLEED: Gemini API Free Tier models only (never paid Pro/Image/Argon models)
 const MODEL_FALLBACKS = {
-  "gemini-3.8-flash": ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash"],
-  "gemini-3.1-flash-lite": ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"],
-  "gemini-3.1-pro-preview": ["gemini-3.1-pro-preview", "gemini-3.8-flash", "gemini-2.5-pro"]
+  "gemini-3.8-flash": ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+  "gemini-3.5-flash-lite": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"],
+  "gemini-3.1-flash-lite": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
 };
 
 const SAFE_OVERLAY_TYPES = [

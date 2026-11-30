@@ -1,13 +1,12 @@
 /**
- * Taxtron AI Video Studio — AI Music (Gemini Lyria) & Voiceover (Gemini TTS + Sarvam Indian Languages)
+ * Taxtron AI Video Studio — Zero-Bleed Audio Engine
  * Modes:
- *   - "music"      : Gemini lyria-3.5 / lyria-3-clip background music & loop generation (GEMINI_API_KEY)
- *   - "tts_gemini" : Gemini gemini-3.8-flash-tts / gemini-2.5-flash-preview-tts voiceover (GEMINI_API_KEY)
- *   - "tts_sarvam" : Sarvam AI Indian language voiceover (Hindi, Tamil, Telugu, Marathi, etc.) (SARVAM_API_KEY)
+ *   - "music"      : $0 procedural royalty-free beat + ambient synth & riser/whoosh SFX blueprint
+ *                    (synthesized directly in browser Web Audio API & Modal Python scipy/numpy — $0 API cost)
+ *   - "tts_sarvam" : Sarvam AI Indian-language voiceover (Hindi, Marathi, Tamil, Telugu, etc.)
+ *                    Invoked ONLY when user explicitly clicks Indian AI Voiceover (SARVAM_API_KEY)
+ *   - "tts_free"   : $0 English voiceover metadata for free browser / Edge-TTS fallback
  */
-
-const MUSIC_MODELS = ["lyria-3.5", "lyria-3-clip", "lyria-realtime-exp"];
-const GEMINI_TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"];
 
 const SARVAM_LANGS = new Set([
   "hi-IN", "en-IN", "bn-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN", "gu-IN"
@@ -19,183 +18,18 @@ function setCors(res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
 }
 
-/**
- * Wrap raw 16-bit signed little-endian PCM into a valid RIFF WAV buffer so both browsers & FFmpeg decode it natively.
- */
-function pcm16ToWavBuffer(pcmBuffer, sampleRate = 24000, channels = 1) {
-  const byteRate = sampleRate * channels * 2;
-  const blockAlign = channels * 2;
-  const dataSize = pcmBuffer.length;
-  const header = Buffer.alloc(44);
-  header.write("RIFF", 0);
-  header.writeUInt32LE(36 + dataSize, 4);
-  header.write("WAVE", 8);
-  header.write("fmt ", 12);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20); // PCM
-  header.writeUInt16LE(channels, 22);
-  header.writeUInt32LE(sampleRate, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(blockAlign, 32);
-  header.writeUInt16LE(16, 34); // bits per sample
-  header.write("data", 36);
-  header.writeUInt32LE(dataSize, 40);
-  return Buffer.concat([header, pcmBuffer]);
-}
-
-function parseSampleRateFromMime(mimeType) {
-  const m = String(mimeType || "").match(/rate=(\d+)/i);
-  return m ? Math.max(8000, Math.min(96000, Number(m[1]))) : 24000;
-}
-
-async function generateGeminiMusic({ prompt, mood, bpm, durationSec, apiKey }) {
-  const cleanPrompt =
-    String(prompt || "").trim() ||
-    `Instrumental ${mood || "modern upbeat"} background music loop at ${bpm || 118} BPM, clean bass, punchy drums for short-form Reels, no vocals`;
-
-  let lastError = null;
-  for (const modelName of MUSIC_MODELS) {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text: `${cleanPrompt}. Target tempo: ${Number(bpm) || 118} BPM. Target duration: ${Math.max(8, Math.min(45, Number(durationSec) || 20))} seconds. Return instrumental audio only.`
-                }
-              ]
-            }
-          ],
-          generationConfig: {
-            responseModalities: ["AUDIO"]
-          }
-        })
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        lastError = new Error(data?.error?.message || `Lyria ${modelName} returned HTTP ${res.status}`);
-        continue;
-      }
-
-      const parts = data?.candidates?.[0]?.content?.parts || [];
-      const audioPart = parts.find((p) => p?.inlineData?.data);
-      if (!audioPart) {
-        lastError = new Error(`Model ${modelName} returned no audio payload.`);
-        continue;
-      }
-
-      let mimeType = String(audioPart.inlineData.mimeType || "audio/wav");
-      let audioBase64 = audioPart.inlineData.data;
-
-      if (/audio\/(L16|pcm)/i.test(mimeType)) {
-        const sr = parseSampleRateFromMime(mimeType);
-        const wavBuf = pcm16ToWavBuffer(Buffer.from(audioBase64, "base64"), sr, 1);
-        audioBase64 = wavBuf.toString("base64");
-        mimeType = "audio/wav";
-      }
-
-      return {
-        ok: true,
-        mode: "music",
-        model: modelName,
-        mimeType,
-        audioBase64,
-        bpm: Number(bpm) || 118,
-        mood: String(mood || "upbeat")
-      };
-    } catch (err) {
-      lastError = err;
-    }
-  }
-
-  // Graceful procedural beat-loop fallback descriptor so client studio can still synthesize a real WAV loop cleanly
-  return {
-    ok: true,
-    mode: "music",
-    model: "procedural-beat-fallback",
-    fallbackProcedural: true,
-    reason: lastError ? lastError.message : "Lyria model unavailable on current API key tier.",
-    bpm: Math.max(70, Math.min(165, Number(bpm) || 118)),
-    mood: String(mood || "upbeat"),
-    durationSec: Math.max(8, Math.min(45, Number(durationSec) || 20))
-  };
-}
-
-async function generateGeminiTts({ text, voiceName, apiKey }) {
-  const cleanText = String(text || "").trim().slice(0, 1200);
-  if (!cleanText) {
-    throw new Error("Voiceover script text is required.");
-  }
-
-  let lastError = null;
-  for (const modelName of GEMINI_TTS_MODELS) {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: cleanText }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: {
-                  voiceName: String(voiceName || "Kore").slice(0, 32)
-                }
-              }
-            }
-          }
-        })
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        lastError = new Error(data?.error?.message || `Gemini TTS ${modelName} returned HTTP ${res.status}`);
-        continue;
-      }
-
-      const parts = data?.candidates?.[0]?.content?.parts || [];
-      const audioPart = parts.find((p) => p?.inlineData?.data);
-      if (!audioPart) {
-        lastError = new Error(`Model ${modelName} returned no audio data.`);
-        continue;
-      }
-
-      let mimeType = String(audioPart.inlineData.mimeType || "audio/L16;rate=24000");
-      let audioBase64 = audioPart.inlineData.data;
-      if (/audio\/(L16|pcm)/i.test(mimeType)) {
-        const sr = parseSampleRateFromMime(mimeType);
-        const wavBuf = pcm16ToWavBuffer(Buffer.from(audioBase64, "base64"), sr, 1);
-        audioBase64 = wavBuf.toString("base64");
-        mimeType = "audio/wav";
-      }
-
-      return {
-        ok: true,
-        mode: "tts_gemini",
-        model: modelName,
-        mimeType,
-        audioBase64
-      };
-    } catch (err) {
-      lastError = err;
-    }
-  }
-
-  throw lastError || new Error("Gemini TTS generation failed.");
+function inferMusicMood(prompt) {
+  const p = String(prompt || "").toLowerCase();
+  if (/lofi|lo-fi|chill|calm|vlog|study|ambient/.test(p)) return "lofi_chill";
+  if (/hype|trap|energy|viral|fast|sport|gym|finance/.test(p)) return "viral_hype";
+  if (/cinematic|epic|dark|dramatic|trailer/.test(p)) return "cinematic_pulse";
+  return "modern_upbeat";
 }
 
 async function generateSarvamTts({ text, languageCode, speaker, pace, apiKey }) {
   const cleanText = String(text || "").trim().slice(0, 500);
   if (!cleanText) {
-    throw new Error("Voiceover text is required for Sarvam Indian-language TTS.");
+    throw new Error("Voiceover script text is required for Sarvam Indian-language TTS.");
   }
 
   const targetLang = SARVAM_LANGS.has(languageCode) ? languageCode : "hi-IN";
@@ -237,7 +71,7 @@ async function generateSarvamTts({ text, languageCode, speaker, pace, apiKey }) 
 }
 
 export const config = {
-  maxDuration: 45
+  maxDuration: 30
 };
 
 export default async function handler(req, res) {
@@ -253,7 +87,9 @@ export default async function handler(req, res) {
     if (mode === "tts_sarvam") {
       const sarvamKey = (process.env.SARVAM_API_KEY || "").trim();
       if (!sarvamKey) {
-        return res.status(503).json({ error: "SARVAM_API_KEY is not configured on Vercel." });
+        return res.status(503).json({
+          error: "SARVAM_API_KEY is not configured on Vercel. Switch to Free English Voiceover or add SARVAM_API_KEY."
+        });
       }
       const result = await generateSarvamTts({
         text: body.text,
@@ -265,28 +101,37 @@ export default async function handler(req, res) {
       return res.status(200).json(result);
     }
 
-    const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
-    if (!geminiKey) {
-      return res.status(503).json({ error: "GEMINI_API_KEY is not configured on Vercel." });
-    }
-
-    if (mode === "tts_gemini") {
-      const result = await generateGeminiTts({
-        text: body.text,
-        voiceName: body.voiceName || "Kore",
-        apiKey: geminiKey
+    if (mode === "tts_free" || mode === "tts_gemini") {
+      const cleanText = String(body.text || "").trim().slice(0, 600);
+      if (!cleanText) {
+        return res.status(400).json({ error: "Voiceover script text is required." });
+      }
+      // Zero-cost voiceover mode: synthesized via free Edge/Browser Speech engine or Modal free TTS
+      return res.status(200).json({
+        ok: true,
+        mode: "tts_free",
+        model: "zero-cost-speech-engine",
+        clientSynthesize: true,
+        text: cleanText,
+        voiceName: String(body.voiceName || "en-US").slice(0, 32)
       });
-      return res.status(200).json(result);
     }
 
-    const result = await generateGeminiMusic({
-      prompt: body.prompt,
-      mood: body.mood || "upbeat",
-      bpm: body.bpm || 118,
-      durationSec: body.durationSec || 20,
-      apiKey: geminiKey
+    // Zero-cost procedural music + beat-sync + riser/whoosh SFX recipe ($0 API cost)
+    const bpm = Math.max(90, Math.min(140, Math.round(Number(body.bpm) || 118)));
+    const mood = inferMusicMood(body.prompt || body.mood);
+    const durationSec = Math.max(8, Math.min(45, Math.round(Number(body.durationSec) || 20)));
+
+    return res.status(200).json({
+      ok: true,
+      mode: "music",
+      model: "zero-cost-procedural-synth",
+      procedural: true,
+      bpm,
+      mood,
+      durationSec,
+      includeWhooshSfx: body.includeWhooshSfx !== false
     });
-    return res.status(200).json(result);
   } catch (err) {
     console.error("[generate-audio] Error:", err);
     return res.status(500).json({ error: err.message || "Audio generation failed." });

@@ -893,6 +893,27 @@
     stopPlayback();
     state.isAiRunning = true;
     setAiControlsLocked(true);
+
+    // Zero-Bleed RPD Guard: enforce daily AI-draft quota per user before hitting Gemini Free Tier
+    const fb = window.TaxtronFirebase;
+    if (fb && typeof fb.checkAndConsumeAiDraftQuota === "function") {
+      try {
+        const quota = await fb.checkAndConsumeAiDraftQuota();
+        if (quota && quota.allowed === false) {
+          state.isAiRunning = false;
+          setAiControlsLocked(false);
+          showToast(
+            quota.message ||
+              `Daily free AI draft limit (${quota.limit || 15}/day) reached. Unlock Pro credits or try again tomorrow!`,
+            "error"
+          );
+          return;
+        }
+      } catch (qErr) {
+        console.warn("[TaxtronStudio] AI quota check fallback:", qErr);
+      }
+    }
+
     dom.directorStatus.classList.remove("hidden");
     setDirectorStage("1/4", "Analyzing audio & generating edit plan...", "1/4 Analyzing & Planning...");
 
@@ -1917,8 +1938,8 @@
     renderExportsVault();
     if (dom.exportsVaultSub) {
       dom.exportsVaultSub.textContent = state.user
-        ? `Synced exports for ${state.user.email || state.user.displayName || "your account"} + this session`
-        : "Sign in with Google to sync Cloud 1080p exports across devices";
+        ? `Synced exports for ${state.user.email || state.user.displayName || "your account"} • Cloud MP4s auto-expire after 7 days (download to keep permanently)`
+        : "Sign in with Google to sync Cloud 1080p exports across devices (auto-deleted after 7 days)";
     }
     if (dom.exportsVaultModal) dom.exportsVaultModal.classList.remove("hidden");
   }
@@ -3112,7 +3133,7 @@
     const dur = Math.max(10, Math.min(30, Math.ceil((state.edl && state.edl.totalDuration) || 18)));
 
     if (dom.generateMusicBtn) dom.generateMusicBtn.disabled = true;
-    setAssetStatus(dom.aiMusicStatus, "Generating beat-matched music track (Lyria)...", false);
+    setAssetStatus(dom.aiMusicStatus, "Synthesizing $0 beat-matched royalty-free music & risers...", false);
 
     try {
       const res = await fetch(`${API_BASE}/generate-audio`, {
@@ -3121,24 +3142,32 @@
         body: JSON.stringify({ mode: "music", prompt, bpm, durationSec: dur })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `Music generation failed (HTTP ${res.status})`);
+      if (!res.ok) throw new Error(data.error || `Music synthesis failed (HTTP ${res.status})`);
+
+      const targetBpm = Number(data.bpm) || bpm;
+      const targetDur = Number(data.durationSec) || dur;
+      const mood = data.mood || "modern_upbeat";
 
       let blob;
-      let labelNote = `Generated via ${data.model || "Lyria"}`;
+      let procedural = true;
+      let labelNote = `Synthesized $0 ${targetBpm} BPM ${mood} beat + risers (auto-ducks under speech & snaps cuts)`;
       if (data.audioBase64) {
         blob = base64ToBlob(data.audioBase64, data.mimeType || "audio/wav");
+        procedural = false;
+        labelNote = `Attached audio track (${data.model || "custom"})`;
       } else {
-        blob = synthesizeProceduralBeatWavBlob(bpm, dur);
-        labelNote = `Synthesized ${bpm} BPM beat loop (ready for Librosa Beat-Sync & sidechain ducking)`;
+        blob = synthesizeProceduralBeatWavBlob(targetBpm, targetDur);
       }
 
       let finalUrl = URL.createObjectURL(blob);
       let storagePath = "";
       const fb = window.TaxtronFirebase;
-      if (state.user && fb && typeof fb.uploadAssetToStorage === "function") {
+      // Zero-Bleed Storage: only upload custom non-procedural music to Firebase Storage.
+      // Procedural beats are synthesized directly inside Modal at $0 storage cost!
+      if (!procedural && state.user && fb && typeof fb.uploadAssetToStorage === "function") {
         setAssetStatus(dom.aiMusicStatus, "Saving music track to Firebase Storage (edit-assets)...", false);
         try {
-          const uploaded = await fb.uploadAssetToStorage(blob, `music_${bpm}bpm.wav`, blob.type || "audio/wav");
+          const uploaded = await fb.uploadAssetToStorage(blob, `music_${targetBpm}bpm.wav`, blob.type || "audio/wav");
           if (uploaded.downloadUrl) {
             finalUrl = uploaded.downloadUrl;
             storagePath = uploaded.storagePath;
@@ -3149,13 +3178,20 @@
       }
 
       const next = EDL.serializeEdlForApi(state.edl);
-      next.musicTrack = { url: finalUrl, storagePath, title: prompt.slice(0, 48), bpm, mood: data.mood || "upbeat" };
+      next.musicTrack = {
+        url: finalUrl,
+        storagePath,
+        title: prompt.slice(0, 48),
+        bpm: targetBpm,
+        mood,
+        procedural
+      };
       next.beatSync = dom.beatSyncToggle ? dom.beatSyncToggle.checked : true;
       setEdl(next, true, { turnType: "manual_edit" });
       setAssetStatus(dom.aiMusicStatus, `✓ ${labelNote}`, false);
-      showToast("AI background music attached with auto-ducking!", "gold");
+      showToast("Royalty-free $0 music attached with auto-ducking!", "gold");
     } catch (err) {
-      setAssetStatus(dom.aiMusicStatus, err.message || "Music generation failed.", true);
+      setAssetStatus(dom.aiMusicStatus, err.message || "Music synthesis failed.", true);
     } finally {
       if (dom.generateMusicBtn) dom.generateMusicBtn.disabled = false;
     }
@@ -3169,17 +3205,42 @@
       return;
     }
 
-    const rawSel = (dom.aiVoiceEngineSelect && dom.aiVoiceEngineSelect.value) || "tts_gemini:Kore";
+    const rawSel = (dom.aiVoiceEngineSelect && dom.aiVoiceEngineSelect.value) || "tts_sarvam:hi-IN";
     const [mode, param] = rawSel.split(":");
     if (dom.generateVoiceBtn) dom.generateVoiceBtn.disabled = true;
-    setAssetStatus(dom.aiVoiceStatus, `Generating voiceover via ${mode === "tts_sarvam" ? "Sarvam AI" : "Gemini TTS"}...`, false);
+
+    // Zero-Bleed Free English Preview: uses browser Web Speech API at $0 API cost
+    if (mode === "tts_free") {
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = param || "en-US";
+          utter.rate = 1.02;
+          window.speechSynthesis.speak(utter);
+          setAssetStatus(
+            dom.aiVoiceStatus,
+            "✓ Playing $0 free English preview. Select any Sarvam AI Indian/English voice above to bake WAV narration into your MP4 export.",
+            false
+          );
+          showToast("Playing free browser voiceover preview ($0).", "gold");
+        } else {
+          setAssetStatus(
+            dom.aiVoiceStatus,
+            "Browser speech preview unavailable here — select Sarvam AI (Indian English / Hindi) to generate an exportable WAV track.",
+            true
+          );
+        }
+      } finally {
+        if (dom.generateVoiceBtn) dom.generateVoiceBtn.disabled = false;
+      }
+      return;
+    }
+
+    setAssetStatus(dom.aiVoiceStatus, "Generating Indian-language voiceover via Sarvam AI...", false);
 
     try {
-      const payload =
-        mode === "tts_sarvam"
-          ? { mode: "tts_sarvam", text, languageCode: param || "hi-IN" }
-          : { mode: "tts_gemini", text, voiceName: param || "Kore" };
-
+      const payload = { mode: "tts_sarvam", text, languageCode: param || "hi-IN" };
       const res = await fetch(`${API_BASE}/generate-audio`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -3197,7 +3258,7 @@
       if (state.user && fb && typeof fb.uploadAssetToStorage === "function") {
         setAssetStatus(dom.aiVoiceStatus, "Saving voiceover to Firebase Storage (edit-assets)...", false);
         try {
-          const uploaded = await fb.uploadAssetToStorage(blob, `voiceover_${param || "en"}.wav`, blob.type || "audio/wav");
+          const uploaded = await fb.uploadAssetToStorage(blob, `voiceover_${param || "in"}.wav`, blob.type || "audio/wav");
           if (uploaded.downloadUrl) {
             finalUrl = uploaded.downloadUrl;
             storagePath = uploaded.storagePath;
@@ -3208,10 +3269,10 @@
       }
 
       const next = EDL.serializeEdlForApi(state.edl);
-      next.voiceoverTrack = { url: finalUrl, storagePath, text: text.slice(0, 120), language: param || "en" };
+      next.voiceoverTrack = { url: finalUrl, storagePath, text: text.slice(0, 120), language: param || "hi-IN" };
       setEdl(next, true, { turnType: "manual_edit" });
-      setAssetStatus(dom.aiVoiceStatus, `✓ Voiceover ready (${data.model || mode}) — auto-ducks music on render`, false);
-      showToast("AI voiceover attached to timeline!", "gold");
+      setAssetStatus(dom.aiVoiceStatus, `✓ Voiceover ready (${data.model || "sarvam:bulbul:v2"}) — auto-ducks music on render`, false);
+      showToast("Sarvam AI voiceover attached to timeline!", "gold");
     } catch (err) {
       setAssetStatus(dom.aiVoiceStatus, err.message || "Voiceover generation failed.", true);
     } finally {
@@ -3223,40 +3284,75 @@
     if (!state.edl) loadDemoReel();
     const prompt = (dom.aiBrollPrompt && dom.aiBrollPrompt.value.trim()) || "";
     if (!prompt) {
-      setAssetStatus(dom.aiBrollStatus, "Describe the B-roll image or sticker first.", true);
+      setAssetStatus(dom.aiBrollStatus, "Describe the B-roll visual first (e.g. 'Mumbai night skyline').", true);
       return;
     }
 
-    const assetType = (dom.aiBrollType && dom.aiBrollType.value) || "broll";
+    const mode = (dom.aiBrollType && dom.aiBrollType.value) || "stock";
     const kenBurns = (dom.aiBrollMotion && dom.aiBrollMotion.value) || "zoom_in";
+    const isAdmin = Boolean(state.user && state.user.uid === "VxlPIeqMleUaw0cXuFM9TBbuhqt2");
+    const currentCredits = Exporter && typeof Exporter.getCredits === "function" ? Exporter.getCredits() : 0;
+    const hasProCredits = isAdmin || currentCredits > 0;
+    const userId =
+      (Exporter && typeof Exporter.getUserId === "function" && Exporter.getUserId()) ||
+      (state.user && state.user.uid) ||
+      "guest";
+
+    if (mode === "pro_ai" && !hasProCredits) {
+      setAssetStatus(
+        dom.aiBrollStatus,
+        "Pro AI SDXL-Turbo B-Roll requires at least 1 Pro credit. Switch to Instant Free Stock ($0) or unlock Pro credits.",
+        true
+      );
+      showToast("Switch to Instant Free Stock ($0) or unlock Pro credits for SDXL-Turbo B-Roll.", "error");
+      return;
+    }
+
     if (dom.generateBrollBtn) dom.generateBrollBtn.disabled = true;
-    setAssetStatus(dom.aiBrollStatus, "Generating custom AI B-roll visual (Gemini Image)...", false);
+    setAssetStatus(
+      dom.aiBrollStatus,
+      mode === "pro_ai"
+        ? "Generating Pro AI B-roll on Modal T4 (SDXL-Turbo)..."
+        : "Finding $0 high-res stock B-roll (Gemini Free Tier keywords)...",
+      false
+    );
 
     try {
       const res = await fetch(`${API_BASE}/generate-broll`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, assetType, aspectRatio: state.aspectRatio, kenBurns })
+        body: JSON.stringify({
+          prompt,
+          mode,
+          assetType: "broll",
+          aspectRatio: state.aspectRatio,
+          kenBurns,
+          userId,
+          hasProCredits
+        })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.imageBase64) {
-        throw new Error(data.error || `Image generation failed (HTTP ${res.status})`);
+      if (!res.ok || (!data.imageUrl && !data.imageBase64)) {
+        throw new Error(data.error || `B-roll lookup failed (HTTP ${res.status})`);
       }
 
-      const blob = base64ToBlob(data.imageBase64, data.mimeType || "image/png");
-      let finalUrl = URL.createObjectURL(blob);
-      let storagePath = "";
-      const fb = window.TaxtronFirebase;
-      if (state.user && fb && typeof fb.uploadAssetToStorage === "function") {
-        setAssetStatus(dom.aiBrollStatus, "Saving AI B-roll to Firebase Storage (edit-assets)...", false);
-        try {
-          const uploaded = await fb.uploadAssetToStorage(blob, `broll_${assetType}.png`, blob.type || "image/png");
-          if (uploaded.downloadUrl) {
-            finalUrl = uploaded.downloadUrl;
-            storagePath = uploaded.storagePath;
+      let finalUrl = data.imageUrl || "";
+      let storagePath = data.storagePath || "";
+      if (!finalUrl && data.imageBase64) {
+        const blob = base64ToBlob(data.imageBase64, data.mimeType || "image/png");
+        finalUrl = URL.createObjectURL(blob);
+        const fb = window.TaxtronFirebase;
+        if (state.user && fb && typeof fb.uploadAssetToStorage === "function") {
+          setAssetStatus(dom.aiBrollStatus, "Saving B-roll to Firebase Storage (edit-assets)...", false);
+          try {
+            const uploaded = await fb.uploadAssetToStorage(blob, `broll_${mode}.png`, blob.type || "image/png");
+            if (uploaded.downloadUrl) {
+              finalUrl = uploaded.downloadUrl;
+              storagePath = uploaded.storagePath;
+            }
+          } catch (upErr) {
+            console.warn("[TaxtronStudio] B-roll Storage upload fallback to local blob:", upErr);
           }
-        } catch (upErr) {
-          console.warn("[TaxtronStudio] B-roll Storage upload fallback to local blob:", upErr);
         }
       }
 
@@ -3271,17 +3367,23 @@
         url: finalUrl,
         storagePath,
         prompt: prompt.slice(0, 120),
+        source: data.source || mode,
         startSec,
         endSec,
         kenBurns,
-        opacity: assetType === "sticker" ? 0.92 : 1.0
+        opacity: 1.0
       });
       setEdl(next, true, { turnType: "manual_edit" });
       seekTo(startSec + 0.35);
-      setAssetStatus(dom.aiBrollStatus, `✓ Inserted at ${startSec.toFixed(1)}s–${endSec.toFixed(1)}s (${kenBurns})`, false);
-      showToast("AI B-roll generated & animated with Ken Burns!", "gold");
+      const srcLabel = data.source === "modal_sdxl_turbo" ? "SDXL-Turbo T4" : data.source || "Free Stock";
+      setAssetStatus(
+        dom.aiBrollStatus,
+        `✓ Inserted ${srcLabel} B-roll at ${startSec.toFixed(1)}s–${endSec.toFixed(1)}s (${kenBurns})`,
+        false
+      );
+      showToast(`B-roll inserted (${srcLabel}) with Ken Burns motion!`, "gold");
     } catch (err) {
-      setAssetStatus(dom.aiBrollStatus, err.message || "AI B-roll generation failed.", true);
+      setAssetStatus(dom.aiBrollStatus, err.message || "B-roll generation failed.", true);
     } finally {
       if (dom.generateBrollBtn) dom.generateBrollBtn.disabled = false;
     }

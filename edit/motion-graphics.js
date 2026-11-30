@@ -1405,6 +1405,20 @@
       ctx.globalCompositeOperation = "saturation";
       ctx.fillStyle = "rgba(20, 24, 34, 0.72)";
       ctx.fillRect(0, 0, w, h);
+    } else if (grade === "film_grain") {
+      ctx.globalCompositeOperation = "overlay";
+      ctx.fillStyle = "rgba(240, 232, 214, 0.08)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+      const step = Math.max(18, Math.round(Math.min(w, h) / 28));
+      for (let gx = 0; gx < w; gx += step) {
+        for (let gy = 0; gy < h; gy += step) {
+          if (((gx * 7 + gy * 13) % 11) === 0) {
+            ctx.fillRect(gx, gy, 2, 2);
+          }
+        }
+      }
     }
     ctx.restore();
   }
@@ -1487,6 +1501,11 @@
       ctx.fillRect(0, canvasH * 0.28, canvasW, canvasH * 0.05);
       ctx.fillStyle = `rgba(245, 165, 36, ${bandAlpha})`;
       ctx.fillRect(0, canvasH * 0.62, canvasW, canvasH * 0.04);
+    } else if (trans === "shake") {
+      const pulseAlpha = (1 - eased) * 0.26;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${pulseAlpha})`;
+      ctx.lineWidth = Math.max(3, Math.round(canvasW * 0.01));
+      ctx.strokeRect(4, 4, canvasW - 8, canvasH - 8);
     }
     ctx.restore();
   }

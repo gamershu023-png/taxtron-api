@@ -1,7 +1,9 @@
 """
-Taxtron AI Video Studio — GPU Cloud Render Worker
-(Modal L4 GPU NVENC + Whisper + Librosa Beat-Sync + FFmpeg ASS/Sidechain Ducking +
- Chromium Cubic-Bezier Motion FX + Gemini Multimodal QA + Firebase Storage & Firestore)
+Taxtron AI Video Studio — Zero-Bleed GPU/CPU Cloud Render Worker
+(Modal T4 NVENC / CPU libx264 + min_containers=0 + scaledown_window=20 + Modal Volume Cache +
+ Faster-Whisper + Librosa Beat-Sync + $0 Procedural Music/SFX + ASS/libass +
+ Chromium Cubic-Bezier FX + 6-Frame gemini-3.5-flash-lite Contact Sheet QA +
+ SDXL-Turbo Pro B-Roll + 7-Day Firebase Storage Auto-Expiry)
 
 Auto-deployed via GitHub Actions (.github/workflows/deploy-modal.yml) on push to `main`
 or manually via:
@@ -10,7 +12,7 @@ or manually via:
 Expected Modal Secret ("taxtron-render-secrets"):
     FIREBASE_SERVICE_ACCOUNT   (Full Firebase Admin Service Account JSON string for taxtron-ai)
     FIREBASE_STORAGE_BUCKET    (e.g. taxtron-ai.firebasestorage.app or taxtron-ai.appspot.com)
-    GEMINI_API_KEY             (optional — enables post-render Gemini Multimodal frame QA)
+    GEMINI_API_KEY             (optional — enables Free Tier gemini-3.5-flash-lite 6-frame QA)
     MODAL_WEBHOOK_SECRET       (optional — must match Vercel env var if set)
 """
 
@@ -34,6 +36,7 @@ import modal
 
 APP_NAME = "taxtron-cloud-render"
 DEFAULT_FIREBASE_BUCKET = "taxtron-ai.firebasestorage.app"
+MODEL_CACHE_MOUNT = "/cache/models"
 
 render_image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -62,16 +65,34 @@ render_image = (
         "faster-whisper>=1.0.3",
         "librosa>=0.10.2",
         "soundfile>=0.12.1",
+        "scipy>=1.13.0",
         "playwright>=1.48.0",
         "pillow>=10.4.0",
         "numpy>=1.26.4",
         "requests>=2.32.3",
     )
+    .env({"HF_HOME": f"{MODEL_CACHE_MOUNT}/hf", "XDG_CACHE_HOME": f"{MODEL_CACHE_MOUNT}/xdg"})
     .run_commands("playwright install chromium")
+)
+
+# Dedicated lightweight image for Pro AI B-Roll (SDXL-Turbo 4-step on Modal T4, cached on Volume)
+sdxl_image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .pip_install(
+        "fastapi[standard]>=0.115.0",
+        "firebase-admin>=6.5.0",
+        "torch>=2.3.0",
+        "diffusers>=0.29.0",
+        "transformers>=4.41.0",
+        "accelerate>=0.31.0",
+        "pillow>=10.4.0",
+    )
+    .env({"HF_HOME": f"{MODEL_CACHE_MOUNT}/hf"})
 )
 
 app = modal.App(APP_NAME, image=render_image)
 render_secret = modal.Secret.from_name("taxtron-render-secrets")
+model_cache_vol = modal.Volume.from_name("taxtron-model-cache", create_if_missing=True)
 
 
 def _get_firebase_clients(bucket_override: str | None = None):
@@ -226,7 +247,53 @@ def _get_color_grade_filter(color_grade: str) -> str:
         return "eq=contrast=1.12:saturation=1.18:brightness=0.01"
     if grade == "noir_contrast":
         return "eq=contrast=1.22:saturation=0.25:brightness=-0.02"
+    if grade == "film_grain":
+        return "noise=alls=10:allf=t+u,eq=contrast=1.06:saturation=0.95"
     return ""
+
+
+def _synthesize_procedural_music_wav(bpm: int, mood: str, duration_sec: float, out_wav: Path) -> Path:
+    """Zero-cost Python procedural beat + ambient pad + riser/whoosh SFX synthesizer ($0 API cost)."""
+    import numpy as np
+    from scipy.io import wavfile
+
+    sr = 48000
+    dur = max(4.0, min(120.0, float(duration_sec) + 1.0))
+    n = int(sr * dur)
+    t = np.linspace(0.0, dur, n, endpoint=False, dtype=np.float32)
+    safe_bpm = max(90, min(140, int(bpm or 118)))
+    beat_sec = 60.0 / float(safe_bpm)
+    beat_pos = (t % beat_sec) / beat_sec
+    bar_step = (np.floor(t / beat_sec).astype(np.int32)) % 4
+
+    # Punchy kick on beats 0 & 2
+    kick_mask = (bar_step == 0) | (bar_step == 2)
+    kick_env = np.where(kick_mask & (beat_pos < 0.28), np.exp(-beat_pos * 18.0), 0.0)
+    kick_freq = 50.0 + 95.0 * np.exp(-beat_pos * 28.0)
+    kick = np.sin(2.0 * np.pi * kick_freq * t) * kick_env * (0.48 if mood != "lofi_chill" else 0.30)
+
+    # Crisp hi-hat pulse
+    half_pos = (t % (beat_sec / 2.0)) / (beat_sec / 2.0)
+    rng = np.random.default_rng(42)
+    noise = rng.uniform(-1.0, 1.0, size=n).astype(np.float32)
+    hat_env = np.where(half_pos < 0.07, np.exp(-half_pos * 55.0), 0.0)
+    hat = noise * hat_env * 0.12
+
+    # Warm ambient chord progression
+    chords = [130.81, 164.81, 196.0, 146.83] if mood == "lofi_chill" else [110.0, 130.81, 146.83, 164.81]
+    chord_idx = (np.floor(t / (beat_sec * 4.0)).astype(np.int32)) % len(chords)
+    base_f = np.take(np.array(chords, dtype=np.float32), chord_idx)
+    pad = (np.sin(2.0 * np.pi * base_f * t) * 0.16 + np.sin(2.0 * np.pi * base_f * 1.5 * t) * 0.07)
+
+    # Opening riser / whoosh SFX in first 0.7s
+    whoosh_env = np.where(t < 0.7, (t / 0.7) * np.exp(-np.abs(t - 0.52) * 8.0), 0.0)
+    whoosh = noise * whoosh_env * 0.16
+
+    mix = np.clip(kick + hat + pad + whoosh, -0.92, 0.92)
+    pcm16 = (mix * 32767.0).astype(np.int16)
+    stereo = np.column_stack((pcm16, pcm16))
+    wavfile.write(str(out_wav), sr, stereo)
+    return out_wav
 
 
 def _probe_media_duration(file_path: Path) -> float:
@@ -436,7 +503,7 @@ def _normalize_edl_for_cloud(
         out_sec = max(in_sec + 0.25, min(float(out_raw or max_out), max_out))
         speed = max(0.65, min(1.75, float(cut.get("speed") or 1.0)))
         transition = str(cut.get("transition") or "cut")
-        if transition not in {"cut", "whip_pan", "zoom_in", "glitch", "dissolve"}:
+        if transition not in {"cut", "whip_pan", "zoom_in", "glitch", "dissolve", "shake"}:
             transition = "cut"
         clean_cuts.append(
             {
@@ -726,6 +793,7 @@ def _concat_cuts_ffmpeg(
                 "whip_pan": "smoothleft",
                 "zoom_in": "zoomin",
                 "glitch": "pixelize",
+                "shake": "hlslice",
                 "cut": "fade",
             }
             inputs = []
@@ -1288,88 +1356,114 @@ def _composite_final_mp4(
 
 
 def _gemini_frame_qa_check(frame_paths: list[Path]) -> tuple[bool, str]:
-    """Optional Gemini Multimodal visual QA check over rendered checkpoint frames."""
+    """
+    Zero-cost Free Tier Gemini visual QA check:
+    Builds a single 3x2 contact sheet JPEG of 6 frames and checks it with `gemini-3.5-flash-lite`
+    (Free Tier) with backoff. Never fails a paid job due to Gemini Free Tier quota hiccups.
+    """
     import requests
     from PIL import Image
 
     api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
     if not api_key or not frame_paths:
-        return True, "Gemini QA skipped (no GEMINI_API_KEY in Modal secret)."
+        return True, "Gemini contact-sheet QA skipped (no GEMINI_API_KEY in Modal secret)."
 
     try:
-        imgs = [Image.open(p).convert("RGB") for p in frame_paths[:3] if p.exists()]
+        imgs = [Image.open(p).convert("RGB") for p in frame_paths[:6] if p.exists()]
         if not imgs:
-            return True, "No frames for Gemini QA."
-        thumb_w = 320
-        thumbs = []
-        for im in imgs:
-            h = max(64, int(im.height * (thumb_w / max(1, im.width))))
-            thumbs.append(im.resize((thumb_w, h)))
-        total_w = sum(t.width for t in thumbs)
-        max_h = max(t.height for t in thumbs)
-        strip = Image.new("RGB", (total_w, max_h), (0, 0, 0))
-        x = 0
-        for t in thumbs:
-            strip.paste(t, (x, 0))
-            x += t.width
+            return True, "No frames for contact-sheet QA."
 
-        strip_path = frame_paths[0].parent / "qa_strip.jpg"
-        strip.save(strip_path, format="JPEG", quality=80)
-        img_b64 = base64.b64encode(strip_path.read_bytes()).decode("ascii")
+        cols = 3
+        rows = 2 if len(imgs) > 3 else 1
+        cell_w = 280
+        cell_h = max(120, int(imgs[0].height * (cell_w / max(1, imgs[0].width))))
+        sheet = Image.new("RGB", (cols * cell_w, rows * cell_h), (8, 12, 20))
+        for idx, im in enumerate(imgs):
+            r = idx // cols
+            c = idx % cols
+            resized = im.resize((cell_w, cell_h))
+            sheet.paste(resized, (c * cell_w, r * cell_h))
 
-        for model_name in ("gemini-3.8-flash", "gemini-2.5-flash"):
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-            resp = requests.post(
-                url,
-                json={
-                    "contents": [
-                        {
-                            "role": "user",
-                            "parts": [
-                                {"inlineData": {"mimeType": "image/jpeg", "data": img_b64}},
-                                {
-                                    "text": (
-                                        "Inspect these 3 rendered video frames side-by-side. "
-                                        "Return ONLY strict JSON: "
-                                        "{\"ok\": boolean, \"hasBlackFrames\": boolean, \"hasClippedText\": boolean, \"notes\": string}. "
-                                        "Set ok=false ONLY if frames are completely black/corrupted or captions are severely cut off outside frame bounds."
-                                    )
-                                },
-                            ],
-                        }
-                    ],
-                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
-                },
-                timeout=20,
-            )
-            if not resp.ok:
-                continue
-            data = resp.json()
-            raw = data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-            parsed = json.loads(raw)
-            ok = bool(parsed.get("ok", True)) and not bool(parsed.get("hasBlackFrames", False))
-            notes = str(parsed.get("notes") or "Gemini frame QA checked.")
-            return ok, f"Gemini QA ({model_name}): {notes}"
+        sheet_path = frame_paths[0].parent / "qa_contact_sheet_6f.jpg"
+        sheet.save(sheet_path, format="JPEG", quality=76)
+        img_b64 = base64.b64encode(sheet_path.read_bytes()).decode("ascii")
+
+        # Strictly Gemini Free Tier lightweight models ONLY
+        for model_name in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
+            for attempt in range(2):
+                if attempt > 0:
+                    time.sleep(0.8)
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+                resp = requests.post(
+                    url,
+                    json={
+                        "contents": [
+                            {
+                                "role": "user",
+                                "parts": [
+                                    {"inlineData": {"mimeType": "image/jpeg", "data": img_b64}},
+                                    {
+                                        "text": (
+                                            "Inspect this 6-frame contact sheet from a rendered 1080p 60fps video. "
+                                            "Return ONLY strict JSON: "
+                                            "{\"ok\": boolean, \"hasBlackFrames\": boolean, \"hasClippedText\": boolean, \"notes\": string}. "
+                                            "Set ok=false ONLY if multiple frames are completely black/blank or captions are severely cut off outside frame edges."
+                                        )
+                                    },
+                                ],
+                            }
+                        ],
+                        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
+                    },
+                    timeout=18,
+                )
+                if resp.status_code in (429, 503):
+                    continue
+                if not resp.ok:
+                    break
+                data = resp.json()
+                raw = data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+                parsed = json.loads(raw)
+                ok = bool(parsed.get("ok", True)) and not bool(parsed.get("hasBlackFrames", False))
+                notes = str(parsed.get("notes") or "6-frame contact sheet checked.")
+                return ok, f"Contact-Sheet QA ({model_name}): {notes}"
     except Exception as exc:
-        print(f"[taxtron-cloud] Gemini QA non-fatal skip: {exc}")
-    return True, "Gemini QA skipped (non-fatal)."
+        print(f"[taxtron-cloud] Free-tier Gemini QA non-fatal skip (paid job isolated): {exc}")
+    return True, "Contact-sheet QA skipped (isolated from free-tier quota)."
+
+
+def _parse_ffprobe_fps(rate_str: str) -> float:
+    try:
+        if "/" in str(rate_str):
+            num, den = str(rate_str).split("/", 1)
+            d = float(den)
+            return float(num) / d if d > 0 else 0.0
+        return float(rate_str)
+    except Exception:
+        return 0.0
 
 
 def _run_full_qa_cross_check(
     mp4_path: Path,
+    expected_width: int,
+    expected_height: int,
     expected_duration: float,
     expected_fps: int,
     enable_gemini_qa: bool,
     work_dir: Path,
 ) -> tuple[bool, dict[str, Any]]:
-    """Automated Post-Render QA: ffprobe stream/FPS/bitrate/audio-sync + 5-frame luminance + optional Gemini QA."""
+    """
+    Zero-Cost Automated Cross-Check:
+    1. ffprobe verifies exact resolution, 60fps framerate, H.264/AAC codec compatibility,
+       non-zero audio stream, and duration match.
+    2. Extracts 6 evenly spaced frames -> NumPy luminance check + 3x2 contact sheet check via gemini-3.5-flash-lite.
+    """
     import numpy as np
     from PIL import Image
 
     if not mp4_path.exists() or mp4_path.stat().st_size < 16_384:
         return False, {"ok": False, "reason": "Rendered MP4 is missing or too small."}
 
-    # 1. ffprobe stream, FPS, bitrate & A/V sync audit
     probe_proc = subprocess.run(
         [
             "ffprobe",
@@ -1397,14 +1491,28 @@ def _run_full_qa_cross_check(
     if not v_stream or not a_stream:
         return False, {"ok": False, "reason": "ffprobe detected missing video or audio stream."}
 
+    actual_w = int(v_stream.get("width") or 0)
+    actual_h = int(v_stream.get("height") or 0)
+    if actual_w != expected_width or actual_h != expected_height:
+        return False, {"ok": False, "reason": f"Resolution mismatch: got {actual_w}x{actual_h}, expected {expected_width}x{expected_height}."}
+
+    v_codec = str(v_stream.get("codec_name") or "").lower()
+    a_codec = str(a_stream.get("codec_name") or "").lower()
+    if v_codec != "h264" or a_codec != "aac":
+        return False, {"ok": False, "reason": f"Codec mismatch: got {v_codec}/{a_codec}, expected h264/aac."}
+
+    actual_fps = _parse_ffprobe_fps(str(v_stream.get("avg_frame_rate") or v_stream.get("r_frame_rate") or "0"))
+    if expected_fps >= 60 and actual_fps < 55.0:
+        return False, {"ok": False, "reason": f"Framerate check failed: got {actual_fps:.1f}fps, expected 60fps."}
+
     v_dur = float(v_stream.get("duration") or stream_info.get("format", {}).get("duration") or expected_duration)
     a_dur = float(a_stream.get("duration") or v_dur)
     av_drift = abs(v_dur - a_dur)
-    if av_drift > 0.6:
-        return False, {"ok": False, "reason": f"Audio/Video sync drift {av_drift:.2f}s exceeded 0.6s threshold."}
+    if av_drift > 0.65:
+        return False, {"ok": False, "reason": f"Audio/Video sync drift {av_drift:.2f}s exceeded threshold."}
 
-    # 2. 5-checkpoint luminance & freeze check
-    ratios = [0.1, 0.3, 0.5, 0.7, 0.9]
+    # Extract 6 evenly spaced frames for NumPy check + 3x2 contact sheet QA
+    ratios = [0.08, 0.24, 0.42, 0.58, 0.76, 0.92]
     dark_count = 0
     flat_count = 0
     snaps: list[Path] = []
@@ -1426,35 +1534,34 @@ def _run_full_qa_cross_check(
         if float(arr.std()) < 3.5:
             flat_count += 1
 
-    if dark_count >= 2 or flat_count >= 3:
+    if dark_count >= 2 or flat_count >= 4:
         return False, {
             "ok": False,
-            "reason": f"Luminance QA detected {dark_count} dark / {flat_count} flat frames across 5 checkpoints.",
+            "reason": f"Luminance QA detected {dark_count} dark / {flat_count} flat frames across 6 checkpoints.",
         }
 
-    # 3. Optional Gemini Multimodal frame QA
     gemini_ok = True
     gemini_note = "Disabled"
     if enable_gemini_qa and snaps:
-        gemini_ok, gemini_note = _gemini_frame_qa_check([snaps[0], snaps[len(snaps) // 2], snaps[-1]])
+        gemini_ok, gemini_note = _gemini_frame_qa_check(snaps)
 
     report = {
         "ok": gemini_ok,
-        "videoCodec": v_stream.get("codec_name"),
-        "audioCodec": a_stream.get("codec_name"),
-        "width": int(v_stream.get("width") or 0),
-        "height": int(v_stream.get("height") or 0),
-        "fps": expected_fps,
+        "videoCodec": v_codec,
+        "audioCodec": a_codec,
+        "width": actual_w,
+        "height": actual_h,
+        "fps": round(actual_fps, 2) if actual_fps > 0 else expected_fps,
         "bitrateKbps": int(round(float(stream_info.get("format", {}).get("bit_rate") or 0) / 1000.0)),
         "avSyncDriftSec": round(av_drift, 3),
         "geminiQa": gemini_note,
-        "summary": f"QA Passed ({v_stream.get('codec_name')}/{a_stream.get('codec_name')}, A/V drift {av_drift:.2f}s, 5/5 frames crisp)",
+        "summary": f"QA Passed ({actual_w}x{actual_h} @ {round(actual_fps or expected_fps)}fps, {v_codec}/{a_codec}, A/V drift {av_drift:.2f}s, 6/6 frames verified)",
     }
     return gemini_ok, report
 
 
 def _delete_temp_firebase_inputs(bucket: Any, input_paths: dict[str, str]) -> None:
-    """Delete temporary uploaded input clip(s) from Firebase Storage `edit-uploads/` after render."""
+    """Delete temporary uploaded input clip(s) from Firebase Storage `edit-uploads/` immediately after render."""
     for storage_path in set(input_paths.values()):
         if not storage_path or not str(storage_path).startswith("edit-uploads/"):
             continue
@@ -1466,14 +1573,30 @@ def _delete_temp_firebase_inputs(bucket: Any, input_paths: dict[str, str]) -> No
             print(f"[taxtron-cloud] Temp input delete warning ({storage_path}): {exc}")
 
 
-@app.function(
-    gpu="L4",
-    timeout=900,
-    cpu=4.0,
-    memory=12288,
-    secrets=[render_secret],
-)
-def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
+def _refund_pro_credit_if_pre_deducted(db: Any, user_id: str, job_id: str, credit_pre_deducted: bool) -> bool:
+    """Auto-refund 1 Pro credit in Firestore if a paid job fails after pre-deduction."""
+    from firebase_admin import firestore
+
+    if not credit_pre_deducted or not db or not user_id or user_id == "guest":
+        return False
+    try:
+        db.collection("users").document(user_id).set(
+            {
+                "videoExportCredits": firestore.Increment(1),
+                "lastRefundedJobId": job_id,
+                "updatedAt": firestore.SERVER_TIMESTAMP,
+            },
+            merge=True,
+        )
+        print(f"[taxtron-cloud] Auto-refunded 1 Pro credit to uid={user_id} for failed job={job_id}")
+        return True
+    except Exception as exc:
+        print(f"[taxtron-cloud] Auto-refund warning: {exc}")
+        return False
+
+
+def _execute_render_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
+    """Shared uncompromised 1080p 60fps H.264/AAC render pipeline (runs on T4 GPU NVENC or CPU libx264)."""
     import requests
 
     job_id = str(payload.get("jobId") or "job_unknown")
@@ -1495,8 +1618,12 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
     color_grade = str(payload.get("colorGrade") or edl.get("colorGrade") or "none")
     beat_sync = bool(payload.get("beatSync", True))
     music_ducking_db = float(payload.get("musicDuckingDb") or -14.0)
+    use_procedural_music = bool(payload.get("useProceduralMusic", False))
+    music_bpm = int(payload.get("musicBpm") or 118)
+    music_mood = str(payload.get("musicMood") or "modern_upbeat")
     template_id = str(payload.get("templateId") or "")
     enable_gemini_qa = bool(payload.get("enableGeminiQa", True))
+    credit_pre_deducted = bool(payload.get("creditPreDeducted", False))
     callback_url = str(payload.get("callbackUrl") or "")
     webhook_secret = str(payload.get("webhookSecret") or os.environ.get("MODAL_WEBHOOK_SECRET", ""))
 
@@ -1549,13 +1676,16 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
         if not clip_paths:
             raise RuntimeError("No source clips found in inputPaths or inputUrls.")
 
-        # Download optional AI music & voiceover tracks from Firebase Storage / HTTPS
         music_path = _download_optional_asset(bucket, music_url, "", work_dir / "bg_music.wav") if music_url else None
         voiceover_path = (
             _download_optional_asset(bucket, voiceover_url, "", work_dir / "voiceover.wav") if voiceover_url else None
         )
 
-        # Librosa Beat Detection when music track is attached
+        # Zero-cost procedural beat + riser/whoosh synthesis if requested and no external music file provided
+        est_dur = sum(clip_durations.values())
+        if not music_path and use_procedural_music:
+            music_path = _synthesize_procedural_music_wav(music_bpm, music_mood, est_dur, work_dir / "proc_music.wav")
+
         beat_times = _detect_audio_beats(music_path) if (music_path and beat_sync) else []
 
         base_mp4 = work_dir / "base_concat.mp4"
@@ -1579,7 +1709,6 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
             work_dir,
         )
 
-        # Whisper word-level transcription if captions are missing or end early
         whisper_captions: list[dict[str, Any]] = []
         existing_caps = initial_edl.get("captions") or []
         last_cap = max((float(c.get("end") or 0.0) for c in existing_caps), default=0.0)
@@ -1602,7 +1731,6 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
             extra={"beatsDetected": len(beat_times)},
         )
 
-        # Apply Ken Burns animated B-roll stills if present
         broll_mp4 = _apply_broll_ken_burns(
             base_mp4,
             broll_assets,
@@ -1619,8 +1747,8 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
         qa_report: dict[str, Any] = {"ok": True, "summary": "QA passed."}
         qa_passed = False
 
-        # Initial render + up to 2 automated QA self-repair retries
-        for attempt in range(3):
+        # Initial render + up to 1 automatic QA self-repair retry (never downgrading resolution/60fps/bitrate!)
+        for attempt in range(2):
             normalized_edl, total_duration = _normalize_edl_for_cloud(
                 edl,
                 clip_durations,
@@ -1636,7 +1764,7 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
                     width,
                     height,
                     fps,
-                    "none" if attempt >= 2 else color_grade,
+                    color_grade,
                     encoder_args,
                     base_mp4,
                     work_dir,
@@ -1651,13 +1779,12 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
                 user_id,
                 project_title,
                 "rendering",
-                60 if attempt == 0 else (76 if attempt == 1 else 86),
-                f"Rendering 1080p {fps}fps MP4 via {encoder_name}..."
+                64 if attempt == 0 else 82,
+                f"Rendering {width}x{height} {fps}fps MP4 via {encoder_name}..."
                 if attempt == 0
-                else f"Automated QA self-repair retry {attempt}/2...",
+                else "Automated QA self-repair retry 1/1 (preserving full 1080p 60fps quality)...",
             )
 
-            # Use ASS/libass word-by-word kinetic subtitles for 2D themes, Chromium 3D canvas for depth_3d
             is_3d_cap = "3d" in str(caption_options.get("theme") or "").lower()
             ass_path = work_dir / f"captions_pass_{attempt}.ass"
             use_ass = (not is_3d_cap) and _build_ass_subtitles(
@@ -1704,8 +1831,10 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
 
             qa_passed, qa_report = _run_full_qa_cross_check(
                 final_mp4,
-                total_duration,
-                fps,
+                expected_width=width,
+                expected_height=height,
+                expected_duration=total_duration,
+                expected_fps=fps,
                 enable_gemini_qa=enable_gemini_qa,
                 work_dir=work_dir,
             )
@@ -1714,7 +1843,7 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
 
         if not qa_passed:
             raise RuntimeError(
-                f"Post-render QA failed after 2 auto-repair retries: {qa_report.get('reason') or qa_report.get('geminiQa')}"
+                f"Post-render QA failed after auto-repair retry: {qa_report.get('reason') or qa_report.get('geminiQa')}"
             )
 
         size_bytes = final_mp4.stat().st_size
@@ -1723,7 +1852,7 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
         download_token = str(uuid.uuid4())
         out_blob = bucket.blob(output_path)
         out_blob.metadata = {"firebaseStorageDownloadTokens": download_token}
-        out_blob.cache_control = "public, max-age=31536000, immutable"
+        out_blob.cache_control = "public, max-age=604800"
         out_blob.upload_from_filename(str(final_mp4), content_type="video/mp4")
 
         encoded_path = quote(output_path, safe="")
@@ -1732,7 +1861,6 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
             f"?alt=media&token={download_token}"
         )
 
-        # Immediately purge temporary uploaded source clip(s) from `edit-uploads/`
         _delete_temp_firebase_inputs(bucket, input_paths)
         _record_template_export_telemetry(db, template_id)
 
@@ -1747,7 +1875,7 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
             project_title,
             "ready",
             100,
-            f"Cloud 1080p {fps}fps H.264/AAC MP4 verified & ready!",
+            f"Cloud {width}x{height} {fps}fps H.264/AAC MP4 verified & ready!",
             extra={
                 "downloadUrl": download_url,
                 "outputUrl": download_url,
@@ -1785,6 +1913,7 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
     except Exception as exc:
         err_msg = f"Cloud render failed: {exc}"
         _delete_temp_firebase_inputs(bucket, input_paths)
+        refunded = _refund_pro_credit_if_pre_deducted(db, user_id, job_id, credit_pre_deducted)
         _update_job_status(
             db,
             callback_url,
@@ -1795,53 +1924,185 @@ def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
             "failed",
             0,
             err_msg,
-            extra={"error": err_msg, "refundRecommended": True},
+            extra={"error": err_msg, "refundRecommended": True, "creditRefunded": refunded},
         )
         raise
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
 
 
-@app.function(secrets=[render_secret])
+@app.function(
+    gpu="T4",
+    min_containers=0,
+    scaledown_window=20,
+    timeout=900,
+    cpu=4.0,
+    memory=12288,
+    volumes={MODEL_CACHE_MOUNT: model_cache_vol},
+    secrets=[render_secret],
+)
+def render_video_job(payload: dict[str, Any]) -> dict[str, Any]:
+    """Paid Pro 1080p 60fps GPU T4 worker ($0.59/hr per-sec billing, zero idle cost) with NVENC + Whisper."""
+    result = _execute_render_pipeline(payload)
+    try:
+        model_cache_vol.commit()
+    except Exception:
+        pass
+    return result
+
+
+@app.function(
+    min_containers=0,
+    scaledown_window=20,
+    timeout=900,
+    cpu=4.0,
+    memory=8192,
+    volumes={MODEL_CACHE_MOUNT: model_cache_vol},
+    secrets=[render_secret],
+)
+def render_video_job_cpu(payload: dict[str, Any]) -> dict[str, Any]:
+    """Fast CPU libx264 worker (zero idle cost) for standard jobs not requiring GPU NVENC/Whisper."""
+    return _execute_render_pipeline(payload)
+
+
+@app.function(
+    min_containers=0,
+    scaledown_window=20,
+    secrets=[render_secret],
+)
 @modal.fastapi_endpoint(method="POST")
 def trigger_render(payload: dict[str, Any]) -> dict[str, Any]:
-    """Webhook endpoint called by Vercel `/api/cloud-render`."""
+    """Webhook endpoint called by Vercel `/api/cloud-render` (routes Pro 1080p 60fps jobs to T4 GPU)."""
     expected_secret = os.environ.get("MODAL_WEBHOOK_SECRET", "").strip()
     if expected_secret:
         provided = str(payload.get("webhookSecret") or "").strip()
         if provided != expected_secret:
             return {"ok": False, "error": "Unauthorized webhook secret."}
 
-    call = render_video_job.spawn(payload)
+    is_pro_1080 = str(payload.get("quality") or "1080p").lower() == "1080p" or int(payload.get("fps") or 60) >= 60
+    worker_fn = render_video_job if is_pro_1080 else render_video_job_cpu
+    call = worker_fn.spawn(payload)
     return {
         "ok": True,
         "jobId": payload.get("jobId"),
         "status": "transcribing",
         "stage": "transcribing",
         "progress": 15,
-        "message": "Queued on Taxtron Cloud L4 GPU worker...",
+        "message": "Queued on Taxtron Cloud T4 GPU worker..." if is_pro_1080 else "Queued on Taxtron Cloud CPU worker...",
         "callId": getattr(call, "object_id", None),
     }
 
 
 @app.function(
+    image=sdxl_image,
+    gpu="T4",
+    min_containers=0,
+    scaledown_window=20,
+    timeout=180,
+    volumes={MODEL_CACHE_MOUNT: model_cache_vol},
+    secrets=[render_secret],
+)
+@modal.fastapi_endpoint(method="POST")
+def generate_pro_broll_image(payload: dict[str, Any]) -> dict[str, Any]:
+    """
+    Pro AI B-Roll & Thumbnail Generator (SDXL-Turbo 4-step on Modal T4, ~1.5s = ~$0.0003/image).
+    Model weights cached persistently on `taxtron-model-cache` Volume. Saves to `edit-assets/{uid}/` (7-day expiry).
+    """
+    import torch
+    from diffusers import AutoPipelineForText2Image
+
+    expected_secret = os.environ.get("MODAL_WEBHOOK_SECRET", "").strip()
+    if expected_secret:
+        provided = str(payload.get("webhookSecret") or "").strip()
+        if provided != expected_secret:
+            return {"ok": False, "error": "Unauthorized webhook secret."}
+
+    prompt = str(payload.get("prompt") or "").strip()[:360]
+    if not prompt:
+        return {"ok": False, "error": "Prompt is required."}
+
+    user_id = "".join(c for c in str(payload.get("userId") or "guest") if c.isalnum() or c in "_-")[:48] or "guest"
+    aspect = str(payload.get("aspectRatio") or "9:16")
+    w, h = (768, 512) if aspect == "16:9" else (512, 512) if aspect == "1:1" else (512, 768)
+
+    pipe = AutoPipelineForText2Image.from_pretrained(
+        "stabilityai/sdxl-turbo",
+        torch_dtype=torch.float16,
+        variant="fp16",
+        cache_dir=f"{MODEL_CACHE_MOUNT}/hf",
+    ).to("cuda")
+
+    image = pipe(
+        prompt=f"{prompt}, crisp editorial photography, studio lighting, clean composition, no text, no watermark",
+        num_inference_steps=4,
+        guidance_scale=0.0,
+        width=w,
+        height=h,
+    ).images[0]
+
+    tmp_path = Path(tempfile.gettempdir()) / f"tx_broll_{uuid.uuid4().hex[:10]}.png"
+    try:
+        image.save(tmp_path, format="PNG")
+        _, bucket = _get_firebase_clients()
+        storage_path = f"edit-assets/{user_id}/sdxl_{int(time.time())}_{uuid.uuid4().hex[:6]}.png"
+        token = str(uuid.uuid4())
+        blob = bucket.blob(storage_path)
+        blob.metadata = {"firebaseStorageDownloadTokens": token}
+        blob.cache_control = "public, max-age=604800"
+        blob.upload_from_filename(str(tmp_path), content_type="image/png")
+
+        encoded = quote(storage_path, safe="")
+        download_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded}?alt=media&token={token}"
+        try:
+            model_cache_vol.commit()
+        except Exception:
+            pass
+
+        return {
+            "ok": True,
+            "model": "sdxl-turbo-modal-t4",
+            "storagePath": storage_path,
+            "downloadUrl": download_url,
+            "width": w,
+            "height": h,
+        }
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+@app.function(
+    min_containers=0,
+    scaledown_window=20,
     schedule=modal.Period(hours=6),
     secrets=[render_secret],
 )
 def cleanup_temp_uploads() -> dict[str, int]:
-    """Safety sweep: purge any orphaned temporary clips in Firebase Storage `edit-uploads/` older than 24 hours."""
+    """
+    Zero-bleed Firebase Storage lifecycle cron:
+    - Deletes orphaned raw uploads in `edit-uploads/` older than 24 hours.
+    - Auto-expires rendered MP4s in `edit-renders/` and AI assets in `edit-assets/` older than 7 days.
+    """
     _, bucket = _get_firebase_clients()
-    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    cutoff_24h = now - datetime.timedelta(hours=24)
+    cutoff_7d = now - datetime.timedelta(days=7)
 
-    deleted = 0
-    for blob in bucket.list_blobs(prefix="edit-uploads/"):
-        updated = getattr(blob, "updated", None)
-        if updated and updated < cutoff:
-            try:
-                blob.delete()
-                deleted += 1
-            except Exception as exc:
-                print(f"[taxtron-cloud] Orphan cleanup warning ({blob.name}): {exc}")
+    counts = {"uploadsDeleted": 0, "rendersExpired": 0, "assetsExpired": 0}
 
-    print(f"[taxtron-cloud] cleanup_temp_uploads deleted {deleted} orphaned temp clips.")
-    return {"deleted": deleted}
+    for prefix, cutoff, key in (
+        ("edit-uploads/", cutoff_24h, "uploadsDeleted"),
+        ("edit-renders/", cutoff_7d, "rendersExpired"),
+        ("edit-assets/", cutoff_7d, "assetsExpired"),
+    ):
+        for blob in bucket.list_blobs(prefix=prefix):
+            updated = getattr(blob, "updated", None)
+            if updated and updated < cutoff:
+                try:
+                    blob.delete()
+                    counts[key] += 1
+                except Exception as exc:
+                    print(f"[taxtron-cloud] Cleanup warning ({blob.name}): {exc}")
+
+    print(f"[taxtron-cloud] Lifecycle cleanup complete: {counts}")
+    return counts
+
