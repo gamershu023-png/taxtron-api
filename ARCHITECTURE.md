@@ -115,3 +115,41 @@ Target compute ceiling per paid 1080p 60fps Pro export: **`≤ ₹10` (`~ $0.115
    - Max **1 automatic QA retry** (caps compute multiplier at 2×).
 4. **Free-Tier Quota Protection:** Daily AI Director draft caps (`users/{uid}.aiDraftsToday`), SHA-256 EDL caching (`api/auto-edit.js`), and zero paid-only Gemini models anywhere in the repository.
 5. **Zero Storage Bloat:** Immediate deletion of `edit-uploads/` after render + 6-hour Modal cron purging `edit-uploads/` > 24h and `edit-renders/` & `edit-assets/` > 7 days.
+
+---
+
+## 5. Listen-First 8-Agent Client Studio Engine (Track E Architecture)
+
+To eliminate prompt engineering friction for creators while delivering high-retention edits automatically, Track E evolves `/edit` into a **Listen-First, Zero-Prompt 8-Agent DAG** orchestrated end-to-end with strict budget controls:
+
+```mermaid
+flowchart LR
+    Clip["Dropped Clip\n(Zero Prompt Required)"] --> A1["Agent 1\nAudio Listener\n(/api/listen-analyze)"]
+    A1 --> A2["Agent 2\nTemplate & Asset Scout"]
+    A2 -- "Confidence >= Threshold" --> A4["Agent 4\nBrutal Director\n(/api/auto-edit)"]
+    A2 -- "Below Threshold" --> A3["Agent 3\nStyle-Pack Synthesizer"]
+    A3 --> A4
+    A4 --> A5["Agent 5\nContinuity & Sound Surgeon\n(edl-engine.js)"]
+    A5 --> A6["Agent 6\nRuthless QA Reviewer\n(Max 1 Surgical Patch)"]
+    A6 -- "Patch Approved" --> A8["Agent 8\nDAG Boss Orchestrator\n-> Timeline / Cloud Render"]
+    A7["Agent 7\nCost Controller\n(<= ₹13 target / <= ₹28 cap)"] -. "Guards & Logs Telemetry\n(edit_jobs/{jobId})" .-> A1
+    A7 -.-> A4
+    A7 -.-> A6
+    A7 -.-> A8
+```
+
+### Agent Responsibilities & Interfaces
+| Agent | Module / Route | Responsibility |
+| --- | --- | --- |
+| **Agent 1 · Zero-Prompt Audio Listener** | `/api/listen-analyze` + client audio extraction | Automatically transcribes spoken words, detects silence gaps, energy spikes, and named/numeric entity triggers via `faster-whisper` / Gemini audio understanding as soon as a clip is dropped (no user prompt needed). |
+| **Agent 2 · Template & Asset Scout** | `edit/templates-engine.js` + Firestore `edit_templates` | Scores candidate Layer 3 Style Packs against transcript topic, speech cadence, language script, and aspect ratio to pick the best existing pack + stock B-roll hooks. |
+| **Agent 3 · Dynamic Style-Pack Synthesizer** | `/api/generate-template` + `edit/templates-engine.js` | Triggered only when Agent 2 confidence is below threshold; synthesizes a validated new Layer 3 Style Pack JSON (< 15 KB) with caption, LUT, pacing, and B-roll cues. |
+| **Agent 4 · Brutal Director** | `api/auto-edit.js` | Produces the full retention-engineered EDL: tight dead-air jump cuts, hook punch-in, pattern interrupts (`<= 4.5s` static shot limit), entity-aligned overlays, and B-roll cues while honoring `userLocked` items (`RQ-01`). |
+| **Agent 5 · Continuity & Sound Surgeon** | `edit/edl-engine.js` + `modal_render.py` | Deterministic post-pass applying beat/pause cut-snapping, J/L audio overlaps across cuts, and `-14 LUFS` vocal mastering + sidechain music ducking. |
+| **Agent 6 · Ruthless QA Reviewer** | `api/auto-edit.js` (structured-JSON Reviewer pass) | Audits `userLocked` preservation, pattern-interrupt cadence (`<= 4.5s`), 9:16 safe-zone collisions, and entity-overlay alignment; issues at most **1** targeted `Gemini 3.8 Flash` surgical retry patch. |
+| **Agent 7 · Cost Controller** | Orchestrator guardrails + `edit_jobs/{jobId}` | Enforces hard per-job spend ceiling (**`<= ₹28` ceiling**, **`<= ₹13` target** across full 8-agent + cloud render flow), auto-downgrades models on retries (`3.8-flash` -> `3.5-flash-lite` / `3.1-flash-lite`), and logs agent latency/token/compute telemetry to Firestore `edit_jobs/{jobId}`. |
+| **Agent 8 · DAG Boss Orchestrator & Zero-Prompt UI** | `edit/studio-app.js` + `edit/index.html` | Executes the 8-agent DAG behind a single one-click **Zero-Prompt Auto-Direct** button, keeping manual text prompts secondary/optional for refinement. |
+
+### Continuous Layer 3 Template Fallback Rule
+Once all `RQ-01` through `RQ-19` tasks in `ROADMAP_QUEUE.md` are completed, ongoing automated runs preserve core engine stability by expanding only **Layer 3** — adding one new declarative Topic/Trend Style Pack per daily run (e.g., *GTA 6 Vice-Neon HUD*, *Sanskrit/Hindi Cinematic Stotram*, *Documentary Archive*) into `edit/templates-engine.js`, syntax-checking via `node --check`, and recording the update in `AUTOMATION_LOG.md`.
+

@@ -43,3 +43,22 @@
 - [ ] **RQ-13 · Real-Time Cost & Telemetry Metadata on `edit_jobs/{jobId}`:** Record `renderDurationSec`, `encoderUsed`, `workerTier` (`t4_gpu` vs `cpu`), `estimatedModalUsd`, `qaPassCount`, and `integratedLufs` on Firestore `edit_jobs/{jobId}` in `cloud-worker/modal_render.py` so unit economics can be monitored per Pro export against the `~₹10` target ceiling.
 - [ ] **RQ-14 · Automated QA Contact-Sheet Black/Frozen-Frame Detector (Zero-API Local Check):** Before calling `gemini-3.5-flash-lite` on the 6-frame contact sheet in `cloud-worker/modal_render.py`, compute per-frame luminance variance and adjacent-frame MSE in Python/Pillow to deterministically catch black frames or frozen video loops at `$0` API cost and trigger the 1 auto-repair retry immediately.
 - [ ] **RQ-15 · End-to-End Automated Smoke Test Suite (`scripts/verify-studio.mjs`):** Add a single runnable Node + Python verification script covering JS syntax, Python `py_compile`, DOM ID parity, CSS brace balance, `firestore.rules` / `storage.rules` policy assertions, zero paid-only Gemini models, zero Modal `region=` multipliers, and mock handler tests for `/api/upload-url`, `/api/cloud-render`, `/api/stock-broll`, `/api/generate-audio`, and `/api/generate-broll`.
+
+---
+
+## Track E — Listen-First 8-Agent Client Studio Engine
+
+- [ ] **RQ-16 · Agent 1 & Agent 2 (Zero-Prompt Audio Listener + Template/Asset Scout):** Add `/api/listen-analyze` and client audio extraction so dropping a clip automatically analyzes spoken words, silence gaps, energy spikes, and entity triggers via `faster-whisper` / Gemini audio understanding (zero user prompt required), then scores and selects the best matching Layer 3 Style Pack from `edit/templates-engine.js` and `edit_templates`.
+- [ ] **RQ-17 · Agent 3 & Agent 5 (Dynamic Style-Pack Synthesizer + Continuity/Sound Surgeon):** When no existing Style Pack matches above confidence threshold, auto-synthesize a valid new Layer 3 Style Pack JSON and B-roll/caption hooks; add deterministic beat/pause cut-snapping, J/L audio overlaps, and `-14 LUFS` music ducking in `edit/edl-engine.js`.
+- [ ] **RQ-18 · Agent 4 & Agent 6 (Brutal Director + Ruthless QA Reviewer Loop):** Upgrade `api/auto-edit.js` with a structured-JSON Reviewer pass that audits `userLocked` preservation (`RQ-01`), pattern-interrupt pacing (`<= 4.5s` static shot limit), safe-zone collisions, and entity-overlay alignment, allowing at most 1 targeted `Gemini 3.8 Flash` surgical retry patch.
+- [ ] **RQ-19 · Agent 7 & Agent 8 (Cost Controller + DAG Boss Orchestrator & Zero-Prompt UI):** Enforce a hard per-job spend cap (`<= ₹28` ceiling, `<= ₹13` target) with automatic model downgrade on retries, log agent telemetry to `edit_jobs/{jobId}`, and make the `/edit` text prompt secondary/optional behind one-click zero-prompt Auto-Direct.
+
+---
+
+## Continuous Expansion Rule (Post-Queue Daily Fallback)
+Once all `RQ-*` tasks in Tracks A–E are marked `[x]`, future scheduled daily 6:00 PM runs MUST NOT sit idle or churn core mechanics. Instead, each daily run must:
+1. Design and add **ONE** new modular, declarative **Layer 3 Topic/Trend Style Pack** (e.g., *GTA 6 Vice-Neon HUD*, *Sanskrit/Hindi Cinematic Stotram*, *Documentary Archive*, *Startup Pitch Deck*, *Car Detailing Showcase*) inside `edit/templates-engine.js`, strictly composing existing Layer 2 finishing primitives without modifying Layer 1 core mechanics.
+2. Verify syntax and schema validity with `node --check edit/templates-engine.js` (and any touched UI file if surfaced).
+3. Append a concise, timestamped entry to `AUTOMATION_LOG.md` documenting the new Style Pack ID, palette/pacing/audio/caption preset, verification result, and commit hash.
+4. Commit and push cleanly to `origin/main`.
+
