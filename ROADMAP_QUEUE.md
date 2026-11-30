@@ -9,6 +9,14 @@
    - Rules/CSS: brace balance & service declaration check.
 4. **Completion Protocol:** Only after all checks pass, change `- [ ]` to `- [x]` for that single task and append a concise, timestamped entry to `AUTOMATION_LOG.md` listing the Task ID, files modified, verification commands run, and commit hash (if committed).
 
+## Quality-First Pacing & Verification Protocol (Daily 6:00 PM IST Runs)
+Every daily 6:00 PM IST automation run MUST prioritize thorough, bug-free engineering over speed:
+1. **Read & Trace First (No Rushing):** Take full time to read all affected files and trace edge cases before editing—never rush or cut corners to finish fast.
+2. **One Complete Task Only:** Implement **ONLY ONE** unchecked `[ ]` task per run, cleanly and completely, with **zero** placeholder stubs or `TODO`s.
+3. **Dedicated Verification Gate:** Write and run a dedicated verification check (syntax `node --check`, DOM ID parity, import checks, and unit assertions covering edge cases) and fix every failure before marking the task `[x]`.
+4. **Protected Core Boundaries:** Never touch Firebase Auth, `firestore.rules`, `storage.rules`, Razorpay credit deduction/verification, or core Modal export paths unless explicitly specified by the task.
+5. **Audit Trail & Clean Push:** Log exact files changed, verification results, and commit hash in `AUTOMATION_LOG.md`, then commit and push cleanly to `origin/main`.
+
 ---
 
 ## Track A — Timeline Precision, User EDL Overrides & Preview/Export Parity

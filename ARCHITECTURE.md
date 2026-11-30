@@ -153,3 +153,14 @@ flowchart LR
 ### Continuous Layer 3 Template Fallback Rule
 Once all `RQ-01` through `RQ-19` tasks in `ROADMAP_QUEUE.md` are completed, ongoing automated runs preserve core engine stability by expanding only **Layer 3** — adding one new declarative Topic/Trend Style Pack per daily run (e.g., *GTA 6 Vice-Neon HUD*, *Sanskrit/Hindi Cinematic Stotram*, *Documentary Archive*) into `edit/templates-engine.js`, syntax-checking via `node --check`, and recording the update in `AUTOMATION_LOG.md`.
 
+---
+
+## 6. Quality-First Pacing & Verification Protocol (Daily 6:00 PM IST Automation)
+
+Every scheduled daily 6:00 PM IST engineering run MUST prioritize thorough, bug-free craftsmanship over speed:
+
+1. **Read & Trace Edge Cases Before Editing:** Take full time to read all affected files and trace edge cases before writing a single line—never rush or cut corners to finish fast.
+2. **Single Complete Atomic Task:** Implement **ONLY ONE** unchecked `[ ]` task from `ROADMAP_QUEUE.md` per run, cleanly and completely, with **zero** placeholder stubs or `TODO`s.
+3. **Mandatory Verification Suite:** Write and run a dedicated verification check covering syntax (`node --check` / `python3 -m py_compile`), DOM ID parity (`edit/index.html` ↔ `edit/studio-app.js`), import checks, and unit assertions for edge cases; fix every single failure before marking the task `[x]`.
+4. **Strict Non-Regression Boundaries:** Never modify Firebase Auth, `firestore.rules`, `storage.rules`, Razorpay credit deduction/verification, or core Modal export paths unless explicitly specified by the selected task.
+5. **Traceable Delivery:** Log exact files changed, verification results, and commit hash in `AUTOMATION_LOG.md`, then commit and push cleanly to `origin/main`.
