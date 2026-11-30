@@ -2407,4 +2407,335 @@ body::before {
   }
 }
 
+/* ============================================================================
+   HYBRID CLOUD STUDIO: REFINE BAR, MY EXPORTS VAULT & 5-STAGE PROGRESS
+   ============================================================================ */
+
+.btn-vault {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-hi);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn-vault svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+.btn-vault:hover {
+  border-color: rgba(56, 214, 196, 0.6);
+  background: var(--surface-2);
+}
+.vault-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #06131c;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.sample-chip {
+  background: rgba(56, 214, 196, 0.14);
+  border-color: rgba(56, 214, 196, 0.48);
+  color: var(--accent-hi);
+  font-weight: 700;
+}
+.sample-chip:hover {
+  background: rgba(56, 214, 196, 0.24);
+}
+.stage-sample-cta {
+  box-shadow: 0 10px 28px rgba(56, 214, 196, 0.28);
+}
+
+/* Plain-English AI Refine Bar */
+.refine-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 12px 10px;
+  background: rgba(11, 18, 34, 0.88);
+  border-top: 1px solid var(--border);
+}
+.refine-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  border-radius: 10px;
+  padding: 4px 4px 4px 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.refine-input-row:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(56, 214, 196, 0.16);
+}
+.refine-spark {
+  color: var(--accent);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.refine-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 12.5px;
+  padding: 5px 2px;
+}
+.refine-input::placeholder {
+  color: var(--text-m);
+}
+.btn-refine {
+  background: linear-gradient(135deg, var(--accent), #2bc0e4);
+  color: #06131c;
+  border: none;
+  border-radius: 7px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn-refine:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.btn-refine:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.refine-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.refine-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--text-m);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.refine-chip:hover:not(:disabled) {
+  color: var(--text);
+  border-color: rgba(56, 214, 196, 0.55);
+  background: rgba(56, 214, 196, 0.11);
+}
+.refine-chip:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* 5-Stage Export Progress Chips & Fallback Notice */
+.stage-chips {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.stage-chip {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 5px 4px;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-m);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-chip.active {
+  background: rgba(56, 214, 196, 0.16);
+  border-color: var(--accent);
+  color: var(--accent-hi);
+}
+.stage-chip.done {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+.fallback-notice {
+  font-size: 11.5px;
+  color: #fde68a;
+  background: rgba(245, 165, 36, 0.1);
+  border: 1px solid rgba(245, 165, 36, 0.35);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.btn-whatsapp {
+  background: #25d366;
+  color: #052e16;
+  border: none;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.btn-whatsapp:hover {
+  filter: brightness(1.06);
+}
+.export-error-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* My Exports Vault Modal */
+.vault-modal-card {
+  max-width: 760px;
+}
+.exports-vault-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  max-height: 64vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.export-vault-card {
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.vault-video-wrap {
+  position: relative;
+  background: #050912;
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vault-video-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #050912;
+}
+.vault-video-placeholder {
+  padding: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-m);
+}
+.vault-card-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vault-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vault-card-title {
+  font-family: var(--display);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vault-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: rgba(56, 214, 196, 0.14);
+  color: var(--accent-hi);
+  border: 1px solid rgba(56, 214, 196, 0.35);
+}
+.vault-badge.local {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-m);
+  border-color: var(--border);
+}
+.vault-card-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-m);
+}
+.vault-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vault-card-actions .btn,
+.vault-card-actions .btn-chip {
+  font-size: 11.5px;
+  padding: 6px 10px;
+}
+
+@media (max-width: 1024px) {
+  .btn-vault .vault-label {
+    display: none;
+  }
+  .btn-vault {
+    padding: 6px 8px;
+  }
+}
+
+@media (max-width: 767px) {
+  .stage-chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .export-result-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .exports-vault-list {
+    grid-template-columns: 1fr;
+  }
+  .refine-bar {
+    padding: 8px 10px;
+  }
+  .refine-chips {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+  }
+  .refine-chip {
+    flex-shrink: 0;
+  }
+}
+
+
 

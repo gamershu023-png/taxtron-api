@@ -54,6 +54,11 @@
     isAiRunning: false,
     exportAbortController: null,
     lastExportUrl: null,
+    lastExportResult: null,
+    lastExportQuality: "1080p",
+    cloudExports: [],
+    sessionExports: [],
+    unsubUserExports: null,
     user: null,
     credits: 0,
     pendingAuthAction: null
@@ -68,6 +73,8 @@
     aspectBtns: document.querySelectorAll(".aspect-btn"),
     undoBtn: document.getElementById("undoBtn"),
     redoBtn: document.getElementById("redoBtn"),
+    openExportsVaultBtn: document.getElementById("openExportsVaultBtn"),
+    exportsCountBadge: document.getElementById("exportsCountBadge"),
     googleSignInBtn: document.getElementById("googleSignInBtn"),
     userAccountChip: document.getElementById("userAccountChip"),
     userAvatarImg: document.getElementById("userAvatarImg"),
@@ -128,6 +135,11 @@
     volOffIcon: document.getElementById("volOffIcon"),
     volumeSlider: document.getElementById("volumeSlider"),
 
+    aiRefineBar: document.getElementById("aiRefineBar"),
+    aiRefineInput: document.getElementById("aiRefineInput"),
+    aiRefineBtn: document.getElementById("aiRefineBtn"),
+    aiRefineChips: document.getElementById("aiRefineChips"),
+
     tabBtns: document.querySelectorAll(".tab-btn"),
     cutsCountBadge: document.getElementById("cutsCountBadge"),
     captionsCountBadge: document.getElementById("captionsCountBadge"),
@@ -169,19 +181,31 @@
     modalCreditsCount: document.getElementById("modalCreditsCount"),
     modalAuthStatus: document.getElementById("modalAuthStatus"),
     export720Btn: document.getElementById("export720Btn"),
+    export720Label: document.getElementById("export720Label"),
     export1080Btn: document.getElementById("export1080Btn"),
     export1080Label: document.getElementById("export1080Label"),
     exportProgressBox: document.getElementById("exportProgressBox"),
+    exportStageChips: document.getElementById("exportStageChips"),
     exportProgressLabel: document.getElementById("exportProgressLabel"),
     exportProgressPct: document.getElementById("exportProgressPct"),
     exportProgressFill: document.getElementById("exportProgressFill"),
+    exportFallbackNotice: document.getElementById("exportFallbackNotice"),
     exportProgressMeta: document.getElementById("exportProgressMeta"),
     cancelExportBtn: document.getElementById("cancelExportBtn"),
     exportResultBox: document.getElementById("exportResultBox"),
     exportResultTitle: document.getElementById("exportResultTitle"),
     exportResultMeta: document.getElementById("exportResultMeta"),
     exportDownloadLink: document.getElementById("exportDownloadLink"),
+    exportWhatsAppShareBtn: document.getElementById("exportWhatsAppShareBtn"),
+    exportOpenVaultBtn: document.getElementById("exportOpenVaultBtn"),
+    exportErrorWrap: document.getElementById("exportErrorWrap"),
     exportErrorBox: document.getElementById("exportErrorBox"),
+    exportRetryBtn: document.getElementById("exportRetryBtn"),
+
+    exportsVaultModal: document.getElementById("exportsVaultModal"),
+    exportsVaultSub: document.getElementById("exportsVaultSub"),
+    closeExportsVaultBtn: document.getElementById("closeExportsVaultBtn"),
+    exportsVaultList: document.getElementById("exportsVaultList"),
 
     authPromptModal: document.getElementById("authPromptModal"),
     authPromptSubtitle: document.getElementById("authPromptSubtitle"),
@@ -251,7 +275,7 @@
     } else {
       dom.googleSignInBtn.classList.remove("hidden");
       dom.userAccountChip.classList.add("hidden");
-      const guestText = "Sign in with Google to buy & sync HD credits across devices";
+      const guestText = "Sign in with Google to buy & sync Pro credits across devices";
       if (dom.modalAuthStatus) {
         dom.modalAuthStatus.textContent = guestText;
         dom.modalAuthStatus.classList.remove("synced");
@@ -265,20 +289,29 @@
 
   function updateCreditsUI() {
     const credits = state.user ? state.credits : Exporter.getCredits();
-    dom.creditsCountLabel.textContent = `${credits} HD ${credits === 1 ? "Credit" : "Credits"}`;
+    dom.creditsCountLabel.textContent = `${credits} Pro ${credits === 1 ? "Credit" : "Credits"}`;
     dom.modalCreditsCount.textContent = `${credits} ${credits === 1 ? "Credit" : "Credits"}`;
     if (dom.inlineCreditsCount) {
       dom.inlineCreditsCount.textContent = `${credits} ${credits === 1 ? "Credit" : "Credits"}`;
     }
 
-    let full1080Label = "Unlock & Render 1080p (₹29)";
-    let mobile1080Label = "Unlock 1080p";
+    const starterLeft =
+      typeof Exporter.getRemainingStarterExports === "function" ? Exporter.getRemainingStarterExports() : 1;
+    if (dom.export720Label) {
+      dom.export720Label.textContent =
+        starterLeft > 0
+          ? `Render Free 720p Starter (${starterLeft} left)`
+          : "Starter Export Used • Upgrade to 1080p Pro";
+    }
+
+    let full1080Label = "Unlock & Render 1080p Pro (₹50)";
+    let mobile1080Label = "Unlock 1080p Pro";
     if (!state.user) {
-      full1080Label = "Sign in & Unlock 1080p (₹29)";
-      mobile1080Label = "Unlock 1080p";
+      full1080Label = "Sign in & Unlock 1080p Pro (₹50)";
+      mobile1080Label = "Unlock 1080p Pro";
     } else if (credits > 0) {
-      full1080Label = "Render 1080p HD (Uses 1 Credit)";
-      mobile1080Label = "Render 1080p HD";
+      full1080Label = "Render 1080p 60fps Pro (Uses 1 Credit)";
+      mobile1080Label = "Render 1080p Pro";
     }
 
     dom.export1080Label.textContent = full1080Label;
@@ -1597,8 +1630,19 @@
       fb.subscribeAuthAndCredits({
         onAuthChange: (user) => {
           state.user = user || null;
+          if (state.unsubUserExports) {
+            state.unsubUserExports();
+            state.unsubUserExports = null;
+          }
           if (!user) {
             state.credits = 0;
+            state.cloudExports = [];
+            renderExportsVault();
+          } else if (typeof fb.subscribeUserExports === "function") {
+            state.unsubUserExports = fb.subscribeUserExports((jobs) => {
+              state.cloudExports = Array.isArray(jobs) ? jobs : [];
+              renderExportsVault();
+            });
           }
           Exporter.syncAuthState(state.user, state.credits);
           updateAuthUI();
@@ -1611,7 +1655,7 @@
         },
         onGuestMigrated: (count) => {
           showToast(
-            `Migrated ${count} existing HD credit${count > 1 ? "s" : ""} into your Google account!`,
+            `Migrated ${count} existing Pro credit${count > 1 ? "s" : ""} into your Google account!`,
             "gold"
           );
         },
@@ -1665,17 +1709,215 @@
   }
 
   /* --------------------------------------------------------------------------
-     Export Modal & Razorpay Flow
+     Plain-English AI Refine Bar & 1-Tap Chips
      -------------------------------------------------------------------------- */
+  async function runPlainEnglishRefine(rawInstruction) {
+    const instruction = String(rawInstruction || "").trim();
+    if (!instruction) {
+      showToast("Type what you want to refine or tap a quick chip.", "error");
+      return;
+    }
+    if (state.isAiRunning) {
+      showToast("AI Director is already running — wait a moment.", "gold");
+      return;
+    }
+
+    // Zero-friction: auto-load sample reel if timeline is empty
+    if (state.clips.length === 0) {
+      loadDemoReel();
+    }
+
+    const lower = instruction.toLowerCase();
+    // Apply instant visual/template hints immediately so the canvas responds crisply
+    if (lower.includes("3d caption") || lower.includes("bigger 3d")) {
+      state.captionOptions.theme = "depth_3d";
+      state.captionOptions.scale = Math.min(1.35, Math.max(1.15, Number(state.captionOptions.scale) || 1.15));
+      syncCaptionControlsUI();
+    } else if (lower.includes("vlog")) {
+      if (typeof applyTemplateFamily === "function") {
+        applyTemplateFamily("vlog", { silent: true });
+      }
+    } else if (lower.includes("offer badge") || lower.includes("₹")) {
+      if (state.edl) {
+        const next = EDL.serializeEdlForApi(state.edl);
+        const start = Math.min(Math.max(0.4, state.currentTime), Math.max(0.4, (state.edl.totalDuration || 6) - 2.6));
+        next.overlays.push({
+          type: "number_counter",
+          startSec: Number(start.toFixed(2)),
+          endSec: Number(Math.min(state.edl.totalDuration || 8, start + 3.2).toFixed(2)),
+          title: "SPECIAL OFFER",
+          subtitle: "LIMITED LAUNCH VALUE",
+          bullets: [],
+          fromValue: 0,
+          toValue: 199,
+          prefix: "₹",
+          suffix: "",
+          accentColor: "#f5a524"
+        });
+        setEdl(next, true, { turnType: "manual_edit" });
+      }
+    }
+
+    if (dom.aiRefineInput) dom.aiRefineInput.value = instruction;
+    if (dom.directorPrompt) dom.directorPrompt.value = instruction;
+    if (dom.refineModeToggle) dom.refineModeToggle.checked = true;
+
+    const refineBtns = [dom.aiRefineBtn, ...(dom.aiRefineChips ? dom.aiRefineChips.querySelectorAll(".refine-chip") : [])].filter(Boolean);
+    refineBtns.forEach((b) => (b.disabled = true));
+    try {
+      await runAiDirector();
+    } finally {
+      refineBtns.forEach((b) => (b.disabled = false));
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     My Exports Vault & WhatsApp Sharing
+     -------------------------------------------------------------------------- */
+  function getMergedExportsList() {
+    const byId = new Map();
+    for (const item of state.sessionExports) {
+      if (item && item.jobId) byId.set(item.jobId, item);
+    }
+    for (const item of state.cloudExports) {
+      const id = item && (item.jobId || item.id);
+      if (!id) continue;
+      const existing = byId.get(id);
+      byId.set(id, {
+        ...item,
+        jobId: id,
+        // Prefer live session blob URL if cloud outputUrl is empty (browser-rendered export metadata)
+        url: item.outputUrl || (existing && existing.url) || ""
+      });
+    }
+    return Array.from(byId.values()).sort(
+      (a, b) => Number(b.updatedAtMs || b.createdAtMs || 0) - Number(a.updatedAtMs || a.createdAtMs || 0)
+    );
+  }
+
+  async function shareVideoToWhatsApp(item) {
+    if (!item) return;
+    const title = item.projectTitle || "Taxtron AI Reel";
+    const fileName = item.fileName || "taxtron-reel.mp4";
+    const shareText = `Check out "${title}" edited with Taxtron AI Video Studio (https://taxtron.in/edit)`;
+
+    try {
+      if (navigator.share && item.blob instanceof Blob) {
+        const file = new File([item.blob], fileName, { type: "video/mp4" });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({ title, text: shareText, files: [file] });
+          return;
+        }
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+
+    const shareUrl =
+      item.outputUrl && /^https:\/\//i.test(item.outputUrl)
+        ? `${shareText}\n${item.outputUrl}`
+        : `${shareText} — Download the MP4 and attach it directly on WhatsApp.`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(shareUrl)}`, "_blank", "noopener");
+  }
+
+  function renderExportsVault() {
+    const items = getMergedExportsList();
+    if (dom.exportsCountBadge) {
+      dom.exportsCountBadge.textContent = String(items.length);
+      dom.exportsCountBadge.classList.toggle("hidden", items.length === 0);
+    }
+    if (!dom.exportsVaultList) return;
+
+    if (items.length === 0) {
+      dom.exportsVaultList.innerHTML = `<div class="empty-hint">No exports yet. Render your first reel and it will appear here for instant playback, download &amp; WhatsApp sharing.</div>`;
+      return;
+    }
+
+    dom.exportsVaultList.innerHTML = items
+      .map((item) => {
+        const playableUrl = item.url || item.outputUrl || "";
+        const isCloud = item.mode === "cloud" && /^https:\/\//i.test(playableUrl);
+        const dims = item.width && item.height ? `${item.width}×${item.height}` : (item.quality || "HD").toUpperCase();
+        const dur = item.durationSec ? `${Number(item.durationSec).toFixed(1)}s` : "";
+        const sizeMb = item.sizeBytes ? `${(Number(item.sizeBytes) / (1024 * 1024)).toFixed(2)} MB` : "";
+        const metaStr = [dims, item.fps ? `${item.fps}fps` : "", dur, sizeMb].filter(Boolean).join(" • ");
+        const safeId = escapeHtml(item.jobId);
+
+        return `<article class="export-vault-card" data-vault-id="${safeId}">
+          <div class="vault-video-wrap">
+            ${
+              playableUrl
+                ? `<video class="vault-video-preview" src="${escapeHtml(playableUrl)}" controls playsinline preload="metadata"></video>`
+                : `<div class="vault-video-placeholder">Local browser export from a previous session.<br/>Re-render to download again, or use Cloud 1080p Pro for permanent links.</div>`
+            }
+          </div>
+          <div class="vault-card-body">
+            <div class="vault-card-top">
+              <strong class="vault-card-title" title="${escapeHtml(item.projectTitle || "Taxtron Reel")}">${escapeHtml(item.projectTitle || "Taxtron Reel")}</strong>
+              <span class="vault-badge ${isCloud ? "" : "local"}">${isCloud ? "CLOUD 60FPS" : "LOCAL MP4"}</span>
+            </div>
+            <div class="vault-card-meta">${escapeHtml(metaStr || "Verified MP4")}</div>
+            <div class="vault-card-actions">
+              ${
+                playableUrl
+                  ? `<a class="btn btn-primary" href="${escapeHtml(playableUrl)}" download="${escapeHtml(item.fileName || "taxtron-reel.mp4")}">Download MP4</a>
+                     <button type="button" class="btn btn-whatsapp" data-vault-share="${safeId}">WhatsApp</button>`
+                  : ""
+              }
+              <button type="button" class="btn-chip danger" data-vault-del="${safeId}">Delete</button>
+            </div>
+          </div>
+        </article>`;
+      })
+      .join("");
+  }
+
+  function openExportsVault() {
+    stopPlayback();
+    renderExportsVault();
+    if (dom.exportsVaultSub) {
+      dom.exportsVaultSub.textContent = state.user
+        ? `Synced exports for ${state.user.email || state.user.displayName || "your account"} + this session`
+        : "Sign in with Google to sync Cloud 1080p exports across devices";
+    }
+    if (dom.exportsVaultModal) dom.exportsVaultModal.classList.remove("hidden");
+  }
+
+  function closeExportsVault() {
+    if (dom.exportsVaultModal) dom.exportsVaultModal.classList.add("hidden");
+  }
+
+  /* --------------------------------------------------------------------------
+     Export Modal, 5-Stage Progress & Razorpay Flow (₹50 / ₹199)
+     -------------------------------------------------------------------------- */
+  const EXPORT_STAGE_ORDER = ["uploading", "transcribing", "directing_and_reviewing", "rendering", "ready"];
+
+  function setExportStage(activeStage) {
+    if (!dom.exportStageChips) return;
+    const activeIdx = EXPORT_STAGE_ORDER.indexOf(activeStage);
+    dom.exportStageChips.querySelectorAll(".stage-chip").forEach((chip) => {
+      const st = chip.dataset.stage;
+      const idx = EXPORT_STAGE_ORDER.indexOf(st);
+      chip.classList.toggle("done", activeIdx >= 0 && idx < activeIdx);
+      chip.classList.toggle("active", idx === activeIdx);
+    });
+  }
+
+  function hideExportError() {
+    if (dom.exportErrorWrap) dom.exportErrorWrap.classList.add("hidden");
+    if (dom.exportErrorBox) dom.exportErrorBox.textContent = "";
+  }
+
   function openExportModal() {
     if (!state.edl || state.edl.cuts.length === 0) {
-      showToast("Add clips to your timeline before exporting.", "error");
+      showToast("Add clips or click ✦ Try Sample Reel before exporting.", "error");
       return;
     }
     stopPlayback();
     updateAuthUI();
     updateCreditsUI();
-    dom.exportErrorBox.classList.add("hidden");
+    hideExportError();
+    if (dom.exportFallbackNotice) dom.exportFallbackNotice.classList.add("hidden");
     dom.exportModal.classList.remove("hidden");
   }
 
@@ -1688,15 +1930,16 @@
   }
 
   function showExportError(msg) {
-    dom.exportErrorBox.textContent = msg;
-    dom.exportErrorBox.classList.remove("hidden");
+    if (dom.exportErrorBox) dom.exportErrorBox.textContent = msg;
+    if (dom.exportErrorWrap) dom.exportErrorWrap.classList.remove("hidden");
   }
 
   async function handleBuyTier(tier) {
-    dom.exportErrorBox.classList.add("hidden");
+    hideExportError();
 
     if (!state.user) {
-      const packLabel = tier === "creator_pack" ? "₹99 Creator Pack (5 credits)" : "₹29 Single Reel (1 credit)";
+      const packLabel =
+        tier === "creator_pack" ? "₹199 Creator Pack (5 Pro credits)" : "₹50 Single Pro Export (1 credit)";
       openAuthPromptModal(
         `Sign in with Google before purchasing the ${packLabel} so your credits and Razorpay receipt are saved permanently to your account.`,
         () => handleBuyTier(tier)
@@ -1719,7 +1962,7 @@
         showToast("This Razorpay payment was already credited to your account.", "gold");
       } else {
         showToast(
-          `Payment verified & saved! Added +${result.addedCredits} HD credit${result.addedCredits > 1 ? "s" : ""}.`,
+          `Payment verified & saved! Added +${result.addedCredits} Pro credit${result.addedCredits > 1 ? "s" : ""}.`,
           "gold"
         );
       }
@@ -1741,13 +1984,29 @@
   }
 
   async function runExport(quality) {
-    dom.exportErrorBox.classList.add("hidden");
+    state.lastExportQuality = quality;
+    hideExportError();
     dom.exportResultBox.classList.add("hidden");
+    if (dom.exportFallbackNotice) {
+      dom.exportFallbackNotice.classList.add("hidden");
+      dom.exportFallbackNotice.textContent = "";
+    }
+
+    if (quality === "720p") {
+      const starterLeft =
+        typeof Exporter.getRemainingStarterExports === "function" ? Exporter.getRemainingStarterExports() : 1;
+      if (starterLeft <= 0) {
+        showExportError(
+          "Your 1 free watermarked 720p starter download has been used (unlimited 720p live preview stays free). Unlock a Cloud 1080p 60fps Pro Export for ₹50 or grab the 5-credit Creator Pack for ₹199!"
+        );
+        return;
+      }
+    }
 
     if (quality === "1080p") {
       if (!state.user) {
         openAuthPromptModal(
-          "Sign in with Google to unlock 1080p watermark-free HD exports and sync your credits across devices.",
+          "Sign in with Google to unlock Cloud 1080p 60fps watermark-free Pro exports and sync your credits & My Exports vault.",
           () => runExport("1080p")
         );
         return;
@@ -1759,21 +2018,19 @@
       }
     }
 
-    if (state.lastExportUrl) {
-      URL.revokeObjectURL(state.lastExportUrl);
-      state.lastExportUrl = null;
-    }
-
     const controller = new AbortController();
     state.exportAbortController = controller;
 
     dom.export720Btn.disabled = true;
     dom.export1080Btn.disabled = true;
     dom.exportProgressBox.classList.remove("hidden");
-    dom.exportProgressFill.style.width = "1%";
-    dom.exportProgressPct.textContent = "1%";
+    setExportStage("directing_and_reviewing");
+    dom.exportProgressFill.style.width = "3%";
+    dom.exportProgressPct.textContent = "3%";
     dom.exportProgressLabel.textContent = "Self-reviewing timeline & frames before export...";
     dom.exportProgressMeta.textContent = "QA Pass 1/3";
+
+    const fb = window.TaxtronFirebase;
 
     try {
       // Mandatory Pre-Export Automated Self-Review & Repair Loop (up to 3 cycles)
@@ -1795,6 +2052,7 @@
           credits: Exporter.getCredits()
         },
         onStage: (stage, msg, pass) => {
+          setExportStage("directing_and_reviewing");
           dom.exportProgressLabel.textContent = msg;
           dom.exportProgressMeta.textContent = stage === "repairing" ? `Auto-Repair Pass ${pass}/3` : `QA Pass ${pass}/3`;
         }
@@ -1813,7 +2071,7 @@
         showToast(`Pre-export ${preExportReview.summary}`, "gold");
       }
 
-      const result = await Exporter.exportVideo({
+      const result = await Exporter.exportVideoCloudOrHybrid({
         edl: state.edl,
         clipsMap: state.clipsMap,
         quality,
@@ -1822,38 +2080,77 @@
         showCaptions: state.showCaptions,
         showOverlays: state.showOverlays,
         watermark: quality !== "1080p",
-        preReviewed: true,
         signal: controller.signal,
-        onProgress: (ratio, label, meta) => {
-          const pct = Math.round(ratio * 100);
-          dom.exportProgressFill.style.width = `${pct}%`;
-          dom.exportProgressPct.textContent = `${pct}%`;
+        onStage: (stage, pct, label, meta) => {
+          setExportStage(stage);
+          dom.exportProgressFill.style.width = `${Math.round(pct)}%`;
+          dom.exportProgressPct.textContent = `${Math.round(pct)}%`;
           dom.exportProgressLabel.textContent = label || "Rendering...";
           dom.exportProgressMeta.textContent = meta || "";
+        },
+        onFallbackNotice: (reason) => {
+          if (dom.exportFallbackNotice) {
+            dom.exportFallbackNotice.textContent = `Hybrid Fallback: ${reason}`;
+            dom.exportFallbackNotice.classList.remove("hidden");
+          }
         }
       });
 
-      // Deduct 1 Firestore credit ONLY after 1080p watermark-free render passes verifyMp4Integrity
+      // Deduct 1 Firestore credit ONLY after render reaches status === "ready" AND passes MP4 validation!
       if (quality === "1080p") {
-        if (!result.integrity || !result.integrity.ok) {
-          throw new Error("1080p video integrity verification did not pass. No credit was deducted.");
+        if (result.status !== "ready" || !result.url || !result.integrity || !result.integrity.ok) {
+          throw new Error("1080p Pro video verification did not pass. No credit was deducted.");
         }
         const remaining = await Exporter.deductExportCredit();
         state.credits = remaining;
         updateCreditsUI();
+      } else if (typeof Exporter.markStarterExportUsed === "function") {
+        Exporter.markStarterExportUsed();
+        updateCreditsUI();
       }
 
+      const vaultEntry = {
+        jobId: result.jobId || `local_${Date.now().toString(36)}`,
+        projectTitle: (state.edl && state.edl.projectTitle) || "Taxtron Reel",
+        status: "ready",
+        stage: "ready",
+        progress: 100,
+        mode: result.mode || "browser",
+        quality,
+        aspectRatio: state.aspectRatio,
+        fps: result.fps || (result.mode === "cloud" ? 60 : 30),
+        width: result.width,
+        height: result.height,
+        durationSec: result.durationSec,
+        sizeBytes: result.sizeBytes,
+        fileName: result.fileName,
+        url: result.url,
+        outputUrl: result.mode === "cloud" ? result.url : "",
+        blob: result.blob || null,
+        updatedAtMs: Date.now(),
+        createdAtMs: Date.now(),
+        isNew: true
+      };
+
+      state.sessionExports.unshift(vaultEntry);
+      if (state.user && fb && typeof fb.upsertExportJob === "function") {
+        fb.upsertExportJob(vaultEntry).catch((e) => console.warn("[TaxtronStudio] edit_jobs save warning:", e));
+      }
+      renderExportsVault();
+
       state.lastExportUrl = result.url;
-      dom.exportResultTitle.textContent = `${quality.toUpperCase()} Render Complete!`;
-      dom.exportResultMeta.textContent = `${result.width}×${result.height} • ${result.durationSec.toFixed(1)}s • ${(result.sizeBytes / (1024 * 1024)).toFixed(2)} MB • Verified`;
+      state.lastExportResult = vaultEntry;
+      const modeTag = result.mode === "cloud" ? "Cloud 60fps" : "Local H.264";
+      dom.exportResultTitle.textContent = `${quality.toUpperCase()} ${modeTag} Render Complete!`;
+      dom.exportResultMeta.textContent = `${result.width}×${result.height} • ${result.fps || 30}fps • ${result.durationSec.toFixed(1)}s • ${(result.sizeBytes / (1024 * 1024)).toFixed(2)} MB • Verified`;
       dom.exportDownloadLink.href = result.url;
       dom.exportDownloadLink.download = result.fileName;
       dom.exportResultBox.classList.remove("hidden");
 
-      showToast(`${quality.toUpperCase()} export verified & ready for download!`);
+      showToast(`${quality.toUpperCase()} MP4 verified & saved to My Exports!`, "gold");
     } catch (err) {
       if (!controller.signal.aborted) {
-        showExportError(err.message || "Export failed.");
+        showExportError(err.message || "Export failed. No credit was deducted.");
       } else {
         showToast("Export canceled.");
       }
@@ -2470,19 +2767,93 @@
       if (e.target === dom.authPromptModal) closeAuthPromptModal(true);
     });
 
+    // Plain-English AI Refine Bar & 1-Tap Chips
+    if (dom.aiRefineBtn) {
+      dom.aiRefineBtn.addEventListener("click", () => {
+        runPlainEnglishRefine(dom.aiRefineInput ? dom.aiRefineInput.value : "");
+      });
+    }
+    if (dom.aiRefineInput) {
+      dom.aiRefineInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          runPlainEnglishRefine(dom.aiRefineInput.value);
+        }
+      });
+    }
+    if (dom.aiRefineChips) {
+      dom.aiRefineChips.addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-refine-chip]");
+        if (!chip) return;
+        runPlainEnglishRefine(chip.dataset.refineChip);
+      });
+    }
+
+    // My Exports Vault Modal
+    if (dom.openExportsVaultBtn) {
+      dom.openExportsVaultBtn.addEventListener("click", openExportsVault);
+    }
+    if (dom.closeExportsVaultBtn) {
+      dom.closeExportsVaultBtn.addEventListener("click", closeExportsVault);
+    }
+    if (dom.exportsVaultModal) {
+      dom.exportsVaultModal.addEventListener("click", (e) => {
+        if (e.target === dom.exportsVaultModal) closeExportsVault();
+      });
+    }
+    if (dom.exportsVaultList) {
+      dom.exportsVaultList.addEventListener("click", async (e) => {
+        const shareBtn = e.target.closest("[data-vault-share]");
+        if (shareBtn) {
+          const id = shareBtn.dataset.vaultShare;
+          const item = getMergedExportsList().find((x) => x.jobId === id);
+          if (item) await shareVideoToWhatsApp(item);
+          return;
+        }
+        const delBtn = e.target.closest("[data-vault-del]");
+        if (delBtn) {
+          const id = delBtn.dataset.vaultDel;
+          state.sessionExports = state.sessionExports.filter((x) => x.jobId !== id);
+          state.cloudExports = state.cloudExports.filter((x) => (x.jobId || x.id) !== id);
+          renderExportsVault();
+          const fb = window.TaxtronFirebase;
+          if (state.user && fb && typeof fb.deleteExportJob === "function") {
+            fb.deleteExportJob(id).catch((err) => console.warn("[TaxtronStudio] Delete export job warning:", err));
+          }
+          showToast("Removed export from My Exports.");
+        }
+      });
+    }
+
     // Export modal & Razorpay
     dom.openExportBtn.addEventListener("click", openExportModal);
     dom.creditsPillBtn.addEventListener("click", () => {
       stopPlayback();
       updateAuthUI();
       updateCreditsUI();
-      dom.exportErrorBox.classList.add("hidden");
+      hideExportError();
       dom.exportModal.classList.remove("hidden");
     });
     dom.closeExportModalBtn.addEventListener("click", closeExportModal);
     dom.exportModal.addEventListener("click", (e) => {
       if (e.target === dom.exportModal) closeExportModal();
     });
+    if (dom.exportWhatsAppShareBtn) {
+      dom.exportWhatsAppShareBtn.addEventListener("click", () => {
+        if (state.lastExportResult) shareVideoToWhatsApp(state.lastExportResult);
+      });
+    }
+    if (dom.exportOpenVaultBtn) {
+      dom.exportOpenVaultBtn.addEventListener("click", () => {
+        closeExportModal();
+        openExportsVault();
+      });
+    }
+    if (dom.exportRetryBtn) {
+      dom.exportRetryBtn.addEventListener("click", () => {
+        runExport(state.lastExportQuality || "1080p");
+      });
+    }
 
     // Bind Razorpay buy buttons across BOTH Export Modal and Mobile/Tablet inline Export panel
     document.querySelectorAll("[data-buy-tier]").forEach((btn) => {
@@ -2491,7 +2862,7 @@
 
     const launchExportFromSheet = (quality) => {
       if (!state.edl || state.edl.cuts.length === 0) {
-        showToast("Upload clips or click Try Demo before exporting.", "error");
+        showToast("Upload clips or click ✦ Try Sample Reel before exporting.", "error");
         return;
       }
       openExportModal();

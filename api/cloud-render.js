@@ -1,0 +1,138 @@
+import crypto from "node:crypto";
+import { upsertJobState } from "./render-status.js";
+
+function setCors(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+}
+
+export const config = {
+  maxDuration: 30
+};
+
+export default async function handler(req, res) {
+  setCors(res);
+
+  if (req.method === "OPTIONS") return res.status(200).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
+
+  try {
+    const modalWebhookUrl = (process.env.MODAL_WEBHOOK_URL || "").trim();
+    const r2Configured = Boolean(
+      process.env.R2_ACCOUNT_ID &&
+        process.env.R2_ACCESS_KEY_ID &&
+        process.env.R2_SECRET_ACCESS_KEY &&
+        process.env.R2_BUCKET_NAME
+    );
+
+    if (!modalWebhookUrl || !r2Configured) {
+      return res.status(200).json({
+        cloudConfigured: false,
+        fallback: "browser",
+        reason: "Cloud render worker env vars (MODAL_WEBHOOK_URL / R2_*) are not configured yet; using browser MP4 renderer."
+      });
+    }
+
+    const {
+      jobId: rawJobId = "",
+      userId = "guest",
+      projectTitle = "Taxtron Reel",
+      edl = null,
+      captionOptions = {},
+      aspectRatio = "9:16",
+      quality = "1080p",
+      fps = 60,
+      watermark = false,
+      inputKeys = {},
+      musicUrl = ""
+    } = req.body || {};
+
+    if (!edl || !Array.isArray(edl.cuts) || edl.cuts.length === 0) {
+      return res.status(400).json({ error: "Valid EDL with at least one cut is required for cloud rendering." });
+    }
+
+    const jobId =
+      String(rawJobId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) ||
+      `job_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
+
+    const hostHeader = req.headers["x-forwarded-host"] || req.headers.host || "project-0wxuy.vercel.app";
+    const proto = req.headers["x-forwarded-proto"] || "https";
+    const callbackUrl = `${proto}://${hostHeader}/api/render-status`;
+
+    const initialJob = upsertJobState(jobId, {
+      jobId,
+      userId: String(userId).slice(0, 64),
+      projectTitle: String(projectTitle).slice(0, 80),
+      status: "transcribing",
+      stage: "transcribing",
+      progress: 12,
+      message: "Dispatched to Taxtron Cloud GPU worker (Whisper + 1080p 60fps FFmpeg)...",
+      quality,
+      fps: Number(fps) || 60,
+      aspectRatio,
+      mode: "cloud",
+      outputUrl: null,
+      error: null
+    });
+
+    const webhookHeaders = { "Content-Type": "application/json" };
+    if (process.env.MODAL_WEBHOOK_SECRET) {
+      webhookHeaders["X-Taxtron-Webhook-Secret"] = process.env.MODAL_WEBHOOK_SECRET;
+    }
+
+    const dispatchPayload = {
+      jobId,
+      userId: String(userId).slice(0, 64),
+      projectTitle: String(projectTitle).slice(0, 80),
+      edl,
+      captionOptions,
+      aspectRatio,
+      quality,
+      fps: Number(fps) || 60,
+      watermark: Boolean(watermark),
+      inputKeys,
+      musicUrl: String(musicUrl || "").slice(0, 500),
+      callbackUrl,
+      webhookSecret: process.env.MODAL_WEBHOOK_SECRET || ""
+    };
+
+    const modalRes = await fetch(modalWebhookUrl, {
+      method: "POST",
+      headers: webhookHeaders,
+      body: JSON.stringify(dispatchPayload)
+    });
+
+    const modalData = await modalRes.json().catch(() => ({}));
+    if (!modalRes.ok) {
+      upsertJobState(jobId, {
+        status: "failed",
+        stage: "failed",
+        progress: 0,
+        error: modalData.error || `Modal worker rejected job (HTTP ${modalRes.status}).`
+      });
+      return res.status(200).json({
+        cloudConfigured: false,
+        fallback: "browser",
+        reason: modalData.error || `Cloud worker unavailable (HTTP ${modalRes.status}); falling back to browser renderer.`
+      });
+    }
+
+    return res.status(200).json({
+      cloudConfigured: true,
+      jobId,
+      status: modalData.status || initialJob.status,
+      stage: modalData.stage || initialJob.stage,
+      progress: Number(modalData.progress) || 15,
+      message: modalData.message || initialJob.message,
+      modalCallId: modalData.callId || null
+    });
+  } catch (err) {
+    console.error("[cloud-render] Error:", err);
+    return res.status(200).json({
+      cloudConfigured: false,
+      fallback: "browser",
+      reason: "Cloud render worker unreachable; seamlessly falling back to browser MP4 renderer."
+    });
+  }
+}

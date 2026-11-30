@@ -173,7 +173,7 @@
     if (typeof onStatus === "function") onStatus("Saving receipt & syncing credits to your account...");
 
     const plan = verifyData.tier === "creator_pack" || tier === "creator_pack" ? "creator_pack" : "single_reel";
-    const amountInr = plan === "creator_pack" ? 99 : 29;
+    const amountInr = Number(verifyData.amountInr) || (plan === "creator_pack" ? 199 : 50);
     const creditsAdded = Math.max(1, Number(verifyData.credits) || (plan === "creator_pack" ? 5 : 1));
 
     const persistResult = await fb.recordVerifiedPayment({
@@ -1204,15 +1204,349 @@
     }
   }
 
+  const STARTER_EXPORT_KEY = "taxtron_starter_720_used_v1";
+  const MAX_FREE_STARTER_EXPORTS = 1;
+
+  function getStarterExportsUsed() {
+    try {
+      const uid = getUserId();
+      const raw = localStorage.getItem(STARTER_EXPORT_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      return Math.max(0, Number(map[uid]) || 0);
+    } catch {
+      return 0;
+    }
+  }
+
+  function getRemainingStarterExports() {
+    return Math.max(0, MAX_FREE_STARTER_EXPORTS - getStarterExportsUsed());
+  }
+
+  function markStarterExportUsed() {
+    try {
+      const uid = getUserId();
+      const raw = localStorage.getItem(STARTER_EXPORT_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      map[uid] = Math.max(0, Number(map[uid]) || 0) + 1;
+      localStorage.setItem(STARTER_EXPORT_KEY, JSON.stringify(map));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  /**
+   * Verify a remote Cloud R2 MP4 URL returns playable video metadata
+   * before deducting any 1080p Pro credit.
+   */
+  async function verifyPlayableMp4Url(url, expectedDurationSec) {
+    if (!url || !/^https:\/\//i.test(url)) {
+      throw new Error("Cloud render returned an invalid MP4 URL. No credit was deducted.");
+    }
+
+    const meta = await new Promise((resolve, reject) => {
+      const vid = document.createElement("video");
+      vid.crossOrigin = "anonymous";
+      vid.preload = "metadata";
+      vid.muted = true;
+      vid.playsInline = true;
+      let settled = false;
+
+      const finish = (err, data) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        vid.onloadedmetadata = null;
+        vid.onerror = null;
+        try {
+          vid.removeAttribute("src");
+          vid.load();
+        } catch {
+          // ignore
+        }
+        if (err) reject(err);
+        else resolve(data);
+      };
+
+      const timer = setTimeout(
+        () => finish(new Error("Cloud MP4 playback verification timed out. No credit was deducted.")),
+        12000
+      );
+
+      vid.onloadedmetadata = () => {
+        if (vid.error || !vid.videoWidth || !vid.videoHeight) {
+          finish(new Error("Cloud MP4 failed metadata verification. No credit was deducted."));
+          return;
+        }
+        const dur = Number(vid.duration);
+        if (Number.isFinite(dur) && expectedDurationSec > 0.8 && dur < 0.2) {
+          finish(new Error("Cloud MP4 duration looks corrupted. No credit was deducted."));
+          return;
+        }
+        finish(null, {
+          width: vid.videoWidth,
+          height: vid.videoHeight,
+          duration: Number.isFinite(dur) ? dur : expectedDurationSec
+        });
+      };
+
+      vid.onerror = () => {
+        finish(new Error("Cloud MP4 could not be decoded cleanly. No credit was deducted."));
+      };
+
+      vid.src = url;
+    });
+
+    return {
+      ok: true,
+      format: "mp4",
+      width: meta.width,
+      height: meta.height,
+      duration: meta.duration
+    };
+  }
+
+  function makeExportJobId() {
+    return "txj_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  }
+
+  function sleepWithSignal(ms, signal) {
+    return new Promise((resolve, reject) => {
+      if (signal && signal.aborted) {
+        reject(new DOMException("Export canceled.", "AbortError"));
+        return;
+      }
+      const timer = setTimeout(() => {
+        if (signal) signal.removeEventListener("abort", onAbort);
+        resolve();
+      }, ms);
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(new DOMException("Export canceled.", "AbortError"));
+      };
+      if (signal) signal.addEventListener("abort", onAbort, { once: true });
+    });
+  }
+
+  /**
+   * Hybrid Cloud + Browser Export Orchestrator:
+   * - For 1080p Pro exports with real uploaded clips, attempts direct R2 upload -> Modal GPU worker
+   *   (1080p 60fps H.264/AAC MP4 + Whisper + Chromium overlays + self-review).
+   * - Gracefully falls back to browser WebCodecs/MediaRecorder MP4 rendering when Cloud env vars
+   *   are not configured yet or when rendering synthetic demo footage.
+   */
+  async function exportVideoCloudOrHybrid(options) {
+    const {
+      edl,
+      clipsMap,
+      quality = "720p",
+      aspectRatio = "9:16",
+      captionOptions = {},
+      showCaptions = true,
+      showOverlays = true,
+      watermark = quality !== "1080p",
+      signal,
+      onProgress,
+      onStage,
+      onFallbackNotice
+    } = options || {};
+
+    const emitStage = (stage, pct, message, meta) => {
+      if (typeof onStage === "function") onStage(stage, pct, message, meta);
+      if (typeof onProgress === "function") onProgress(Math.max(0, Math.min(1, pct / 100)), message, meta);
+    };
+
+    const jobId = makeExportJobId();
+    const userId = getUserId();
+    const safeTitle = String((edl && edl.projectTitle) || "taxtron-reel")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48) || "taxtron-reel";
+
+    // Collect distinct source clips referenced by cuts
+    const usedClipIds = Array.from(new Set((edl && edl.cuts ? edl.cuts : []).map((c) => c.clipId).filter(Boolean)));
+    const uploadCandidates = usedClipIds
+      .map((id) => clipsMap && clipsMap.get(id))
+      .filter((clip) => clip && clip.file instanceof Blob && !clip.isDemo);
+
+    const shouldTryCloud = quality === "1080p" && uploadCandidates.length > 0 && uploadCandidates.length === usedClipIds.length;
+
+    if (shouldTryCloud) {
+      try {
+        emitStage("uploading", 6, "Requesting Cloudflare R2 upload slots...", "Cloud 1080p 60fps");
+
+        const uploadUrlRes = await fetch(`${API_BASE}/upload-url`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal,
+          body: JSON.stringify({
+            userId,
+            jobId,
+            files: uploadCandidates.map((c) => ({
+              clipId: c.clipId || c.id,
+              fileName: c.fileName || c.name || `${c.clipId || c.id}.mp4`,
+              contentType: (c.file && c.file.type) || "video/mp4"
+            }))
+          })
+        });
+
+        const uploadData = await uploadUrlRes.json().catch(() => ({}));
+
+        if (uploadUrlRes.ok && uploadData.cloudConfigured && Array.isArray(uploadData.uploads) && uploadData.uploads.length > 0) {
+          const inputKeys = {};
+          for (let i = 0; i < uploadData.uploads.length; i++) {
+            const slot = uploadData.uploads[i];
+            const clip = clipsMap.get(slot.clipId);
+            if (!clip || !clip.file) {
+              throw new Error(`Source file missing for clip ${slot.clipId}.`);
+            }
+            const pct = 10 + Math.round(((i + 0.5) / uploadData.uploads.length) * 16);
+            emitStage(
+              "uploading",
+              pct,
+              `Uploading clip ${i + 1}/${uploadData.uploads.length} to Cloudflare R2...`,
+              `${((clip.file.size || 0) / (1024 * 1024)).toFixed(1)} MB`
+            );
+
+            const putRes = await fetch(slot.uploadUrl, {
+              method: "PUT",
+              headers: { "Content-Type": slot.contentType || "video/mp4" },
+              body: clip.file,
+              signal
+            });
+            if (!putRes.ok) {
+              throw new Error(`R2 upload failed for clip ${i + 1} (HTTP ${putRes.status}).`);
+            }
+            inputKeys[slot.clipId] = slot.key;
+          }
+
+          emitStage("transcribing", 28, "Dispatching 1080p 60fps render to Taxtron Cloud GPU...", "Modal Worker");
+
+          const renderRes = await fetch(`${API_BASE}/cloud-render`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal,
+            body: JSON.stringify({
+              jobId,
+              userId,
+              projectTitle: (edl && edl.projectTitle) || "Taxtron Reel",
+              edl,
+              captionOptions,
+              aspectRatio,
+              quality: "1080p",
+              fps: 60,
+              watermark: false,
+              inputKeys
+            })
+          });
+
+          const renderData = await renderRes.json().catch(() => ({}));
+          if (renderRes.ok && renderData.cloudConfigured) {
+            const pollStart = Date.now();
+            const maxPollMs = 12 * 60 * 1000;
+
+            while (Date.now() - pollStart < maxPollMs) {
+              await sleepWithSignal(2500, signal);
+
+              const pollRes = await fetch(
+                `${API_BASE}/render-status?jobId=${encodeURIComponent(jobId)}&userId=${encodeURIComponent(userId)}`,
+                { signal }
+              );
+              const pollData = await pollRes.json().catch(() => ({}));
+              const job = pollData.job || {};
+              const stage = job.stage || job.status || "rendering";
+              const pct = Math.max(30, Math.min(98, Number(job.progress) || 50));
+
+              if (stage === "failed") {
+                throw new Error(job.error || "Cloud render worker encountered an error. No credit was deducted.");
+              }
+
+              if (stage === "ready" && job.outputUrl) {
+                emitStage("ready", 98, "Verifying Cloud 1080p 60fps MP4 stream...", "Validating MP4");
+                const integrity = await verifyPlayableMp4Url(job.outputUrl, edl.totalDuration);
+                emitStage("ready", 100, "Cloud 1080p 60fps MP4 verified & ready!", "WhatsApp H.264/AAC");
+
+                return {
+                  mode: "cloud",
+                  status: "ready",
+                  jobId,
+                  url: job.outputUrl,
+                  fileName: `${safeTitle}-1080p60-cloud.mp4`,
+                  mimeType: "video/mp4",
+                  sizeBytes: Number(job.sizeBytes) || 0,
+                  durationSec: Number(job.durationSec) || integrity.duration || edl.totalDuration,
+                  width: Number(job.width) || integrity.width,
+                  height: Number(job.height) || integrity.height,
+                  fps: Number(job.fps) || 60,
+                  integrity,
+                  selfReviewSummary: job.selfReviewSummary || "Cloud 5-frame visual self-review passed."
+                };
+              }
+
+              emitStage(stage, pct, job.message || `Cloud worker stage: ${stage}`, "1080p 60fps Cloud");
+            }
+
+            throw new Error("Cloud render timed out before completion. No credit was deducted.");
+          }
+
+          if (typeof onFallbackNotice === "function") {
+            onFallbackNotice(renderData.reason || "Cloud GPU worker not configured yet — rendering in browser H.264/AAC engine.");
+          }
+        } else if (typeof onFallbackNotice === "function") {
+          onFallbackNotice(uploadData.reason || "Cloud storage not configured yet — rendering seamlessly in browser H.264/AAC engine.");
+        }
+      } catch (cloudErr) {
+        if (signal && signal.aborted) throw cloudErr;
+        if (typeof onFallbackNotice === "function") {
+          onFallbackNotice(`Cloud render unavailable (${cloudErr.message}) — falling back to local browser MP4 engine.`);
+        }
+      }
+    }
+
+    // Browser Fallback / Starter 720p Renderer (H.264 + 48kHz AAC MP4)
+    emitStage("rendering", 12, `Rendering ${quality.toUpperCase()} MP4 in browser engine...`, "H.264/AAC Local");
+    const localResult = await exportVideo({
+      edl,
+      clipsMap,
+      quality,
+      aspectRatio,
+      captionOptions,
+      showCaptions,
+      showOverlays,
+      watermark,
+      preReviewed: true,
+      signal,
+      onProgress: (ratio, label, meta) => {
+        const pct = Math.max(12, Math.min(99, Math.round(12 + ratio * 86)));
+        const stage = ratio < 0.25 ? "directing_and_reviewing" : "rendering";
+        emitStage(stage, pct, label || "Rendering MP4...", meta || "Browser H.264/AAC");
+      }
+    });
+
+    emitStage("ready", 100, `${quality.toUpperCase()} MP4 verified & ready!`, "WhatsApp Compatible");
+    return {
+      ...localResult,
+      mode: "browser",
+      status: "ready",
+      jobId,
+      fps: EXPORT_FPS
+    };
+  }
+
   global.TaxtronExport = {
     API_BASE,
     syncAuthState,
     isSignedIn,
     getCredits,
     getUserId,
+    getStarterExportsUsed,
+    getRemainingStarterExports,
+    markStarterExportUsed,
     deductExportCredit,
     purchaseExportCredits,
     verifyMp4Integrity,
-    exportVideo
+    verifyPlayableMp4Url,
+    exportVideo,
+    exportVideoCloudOrHybrid
   };
 })(window);

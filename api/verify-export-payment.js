@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 
-const TIER_CREDITS = {
-  single_reel: 1,
-  creator_pack: 5
+const TIER_META = {
+  single_reel: { credits: 1, amountInr: 50 },
+  creator_pack: { credits: 5, amountInr: 199 }
 };
 
 function setCors(res) {
@@ -55,13 +55,15 @@ export default async function handler(req, res) {
       return res.status(400).json({ verified: false, error: "Invalid payment signature." });
     }
 
-    const credits = TIER_CREDITS[tier] || 1;
+    const normalizedTier = tier === "creator_pack" ? "creator_pack" : "single_reel";
+    const meta = TIER_META[normalizedTier];
     const now = Date.now();
     const tokenPayload = {
       orderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
-      tier,
-      credits,
+      tier: normalizedTier,
+      credits: meta.credits,
+      amountInr: meta.amountInr,
       userId: String(userId).slice(0, 64),
       issuedAt: now,
       expiresAt: now + 1000 * 60 * 60 * 24 * 30 // 30 days
@@ -73,8 +75,9 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       verified: true,
-      tier,
-      credits,
+      tier: normalizedTier,
+      credits: meta.credits,
+      amountInr: meta.amountInr,
       orderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
       exportToken: `${payloadB64}.${tokenSig}`

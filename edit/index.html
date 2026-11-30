@@ -98,9 +98,15 @@
       </div>
 
       <div class="topbar-right">
-        <button type="button" id="creditsPillBtn" class="credits-pill" title="Manage 1080p HD export credits">
+        <button type="button" id="openExportsVaultBtn" class="btn btn-vault" title="View your rendered MP4 exports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>
+          <span class="vault-label">My Exports</span>
+          <span id="exportsCountBadge" class="vault-count hidden">0</span>
+        </button>
+
+        <button type="button" id="creditsPillBtn" class="credits-pill" title="Manage 1080p 60fps Pro export credits">
           <span class="credits-dot"></span>
-          <span id="creditsCountLabel">0 HD Credits</span>
+          <span id="creditsCountLabel">0 Pro Credits</span>
           <span class="credits-plus">+</span>
         </button>
 
@@ -161,10 +167,10 @@
             <div id="stageEmptyOverlay" class="stage-empty-overlay">
               <img src="/∫.png" alt="Taxtron AI" class="stage-empty-logo" />
               <h3>Upload. Direct. Export.</h3>
-              <p>Drop clips or launch a demo reel for AI jump cuts, kinetic captions, and WhatsApp-ready MP4 export.</p>
+              <p>Try a sample reel instantly or drop your own footage for AI jump cuts, 3D captions, and Cloud 1080p 60fps MP4 export.</p>
               <div class="stage-empty-actions">
-                <button type="button" id="stageUploadBtn" class="btn btn-primary">Upload Clips</button>
-                <button type="button" id="stageDemoBtn" class="btn btn-ghost">Try Demo Reel</button>
+                <button type="button" id="stageDemoBtn" class="btn btn-primary stage-sample-cta">✦ Try Sample Reel</button>
+                <button type="button" id="stageUploadBtn" class="btn btn-ghost">Upload Clips</button>
               </div>
             </div>
           </div>
@@ -203,6 +209,28 @@
             <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="1" class="mini-slider desktop-only" aria-label="Preview volume" />
           </div>
         </div>
+
+        <!-- PLAIN-ENGLISH AI REFINE BAR -->
+        <div class="refine-bar" id="aiRefineBar">
+          <div class="refine-input-row">
+            <span class="refine-spark" aria-hidden="true">✦</span>
+            <input
+              type="text"
+              id="aiRefineInput"
+              class="refine-input"
+              placeholder="Refine in plain English… e.g. faster cuts, bigger 3D captions, add ₹ offer badge"
+              maxlength="240"
+              aria-label="Plain-English AI refine instruction"
+            />
+            <button type="button" id="aiRefineBtn" class="btn btn-refine">Refine</button>
+          </div>
+          <div class="refine-chips" id="aiRefineChips" role="group" aria-label="Quick AI refinement chips">
+            <button type="button" class="refine-chip" data-refine-chip="More energetic cuts">More energetic cuts</button>
+            <button type="button" class="refine-chip" data-refine-chip="Bigger 3D captions">Bigger 3D captions</button>
+            <button type="button" class="refine-chip" data-refine-chip="Add ₹ offer badge">Add ₹ offer badge</button>
+            <button type="button" class="refine-chip" data-refine-chip="Clean vlog style">Clean vlog style</button>
+          </div>
+        </div>
       </section>
 
       <!-- MOBILE & TABLET FOCUSED SHEET SWITCHER -->
@@ -229,8 +257,8 @@
             <h2>1. Footage</h2>
             <div class="section-actions">
               <span id="rawDurationMeter" class="meter-pill">0:00 / 5:00</span>
-              <button type="button" id="loadDemoBtn" class="btn-chip" title="Load procedural demo footage to test AI Director &amp; Motion Graphics">
-                Try Demo
+              <button type="button" id="loadDemoBtn" class="btn-chip sample-chip" title="Load a sample reel immediately to test AI Auto-Edit, templates &amp; captions">
+                ✦ Try Sample Reel
               </button>
             </div>
           </div>
@@ -248,7 +276,7 @@
 
           <div id="clipList" class="clip-list" aria-live="polite">
             <div class="empty-hint">
-              Drop clips above or click <strong>Try Demo</strong> to start.
+              Drop clips above or click <strong>✦ Try Sample Reel</strong> to start right away.
             </div>
           </div>
         </section>
@@ -432,33 +460,33 @@
           <div class="inline-balance-card">
             <div class="inline-balance-top">
               <div>
-                <span class="balance-label">1080p HD Balance</span>
+                <span class="balance-label">1080p 60fps Pro Balance</span>
                 <strong id="inlineCreditsCount">0 Credits</strong>
               </div>
               <span id="inlineAuthStatus" class="balance-auth-note">Sign in with Google to sync</span>
             </div>
             <div class="inline-buy-row">
-              <button type="button" class="btn btn-gold-outline" data-buy-tier="single_reel">1 Credit • ₹29</button>
-              <button type="button" class="btn btn-gold" data-buy-tier="creator_pack">5 Credits • ₹99</button>
+              <button type="button" class="btn btn-gold-outline" data-buy-tier="single_reel">Single Pro • ₹50</button>
+              <button type="button" class="btn btn-gold" data-buy-tier="creator_pack">5 Credits • ₹199</button>
             </div>
           </div>
 
           <div class="inline-export-cards">
             <div class="inline-export-item">
               <div>
-                <strong>Free 720p Preview MP4</strong>
-                <p>H.264 + 48kHz AAC • Subtle Taxtron badge</p>
+                <strong>Free Starter 720p MP4</strong>
+                <p>Unlimited 720p live preview • 1 watermarked starter download</p>
               </div>
-              <button type="button" id="inlineExport720Btn" class="btn btn-ghost full-width">Render Free 720p</button>
+              <button type="button" id="inlineExport720Btn" class="btn btn-ghost full-width">Download Free Starter 720p</button>
             </div>
 
             <div class="inline-export-item featured">
               <div>
-                <strong>1080p Watermark-Free HD MP4</strong>
-                <p>Full HD • WhatsApp, Reels &amp; Shorts ready • 1 Credit</p>
+                <strong>Cloud 1080p 60fps Pro MP4</strong>
+                <p>No watermark • H.264/AAC WhatsApp &amp; Reels master • 1 Credit</p>
               </div>
               <button type="button" id="inlineExport1080Btn" class="btn btn-primary full-width">
-                <span id="inlineExport1080Label">Sign in &amp; Unlock 1080p (₹29)</span>
+                <span id="inlineExport1080Label">Sign in &amp; Unlock 1080p Pro (₹50)</span>
               </button>
             </div>
           </div>
@@ -532,7 +560,7 @@
     <div class="mobile-bottom-bar" id="mobileBottomBar">
       <button type="button" id="mobileExport720Btn" class="btn btn-ghost">Free 720p</button>
       <button type="button" id="mobileExport1080Btn" class="btn btn-primary">
-        <span id="mobileExport1080Label">Unlock 1080p</span>
+        <span id="mobileExport1080Label">Unlock 1080p Pro</span>
       </button>
     </div>
   </div>
@@ -543,7 +571,7 @@
       <div class="modal-header">
         <div>
           <h2 id="exportModalTitle">Export Video</h2>
-          <p class="modal-sub">Client-side canvas rendering with synced audio &amp; motion graphics</p>
+          <p class="modal-sub">Hybrid Cloud 1080p 60fps GPU + Browser H.264/AAC MP4 renderer (WhatsApp compatible)</p>
         </div>
         <button type="button" id="closeExportModalBtn" class="icon-btn" aria-label="Close export dialog">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -552,49 +580,58 @@
 
       <div class="export-balance-banner">
         <div>
-          <span class="balance-label">Your 1080p HD Export Balance</span>
+          <span class="balance-label">Your 1080p 60fps Pro Export Balance</span>
           <strong id="modalCreditsCount">0 Credits</strong>
           <span id="modalAuthStatus" class="balance-auth-note">Sign in with Google to save &amp; sync credits</span>
         </div>
         <div class="buy-credits-btns">
           <button type="button" class="btn btn-gold-outline" data-buy-tier="single_reel">
-            Buy 1 Credit • ₹29
+            Single Pro • ₹50
           </button>
           <button type="button" class="btn btn-gold" data-buy-tier="creator_pack">
-            Creator Pack (5) • ₹99
+            Creator Pack (5) • ₹199
           </button>
         </div>
       </div>
 
       <div class="export-options-grid">
         <div class="export-option-card">
-          <div class="export-tier-badge free">FREE PREVIEW</div>
-          <h3>720p Preview Export</h3>
-          <p>Instant browser render for testing pacing, captions, and overlays. Includes a subtle Taxtron badge.</p>
+          <div class="export-tier-badge free">FREE TIER</div>
+          <h3>720p Starter Export</h3>
+          <p>Unlimited 720p browser canvas preview plus 1 watermarked 720p starter MP4 download.</p>
           <ul class="export-specs">
-            <li>720p • 30fps • Synced Audio</li>
-            <li>Subtle Taxtron watermark</li>
-            <li>Unlimited free renders</li>
+            <li>Unlimited 720p live preview</li>
+            <li>1 watermarked 720p starter MP4</li>
+            <li>H.264 + 48kHz AAC • Instant local render</li>
           </ul>
-          <button type="button" id="export720Btn" class="btn btn-ghost full-width">Render Free 720p</button>
+          <button type="button" id="export720Btn" class="btn btn-ghost full-width">
+            <span id="export720Label">Render Free 720p Starter (1 left)</span>
+          </button>
         </div>
 
         <div class="export-option-card featured">
-          <div class="export-tier-badge pro">1080P HD • NO WATERMARK</div>
-          <h3>1080p Watermark-Free HD</h3>
-          <p>Crisp high-bitrate 1080p Reels/Shorts master ready for Instagram, YouTube Shorts, and LinkedIn.</p>
+          <div class="export-tier-badge pro">CLOUD 1080P 60FPS • NO WATERMARK</div>
+          <h3>1080p 60fps Pro Export</h3>
+          <p>Studio-grade 1080p 60fps H.264/AAC MP4 master for Reels, Shorts, and WhatsApp. Zero watermark.</p>
           <ul class="export-specs">
-            <li>1080p Full HD • 30fps • 8 Mbps</li>
-            <li>Zero watermark • Studio quality</li>
-            <li>Uses 1 HD Credit (₹29 or ₹99/5)</li>
+            <li>Cloud 1080p 60fps (auto browser fallback)</li>
+            <li>Zero watermark • Verified playable MP4</li>
+            <li>1 Credit (₹50 single or ₹199 for 5 • ₹39.80/reel)</li>
           </ul>
           <button type="button" id="export1080Btn" class="btn btn-primary full-width">
-            <span id="export1080Label">Unlock &amp; Render 1080p (₹29)</span>
+            <span id="export1080Label">Unlock &amp; Render 1080p Pro (₹50)</span>
           </button>
         </div>
       </div>
 
       <div id="exportProgressBox" class="export-progress-box hidden">
+        <div class="stage-chips" id="exportStageChips" aria-label="Render pipeline stages">
+          <span class="stage-chip" data-stage="uploading">1. Uploading</span>
+          <span class="stage-chip" data-stage="transcribing">2. Transcribing</span>
+          <span class="stage-chip" data-stage="directing_and_reviewing">3. Reviewing</span>
+          <span class="stage-chip" data-stage="rendering">4. Rendering</span>
+          <span class="stage-chip" data-stage="ready">5. Ready</span>
+        </div>
         <div class="progress-top">
           <span id="exportProgressLabel">Preparing render pipeline...</span>
           <span id="exportProgressPct">0%</span>
@@ -602,6 +639,7 @@
         <div class="progress-track">
           <div id="exportProgressFill" class="progress-fill"></div>
         </div>
+        <div id="exportFallbackNotice" class="fallback-notice hidden"></div>
         <div class="progress-actions">
           <span id="exportProgressMeta" class="progress-meta"></span>
           <button type="button" id="cancelExportBtn" class="btn-chip danger">Cancel</button>
@@ -614,20 +652,44 @@
           <span id="exportResultMeta"></span>
         </div>
         <div class="result-actions">
-          <a id="exportDownloadLink" class="btn btn-primary" download="taxtron-reel.mp4">Download Video</a>
+          <a id="exportDownloadLink" class="btn btn-primary" download="taxtron-reel.mp4">Download MP4</a>
+          <button type="button" id="exportWhatsAppShareBtn" class="btn btn-whatsapp" title="Share video to WhatsApp">WhatsApp</button>
+          <button type="button" id="exportOpenVaultBtn" class="btn btn-ghost">My Exports</button>
         </div>
       </div>
 
-      <div id="exportErrorBox" class="export-error-box hidden"></div>
+      <div id="exportErrorWrap" class="export-error-wrap hidden">
+        <div id="exportErrorBox" class="export-error-box"></div>
+        <button type="button" id="exportRetryBtn" class="btn btn-ghost">↻ Retry Export</button>
+      </div>
 
       <nav class="studio-legal-links modal-legal" aria-label="Billing policies and support">
-        <span>Secured by Razorpay • Instant digital credits •</span>
+        <span>Secured by Razorpay • Credits deducted only on verified ready MP4 •</span>
         <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
         <a href="/terms" target="_blank" rel="noopener">Terms</a>
         <a href="/refund" target="_blank" rel="noopener">Refunds</a>
         <a href="/shipping" target="_blank" rel="noopener">Pricing &amp; Delivery</a>
         <a href="/contact" target="_blank" rel="noopener">Contact</a>
       </nav>
+    </div>
+  </div>
+
+  <!-- MY EXPORTS VAULT MODAL -->
+  <div id="exportsVaultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportsVaultTitle">
+    <div class="modal-card vault-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="exportsVaultTitle">My Exports</h2>
+          <p class="modal-sub" id="exportsVaultSub">Your rendered MP4 videos ready to preview, download, or share to WhatsApp</p>
+        </div>
+        <button type="button" id="closeExportsVaultBtn" class="icon-btn" aria-label="Close My Exports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div id="exportsVaultList" class="exports-vault-list">
+        <div class="empty-hint">No exports yet. Render your first reel and it will appear here for instant playback &amp; sharing.</div>
+      </div>
     </div>
   </div>
 
@@ -638,7 +700,7 @@
         <div>
           <h2 id="authPromptTitle">Sign in to Protect Your Credits</h2>
           <p class="modal-sub" id="authPromptSubtitle">
-            Sign in with Google before purchasing ₹29 or ₹99 HD export packs so your credits and Razorpay receipts sync safely across refreshes and devices.
+            Sign in with Google before purchasing ₹50 Single Pro Export or ₹199 Creator Pack credits so your balance, Razorpay receipts, and My Exports vault sync safely across devices.
           </p>
         </div>
         <button type="button" id="closeAuthPromptBtn" class="icon-btn" aria-label="Close sign-in dialog">
@@ -647,9 +709,9 @@
       </div>
 
       <div class="auth-prompt-benefits">
-        <div>✓ Credits stored permanently in your Taxtron account</div>
-        <div>✓ Verified Razorpay payment receipts backed up to cloud</div>
-        <div>✓ Any existing browser credits migrate automatically on first sign-in</div>
+        <div>✓ Credits stored permanently in your Taxtron account (₹50 / ₹199)</div>
+        <div>✓ Credits are deducted ONLY after your MP4 renders &amp; passes verification</div>
+        <div>✓ Cloud exports saved directly to your My Exports library</div>
       </div>
 
       <div id="authPromptError" class="export-error-box hidden"></div>
@@ -688,6 +750,9 @@
       doc,
       getDoc,
       setDoc,
+      deleteDoc,
+      query,
+      where,
       onSnapshot,
       increment,
       serverTimestamp,
@@ -807,7 +872,7 @@
       }
 
       const safeCredits = Math.max(1, Number(creditsAdded) || 1);
-      const safeAmount = Number(amountInr) || (plan === "creator_pack" ? 99 : 29);
+      const safeAmount = Number(amountInr) || (plan === "creator_pack" ? 199 : 50);
       const userRef = doc(db, "users", user.uid);
       const paymentRef = doc(db, "users", user.uid, "payments", String(paymentId));
 
@@ -1007,6 +1072,73 @@
       return true;
     }
 
+    async function upsertExportJob(job) {
+      const user = auth.currentUser;
+      if (!user || !job || !job.jobId) return false;
+      const safeId = String(job.jobId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+      if (!safeId) return false;
+      const ref = doc(db, "edit_jobs", safeId);
+      const cleanPayload = {
+        jobId: safeId,
+        uid: user.uid,
+        projectTitle: String(job.projectTitle || "Taxtron Reel").slice(0, 80),
+        status: String(job.status || "rendering"),
+        stage: String(job.stage || job.status || "rendering"),
+        progress: Math.max(0, Math.min(100, Number(job.progress) || 0)),
+        mode: String(job.mode || "browser"),
+        quality: String(job.quality || "720p"),
+        aspectRatio: String(job.aspectRatio || "9:16"),
+        fps: Number(job.fps) || 30,
+        width: Number(job.width) || 0,
+        height: Number(job.height) || 0,
+        durationSec: Number(job.durationSec) || 0,
+        sizeBytes: Number(job.sizeBytes) || 0,
+        fileName: String(job.fileName || "taxtron-reel.mp4").slice(0, 90),
+        outputUrl: typeof job.outputUrl === "string" && /^https:\/\//i.test(job.outputUrl) ? job.outputUrl : "",
+        updatedAtMs: Date.now(),
+        updatedAt: serverTimestamp()
+      };
+      if (job.isNew) {
+        cleanPayload.createdAtMs = Date.now();
+        cleanPayload.createdAt = serverTimestamp();
+      }
+      await setDoc(ref, cleanPayload, { merge: true });
+      return true;
+    }
+
+    function subscribeUserExports(onUpdate) {
+      const user = auth.currentUser;
+      if (!user) {
+        if (typeof onUpdate === "function") onUpdate([]);
+        return () => {};
+      }
+      const q = query(collection(db, "edit_jobs"), where("uid", "==", user.uid));
+      return onSnapshot(
+        q,
+        (snap) => {
+          const list = [];
+          snap.forEach((docSnap) => {
+            const data = docSnap.data() || {};
+            list.push({ id: docSnap.id, ...data });
+          });
+          list.sort((a, b) => (Number(b.updatedAtMs || b.createdAtMs || 0) - Number(a.updatedAtMs || a.createdAtMs || 0)));
+          if (typeof onUpdate === "function") onUpdate(list);
+        },
+        (err) => {
+          console.warn("[TaxtronFirebase] edit_jobs read skipped:", err.message);
+        }
+      );
+    }
+
+    async function deleteExportJob(jobId) {
+      const user = auth.currentUser;
+      if (!user || !jobId) return false;
+      const safeId = String(jobId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+      if (!safeId) return false;
+      await deleteDoc(doc(db, "edit_jobs", safeId));
+      return true;
+    }
+
     window.TaxtronFirebase = {
       app,
       auth,
@@ -1027,6 +1159,9 @@
       subscribeDynamicTemplates,
       subscribeMusicLibrary,
       saveAutoSynthesizedTemplate,
+      upsertExportJob,
+      subscribeUserExports,
+      deleteExportJob,
       recordVerifiedPayment,
       deductExportCredit
     };

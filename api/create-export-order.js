@@ -1,15 +1,15 @@
 const EXPORT_TIERS = {
   single_reel: {
-    amountPaise: 2900,
-    displayInr: 29,
+    amountPaise: 5000,
+    displayInr: 50,
     credits: 1,
-    label: "1080p Watermark-Free Reel Export (1 Credit)"
+    label: "Single Pro Export — Cloud 1080p 60fps MP4 (1 Credit)"
   },
   creator_pack: {
-    amountPaise: 9900,
-    displayInr: 99,
+    amountPaise: 19900,
+    displayInr: 199,
     credits: 5,
-    label: "Taxtron Studio Creator Pack (5 Exports)"
+    label: "Creator Pack — 5 Cloud 1080p 60fps Exports (5 Credits)"
   }
 };
 
@@ -38,7 +38,9 @@ export default async function handler(req, res) {
     const { tier = "single_reel", projectTitle = "Taxtron Reel", userId = "guest" } = req.body || {};
     const selectedTier = EXPORT_TIERS[tier];
     if (!selectedTier) {
-      return res.status(400).json({ error: "Invalid export tier. Use 'single_reel' (₹29) or 'creator_pack' (₹99)." });
+      return res.status(400).json({
+        error: "Invalid export tier. Use 'single_reel' (₹50) or 'creator_pack' (₹199)."
+      });
     }
 
     const receipt = `tx_edit_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -57,9 +59,10 @@ export default async function handler(req, res) {
         notes: {
           tier,
           credits: String(selectedTier.credits),
+          displayInr: String(selectedTier.displayInr),
           projectTitle: String(projectTitle).slice(0, 80),
           userId: String(userId).slice(0, 64),
-          product: "taxtron_video_studio"
+          product: "taxtron_video_studio_pro"
         }
       })
     });

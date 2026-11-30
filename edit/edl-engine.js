@@ -1271,7 +1271,7 @@
         } else if (credits <= 0) {
           checks.exportFormat.ok = false;
           checks.exportFormat.detail = "No 1080p HD credits available";
-          warnings.push("Purchase a ₹29 or ₹99 pack to unlock 1080p HD export.");
+          warnings.push("Purchase a ₹50 Single Pro Export or ₹199 Creator Pack to unlock 1080p 60fps Cloud HD export.");
         } else {
           checks.exportFormat.detail = `MP4 H.264/AAC 48kHz (${expectedDims.width}×${expectedDims.height}) • ${credits} credit${credits === 1 ? "" : "s"} ready`;
         }
