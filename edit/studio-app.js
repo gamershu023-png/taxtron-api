@@ -949,6 +949,7 @@
 
       // Default to a clean fresh draft replacement unless the user explicitly enabled Refine mode
       const useRefine = Boolean(dom.refineModeToggle && dom.refineModeToggle.checked && state.edl && state.edl.cuts.length > 0);
+      const priorRefineEdl = useRefine ? EDL.serializeEdlForApi(state.edl) : null;
       const presetDefaultPrompt = (EDL.PRESET_PROMPTS && EDL.PRESET_PROMPTS[state.selectedPreset]) || "";
       const promptText = dom.directorPrompt.value.trim() || presetDefaultPrompt;
 
@@ -976,7 +977,7 @@
         {
           clipsManifest,
           prompt: promptText,
-          existingEdl: useRefine ? EDL.serializeEdlForApi(state.edl) : null,
+          existingEdl: priorRefineEdl,
           audioBase64: audioResult.audioBase64,
           audioMimeType: audioResult.audioMimeType,
           audioSampleRate: audioResult.sampleRate || 16000,
@@ -1027,12 +1028,16 @@
       }
 
       const activeTpl = Templates ? Templates.getTemplate(resolvedTemplateId) : null;
+      const mergedAiEdl =
+        priorRefineEdl && typeof EDL.mergeUserLockedItems === "function"
+          ? EDL.mergeUserLockedItems(priorRefineEdl, data.edl)
+          : data.edl;
       const draftEdl = {
-        ...data.edl,
+        ...mergedAiEdl,
         templateId: activeTpl && activeTpl.showBrandCorner ? "brand" : resolvedTemplateId,
         brandCornerTag:
           activeTpl && activeTpl.showBrandCorner
-            ? String(activeTpl.cornerLabel || data.edl.projectTitle || "TAXTRON BRAND").slice(0, 26)
+            ? String(activeTpl.cornerLabel || mergedAiEdl.projectTitle || "TAXTRON BRAND").slice(0, 26)
             : ""
       };
       const targetCaptionOptions = activeTpl ? { ...activeTpl.captionOptions } : { ...state.captionOptions };
@@ -1313,6 +1318,7 @@
               <span>${cut.duration.toFixed(2)}s</span>
             </div>
             <div class="clip-actions">
+              <button type="button" class="clip-mini-btn ${cut.userLocked ? "locked" : ""}" data-toggle-lock="cut:${i}" title="${cut.userLocked ? "User-locked (protected from AI Refine & auto-repair) — click to unlock" : "Lock cut against AI Refine & auto-repair"}">${cut.userLocked ? "🔒" : "🔓"}</button>
               <button type="button" class="clip-mini-btn" data-jump-sec="${cut.editedStart}" title="Jump playhead here">▶</button>
               <button type="button" class="clip-mini-btn del" data-del-cut="${i}" title="Delete cut" ${cuts.length <= 1 ? "disabled" : ""}>✕</button>
             </div>
@@ -1369,6 +1375,7 @@
               <span>${cap.startSec.toFixed(2)}s – ${cap.endSec.toFixed(2)}s</span>
             </div>
             <div class="clip-actions">
+              <button type="button" class="clip-mini-btn ${cap.userLocked ? "locked" : ""}" data-toggle-lock="caption:${i}" title="${cap.userLocked ? "User-locked (protected from AI Refine & auto-repair) — click to unlock" : "Lock caption against AI Refine & auto-repair"}">${cap.userLocked ? "🔒" : "🔓"}</button>
               <button type="button" class="clip-mini-btn" data-jump-sec="${cap.startSec}" title="Jump to phrase">▶</button>
               <button type="button" class="clip-mini-btn del" data-del-cap="${i}" title="Delete phrase">✕</button>
             </div>
@@ -1460,6 +1467,7 @@
               <span>${ov.startSec.toFixed(1)}s – ${ov.endSec.toFixed(1)}s</span>
             </div>
             <div class="clip-actions">
+              <button type="button" class="clip-mini-btn ${ov.userLocked ? "locked" : ""}" data-toggle-lock="overlay:${i}" title="${ov.userLocked ? "User-locked (protected from AI Refine & auto-repair) — click to unlock" : "Lock overlay against AI Refine & auto-repair"}">${ov.userLocked ? "🔒" : "🔓"}</button>
               <button type="button" class="clip-mini-btn" data-jump-sec="${ov.startSec + 0.3}" title="Preview overlay">▶</button>
               <button type="button" class="clip-mini-btn del" data-del-ov="${i}" title="Delete overlay">✕</button>
             </div>
@@ -1541,8 +1549,8 @@
           style="left:${left}px;width:${width}px"
           data-tl-select="cut:${i}"
           data-tl-time="${cut.editedStart}"
-          title="${escapeHtml(label)} (${cut.startSec.toFixed(1)}s–${cut.endSec.toFixed(1)}s)">
-          ${cut.zoomPunch ? "⚡ " : ""}${escapeHtml(label)}
+          title="${escapeHtml(label)} (${cut.startSec.toFixed(1)}s–${cut.endSec.toFixed(1)}s)${cut.userLocked ? " [User-Locked]" : ""}">
+          ${cut.userLocked ? "🔒 " : ""}${cut.zoomPunch ? "⚡ " : ""}${escapeHtml(label)}
         </div>`;
       })
       .join("");
@@ -1558,8 +1566,8 @@
           style="left:${left}px;width:${width}px"
           data-tl-select="caption:${i}"
           data-tl-time="${cap.startSec}"
-          title="${escapeHtml(txt)}">
-          ${escapeHtml(txt)}
+          title="${escapeHtml(txt)}${cap.userLocked ? " [User-Locked]" : ""}">
+          ${cap.userLocked ? "🔒 " : ""}${escapeHtml(txt)}
         </div>`;
       })
       .join("");
@@ -1574,8 +1582,8 @@
           style="left:${left}px;width:${width}px;border-color:${escapeHtml(ov.accentColor || "#f5a524")}"
           data-tl-select="overlay:${i}"
           data-tl-time="${ov.startSec + 0.25}"
-          title="${escapeHtml(ov.title)} (${ov.type})">
-          ✦ ${escapeHtml(ov.title)}
+          title="${escapeHtml(ov.title)} (${ov.type})${ov.userLocked ? " [User-Locked]" : ""}">
+          ${ov.userLocked ? "🔒 " : ""}✦ ${escapeHtml(ov.title)}
         </div>`;
       })
       .join("");
@@ -1822,7 +1830,8 @@
           toValue: 199,
           prefix: "₹",
           suffix: "",
-          accentColor: "#f5a524"
+          accentColor: "#f5a524",
+          userLocked: true
         });
         setEdl(next, true, { turnType: "manual_edit" });
       }
@@ -2509,12 +2518,13 @@
         clipId: clip.clipId,
         startSec: 0,
         endSec: Math.min(3, clip.durationSec),
-        zoomPunch: false
+        zoomPunch: false,
+        userLocked: true
       });
-      setEdl(base, true);
+      setEdl(base, true, { turnType: "manual_edit" });
     });
 
-    // Cuts inspector edits (strictly clamped to source clip bounds)
+    // Cuts inspector edits (strictly clamped to source clip bounds; marks cut userLocked)
     dom.cutsInspectorList.addEventListener("change", (e) => {
       const el = e.target;
       const field = el.dataset.cutField;
@@ -2553,14 +2563,26 @@
           }
         }
       }
-      setEdl(next, true);
+      cut.userLocked = true;
+      setEdl(next, true, { turnType: "manual_edit" });
     });
     dom.cutsInspectorList.addEventListener("click", (e) => {
+      const lockBtn = e.target.closest("[data-toggle-lock]");
+      if (lockBtn && state.edl) {
+        const [, idxStr] = lockBtn.dataset.toggleLock.split(":");
+        const idx = Number(idxStr);
+        const next = EDL.serializeEdlForApi(state.edl);
+        if (next.cuts[idx]) {
+          next.cuts[idx].userLocked = !next.cuts[idx].userLocked;
+          setEdl(next, true, { turnType: "manual_edit" });
+        }
+        return;
+      }
       const del = e.target.closest("[data-del-cut]");
       if (del && state.edl && state.edl.cuts.length > 1) {
         const next = EDL.serializeEdlForApi(state.edl);
         next.cuts.splice(Number(del.dataset.delCut), 1);
-        setEdl(next, true);
+        setEdl(next, true, { turnType: "manual_edit" });
         return;
       }
       const jump = e.target.closest("[data-jump-sec]");
@@ -2580,15 +2602,16 @@
       next.captions.push({
         startSec: start,
         endSec: end,
+        userLocked: true,
         words: [
           { text: "NEW", startSec: start, endSec: mid, highlight: false },
           { text: "CAPTION", startSec: mid, endSec: end, highlight: true }
         ]
       });
-      setEdl(next, true);
+      setEdl(next, true, { turnType: "manual_edit" });
     });
 
-    // Captions inspector edits
+    // Captions inspector edits (marks edited caption userLocked)
     dom.captionsInspectorList.addEventListener("change", (e) => {
       if (!state.edl) return;
       const el = e.target;
@@ -2608,7 +2631,8 @@
           endSec: EDL.round3(cap.startSec + (wi + 1) * step),
           highlight: Boolean(cap.words[wi] && cap.words[wi].highlight)
         }));
-        setEdl(next, true);
+        cap.userLocked = true;
+        setEdl(next, true, { turnType: "manual_edit" });
       } else if (el.dataset.capTime) {
         const idx = Number(el.dataset.capIdx);
         const cap = next.captions[idx];
@@ -2631,19 +2655,32 @@
           w.startSec = EDL.round3(cap.startSec + wi * step);
           w.endSec = EDL.round3(cap.startSec + (wi + 1) * step);
         });
-        setEdl(next, true);
+        cap.userLocked = true;
+        setEdl(next, true, { turnType: "manual_edit" });
       }
     });
 
     dom.captionsInspectorList.addEventListener("click", (e) => {
       if (!state.edl) return;
+      const lockBtn = e.target.closest("[data-toggle-lock]");
+      if (lockBtn) {
+        const [, idxStr] = lockBtn.dataset.toggleLock.split(":");
+        const idx = Number(idxStr);
+        const next = EDL.serializeEdlForApi(state.edl);
+        if (next.captions[idx]) {
+          next.captions[idx].userLocked = !next.captions[idx].userLocked;
+          setEdl(next, true, { turnType: "manual_edit" });
+        }
+        return;
+      }
       const hiBtn = e.target.closest("[data-toggle-word-hi]");
       if (hiBtn) {
         const [ci, wi] = hiBtn.dataset.toggleWordHi.split(":").map(Number);
         const next = EDL.serializeEdlForApi(state.edl);
         if (next.captions[ci] && next.captions[ci].words[wi]) {
           next.captions[ci].words[wi].highlight = !next.captions[ci].words[wi].highlight;
-          setEdl(next, true);
+          next.captions[ci].userLocked = true;
+          setEdl(next, true, { turnType: "manual_edit" });
         }
         return;
       }
@@ -2651,14 +2688,14 @@
       if (del) {
         const next = EDL.serializeEdlForApi(state.edl);
         next.captions.splice(Number(del.dataset.delCap), 1);
-        setEdl(next, true);
+        setEdl(next, true, { turnType: "manual_edit" });
         return;
       }
       const jump = e.target.closest("[data-jump-sec]");
       if (jump) seekTo(Number(jump.dataset.jumpSec));
     });
 
-    // Add Motion Graphic Overlays
+    // Add Motion Graphic Overlays (marks newly added overlay userLocked)
     document.querySelectorAll("[data-add-overlay]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (!state.edl || state.edl.totalDuration <= 0) {
@@ -2682,7 +2719,8 @@
             toValue: 50000,
             prefix: "₹",
             suffix: "+",
-            accentColor: "#f5a524"
+            accentColor: "#f5a524",
+            userLocked: true
           });
         } else if (type === "card_3d") {
           next.overlays.push({
@@ -2696,7 +2734,8 @@
             toValue: 350,
             prefix: "+",
             suffix: "%",
-            accentColor: "#f5a524"
+            accentColor: "#f5a524",
+            userLocked: true
           });
         } else if (type === "plate_3d") {
           next.overlays.push({
@@ -2710,7 +2749,8 @@
             toValue: 0,
             prefix: "",
             suffix: "",
-            accentColor: "#38d6c4"
+            accentColor: "#38d6c4",
+            userLocked: true
           });
         } else if (type === "callout_2d") {
           next.overlays.push({
@@ -2724,7 +2764,8 @@
             toValue: 0,
             prefix: "",
             suffix: "",
-            accentColor: "#38d6c4"
+            accentColor: "#38d6c4",
+            userLocked: true
           });
         } else if (type === "glass_card") {
           next.overlays.push({
@@ -2738,7 +2779,8 @@
             toValue: 0,
             prefix: "",
             suffix: "",
-            accentColor: "#38d6c4"
+            accentColor: "#38d6c4",
+            userLocked: true
           });
         } else {
           next.overlays.push({
@@ -2752,7 +2794,8 @@
             toValue: 0,
             prefix: "",
             suffix: "",
-            accentColor: "#38d6c4"
+            accentColor: "#38d6c4",
+            userLocked: true
           });
         }
 
@@ -2761,7 +2804,7 @@
       });
     });
 
-    // Overlays inspector edits
+    // Overlays inspector edits (marks edited overlay userLocked)
     dom.overlaysInspectorList.addEventListener("change", (e) => {
       if (!state.edl) return;
       const el = e.target;
@@ -2782,16 +2825,28 @@
       } else {
         next.overlays[idx][field] = el.value;
       }
-      setEdl(next, true);
+      next.overlays[idx].userLocked = true;
+      setEdl(next, true, { turnType: "manual_edit" });
     });
 
     dom.overlaysInspectorList.addEventListener("click", (e) => {
       if (!state.edl) return;
+      const lockBtn = e.target.closest("[data-toggle-lock]");
+      if (lockBtn) {
+        const [, idxStr] = lockBtn.dataset.toggleLock.split(":");
+        const idx = Number(idxStr);
+        const next = EDL.serializeEdlForApi(state.edl);
+        if (next.overlays[idx]) {
+          next.overlays[idx].userLocked = !next.overlays[idx].userLocked;
+          setEdl(next, true, { turnType: "manual_edit" });
+        }
+        return;
+      }
       const del = e.target.closest("[data-del-ov]");
       if (del) {
         const next = EDL.serializeEdlForApi(state.edl);
         next.overlays.splice(Number(del.dataset.delOv), 1);
-        setEdl(next, true);
+        setEdl(next, true, { turnType: "manual_edit" });
         return;
       }
       const jump = e.target.closest("[data-jump-sec]");

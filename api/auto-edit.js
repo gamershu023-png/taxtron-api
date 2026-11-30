@@ -152,6 +152,10 @@ const EDL_RESPONSE_SCHEMA = {
             format: "enum",
             enum: SAFE_TRANSITIONS,
             description: "Transition entering this cut"
+          },
+          userLocked: {
+            type: SchemaType.BOOLEAN,
+            description: "True if this cut was manually locked by the user and must be preserved unchanged"
           }
         },
         required: ["clipId", "startSec", "endSec", "zoomPunch"]
@@ -165,6 +169,10 @@ const EDL_RESPONSE_SCHEMA = {
         properties: {
           startSec: { type: SchemaType.NUMBER, description: "Phrase start time on the edited timeline in seconds" },
           endSec: { type: SchemaType.NUMBER, description: "Phrase end time on the edited timeline in seconds" },
+          userLocked: {
+            type: SchemaType.BOOLEAN,
+            description: "True if this caption phrase was manually locked by the user and must be preserved unchanged"
+          },
           words: {
             type: SchemaType.ARRAY,
             items: {
@@ -207,7 +215,11 @@ const EDL_RESPONSE_SCHEMA = {
           toValue: { type: SchemaType.NUMBER, description: "Counter target value (used for number_counter or card_3d)" },
           prefix: { type: SchemaType.STRING, description: "Numeric prefix such as ₹, $, +" },
           suffix: { type: SchemaType.STRING, description: "Numeric suffix such as %, +, K, L" },
-          accentColor: { type: SchemaType.STRING, description: "Hex color e.g. #38d6c4 or #f5a524" }
+          accentColor: { type: SchemaType.STRING, description: "Hex color e.g. #38d6c4 or #f5a524" },
+          userLocked: {
+            type: SchemaType.BOOLEAN,
+            description: "True if this overlay was manually locked by the user and must be preserved unchanged"
+          }
         },
         required: ["type", "startSec", "endSec", "title", "accentColor"]
       }
@@ -259,7 +271,7 @@ STRICT RULES:
    - If an existing template closely matches the user's clip topic & prompt, set matchedTemplateId to its exact id and leave synthesizedTemplate null.
    - If NO existing template fits the user's clip topic/request well, synthesize a brand-new, high-craft reusable template in synthesizedTemplate (transparent overlays only, safe yPct 20-88, scale 0.75-1.35) and apply its palette & overlay style to this EDL!
    - If availableMusic is provided, set matchedMusicId to the best matching track id (or "" if none fits).
-9. If existingEdl is provided, treat the user prompt as an iterative refinement: preserve everything the user didn't ask to change and apply their requested tweaks cleanly.
+9. If existingEdl is provided, treat the user prompt as an iterative refinement: preserve everything the user didn't ask to change and apply their requested tweaks cleanly. Any cut, caption, or overlay in existingEdl with "userLocked": true is an explicit manual override — preserve its exact clipId, timing (startSec/endSec), speed, transition, zoomPunch, words/highlights, overlay fields, and "userLocked": true without silently altering or deleting it.
 10. Return strictly valid JSON conforming to the response schema.`;
 
 function setCors(res) {
@@ -351,6 +363,99 @@ function sanitizeAvailableMusic(list) {
     }));
 }
 
+export function preserveUserLockedItems(existingEdl, aiEdl) {
+  if (!existingEdl || typeof existingEdl !== "object") return aiEdl;
+  if (!aiEdl || typeof aiEdl !== "object") return aiEdl;
+
+  const result = {
+    ...aiEdl,
+    cuts: Array.isArray(aiEdl.cuts) ? aiEdl.cuts.map((c) => ({ ...c })) : [],
+    captions: Array.isArray(aiEdl.captions)
+      ? aiEdl.captions.map((cap) => ({
+          ...cap,
+          words: Array.isArray(cap.words) ? cap.words.map((w) => ({ ...w })) : []
+        }))
+      : [],
+    overlays: Array.isArray(aiEdl.overlays)
+      ? aiEdl.overlays.map((ov) => ({
+          ...ov,
+          bullets: Array.isArray(ov.bullets) ? [...ov.bullets] : []
+        }))
+      : []
+  };
+
+  const overlapsWindow = (aStart, aEnd, bStart, bEnd, tol) =>
+    Math.min(Number(aEnd) || 0, Number(bEnd) || 0) - Math.max(Number(aStart) || 0, Number(bStart) || 0) > tol;
+
+  const prevCuts = Array.isArray(existingEdl.cuts) ? existingEdl.cuts : [];
+  prevCuts.forEach((cut, idx) => {
+    if (!cut || !cut.userLocked) return;
+    const lockedCut = {
+      clipId: cut.clipId,
+      startSec: Number(cut.startSec) || 0,
+      endSec: Number(cut.endSec) || 0,
+      speed: Number(cut.speed) || 1.0,
+      transition: SAFE_TRANSITIONS.includes(cut.transition) ? cut.transition : "cut",
+      zoomPunch: Boolean(cut.zoomPunch),
+      userLocked: true
+    };
+    if (idx < result.cuts.length) {
+      result.cuts[idx] = lockedCut;
+    } else {
+      result.cuts.push(lockedCut);
+    }
+  });
+
+  const prevCaptions = Array.isArray(existingEdl.captions) ? existingEdl.captions : [];
+  const lockedCaptions = prevCaptions.filter((cap) => Boolean(cap && cap.userLocked));
+  if (lockedCaptions.length > 0) {
+    const unlockedAiCaptions = result.captions.filter(
+      (cand) =>
+        !lockedCaptions.some((locked) =>
+          overlapsWindow(cand.startSec, cand.endSec, locked.startSec, locked.endSec, 0.08)
+        )
+    );
+    const preservedCaptions = lockedCaptions.map((cap) => ({
+      startSec: Number(cap.startSec) || 0,
+      endSec: Number(cap.endSec) || 0,
+      userLocked: true,
+      words: Array.isArray(cap.words)
+        ? cap.words.map((w) => ({
+            text: String(w.text || ""),
+            startSec: Number(w.startSec) || 0,
+            endSec: Number(w.endSec) || 0,
+            highlight: Boolean(w.highlight)
+          }))
+        : []
+    }));
+    result.captions = [...unlockedAiCaptions, ...preservedCaptions].sort(
+      (a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0)
+    );
+  }
+
+  const prevOverlays = Array.isArray(existingEdl.overlays) ? existingEdl.overlays : [];
+  const lockedOverlays = prevOverlays.filter((ov) => Boolean(ov && ov.userLocked));
+  if (lockedOverlays.length > 0) {
+    const unlockedAiOverlays = result.overlays.filter(
+      (cand) =>
+        !lockedOverlays.some((locked) =>
+          overlapsWindow(cand.startSec, cand.endSec, locked.startSec, locked.endSec, 0.08)
+        )
+    );
+    const preservedOverlays = lockedOverlays.map((ov) => ({
+      ...ov,
+      bullets: Array.isArray(ov.bullets) ? [...ov.bullets] : [],
+      fullscreen: Boolean(ov.fullscreen && (ov.type === "slate" || ov.type === "end_card")),
+      userLocked: true
+    }));
+    result.overlays = [...unlockedAiOverlays, ...preservedOverlays].sort(
+      (a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0)
+    );
+  }
+
+  return result;
+}
+
 export const config = {
   maxDuration: 60
 };
@@ -421,6 +526,17 @@ export default async function handler(req, res) {
       ? Number(audioDurationSec)
       : totalRawDuration;
 
+    const lockedCutsCount = existingEdl && Array.isArray(existingEdl.cuts)
+      ? existingEdl.cuts.filter((c) => c && c.userLocked).length
+      : 0;
+    const lockedCapsCount = existingEdl && Array.isArray(existingEdl.captions)
+      ? existingEdl.captions.filter((c) => c && c.userLocked).length
+      : 0;
+    const lockedOverlaysCount = existingEdl && Array.isArray(existingEdl.overlays)
+      ? existingEdl.overlays.filter((o) => o && o.userLocked).length
+      : 0;
+    const hasLockedOverrides = lockedCutsCount + lockedCapsCount + lockedOverlaysCount > 0;
+
     const directorBrief = [
       `CLIPS MANIFEST (${cleanManifest.length} clips, total raw duration: ${totalRawDuration.toFixed(2)}s):`,
       JSON.stringify(cleanManifest, null, 2),
@@ -438,6 +554,9 @@ export default async function handler(req, res) {
         ? `AVAILABLE BACKGROUND MUSIC TRACKS (${cleanMusic.length}):\n${JSON.stringify(cleanMusic)}`
         : "",
       stylePreset ? `SELECTED STYLE PRESET: ${stylePreset}` : "",
+      hasLockedOverrides
+        ? `USER-LOCKED OVERRIDES (MUST PRESERVE VERBATIM): ${lockedCutsCount} locked cut(s), ${lockedCapsCount} locked caption(s), ${lockedOverlaysCount} locked overlay(s). Keep every item with "userLocked": true unchanged in timing, text, and fields.`
+        : "",
       existingEdl ? `EXISTING EDL TO REFINE:\n${JSON.stringify(existingEdl)}` : "",
       `USER DIRECTION:\n${userPrompt}`
     ].filter(Boolean).join("\n\n");
@@ -445,6 +564,19 @@ export default async function handler(req, res) {
     parts.push({ text: directorBrief });
 
     // SHA-256 EDL Cache: identical clip manifest + prompt + preset avoids burning Gemini Free Tier RPD quota
+    const existingEdlLockDigest = existingEdl
+      ? crypto
+          .createHash("md5")
+          .update(
+            JSON.stringify({
+              lockedCuts: (existingEdl.cuts || []).filter((c) => c && c.userLocked),
+              lockedCaps: (existingEdl.captions || []).filter((c) => c && c.userLocked),
+              lockedOverlays: (existingEdl.overlays || []).filter((o) => o && o.userLocked)
+            })
+          )
+          .digest("hex")
+      : "";
+
     const cacheKey = crypto
       .createHash("sha256")
       .update(
@@ -452,7 +584,9 @@ export default async function handler(req, res) {
           clips: cleanManifest,
           prompt: userPrompt,
           stylePreset,
-          existingEdl: existingEdl ? { cuts: existingEdl.cuts?.length, title: existingEdl.projectTitle } : null,
+          existingEdl: existingEdl
+            ? { cuts: existingEdl.cuts?.length, title: existingEdl.projectTitle, lockDigest: existingEdlLockDigest }
+            : null,
           hasAudio: Boolean(audioBase64),
           audioHash: audioBase64 ? crypto.createHash("md5").update(String(audioBase64).slice(0, 64000)).digest("hex") : ""
         })
@@ -526,8 +660,10 @@ export default async function handler(req, res) {
             }));
           }
 
+          const finalEdl = existingEdl ? preserveUserLockedItems(existingEdl, parsed) : parsed;
+
           const responsePayload = {
-            edl: parsed,
+            edl: finalEdl,
             model: modelName,
             matchedTemplateId,
             matchedMusicId,

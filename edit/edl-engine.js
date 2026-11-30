@@ -201,6 +201,7 @@
         speed: round3(speed),
         transition,
         zoomPunch: Boolean(item.zoomPunch),
+        userLocked: Boolean(item.userLocked),
         duration,
         editedStart,
         editedEnd
@@ -223,6 +224,7 @@
           inSec: 0,
           outSec: dur,
           zoomPunch: i === 0,
+          userLocked: false,
           duration: dur,
           editedStart,
           editedEnd
@@ -253,12 +255,13 @@
       const s = Math.max(0, Number.isFinite(Number(cap.startSec)) ? Number(cap.startSec) : 0);
       const fallbackDur = Math.max(0.6, rawWords.length * 0.35);
       const e = Number.isFinite(Number(cap.endSec)) && Number(cap.endSec) > s ? Number(cap.endSec) : s + fallbackDur;
-      parsedCaps.push({ rawStart: s, rawEnd: e, rawWords });
+      parsedCaps.push({ rawStart: s, rawEnd: e, rawWords, userLocked: Boolean(cap.userLocked) });
     }
     parsedCaps.sort((a, b) => a.rawStart - b.rawStart);
 
     const captions = [];
     if (parsedCaps.length > 0 && totalDuration > 0.2) {
+      const hasLockedCaptions = parsedCaps.some((c) => c.userLocked);
       const maxRawCapEnd = Math.max(...parsedCaps.map((c) => c.rawEnd));
       const minRawCapStart = Math.min(...parsedCaps.map((c) => c.rawStart));
 
@@ -275,7 +278,7 @@
       const isHeavilyOverlapping = parsedCaps.length >= 2 && overlapCount >= Math.ceil(parsedCaps.length * 0.6);
       const minNaturalPhrases = Math.max(cuts.length, Math.ceil(totalDuration / 4.2));
 
-      if ((endsTooEarly || isHeavilyOverlapping) && parsedCaps.length >= minNaturalPhrases) {
+      if (!hasLockedCaptions && (endsTooEarly || isHeavilyOverlapping) && parsedCaps.length >= minNaturalPhrases) {
         // Enough phrases exist — pace them cleanly across full [pad, totalDuration - pad]
         const pad = Math.min(0.15, totalDuration * 0.02);
         const usable = Math.max(0.4, totalDuration - pad * 2);
@@ -295,6 +298,7 @@
           captions.push({
             startSec: capStart,
             endSec: Math.max(capStart + 0.15, capEnd),
+            userLocked: false,
             words: distributeWordTimings(item.rawWords, capStart, Math.max(capStart + 0.15, capEnd), 1)
           });
         }
@@ -305,6 +309,20 @@
 
         for (let i = 0; i < parsedCaps.length; i++) {
           const item = parsedCaps[i];
+          if (item.userLocked) {
+            const capStart = clamp(item.rawStart, 0, Math.max(0, totalDuration - 0.15));
+            const capEnd = clamp(item.rawEnd, capStart + 0.15, totalDuration);
+            if (capEnd <= capStart + 0.05) continue;
+            prevEnd = Math.max(prevEnd, capEnd + 0.02);
+            captions.push({
+              startSec: round3(capStart),
+              endSec: round3(capEnd),
+              userLocked: true,
+              words: distributeWordTimings(item.rawWords, capStart, capEnd, 1)
+            });
+            continue;
+          }
+
           const remainingPhrases = parsedCaps.length - i;
           const minNeededTail = (remainingPhrases - 1) * 0.35;
           const maxAllowedStart = Math.max(0, totalDuration - minNeededTail - 0.3);
@@ -323,6 +341,7 @@
           captions.push({
             startSec: round3(capStart),
             endSec: round3(capEnd),
+            userLocked: false,
             words: distributeWordTimings(item.rawWords, capStart, capEnd, scale)
           });
         }
@@ -355,6 +374,7 @@
             captions.push({
               startSec: s,
               endSec: e,
+              userLocked: false,
               words: distributeWordTimings(cueWords, s, e, 1)
             });
           }
@@ -374,6 +394,7 @@
         captions.push({
           startSec: s,
           endSec: e,
+          userLocked: false,
           words: distributeWordTimings(cueWords, s, e, 1)
         });
       }
@@ -390,12 +411,13 @@
       const s = Math.max(0, Number.isFinite(Number(ov.startSec)) ? Number(ov.startSec) : 0);
       const defaultDur = type === "glass_card" ? 3.2 : 2.4;
       const e = Number.isFinite(Number(ov.endSec)) && Number(ov.endSec) > s ? Number(ov.endSec) : s + defaultDur;
-      parsedOverlays.push({ ov, type, rawStart: s, rawEnd: e });
+      parsedOverlays.push({ ov, type, rawStart: s, rawEnd: e, userLocked: Boolean(ov.userLocked) });
     }
     parsedOverlays.sort((a, b) => a.rawStart - b.rawStart);
 
     const overlays = [];
     if (parsedOverlays.length > 0 && totalDuration > 0.4) {
+      const hasLockedOverlays = parsedOverlays.some((o) => o.userLocked);
       const maxRawOvEnd = Math.max(...parsedOverlays.map((o) => o.rawEnd));
       const ovEndsTooEarly =
         totalDuration >= 10.0 &&
@@ -403,7 +425,7 @@
         maxRawOvEnd < totalDuration * 0.72 &&
         (ensureFullCoverage || cuts.length >= 2);
 
-      if (ovEndsTooEarly) {
+      if (ovEndsTooEarly && !hasLockedOverlays) {
         // Spread existing overlays evenly across the entire timeline (aligned near cut starts)
         const targetCount = parsedOverlays.length;
         const slotSpan = totalDuration / targetCount;
@@ -431,7 +453,16 @@
         const minOvDur = Math.min(1.1, (totalDuration / Math.max(1, parsedOverlays.length)) * 0.75);
 
         for (let i = 0; i < parsedOverlays.length; i++) {
-          const { ov, type, rawStart, rawEnd } = parsedOverlays[i];
+          const { ov, type, rawStart, rawEnd, userLocked } = parsedOverlays[i];
+          if (userLocked) {
+            const startSec = round3(clamp(rawStart, 0, Math.max(0, totalDuration - 0.35)));
+            const endSec = round3(clamp(rawEnd, startSec + 0.35, totalDuration));
+            if (endSec - startSec < 0.2) continue;
+            prevOvEnd = Math.max(prevOvEnd, endSec + 0.08);
+            overlays.push(buildNormalizedOverlay(ov, type, startSec, endSec));
+            continue;
+          }
+
           const remaining = parsedOverlays.length - i;
           const tailReserve = (remaining - 1) * (minOvDur + 0.1);
           const maxStart = Math.max(0, totalDuration - tailReserve - minOvDur);
@@ -648,6 +679,7 @@
     return {
       type,
       fullscreen: isExplicitFullscreen,
+      userLocked: Boolean(ov.userLocked),
       startSec: round3(startSec),
       endSec: round3(endSec),
       title: String(ov.title || "Key Highlight").slice(0, 90),
@@ -1067,11 +1099,13 @@
         endSec: round3(c.endSec),
         speed: round3(Number(c.speed) || 1.0),
         transition: c.transition || "cut",
-        zoomPunch: Boolean(c.zoomPunch)
+        zoomPunch: Boolean(c.zoomPunch),
+        userLocked: Boolean(c.userLocked)
       })),
       captions: (edl.captions || []).map((cap) => ({
         startSec: round3(cap.startSec),
         endSec: round3(cap.endSec),
+        userLocked: Boolean(cap.userLocked),
         words: (cap.words || []).map((w) => ({
           text: w.text,
           startSec: round3(w.startSec),
@@ -1082,6 +1116,7 @@
       overlays: (edl.overlays || []).map((ov) => ({
         type: ov.type,
         fullscreen: Boolean(ov.fullscreen && (ov.type === "slate" || ov.type === "end_card")),
+        userLocked: Boolean(ov.userLocked),
         startSec: round3(ov.startSec),
         endSec: round3(ov.endSec),
         title: ov.title,
@@ -1095,6 +1130,118 @@
       })),
       directorNotes: edl.directorNotes || ""
     };
+  }
+
+  /**
+   * Deterministically preserve user-locked cuts, captions, and overlays from `previousEdl`
+   * when merging a candidate EDL (e.g., from an AI Refine run) so manual tweaks are never
+   * silently overwritten or dropped.
+   */
+  function mergeUserLockedItems(previousEdl, candidateEdl) {
+    if (!previousEdl || typeof previousEdl !== "object") return candidateEdl;
+    if (!candidateEdl || typeof candidateEdl !== "object") return previousEdl;
+
+    const merged = {
+      ...candidateEdl,
+      cuts: Array.isArray(candidateEdl.cuts) ? candidateEdl.cuts.map((c) => ({ ...c })) : [],
+      captions: Array.isArray(candidateEdl.captions)
+        ? candidateEdl.captions.map((cap) => ({
+            ...cap,
+            words: Array.isArray(cap.words) ? cap.words.map((w) => ({ ...w })) : []
+          }))
+        : [],
+      overlays: Array.isArray(candidateEdl.overlays)
+        ? candidateEdl.overlays.map((ov) => ({
+            ...ov,
+            bullets: Array.isArray(ov.bullets) ? [...ov.bullets] : []
+          }))
+        : []
+    };
+
+    const prevCuts = Array.isArray(previousEdl.cuts) ? previousEdl.cuts : [];
+    const lockedCutEntries = prevCuts
+      .map((c, idx) => ({ cut: c, idx }))
+      .filter(({ cut }) => Boolean(cut && cut.userLocked));
+
+    if (lockedCutEntries.length > 0) {
+      for (const { cut, idx } of lockedCutEntries) {
+        const preservedCut = {
+          clipId: cut.clipId,
+          startSec: round3(cut.startSec),
+          endSec: round3(cut.endSec),
+          speed: round3(Number(cut.speed) || 1.0),
+          transition: cut.transition || "cut",
+          zoomPunch: Boolean(cut.zoomPunch),
+          userLocked: true
+        };
+        if (idx < merged.cuts.length) {
+          merged.cuts[idx] = preservedCut;
+        } else {
+          merged.cuts.push(preservedCut);
+        }
+      }
+    }
+
+    const overlapsWindow = (aStart, aEnd, bStart, bEnd, tol) =>
+      Math.min(Number(aEnd) || 0, Number(bEnd) || 0) - Math.max(Number(aStart) || 0, Number(bStart) || 0) > tol;
+
+    const prevCaps = Array.isArray(previousEdl.captions) ? previousEdl.captions : [];
+    const lockedCaps = prevCaps.filter((cap) => Boolean(cap && cap.userLocked));
+    if (lockedCaps.length > 0) {
+      const unlockedCandidateCaps = merged.captions.filter(
+        (cand) =>
+          !lockedCaps.some((locked) =>
+            overlapsWindow(cand.startSec, cand.endSec, locked.startSec, locked.endSec, 0.08)
+          )
+      );
+      const preservedCaps = lockedCaps.map((cap) => ({
+        startSec: round3(cap.startSec),
+        endSec: round3(cap.endSec),
+        userLocked: true,
+        words: Array.isArray(cap.words)
+          ? cap.words.map((w) => ({
+              text: w.text,
+              startSec: round3(w.startSec),
+              endSec: round3(w.endSec),
+              highlight: Boolean(w.highlight)
+            }))
+          : []
+      }));
+      merged.captions = [...unlockedCandidateCaps, ...preservedCaps].sort(
+        (a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0)
+      );
+    }
+
+    const prevOverlays = Array.isArray(previousEdl.overlays) ? previousEdl.overlays : [];
+    const lockedOverlays = prevOverlays.filter((ov) => Boolean(ov && ov.userLocked));
+    if (lockedOverlays.length > 0) {
+      const unlockedCandidateOverlays = merged.overlays.filter(
+        (cand) =>
+          !lockedOverlays.some((locked) =>
+            overlapsWindow(cand.startSec, cand.endSec, locked.startSec, locked.endSec, 0.08)
+          )
+      );
+      const preservedOverlays = lockedOverlays.map((ov) => ({
+        type: ov.type,
+        fullscreen: Boolean(ov.fullscreen && (ov.type === "slate" || ov.type === "end_card")),
+        userLocked: true,
+        startSec: round3(ov.startSec),
+        endSec: round3(ov.endSec),
+        title: ov.title,
+        subtitle: ov.subtitle || "",
+        bullets: Array.isArray(ov.bullets) ? [...ov.bullets] : [],
+        fromValue: Number(ov.fromValue) || 0,
+        toValue: Number(ov.toValue) || 0,
+        prefix: ov.prefix || "",
+        suffix: ov.suffix || "",
+        accentColor: ov.accentColor || "#38d6c4"
+      }));
+      merged.overlays = [...unlockedCandidateOverlays, ...preservedOverlays].sort(
+        (a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0)
+      );
+    }
+
+    return merged;
   }
 
   /* --------------------------------------------------------------------------
@@ -1491,11 +1638,13 @@
       let mutated = false;
 
       // 1. Repair blank / black frames by trimming cut boundaries away from dead leader/trailer frames
+      // Respect userLocked cuts so manual trims are never silently overwritten.
       const repairedCutIndices = new Set();
       for (const bf of blankFrames) {
         const ci = Number(bf.cutIndex);
         if (!Number.isInteger(ci) || ci < 0 || ci >= patched.cuts.length || repairedCutIndices.has(ci)) continue;
         const cut = patched.cuts[ci];
+        if (cut.userLocked) continue;
         const clip = clipsMap.get(cut.clipId);
         const clipDur = clip ? Math.max(0.4, Number(clip.durationSec) || 5) : cut.endSec;
         const span = cut.endSec - cut.startSec;
@@ -1528,12 +1677,18 @@
       }
 
       // 2. Repair opaque full-screen overlays covering the underlying video
+      // Respect userLocked overlays so manual overlay tweaks are never silently overwritten.
       if (coveredFrames.length > 0) {
         let ovFixed = 0;
+        let touchedLockedOverlay = false;
         for (const cf of coveredFrames) {
           const t = Number(cf.time) || 0;
           for (const ov of patched.overlays) {
             if (t >= ov.startSec - 0.1 && t <= ov.endSec + 0.1) {
+              if (ov.userLocked) {
+                touchedLockedOverlay = true;
+                continue;
+              }
               if (ov.fullscreen === true || ov.type === "slate" || ov.type === "end_card") {
                 ov.fullscreen = false;
                 if (ov.type === "slate" || ov.type === "end_card") {
@@ -1546,7 +1701,12 @@
           }
         }
         // If covered frame persisted despite non-slate types, also trim overly large caption scale
-        if (ovFixed === 0 && workingCapOpts.scale > 1.05) {
+        // unless the active overlay at that timestamp was explicitly user-locked
+        const hasLockedCaptionAtCovered = coveredFrames.some((cf) => {
+          const t = Number(cf.time) || 0;
+          return patched.captions.some((cap) => cap.userLocked && t >= cap.startSec - 0.1 && t <= cap.endSec + 0.1);
+        });
+        if (ovFixed === 0 && !touchedLockedOverlay && !hasLockedCaptionAtCovered && workingCapOpts.scale > 1.05) {
           workingCapOpts = { ...workingCapOpts, scale: 0.98 };
           mutated = true;
           recordRepair("Reduced oversized caption scale to keep underlying footage visible");
@@ -1555,11 +1715,12 @@
         }
       }
 
-      // 3. Repair frozen/static frames on cut boundaries
+      // 3. Repair frozen/static frames on cut boundaries (respecting userLocked cuts)
       for (const ff of frozenFrames) {
         const ci = Number(ff.cutIndex);
         if (!Number.isInteger(ci) || ci < 0 || ci >= patched.cuts.length || repairedCutIndices.has(ci)) continue;
         const cut = patched.cuts[ci];
+        if (cut.userLocked) continue;
         const span = cut.endSec - cut.startSec;
         if (span > MIN_CUT_SEC + 0.3) {
           cut.startSec = round3(cut.startSec + 0.25);
@@ -1954,6 +2115,7 @@
     getActiveCaption,
     getActiveOverlays,
     serializeEdlForApi,
+    mergeUserLockedItems,
     detectSpeechSegments,
     extractConcatenatedAudioWav,
     HistoryStack

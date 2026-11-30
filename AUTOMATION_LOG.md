@@ -23,3 +23,10 @@ Each automated run tackles **one** `[ ]` task, verifies syntax/imports/tests, ma
 - **Summary:** Audited `edit/`, `api/`, `cloud-worker/`, `firestore.rules`, and `storage.rules`; documented the end-to-end pipeline, 3-layer separation (Core Mechanics / Composable Finishing Modules / Topic & Trend Style Packs), and `~₹10` Pro export compute budget guardrails in `ARCHITECTURE.md`; hardened `storage.rules` so `edit-uploads/{uid}/{allPaths=**}` supports cleanup deletes (`request.resource == null` + explicit `allow delete`) and `.mov` (`video/quicktime`) / `application/octet-stream` / empty or null `contentType` uploads up to 150 MB while preserving `edit-renders/` and `edit-assets/`; initialized `ROADMAP_QUEUE.md` with 15 atomic tasks (`RQ-01`–`RQ-15`).
 - **Verification:** Verified `storage.rules` (`service firebase.storage`, balanced braces, `.mov` / empty / null `contentType` & cleanup delete clauses), `firestore.rules` (`service cloud.firestore`), `node --check` across `api/*.js` & `edit/*.js`, and `python3 -m py_compile cloud-worker/modal_render.py`.
 - **Commit:** Pending commit on `main`
+
+## [2026-11-30 17:04 UTC] RQ-01 — Explicit User-Override Lock Flags on EDL Cuts, Captions & Overlays
+- **Status:** Completed
+- **Files Changed:** `edit/edl-engine.js`, `edit/studio-app.js`, `api/auto-edit.js`, `ROADMAP_QUEUE.md`, `AUTOMATION_LOG.md`
+- **Summary:** Added `userLocked: true` flags to manually added/edited cuts, captions, and overlays plus lock/unlock inspector toggles and timeline badges; preserved `userLocked` items across `normalizeEdl`, `serializeEdlForApi`, `mergeUserLockedItems`, server-side AI Refine (`preserveUserLockedItems` + schema/prompt/cache-key awareness in `api/auto-edit.js`), and pre-export auto-repair (`reviewAndRepairEdit`).
+- **Verification:** Passed `node --check` on `edit/edl-engine.js`, `edit/studio-app.js`, and `api/auto-edit.js`; verified 178/178 DOM ID parity with `edit/index.html`, relative imports, and unit assertions for `normalizeEdl`, `serializeEdlForApi`, `mergeUserLockedItems`, `reviewAndRepairEdit`, and `preserveUserLockedItems`.
+- **Commit:** Pending commit on `main`
