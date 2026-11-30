@@ -10,19 +10,34 @@ service firebase.storage {
       return isSignedIn() && request.auth.uid == 'VxlPIeqMleUaw0cXuFM9TBbuhqt2';
     }
 
-    // Authenticated users upload raw source clips (max 150 MB video) for Cloud 1080p 60fps rendering
+    function isAllowedVideoUploadContentType() {
+      return request.resource.contentType == null
+        || request.resource.contentType == ''
+        || request.resource.contentType == 'application/octet-stream'
+        || request.resource.contentType == 'video/quicktime'
+        || request.resource.contentType.matches('video/.*');
+    }
+
+    function isAllowedAssetUploadContentType() {
+      return request.resource.contentType == null
+        || request.resource.contentType == ''
+        || request.resource.contentType == 'application/octet-stream'
+        || request.resource.contentType.matches('image/.*')
+        || request.resource.contentType.matches('audio/.*');
+    }
+
+    // Authenticated users upload raw source clips (max 150 MB video, including .mov / octet-stream / empty contentType)
+    // and may delete their own temporary uploads (`request.resource == null` or explicit delete) for cleanup.
     match /edit-uploads/{uid}/{allPaths=**} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
       allow write: if isSignedIn()
         && (request.auth.uid == uid || isAdmin())
         && (
           request.resource == null
           || (
             request.resource.size <= 150 * 1024 * 1024
-            && (
-              request.resource.contentType.matches('video/.*')
-              || request.resource.contentType == 'application/octet-stream'
-            )
+            && isAllowedVideoUploadContentType()
           )
         );
     }
@@ -34,20 +49,17 @@ service firebase.storage {
       allow write: if isAdmin();
     }
 
-    // AI-generated B-roll images, stickers, background music loops & TTS voiceovers (max 30 MB)
+    // User-uploaded logos/overlays, AI B-roll stills, procedural/custom audio & TTS voiceovers (max 30 MB)
     match /edit-assets/{uid}/{allPaths=**} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
       allow write: if isSignedIn()
         && (request.auth.uid == uid || isAdmin())
         && (
           request.resource == null
           || (
             request.resource.size <= 30 * 1024 * 1024
-            && (
-              request.resource.contentType.matches('image/.*')
-              || request.resource.contentType.matches('audio/.*')
-              || request.resource.contentType == 'application/octet-stream'
-            )
+            && isAllowedAssetUploadContentType()
           )
         );
     }
