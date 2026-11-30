@@ -1453,7 +1453,15 @@
               watermark: false,
               storageBucket,
               inputPaths,
-              inputUrls
+              inputUrls,
+              musicUrl: (edl && edl.musicTrack && edl.musicTrack.url) || "",
+              voiceoverUrl: (edl && edl.voiceoverTrack && edl.voiceoverTrack.url) || "",
+              brollAssets: (edl && Array.isArray(edl.brollAssets) ? edl.brollAssets : []),
+              colorGrade: (edl && edl.colorGrade) || "none",
+              beatSync: edl ? edl.beatSync !== false : true,
+              musicDuckingDb: (edl && Number(edl.musicDuckingDb)) || -14,
+              templateId: (edl && (edl.activeCloudTemplateId || edl.templateId)) || "",
+              enableGeminiQa: true
             })
           });
 

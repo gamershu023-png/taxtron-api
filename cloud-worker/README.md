@@ -25,6 +25,7 @@ This worker powers **Cloud 1080p 60fps H.264/AAC WhatsApp-compatible Pro Exports
 | --- | --- |
 | `FIREBASE_SERVICE_ACCOUNT` | Paste the **entire contents** of the Firebase Admin JSON file you downloaded in Step 1 |
 | `FIREBASE_STORAGE_BUCKET` | `taxtron-ai.firebasestorage.app` *(or `taxtron-ai.appspot.com` — match your Firebase Storage bucket)* |
+| `GEMINI_API_KEY` | *(Optional, recommended)* Enables post-render Gemini Multimodal frame QA cross-checking |
 | `MODAL_WEBHOOK_SECRET` | *(Optional, recommended)* Any random strong string (must match Vercel if set) |
 
 ---
@@ -44,7 +45,9 @@ In **Vercel → Project Settings → Environment Variables**, add:
 
 | Variable | Purpose |
 | --- | --- |
-| `MODAL_WEBHOOK_URL` | Your live `trigger_render` HTTPS URL from Modal (enables Cloud 1080p 60fps mode) |
+| `GEMINI_API_KEY` | AI Director (`gemini-3.8-flash` / `gemini-4-argon`), Lyria music, Gemini TTS & Gemini B-roll image generation |
+| `SARVAM_API_KEY` | Indian-language AI voiceovers (Hindi, Marathi, Tamil, Telugu, Bengali, Gujarati, etc.) via `/api/generate-audio` |
+| `MODAL_WEBHOOK_URL` | Your live `trigger_render` HTTPS URL from Modal (enables L4 GPU Cloud 1080p 60fps mode) |
 | `FIREBASE_STORAGE_BUCKET` | `taxtron-ai.firebasestorage.app` *(or `taxtron-ai.appspot.com`)* |
 | `FIREBASE_SERVICE_ACCOUNT` | *(Optional)* Same Firebase Admin JSON if needed by future server routes |
 | `MODAL_WEBHOOK_SECRET` | *(Optional)* Must match the value in Modal `taxtron-render-secrets` |
@@ -57,8 +60,8 @@ Redeploy Vercel once after saving env vars.
 
 ## Pipeline Architecture
 
-1. **Direct Firebase Storage Upload (`/edit` + `/api/upload-url`):** Authenticated browser uploads raw clip(s) directly via Firebase Storage Web SDK to `edit-uploads/{uid}/{jobId}/input.mp4` (max 150 MB video, bypassing Vercel's 4.5 MB body limit).
-2. **Orchestration (`/api/cloud-render`):** Vercel dispatches the EDL + Firebase Storage path(s) to `MODAL_WEBHOOK_URL`.
-3. **Cloud Render (`modal_render.py`):** Modal worker downloads from Firebase Storage → runs `faster-whisper` word-level timing if needed → renders transparent Chromium HTML5 Canvas overlays → composites 1080p 60fps H.264 (`yuv420p`, `+faststart`) + 48kHz AAC MP4 via FFmpeg → runs 5-frame visual self-review (auto-repairs up to 2 passes) → uploads final MP4 to `edit-renders/{uid}/{jobId}/output.mp4` → deletes temporary `edit-uploads/{uid}/{jobId}/input.mp4` immediately → updates Firestore `edit_jobs/{jobId}` (`status: "ready"`, `downloadUrl`).
+1. **Direct Firebase Storage Upload (`/edit` + `/api/upload-url`):** Authenticated browser uploads raw clip(s) directly via Firebase Storage Web SDK to `edit-uploads/{uid}/{jobId}/input.mp4` (max 150 MB video) and AI creative assets (music, voiceovers, B-roll images) to `edit-assets/{uid}/` (max 30 MB).
+2. **Orchestration (`/api/cloud-render`):** Vercel dispatches the EDL + Firebase Storage path(s) + LUT grade + beat-sync + AI audio/B-roll tracks to `MODAL_WEBHOOK_URL`.
+3. **GPU Cloud Render (`modal_render.py` on Modal `L4` GPU):** Downloads from Firebase Storage → runs `faster-whisper` word-level timing + `librosa` beat-onset snapping → composites Ken Burns B-roll, LUT color grading, `xfade` transitions, word-by-word `ASS/libass` kinetic subtitles, cubic-bezier Chromium motion FX, and FFmpeg `sidechaincompress` audio ducking via **`h264_nvenc`** (with automatic CPU `libx264` fallback) → runs **ffprobe A/V sync + 5-frame luminance + Gemini Multimodal QA** (up to 2 auto-repair retries) → uploads verified 1080p 60fps MP4 to `edit-renders/{uid}/{jobId}/output.mp4` → deletes temporary `edit-uploads/` immediately → updates Firestore `edit_jobs/{jobId}` (`status: "ready"`, `downloadUrl`, `qaReport`) & increments `edit_templates` telemetry.
 4. **Live Sync & Credit Safety:** `/edit` listens live to `edit_jobs/{jobId}` (plus `/api/render-status`), validates the playable MP4 URL, and deducts 1 Pro credit **only** when `status === "ready"` and playback metadata passes.
 5. **Orphan Safety Cleanup:** `cleanup_temp_uploads` runs every 6 hours on Modal to purge any abandoned files in `edit-uploads/` older than 24 hours.

@@ -47,7 +47,14 @@ export default async function handler(req, res) {
       inputPaths = {},
       inputUrls = {},
       storageBucket: clientBucket = "",
-      musicUrl = ""
+      musicUrl = "",
+      voiceoverUrl = "",
+      brollAssets = [],
+      colorGrade = "none",
+      beatSync = true,
+      musicDuckingDb = -14,
+      templateId = "",
+      enableGeminiQa = true
     } = req.body || {};
 
     if (!edl || !Array.isArray(edl.cuts) || edl.cuts.length === 0) {
@@ -70,7 +77,7 @@ export default async function handler(req, res) {
       status: "transcribing",
       stage: "transcribing",
       progress: 15,
-      message: "Dispatched to Taxtron Cloud GPU worker (Whisper + 1080p 60fps FFmpeg)...",
+      message: "Dispatched to Taxtron Cloud GPU worker (Whisper + Beat-Sync + NVENC 1080p 60fps)...",
       quality,
       fps: Number(fps) || 60,
       aspectRatio,
@@ -87,6 +94,17 @@ export default async function handler(req, res) {
 
     const resolvedBucket = String(clientBucket || storageBucket).trim().replace(/^gs:\/\//, "").replace(/\/+$/, "");
 
+    const cleanBroll = Array.isArray(brollAssets)
+      ? brollAssets.slice(0, 8).map((b) => ({
+          url: String(b?.url || "").slice(0, 600),
+          storagePath: String(b?.storagePath || "").slice(0, 220),
+          startSec: Math.max(0, Number(b?.startSec) || 0),
+          endSec: Math.max(0.5, Number(b?.endSec) || 3),
+          kenBurns: String(b?.kenBurns || "zoom_in").slice(0, 24),
+          opacity: Math.max(0.2, Math.min(1, Number(b?.opacity) || 1))
+        }))
+      : [];
+
     const dispatchPayload = {
       jobId,
       userId: safeUid,
@@ -101,7 +119,14 @@ export default async function handler(req, res) {
       inputPaths,
       inputUrls,
       outputPath: `edit-renders/${safeUid}/${jobId}/output.mp4`,
-      musicUrl: String(musicUrl || "").slice(0, 500),
+      musicUrl: String(musicUrl || "").slice(0, 600),
+      voiceoverUrl: String(voiceoverUrl || "").slice(0, 600),
+      brollAssets: cleanBroll,
+      colorGrade: String(colorGrade || edl?.colorGrade || "none").slice(0, 32),
+      beatSync: Boolean(beatSync),
+      musicDuckingDb: Math.max(-24, Math.min(-4, Number(musicDuckingDb) || -14)),
+      templateId: String(templateId || edl?.activeCloudTemplateId || edl?.templateId || "").slice(0, 60),
+      enableGeminiQa: Boolean(enableGeminiQa),
       callbackUrl,
       webhookSecret: process.env.MODAL_WEBHOOK_SECRET || ""
     };

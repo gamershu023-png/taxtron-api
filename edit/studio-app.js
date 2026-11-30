@@ -144,6 +144,7 @@
     cutsCountBadge: document.getElementById("cutsCountBadge"),
     captionsCountBadge: document.getElementById("captionsCountBadge"),
     overlaysCountBadge: document.getElementById("overlaysCountBadge"),
+    assetsCountBadge: document.getElementById("assetsCountBadge"),
     addCutBtn: document.getElementById("addCutBtn"),
     cutsInspectorList: document.getElementById("cutsInspectorList"),
     captionStyleSelect: document.getElementById("captionStyleSelect"),
@@ -154,6 +155,40 @@
     addCaptionBtn: document.getElementById("addCaptionBtn"),
     captionsInspectorList: document.getElementById("captionsInspectorList"),
     overlaysInspectorList: document.getElementById("overlaysInspectorList"),
+
+    openTemplateBrowserBtn: document.getElementById("openTemplateBrowserBtn"),
+    saveCurrentTemplateBtn: document.getElementById("saveCurrentTemplateBtn"),
+    templateBrowserModal: document.getElementById("templateBrowserModal"),
+    closeTemplateBrowserBtn: document.getElementById("closeTemplateBrowserBtn"),
+    saveTplNameInput: document.getElementById("saveTplNameInput"),
+    saveTplCategorySelect: document.getElementById("saveTplCategorySelect"),
+    saveTplVisibilitySelect: document.getElementById("saveTplVisibilitySelect"),
+    saveTplConfirmBtn: document.getElementById("saveTplConfirmBtn"),
+    templateBrowserGrid: document.getElementById("templateBrowserGrid"),
+
+    colorGradeSelect: document.getElementById("colorGradeSelect"),
+    defaultTransitionSelect: document.getElementById("defaultTransitionSelect"),
+    beatSyncToggle: document.getElementById("beatSyncToggle"),
+    aiMusicPrompt: document.getElementById("aiMusicPrompt"),
+    aiMusicBpm: document.getElementById("aiMusicBpm"),
+    generateMusicBtn: document.getElementById("generateMusicBtn"),
+    aiMusicStatus: document.getElementById("aiMusicStatus"),
+    activeMusicBar: document.getElementById("activeMusicBar"),
+    activeMusicAudio: document.getElementById("activeMusicAudio"),
+    clearMusicBtn: document.getElementById("clearMusicBtn"),
+    aiVoiceEngineSelect: document.getElementById("aiVoiceEngineSelect"),
+    aiVoiceScript: document.getElementById("aiVoiceScript"),
+    generateVoiceBtn: document.getElementById("generateVoiceBtn"),
+    aiVoiceStatus: document.getElementById("aiVoiceStatus"),
+    activeVoiceBar: document.getElementById("activeVoiceBar"),
+    activeVoiceAudio: document.getElementById("activeVoiceAudio"),
+    clearVoiceBtn: document.getElementById("clearVoiceBtn"),
+    aiBrollPrompt: document.getElementById("aiBrollPrompt"),
+    aiBrollType: document.getElementById("aiBrollType"),
+    aiBrollMotion: document.getElementById("aiBrollMotion"),
+    generateBrollBtn: document.getElementById("generateBrollBtn"),
+    aiBrollStatus: document.getElementById("aiBrollStatus"),
+    brollAssetsList: document.getElementById("brollAssetsList"),
 
     timelineSummary: document.getElementById("timelineSummary"),
     timelineZoom: document.getElementById("timelineZoom"),
@@ -1184,6 +1219,7 @@
     renderCutsInspector();
     renderCaptionsInspector();
     renderOverlaysInspector();
+    if (typeof renderAiAssetsPanel === "function") renderAiAssetsPanel();
     renderTimeline();
   }
 
@@ -2141,6 +2177,9 @@
       if (state.user && fb && typeof fb.upsertExportJob === "function") {
         fb.upsertExportJob(vaultEntry).catch((e) => console.warn("[TaxtronStudio] edit_jobs save warning:", e));
       }
+      if (state.user && state.edl && state.edl.activeCloudTemplateId && fb && typeof fb.recordTemplateMetric === "function") {
+        fb.recordTemplateMetric(state.edl.activeCloudTemplateId, "exportsCompleted");
+      }
       renderExportsVault();
 
       state.lastExportUrl = result.url;
@@ -2932,6 +2971,520 @@
   }
 
   /* --------------------------------------------------------------------------
+     Phase 2: Self-Evolving Cloud Template Browser & AI Creative Studio Assets
+     -------------------------------------------------------------------------- */
+  function base64ToBlob(b64, mimeType) {
+    const clean = String(b64 || "").includes(",") ? b64.split(",")[1] : String(b64 || "");
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mimeType || "application/octet-stream" });
+  }
+
+  /**
+   * Clean procedural RIFF WAV synth beat loop (used seamlessly if Lyria model isn't enabled on current API key tier).
+   */
+  function synthesizeProceduralBeatWavBlob(bpm, durationSec) {
+    const sr = 22050;
+    const dur = Math.max(8, Math.min(30, Number(durationSec) || 16));
+    const totalSamples = Math.floor(sr * dur);
+    const pcm = new Int16Array(totalSamples);
+    const beatSec = 60 / Math.max(70, Math.min(165, Number(bpm) || 118));
+    const chordFreqs = [130.81, 164.81, 196.0, 246.94];
+
+    for (let i = 0; i < totalSamples; i++) {
+      const t = i / sr;
+      const beatPos = (t % beatSec) / beatSec;
+      const barStep = Math.floor(t / beatSec) % 4;
+
+      // Kick on beats 0 & 2
+      let kick = 0;
+      if ((barStep === 0 || barStep === 2) && beatPos < 0.28) {
+        const env = Math.exp(-beatPos * 16);
+        const freq = 52 + 95 * Math.exp(-beatPos * 26);
+        kick = Math.sin(2 * Math.PI * freq * t) * env * 0.55;
+      }
+      // Subtle hi-hat pulse
+      let hat = 0;
+      const halfBeat = ((t % (beatSec / 2)) / (beatSec / 2));
+      if (halfBeat < 0.08) {
+        hat = (Math.random() * 2 - 1) * Math.exp(-halfBeat * 45) * 0.14;
+      }
+      // Warm bass/pad
+      const baseF = chordFreqs[Math.floor(t / (beatSec * 2)) % chordFreqs.length];
+      const pad = (Math.sin(2 * Math.PI * baseF * t) * 0.18 + Math.sin(2 * Math.PI * baseF * 2 * t) * 0.08);
+      const sample = Math.max(-0.92, Math.min(0.92, kick + hat + pad));
+      pcm[i] = Math.round(sample * 32767);
+    }
+
+    const buf = new ArrayBuffer(44 + pcm.byteLength);
+    const view = new DataView(buf);
+    const writeStr = (off, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+    };
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + pcm.byteLength, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sr, true);
+    view.setUint32(28, sr * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, pcm.byteLength, true);
+    new Int16Array(buf, 44).set(pcm);
+    return new Blob([buf], { type: "audio/wav" });
+  }
+
+  function setAssetStatus(el, text, isErr) {
+    if (!el) return;
+    if (!text) {
+      el.classList.add("hidden");
+      el.textContent = "";
+      return;
+    }
+    el.textContent = text;
+    el.classList.toggle("error", Boolean(isErr));
+    el.classList.remove("hidden");
+  }
+
+  function renderAiAssetsPanel() {
+    const edl = state.edl;
+    if (dom.colorGradeSelect && edl) {
+      dom.colorGradeSelect.value = edl.colorGrade || "none";
+    }
+    if (dom.beatSyncToggle && edl) {
+      dom.beatSyncToggle.checked = edl.beatSync !== false;
+    }
+
+    let activeCount = 0;
+    if (edl && edl.musicTrack && edl.musicTrack.url) {
+      activeCount++;
+      if (dom.activeMusicBar) dom.activeMusicBar.classList.remove("hidden");
+      if (dom.activeMusicAudio && dom.activeMusicAudio.src !== edl.musicTrack.url) {
+        dom.activeMusicAudio.src = edl.musicTrack.url;
+      }
+    } else if (dom.activeMusicBar) {
+      dom.activeMusicBar.classList.add("hidden");
+    }
+
+    if (edl && edl.voiceoverTrack && edl.voiceoverTrack.url) {
+      activeCount++;
+      if (dom.activeVoiceBar) dom.activeVoiceBar.classList.remove("hidden");
+      if (dom.activeVoiceAudio && dom.activeVoiceAudio.src !== edl.voiceoverTrack.url) {
+        dom.activeVoiceAudio.src = edl.voiceoverTrack.url;
+      }
+    } else if (dom.activeVoiceBar) {
+      dom.activeVoiceBar.classList.add("hidden");
+    }
+
+    const brolls = edl && Array.isArray(edl.brollAssets) ? edl.brollAssets : [];
+    activeCount += brolls.length;
+    if (dom.assetsCountBadge) dom.assetsCountBadge.textContent = String(activeCount);
+
+    if (dom.brollAssetsList) {
+      if (!brolls.length) {
+        dom.brollAssetsList.innerHTML = "";
+      } else {
+        dom.brollAssetsList.innerHTML = brolls
+          .map(
+            (b, idx) => `<div class="broll-item">
+              <img class="broll-thumb" src="${escapeHtml(b.url)}" alt="${escapeHtml(b.prompt || "B-Roll")}" />
+              <div class="broll-info">
+                <strong>${escapeHtml(b.prompt || "AI B-Roll")}</strong>
+                <span>${Number(b.startSec).toFixed(1)}s–${Number(b.endSec).toFixed(1)}s • ${escapeHtml(b.kenBurns || "zoom_in")}</span>
+              </div>
+              <button type="button" class="btn-chip danger" data-del-broll="${idx}">×</button>
+            </div>`
+          )
+          .join("");
+      }
+    }
+  }
+
+  async function handleGenerateMusic() {
+    if (!state.edl) loadDemoReel();
+    const prompt = (dom.aiMusicPrompt && dom.aiMusicPrompt.value.trim()) || "Upbeat modern tech reel background beat loop";
+    const bpm = Number(dom.aiMusicBpm && dom.aiMusicBpm.value) || 118;
+    const dur = Math.max(10, Math.min(30, Math.ceil((state.edl && state.edl.totalDuration) || 18)));
+
+    if (dom.generateMusicBtn) dom.generateMusicBtn.disabled = true;
+    setAssetStatus(dom.aiMusicStatus, "Generating beat-matched music track (Lyria)...", false);
+
+    try {
+      const res = await fetch(`${API_BASE}/generate-audio`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "music", prompt, bpm, durationSec: dur })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Music generation failed (HTTP ${res.status})`);
+
+      let blob;
+      let labelNote = `Generated via ${data.model || "Lyria"}`;
+      if (data.audioBase64) {
+        blob = base64ToBlob(data.audioBase64, data.mimeType || "audio/wav");
+      } else {
+        blob = synthesizeProceduralBeatWavBlob(bpm, dur);
+        labelNote = `Synthesized ${bpm} BPM beat loop (ready for Librosa Beat-Sync & sidechain ducking)`;
+      }
+
+      let finalUrl = URL.createObjectURL(blob);
+      let storagePath = "";
+      const fb = window.TaxtronFirebase;
+      if (state.user && fb && typeof fb.uploadAssetToStorage === "function") {
+        setAssetStatus(dom.aiMusicStatus, "Saving music track to Firebase Storage (edit-assets)...", false);
+        try {
+          const uploaded = await fb.uploadAssetToStorage(blob, `music_${bpm}bpm.wav`, blob.type || "audio/wav");
+          if (uploaded.downloadUrl) {
+            finalUrl = uploaded.downloadUrl;
+            storagePath = uploaded.storagePath;
+          }
+        } catch (upErr) {
+          console.warn("[TaxtronStudio] Music Storage upload fallback to local blob:", upErr);
+        }
+      }
+
+      const next = EDL.serializeEdlForApi(state.edl);
+      next.musicTrack = { url: finalUrl, storagePath, title: prompt.slice(0, 48), bpm, mood: data.mood || "upbeat" };
+      next.beatSync = dom.beatSyncToggle ? dom.beatSyncToggle.checked : true;
+      setEdl(next, true, { turnType: "manual_edit" });
+      setAssetStatus(dom.aiMusicStatus, `✓ ${labelNote}`, false);
+      showToast("AI background music attached with auto-ducking!", "gold");
+    } catch (err) {
+      setAssetStatus(dom.aiMusicStatus, err.message || "Music generation failed.", true);
+    } finally {
+      if (dom.generateMusicBtn) dom.generateMusicBtn.disabled = false;
+    }
+  }
+
+  async function handleGenerateVoiceover() {
+    if (!state.edl) loadDemoReel();
+    const text = (dom.aiVoiceScript && dom.aiVoiceScript.value.trim()) || "";
+    if (!text) {
+      setAssetStatus(dom.aiVoiceStatus, "Enter a voiceover script first.", true);
+      return;
+    }
+
+    const rawSel = (dom.aiVoiceEngineSelect && dom.aiVoiceEngineSelect.value) || "tts_gemini:Kore";
+    const [mode, param] = rawSel.split(":");
+    if (dom.generateVoiceBtn) dom.generateVoiceBtn.disabled = true;
+    setAssetStatus(dom.aiVoiceStatus, `Generating voiceover via ${mode === "tts_sarvam" ? "Sarvam AI" : "Gemini TTS"}...`, false);
+
+    try {
+      const payload =
+        mode === "tts_sarvam"
+          ? { mode: "tts_sarvam", text, languageCode: param || "hi-IN" }
+          : { mode: "tts_gemini", text, voiceName: param || "Kore" };
+
+      const res = await fetch(`${API_BASE}/generate-audio`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.audioBase64) {
+        throw new Error(data.error || `Voiceover generation failed (HTTP ${res.status})`);
+      }
+
+      const blob = base64ToBlob(data.audioBase64, data.mimeType || "audio/wav");
+      let finalUrl = URL.createObjectURL(blob);
+      let storagePath = "";
+      const fb = window.TaxtronFirebase;
+      if (state.user && fb && typeof fb.uploadAssetToStorage === "function") {
+        setAssetStatus(dom.aiVoiceStatus, "Saving voiceover to Firebase Storage (edit-assets)...", false);
+        try {
+          const uploaded = await fb.uploadAssetToStorage(blob, `voiceover_${param || "en"}.wav`, blob.type || "audio/wav");
+          if (uploaded.downloadUrl) {
+            finalUrl = uploaded.downloadUrl;
+            storagePath = uploaded.storagePath;
+          }
+        } catch (upErr) {
+          console.warn("[TaxtronStudio] Voiceover Storage upload fallback to local blob:", upErr);
+        }
+      }
+
+      const next = EDL.serializeEdlForApi(state.edl);
+      next.voiceoverTrack = { url: finalUrl, storagePath, text: text.slice(0, 120), language: param || "en" };
+      setEdl(next, true, { turnType: "manual_edit" });
+      setAssetStatus(dom.aiVoiceStatus, `✓ Voiceover ready (${data.model || mode}) — auto-ducks music on render`, false);
+      showToast("AI voiceover attached to timeline!", "gold");
+    } catch (err) {
+      setAssetStatus(dom.aiVoiceStatus, err.message || "Voiceover generation failed.", true);
+    } finally {
+      if (dom.generateVoiceBtn) dom.generateVoiceBtn.disabled = false;
+    }
+  }
+
+  async function handleGenerateBroll() {
+    if (!state.edl) loadDemoReel();
+    const prompt = (dom.aiBrollPrompt && dom.aiBrollPrompt.value.trim()) || "";
+    if (!prompt) {
+      setAssetStatus(dom.aiBrollStatus, "Describe the B-roll image or sticker first.", true);
+      return;
+    }
+
+    const assetType = (dom.aiBrollType && dom.aiBrollType.value) || "broll";
+    const kenBurns = (dom.aiBrollMotion && dom.aiBrollMotion.value) || "zoom_in";
+    if (dom.generateBrollBtn) dom.generateBrollBtn.disabled = true;
+    setAssetStatus(dom.aiBrollStatus, "Generating custom AI B-roll visual (Gemini Image)...", false);
+
+    try {
+      const res = await fetch(`${API_BASE}/generate-broll`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, assetType, aspectRatio: state.aspectRatio, kenBurns })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.imageBase64) {
+        throw new Error(data.error || `Image generation failed (HTTP ${res.status})`);
+      }
+
+      const blob = base64ToBlob(data.imageBase64, data.mimeType || "image/png");
+      let finalUrl = URL.createObjectURL(blob);
+      let storagePath = "";
+      const fb = window.TaxtronFirebase;
+      if (state.user && fb && typeof fb.uploadAssetToStorage === "function") {
+        setAssetStatus(dom.aiBrollStatus, "Saving AI B-roll to Firebase Storage (edit-assets)...", false);
+        try {
+          const uploaded = await fb.uploadAssetToStorage(blob, `broll_${assetType}.png`, blob.type || "image/png");
+          if (uploaded.downloadUrl) {
+            finalUrl = uploaded.downloadUrl;
+            storagePath = uploaded.storagePath;
+          }
+        } catch (upErr) {
+          console.warn("[TaxtronStudio] B-roll Storage upload fallback to local blob:", upErr);
+        }
+      }
+
+      const total = Math.max(2, (state.edl && state.edl.totalDuration) || 8);
+      const startSec = Number(Math.min(Math.max(0, state.currentTime), Math.max(0, total - 1.5)).toFixed(2));
+      const endSec = Number(Math.min(total, startSec + 2.8).toFixed(2));
+
+      const next = EDL.serializeEdlForApi(state.edl);
+      next.brollAssets = Array.isArray(next.brollAssets) ? next.brollAssets : [];
+      next.brollAssets.push({
+        id: `broll_${Date.now().toString(36)}`,
+        url: finalUrl,
+        storagePath,
+        prompt: prompt.slice(0, 120),
+        startSec,
+        endSec,
+        kenBurns,
+        opacity: assetType === "sticker" ? 0.92 : 1.0
+      });
+      setEdl(next, true, { turnType: "manual_edit" });
+      seekTo(startSec + 0.35);
+      setAssetStatus(dom.aiBrollStatus, `✓ Inserted at ${startSec.toFixed(1)}s–${endSec.toFixed(1)}s (${kenBurns})`, false);
+      showToast("AI B-roll generated & animated with Ken Burns!", "gold");
+    } catch (err) {
+      setAssetStatus(dom.aiBrollStatus, err.message || "AI B-roll generation failed.", true);
+    } finally {
+      if (dom.generateBrollBtn) dom.generateBrollBtn.disabled = false;
+    }
+  }
+
+  function renderTemplateBrowser() {
+    if (!dom.templateBrowserGrid || !Templates) return;
+    const all = [...Templates.listDynamicTemplates(), ...Templates.listTemplates()];
+    all.sort((a, b) => (Number(b.exportsCompleted) || 0) - (Number(a.exportsCompleted) || 0));
+
+    dom.templateBrowserGrid.innerHTML = all
+      .map((tpl) => {
+        const exportsCnt = Number(tpl.exportsCompleted) || 0;
+        const keepPct = Math.round((Number(tpl.keepRate) || 0.85) * 100);
+        const vis = tpl.visibility === "private" ? "PRIVATE" : tpl.isDynamic ? "CLOUD" : "BUILT-IN";
+        return `<article class="tpl-browser-card">
+          <div class="tpl-card-head">
+            <strong title="${escapeHtml(tpl.label)}">${escapeHtml(tpl.label)}</strong>
+            <span class="asset-tag">${vis}</span>
+          </div>
+          <p class="tpl-card-desc">${escapeHtml(tpl.description || "Studio motion template")}</p>
+          <div class="tpl-card-metrics">
+            <span>${escapeHtml((tpl.category || tpl.family || "2d").toUpperCase())}</span>
+            <span>•</span>
+            <span>LUT: ${escapeHtml(tpl.colorGrade || "none")}</span>
+            ${tpl.isDynamic ? `<span>• ${exportsCnt} exports (${keepPct}% keep)</span>` : ""}
+          </div>
+          <button type="button" class="btn btn-primary compact-btn full-width" data-browser-apply="${escapeHtml(tpl.id)}">Apply Template</button>
+        </article>`;
+      })
+      .join("");
+  }
+
+  function openTemplateBrowser() {
+    renderTemplateBrowser();
+    if (dom.templateBrowserModal) dom.templateBrowserModal.classList.remove("hidden");
+  }
+
+  function closeTemplateBrowser() {
+    if (dom.templateBrowserModal) dom.templateBrowserModal.classList.add("hidden");
+  }
+
+  async function handleSaveCurrentTemplate() {
+    const fb = window.TaxtronFirebase;
+    if (!state.user || !fb || typeof fb.saveUserTemplate !== "function") {
+      openAuthPromptModal("Sign in with Google to save reusable custom templates to your Cloud Template Library.", () =>
+        openTemplateBrowser()
+      );
+      return;
+    }
+
+    const name = (dom.saveTplNameInput && dom.saveTplNameInput.value.trim()) || "";
+    if (!name) {
+      showToast("Enter a name for your template first.", "error");
+      return;
+    }
+
+    const category = (dom.saveTplCategorySelect && dom.saveTplCategorySelect.value) || state.selectedTemplate || "2d";
+    const visibility = (dom.saveTplVisibilitySelect && dom.saveTplVisibilitySelect.value) || "public";
+    const baseTpl = Templates ? Templates.getTemplate(category) : {};
+
+    const payload = {
+      name,
+      category,
+      visibility,
+      description: `Custom ${category} style with ${state.captionOptions.theme} captions & ${(state.edl && state.edl.colorGrade) || "natural"} LUT.`,
+      tags: [category, (state.edl && state.edl.colorGrade) || "clean", "custom"],
+      colorGrade: (state.edl && state.edl.colorGrade) || "none",
+      beatSync: state.edl ? state.edl.beatSync !== false : true,
+      palette: {
+        primary: baseTpl.accentColor || "#38d6c4",
+        secondary: baseTpl.secondaryColor || "#f5a524",
+        surface: "#0b1426",
+        text: "#eef4fc"
+      },
+      captionStyle: {
+        theme: state.captionOptions.theme || "kinetic_pop",
+        yPct: Math.round(Number(state.captionOptions.yPct) || 76),
+        scale: Number(state.captionOptions.scale) || 1.0,
+        depth3d: String(state.captionOptions.theme || "").includes("3d"),
+        uppercase: true
+      },
+      motionPreset: {
+        preferredOverlays: baseTpl.preferredOverlays || ["callout_2d", "headline_wall"],
+        zoomPolicy: baseTpl.zoomPolicy || "rhythmic",
+        showBrandCorner: category === "brand",
+        cornerLabel: name.toUpperCase().slice(0, 22),
+        allowFullscreen: false
+      },
+      pacingRule: { avgCutSec: 2.6, cutStyle: "Creator Custom Rhythm", introHookSec: 2.2 },
+      prompt: `Apply "${name}" style (${category}, ${state.captionOptions.theme} captions, ${(state.edl && state.edl.colorGrade) || "none"} color grade).`
+    };
+
+    if (dom.saveTplConfirmBtn) dom.saveTplConfirmBtn.disabled = true;
+    try {
+      const saved = await fb.saveUserTemplate(payload);
+      if (dom.saveTplNameInput) dom.saveTplNameInput.value = "";
+      if (Templates && typeof Templates.registerDynamicTemplates === "function") {
+        Templates.registerDynamicTemplates([saved]);
+      }
+      renderTemplateBrowser();
+      showToast(`Saved "${name}" (${visibility}) to Cloud Template Library!`, "gold");
+    } catch (err) {
+      showToast((err && err.message) || "Failed to save template.", "error");
+    } finally {
+      if (dom.saveTplConfirmBtn) dom.saveTplConfirmBtn.disabled = false;
+    }
+  }
+
+  function bindPhase2CreativeEvents() {
+    if (dom.openTemplateBrowserBtn) dom.openTemplateBrowserBtn.addEventListener("click", openTemplateBrowser);
+    if (dom.saveCurrentTemplateBtn) {
+      dom.saveCurrentTemplateBtn.addEventListener("click", () => {
+        openTemplateBrowser();
+        if (dom.saveTplNameInput) dom.saveTplNameInput.focus();
+      });
+    }
+    if (dom.closeTemplateBrowserBtn) dom.closeTemplateBrowserBtn.addEventListener("click", closeTemplateBrowser);
+    if (dom.templateBrowserModal) {
+      dom.templateBrowserModal.addEventListener("click", (e) => {
+        if (e.target === dom.templateBrowserModal) closeTemplateBrowser();
+      });
+    }
+    if (dom.saveTplConfirmBtn) dom.saveTplConfirmBtn.addEventListener("click", handleSaveCurrentTemplate);
+    if (dom.templateBrowserGrid) {
+      dom.templateBrowserGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-browser-apply]");
+        if (!btn) return;
+        const tplId = btn.dataset.browserApply;
+        if (!state.edl) loadDemoReel();
+        if (typeof applyTemplateFamily === "function") {
+          applyTemplateFamily(tplId);
+        }
+        closeTemplateBrowser();
+      });
+    }
+
+    if (dom.colorGradeSelect) {
+      dom.colorGradeSelect.addEventListener("change", () => {
+        if (!state.edl) loadDemoReel();
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.colorGrade = dom.colorGradeSelect.value || "none";
+        setEdl(next, true, { turnType: "manual_edit" });
+        const fb = window.TaxtronFirebase;
+        if (state.edl.activeCloudTemplateId && fb && typeof fb.recordTemplateMetric === "function") {
+          fb.recordTemplateMetric(state.edl.activeCloudTemplateId, "userOverrides");
+        }
+      });
+    }
+
+    if (dom.defaultTransitionSelect) {
+      dom.defaultTransitionSelect.addEventListener("change", () => {
+        if (!state.edl) loadDemoReel();
+        const trans = dom.defaultTransitionSelect.value || "cut";
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.cuts = (next.cuts || []).map((c, idx) => ({ ...c, transition: idx === 0 ? "cut" : trans }));
+        setEdl(next, true, { turnType: "manual_edit" });
+        showToast(`Applied "${trans}" transitions across cuts.`);
+      });
+    }
+
+    if (dom.beatSyncToggle) {
+      dom.beatSyncToggle.addEventListener("change", () => {
+        if (!state.edl) return;
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.beatSync = dom.beatSyncToggle.checked;
+        setEdl(next, true, { turnType: "manual_edit" });
+      });
+    }
+
+    if (dom.generateMusicBtn) dom.generateMusicBtn.addEventListener("click", handleGenerateMusic);
+    if (dom.clearMusicBtn) {
+      dom.clearMusicBtn.addEventListener("click", () => {
+        if (!state.edl) return;
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.musicTrack = null;
+        setEdl(next, true, { turnType: "manual_edit" });
+      });
+    }
+
+    if (dom.generateVoiceBtn) dom.generateVoiceBtn.addEventListener("click", handleGenerateVoiceover);
+    if (dom.clearVoiceBtn) {
+      dom.clearVoiceBtn.addEventListener("click", () => {
+        if (!state.edl) return;
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.voiceoverTrack = null;
+        setEdl(next, true, { turnType: "manual_edit" });
+      });
+    }
+
+    if (dom.generateBrollBtn) dom.generateBrollBtn.addEventListener("click", handleGenerateBroll);
+    if (dom.brollAssetsList) {
+      dom.brollAssetsList.addEventListener("click", (e) => {
+        const del = e.target.closest("[data-del-broll]");
+        if (!del || !state.edl) return;
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.brollAssets = (next.brollAssets || []).filter((_, i) => i !== Number(del.dataset.delBroll));
+        setEdl(next, true, { turnType: "manual_edit" });
+      });
+    }
+  }
+
+  /* --------------------------------------------------------------------------
      Bootstrap
      -------------------------------------------------------------------------- */
   function init() {
@@ -2940,6 +3493,7 @@
     updateHistoryButtons();
     setAspectRatio("9:16");
     bindEvents();
+    bindPhase2CreativeEvents();
     initFirebaseAuthSync();
     renderAllViews();
     renderPreviewFrame();

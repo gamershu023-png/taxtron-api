@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { sanitizeTemplateSpec } from "./generate-template.js";
 
-const MODELS = ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
+const MODELS = ["gemini-3.8-flash", "gemini-4-argon", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
 
 const SAFE_OVERLAY_ENUM = [
   "number_counter",
@@ -13,6 +13,9 @@ const SAFE_OVERLAY_ENUM = [
   "plate_3d"
 ];
 
+const SAFE_TRANSITIONS = ["cut", "whip_pan", "zoom_in", "glitch", "dissolve"];
+const SAFE_COLOR_GRADES = ["none", "cinema_teal", "warm_vlog", "punchy_brand", "noir_contrast"];
+
 const EDL_RESPONSE_SCHEMA = {
   type: SchemaType.OBJECT,
   properties: {
@@ -23,6 +26,20 @@ const EDL_RESPONSE_SCHEMA = {
     stylePreset: {
       type: SchemaType.STRING,
       description: "Active editing style preset name"
+    },
+    colorGrade: {
+      type: SchemaType.STRING,
+      format: "enum",
+      enum: SAFE_COLOR_GRADES,
+      description: "Optional cinematic LUT color grade preset matching the clip mood"
+    },
+    beatSync: {
+      type: SchemaType.BOOLEAN,
+      description: "True when cuts and emphasis pulses should snap to background music beats"
+    },
+    musicDuckingDb: {
+      type: SchemaType.NUMBER,
+      description: "Background music attenuation during speech in dB (typically -14 to -10)"
     },
     matchedTemplateId: {
       type: SchemaType.STRING,
@@ -122,7 +139,14 @@ const EDL_RESPONSE_SCHEMA = {
           clipId: { type: SchemaType.STRING, description: "Exact clipId from clipsManifest" },
           startSec: { type: SchemaType.NUMBER, description: "Start time inside source clip in seconds (>= 0)" },
           endSec: { type: SchemaType.NUMBER, description: "End time inside source clip in seconds (<= clip.durationSec)" },
-          zoomPunch: { type: SchemaType.BOOLEAN, description: "True to apply viral 1.0x -> 1.18x smooth zoom punch on hook/emphasis beats" }
+          zoomPunch: { type: SchemaType.BOOLEAN, description: "True to apply viral 1.0x -> 1.18x smooth zoom punch on hook/emphasis beats" },
+          speed: { type: SchemaType.NUMBER, description: "Playback speed multiplier (0.75 to 1.5; default 1.0)" },
+          transition: {
+            type: SchemaType.STRING,
+            format: "enum",
+            enum: SAFE_TRANSITIONS,
+            description: "Transition entering this cut"
+          }
         },
         required: ["clipId", "startSec", "endSec", "zoomPunch"]
       }
@@ -182,9 +206,23 @@ const EDL_RESPONSE_SCHEMA = {
         required: ["type", "startSec", "endSec", "title", "accentColor"]
       }
     },
+    brollSuggestions: {
+      type: SchemaType.ARRAY,
+      description: "Optional 1-3 suggested AI B-roll visual insertion cues with Ken Burns motion",
+      items: {
+        type: SchemaType.OBJECT,
+        properties: {
+          startSec: { type: SchemaType.NUMBER },
+          endSec: { type: SchemaType.NUMBER },
+          prompt: { type: SchemaType.STRING },
+          kenBurns: { type: SchemaType.STRING }
+        },
+        required: ["startSec", "endSec", "prompt"]
+      }
+    },
     directorNotes: {
       type: SchemaType.STRING,
-      description: "Concise 2-3 sentence explanation of pacing, cuts, captions, template choice, and motion graphics"
+      description: "Concise 2-3 sentence explanation of pacing, cuts, captions, template choice, transitions, and motion graphics"
     }
   },
   required: ["projectTitle", "stylePreset", "cuts", "captions", "overlays", "directorNotes"]
@@ -266,6 +304,9 @@ function sanitizeAvailableTemplates(list) {
       category: String(t.category || "2d").slice(0, 24),
       tags: Array.isArray(t.tags) ? t.tags.slice(0, 8).map((x) => String(x).slice(0, 24)) : [],
       captionTheme: t.captionStyle?.theme || t.captionOptions?.theme || "kinetic_pop",
+      colorGrade: String(t.colorGrade || "none").slice(0, 24),
+      exportsCompleted: Number(t.exportsCompleted || t.metrics?.exportsCompleted || 0),
+      keepRate: Number(t.keepRate || t.metrics?.keepRate || 0.8),
       overlays: Array.isArray(t.motionPreset?.preferredOverlays)
         ? t.motionPreset.preferredOverlays.slice(0, 3)
         : Array.isArray(t.preferredOverlays)

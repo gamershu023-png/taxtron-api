@@ -183,7 +183,10 @@
         endSec = clipDur;
       }
 
-      const duration = round3(endSec - startSec);
+      const speed = clamp(Number(item.speed) || 1.0, 0.65, 1.75);
+      const rawTrans = String(item.transition || "cut").toLowerCase();
+      const transition = ["cut", "whip_pan", "zoom_in", "glitch", "dissolve"].includes(rawTrans) ? rawTrans : "cut";
+      const duration = round3((endSec - startSec) / speed);
       const editedStart = round3(cursor);
       const editedEnd = round3(cursor + duration);
 
@@ -195,6 +198,8 @@
         outSec: round3(endSec),
         start: round3(startSec),
         end: round3(endSec),
+        speed: round3(speed),
+        transition,
         zoomPunch: Boolean(item.zoomPunch),
         duration,
         editedStart,
@@ -575,10 +580,42 @@
         ? global.TaxtronTemplates.inferTemplateIdFromPreset(src.stylePreset)
         : "2d";
 
+    const safeColorGrade = ["none", "cinema_teal", "warm_vlog", "punchy_brand", "noir_contrast"].includes(
+      String(src.colorGrade || "none").toLowerCase()
+    )
+      ? String(src.colorGrade).toLowerCase()
+      : "none";
+
+    const cleanBrollAssets = Array.isArray(src.brollAssets)
+      ? src.brollAssets
+          .filter((b) => b && b.url)
+          .slice(0, 8)
+          .map((b, i) => ({
+            id: String(b.id || `broll_${i + 1}`),
+            url: String(b.url),
+            storagePath: String(b.storagePath || ""),
+            prompt: String(b.prompt || "AI B-Roll").slice(0, 120),
+            startSec: round3(clamp(Number(b.startSec) || 0, 0, Math.max(0, totalDuration - 0.5))),
+            endSec: round3(clamp(Number(b.endSec) || Math.min(totalDuration, (Number(b.startSec) || 0) + 2.8), 0.5, Math.max(0.5, totalDuration))),
+            kenBurns: ["zoom_in", "zoom_out", "pan_left", "pan_right", "parallax_float"].includes(String(b.kenBurns))
+              ? String(b.kenBurns)
+              : "zoom_in",
+            opacity: clamp(Number(b.opacity) || 1, 0.2, 1)
+          }))
+      : [];
+
     return {
       projectTitle: String(src.projectTitle || "Untitled Viral Reel").slice(0, 80),
       stylePreset: String(src.stylePreset || "Claude Minimal"),
       templateId: inferredTemplateId,
+      activeCloudTemplateId: String(src.activeCloudTemplateId || "").slice(0, 60),
+      colorGrade: safeColorGrade,
+      beatSync: src.beatSync !== false,
+      musicDuckingDb: clamp(Number(src.musicDuckingDb) || -14, -24, -4),
+      musicTrack: src.musicTrack && src.musicTrack.url ? { ...src.musicTrack } : null,
+      voiceoverTrack: src.voiceoverTrack && src.voiceoverTrack.url ? { ...src.voiceoverTrack } : null,
+      brollAssets: cleanBrollAssets,
+      brollSuggestions: Array.isArray(src.brollSuggestions) ? src.brollSuggestions.slice(0, 4) : [],
       brandCornerTag: String(src.brandCornerTag || "").slice(0, 32),
       cuts,
       captions,
@@ -996,11 +1033,20 @@
       projectTitle: edl.projectTitle,
       stylePreset: edl.stylePreset,
       templateId: edl.templateId || "2d",
+      activeCloudTemplateId: edl.activeCloudTemplateId || "",
+      colorGrade: edl.colorGrade || "none",
+      beatSync: edl.beatSync !== false,
+      musicDuckingDb: Number(edl.musicDuckingDb) || -14,
+      musicTrack: edl.musicTrack || null,
+      voiceoverTrack: edl.voiceoverTrack || null,
+      brollAssets: Array.isArray(edl.brollAssets) ? edl.brollAssets : [],
       brandCornerTag: edl.brandCornerTag || "",
       cuts: (edl.cuts || []).map((c) => ({
         clipId: c.clipId,
         startSec: round3(c.startSec),
         endSec: round3(c.endSec),
+        speed: round3(Number(c.speed) || 1.0),
+        transition: c.transition || "cut",
         zoomPunch: Boolean(c.zoomPunch)
       })),
       captions: (edl.captions || []).map((cap) => ({

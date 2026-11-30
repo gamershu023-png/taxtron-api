@@ -2737,5 +2737,227 @@ body::before {
   }
 }
 
+/* ============================================================================
+   SELF-EVOLVING TEMPLATE BROWSER & AI STUDIO CREATIVE ASSETS TAB
+   ============================================================================ */
+
+.template-browser-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ai-studio-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0 12px;
+}
+
+.ai-asset-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-asset-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.asset-tag {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 214, 196, 0.14);
+  color: var(--accent-hi);
+  border: 1px solid rgba(56, 214, 196, 0.3);
+  white-space: nowrap;
+}
+.studio-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border-hi);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 12px;
+  padding: 7px 9px;
+  outline: none;
+}
+.studio-input:focus {
+  border-color: var(--accent);
+}
+.studio-input.small-num {
+  width: 68px;
+  text-align: center;
+  font-family: var(--mono);
+}
+.asset-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.asset-unit {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-m);
+}
+.compact-btn {
+  padding: 7px 11px;
+  font-size: 12px;
+}
+.asset-status {
+  font-size: 11.5px;
+  color: var(--accent-hi);
+  background: rgba(56, 214, 196, 0.08);
+  border: 1px solid rgba(56, 214, 196, 0.25);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.asset-status.error {
+  color: #fecdd3;
+  background: var(--danger-soft);
+  border-color: rgba(240, 90, 110, 0.4);
+}
+.active-media-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.active-media-bar audio {
+  flex: 1;
+  height: 30px;
+  min-width: 0;
+}
+
+.broll-assets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.broll-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 6px;
+}
+.broll-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: #050912;
+}
+.broll-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.broll-info strong {
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.broll-info span {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-m);
+}
+
+/* Template Browser Modal */
+.save-template-box {
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.save-template-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+.save-template-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr auto;
+  gap: 8px;
+}
+.template-browser-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  max-height: 48vh;
+  overflow-y: auto;
+}
+.tpl-browser-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: border-color 0.15s ease;
+}
+.tpl-browser-card:hover {
+  border-color: rgba(56, 214, 196, 0.55);
+}
+.tpl-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.tpl-card-head strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tpl-card-desc {
+  font-size: 11.5px;
+  color: var(--text-m);
+  line-height: 1.4;
+}
+.tpl-card-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-m);
+}
+
+@media (max-width: 767px) {
+  .save-template-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .save-template-grid .studio-input {
+    grid-column: 1 / -1;
+  }
+  .save-template-grid .btn {
+    grid-column: 1 / -1;
+  }
+}
+
+
 
 

@@ -1356,6 +1356,141 @@
    * 3. Composite kinetic / 3D captions on top
    * 4. Optional watermark / preview safe-zone guides
    */
+  function cubicBezier(p1x, p1y, p2x, p2y, t) {
+    const x = clamp(t, 0, 1);
+    const u = 1 - x;
+    return 3 * u * u * x * p1y + 3 * u * x * x * p2y + x * x * x;
+  }
+
+  const brollImageCache = new Map();
+
+  function getOrLoadBrollImage(url) {
+    if (!url) return null;
+    const cached = brollImageCache.get(url);
+    if (cached) return cached;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const entry = { img, loaded: false, failed: false };
+    img.onload = () => {
+      entry.loaded = true;
+    };
+    img.onerror = () => {
+      entry.failed = true;
+    };
+    img.src = url;
+    brollImageCache.set(url, entry);
+    return entry;
+  }
+
+  function applyColorGradeOverlay(ctx, colorGrade, w, h) {
+    const grade = String(colorGrade || "none").toLowerCase();
+    if (!grade || grade === "none") return;
+    ctx.save();
+    if (grade === "cinema_teal") {
+      ctx.globalCompositeOperation = "soft-light";
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, "rgba(18, 92, 118, 0.24)");
+      g.addColorStop(1, "rgba(218, 128, 48, 0.16)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    } else if (grade === "warm_vlog") {
+      ctx.globalCompositeOperation = "soft-light";
+      ctx.fillStyle = "rgba(245, 176, 86, 0.18)";
+      ctx.fillRect(0, 0, w, h);
+    } else if (grade === "punchy_brand") {
+      ctx.globalCompositeOperation = "overlay";
+      ctx.fillStyle = "rgba(56, 214, 196, 0.10)";
+      ctx.fillRect(0, 0, w, h);
+    } else if (grade === "noir_contrast") {
+      ctx.globalCompositeOperation = "saturation";
+      ctx.fillStyle = "rgba(20, 24, 34, 0.72)";
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
+  }
+
+  function drawBrollKenBurnsLayer(ctx, edl, editedTime, w, h) {
+    const assets = edl && Array.isArray(edl.brollAssets) ? edl.brollAssets : [];
+    if (!assets.length) return;
+
+    for (const item of assets) {
+      if (!item || !item.url) continue;
+      const start = Number(item.startSec) || 0;
+      const end = Number(item.endSec) || start + 2.5;
+      if (editedTime < start || editedTime > end) continue;
+
+      const entry = getOrLoadBrollImage(item.url);
+      if (!entry || !entry.loaded || entry.failed) continue;
+
+      const dur = Math.max(0.4, end - start);
+      const p = clamp((editedTime - start) / dur, 0, 1);
+      const fadeIn = cubicBezier(0.22, 1, 0.36, 1, clamp((editedTime - start) / 0.24, 0, 1));
+      const fadeOut = cubicBezier(0.4, 0, 0.2, 1, clamp((end - editedTime) / 0.24, 0, 1));
+      const alpha = clamp(Math.min(fadeIn, fadeOut) * (Number(item.opacity) || 1), 0, 1);
+      if (alpha <= 0.01) continue;
+
+      const motion = String(item.kenBurns || "zoom_in");
+      let scale = 1.0 + 0.16 * p;
+      let offsetX = 0;
+      let offsetY = 0;
+      if (motion === "zoom_out") {
+        scale = 1.18 - 0.16 * p;
+      } else if (motion === "pan_left") {
+        scale = 1.14;
+        offsetX = (0.5 - p) * w * 0.08;
+      } else if (motion === "pan_right") {
+        scale = 1.14;
+        offsetX = (p - 0.5) * w * 0.08;
+      } else if (motion === "parallax_float") {
+        scale = 1.12 + 0.04 * Math.sin(p * Math.PI);
+        offsetY = Math.sin(p * Math.PI * 2) * h * 0.018;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
+      ctx.scale(scale, scale);
+      ctx.translate(-w / 2, -h / 2);
+      drawCoverMedia(ctx, entry.img, entry.img.naturalWidth || w, entry.img.naturalHeight || h, w, h, 1.0);
+      ctx.restore();
+    }
+  }
+
+  function applyCutTransitionFx(ctx, mapped, canvasW, canvasH) {
+    if (!mapped || !mapped.cut) return;
+    const trans = String(mapped.cut.transition || "cut");
+    if (trans === "cut" || mapped.cutIndex === 0) return;
+
+    const cutDur = Math.max(0.2, Number(mapped.cut.duration) || 1);
+    const elapsedInCut = mapped.localProgress * cutDur;
+    const transDur = 0.24;
+    if (elapsedInCut > transDur) return;
+
+    const t = clamp(elapsedInCut / transDur, 0, 1);
+    const eased = cubicBezier(0.22, 1, 0.36, 1, t);
+
+    ctx.save();
+    if (trans === "dissolve") {
+      ctx.fillStyle = `rgba(6, 10, 20, ${(1 - eased) * 0.55})`;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+    } else if (trans === "whip_pan") {
+      const blurAlpha = (1 - eased) * 0.35;
+      const grad = ctx.createLinearGradient(0, 0, canvasW, 0);
+      grad.addColorStop(0, `rgba(56, 214, 196, ${blurAlpha})`);
+      grad.addColorStop(0.5, `rgba(255, 255, 255, ${blurAlpha * 0.65})`);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+    } else if (trans === "glitch") {
+      const bandAlpha = (1 - eased) * 0.42;
+      ctx.fillStyle = `rgba(56, 214, 196, ${bandAlpha})`;
+      ctx.fillRect(0, canvasH * 0.28, canvasW, canvasH * 0.05);
+      ctx.fillStyle = `rgba(245, 165, 36, ${bandAlpha})`;
+      ctx.fillRect(0, canvasH * 0.62, canvasW, canvasH * 0.04);
+    }
+    ctx.restore();
+  }
+
   function renderCompositeFrame(ctx, params) {
     const {
       canvasW,
@@ -1386,7 +1521,12 @@
     }
 
     const activeClipId = clip ? clip.clipId : mapped.cut.clipId;
-    const zoomScale = mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, mapped.localProgress) : 1.0;
+    let zoomScale = mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, mapped.localProgress) : 1.0;
+    if (mapped && mapped.cut && mapped.cut.transition === "zoom_in" && mapped.cutIndex > 0) {
+      const cutDur = Math.max(0.2, Number(mapped.cut.duration) || 1);
+      const p = clamp((mapped.localProgress * cutDur) / 0.24, 0, 1);
+      zoomScale *= 1 + (1 - cubicBezier(0.22, 1, 0.36, 1, p)) * 0.16;
+    }
     const sourceTime = mapped ? mapped.sourceTime : 0;
     const videoEl = typeof getVideoElement === "function" ? getVideoElement(activeClipId) : null;
 
@@ -1395,6 +1535,15 @@
       clipsMap,
       getVideoElement
     });
+
+    // Step 1b: Subtle LUT color grade, Ken Burns B-roll & cubic-bezier cut transition accents
+    if (edl && edl.colorGrade && edl.colorGrade !== "none") {
+      applyColorGradeOverlay(ctx, edl.colorGrade, canvasW, canvasH);
+    }
+    if (edl) {
+      drawBrollKenBurnsLayer(ctx, edl, editedTime, canvasW, canvasH);
+    }
+    applyCutTransitionFx(ctx, mapped, canvasW, canvasH);
 
     // Step 2: Composite 2D/3D motion graphic overlays cleanly on top of the video
     if (showOverlays && edl) {

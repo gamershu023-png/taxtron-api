@@ -301,6 +301,10 @@
             <div id="templateDescHint" class="template-desc-hint">
               2D Motion: Crisp 2D kinetic captions, vivid highlight pills &amp; speech-synced badges.
             </div>
+            <div class="template-browser-row">
+              <button type="button" id="openTemplateBrowserBtn" class="btn-chip">Browse Templates</button>
+              <button type="button" id="saveCurrentTemplateBtn" class="btn-chip">+ Save Style</button>
+            </div>
             <select id="cloudTemplateSelect" class="studio-select hidden" aria-label="Cloud Studio Templates">
               <option value="">✦ Cloud Studio Templates...</option>
             </select>
@@ -378,7 +382,10 @@
             Captions <span id="captionsCountBadge" class="tab-count">0</span>
           </button>
           <button type="button" class="tab-btn" data-tab="overlays" role="tab" aria-selected="false">
-            Motion FX <span id="overlaysCountBadge" class="tab-count">0</span>
+            FX <span id="overlaysCountBadge" class="tab-count">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="assets" role="tab" aria-selected="false">
+            ✦ AI Studio <span id="assetsCountBadge" class="tab-count">0</span>
           </button>
         </div>
 
@@ -445,6 +452,115 @@
           </div>
           <div id="overlaysInspectorList" class="inspector-list">
             <div class="empty-hint">No motion graphics yet. Pick a Template, run AI Director, or add a 2D/3D block above.</div>
+          </div>
+        </div>
+
+        <!-- TAB: AI STUDIO (LUT, Beat-Sync, AI Music, Voiceover, B-Roll) -->
+        <div id="tab-assets" class="inspector-pane">
+          <div class="ai-studio-stack">
+            <!-- Look, Transitions & Beat-Sync -->
+            <div class="ai-asset-card">
+              <div class="ai-asset-head">
+                <strong>Look, Transitions &amp; Beat-Sync</strong>
+                <span class="asset-tag">GPU LUT</span>
+              </div>
+              <div class="field-row two-col">
+                <div>
+                  <label for="colorGradeSelect">Color Grade LUT</label>
+                  <select id="colorGradeSelect" class="studio-select">
+                    <option value="none">Natural (None)</option>
+                    <option value="cinema_teal">Cinema Teal &amp; Amber</option>
+                    <option value="warm_vlog">Warm Golden Vlog</option>
+                    <option value="punchy_brand">Punchy Brand Pop</option>
+                    <option value="noir_contrast">Noir High-Contrast</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="defaultTransitionSelect">Cut Transitions</label>
+                  <select id="defaultTransitionSelect" class="studio-select">
+                    <option value="cut">Hard Jump Cut</option>
+                    <option value="zoom_in">Zoom In Pulse</option>
+                    <option value="whip_pan">Whip Pan</option>
+                    <option value="dissolve">Smooth Dissolve</option>
+                    <option value="glitch">Digital Glitch</option>
+                  </select>
+                </div>
+              </div>
+              <label class="toggle-inline">
+                <input type="checkbox" id="beatSyncToggle" checked />
+                <span>Snap cuts &amp; pulses to music beats (Librosa Beat-Sync)</span>
+              </label>
+            </div>
+
+            <!-- AI Music (Gemini Lyria) -->
+            <div class="ai-asset-card">
+              <div class="ai-asset-head">
+                <strong>AI Background Music</strong>
+                <span class="asset-tag">Lyria + Auto-Duck</span>
+              </div>
+              <input id="aiMusicPrompt" type="text" class="studio-input" placeholder="e.g. Modern upbeat tech bass loop, energetic reels vibe" maxlength="160" />
+              <div class="asset-inline-row">
+                <input id="aiMusicBpm" type="number" class="studio-input small-num" value="118" min="70" max="165" aria-label="Music BPM" />
+                <span class="asset-unit">BPM</span>
+                <button type="button" id="generateMusicBtn" class="btn btn-primary compact-btn">✦ Generate Music</button>
+              </div>
+              <div id="aiMusicStatus" class="asset-status hidden"></div>
+              <div id="activeMusicBar" class="active-media-bar hidden">
+                <audio id="activeMusicAudio" controls preload="metadata"></audio>
+                <button type="button" id="clearMusicBtn" class="btn-chip danger">Remove</button>
+              </div>
+            </div>
+
+            <!-- AI Voiceover (Gemini TTS + Sarvam Indian Languages) -->
+            <div class="ai-asset-card">
+              <div class="ai-asset-head">
+                <strong>AI Voiceover</strong>
+                <span class="asset-tag">Gemini + Sarvam</span>
+              </div>
+              <select id="aiVoiceEngineSelect" class="studio-select" aria-label="Voiceover engine and language">
+                <option value="tts_gemini:Kore">Gemini TTS — English (Kore)</option>
+                <option value="tts_sarvam:hi-IN">Sarvam AI — Hindi (हिन्दी)</option>
+                <option value="tts_sarvam:en-IN">Sarvam AI — Indian English</option>
+                <option value="tts_sarvam:mr-IN">Sarvam AI — Marathi (मराठी)</option>
+                <option value="tts_sarvam:ta-IN">Sarvam AI — Tamil (தமிழ்)</option>
+                <option value="tts_sarvam:te-IN">Sarvam AI — Telugu (తెలుగు)</option>
+                <option value="tts_sarvam:bn-IN">Sarvam AI — Bengali (বাংলা)</option>
+                <option value="tts_sarvam:gu-IN">Sarvam AI — Gujarati (ગુજરાતી)</option>
+              </select>
+              <textarea id="aiVoiceScript" class="studio-input" rows="2" placeholder="Write voiceover script (English, Hindi, or Hinglish)..." maxlength="500"></textarea>
+              <button type="button" id="generateVoiceBtn" class="btn btn-primary compact-btn full-width">✦ Generate Voiceover</button>
+              <div id="aiVoiceStatus" class="asset-status hidden"></div>
+              <div id="activeVoiceBar" class="active-media-bar hidden">
+                <audio id="activeVoiceAudio" controls preload="metadata"></audio>
+                <button type="button" id="clearVoiceBtn" class="btn-chip danger">Remove</button>
+              </div>
+            </div>
+
+            <!-- AI B-Roll & Stickers (Gemini Image + Ken Burns) -->
+            <div class="ai-asset-card">
+              <div class="ai-asset-head">
+                <strong>AI B-Roll &amp; Stickers</strong>
+                <span class="asset-tag">Ken Burns FX</span>
+              </div>
+              <input id="aiBrollPrompt" type="text" class="studio-input" placeholder="e.g. Cinematic studio desk with glowing dashboard charts" maxlength="200" />
+              <div class="field-row two-col">
+                <select id="aiBrollType" class="studio-select" aria-label="Asset type">
+                  <option value="broll">B-Roll Still</option>
+                  <option value="sticker">Sticker Graphic</option>
+                  <option value="thumbnail">Cover Plate</option>
+                </select>
+                <select id="aiBrollMotion" class="studio-select" aria-label="Ken Burns animation">
+                  <option value="zoom_in">Ken Burns Zoom In</option>
+                  <option value="zoom_out">Ken Burns Zoom Out</option>
+                  <option value="pan_left">Pan Left</option>
+                  <option value="pan_right">Pan Right</option>
+                  <option value="parallax_float">Parallax Float</option>
+                </select>
+              </div>
+              <button type="button" id="generateBrollBtn" class="btn btn-primary compact-btn full-width">✦ Generate &amp; Insert at Playhead</button>
+              <div id="aiBrollStatus" class="asset-status hidden"></div>
+              <div id="brollAssetsList" class="broll-assets-list"></div>
+            </div>
           </div>
         </div>
       </aside>
@@ -690,6 +806,45 @@
       <div id="exportsVaultList" class="exports-vault-list">
         <div class="empty-hint">No exports yet. Render your first reel and it will appear here for instant playback &amp; sharing.</div>
       </div>
+    </div>
+  </div>
+
+  <!-- SELF-EVOLVING CLOUD TEMPLATE BROWSER & SAVE-AS-TEMPLATE MODAL -->
+  <div id="templateBrowserModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="templateBrowserTitle">
+    <div class="modal-card vault-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="templateBrowserTitle">Cloud Template Library</h2>
+          <p class="modal-sub">One-click reusable templates ranked by creator keep-rate &amp; completed exports — or save your current timeline style</p>
+        </div>
+        <button type="button" id="closeTemplateBrowserBtn" class="icon-btn" aria-label="Close Template Library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="save-template-box">
+        <div class="save-template-head">
+          <strong>Save Current Timeline Style as Reusable Template</strong>
+          <span class="asset-tag">Firestore Sync</span>
+        </div>
+        <div class="save-template-grid">
+          <input id="saveTplNameInput" type="text" class="studio-input" placeholder="Template name (e.g. Fintech Dark 3D)" maxlength="48" />
+          <select id="saveTplCategorySelect" class="studio-select" aria-label="Template category">
+            <option value="brand">Brand &amp; PR</option>
+            <option value="vlog">Vlog Natural</option>
+            <option value="2d">2D Kinetic</option>
+            <option value="3d_captions">3D Captions</option>
+            <option value="3d_graphics">3D Graphics</option>
+          </select>
+          <select id="saveTplVisibilitySelect" class="studio-select" aria-label="Template visibility">
+            <option value="public">Public (Shared)</option>
+            <option value="private">Private (Only Me)</option>
+          </select>
+          <button type="button" id="saveTplConfirmBtn" class="btn btn-primary compact-btn">Save Template</button>
+        </div>
+      </div>
+
+      <div id="templateBrowserGrid" class="template-browser-grid"></div>
     </div>
   </div>
 
@@ -1233,6 +1388,68 @@
       return true;
     }
 
+    async function saveUserTemplate(tpl) {
+      const user = auth.currentUser;
+      if (!user) throw new Error("Sign in with Google to save reusable templates to the cloud.");
+      const safeId =
+        String(tpl.id || tpl.name || "custom")
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 42) +
+        "-" +
+        Date.now().toString(36).slice(-4);
+      const ref = doc(db, "edit_templates", safeId);
+      const payload = {
+        ...tpl,
+        id: safeId,
+        source: "user-studio",
+        status: "active",
+        visibility: tpl.visibility === "private" ? "private" : "public",
+        createdBy: user.uid,
+        rendersCompleted: 0,
+        exportsCompleted: 0,
+        userOverrides: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+      await setDoc(ref, payload);
+      return payload;
+    }
+
+    async function recordTemplateMetric(templateId, metricField) {
+      const user = auth.currentUser;
+      const safeId = String(templateId || "").trim().toLowerCase();
+      if (!user || !safeId || ["brand", "vlog", "2d", "3d_captions", "3d_graphics"].includes(safeId)) return false;
+      if (!["rendersCompleted", "exportsCompleted", "userOverrides"].includes(metricField)) return false;
+      try {
+        const ref = doc(db, "edit_templates", safeId);
+        await setDoc(
+          ref,
+          {
+            [metricField]: increment(1),
+            updatedAt: serverTimestamp()
+          },
+          { merge: true }
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function uploadAssetToStorage(blob, fileName, contentType) {
+      const user = auth.currentUser;
+      if (!user || !(blob instanceof Blob)) {
+        return { storagePath: "", downloadUrl: "" };
+      }
+      const cleanName = String(fileName || "asset.bin").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 60);
+      const storagePath = `edit-assets/${user.uid}/${Date.now().toString(36)}_${cleanName}`;
+      return uploadClipToStorage(blob, storagePath, {
+        contentType: contentType || blob.type || "application/octet-stream"
+      });
+    }
+
     window.TaxtronFirebase = {
       app,
       auth,
@@ -1254,7 +1471,10 @@
       subscribeDynamicTemplates,
       subscribeMusicLibrary,
       saveAutoSynthesizedTemplate,
+      saveUserTemplate,
+      recordTemplateMetric,
       uploadClipToStorage,
+      uploadAssetToStorage,
       subscribeExportJob,
       upsertExportJob,
       subscribeUserExports,

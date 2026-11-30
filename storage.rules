@@ -34,6 +34,24 @@ service firebase.storage {
       allow write: if isAdmin();
     }
 
+    // AI-generated B-roll images, stickers, background music loops & TTS voiceovers (max 30 MB)
+    match /edit-assets/{uid}/{allPaths=**} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isSignedIn()
+        && (request.auth.uid == uid || isAdmin())
+        && (
+          request.resource == null
+          || (
+            request.resource.size <= 30 * 1024 * 1024
+            && (
+              request.resource.contentType.matches('image/.*')
+              || request.resource.contentType.matches('audio/.*')
+              || request.resource.contentType == 'application/octet-stream'
+            )
+          )
+        );
+    }
+
     // Deny all other paths by default
     match /{allPaths=**} {
       allow read, write: if false;

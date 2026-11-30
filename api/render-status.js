@@ -84,6 +84,10 @@ export default async function handler(req, res) {
         width: Number(body.width) || undefined,
         height: Number(body.height) || undefined,
         fps: Number(body.fps) || 60,
+        encoderUsed: body.encoderUsed ? String(body.encoderUsed).slice(0, 32) : undefined,
+        beatsDetected: Number.isFinite(Number(body.beatsDetected)) ? Number(body.beatsDetected) : undefined,
+        qaReport: body.qaReport && typeof body.qaReport === "object" ? body.qaReport : undefined,
+        refundRecommended: Boolean(body.refundRecommended),
         selfReviewSummary: body.selfReviewSummary ? String(body.selfReviewSummary).slice(0, 240) : undefined,
         error: body.error ? String(body.error).slice(0, 300) : null
       });

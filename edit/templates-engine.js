@@ -446,6 +446,18 @@
       zoomPolicy: motion.zoomPolicy || baseFam.zoomPolicy,
       showBrandCorner: Boolean(motion.showBrandCorner),
       cornerLabel: String(motion.cornerLabel || raw.name || "TAXTRON").slice(0, 26),
+      colorGrade: String(raw.colorGrade || "none").slice(0, 24),
+      beatSync: raw.beatSync !== false,
+      visibility: raw.visibility === "private" ? "private" : "public",
+      createdBy: String(raw.createdBy || ""),
+      rendersCompleted: Math.max(0, Number(raw.rendersCompleted || raw.metrics?.rendersCompleted) || 0),
+      exportsCompleted: Math.max(0, Number(raw.exportsCompleted || raw.metrics?.exportsCompleted) || 0),
+      userOverrides: Math.max(0, Number(raw.userOverrides || raw.metrics?.userOverrides) || 0),
+      keepRate: (() => {
+        const exp = Math.max(0, Number(raw.exportsCompleted || raw.metrics?.exportsCompleted) || 0);
+        const ov = Math.max(0, Number(raw.userOverrides || raw.metrics?.userOverrides) || 0);
+        return exp + ov > 0 ? Math.round((exp / (exp + ov * 0.5)) * 100) / 100 : 0.85;
+      })(),
       musicMood: raw.musicMood || null,
       prompt: String(raw.prompt || baseFam.prompt).slice(0, 700)
     };
@@ -469,7 +481,7 @@
   }
 
   /**
-   * Return compact, prompt-ranked template candidates (Firestore + built-in) for /api/auto-edit.
+   * Return compact, prompt- & performance-ranked template candidates (Firestore + built-in) for /api/auto-edit.
    */
   function getAvailableTemplatesForApi(promptText) {
     const tokens = String(promptText || "")
@@ -481,6 +493,8 @@
     const scored = all.map((tpl) => {
       const hay = `${tpl.id} ${tpl.label} ${tpl.category || tpl.family} ${(tpl.tags || []).join(" ")} ${tpl.description}`.toLowerCase();
       let score = tpl.isDynamic ? 1 : 0;
+      score += Math.min(3, (Number(tpl.exportsCompleted) || 0) * 0.35);
+      score += (Number(tpl.keepRate) || 0.8) * 1.5;
       for (const tok of tokens) {
         if (hay.includes(tok)) score += 3;
       }
@@ -493,6 +507,9 @@
       name: tpl.label,
       category: tpl.category || tpl.family,
       tags: tpl.tags || [],
+      colorGrade: tpl.colorGrade || "none",
+      exportsCompleted: Number(tpl.exportsCompleted) || 0,
+      keepRate: Number(tpl.keepRate) || 0.85,
       captionStyle: tpl.captionStyle || tpl.captionOptions,
       motionPreset: { preferredOverlays: tpl.preferredOverlays }
     }));
@@ -537,6 +554,8 @@
       templateId: tpl.showBrandCorner ? "brand" : tpl.id,
       activeCloudTemplateId: tpl.isDynamic ? tpl.id : "",
       stylePreset: tpl.presetName,
+      colorGrade: tpl.colorGrade || base.colorGrade || "none",
+      beatSync: typeof tpl.beatSync === "boolean" ? tpl.beatSync : base.beatSync !== false,
       brandCornerTag: tpl.showBrandCorner ? String(tpl.cornerLabel || base.projectTitle || "TAXTRON BRAND").slice(0, 26) : "",
       cuts: pacedCuts,
       overlays: adaptedOverlays,
