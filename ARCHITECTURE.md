@@ -118,40 +118,47 @@ Target compute ceiling per paid 1080p 60fps Pro export: **`≤ ₹10` (`~ $0.115
 
 ---
 
-## 5. Listen-First 8-Agent Client Studio Engine (Track E Architecture)
+## 5. Listen-First 8-Agent Client Studio Engine (Priority 1: `RQ-02`–`RQ-05`)
 
-To eliminate prompt engineering friction for creators while delivering high-retention edits automatically, Track E evolves `/edit` into a **Listen-First, Zero-Prompt 8-Agent DAG** orchestrated end-to-end with strict budget controls:
+To eliminate prompt engineering friction for creators while delivering high-retention edits automatically, Track E is scheduled **first** in `ROADMAP_QUEUE.md` (`RQ-02`–`RQ-05`, immediately after `RQ-01`), evolving `/edit` into a **Listen-First, Zero-Prompt 8-Agent DAG** with selective Dec 1 2026 model routing and strict per-job spend controls:
 
 ```mermaid
 flowchart LR
-    Clip["Dropped Clip\n(Zero Prompt Required)"] --> A1["Agent 1\nAudio Listener\n(/api/listen-analyze)"]
-    A1 --> A2["Agent 2\nTemplate & Asset Scout"]
-    A2 -- "Confidence >= Threshold" --> A4["Agent 4\nBrutal Director\n(/api/auto-edit)"]
-    A2 -- "Below Threshold" --> A3["Agent 3\nStyle-Pack Synthesizer"]
+    Clip["Dropped Clip\n(Zero Prompt Required)"] --> A1["Agent 1 (RQ-02)\nAudio Listener\n(Whisper / Gemini 3.8 Flash)"]
+    A1 --> A2["Agent 2 (RQ-02)\nTemplate & Asset Scout"]
+    A2 -- "Confidence >= Threshold" --> A4["Agent 4 (RQ-04)\nBrutal Director\n(Gemini 4 Hydrogen / 3.1 Pro)"]
+    A2 -- "Below Threshold" --> A3["Agent 3 (RQ-03)\nStyle-Pack Synthesizer"]
     A3 --> A4
-    A4 --> A5["Agent 5\nContinuity & Sound Surgeon\n(edl-engine.js)"]
-    A5 --> A6["Agent 6\nRuthless QA Reviewer\n(Max 1 Surgical Patch)"]
-    A6 -- "Patch Approved" --> A8["Agent 8\nDAG Boss Orchestrator\n-> Timeline / Cloud Render"]
-    A7["Agent 7\nCost Controller\n(<= ₹13 target / <= ₹28 cap)"] -. "Guards & Logs Telemetry\n(edit_jobs/{jobId})" .-> A1
+    A4 --> A5["Agent 5 (RQ-03)\nContinuity & Sound Surgeon\n(edl-engine.js)"]
+    A5 --> A6["Agent 6 (RQ-04)\nRuthless QA Reviewer\n(Gemini 3.8 Flash, <=1 Patch)"]
+    A6 -- "Patch Approved" --> A8["Agent 8 (RQ-05)\nDAG Boss Orchestrator\n-> Timeline / Cloud Render"]
+    A7["Agent 7 (RQ-05)\nCost Controller\n(<= ₹13 target / <= ₹28 cap)"] -. "Guards & Logs Win-Rates\n(edit_jobs + edit_templates)" .-> A1
     A7 -.-> A4
     A7 -.-> A6
     A7 -.-> A8
 ```
 
-### Agent Responsibilities & Interfaces
-| Agent | Module / Route | Responsibility |
-| --- | --- | --- |
-| **Agent 1 · Zero-Prompt Audio Listener** | `/api/listen-analyze` + client audio extraction | Automatically transcribes spoken words, detects silence gaps, energy spikes, and named/numeric entity triggers via `faster-whisper` / Gemini audio understanding as soon as a clip is dropped (no user prompt needed). |
-| **Agent 2 · Template & Asset Scout** | `edit/templates-engine.js` + Firestore `edit_templates` | Scores candidate Layer 3 Style Packs against transcript topic, speech cadence, language script, and aspect ratio to pick the best existing pack + stock B-roll hooks. |
-| **Agent 3 · Dynamic Style-Pack Synthesizer** | `/api/generate-template` + `edit/templates-engine.js` | Triggered only when Agent 2 confidence is below threshold; synthesizes a validated new Layer 3 Style Pack JSON (< 15 KB) with caption, LUT, pacing, and B-roll cues. |
-| **Agent 4 · Brutal Director** | `api/auto-edit.js` | Produces the full retention-engineered EDL: tight dead-air jump cuts, hook punch-in, pattern interrupts (`<= 4.5s` static shot limit), entity-aligned overlays, and B-roll cues while honoring `userLocked` items (`RQ-01`). |
-| **Agent 5 · Continuity & Sound Surgeon** | `edit/edl-engine.js` + `modal_render.py` | Deterministic post-pass applying beat/pause cut-snapping, J/L audio overlaps across cuts, and `-14 LUFS` vocal mastering + sidechain music ducking. |
-| **Agent 6 · Ruthless QA Reviewer** | `api/auto-edit.js` (structured-JSON Reviewer pass) | Audits `userLocked` preservation, pattern-interrupt cadence (`<= 4.5s`), 9:16 safe-zone collisions, and entity-overlay alignment; issues at most **1** targeted `Gemini 3.8 Flash` surgical retry patch. |
-| **Agent 7 · Cost Controller** | Orchestrator guardrails + `edit_jobs/{jobId}` | Enforces hard per-job spend ceiling (**`<= ₹28` ceiling**, **`<= ₹13` target** across full 8-agent + cloud render flow), auto-downgrades models on retries (`3.8-flash` -> `3.5-flash-lite` / `3.1-flash-lite`), and logs agent latency/token/compute telemetry to Firestore `edit_jobs/{jobId}`. |
-| **Agent 8 · DAG Boss Orchestrator & Zero-Prompt UI** | `edit/studio-app.js` + `edit/index.html` | Executes the 8-agent DAG behind a single one-click **Zero-Prompt Auto-Direct** button, keeping manual text prompts secondary/optional for refinement. |
+### Agent Responsibilities, Model Routing (Dec 1 2026) & Queue Mapping
+| Queue ID | Agent | Model / Runtime | Responsibility |
+| --- | --- | --- | --- |
+| **`RQ-02`** | **Agent 1 · Zero-Prompt Audio Listener** | `faster-whisper` / `Gemini 3.8 Flash` (`$0.75/$3.75`) | Automatically transcribes spoken words, detects silence gaps, energy spikes, and named/numeric entity triggers via `/api/listen-analyze` as soon as a clip is dropped (zero user prompt needed). |
+| **`RQ-02`** | **Agent 2 · Template & Asset Scout** | Deterministic scorer + `edit/templates-engine.js` & `edit_templates` | Scores candidate Layer 3 Style Packs against transcript topic, cadence, language script, win-rates, and Creator Brand Kit (`RQ-22`) to select the best pack + B-roll hooks. |
+| **`RQ-03`** | **Agent 3 · Dynamic Style-Pack Synthesizer** | `Gemini 3.8 Flash` (`$0.75/$3.75`) | Triggered only when Agent 2 confidence is below threshold; synthesizes a validated new Layer 3 Style Pack JSON (< 15 KB) with caption, LUT, pacing, and B-roll cues. |
+| **`RQ-03`** | **Agent 5 · Continuity & Sound Surgeon** | Deterministic (`edit/edl-engine.js` + `modal_render.py`) | Applies beat/pause cut-snapping, J/L audio overlaps across cuts, and `-14 LUFS` vocal mastering + sidechain music ducking. |
+| **`RQ-04`** | **Agent 4 · Brutal Director** | Selective `Gemini 4 Hydrogen` (`$1.50/$7.50`) or `Gemini 3.1 Pro` (`$2/$12`) · fallback `Gemini 3.8 Flash` | Produces the full retention-engineered EDL (`api/auto-edit.js`): dead-air jump cuts, hook punch-in, pattern interrupts (`<= 4.5s` static shot limit), entity-aligned overlays, and B-roll cues while preserving `userLocked` items (`RQ-01`). |
+| **`RQ-04`** | **Agent 6 · Ruthless QA Reviewer** | `Gemini 3.8 Flash` (`$0.75/$3.75`) | Structured-JSON audit verifying `userLocked` preservation (`RQ-01`), `<= 4.5s` static shot limit, 9:16 safe-zone collisions, and entity-overlay alignment; issues at most **1** targeted `Gemini 3.8 Flash` surgical retry patch. |
+| **`RQ-05`** | **Agent 7 · Cost Controller** | Deterministic guardrails + Firestore telemetry | Enforces hard per-job spend cap (**`<= ₹28` ceiling**, **`<= ₹13` target**), enforces `Gemini 3.8 Flash` (`$0.75/$3.75`) for perception/QA/retries and selective `Gemini 4 Hydrogen` (`$1.50/$7.50`) / `Gemini 3.1 Pro` (`$2/$12`) for Director planning with automatic downgrade on retries, and logs agent telemetry + self-evolving template win-rates to `edit_jobs/{jobId}` and `edit_templates`. |
+| **`RQ-05`** | **Agent 8 · DAG Boss Orchestrator & Zero-Prompt UI** | `edit/studio-app.js` + `edit/index.html` | Runs the full 8-agent DAG behind a single one-click **Zero-Prompt Auto-Direct** button, keeping manual text prompts secondary/optional for refinement. |
+
+### Pro Studio Retention & Creator Brand Extensions (`RQ-20`–`RQ-23`)
+After Tracks A–D (`RQ-06`–`RQ-19`) harden timeline parity, captions/audio/compositing, Layer 3 Style Packs, and QA/smoke automation, Track F adds four high-leverage Pro Studio differentiators built directly atop the 8-Agent DAG:
+- **`RQ-20` · Viral Hook Retention & Scroll-Stop Scorer:** Scores the opening 3.0 seconds for visual motion, hook caption punchiness, and audio energy, auto-injecting a high-contrast hook overlay + kinetic zoom when the retention score is low.
+- **`RQ-21` · Multi-Aspect Smart Reframe (`9:16` / `16:9` / `1:1`) with Subject Tracking:** One-click aspect ratio switching with focal-point crop keyframes in `edit/edl-engine.js` and `cloud-worker/modal_render.py` so landscape footage reframes cleanly for Reels/Shorts without clipping speakers.
+- **`RQ-22` · Creator Brand Kit & Persistent Style Memory:** Saves creator default fonts, primary/accent hex colors, watermark logo URL, and caption safe-zone presets in Firestore so Agent 2 and Agent 4 auto-apply brand identity across future uploads.
+- **`RQ-23` · One-Click A/B Hook & Pacing Variant Generator:** Generates two distinct EDL director cuts (e.g., *High-Retention Fast-Cut* vs. *Clean Storytelling*) from a single `/api/listen-analyze` perception pass using cached tokens so creators can compare and export the stronger cut.
 
 ### Continuous Layer 3 Template Fallback Rule
-Once all `RQ-01` through `RQ-19` tasks in `ROADMAP_QUEUE.md` are completed, ongoing automated runs preserve core engine stability by expanding only **Layer 3** — adding one new declarative Topic/Trend Style Pack per daily run (e.g., *GTA 6 Vice-Neon HUD*, *Sanskrit/Hindi Cinematic Stotram*, *Documentary Archive*) into `edit/templates-engine.js`, syntax-checking via `node --check`, and recording the update in `AUTOMATION_LOG.md`.
+Once all `RQ-01` through `RQ-23` tasks in `ROADMAP_QUEUE.md` are completed, ongoing daily 6:00 PM IST runs preserve core engine stability by expanding only **Layer 3** — adding one new declarative Topic/Trend Style Pack per daily run (e.g., *GTA 6 Vice-Neon HUD*, *Sanskrit/Hindi Cinematic Stotram*, *Documentary Archive*) into `edit/templates-engine.js`, syntax-checking via `node --check`, and recording the update in `AUTOMATION_LOG.md`.
 
 ---
 
