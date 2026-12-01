@@ -1854,18 +1854,29 @@
   }
 
   /**
-   * Detect voiced/speech timestamp segments inside a clip's mono PCM track using 50ms RMS energy windows.
+   * Analyze a mono PCM buffer with 50ms RMS windows to extract voiced speechSegments,
+   * dead-air silenceGaps (>= 0.35s), and vocal/beat energySpikes.
    */
-  function detectSpeechSegments(mono, sampleRate, clipDurationSec) {
-    if (!mono || mono.length === 0 || !sampleRate) return [];
+  function analyzeMonoPcmSignals(mono, sampleRate, clipDurationSec) {
+    const empty = {
+      speechSegments: [],
+      silenceGaps: [],
+      energySpikes: [],
+      avgRms: 0,
+      peakRms: 0,
+      speechRatio: 0,
+      estimatedCadence: "calm"
+    };
+    if (!mono || mono.length === 0 || !sampleRate) return empty;
     const sr = Math.max(1000, Number(sampleRate) || 16000);
     const clipDur = Math.max(0.1, Number(clipDurationSec) || mono.length / sr);
     const winSamples = Math.max(1, Math.round(sr * 0.05)); // 50ms window
     const numWindows = Math.floor(mono.length / winSamples);
-    if (numWindows === 0) return [];
+    if (numWindows === 0) return empty;
 
     const energies = new Float32Array(numWindows);
     let maxRms = 0;
+    let sumRms = 0;
     for (let w = 0; w < numWindows; w++) {
       let sumSq = 0;
       const base = w * winSamples;
@@ -1875,10 +1886,20 @@
       }
       const rms = Math.sqrt(sumSq / winSamples);
       energies[w] = rms;
+      sumRms += rms;
       if (rms > maxRms) maxRms = rms;
     }
 
-    if (maxRms < 0.004) return [];
+    const avgRms = round3(sumRms / numWindows);
+    const peakRms = round3(maxRms);
+    if (maxRms < 0.004) {
+      return {
+        ...empty,
+        silenceGaps: clipDur >= 0.35 ? [{ startSec: 0, endSec: round3(clipDur), durationSec: round3(clipDur) }] : [],
+        avgRms,
+        peakRms
+      };
+    }
 
     // Compute adaptive noise floor from lower quartile (25th percentile) of window RMS
     const sorted = Array.from(energies).sort((a, b) => a - b);
@@ -1917,15 +1938,90 @@
         merged.push({ startSec: seg.startSec, endSec: seg.endSec });
       }
     }
+    const speechSegments = merged.filter((s) => s.endSec - s.startSec >= 0.25).slice(0, 60);
 
-    return merged
-      .filter((s) => s.endSec - s.startSec >= 0.25)
-      .slice(0, 60);
+    // Derive dead-air silence gaps >= 0.35s from the cleaned speech segments
+    const silenceGaps = [];
+    if (speechSegments.length === 0) {
+      if (clipDur >= 0.35) {
+        silenceGaps.push({ startSec: 0, endSec: round3(clipDur), durationSec: round3(clipDur) });
+      }
+    } else {
+      if (speechSegments[0].startSec >= 0.35) {
+        silenceGaps.push({
+          startSec: 0,
+          endSec: speechSegments[0].startSec,
+          durationSec: round3(speechSegments[0].startSec)
+        });
+      }
+      for (let i = 1; i < speechSegments.length; i++) {
+        const gapStart = speechSegments[i - 1].endSec;
+        const gapEnd = speechSegments[i].startSec;
+        const dur = round3(gapEnd - gapStart);
+        if (dur >= 0.35) {
+          silenceGaps.push({ startSec: gapStart, endSec: gapEnd, durationSec: dur });
+        }
+      }
+      const tailGap = round3(clipDur - speechSegments[speechSegments.length - 1].endSec);
+      if (tailGap >= 0.35) {
+        silenceGaps.push({
+          startSec: speechSegments[speechSegments.length - 1].endSec,
+          endSec: round3(clipDur),
+          durationSec: tailGap
+        });
+      }
+    }
+
+    // Detect local energy spikes above adaptive speech mean with >= 0.6s spacing
+    const spikeFloor = Math.max(threshold * 1.35, avgRms * 1.55);
+    const candidateSpikes = [];
+    for (let w = 1; w < numWindows - 1; w++) {
+      const r = energies[w];
+      if (r >= spikeFloor && r >= energies[w - 1] && r >= energies[w + 1]) {
+        candidateSpikes.push({
+          timeSec: round3(Math.min(clipDur, ((w + 0.5) * winSamples) / sr)),
+          intensity: round3(clamp(r / Math.max(maxRms, 1e-5), 0.2, 1.0)),
+          rms: round3(r)
+        });
+      }
+    }
+    candidateSpikes.sort((a, b) => b.intensity - a.intensity);
+    const energySpikes = [];
+    for (const sp of candidateSpikes) {
+      if (!energySpikes.some((kept) => Math.abs(kept.timeSec - sp.timeSec) < 0.6)) {
+        energySpikes.push(sp);
+      }
+      if (energySpikes.length >= 20) break;
+    }
+    energySpikes.sort((a, b) => a.timeSec - b.timeSec);
+
+    const voicedSec = speechSegments.reduce((acc, s) => acc + (s.endSec - s.startSec), 0);
+    const speechRatio = round3(clamp(voicedSec / clipDur, 0, 1));
+    const spikesPerSec = energySpikes.length / Math.max(1, clipDur);
+    const estimatedCadence =
+      speechRatio >= 0.72 || spikesPerSec >= 0.55 ? "fast" : speechRatio >= 0.4 ? "medium" : "calm";
+
+    return {
+      speechSegments,
+      silenceGaps: silenceGaps.slice(0, 40),
+      energySpikes,
+      avgRms,
+      peakRms,
+      speechRatio,
+      estimatedCadence
+    };
+  }
+
+  /**
+   * Detect voiced/speech timestamp segments inside a clip's mono PCM track using 50ms RMS energy windows.
+   */
+  function detectSpeechSegments(mono, sampleRate, clipDurationSec) {
+    return analyzeMonoPcmSignals(mono, sampleRate, clipDurationSec).speechSegments;
   }
 
   /**
    * Decode & concatenate all clips' audio tracks in manifest order into a compact WAV base64 string.
-   * Also caches decoded `audioBuffer` and detected `speechSegments` on each clip object.
+   * Also caches decoded `audioBuffer`, `speechSegments`, `silenceGaps`, and `energySpikes` on each clip.
    */
   async function extractConcatenatedAudioWav(clips, onProgress) {
     const totalRawDur = clips.reduce((acc, c) => acc + (c.durationSec || 0), 0);
@@ -1939,6 +2035,11 @@
         audioMimeType: "audio/wav",
         audioOffsets: new Map(),
         speechSegmentsByClip: new Map(),
+        silenceGapsByClip: new Map(),
+        energySpikesByClip: new Map(),
+        combinedSilenceGaps: [],
+        combinedEnergySpikes: [],
+        audioStats: { avgRms: 0, peakRms: 0, speechRatio: 0, estimatedCadence: "calm" },
         totalAudioDurationSec: round3(totalRawDur),
         hasAudio: false,
         sampleRate: targetRate
@@ -1947,6 +2048,11 @@
 
     const audioOffsets = new Map();
     const speechSegmentsByClip = new Map();
+    const silenceGapsByClip = new Map();
+    const energySpikesByClip = new Map();
+    const combinedSilenceGaps = [];
+    const combinedEnergySpikes = [];
+    const clipStatsList = [];
     const segments = [];
     let totalSamples = 0;
     let hasAnyRealAudio = false;
@@ -1955,7 +2061,8 @@
     try {
       for (let i = 0; i < clips.length; i++) {
         const clip = clips[i];
-        audioOffsets.set(clip.clipId, round3(totalSamples / targetRate));
+        const offsetSec = round3(totalSamples / targetRate);
+        audioOffsets.set(clip.clipId, offsetSec);
 
         if (typeof onProgress === "function") {
           onProgress(`Analyzing audio (${i + 1}/${clips.length}): ${clip.fileName}`);
@@ -1974,23 +2081,66 @@
 
         if (decoded && decoded.length > 0) {
           const mono = resampleAudioBufferToMono(decoded, targetRate);
-          // Detect non-silent energy
           for (let j = 0; j < mono.length; j += 16) {
             if (Math.abs(mono[j]) > 0.004) {
               hasAnyRealAudio = true;
               break;
             }
           }
-          const speechSegs = detectSpeechSegments(mono, targetRate, clip.durationSec);
-          clip.speechSegments = speechSegs;
-          speechSegmentsByClip.set(clip.clipId, speechSegs);
+          const signals = analyzeMonoPcmSignals(mono, targetRate, clip.durationSec);
+          clip.speechSegments = signals.speechSegments;
+          clip.silenceGaps = signals.silenceGaps;
+          clip.energySpikes = signals.energySpikes;
+          clip.audioStats = {
+            avgRms: signals.avgRms,
+            peakRms: signals.peakRms,
+            speechRatio: signals.speechRatio,
+            estimatedCadence: signals.estimatedCadence
+          };
+          speechSegmentsByClip.set(clip.clipId, signals.speechSegments);
+          silenceGapsByClip.set(clip.clipId, signals.silenceGaps);
+          energySpikesByClip.set(clip.clipId, signals.energySpikes);
+          clipStatsList.push({ dur: clip.durationSec || 1, ...clip.audioStats });
+
+          for (const g of signals.silenceGaps) {
+            combinedSilenceGaps.push({
+              clipId: clip.clipId,
+              startSec: round3(offsetSec + g.startSec),
+              endSec: round3(offsetSec + g.endSec),
+              durationSec: g.durationSec
+            });
+          }
+          for (const sp of signals.energySpikes) {
+            combinedEnergySpikes.push({
+              clipId: clip.clipId,
+              timeSec: round3(offsetSec + sp.timeSec),
+              intensity: sp.intensity,
+              rms: sp.rms
+            });
+          }
+
           segments.push(mono);
           totalSamples += mono.length;
         } else {
           // Insert exact silence padding so subsequent clip audioOffsetSec remains aligned
           const silentLen = Math.max(1, Math.round((clip.durationSec || 1) * targetRate));
+          const clipDur = round3(clip.durationSec || 1);
+          const silentGap = clipDur >= 0.35 ? [{ startSec: 0, endSec: clipDur, durationSec: clipDur }] : [];
           clip.speechSegments = [];
+          clip.silenceGaps = silentGap;
+          clip.energySpikes = [];
+          clip.audioStats = { avgRms: 0, peakRms: 0, speechRatio: 0, estimatedCadence: "calm" };
           speechSegmentsByClip.set(clip.clipId, []);
+          silenceGapsByClip.set(clip.clipId, silentGap);
+          energySpikesByClip.set(clip.clipId, []);
+          for (const g of silentGap) {
+            combinedSilenceGaps.push({
+              clipId: clip.clipId,
+              startSec: round3(offsetSec + g.startSec),
+              endSec: round3(offsetSec + g.endSec),
+              durationSec: g.durationSec
+            });
+          }
           segments.push(new Float32Array(silentLen));
           totalSamples += silentLen;
         }
@@ -2004,6 +2154,21 @@
     }
 
     const totalAudioDurationSec = round3(totalSamples / targetRate);
+    const totalStatDur = clipStatsList.reduce((acc, s) => acc + s.dur, 0) || 1;
+    const avgRms = round3(clipStatsList.reduce((acc, s) => acc + s.avgRms * s.dur, 0) / totalStatDur);
+    const peakRms = round3(clipStatsList.reduce((mx, s) => Math.max(mx, s.peakRms), 0));
+    const speechRatio = round3(clipStatsList.reduce((acc, s) => acc + s.speechRatio * s.dur, 0) / totalStatDur);
+    const audioStats = {
+      avgRms,
+      peakRms,
+      speechRatio,
+      estimatedCadence:
+        speechRatio >= 0.72 || combinedEnergySpikes.length / Math.max(1, totalAudioDurationSec) >= 0.55
+          ? "fast"
+          : speechRatio >= 0.4
+          ? "medium"
+          : "calm"
+    };
 
     if (!hasAnyRealAudio || totalSamples === 0) {
       return {
@@ -2011,6 +2176,11 @@
         audioMimeType: "audio/wav",
         audioOffsets,
         speechSegmentsByClip,
+        silenceGapsByClip,
+        energySpikesByClip,
+        combinedSilenceGaps,
+        combinedEnergySpikes,
+        audioStats,
         totalAudioDurationSec,
         hasAudio: false,
         sampleRate: targetRate
@@ -2032,6 +2202,11 @@
         audioMimeType: "audio/wav",
         audioOffsets,
         speechSegmentsByClip,
+        silenceGapsByClip,
+        energySpikesByClip,
+        combinedSilenceGaps,
+        combinedEnergySpikes,
+        audioStats,
         totalAudioDurationSec,
         hasAudio: false,
         oversized: true,
@@ -2044,9 +2219,52 @@
       audioMimeType: "audio/wav",
       audioOffsets,
       speechSegmentsByClip,
+      silenceGapsByClip,
+      energySpikesByClip,
+      combinedSilenceGaps,
+      combinedEnergySpikes,
+      audioStats,
       totalAudioDurationSec,
       hasAudio: true,
       sampleRate: targetRate
+    };
+  }
+
+  /**
+   * Build the structured Agent 1 `/api/listen-analyze` request payload from clips and extracted audio signals.
+   */
+  function buildListenAnalyzePayload(clips, audioResult, options) {
+    const opts = options && typeof options === "object" ? options : {};
+    const ar = audioResult && typeof audioResult === "object" ? audioResult : {};
+    const offsets = ar.audioOffsets instanceof Map ? ar.audioOffsets : new Map();
+    const speechMap = ar.speechSegmentsByClip instanceof Map ? ar.speechSegmentsByClip : new Map();
+    const silenceMap = ar.silenceGapsByClip instanceof Map ? ar.silenceGapsByClip : new Map();
+    const spikeMap = ar.energySpikesByClip instanceof Map ? ar.energySpikesByClip : new Map();
+
+    const clipsManifest = (Array.isArray(clips) ? clips : []).map((c) => ({
+      clipId: c.clipId,
+      fileName: c.fileName,
+      durationSec: c.durationSec,
+      width: c.width || 1080,
+      height: c.height || 1920,
+      audioOffsetSec: offsets.get(c.clipId) || 0,
+      speechSegments: speechMap.get(c.clipId) || c.speechSegments || [],
+      silenceGaps: silenceMap.get(c.clipId) || c.silenceGaps || [],
+      energySpikes: spikeMap.get(c.clipId) || c.energySpikes || []
+    }));
+
+    return {
+      clipsManifest,
+      audioBase64: ar.audioBase64 || null,
+      audioMimeType: ar.audioMimeType || "audio/wav",
+      audioSampleRate: ar.sampleRate || 16000,
+      audioDurationSec: ar.totalAudioDurationSec || null,
+      aspectRatio: opts.aspectRatio || "9:16",
+      clientAudioSignals: {
+        silenceGaps: Array.isArray(ar.combinedSilenceGaps) ? ar.combinedSilenceGaps : [],
+        energySpikes: Array.isArray(ar.combinedEnergySpikes) ? ar.combinedEnergySpikes : [],
+        audioStats: ar.audioStats || null
+      }
     };
   }
 
@@ -2117,7 +2335,9 @@
     serializeEdlForApi,
     mergeUserLockedItems,
     detectSpeechSegments,
+    analyzeMonoPcmSignals,
     extractConcatenatedAudioWav,
+    buildListenAnalyzePayload,
     HistoryStack
   };
 })(window);

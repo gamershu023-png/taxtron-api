@@ -353,6 +353,22 @@
             <span id="directorStatusText">Analyzing &amp; Generating Plan...</span>
           </div>
 
+          <div id="listenScoutCard" class="listen-scout-card hidden" role="status" aria-live="polite">
+            <div class="listen-scout-head">
+              <span>Agent 1 &amp; 2 · Listen &amp; Scout</span>
+              <span id="listenScoutStatusBadge" class="sync-tag">Ready</span>
+            </div>
+            <p id="listenScoutSummary" class="listen-scout-summary"></p>
+            <div class="listen-scout-pack-row">
+              <span id="listenScoutPackBadge" class="listen-pack-pill">Style: 2D Motion</span>
+              <div class="listen-scout-actions">
+                <button type="button" id="listenScoutApplyBtn" class="btn-chip" title="Apply scouted Style Pack to timeline">Apply Pack</button>
+                <button type="button" id="listenScoutRefreshBtn" class="btn-chip" title="Re-listen clip audio &amp; re-score Style Packs">↻</button>
+              </div>
+            </div>
+            <div id="listenScoutTags" class="listen-scout-tags hidden"></div>
+          </div>
+
           <div id="directorNotesBox" class="director-notes hidden">
             <div class="director-notes-header">
               <span>Director Notes</span>

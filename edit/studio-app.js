@@ -52,6 +52,12 @@
     timelineZoom: 1,
     selectedItem: { type: null, index: -1 },
     isAiRunning: false,
+    listenGeneration: 0,
+    isListenRunning: false,
+    lastAudioFingerprint: "",
+    lastAudioExtraction: null,
+    listenAnalysis: null,
+    scoutReport: null,
     exportAbortController: null,
     lastExportUrl: null,
     lastExportResult: null,
@@ -102,6 +108,13 @@
     directorStatus: document.getElementById("directorStatus"),
     directorStepPill: document.getElementById("directorStepPill"),
     directorStatusText: document.getElementById("directorStatusText"),
+    listenScoutCard: document.getElementById("listenScoutCard"),
+    listenScoutStatusBadge: document.getElementById("listenScoutStatusBadge"),
+    listenScoutSummary: document.getElementById("listenScoutSummary"),
+    listenScoutPackBadge: document.getElementById("listenScoutPackBadge"),
+    listenScoutApplyBtn: document.getElementById("listenScoutApplyBtn"),
+    listenScoutRefreshBtn: document.getElementById("listenScoutRefreshBtn"),
+    listenScoutTags: document.getElementById("listenScoutTags"),
     directorNotesBox: document.getElementById("directorNotesBox"),
     directorNotesText: document.getElementById("directorNotesText"),
     audioSyncTag: document.getElementById("audioSyncTag"),
@@ -555,6 +568,7 @@
 
   function loadDemoReel() {
     stopPlayback();
+    resetListenScoutState();
     // Clear existing real object URLs if user only had demos, or replace with fresh demo project
     for (const c of state.clips) {
       if (c.objectUrl) URL.revokeObjectURL(c.objectUrl);
@@ -770,7 +784,10 @@
         }
         setEdl(nextEdl, true);
       }
-      showToast(`Added ${addedCount} clip${addedCount > 1 ? "s" : ""}. Ready for AI Director!`);
+      showToast(`Added ${addedCount} clip${addedCount > 1 ? "s" : ""}. Listening to audio & scouting Style Pack...`);
+      runListenAndScout({ trigger: "clip_drop", force: true }).catch((listenErr) => {
+        console.warn("[TaxtronStudio] Auto-listen warning:", listenErr?.message || listenErr);
+      });
     }
   }
 
@@ -789,6 +806,7 @@
 
     refreshClipsMap();
     if (state.clips.length === 0) {
+      resetListenScoutState();
       state.edl = null;
       state.currentTime = 0;
       state.history.clear();
@@ -803,6 +821,8 @@
       next.cuts = next.cuts.filter((c) => c.clipId !== clipId);
       setEdl(next, true);
     }
+    state.lastAudioFingerprint = "";
+    runListenAndScout({ trigger: "clip_change", force: true }).catch(() => {});
   }
 
   function moveClip(clipId, delta) {
@@ -813,6 +833,264 @@
     state.clips.splice(target, 0, item);
     refreshClipsMap();
     renderClipList();
+  }
+
+  /* --------------------------------------------------------------------------
+     Agent 1 & Agent 2: Zero-Prompt Audio Listener + Style Pack & Asset Scout
+     -------------------------------------------------------------------------- */
+  function getClipsFingerprint(clips) {
+    return (Array.isArray(clips) ? clips : [])
+      .map((c) => `${c.clipId}:${c.fileName}:${c.durationSec}`)
+      .join("|");
+  }
+
+  function resetListenScoutState() {
+    state.listenGeneration += 1;
+    state.isListenRunning = false;
+    state.lastAudioFingerprint = "";
+    state.lastAudioExtraction = null;
+    state.listenAnalysis = null;
+    state.scoutReport = null;
+    if (dom.listenScoutCard) {
+      dom.listenScoutCard.classList.add("hidden");
+      dom.listenScoutCard.classList.remove("listening");
+    }
+    if (dom.listenScoutTags) {
+      dom.listenScoutTags.innerHTML = "";
+      dom.listenScoutTags.classList.add("hidden");
+    }
+  }
+
+  function renderListenScoutCard(opts) {
+    if (!dom.listenScoutCard) return;
+    const cfg = opts || {};
+    dom.listenScoutCard.classList.remove("hidden");
+    dom.listenScoutCard.classList.toggle("listening", Boolean(cfg.listening));
+    if (dom.listenScoutStatusBadge) {
+      dom.listenScoutStatusBadge.textContent = cfg.badge || "Ready";
+    }
+    if (dom.listenScoutSummary) {
+      dom.listenScoutSummary.textContent = cfg.summary || "";
+    }
+    if (dom.listenScoutPackBadge) {
+      dom.listenScoutPackBadge.textContent = cfg.packLabel || "Style: 2D Motion";
+    }
+    if (dom.listenScoutApplyBtn) {
+      dom.listenScoutApplyBtn.disabled = Boolean(cfg.listening || !state.scoutReport);
+    }
+    if (dom.listenScoutRefreshBtn) {
+      dom.listenScoutRefreshBtn.disabled = Boolean(cfg.listening);
+    }
+    if (dom.listenScoutTags) {
+      const tags = Array.isArray(cfg.tags) ? cfg.tags.filter(Boolean) : [];
+      if (tags.length > 0) {
+        dom.listenScoutTags.innerHTML = tags
+          .slice(0, 6)
+          .map((t) => `<span class="listen-scout-tag">${escapeHtml(t)}</span>`)
+          .join("");
+        dom.listenScoutTags.classList.remove("hidden");
+      } else {
+        dom.listenScoutTags.innerHTML = "";
+        dom.listenScoutTags.classList.add("hidden");
+      }
+    }
+  }
+
+  function hasUserCustomizedEdl(edl) {
+    if (!edl) return false;
+    const lockedCut = (edl.cuts || []).some((c) => Boolean(c && c.userLocked));
+    const lockedCap = (edl.captions || []).some((c) => Boolean(c && c.userLocked));
+    const lockedOv = (edl.overlays || []).some((o) => Boolean(o && o.userLocked));
+    return lockedCut || lockedCap || lockedOv || (edl.captions || []).length > 0 || (edl.overlays || []).length > 0;
+  }
+
+  function applyScoutedStyleSelection(scoutReport) {
+    if (!scoutReport || !scoutReport.selectedTemplate || !Templates) return;
+    const tpl = scoutReport.selectedTemplate;
+    syncTemplateUI(tpl.isDynamic ? tpl.family : tpl.id);
+    if (dom.cloudTemplateSelect) {
+      dom.cloudTemplateSelect.value = tpl.isDynamic ? tpl.id : "";
+    }
+    if (tpl.presetName) {
+      state.selectedPreset = tpl.presetName;
+      if (dom.presetStrip) {
+        dom.presetStrip.querySelectorAll(".preset-pill").forEach((p) => {
+          p.classList.toggle("active", p.dataset.preset === tpl.presetName);
+        });
+      }
+    }
+    if (tpl.captionOptions) {
+      state.captionOptions = { ...tpl.captionOptions };
+      syncCaptionControlsUI();
+    }
+    if (state.edl && !hasUserCustomizedEdl(state.edl)) {
+      state.edl.templateId = tpl.showBrandCorner ? "brand" : tpl.id;
+      state.edl.activeCloudTemplateId = tpl.isDynamic ? tpl.id : "";
+      state.edl.stylePreset = tpl.presetName || state.selectedPreset;
+      if (tpl.colorGrade) state.edl.colorGrade = tpl.colorGrade;
+      if (Array.isArray(scoutReport.brollHooks) && scoutReport.brollHooks.length > 0) {
+        state.edl.brollSuggestions = scoutReport.brollHooks.map((h) => ({
+          startSec: h.startSec,
+          endSec: h.endSec,
+          prompt: h.keywordPrompt,
+          kenBurns: "zoom_in"
+        }));
+      }
+      renderPreviewFrame();
+      if (typeof renderAiAssetsPanel === "function") renderAiAssetsPanel();
+    }
+  }
+
+  async function runListenAndScout(options) {
+    const opts = options && typeof options === "object" ? options : {};
+    if (state.clips.length === 0) {
+      resetListenScoutState();
+      return null;
+    }
+
+    const gen = ++state.listenGeneration;
+    const fp = getClipsFingerprint(state.clips);
+    const hasOnlyDemos = state.clips.every((c) => c.isDemo);
+
+    state.isListenRunning = true;
+    renderListenScoutCard({
+      listening: true,
+      badge: "Listening...",
+      summary: "Agent 1 analyzing speech, silence gaps, energy spikes & entity triggers...",
+      packLabel: "Scouting Style Packs...",
+      tags: []
+    });
+
+    try {
+      let audioResult =
+        !opts.force && state.lastAudioFingerprint === fp && state.lastAudioExtraction
+          ? state.lastAudioExtraction
+          : null;
+
+      if (!audioResult) {
+        audioResult = await EDL.extractConcatenatedAudioWav(state.clips, (msg) => {
+          if (gen !== state.listenGeneration) return;
+          renderListenScoutCard({
+            listening: true,
+            badge: "Agent 1 DSP",
+            summary: msg,
+            packLabel: "Extracting 16kHz Audio...",
+            tags: []
+          });
+        });
+        if (gen !== state.listenGeneration) return null;
+        state.lastAudioFingerprint = fp;
+        state.lastAudioExtraction = audioResult;
+      }
+
+      const payload = EDL.buildListenAnalyzePayload(state.clips, audioResult, {
+        aspectRatio: state.aspectRatio || "9:16"
+      });
+
+      let listenData = null;
+      if (!hasOnlyDemos) {
+        try {
+          const res = await fetch(`${API_BASE}/listen-analyze`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            listenData = await res.json().catch(() => null);
+          }
+        } catch (apiErr) {
+          console.warn("[TaxtronStudio] /api/listen-analyze fallback to local DSP:", apiErr?.message || apiErr);
+        }
+      }
+
+      if (gen !== state.listenGeneration) return null;
+
+      if (!listenData || typeof listenData !== "object") {
+        const totalDur = audioResult.totalAudioDurationSec || state.clips.reduce((acc, c) => acc + c.durationSec, 0);
+        listenData = {
+          agent: "agent-1-audio-listener",
+          provider: "client-dsp",
+          model: hasOnlyDemos ? "demo-signal" : "client-dsp-fallback",
+          degraded: !hasOnlyDemos,
+          totalDurationSec: totalDur,
+          hasSpeech: audioResult.hasAudio,
+          transcript: "",
+          language: "en",
+          script: "latin",
+          topic: hasOnlyDemos ? "finance" : "general",
+          tone: audioResult.audioStats?.estimatedCadence === "fast" ? "high_energy" : "conversational",
+          wordsPerMinute: audioResult.hasAudio ? 125 : 0,
+          summary: hasOnlyDemos
+            ? "Demo Reel detected: finance/growth metrics & hook cadence."
+            : `Local audio DSP: ${(audioResult.combinedSilenceGaps || []).length} pause(s), ${(audioResult.combinedEnergySpikes || []).length} peak(s).`,
+          words: [],
+          phrases: [],
+          silenceGaps: audioResult.combinedSilenceGaps || [],
+          energySpikes: audioResult.combinedEnergySpikes || [],
+          entityTriggers: [],
+          brollHooks: [],
+          audioStats: audioResult.audioStats || null
+        };
+      }
+
+      state.listenAnalysis = listenData;
+
+      const scoutReport =
+        Templates && typeof Templates.scoreAndSelectStylePack === "function"
+          ? Templates.scoreAndSelectStylePack(listenData, {
+              aspectRatio: state.aspectRatio || "9:16"
+            })
+          : null;
+
+      state.scoutReport = scoutReport;
+      if (scoutReport) {
+        applyScoutedStyleSelection(scoutReport);
+      }
+
+      const confPct = scoutReport ? Math.round((scoutReport.confidence || 0) * 100) : 0;
+      const gapsCount = Array.isArray(listenData.silenceGaps) ? listenData.silenceGaps.length : 0;
+      const spikesCount = Array.isArray(listenData.energySpikes) ? listenData.energySpikes.length : 0;
+      const entCount = Array.isArray(listenData.entityTriggers) ? listenData.entityTriggers.length : 0;
+      const langTag = `${String(listenData.language || "en").toUpperCase()}/${String(listenData.script || "latin")}`;
+      const wpmTag = listenData.wordsPerMinute ? `${listenData.wordsPerMinute} WPM` : "Visual";
+
+      const detailTags = [
+        `${gapsCount} silence gap${gapsCount === 1 ? "" : "s"}`,
+        `${spikesCount} energy peak${spikesCount === 1 ? "" : "s"}`,
+        `${entCount} entity trigger${entCount === 1 ? "" : "s"}`,
+        ...(listenData.entityTriggers || []).slice(0, 2).map((e) => `⚡ ${e.text}`),
+        ...((scoutReport && scoutReport.brollHooks) || []).slice(0, 1).map((h) => `🎬 ${h.keywordPrompt}`)
+      ];
+
+      const packLabel = scoutReport
+        ? `Pack: ${scoutReport.selectedTemplate?.label || scoutReport.selectedTemplateId} (${confPct}%)`
+        : "Pack: 2D Motion";
+
+      renderListenScoutCard({
+        listening: false,
+        badge: `${langTag} • ${wpmTag}`,
+        summary: listenData.summary || "Audio signals analyzed & Layer 3 Style Pack matched.",
+        packLabel,
+        tags: detailTags
+      });
+
+      if (dom.audioSyncTag && listenData.hasSpeech) {
+        dom.audioSyncTag.textContent = `Audio Listened (${langTag})`;
+      }
+
+      if (opts.trigger === "clip_drop" && scoutReport?.selectedTemplate?.label) {
+        showToast(
+          `Audio listened (${wpmTag}) • Auto-selected "${scoutReport.selectedTemplate.label}" (${confPct}% match)`,
+          "gold"
+        );
+      }
+
+      return { listenAnalysis: listenData, scoutReport };
+    } finally {
+      if (gen === state.listenGeneration) {
+        state.isListenRunning = false;
+      }
+    }
   }
 
   /* --------------------------------------------------------------------------
@@ -930,9 +1208,17 @@
     setDirectorStage("1/4", "Analyzing audio & generating edit plan...", "1/4 Analyzing & Planning...");
 
     try {
-      const audioResult = await EDL.extractConcatenatedAudioWav(state.clips, (msg) => {
-        setDirectorStage("1/4", msg, "1/4 Analyzing Audio...");
-      });
+      const fp = getClipsFingerprint(state.clips);
+      const audioResult =
+        state.lastAudioFingerprint === fp && state.lastAudioExtraction
+          ? state.lastAudioExtraction
+          : await EDL.extractConcatenatedAudioWav(state.clips, (msg) => {
+              setDirectorStage("1/4", msg, "1/4 Analyzing Audio...");
+            });
+      if (state.lastAudioFingerprint !== fp) {
+        state.lastAudioFingerprint = fp;
+        state.lastAudioExtraction = audioResult;
+      }
 
       const clipsManifest = state.clips.map((c) => ({
         clipId: c.clipId,
@@ -1768,6 +2054,24 @@
               dom.cloudTemplateSelect.classList.add("hidden");
             }
           }
+          if (
+            state.listenAnalysis &&
+            state.clips.length > 0 &&
+            !state.isAiRunning &&
+            !hasUserCustomizedEdl(state.edl) &&
+            Templates &&
+            typeof Templates.scoreAndSelectStylePack === "function"
+          ) {
+            const rescored = Templates.scoreAndSelectStylePack(state.listenAnalysis, {
+              aspectRatio: state.aspectRatio || "9:16"
+            });
+            state.scoutReport = rescored;
+            applyScoutedStyleSelection(rescored);
+            const confPct = Math.round((rescored.confidence || 0) * 100);
+            if (dom.listenScoutPackBadge) {
+              dom.listenScoutPackBadge.textContent = `Pack: ${rescored.selectedTemplate?.label || rescored.selectedTemplateId} (${confPct}%)`;
+            }
+          }
         });
       }
 
@@ -2431,6 +2735,24 @@
 
     // Auto-edit button
     dom.autoEditBtn.addEventListener("click", runAiDirector);
+
+    if (dom.listenScoutApplyBtn) {
+      dom.listenScoutApplyBtn.addEventListener("click", () => {
+        if (!state.scoutReport || !state.scoutReport.selectedTemplateId) return;
+        applyProductionTemplate(state.scoutReport.selectedTemplateId, { forcePrompt: false });
+      });
+    }
+    if (dom.listenScoutRefreshBtn) {
+      dom.listenScoutRefreshBtn.addEventListener("click", () => {
+        if (!state.clips.length) {
+          showToast("Upload a clip first to listen & scout Style Packs.", "error");
+          return;
+        }
+        runListenAndScout({ trigger: "manual_refresh", force: true }).catch((err) => {
+          showToast(err?.message || "Audio listener refresh failed.", "error");
+        });
+      });
+    }
 
     // Stage toggles
     dom.toggleCaptions.addEventListener("change", () => {

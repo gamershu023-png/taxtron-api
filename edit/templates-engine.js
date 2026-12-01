@@ -452,12 +452,17 @@
       createdBy: String(raw.createdBy || ""),
       rendersCompleted: Math.max(0, Number(raw.rendersCompleted || raw.metrics?.rendersCompleted) || 0),
       exportsCompleted: Math.max(0, Number(raw.exportsCompleted || raw.metrics?.exportsCompleted) || 0),
+      exportsCount: Math.max(0, Number(raw.exportsCount || raw.exportsCompleted || raw.metrics?.exportsCompleted) || 0),
       userOverrides: Math.max(0, Number(raw.userOverrides || raw.metrics?.userOverrides) || 0),
       keepRate: (() => {
         const exp = Math.max(0, Number(raw.exportsCompleted || raw.metrics?.exportsCompleted) || 0);
         const ov = Math.max(0, Number(raw.userOverrides || raw.metrics?.userOverrides) || 0);
         return exp + ov > 0 ? Math.round((exp / (exp + ov * 0.5)) * 100) / 100 : 0.85;
       })(),
+      keptWithoutEditRatio: Number(raw.keptWithoutEditRatio ?? raw.keepRate ?? raw.metrics?.keepRate ?? 0.85),
+      userRating: Number(raw.userRating ?? raw.metrics?.userRating ?? 4.6),
+      aspectRatio: String(raw.aspectRatio || ""),
+      pacingRule: raw.pacingRule && typeof raw.pacingRule === "object" ? raw.pacingRule : null,
       musicMood: raw.musicMood || null,
       prompt: String(raw.prompt || baseFam.prompt).slice(0, 700)
     };
@@ -580,6 +585,314 @@
     return DYNAMIC_REGISTRY[key] || getTemplate(key);
   }
 
+  /* --------------------------------------------------------------------------
+     Agent 2 — Template & Asset Scout (Zero-Prompt Style Pack Scoring)
+     -------------------------------------------------------------------------- */
+  const PACK_SCOUT_PROFILES = {
+    brand: {
+      topicTags: ["brand", "finance", "product", "offer", "pr", "roi", "price", "ecommerce", "startup", "business", "tax", "saas", "sale", "deal"],
+      idealWpmRange: [110, 165],
+      energyPreference: "high",
+      scriptSupport: ["latin", "devanagari", "mixed"]
+    },
+    vlog: {
+      topicTags: ["vlog", "story", "travel", "lifestyle", "podcast", "day", "morning", "food", "creator", "personal", "documentary", "diary", "devotional"],
+      idealWpmRange: [80, 142],
+      energyPreference: "medium",
+      scriptSupport: ["latin", "devanagari", "mixed"]
+    },
+    "2d": {
+      topicTags: ["2d", "explainer", "education", "tutorial", "tips", "general", "tech", "workflow", "guide", "lesson", "howto"],
+      idealWpmRange: [112, 175],
+      energyPreference: "medium",
+      scriptSupport: ["latin", "devanagari", "mixed"]
+    },
+    "3d_captions": {
+      topicTags: ["hook", "viral", "motivational", "fitness", "short", "bold", "gaming", "hype", "reel", "opinion", "mindset"],
+      idealWpmRange: [130, 215],
+      energyPreference: "high",
+      scriptSupport: ["latin", "mixed"]
+    },
+    "3d_graphics": {
+      topicTags: ["analytics", "stats", "growth", "metric", "data", "tech", "finance", "saas", "ai", "benchmark", "comparison", "chart"],
+      idealWpmRange: [115, 178],
+      energyPreference: "high",
+      scriptSupport: ["latin", "mixed"]
+    }
+  };
+
+  function tokenizeScoutText(text) {
+    return String(text || "")
+      .toLowerCase()
+      .split(/[^a-z0-9\u0900-\u097f]+/)
+      .filter((t) => t.length >= 2);
+  }
+
+  function selectBrollHooks(listenResult, totalDuration) {
+    const src = listenResult && typeof listenResult === "object" ? listenResult : {};
+    const dur = Math.max(1, Number(src.totalDurationSec || totalDuration) || 10);
+    const hooks = [];
+    const seenPrompts = new Set();
+
+    const pushHook = (startSec, endSec, keywordPrompt, reason) => {
+      const cleanPrompt = String(keywordPrompt || "").trim().slice(0, 100);
+      if (!cleanPrompt) return;
+      const key = cleanPrompt.toLowerCase();
+      if (seenPrompts.has(key)) return;
+      seenPrompts.add(key);
+      const s = Math.round(clampVal(Number(startSec) || 0, 0, Math.max(0, dur - 0.8)) * 1000) / 1000;
+      const e = Math.round(clampVal(Number(endSec) || s + 2.4, s + 0.8, dur) * 1000) / 1000;
+      hooks.push({
+        startSec: s,
+        endSec: e,
+        keywordPrompt: cleanPrompt,
+        reason: String(reason || "Scouted visual cutaway").slice(0, 100)
+      });
+    };
+
+    if (Array.isArray(src.brollHooks)) {
+      for (const h of src.brollHooks) {
+        if (h && h.keywordPrompt) {
+          pushHook(h.startSec, h.endSec, h.keywordPrompt, h.reason);
+        }
+        if (hooks.length >= 3) break;
+      }
+    }
+
+    if (hooks.length < 2 && Array.isArray(src.entityTriggers)) {
+      for (const ent of src.entityTriggers) {
+        if (!ent || !ent.text) continue;
+        const topicPrefix = src.topic && src.topic !== "general" ? `${src.topic} ` : "";
+        pushHook(ent.startSec, ent.endSec, `${topicPrefix}${ent.text} close up`, `Entity cue (${ent.category || "trigger"})`);
+        if (hooks.length >= 3) break;
+      }
+    }
+
+    if (hooks.length === 0 && src.topic && src.topic !== "general") {
+      pushHook(dur * 0.25, Math.min(dur, dur * 0.25 + 2.5), `${src.topic} modern aesthetic cutaway`, "Topic visual hook");
+    }
+
+    return hooks.slice(0, 3);
+  }
+
+  /**
+   * Score a single Layer 3 Style Pack candidate against Agent 1 audio perception signals.
+   */
+  function scoreStylePackCandidate(tpl, listenResult, options) {
+    const lr = listenResult && typeof listenResult === "object" ? listenResult : {};
+    const opts = options && typeof options === "object" ? options : {};
+    const familyKey = String(tpl.category || tpl.family || tpl.id || "2d").toLowerCase();
+    const profile = PACK_SCOUT_PROFILES[tpl.id] || PACK_SCOUT_PROFILES[familyKey] || PACK_SCOUT_PROFILES["2d"];
+
+    const reasons = [];
+    const topic = String(lr.topic || "general").toLowerCase().trim();
+    const tone = String(lr.tone || "conversational").toLowerCase().trim();
+    const script = String(lr.script || "latin").toLowerCase().trim();
+    const language = String(lr.language || "en").toLowerCase().trim();
+    const wpm = Math.max(0, Number(lr.wordsPerMinute) || 0);
+    const entities = Array.isArray(lr.entityTriggers) ? lr.entityTriggers : [];
+    const spikes = Array.isArray(lr.energySpikes) ? lr.energySpikes : [];
+    const speechRatio = Number(lr.audioStats?.speechRatio);
+
+    const hayTokens = new Set(
+      tokenizeScoutText(
+        `${tpl.id} ${tpl.label || tpl.name || ""} ${familyKey} ${(tpl.tags || []).join(" ")} ${(profile.topicTags || []).join(" ")} ${tpl.description || ""}`
+      )
+    );
+    const inputTokens = [
+      ...new Set([
+        ...tokenizeScoutText(topic),
+        ...tokenizeScoutText(lr.transcript || ""),
+        ...tokenizeScoutText(lr.summary || ""),
+        ...entities.flatMap((e) => tokenizeScoutText(`${e.text || ""} ${e.category || ""}`))
+      ])
+    ];
+
+    // 1. Topic & Entity Affinity (0..0.44)
+    let topicHits = 0;
+    const matchedKeywords = [];
+    for (const tok of inputTokens) {
+      if (hayTokens.has(tok)) {
+        topicHits++;
+        if (matchedKeywords.length < 3) matchedKeywords.push(tok);
+      }
+    }
+    let topicScore = Math.min(0.28, topicHits * 0.055);
+    if (topic && topic !== "general" && hayTokens.has(topic)) {
+      topicScore = Math.min(0.32, topicScore + 0.1);
+      reasons.push(`Topic match: ${topic}`);
+    } else if (matchedKeywords.length > 0) {
+      reasons.push(`Keyword match (${matchedKeywords.join(", ")})`);
+    }
+
+    const currencyOrBrandCount = entities.filter((e) => ["currency", "brand", "product"].includes(e.category)).length;
+    const statCount = entities.filter((e) => ["percentage", "statistic", "currency"].includes(e.category)).length;
+    if (currencyOrBrandCount > 0 && (familyKey === "brand" || hayTokens.has("brand") || hayTokens.has("finance"))) {
+      topicScore = Math.min(0.44, topicScore + 0.14);
+      reasons.push(`${currencyOrBrandCount} brand/₹ trigger(s)`);
+    } else if (statCount >= 2 && (familyKey === "3d_graphics" || familyKey === "brand" || hayTokens.has("stats"))) {
+      topicScore = Math.min(0.44, topicScore + 0.12);
+      reasons.push(`${statCount} numeric/stat trigger(s)`);
+    } else if (entities.length === 0 && (tone === "conversational" || tone === "calm") && familyKey === "vlog") {
+      topicScore = Math.min(0.44, topicScore + 0.14);
+      reasons.push("Conversational voice-first cadence");
+    } else if (topic === "general" && entities.length === 0 && tpl.id === "2d") {
+      topicScore = Math.min(0.44, topicScore + 0.09);
+    }
+
+    // 2. Cadence & Energy Alignment (0..0.22)
+    let cadenceScore = 0.08;
+    const idealWpm = Array.isArray(profile.idealWpmRange) ? profile.idealWpmRange : [105, 165];
+    if (wpm > 0) {
+      if (wpm >= idealWpm[0] && wpm <= idealWpm[1]) {
+        cadenceScore = 0.2;
+        reasons.push(`Cadence fit (${wpm} WPM)`);
+      } else {
+        const dist = wpm < idealWpm[0] ? idealWpm[0] - wpm : wpm - idealWpm[1];
+        cadenceScore = Math.max(0.05, 0.18 - dist * 0.0025);
+      }
+    } else if (Number.isFinite(speechRatio)) {
+      if (speechRatio >= 0.7 && profile.energyPreference === "high") cadenceScore = 0.17;
+      else if (speechRatio < 0.45 && profile.energyPreference === "medium") cadenceScore = 0.16;
+    }
+
+    const totalDur = Math.max(1, Number(lr.totalDurationSec) || 10);
+    const spikeRate = spikes.length / totalDur;
+    if (spikeRate >= 0.45 && (tone === "high_energy" || profile.energyPreference === "high")) {
+      cadenceScore = Math.min(0.22, cadenceScore + 0.04);
+      if (!reasons.some((r) => r.includes("Cadence"))) reasons.push("High-energy vocal peaks");
+    } else if (tone === "calm" && familyKey === "vlog") {
+      cadenceScore = Math.min(0.22, cadenceScore + 0.04);
+    }
+
+    // 3. Language & Script Compatibility (0..0.14)
+    let scriptScore = 0.1;
+    const isDevanagari = script === "devanagari" || script === "mixed" || language === "hi" || language === "mr";
+    const capTheme = tpl.captionStyle?.theme || tpl.captionOptions?.theme || "kinetic_pop";
+    if (isDevanagari) {
+      if (hayTokens.has("devanagari") || hayTokens.has("hindi") || hayTokens.has("indian")) {
+        scriptScore = 0.14;
+        reasons.push("Devanagari/Indian script support");
+      } else if (capTheme === "depth_3d" && script === "devanagari") {
+        scriptScore = 0.05;
+      } else {
+        scriptScore = 0.12;
+      }
+    } else if ((profile.scriptSupport || ["latin"]).includes(script)) {
+      scriptScore = 0.13;
+    }
+
+    // 4. Historical Win-Rate & Aspect Ratio (0..0.18)
+    let winScore = 0.08;
+    const exportsCnt = Math.max(0, Number(tpl.exportsCount || tpl.exportsCompleted) || 0);
+    const keepRatio = clampVal(Number(tpl.keptWithoutEditRatio ?? tpl.keepRate ?? 0.85), 0, 1);
+    const rating = clampVal(Number(tpl.userRating ?? 4.5), 1, 5);
+    if (tpl.isDynamic) {
+      const expFactor = Math.min(1, Math.log2(exportsCnt + 2) / 5);
+      winScore = 0.04 + expFactor * 0.04 + keepRatio * 0.05 + (rating / 5) * 0.03;
+      if (exportsCnt >= 3 && keepRatio >= 0.8) {
+        reasons.push(`High keep-rate (${Math.round(keepRatio * 100)}%)`);
+      }
+    }
+    const aspectRatio = String(opts.aspectRatio || "9:16");
+    if (tpl.aspectRatio && tpl.aspectRatio === aspectRatio) {
+      winScore = Math.min(0.18, winScore + 0.03);
+    } else if (!tpl.aspectRatio) {
+      winScore = Math.min(0.18, winScore + 0.015);
+    }
+
+    // 5. Optional Creator Brand Kit Affinity (0..0.04)
+    let brandKitScore = 0;
+    const brandKit = opts.brandKit && typeof opts.brandKit === "object" ? opts.brandKit : null;
+    if (brandKit) {
+      if (brandKit.preferredTemplateId && brandKit.preferredTemplateId === tpl.id) {
+        brandKitScore = 0.04;
+        reasons.push("Matches Creator Brand Kit");
+      } else if (brandKit.preferredCategory && brandKit.preferredCategory === familyKey) {
+        brandKitScore = 0.025;
+      }
+    }
+
+    const rawTotal = topicScore + cadenceScore + scriptScore + winScore + brandKitScore;
+    const confidence = Math.round(clampVal(rawTotal, 0, 0.99) * 100) / 100;
+
+    return {
+      id: tpl.id,
+      label: tpl.label || tpl.name || tpl.id,
+      category: familyKey,
+      source: tpl.isDynamic ? "edit_templates" : "built_in",
+      template: tpl,
+      confidence,
+      score: confidence,
+      breakdown: {
+        topic: Math.round(topicScore * 1000) / 1000,
+        cadence: Math.round(cadenceScore * 1000) / 1000,
+        script: Math.round(scriptScore * 1000) / 1000,
+        winRate: Math.round(winScore * 1000) / 1000,
+        brandKit: Math.round(brandKitScore * 1000) / 1000
+      },
+      reasons: reasons.length ? reasons.slice(0, 4) : ["Balanced default visual rhythm"]
+    };
+  }
+
+  /**
+   * Agent 2: Score all built-in + Firestore `edit_templates` Style Packs against Agent 1 perception
+   * output and select the highest-scoring pack + curated B-roll hooks.
+   */
+  function scoreAndSelectStylePack(listenResult, options) {
+    const opts = options && typeof options === "object" ? options : {};
+    const threshold = Number.isFinite(Number(opts.confidenceThreshold))
+      ? clampVal(Number(opts.confidenceThreshold), 0.1, 0.95)
+      : 0.48;
+
+    const dynamicList = Array.isArray(opts.extraTemplates)
+      ? opts.extraTemplates.map((t) => (t && t.isDynamic ? t : normalizeDynamicTemplate(t))).filter(Boolean)
+      : [];
+    const seenIds = new Set();
+    const candidates = [];
+    for (const tpl of [...dynamicList, ...listDynamicTemplates(), ...listTemplates()]) {
+      if (!tpl || !tpl.id || seenIds.has(tpl.id) || tpl.status === "draft") continue;
+      seenIds.add(tpl.id);
+      candidates.push(tpl);
+    }
+
+    const scored = candidates.map((tpl) => scoreStylePackCandidate(tpl, listenResult, opts));
+    scored.sort((a, b) => b.confidence - a.confidence);
+
+    const best = scored[0] || {
+      id: "2d",
+      label: "2D Motion",
+      category: "2d",
+      source: "built_in",
+      template: getTemplate("2d"),
+      confidence: 0.5,
+      score: 0.5,
+      reasons: ["Default 2D motion fallback"]
+    };
+
+    const brollHooks = selectBrollHooks(listenResult);
+
+    return {
+      agent: "agent-2-template-scout",
+      selectedTemplateId: best.id,
+      selectedTemplate: best.template,
+      confidence: best.confidence,
+      confidenceThreshold: threshold,
+      needsSynthesis: best.confidence < threshold,
+      source: best.source,
+      reasons: best.reasons,
+      rankedCandidates: scored.slice(0, 5).map((item) => ({
+        id: item.id,
+        label: item.label,
+        category: item.category,
+        source: item.source,
+        confidence: item.confidence,
+        reasons: item.reasons
+      })),
+      brollHooks
+    };
+  }
+
   global.TaxtronTemplates = {
     TEMPLATE_ORDER,
     TEMPLATE_REGISTRY,
@@ -591,6 +904,9 @@
     registerDynamicTemplates,
     getAvailableTemplatesForApi,
     inferTemplateIdFromPreset,
-    applyTemplateToEdl
+    applyTemplateToEdl,
+    scoreStylePackCandidate,
+    selectBrollHooks,
+    scoreAndSelectStylePack
   };
 })(window);
