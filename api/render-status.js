@@ -1,3 +1,5 @@
+import { setCors } from "./_lib/cors.js";
+
 const VALID_STAGES = [
   "uploading",
   "transcribing",
@@ -37,14 +39,11 @@ export function upsertJobState(jobId, patch) {
   return next;
 }
 
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Taxtron-Webhook-Secret");
-}
-
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(req, res, {
+    methods: "GET, POST, OPTIONS",
+    extraHeaders: ["X-Taxtron-Webhook-Secret"]
+  });
 
   if (req.method === "OPTIONS") return res.status(200).end();
 

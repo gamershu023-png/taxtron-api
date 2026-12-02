@@ -1,7 +1,19 @@
 import crypto from "node:crypto";
-import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
+import { SchemaType } from "@google/generative-ai";
 import { sanitizeTemplateSpec } from "./generate-template.js";
-import { getAgentModelChain, getAgentGenerationConfig } from "../lib/gemini-models.js";
+import { setCors } from "./_lib/cors.js";
+import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
+import {
+  reserveCredits,
+  settleOrRefundRun,
+  getStyleProfile,
+  updateStyleProfile,
+  normalizeWalletTier
+} from "./_lib/wallet.js";
+import {
+  runRoutedAgentJson,
+  extractCreatorDnaFromEdl
+} from "./_lib/ai-router.js";
 
 const EDL_CACHE = globalThis.__TAXTRON_EDL_CACHE__ || new Map();
 globalThis.__TAXTRON_EDL_CACHE__ = EDL_CACHE;
@@ -272,19 +284,6 @@ STRICT RULES:
 9. If existingEdl is provided, treat the user prompt as an iterative refinement: preserve everything the user didn't ask to change and apply their requested tweaks cleanly. Any cut, caption, or overlay in existingEdl with "userLocked": true is an explicit manual override — preserve its exact clipId, timing (startSec/endSec), speed, transition, zoomPunch, words/highlights, overlay fields, and "userLocked": true without silently altering or deleting it.
 10. Return strictly valid JSON conforming to the response schema.`;
 
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
-
-function isRetryableError(err) {
-  if (!err) return false;
-  if (err.status === 503 || err.status === 429 || err.status === 404) return true;
-  const msg = String(err.message || "");
-  return /\b(503|429|404)\b|not.?found|overloaded|rate.?limit|resource.?exhausted/i.test(msg);
-}
-
 function sanitizeManifest(clipsManifest) {
   if (!Array.isArray(clipsManifest)) return [];
   return clipsManifest
@@ -459,17 +458,21 @@ export const config = {
 };
 
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(req, res);
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
 
-  try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      return res.status(500).json({ error: "GEMINI_API_KEY is missing in Vercel environment settings." });
-    }
+  let db = null;
+  let uid = "";
+  let tier = "essential";
+  let runId = "";
+  let totalAgents = 8;
+  let agentsSucceeded = 0;
+  let reservation = null;
+  let settled = false;
 
+  try {
     const {
       clipsManifest,
       prompt,
@@ -482,8 +485,33 @@ export default async function handler(req, res) {
       aspectRatio = "9:16",
       availableTemplates = [],
       availableMusic = [],
-      allowAutoTemplateSynthesis = true
+      allowAutoTemplateSynthesis = true,
+      tier: rawTier = "",
+      runId: rawRunId = "",
+      agent = "agent8",
+      totalAgents: rawTotalAgents = 8,
+      priorAgentsSucceeded = 0,
+      styleProfile: clientStyleProfile = null,
+      bypassCache = false
     } = req.body || {};
+
+    tier = normalizeWalletTier(rawTier || req.headers?.["x-taxtron-tier"] || "essential");
+    runId =
+      String(rawRunId || req.headers?.["x-taxtron-run-id"] || "")
+        .trim()
+        .replace(/[^a-zA-Z0-9_.:-]/g, "")
+        .slice(0, 128) ||
+      `run_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
+    totalAgents = Math.max(1, Math.min(16, Math.floor(Number(rawTotalAgents) || 8)));
+    agentsSucceeded = Math.max(0, Math.min(totalAgents - 1, Math.floor(Number(priorAgentsSucceeded) || 0)));
+
+    const geminiApiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    const anthropicApiKey = String(process.env.ANTHROPIC_API_KEY || "").trim();
+    const canRunAnthropicOnly =
+      !audioBase64 && (tier === "pro" || tier === "ultra") && Boolean(anthropicApiKey);
+    if (!geminiApiKey && !canRunAnthropicOnly && !req._genAI) {
+      return res.status(500).json({ error: "GEMINI_API_KEY is missing in Vercel environment settings." });
+    }
 
     const cleanManifest = sanitizeManifest(clipsManifest);
     if (!cleanManifest.length) {
@@ -493,6 +521,16 @@ export default async function handler(req, res) {
     const totalRawDuration = cleanManifest.reduce((acc, c) => acc + c.durationSec, 0);
     if (totalRawDuration > 305) {
       return res.status(400).json({ error: "Raw footage exceeds the 5-minute Reel tier cap (300s)." });
+    }
+
+    const authInfo = await resolveVerifiedUid(req);
+    uid = authInfo.uid;
+    db = await getAdminDb(req);
+
+    if ((tier === "pro" || tier === "ultra") && !uid) {
+      return res.status(401).json({
+        error: `Authentication is required to run the "${tier}" AI tier.`
+      });
     }
 
     const cleanTemplates = sanitizeAvailableTemplates(availableTemplates, String(aspectRatio || "9:16"));
@@ -561,7 +599,7 @@ export default async function handler(req, res) {
 
     parts.push({ text: directorBrief });
 
-    // SHA-256 EDL Cache: identical clip manifest + prompt + preset avoids burning Gemini Free Tier RPD quota
+    // SHA-256 EDL Cache: identical clip manifest + prompt + preset + tier avoids burning quota/credits
     const existingEdlLockDigest = existingEdl
       ? crypto
           .createHash("md5")
@@ -579,6 +617,8 @@ export default async function handler(req, res) {
       .createHash("sha256")
       .update(
         JSON.stringify({
+          tier,
+          uid: tier === "ultra" ? uid : "",
           clips: cleanManifest,
           prompt: userPrompt,
           stylePreset,
@@ -591,106 +631,172 @@ export default async function handler(req, res) {
       )
       .digest("hex");
 
-    const cachedEntry = EDL_CACHE.get(cacheKey);
-    if (cachedEntry && Date.now() - cachedEntry.ts < EDL_CACHE_TTL_MS) {
-      return res.status(200).json({ ...cachedEntry.payload, cached: true });
-    }
-
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const models = getAgentModelChain("agent8", { heavyDirector: Boolean(req.body?.heavyDirector) });
-    let lastErr = null;
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    for (const modelName of models) {
-      for (let retry = 0; retry < 2; retry++) {
-        try {
-          if (retry > 0) await sleep(retry === 1 ? 650 : 1400);
-
-          const model = genAI.getGenerativeModel({
-            model: modelName,
-            systemInstruction: SYSTEM_INSTRUCTION,
-            generationConfig: getAgentGenerationConfig(
-              "agent8",
-              {
-                responseMimeType: "application/json",
-                responseSchema: EDL_RESPONSE_SCHEMA,
-                temperature: 0.35,
-                maxOutputTokens: 8192
-              },
-              modelName
-            )
-          });
-
-          const result = await model.generateContent({
-            contents: [{ role: "user", parts }]
-          });
-
-          const rawText = result.response.text();
-          let parsed;
-          try {
-            parsed = JSON.parse(rawText);
-          } catch {
-            const match = rawText.match(/\{[\s\S]*\}/);
-            if (!match) throw new Error("AI Director returned malformed JSON.");
-            parsed = JSON.parse(match[0]);
-          }
-
-          if (!parsed || !Array.isArray(parsed.cuts)) {
-            throw new Error("AI Director response missing required cuts array.");
-          }
-
-          let cleanSynthesizedTemplate = null;
-          if (allowAutoTemplateSynthesis && parsed.synthesizedTemplate && typeof parsed.synthesizedTemplate === "object") {
-            cleanSynthesizedTemplate = sanitizeTemplateSpec(parsed.synthesizedTemplate, "auto-director");
-          }
-
-          const matchedTemplateId = cleanSynthesizedTemplate
-            ? cleanSynthesizedTemplate.id
-            : typeof parsed.matchedTemplateId === "string"
-            ? parsed.matchedTemplateId.trim()
-            : "";
-
-          const matchedMusicId =
-            typeof parsed.matchedMusicId === "string" && cleanMusic.some((m) => m.id === parsed.matchedMusicId.trim())
-              ? parsed.matchedMusicId.trim()
-              : "";
-
-          if (Array.isArray(parsed.overlays)) {
-            parsed.overlays = parsed.overlays.map((ov) => ({
-              ...ov,
-              type: SAFE_OVERLAY_ENUM.includes(ov?.type) ? ov.type : "headline_wall",
-              fullscreen: false
-            }));
-          }
-
-          const finalEdl = existingEdl ? preserveUserLockedItems(existingEdl, parsed) : parsed;
-
-          const responsePayload = {
-            edl: finalEdl,
-            model: modelName,
-            matchedTemplateId,
-            matchedMusicId,
-            synthesizedTemplate: cleanSynthesizedTemplate
-          };
-
-          EDL_CACHE.set(cacheKey, { ts: Date.now(), payload: responsePayload });
-          if (EDL_CACHE.size > 150) {
-            const oldestKey = EDL_CACHE.keys().next().value;
-            if (oldestKey) EDL_CACHE.delete(oldestKey);
-          }
-
-          return res.status(200).json(responsePayload);
-        } catch (err) {
-          lastErr = err;
-          if (!isRetryableError(err)) throw err;
-        }
+    if (!bypassCache) {
+      const cachedEntry = EDL_CACHE.get(cacheKey);
+      if (cachedEntry && Date.now() - cachedEntry.ts < EDL_CACHE_TTL_MS) {
+        return res.status(200).json({ ...cachedEntry.payload, cached: true });
       }
     }
 
-    throw lastErr || new Error("All Gemini Free Tier models failed to respond.");
+    // Reserve prepaid credits atomically BEFORE AI execution
+    if (db && uid) {
+      reservation = await reserveCredits(db, uid, tier, runId);
+    }
+
+    // Load Creator DNA (`users/{uid}/wallet/main.styleProfile`) for Ultra tier
+    let styleProfile = null;
+    if (tier === "ultra") {
+      if (reservation?.styleProfile && Object.keys(reservation.styleProfile).length > 0) {
+        styleProfile = reservation.styleProfile;
+      } else if (db && uid) {
+        styleProfile = await getStyleProfile(db, uid);
+      } else if (clientStyleProfile && typeof clientStyleProfile === "object") {
+        styleProfile = clientStyleProfile;
+      }
+    }
+
+    const aiResult = await runRoutedAgentJson({
+      tier,
+      agent,
+      systemInstruction: SYSTEM_INSTRUCTION,
+      userPrompt: directorBrief,
+      parts,
+      responseSchema: EDL_RESPONSE_SCHEMA,
+      temperature: 0.35,
+      maxOutputTokens: 8192,
+      styleProfile,
+      geminiApiKey,
+      anthropicApiKey,
+      genAI: req._genAI || null,
+      fetchImpl: req._fetchImpl || globalThis.fetch,
+      validateParsed: (candidate) => {
+        if (!candidate || !Array.isArray(candidate.cuts)) {
+          throw new Error("AI Director response missing required cuts array.");
+        }
+      }
+    });
+
+    const parsed = aiResult.parsed;
+
+    let cleanSynthesizedTemplate = null;
+    if (allowAutoTemplateSynthesis && parsed.synthesizedTemplate && typeof parsed.synthesizedTemplate === "object") {
+      cleanSynthesizedTemplate = sanitizeTemplateSpec(parsed.synthesizedTemplate, "auto-director");
+    }
+
+    const matchedTemplateId = cleanSynthesizedTemplate
+      ? cleanSynthesizedTemplate.id
+      : typeof parsed.matchedTemplateId === "string"
+      ? parsed.matchedTemplateId.trim()
+      : "";
+
+    const matchedMusicId =
+      typeof parsed.matchedMusicId === "string" && cleanMusic.some((m) => m.id === parsed.matchedMusicId.trim())
+        ? parsed.matchedMusicId.trim()
+        : "";
+
+    if (Array.isArray(parsed.overlays)) {
+      parsed.overlays = parsed.overlays.map((ov) => ({
+        ...ov,
+        type: SAFE_OVERLAY_ENUM.includes(ov?.type) ? ov.type : "headline_wall",
+        fullscreen: false
+      }));
+    }
+
+    const finalEdl = existingEdl ? preserveUserLockedItems(existingEdl, parsed) : parsed;
+    agentsSucceeded = totalAgents;
+
+    // Persist evolved Creator DNA (including desktop NLE manual edit-delta summary) on Ultra runs
+    let updatedStyleProfile = null;
+    if (tier === "ultra" && db && uid) {
+      try {
+        const dnaUpdate = extractCreatorDnaFromEdl(finalEdl, cleanSynthesizedTemplate) || {};
+        const rawDelta = req.body?.editDeltaSummary;
+        if (rawDelta && typeof rawDelta === "object") {
+          dnaUpdate.editDeltaSummary = {
+            manualEditsCount: Number(rawDelta.manualEditsCount) || 0,
+            cutsSplit: Number(rawDelta.cutsSplit) || 0,
+            cutsDeleted: Number(rawDelta.cutsDeleted) || 0,
+            avgCutSecDelta: Number(rawDelta.avgCutSecDelta) || 0,
+            preferredColorGrade: String(rawDelta.preferredColorGrade || "").slice(0, 32) || undefined,
+            captionFontSize: Number(rawDelta.captionFontSize) || undefined,
+            captionYPct: Number(rawDelta.captionYPct) || undefined,
+            musicDuckingDb: Number(rawDelta.musicDuckingDb) || undefined,
+            capturedAt: String(rawDelta.capturedAt || new Date().toISOString()).slice(0, 40)
+          };
+          if (dnaUpdate.editDeltaSummary.preferredColorGrade && dnaUpdate.editDeltaSummary.preferredColorGrade !== "none") {
+            dnaUpdate.colorGrade = dnaUpdate.editDeltaSummary.preferredColorGrade;
+          }
+        }
+        updatedStyleProfile = await updateStyleProfile(db, uid, dnaUpdate);
+      } catch (profileErr) {
+        console.warn("[auto-edit] Non-fatal styleProfile update error:", profileErr.message);
+      }
+    }
+
+    // Settle reserved credits after successful AI execution
+    let settlement = null;
+    if (reservation && db && uid) {
+      settlement = await settleOrRefundRun(db, uid, runId, agentsSucceeded, totalAgents);
+      settled = true;
+    }
+
+    const responsePayload = {
+      edl: finalEdl,
+      model: aiResult.model,
+      provider: aiResult.provider,
+      modelsUsed: aiResult.modelsUsed,
+      tier,
+      runId,
+      usedCreatorDna: aiResult.usedCreatorDna,
+      matchedTemplateId,
+      matchedMusicId,
+      synthesizedTemplate: cleanSynthesizedTemplate,
+      ...(updatedStyleProfile ? { styleProfile: updatedStyleProfile } : {}),
+      ...(settlement
+        ? {
+            wallet: {
+              runId,
+              tier,
+              reserved: settlement.reservedCredits,
+              charged: settlement.settledCredits,
+              refunded: settlement.refundedCredits,
+              balance: settlement.balanceAfter,
+              status: settlement.status
+            }
+          }
+        : {})
+    };
+
+    EDL_CACHE.set(cacheKey, { ts: Date.now(), payload: responsePayload });
+    if (EDL_CACHE.size > 150) {
+      const oldestKey = EDL_CACHE.keys().next().value;
+      if (oldestKey) EDL_CACHE.delete(oldestKey);
+    }
+
+    return res.status(200).json(responsePayload);
   } catch (err) {
+    // Automatically refund unexecuted credits if a reservation was made before failure
+    if (reservation && db && uid && !settled) {
+      try {
+        await settleOrRefundRun(db, uid, runId, agentsSucceeded, totalAgents);
+        settled = true;
+      } catch (refundErr) {
+        console.error("[auto-edit] Failed to refund reserved credits:", refundErr);
+      }
+    }
+
+    const status = err.statusCode || err.status || 500;
+    if (status === 402) {
+      return res.status(402).json({
+        error: err.message || "Insufficient credits.",
+        code: err.code || "INSUFFICIENT_CREDITS",
+        tier: err.tier || tier,
+        required: err.required,
+        balance: err.balance
+      });
+    }
+
     console.error("[auto-edit] Error:", err);
-    const status = err.status || 500;
     return res.status(status).json({
       error: "[AI Director Error]: " + (err.message || "Unexpected server error")
     });

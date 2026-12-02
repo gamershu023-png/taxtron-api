@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getAgentModelChain, getAgentGenerationConfig } from "../lib/gemini-models.js";
+import { setCors } from "./_lib/cors.js";
 
 /**
  * Taxtron AI Video Studio — Consolidated B-Roll & Stock Visuals Router (`/api/broll`)
@@ -21,12 +22,6 @@ const STOCK_CACHE_MAX = 200;
 export const config = {
   maxDuration: 35
 };
-
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-}
 
 function getCache(key) {
   const entry = STOCK_CACHE.get(key);
@@ -402,7 +397,7 @@ function resolveAction(req, body) {
 }
 
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(req, res);
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });

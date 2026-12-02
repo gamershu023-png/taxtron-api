@@ -79,6 +79,12 @@ service cloud.firestore {
       }
     }
 
+    // Prepaid Credit Wallet & transaction ledger (server-only mutations via Firebase Admin SDK)
+    match /users/{userId}/wallet/{document=**} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
     // Per-user Cloud & Browser Export Jobs (My Exports Vault + Modal live progress)
     match /edit_jobs/{jobId} {
       allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());

@@ -1,0 +1,600 @@
+import {
+  TIER1_MODELS,
+  getAgentModelChain,
+  getAgentGenerationConfig
+} from "../../lib/gemini-models.js";
+
+/**
+ * Taxtron Multi-Model AI Router (`api/_lib/ai-router.js`)
+ *
+ * Lives inside `api/_lib/` (underscore prefix -> helper module, NOT a Vercel serverless endpoint).
+ *
+ * Tier Routing:
+ *   - `essential`: Gemini Flash / Flash-Lite models across all agents.
+ *   - `pro`:       Claude Sonnet (`process.env.ANTHROPIC_API_KEY`) + Gemini Pro (`gemini-3.1-pro-preview`)
+ *                  for creative/director agents (#2, #3, #4, #5, #6, #8); Gemini Flash for #1 and #7.
+ *   - `ultra`:     Same frontier models as `pro`, PLUS Creator DNA injection & post-run learning
+ *                  against `users/{uid}/wallet/main.styleProfile`.
+ */
+
+export const AI_TIERS = Object.freeze(["essential", "pro", "ultra"]);
+export const FRONTIER_AGENT_NUMBERS = new Set([2, 3, 4, 5, 6, 8]);
+export const DEFAULT_CLAUDE_SONNET_MODEL = "claude-sonnet-4-20250514";
+export const GEMINI_PRO_MODEL = TIER1_MODELS.PRO_PREVIEW;
+
+const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+
+function dedupe(list) {
+  return [...new Set(list.filter(Boolean))];
+}
+
+export function normalizeTier(rawTier) {
+  const clean = String(rawTier || "essential").trim().toLowerCase();
+  if (AI_TIERS.includes(clean)) return clean;
+  return "essential";
+}
+
+export function normalizeAgentRef(agentKeyOrNum) {
+  if (typeof agentKeyOrNum === "number" && Number.isFinite(agentKeyOrNum)) {
+    const num = Math.max(1, Math.min(8, Math.round(agentKeyOrNum)));
+    return { agentNum: num, agentKey: `agent${num}` };
+  }
+  const str = String(agentKeyOrNum || "agent8").trim().toLowerCase();
+  const match = str.match(/(\d+)/);
+  const num = match ? Math.max(1, Math.min(8, Number(match[1]))) : 8;
+  return { agentNum: num, agentKey: `agent${num}` };
+}
+
+export function getClaudeSonnetModel(env = process.env) {
+  const override = String(env?.ANTHROPIC_SONNET_MODEL || env?.CLAUDE_SONNET_MODEL || "").trim();
+  return override || DEFAULT_CLAUDE_SONNET_MODEL;
+}
+
+export function isRetryableProviderError(err) {
+  if (!err) return false;
+  const status = Number(err.status || err.statusCode || 0);
+  if ([404, 408, 429, 500, 502, 503, 504, 529].includes(status)) return true;
+  const msg = String(err.message || "");
+  return /\b(404|408|429|500|502|503|504|529)\b|not.?found|overloaded|rate.?limit|resource.?exhausted|timeout/i.test(msg);
+}
+
+/**
+ * Resolve the ordered multi-model route for a given tier and agent (`#1`..`#8`).
+ */
+export function resolveAgentRoute(tier, agentKeyOrNum, options = {}) {
+  const normalizedTier = normalizeTier(tier);
+  const { agentNum, agentKey } = normalizeAgentRef(agentKeyOrNum);
+  const env = options.env || process.env || {};
+  const isFrontierAgent = FRONTIER_AGENT_NUMBERS.has(agentNum);
+  const useFrontier = (normalizedTier === "pro" || normalizedTier === "ultra") && isFrontierAgent;
+  const useCreatorDna = normalizedTier === "ultra";
+
+  const flashChain = getAgentModelChain(agentKey, {
+    env,
+    heavyDirector: false
+  }).filter((m) => m !== GEMINI_PRO_MODEL);
+
+  const claudeModel = getClaudeSonnetModel(env);
+  const hasAnthropicKey = Boolean(
+    String(options.anthropicApiKey ?? env.ANTHROPIC_API_KEY ?? "").trim()
+  );
+  const hasAudioInlineData = Boolean(options.hasAudioInlineData);
+
+  if (!useFrontier) {
+    return {
+      tier: normalizedTier,
+      agentKey,
+      agentNum,
+      isFrontierAgent,
+      useFrontier: false,
+      useCreatorDna,
+      claudeModel: null,
+      geminiModels: flashChain.length ? flashChain : [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
+      providers: ["gemini"],
+      preferClaudePrimary: false,
+      enableClaudeAudioPolish: false
+    };
+  }
+
+  const frontierGeminiModels = dedupe([
+    GEMINI_PRO_MODEL,
+    ...flashChain,
+    TIER1_MODELS.FLASH,
+    TIER1_MODELS.FLASH_LITE
+  ]);
+
+  if (hasAudioInlineData) {
+    // Gemini Pro processes raw multimodal audio directly; Claude Sonnet optionally polishes the EDL JSON.
+    return {
+      tier: normalizedTier,
+      agentKey,
+      agentNum,
+      isFrontierAgent: true,
+      useFrontier: true,
+      useCreatorDna,
+      claudeModel: hasAnthropicKey ? claudeModel : null,
+      geminiModels: frontierGeminiModels,
+      providers: hasAnthropicKey ? ["gemini", "anthropic"] : ["gemini"],
+      preferClaudePrimary: false,
+      enableClaudeAudioPolish: hasAnthropicKey
+    };
+  }
+
+  // Creative / Director text & JSON agents (#2, #3, #4, #5, #6, #8):
+  // Route primary to Claude Sonnet when ANTHROPIC_API_KEY is present, with Gemini Pro + Flash fallback.
+  return {
+    tier: normalizedTier,
+    agentKey,
+    agentNum,
+    isFrontierAgent: true,
+    useFrontier: true,
+    useCreatorDna,
+    claudeModel: hasAnthropicKey ? claudeModel : null,
+    geminiModels: frontierGeminiModels,
+    providers: hasAnthropicKey ? ["anthropic", "gemini"] : ["gemini"],
+    preferClaudePrimary: hasAnthropicKey,
+    enableClaudeAudioPolish: false
+  };
+}
+
+/**
+ * Format `users/{uid}/wallet/main.styleProfile` (Creator DNA) into a compact instruction block
+ * injected into Ultra-tier prompts.
+ */
+export function formatCreatorDnaPrompt(styleProfile) {
+  if (!styleProfile || typeof styleProfile !== "object") return "";
+  const keys = Object.keys(styleProfile).filter((k) => {
+    const v = styleProfile[k];
+    if (v === null || v === undefined || v === "") return false;
+    if (Array.isArray(v) && v.length === 0) return false;
+    return true;
+  });
+  if (keys.length === 0) return "";
+
+  const compact = {
+    preferredColorGrades: Array.isArray(styleProfile.preferredColorGrades)
+      ? styleProfile.preferredColorGrades.slice(0, 4)
+      : undefined,
+    preferredTransitions: Array.isArray(styleProfile.preferredTransitions)
+      ? styleProfile.preferredTransitions.slice(0, 4)
+      : undefined,
+    preferredOverlays: Array.isArray(styleProfile.preferredOverlays)
+      ? styleProfile.preferredOverlays.slice(0, 5)
+      : undefined,
+    preferredCaptionThemes: Array.isArray(styleProfile.preferredCaptionThemes)
+      ? styleProfile.preferredCaptionThemes.slice(0, 3)
+      : undefined,
+    preferredStylePresets: Array.isArray(styleProfile.preferredStylePresets)
+      ? styleProfile.preferredStylePresets.slice(0, 4)
+      : undefined,
+    preferredMusicMoods: Array.isArray(styleProfile.preferredMusicMoods)
+      ? styleProfile.preferredMusicMoods.slice(0, 3)
+      : undefined,
+    brandPalette: styleProfile.brandPalette || undefined,
+    avgCutSec: styleProfile.avgCutSec || undefined,
+    beatSyncPreference:
+      typeof styleProfile.beatSyncPreference === "boolean"
+        ? styleProfile.beatSyncPreference
+        : undefined,
+    runsAnalyzed: Number(styleProfile.runsAnalyzed) || 0
+  };
+
+  return [
+    "CREATOR DNA (ULTRA TIER PERSISTENT STYLE PROFILE):",
+    "Honor this creator's signature visual rhythm, palette, transitions, and overlay preferences unless the user explicitly asks to diverge:",
+    JSON.stringify(compact)
+  ].join("\n");
+}
+
+/**
+ * Extract compact Creator DNA signals from a generated EDL (and optional synthesized template)
+ * to persist back into `users/{uid}/wallet/main.styleProfile` on Ultra runs.
+ */
+export function extractCreatorDnaFromEdl(edl, synthesizedTemplate = null) {
+  if (!edl || typeof edl !== "object") return null;
+
+  const cuts = Array.isArray(edl.cuts) ? edl.cuts : [];
+  const cutDurations = cuts
+    .map((c) => Math.max(0, (Number(c?.endSec) || 0) - (Number(c?.startSec) || 0)))
+    .filter((d) => d > 0);
+  const avgCutSec = cutDurations.length
+    ? Math.round((cutDurations.reduce((a, b) => a + b, 0) / cutDurations.length) * 100) / 100
+    : null;
+
+  const transitions = [
+    ...new Set(cuts.map((c) => String(c?.transition || "").trim()).filter((t) => t && t !== "cut"))
+  ].slice(0, 4);
+
+  const overlays = [
+    ...new Set((Array.isArray(edl.overlays) ? edl.overlays : []).map((o) => String(o?.type || "").trim()).filter(Boolean))
+  ].slice(0, 5);
+
+  return {
+    colorGrade: edl.colorGrade && edl.colorGrade !== "none" ? String(edl.colorGrade) : undefined,
+    stylePreset: edl.stylePreset ? String(edl.stylePreset).slice(0, 40) : undefined,
+    transitions,
+    overlays,
+    captionTheme: synthesizedTemplate?.captionStyle?.theme || undefined,
+    palette: synthesizedTemplate?.palette || undefined,
+    musicMood: synthesizedTemplate?.musicMood?.mood || undefined,
+    avgCutSec,
+    beatSync: typeof edl.beatSync === "boolean" ? edl.beatSync : undefined
+  };
+}
+
+/**
+ * Extract Creator DNA signals from a synthesized Agent 3 style pack / template.
+ */
+export function extractCreatorDnaFromTemplate(template) {
+  if (!template || typeof template !== "object") return null;
+  return {
+    colorGrade: template.colorGrade && template.colorGrade !== "none" ? String(template.colorGrade) : undefined,
+    stylePreset: template.name ? String(template.name).slice(0, 40) : undefined,
+    transitions: template.motionPreset?.transitionStyle ? [template.motionPreset.transitionStyle] : [],
+    overlays: Array.isArray(template.motionPreset?.preferredOverlays)
+      ? template.motionPreset.preferredOverlays.slice(0, 4)
+      : [],
+    captionTheme: template.captionStyle?.theme || undefined,
+    palette: template.palette || undefined,
+    musicMood: template.musicMood?.mood || undefined,
+    avgCutSec: Number(template.pacingRule?.avgCutSec) || null
+  };
+}
+
+export function extractJsonObject(rawText) {
+  const text = String(rawText || "").trim();
+  if (!text) throw new Error("AI provider returned an empty response.");
+
+  const unfenced = text
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
+    .trim();
+
+  try {
+    return JSON.parse(unfenced);
+  } catch {
+    const match = unfenced.match(/\{[\s\S]*\}/);
+    if (!match) {
+      throw new Error("AI provider returned malformed JSON.");
+    }
+    return JSON.parse(match[0]);
+  }
+}
+
+/**
+ * Call Anthropic Claude Messages API (`claude-sonnet-*`) expecting strict JSON output.
+ */
+export async function callAnthropicJson({
+  apiKey,
+  model = DEFAULT_CLAUDE_SONNET_MODEL,
+  systemInstruction = "",
+  userPrompt = "",
+  temperature = 0.35,
+  maxOutputTokens = 8192,
+  timeoutMs = 45000,
+  fetchImpl = globalThis.fetch
+}) {
+  const cleanKey = String(apiKey || "").trim();
+  if (!cleanKey) {
+    const err = new Error("ANTHROPIC_API_KEY is missing.");
+    err.status = 500;
+    throw err;
+  }
+
+  const systemWithJsonGuard = [
+    String(systemInstruction || "").trim(),
+    "OUTPUT FORMAT REQUIREMENT: Return ONLY a single strictly valid JSON object with no markdown code fences and no commentary."
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let lastErr = null;
+
+  for (let retry = 0; retry < 2; retry++) {
+    try {
+      if (retry > 0) await sleep(700);
+      const res = await fetchImpl(ANTHROPIC_MESSAGES_URL, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-api-key": cleanKey,
+          "anthropic-version": ANTHROPIC_VERSION
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: maxOutputTokens,
+          temperature,
+          system: systemWithJsonGuard,
+          messages: [{ role: "user", content: String(userPrompt || "") }]
+        }),
+        signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout
+          ? AbortSignal.timeout(timeoutMs)
+          : undefined
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(
+          data?.error?.message || `Anthropic API returned HTTP ${res.status}`
+        );
+        err.status = res.status;
+        err.statusCode = res.status;
+        throw err;
+      }
+
+      const rawText = Array.isArray(data?.content)
+        ? data.content
+            .filter((block) => block && block.type === "text" && typeof block.text === "string")
+            .map((block) => block.text)
+            .join("\n")
+        : "";
+
+      const parsed = extractJsonObject(rawText);
+      return {
+        parsed,
+        rawText,
+        provider: "anthropic",
+        model: data?.model || model
+      };
+    } catch (err) {
+      lastErr = err;
+      if (!isRetryableProviderError(err)) throw err;
+    }
+  }
+
+  throw lastErr || new Error("Anthropic Claude request failed.");
+}
+
+/**
+ * Call Gemini (`@google/generative-ai`) across an ordered model chain with structured JSON output.
+ */
+export async function callGeminiJson({
+  apiKey,
+  genAI = null,
+  models = [TIER1_MODELS.FLASH],
+  agentKey = "agent8",
+  systemInstruction = "",
+  parts = [],
+  responseSchema = undefined,
+  temperature = 0.35,
+  maxOutputTokens = 8192
+}) {
+  let client = genAI;
+  if (!client) {
+    const cleanKey = String(apiKey || "").trim();
+    if (!cleanKey) {
+      const err = new Error("GEMINI_API_KEY is missing in environment settings.");
+      err.status = 500;
+      throw err;
+    }
+    const { GoogleGenerativeAI } = await import("@google/generative-ai");
+    client = new GoogleGenerativeAI(cleanKey);
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let lastErr = null;
+
+  for (const modelName of models) {
+    for (let retry = 0; retry < 2; retry++) {
+      try {
+        if (retry > 0) await sleep(retry === 1 ? 650 : 1400);
+
+        const baseConfig = {
+          responseMimeType: "application/json",
+          temperature,
+          maxOutputTokens
+        };
+        if (responseSchema) {
+          baseConfig.responseSchema = responseSchema;
+        }
+
+        const model = client.getGenerativeModel({
+          model: modelName,
+          systemInstruction,
+          generationConfig: getAgentGenerationConfig(agentKey, baseConfig, modelName)
+        });
+
+        const result = await model.generateContent({
+          contents: [{ role: "user", parts }]
+        });
+
+        const rawText = result.response.text();
+        const parsed = extractJsonObject(rawText);
+        return {
+          parsed,
+          rawText,
+          provider: "gemini",
+          model: modelName
+        };
+      } catch (err) {
+        lastErr = err;
+        if (!isRetryableProviderError(err)) throw err;
+      }
+    }
+  }
+
+  throw lastErr || new Error("All Gemini models failed to respond.");
+}
+
+/**
+ * Unified Multi-Model AI Router entry point for Taxtron creative/director endpoints.
+ *
+ * - `essential`: Gemini Flash models.
+ * - `pro`:       Claude Sonnet (`ANTHROPIC_API_KEY`) + Gemini Pro (`gemini-3.1-pro-preview`) for agents #2,#3,#4,#5,#6,#8.
+ * - `ultra`:     Same frontier models + Creator DNA (`styleProfile`) injection.
+ */
+export async function runRoutedAgentJson({
+  tier = "essential",
+  agent = "agent8",
+  systemInstruction = "",
+  userPrompt = "",
+  parts = null,
+  responseSchema = undefined,
+  temperature = 0.35,
+  maxOutputTokens = 8192,
+  styleProfile = null,
+  geminiApiKey = process.env.GEMINI_API_KEY,
+  anthropicApiKey = process.env.ANTHROPIC_API_KEY,
+  genAI = null,
+  fetchImpl = globalThis.fetch,
+  polishWithClaudeOnAudio = true,
+  validateParsed = null,
+  env = process.env
+}) {
+  const effectiveParts = Array.isArray(parts) && parts.length > 0
+    ? parts.map((p) => (p && typeof p === "object" ? { ...p } : p))
+    : [{ text: String(userPrompt || "") }];
+
+  const hasAudioInlineData = effectiveParts.some(
+    (p) => p && p.inlineData && /^audio\//i.test(String(p.inlineData.mimeType || ""))
+  );
+
+  const route = resolveAgentRoute(tier, agent, {
+    env,
+    anthropicApiKey,
+    hasAudioInlineData
+  });
+
+  const dnaBlock = route.useCreatorDna ? formatCreatorDnaPrompt(styleProfile) : "";
+  const usedCreatorDna = Boolean(dnaBlock);
+  const augmentedSystemInstruction = dnaBlock
+    ? `${String(systemInstruction || "").trim()}\n\n${dnaBlock}`
+    : String(systemInstruction || "").trim();
+
+  const textPrompt = [
+    String(userPrompt || "").trim(),
+    !userPrompt
+      ? effectiveParts
+          .filter((p) => p && typeof p.text === "string")
+          .map((p) => p.text)
+          .join("\n\n")
+      : ""
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  if (dnaBlock && effectiveParts.length > 0) {
+    const lastTextIdx = effectiveParts.map((p) => Boolean(p && typeof p.text === "string")).lastIndexOf(true);
+    if (lastTextIdx >= 0) {
+      effectiveParts[lastTextIdx] = {
+        text: `${effectiveParts[lastTextIdx].text}\n\n${dnaBlock}`
+      };
+    } else {
+      effectiveParts.push({ text: dnaBlock });
+    }
+  }
+
+  const assertValid = (parsed) => {
+    if (typeof validateParsed === "function") {
+      validateParsed(parsed);
+    }
+  };
+
+  // Path A: Pro / Ultra frontier creative/director agent without raw audio -> Claude Sonnet primary, Gemini Pro fallback
+  if (route.preferClaudePrimary && route.claudeModel) {
+    try {
+      const claudeRes = await callAnthropicJson({
+        apiKey: anthropicApiKey,
+        model: route.claudeModel,
+        systemInstruction: augmentedSystemInstruction,
+        userPrompt: dnaBlock ? `${textPrompt}\n\n${dnaBlock}` : textPrompt,
+        temperature,
+        maxOutputTokens,
+        fetchImpl
+      });
+      assertValid(claudeRes.parsed);
+      return {
+        parsed: claudeRes.parsed,
+        rawText: claudeRes.rawText,
+        provider: "anthropic",
+        model: claudeRes.model,
+        modelsUsed: [claudeRes.model],
+        tier: route.tier,
+        agentKey: route.agentKey,
+        usedCreatorDna,
+        claudePolished: false,
+        route
+      };
+    } catch (claudeErr) {
+      console.warn(
+        `[ai-router] Claude Sonnet (${route.claudeModel}) failed for ${route.agentKey} (${route.tier}), falling back to Gemini Pro/Flash:`,
+        claudeErr?.message || claudeErr
+      );
+    }
+  }
+
+  // Path B: Gemini execution (Essential Flash, or Pro/Ultra Gemini Pro multimodal audio / fallback)
+  const geminiRes = await callGeminiJson({
+    apiKey: geminiApiKey,
+    genAI,
+    models: route.geminiModels,
+    agentKey: route.agentKey,
+    systemInstruction: augmentedSystemInstruction,
+    parts: effectiveParts,
+    responseSchema,
+    temperature,
+    maxOutputTokens
+  });
+  assertValid(geminiRes.parsed);
+
+  // Path C: Pro / Ultra audio run with Claude Sonnet creative director polish pass
+  if (route.enableClaudeAudioPolish && polishWithClaudeOnAudio && route.claudeModel) {
+    try {
+      const polishPrompt = [
+        "You are refining an already-timed short-form video EDL JSON produced from audio analysis.",
+        "CRITICAL RULES:",
+        "1. Preserve ALL clipId values, exact cut startSec/endSec ranges, caption timestamps, and every item with \"userLocked\": true.",
+        "2. Upgrade creative direction: sharpen hook energy, highlight high-impact power words, tighten overlay titles/subtitles, optimize transitions/colorGrade, and refine directorNotes.",
+        dnaBlock || "",
+        "DRAFT EDL JSON TO POLISH:",
+        JSON.stringify(geminiRes.parsed)
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+      const polishedRes = await callAnthropicJson({
+        apiKey: anthropicApiKey,
+        model: route.claudeModel,
+        systemInstruction: augmentedSystemInstruction,
+        userPrompt: polishPrompt,
+        temperature: Math.min(0.35, temperature),
+        maxOutputTokens,
+        timeoutMs: 25000,
+        fetchImpl
+      });
+      assertValid(polishedRes.parsed);
+
+      return {
+        parsed: polishedRes.parsed,
+        rawText: polishedRes.rawText,
+        provider: "gemini+anthropic",
+        model: `${geminiRes.model}+${polishedRes.model}`,
+        modelsUsed: [geminiRes.model, polishedRes.model],
+        tier: route.tier,
+        agentKey: route.agentKey,
+        usedCreatorDna,
+        claudePolished: true,
+        route
+      };
+    } catch (polishErr) {
+      console.warn(
+        `[ai-router] Claude Sonnet audio polish skipped (${polishErr?.message || polishErr}); returning Gemini Pro output.`
+      );
+    }
+  }
+
+  return {
+    parsed: geminiRes.parsed,
+    rawText: geminiRes.rawText,
+    provider: geminiRes.provider,
+    model: geminiRes.model,
+    modelsUsed: [geminiRes.model],
+    tier: route.tier,
+    agentKey: route.agentKey,
+    usedCreatorDna,
+    claudePolished: false,
+    route
+  };
+}

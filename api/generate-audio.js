@@ -1,3 +1,5 @@
+import { setCors } from "./_lib/cors.js";
+
 /**
  * Taxtron AI Video Studio — Zero-Bleed Audio Engine
  * Modes:
@@ -11,12 +13,6 @@
 const SARVAM_LANGS = new Set([
   "hi-IN", "en-IN", "bn-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN", "gu-IN"
 ]);
-
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-}
 
 function inferMusicMood(prompt) {
   const p = String(prompt || "").toLowerCase();
@@ -75,7 +71,7 @@ export const config = {
 };
 
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(req, res);
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });

@@ -1,12 +1,19 @@
 import crypto from "node:crypto";
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import {
-  getAgentModelChain,
   getTemplateModelChain,
   getAgentGenerationConfig,
   sanitizeModelId,
   TIER1_MODELS
 } from "../lib/gemini-models.js";
+import { setCors } from "./_lib/cors.js";
+import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
+import { getStyleProfile, updateStyleProfile } from "./_lib/wallet.js";
+import {
+  normalizeTier,
+  runRoutedAgentJson,
+  extractCreatorDnaFromTemplate
+} from "./_lib/ai-router.js";
 
 const ADMIN_UID = "VxlPIeqMleUaw0cXuFM9TBbuhqt2";
 const MAX_STYLE_PACK_BYTES = 14500; // Strictly under Firestore 15 KB compact doc limit
@@ -231,12 +238,6 @@ STRICT RULES:
 6. Provide concise brollHooks (1-4 visual cutaway search cues) and captionHooks (2-4 punchy hook cues).
 7. Keep output compact (< 15 KB) and purely declarative — no heavy per-frame 3D meshes or AI video generation.
 8. Return strictly valid JSON matching the schema.`;
-
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-}
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -612,12 +613,17 @@ async function handleAgent3Synthesize(req, res) {
     listenAnalysis = null,
     aspectRatio = "9:16",
     existingCandidates = [],
-    styleNotes = ""
+    styleNotes = "",
+    tier: rawTier = "",
+    styleProfile: clientStyleProfile = null,
+    bypassCache = false
   } = req.body || {};
 
   if (!listenAnalysis || typeof listenAnalysis !== "object") {
     return res.status(400).json({ error: "listenAnalysis object is required for Agent 3 style-pack synthesis." });
   }
+
+  const tier = normalizeTier(rawTier || req.headers?.["x-taxtron-tier"] || "essential");
 
   const la = {
     topic: String(listenAnalysis.topic || "general").slice(0, 48),
@@ -631,10 +637,32 @@ async function handleAgent3Synthesize(req, res) {
     brollHooks: Array.isArray(listenAnalysis.brollHooks) ? listenAnalysis.brollHooks.slice(0, 4) : []
   };
 
+  let uid = "";
+  let db = null;
+  let styleProfile = null;
+  if (tier === "ultra") {
+    try {
+      const authInfo = await resolveVerifiedUid(req);
+      uid = authInfo.uid;
+      db = await getAdminDb(req);
+      if (db && uid) {
+        styleProfile = await getStyleProfile(db, uid);
+      } else if (clientStyleProfile && typeof clientStyleProfile === "object") {
+        styleProfile = clientStyleProfile;
+      }
+    } catch (authErr) {
+      if (authErr?.statusCode === 401) {
+        return res.status(401).json({ error: authErr.message });
+      }
+    }
+  }
+
   const cacheKey = crypto
     .createHash("sha256")
     .update(
       JSON.stringify({
+        tier,
+        uid: tier === "ultra" ? uid : "",
         topic: la.topic,
         tone: la.tone,
         script: la.script,
@@ -647,13 +675,21 @@ async function handleAgent3Synthesize(req, res) {
     )
     .digest("hex");
 
-  const cached = STYLE_PACK_CACHE.get(cacheKey);
-  if (cached && Date.now() - cached.ts < STYLE_PACK_CACHE_TTL_MS) {
-    return res.status(200).json({ ...cached.payload, cached: true });
+  if (!bypassCache) {
+    const cached = STYLE_PACK_CACHE.get(cacheKey);
+    if (cached && Date.now() - cached.ts < STYLE_PACK_CACHE_TTL_MS) {
+      return res.status(200).json({ ...cached.payload, cached: true });
+    }
   }
 
-  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
-  if (!apiKey) {
+  const geminiApiKey = (process.env.GEMINI_API_KEY || "").trim();
+  const anthropicApiKey = (process.env.ANTHROPIC_API_KEY || "").trim();
+  const hasAnyProvider =
+    Boolean(geminiApiKey) ||
+    Boolean(req._genAI) ||
+    ((tier === "pro" || tier === "ultra") && Boolean(anthropicApiKey));
+
+  if (!hasAnyProvider) {
     const fallbackPack = buildDeterministicFallbackStylePack(la, { aspectRatio });
     const byteSize = Buffer.byteLength(JSON.stringify(fallbackPack), "utf8");
     const payload = {
@@ -661,6 +697,7 @@ async function handleAgent3Synthesize(req, res) {
       stylePack: fallbackPack,
       model: "deterministic-fallback",
       provider: "deterministic_fallback",
+      tier,
       degraded: true,
       cached: false,
       byteSize,
@@ -670,7 +707,6 @@ async function handleAgent3Synthesize(req, res) {
     return res.status(200).json(payload);
   }
 
-  const candidates = getAgentModelChain("agent3");
   const synthBrief = [
     `AUDIO PERCEPTION REPORT (Agent 1):`,
     `- Topic: ${la.topic} | Tone: ${la.tone} | Language: ${la.language} (${la.script}) | Cadence: ${la.wordsPerMinute || 120} WPM`,
@@ -692,90 +728,84 @@ async function handleAgent3Synthesize(req, res) {
     .filter(Boolean)
     .join("\n");
 
-  const genAI = new GoogleGenerativeAI(apiKey);
-  let lastErr = null;
+  try {
+    const aiResult = await runRoutedAgentJson({
+      tier,
+      agent: "agent3",
+      systemInstruction: AGENT3_SYSTEM_INSTRUCTION,
+      userPrompt: synthBrief,
+      responseSchema: TEMPLATE_SCHEMA,
+      temperature: 0.4,
+      maxOutputTokens: 2048,
+      styleProfile,
+      geminiApiKey,
+      anthropicApiKey,
+      genAI: req._genAI || null,
+      fetchImpl: req._fetchImpl || globalThis.fetch
+    });
 
-  for (const modelName of candidates) {
-    try {
-      const model = genAI.getGenerativeModel({
-        model: modelName,
-        systemInstruction: AGENT3_SYSTEM_INSTRUCTION,
-        generationConfig: getAgentGenerationConfig(
-          "agent3",
-          {
-            responseMimeType: "application/json",
-            responseSchema: TEMPLATE_SCHEMA,
-            temperature: 0.4,
-            maxOutputTokens: 2048
-          },
-          modelName
-        )
-      });
+    const pack = sanitizeTemplateSpec(
+      {
+        ...aiResult.parsed,
+        synthesizedBy: "agent-3-synthesizer",
+        aspectRatio: String(aspectRatio || "9:16")
+      },
+      "auto-director"
+    );
+    const { pack: budgetedPack, byteSize } = enforceStylePackByteBudget(pack);
 
-      const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: synthBrief }] }]
-      });
-
-      const rawText = result.response.text();
-      let parsed;
+    if (tier === "ultra" && db && uid) {
       try {
-        parsed = JSON.parse(rawText);
-      } catch {
-        const m = rawText.match(/\{[\s\S]*\}/);
-        if (!m) throw new Error("Agent 3 returned malformed JSON.");
-        parsed = JSON.parse(m[0]);
+        const dnaUpdate = extractCreatorDnaFromTemplate(budgetedPack);
+        if (dnaUpdate) {
+          await updateStyleProfile(db, uid, dnaUpdate);
+        }
+      } catch (profileErr) {
+        console.warn("[generate-template] Non-fatal styleProfile update error:", profileErr.message);
       }
-
-      const pack = sanitizeTemplateSpec(
-        {
-          ...parsed,
-          synthesizedBy: "agent-3-synthesizer",
-          aspectRatio: String(aspectRatio || "9:16")
-        },
-        "auto-director"
-      );
-      const { pack: budgetedPack, byteSize } = enforceStylePackByteBudget(pack);
-      const payload = {
-        template: budgetedPack,
-        stylePack: budgetedPack,
-        model: modelName,
-        provider: "gemini",
-        degraded: false,
-        cached: false,
-        byteSize,
-        synthesizedBy: "agent-3-synthesizer"
-      };
-
-      STYLE_PACK_CACHE.set(cacheKey, { ts: Date.now(), payload });
-      if (STYLE_PACK_CACHE.size > 150) {
-        const oldestKey = STYLE_PACK_CACHE.keys().next().value;
-        if (oldestKey) STYLE_PACK_CACHE.delete(oldestKey);
-      }
-
-      return res.status(200).json(payload);
-    } catch (err) {
-      lastErr = err;
-      if (!isRetryableError(err)) break;
     }
-  }
 
-  console.warn("[generate-template] Agent 3 Gemini fallback:", lastErr?.message || lastErr);
-  const fallbackPack = buildDeterministicFallbackStylePack(la, { aspectRatio });
-  const byteSize = Buffer.byteLength(JSON.stringify(fallbackPack), "utf8");
-  return res.status(200).json({
-    template: fallbackPack,
-    stylePack: fallbackPack,
-    model: "deterministic-fallback",
-    provider: "deterministic_fallback",
-    degraded: true,
-    cached: false,
-    byteSize,
-    synthesizedBy: "agent-3-synthesizer"
-  });
+    const payload = {
+      template: budgetedPack,
+      stylePack: budgetedPack,
+      model: aiResult.model,
+      provider: aiResult.provider,
+      modelsUsed: aiResult.modelsUsed,
+      tier,
+      usedCreatorDna: aiResult.usedCreatorDna,
+      degraded: false,
+      cached: false,
+      byteSize,
+      synthesizedBy: "agent-3-synthesizer"
+    };
+
+    STYLE_PACK_CACHE.set(cacheKey, { ts: Date.now(), payload });
+    if (STYLE_PACK_CACHE.size > 150) {
+      const oldestKey = STYLE_PACK_CACHE.keys().next().value;
+      if (oldestKey) STYLE_PACK_CACHE.delete(oldestKey);
+    }
+
+    return res.status(200).json(payload);
+  } catch (err) {
+    console.warn("[generate-template] Agent 3 routed AI fallback:", err?.message || err);
+    const fallbackPack = buildDeterministicFallbackStylePack(la, { aspectRatio });
+    const byteSize = Buffer.byteLength(JSON.stringify(fallbackPack), "utf8");
+    return res.status(200).json({
+      template: fallbackPack,
+      stylePack: fallbackPack,
+      model: "deterministic-fallback",
+      provider: "deterministic_fallback",
+      tier,
+      degraded: true,
+      cached: false,
+      byteSize,
+      synthesizedBy: "agent-3-synthesizer"
+    });
+  }
 }
 
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(req, res);
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
@@ -786,15 +816,11 @@ export default async function handler(req, res) {
       return await handleAgent3Synthesize(req, res);
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      return res.status(500).json({ error: "GEMINI_API_KEY is missing in Vercel environment settings." });
-    }
-
     const {
       topic = "",
       categoryHint = "",
       modelTier = TIER1_MODELS.FLASH,
+      tier: rawTier = "",
       styleNotes = "",
       adminUid = ""
     } = req.body || {};
@@ -809,9 +835,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Please enter a topic or niche (at least 3 characters)." });
     }
 
-    const chosenTier = sanitizeModelId(modelTier, TIER1_MODELS.FLASH);
-    const candidates = getTemplateModelChain(chosenTier);
-
     const userBrief = [
       `TOPIC / NICHE: ${cleanTopic}`,
       categoryHint && SAFE_CATEGORIES.includes(categoryHint)
@@ -823,7 +846,45 @@ export default async function handler(req, res) {
       .filter(Boolean)
       .join("\n");
 
-    const genAI = new GoogleGenerativeAI(apiKey);
+    const requestedTier = rawTier ? normalizeTier(rawTier) : "";
+    const geminiApiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    const anthropicApiKey = String(process.env.ANTHROPIC_API_KEY || "").trim();
+
+    if (requestedTier === "pro" || requestedTier === "ultra") {
+      if (!geminiApiKey && !anthropicApiKey && !req._genAI) {
+        return res.status(500).json({ error: "AI API keys are missing in Vercel environment settings." });
+      }
+      const aiResult = await runRoutedAgentJson({
+        tier: requestedTier,
+        agent: "agent3",
+        systemInstruction: SYSTEM_INSTRUCTION,
+        userPrompt: userBrief,
+        responseSchema: TEMPLATE_SCHEMA,
+        temperature: 0.45,
+        maxOutputTokens: 2048,
+        geminiApiKey,
+        anthropicApiKey,
+        genAI: req._genAI || null,
+        fetchImpl: req._fetchImpl || globalThis.fetch
+      });
+      const template = sanitizeTemplateSpec(aiResult.parsed, "admin-bhilai");
+      return res.status(200).json({
+        template,
+        model: aiResult.model,
+        provider: aiResult.provider,
+        tier: requestedTier,
+        requestedTier
+      });
+    }
+
+    if (!geminiApiKey) {
+      return res.status(500).json({ error: "GEMINI_API_KEY is missing in Vercel environment settings." });
+    }
+
+    const chosenTier = sanitizeModelId(modelTier, TIER1_MODELS.FLASH);
+    const candidates = getTemplateModelChain(chosenTier);
+
+    const genAI = new GoogleGenerativeAI(geminiApiKey);
     let lastErr = null;
 
     for (const modelName of candidates) {
@@ -861,6 +922,7 @@ export default async function handler(req, res) {
         return res.status(200).json({
           template,
           model: modelName,
+          provider: "gemini",
           requestedTier: chosenTier
         });
       } catch (err) {
@@ -872,7 +934,7 @@ export default async function handler(req, res) {
     throw lastErr || new Error("All Gemini models failed to generate template.");
   } catch (err) {
     console.error("[generate-template] Error:", err);
-    return res.status(err.status || 500).json({
+    return res.status(err.statusCode || err.status || 500).json({
       error: "[Template Generator Error]: " + (err.message || "Unexpected server error")
     });
   }

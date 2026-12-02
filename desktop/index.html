@@ -3,213 +3,559 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Taxtron AI Video Studio — Desktop</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #070d19;
-      --surface: rgba(13, 22, 39, 0.92);
-      --border: rgba(56, 214, 196, 0.24);
-      --accent: #38d6c4;
-      --gold: #f5a524;
-      --text: #eef4fc;
-      --muted: #93a7c2;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      background:
-        radial-gradient(circle at 20% 20%, rgba(56, 214, 196, 0.14), transparent 45%),
-        radial-gradient(circle at 80% 80%, rgba(245, 165, 36, 0.12), transparent 45%),
-        var(--bg);
-      color: var(--text);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    .shell {
-      width: min(640px, 100%);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 28px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .mark {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      display: grid;
-      place-items: center;
-      font-size: 24px;
-      font-weight: 800;
-      color: #070d19;
-      background: linear-gradient(135deg, var(--accent), var(--gold));
-    }
-    h1 { font-size: 20px; letter-spacing: -0.02em; }
-    .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
-    .pill {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 4px 10px;
-      border-radius: 999px;
-      color: var(--accent);
-      background: rgba(56, 214, 196, 0.12);
-      border: 1px solid rgba(56, 214, 196, 0.3);
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .btn {
-      appearance: none;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 11px 16px;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.05);
-      transition: transform 0.14s ease, filter 0.14s ease;
-    }
-    .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
-    .btn-primary {
-      border: 0;
-      color: #070d19;
-      background: linear-gradient(135deg, var(--accent), #5eead4);
-    }
-    .btn-danger {
-      border-color: rgba(248, 113, 113, 0.45);
-      color: #fca5a5;
-    }
-    .log {
-      background: rgba(4, 8, 16, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      padding: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      line-height: 1.5;
-      color: #cbd5e1;
-      max-height: 220px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-  </style>
+  <title>Taxtron AI Video Studio — Desktop NLE v1.1.0</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="shell">
-    <div class="head">
-      <div class="brand">
-        <div class="mark">&int;</div>
-        <div>
-          <h1>Taxtron AI Video Studio</h1>
-          <p class="sub">Windows Desktop Runtime + Bundled Local FFmpeg Sidecar</p>
-        </div>
+  <div class="nle-shell">
+    <!-- TOP WORKSTATION BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark" aria-hidden="true">&int;</div>
+        <input
+          type="text"
+          id="projectTitleInput"
+          class="project-title-input"
+          value="Untitled Taxtron Cut"
+          aria-label="Project title"
+        />
+        <span class="badge badge-teal" id="runtimeBadge">Detecting Engine...</span>
+        <span class="badge" id="encoderBadge">Encoder: probing...</span>
       </div>
-      <span class="pill" id="bridgeStatus">Detecting Bridge...</span>
-    </div>
 
-    <div class="actions">
-      <button type="button" class="btn btn-primary" id="openStudioBtn">Launch Taxtron Studio (taxtron.in/edit)</button>
-      <button type="button" class="btn" id="testFfmpegBtn">Verify Local FFmpeg Sidecar</button>
-      <button type="button" class="btn btn-danger" id="cancelRenderBtn">Cancel Active Render</button>
-    </div>
+      <div class="topbar-center">
+        <button type="button" class="btn btn-xs" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
+        <button type="button" class="btn btn-xs" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
+        <span class="badge" id="historyBadge">0 / 100</span>
+        <span class="badge badge-gold" id="localZeroCreditBadge">Local Render: 0 cr</span>
+      </div>
 
-    <pre class="log" id="desktopLog">Initializing Taxtron Desktop bridge...</pre>
-  </main>
+      <div class="topbar-right">
+        <span class="badge badge-teal" id="topWalletBadge">Wallet: Sign In</span>
+        <button type="button" class="btn btn-xs" id="authActionBtn">Sign In (Cloud AI)</button>
+        <button type="button" class="btn btn-xs btn-primary" id="topImportBtn">+ Import Media</button>
+      </div>
+    </header>
 
-  <script>
-    (function () {
-      "use strict";
-      var STUDIO_URL = "https://taxtron.in/edit";
-      var logEl = document.getElementById("desktopLog");
-      var pillEl = document.getElementById("bridgeStatus");
-      var openBtn = document.getElementById("openStudioBtn");
-      var testBtn = document.getElementById("testFfmpegBtn");
-      var cancelBtn = document.getElementById("cancelRenderBtn");
+    <!-- 5 WORKSPACE PAGES -->
+    <main class="workspace-host">
+      <!-- ================================================================
+           PAGE 1: MEDIA (Local Ingest, 720p Proxy & 16kHz Audio/Peaks)
+           ================================================================ -->
+      <section class="page" id="page-media" data-page="media">
+        <div class="panel">
+          <div class="panel-header">
+            <span>Local Media Storage &amp; Zero-Credit Proxy Bin</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-xs btn-primary" id="mediaImportBtn">+ Open Local Files (MP4 / MOV / MP3 / WAV / PNG)</button>
+              <button type="button" class="btn btn-xs" id="mediaAddAllV1Btn">Append All Video to V1</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="media-grid" id="mediaPageGrid"></div>
+          </div>
+        </div>
 
-      function appendLog(msg) {
-        logEl.textContent += "\n" + msg;
-        logEl.scrollTop = logEl.scrollHeight;
-      }
+        <aside class="panel">
+          <div class="panel-header">
+            <span>Local Media &amp; Proxy Pipeline</span>
+            <span class="badge badge-teal">0 Credits</span>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="inspector-section">
+              <h4>Storage Paths</h4>
+              <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;">
+                <div><strong>720p Proxies:</strong> <span id="proxyDirLabel" style="font-family:var(--font-mono);color:var(--text);">%LOCALAPPDATA%\TaxtronStudio\proxies</span></div>
+                <div style="margin-top:4px;"><strong>HW Acceleration:</strong> <span id="mediaHwLabel" style="color:var(--accent);">Auto-Detect (NVENC / AMF / QSV / libx264)</span></div>
+              </div>
+            </div>
+            <div class="inspector-section" id="mediaSelectedDetail">
+              <h4>Selected Asset</h4>
+              <div style="color:var(--text-muted);font-size:11.5px;">Select an imported asset to inspect resolution, proxy status, waveform peaks, and track placement.</div>
+            </div>
+            <div class="inspector-section" style="flex:1;display:flex;flex-direction:column;">
+              <h4>Background FFmpeg Ingest Log</h4>
+              <pre class="console-log" id="mediaIngestLog" style="min-height:160px;">Ready for offline local media import (MP4, MOV, MP3, WAV, PNG).</pre>
+            </div>
+          </div>
+        </aside>
+      </section>
 
-      var tauri = window.__TAURI__;
-      var invoke = tauri && tauri.core && tauri.core.invoke;
-      var listen = tauri && tauri.event && tauri.event.listen;
+      <!-- ================================================================
+           PAGE 2: AI CUT (Audio Peaks, Multi-Model Tier & Creator DNA)
+           ================================================================ -->
+      <section class="page" id="page-aicut" data-page="aicut">
+        <div class="panel">
+          <div class="panel-header">
+            <span>Taxtron AI Director — Tier &amp; Creator DNA</span>
+            <span class="badge badge-violet" id="aiCutTierBadge">Essential • 12 cr</span>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="wallet-card">
+              <div class="wallet-row">
+                <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Live Credit Wallet</span>
+                <span class="badge badge-teal" id="aiCutUltraStatus">Standard</span>
+              </div>
+              <div class="wallet-row">
+                <span class="wallet-balance-val" id="aiCutWalletBalance">-- cr</span>
+                <button type="button" class="btn btn-xs" id="aiCutSignInBtn">Sign In</button>
+              </div>
+            </div>
 
-      if (invoke && listen) {
-        pillEl.textContent = "Tauri v2 Ready";
-        logEl.textContent = "Tauri v2 IPC bridge connected.";
-        invoke("get_desktop_info")
-          .then(function (info) {
-            appendLog("Runtime: " + JSON.stringify(info));
-          })
-          .catch(function (err) {
-            appendLog("Info warning: " + err);
-          });
+            <div class="tier-list" id="aiCutTierSelector">
+              <button type="button" class="tier-option active" data-tier="essential">
+                <div><strong>Essential</strong><div style="font-size:10.5px;color:var(--text-muted);">Gemini Flash • Fast Cuts &amp; Captions</div></div>
+                <span class="tier-cost">12 cr</span>
+              </button>
+              <button type="button" class="tier-option" data-tier="pro">
+                <div><strong>Pro Studio</strong><div style="font-size:10.5px;color:var(--text-muted);">Claude Sonnet + Gemini Pro Director</div></div>
+                <span class="tier-cost">45 cr</span>
+              </button>
+              <button type="button" class="tier-option" data-tier="ultra">
+                <div><strong>Ultra Self-Evolving</strong><div style="font-size:10.5px;color:var(--text-muted);">Frontier Models + Creator DNA Sync</div></div>
+                <span class="tier-cost">90 cr</span>
+              </button>
+            </div>
 
-        listen("ffmpeg-progress", function (event) {
-          appendLog("[ffmpeg] " + String(event.payload || ""));
-        });
-        listen("ffmpeg-terminated", function (event) {
-          appendLog("[ffmpeg-terminated] " + JSON.stringify(event.payload));
-        });
-      } else {
-        pillEl.textContent = "Browser Preview";
-        logEl.textContent = "Running outside Tauri WebView. Launch inside the Windows desktop app to invoke the FFmpeg sidecar.";
-      }
+            <div>
+              <label for="aiCutPromptInput" style="display:block;font-size:11px;color:var(--text-muted);margin-bottom:4px;">Direction Prompt (optional — leave blank for Zero-Prompt Listen-First cut)</label>
+              <textarea id="aiCutPromptInput" rows="3" style="width:100%;" placeholder="e.g., Cut dead air aggressively, zoom punch on opening 2s hook, crisp kinetic captions..."></textarea>
+            </div>
 
-      openBtn.addEventListener("click", function () {
-        window.location.href = STUDIO_URL;
-      });
+            <button type="button" class="btn btn-primary" id="aiCutRunBtn">Run Cloud AI Auto-Edit (taxtron.in/api/auto-edit)</button>
 
-      testBtn.addEventListener("click", function () {
-        if (!invoke) {
-          appendLog("Tauri IPC unavailable in regular browser.");
-          return;
-        }
-        appendLog("Running bundled sidecar: ffmpeg -version ...");
-        invoke("render_video", { args: ["-version"] })
-          .then(function (res) {
-            appendLog("Sidecar OK: " + JSON.stringify(res));
-          })
-          .catch(function (err) {
-            appendLog("Sidecar Error: " + err);
-          });
-      });
+            <div class="inspector-section">
+              <h4>Manual Edit-Delta Summary (Ultra DNA Sync)</h4>
+              <pre class="console-log" id="aiCutDeltaJson" style="min-height:110px;max-height:160px;">{}</pre>
+            </div>
 
-      cancelBtn.addEventListener("click", function () {
-        if (!invoke) return;
-        invoke("cancel_render")
-          .then(function (killed) {
-            appendLog(killed ? "Active FFmpeg render canceled." : "No active FFmpeg render running.");
-          })
-          .catch(function (err) {
-            appendLog("Cancel Error: " + err);
-          });
-      });
-    })();
-  </script>
+            <div class="inspector-section">
+              <h4>Creator DNA (`users/{uid}/wallet/main.styleProfile`)</h4>
+              <pre class="console-log" id="aiCutDnaJson" style="min-height:90px;max-height:140px;">{}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span>Extracted 16kHz Audio Waveform &amp; AI Cut Sheet</span>
+            <span class="badge" id="aiCutStatusBadge">Idle</span>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="inspector-section">
+              <h4>Master Audio Peak Overview</h4>
+              <canvas id="aiCutWaveCanvas" width="900" height="110" style="width:100%;height:110px;background:#070b12;border:1px solid var(--border);border-radius:6px;display:block;"></canvas>
+            </div>
+            <div class="inspector-section" style="flex:1;overflow:auto;">
+              <h4>Active Timeline Cuts &amp; Kinetic Captions</h4>
+              <div id="aiCutSummaryList" style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);">
+                Import media and run AI Auto-Edit (or edit manually on the Edit page) to view cut breakdown here.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           PAGE 3: EDIT (Resolve-Style 4-Zone CSS Grid Workstation)
+           ================================================================ -->
+      <section class="page active" id="page-edit" data-page="edit">
+        <!-- ZONE 1 (Top-Left): Local Media Pool + Taxtron AI Copilot Dock -->
+        <aside class="panel edit-zone-left">
+          <div class="panel-header">
+            <div class="dock-tabs">
+              <button type="button" class="dock-tab active" data-dock="pool">Media Pool</button>
+              <button type="button" class="dock-tab" data-dock="copilot">AI Copilot</button>
+            </div>
+            <button type="button" class="btn btn-xs btn-primary" id="editImportBtn">+ Import</button>
+          </div>
+          <div class="panel-body">
+            <!-- Sub-pane A: Local Media Pool -->
+            <div class="dock-pane active" id="dock-pool">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);">
+                <span id="poolCountLabel">0 local assets</span>
+                <button type="button" class="btn btn-xs" id="addCaptionBtn">+ Caption</button>
+              </div>
+              <div class="media-list" id="editMediaPoolList">
+                <div style="padding:18px 10px;text-align:center;color:var(--text-dim);border:1px dashed var(--border);border-radius:8px;">
+                  Click <strong>+ Import</strong> to open MP4, MOV, MP3, WAV, or PNG files locally (0 credits).
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-pane B: Taxtron AI Copilot Dock -->
+            <div class="dock-pane" id="dock-copilot">
+              <div class="wallet-card">
+                <div class="wallet-row">
+                  <span style="font-size:10.5px;text-transform:uppercase;font-weight:700;color:var(--text-muted);">Firestore Wallet</span>
+                  <span class="badge badge-teal" id="copilotAuthStatus">Offline / Guest</span>
+                </div>
+                <div class="wallet-row">
+                  <span class="wallet-balance-val" id="copilotWalletBalance">-- cr</span>
+                  <button type="button" class="btn btn-xs" id="copilotSignInBtn">Sign In</button>
+                </div>
+              </div>
+
+              <div class="tier-list" id="copilotTierSelector">
+                <button type="button" class="tier-option active" data-tier="essential">
+                  <span><strong>Essential</strong></span>
+                  <span class="tier-cost">Essential • 12 cr</span>
+                </button>
+                <button type="button" class="tier-option" data-tier="pro">
+                  <span><strong>Pro Studio</strong></span>
+                  <span class="tier-cost">Pro Studio • 45 cr</span>
+                </button>
+                <button type="button" class="tier-option" data-tier="ultra">
+                  <span><strong>Ultra Self-Evolving</strong></span>
+                  <span class="tier-cost">Ultra • 90 cr</span>
+                </button>
+              </div>
+
+              <textarea
+                id="copilotPromptInput"
+                rows="3"
+                style="width:100%;"
+                placeholder="Direct Taxtron AI (cuts, pacing, captions, style)..."
+              ></textarea>
+
+              <button type="button" class="btn btn-primary" id="copilotRunAiBtn">
+                Auto-Edit via Taxtron Cloud AI
+              </button>
+
+              <div class="delta-box" id="copilotDeltaSummary">
+                <strong>Post-AI Manual Edit Delta:</strong> No AI baseline yet. Manual edits after an AI run automatically sync to <code>styleProfile</code> on Ultra runs.
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- ZONE 2 (Top-Center): HTML5 Canvas / WebGL2 Program Viewer -->
+        <section class="panel edit-zone-viewer">
+          <div class="panel-header">
+            <span>Program Viewer (<span id="viewerRendererMode">WebGL2</span>)</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <select id="aspectSelect" aria-label="Aspect Ratio" style="padding:2px 6px;font-size:11px;">
+                <option value="9:16">9:16 Reels (1080×1920)</option>
+                <option value="16:9">16:9 Cinema (1920×1080)</option>
+                <option value="1:1">1:1 Square (1080×1080)</option>
+              </select>
+              <button type="button" class="btn btn-xs btn-active" id="toggleSafeGuidesBtn" title="Toggle Title/Action & 9:16 Safe Guides">Safe Guides</button>
+            </div>
+          </div>
+
+          <div class="viewer-stage" id="viewerStage">
+            <div class="viewer-canvas-wrap" id="viewerCanvasWrap">
+              <canvas id="programGlCanvas" width="540" height="960"></canvas>
+              <canvas id="programOverlayCanvas" width="540" height="960"></canvas>
+            </div>
+          </div>
+
+          <div class="viewer-ruler-bar" id="viewerRulerBar" title="Click or scrub timecode">
+            <canvas id="viewerRulerCanvas" height="22"></canvas>
+          </div>
+
+          <div class="viewer-transport">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn btn-xs" id="stepBackBtn" title="Jump to Start">&#9198;</button>
+              <button type="button" class="btn btn-xs" id="shuttleRevBtn" title="Reverse Shuttle (J)">J &#9664;&#9664;</button>
+              <button type="button" class="btn btn-xs btn-primary" id="playPauseBtn" title="Play/Pause (Space / K)">&#9654; Play</button>
+              <button type="button" class="btn btn-xs" id="shuttleFwdBtn" title="Forward Shuttle (L)">&#9654;&#9654; L</button>
+              <span class="badge" id="shuttleSpeedBadge">0x</span>
+            </div>
+            <div class="timecode-display" id="timecodeDisplay">00:00:00:00</div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);" id="durationDisplay">DUR 00:00:00:00</div>
+          </div>
+        </section>
+
+        <!-- ZONE 3 (Top-Right): Context-Aware Clip Inspector -->
+        <aside class="panel edit-zone-inspector">
+          <div class="panel-header">
+            <span id="inspectorTitle">Inspector</span>
+            <button type="button" class="btn btn-xs btn-danger" id="inspectorDeleteBtn" disabled>Delete</button>
+          </div>
+          <div class="panel-body" id="inspectorBody">
+            <!-- Video / Audio Clip Controls -->
+            <div id="inspectorClipControls" style="display:none;">
+              <div class="inspector-section">
+                <h4>Clip Transform &amp; Zoom</h4>
+                <div class="field-row">
+                  <label for="inspScale">Zoom / Scale</label>
+                  <input type="range" id="inspScale" min="0.5" max="2.2" step="0.02" value="1.0" />
+                  <span class="field-val" id="inspScaleVal">1.00x</span>
+                </div>
+                <div class="field-row">
+                  <label for="inspPosX">Position X</label>
+                  <input type="range" id="inspPosX" min="-400" max="400" step="2" value="0" />
+                  <span class="field-val" id="inspPosXVal">0px</span>
+                </div>
+                <div class="field-row">
+                  <label for="inspPosY">Position Y</label>
+                  <input type="range" id="inspPosY" min="-400" max="400" step="2" value="0" />
+                  <span class="field-val" id="inspPosYVal">0px</span>
+                </div>
+                <div class="field-row">
+                  <label for="inspOpacity">Opacity</label>
+                  <input type="range" id="inspOpacity" min="0.1" max="1" step="0.02" value="1" />
+                  <span class="field-val" id="inspOpacityVal">100%</span>
+                </div>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);margin-top:4px;">
+                  <input type="checkbox" id="inspZoomPunch" /> Viral Hook Zoom Punch (1.12x)
+                </label>
+              </div>
+
+              <div class="inspector-section">
+                <h4>Speed &amp; Audio Gain</h4>
+                <div class="field-row">
+                  <label for="inspSpeed">Clip Speed</label>
+                  <input type="range" id="inspSpeed" min="0.5" max="2.0" step="0.05" value="1.0" />
+                  <span class="field-val" id="inspSpeedVal">1.00x</span>
+                </div>
+                <div class="field-row">
+                  <label for="inspGainDb">Audio Gain</label>
+                  <input type="range" id="inspGainDb" min="-24" max="12" step="0.5" value="0" />
+                  <span class="field-val" id="inspGainDbVal">0.0 dB</span>
+                </div>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);">
+                  <input type="checkbox" id="inspMuteClip" /> Mute Clip Audio
+                </label>
+              </div>
+            </div>
+
+            <!-- Caption Item Text Editor -->
+            <div id="inspectorCaptionItemBox" class="inspector-section" style="display:none;">
+              <h4>Selected Caption Cue</h4>
+              <textarea id="inspCaptionText" rows="2" style="width:100%;margin-bottom:6px;"></textarea>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <label style="font-size:11px;color:var(--text-muted);">Start (s)<input type="number" id="inspCapStart" step="0.1" min="0" style="width:100%;margin-top:2px;" /></label>
+                <label style="font-size:11px;color:var(--text-muted);">End (s)<input type="number" id="inspCapEnd" step="0.1" min="0.2" style="width:100%;margin-top:2px;" /></label>
+              </div>
+            </div>
+
+            <!-- Always-Available Global .ass Caption Style Controls -->
+            <div class="inspector-section">
+              <h4>.ASS Burn-In Caption Style</h4>
+              <div class="field-row">
+                <label for="capFontName">Font</label>
+                <select id="capFontName" style="grid-column:2 / span 2;">
+                  <option value="Arial">Arial (Clean Bold)</option>
+                  <option value="Impact">Impact (Kinetic Hook)</option>
+                  <option value="Segoe UI">Segoe UI (Studio)</option>
+                  <option value="Noto Sans Devanagari">Noto Sans Devanagari</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label for="capFontSize">Font Size</label>
+                <input type="range" id="capFontSize" min="32" max="110" step="2" value="64" />
+                <span class="field-val" id="capFontSizeVal">64px</span>
+              </div>
+              <div class="field-row">
+                <label for="capYPct">Vertical Pos</label>
+                <input type="range" id="capYPct" min="20" max="88" step="1" value="78" />
+                <span class="field-val" id="capYPctVal">78%</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+                <label style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;justify-content:space-between;">
+                  Text <input type="color" id="capPrimaryColor" value="#ffffff" style="width:36px;height:24px;padding:1px;" />
+                </label>
+                <label style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;justify-content:space-between;">
+                  Highlight <input type="color" id="capHighlightColor" value="#38d6c4" style="width:36px;height:24px;padding:1px;" />
+                </label>
+              </div>
+              <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);margin-top:7px;">
+                <input type="checkbox" id="capUppercase" checked /> Uppercase Kinetic Captions
+              </label>
+            </div>
+          </div>
+        </aside>
+
+        <!-- ZONE 4 (Bottom): Multi-Track Magnetic Timeline (V1-V6, A1-A6) -->
+        <section class="panel edit-zone-timeline">
+          <div class="timeline-toolbar">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn btn-xs btn-active" id="toolSelectBtn" title="Select / Trim Tool (V)">V Select</button>
+              <button type="button" class="btn btn-xs" id="toolBladeBtn" title="Blade Cut Tool (B)">B Blade Cut</button>
+              <button type="button" class="btn btn-xs" id="splitAtPlayheadBtn" title="Split selected/active clip at playhead (Ctrl+B)">Split @ Playhead</button>
+              <span class="badge" id="magneticBadge">Magnetic V1: ON</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:11px;color:var(--text-muted);">Keys: <strong>J/K/L</strong> Shuttle · <strong>B</strong> Blade · <strong>Ctrl+Z</strong> Undo (100)</span>
+              <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-muted);">
+                Zoom
+                <input type="range" id="timelineZoomSlider" min="20" max="160" step="5" value="65" style="width:96px;padding:0;" />
+              </label>
+            </div>
+          </div>
+
+          <div class="timeline-viewport">
+            <div class="track-headers" id="trackHeadersCol"></div>
+            <div class="timeline-lanes-scroll" id="timelineScroll">
+              <div class="timeline-ruler" id="timelineRuler">
+                <canvas id="timelineRulerCanvas" height="24"></canvas>
+              </div>
+              <div class="timeline-tracks-container" id="timelineTracksContainer">
+                <div class="playhead-line" id="timelinePlayhead" style="left:0px;">
+                  <div class="playhead-cap"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ================================================================
+           PAGE 4: COLOR & AUDIO (WebGL2 Grading + Fairlight A1-A6 Mixer)
+           ================================================================ -->
+      <section class="page" id="page-color" data-page="color">
+        <div class="panel">
+          <div class="panel-header">
+            <span>Color Grading &amp; LUT Deck (Real-Time WebGL2 + FFmpeg Parity)</span>
+            <button type="button" class="btn btn-xs" id="resetColorBtn">Reset Grade</button>
+          </div>
+          <div class="panel-body">
+            <div class="lut-grid" id="lutGrid">
+              <button type="button" class="lut-card active" data-grade="none">None (Neutral)</button>
+              <button type="button" class="lut-card" data-grade="cinema_teal">Cinema Teal</button>
+              <button type="button" class="lut-card" data-grade="warm_vlog">Warm Vlog</button>
+              <button type="button" class="lut-card" data-grade="punchy_brand">Punchy Brand</button>
+              <button type="button" class="lut-card" data-grade="noir_contrast">Noir Contrast</button>
+              <button type="button" class="lut-card" data-grade="film_grain">35mm Film Grain</button>
+            </div>
+
+            <div class="inspector-section">
+              <h4>Primary Color Wheels / Lift-Gamma-Gain</h4>
+              <div class="field-row">
+                <label for="colorBrightness">Brightness</label>
+                <input type="range" id="colorBrightness" min="-0.35" max="0.35" step="0.01" value="0" />
+                <span class="field-val" id="colorBrightnessVal">0.00</span>
+              </div>
+              <div class="field-row">
+                <label for="colorContrast">Contrast</label>
+                <input type="range" id="colorContrast" min="0.5" max="1.8" step="0.02" value="1.0" />
+                <span class="field-val" id="colorContrastVal">1.00</span>
+              </div>
+              <div class="field-row">
+                <label for="colorSaturation">Saturation</label>
+                <input type="range" id="colorSaturation" min="0" max="2.0" step="0.02" value="1.0" />
+                <span class="field-val" id="colorSaturationVal">1.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span>Audio Mastering Bus (-14 LUFS Loudnorm &amp; Sidechain Ducking)</span>
+            <span class="badge badge-teal">48kHz / AAC 192k</span>
+          </div>
+          <div class="panel-body">
+            <div class="inspector-section">
+              <h4>Broadcast Mastering Chain</h4>
+              <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;">
+                <input type="checkbox" id="enableLoudnormCheck" checked />
+                Enable EBU R128 <strong>-14 LUFS</strong> Loudness Normalization (<code>loudnorm=I=-14</code>)
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;">
+                <input type="checkbox" id="enableDuckingCheck" checked />
+                Enable <strong>sidechaincompress</strong> Auto Music Ducking under Dialogue (A1/A2 &rarr; A3/A4)
+              </label>
+              <div class="field-row">
+                <label for="musicDuckingSlider">Ducking Depth</label>
+                <input type="range" id="musicDuckingSlider" min="-24" max="-4" step="1" value="-14" />
+                <span class="field-val" id="musicDuckingVal">-14 dB</span>
+              </div>
+            </div>
+
+            <div class="inspector-section">
+              <h4>Track Console (A1 – A6)</h4>
+              <div class="mixer-grid" id="audioMixerGrid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           PAGE 5: DELIVER (Zero-Credit Bundled Local FFmpeg Render Queue)
+           ================================================================ -->
+      <section class="page" id="page-deliver" data-page="deliver">
+        <div class="panel">
+          <div class="panel-header">
+            <span>Render Settings — Local FFmpeg Sidecar</span>
+            <span class="badge badge-gold">0 Credits • Offline</span>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="inspector-section">
+              <h4>Output Specification</h4>
+              <div class="field-row">
+                <label for="deliverResolution">Resolution</label>
+                <select id="deliverResolution" style="grid-column:2 / span 2;">
+                  <option value="1080">Full HD 1080p (Recommended)</option>
+                  <option value="720">Fast Draft 720p</option>
+                  <option value="2160">Ultra HD 4K 2160p</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label for="deliverFps">Frame Rate</label>
+                <select id="deliverFps" style="grid-column:2 / span 2;">
+                  <option value="60">60 fps</option>
+                  <option value="30">30 fps</option>
+                  <option value="24">24 fps (Cinema)</option>
+                </select>
+              </div>
+              <label style="display:flex;align-items:center;gap:7px;font-size:12px;margin-top:6px;">
+                <input type="checkbox" id="deliverBurnCaptions" checked /> Burn in <code>.ass</code> Kinetic Captions
+              </label>
+            </div>
+
+            <div class="inspector-section">
+              <h4>Local Destination Path</h4>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="deliverOutputPath" style="flex:1;" placeholder="Choose output .mp4 path..." />
+                <button type="button" class="btn btn-xs" id="chooseOutputPathBtn">Browse...</button>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-primary" id="startLocalRenderBtn" style="flex:1;">Start Local Render (0 Credits)</button>
+              <button type="button" class="btn btn-danger" id="cancelLocalRenderBtn" disabled>Cancel</button>
+            </div>
+
+            <div class="inspector-section">
+              <h4>Live FFmpeg Progress (<code>-progress pipe:1</code>)</h4>
+              <div class="progress-track" style="margin-bottom:8px;">
+                <div class="progress-fill" id="deliverProgressFill"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);">
+                <span id="deliverProgressPct">0.0%</span>
+                <span id="deliverProgressMeta">Idle</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span>Render Pipeline Telemetry &amp; FFmpeg Console</span>
+            <button type="button" class="btn btn-xs" id="clearRenderLogBtn">Clear Log</button>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;">
+            <pre class="console-log" id="deliverConsoleLog" style="flex:1;">Taxtron Desktop NLE v1.1.0 ready. Local rendering uses the bundled FFmpeg sidecar at 0 credits.</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM 5-TAB WORKSPACE SWITCHER (DaVinci Resolve Style) -->
+    <nav class="page-switcher" aria-label="Workspace Pages">
+      <button type="button" class="page-tab" data-target="media">1. Media</button>
+      <button type="button" class="page-tab" data-target="aicut">2. AI Cut</button>
+      <button type="button" class="page-tab active" data-target="edit">3. Edit</button>
+      <button type="button" class="page-tab" data-target="color">4. Color &amp; Audio</button>
+      <button type="button" class="page-tab" data-target="deliver">5. Deliver</button>
+    </nav>
+  </div>
+
+  <div class="toast" id="studioToast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>

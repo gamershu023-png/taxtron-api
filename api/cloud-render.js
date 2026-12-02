@@ -1,20 +1,15 @@
 import crypto from "node:crypto";
 import { upsertJobState } from "./render-status.js";
+import { setCors } from "./_lib/cors.js";
 
 const DEFAULT_FIREBASE_BUCKET = "taxtron-ai.firebasestorage.app";
-
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-}
 
 export const config = {
   maxDuration: 30
 };
 
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(req, res);
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });

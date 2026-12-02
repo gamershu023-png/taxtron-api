@@ -1,12 +1,18 @@
 import crypto from "node:crypto";
+import { setCors } from "./_lib/cors.js";
+import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
+import { CREDIT_PACKS, resolveCreditPack, creditWalletTopUp } from "./_lib/wallet.js";
 
 /**
- * Taxtron AI Video Studio — Consolidated Export Payment Router (`/api/export-payment`)
+ * Taxtron AI Video Studio — Consolidated Export & Credit Wallet Payment Router (`/api/export-payment`)
  *
  * Routed transparently via vercel.json rewrites:
  *   - POST /api/create-export-order   -> /api/export-payment?action=create-order
  *   - POST /api/verify-export-payment -> /api/export-payment?action=verify-payment
- *   - POST /api/export-payment        -> action via query/body (`create-order`, `verify-payment`, or future actions)
+ *   - POST /api/export-payment        -> action via query/body (`create-order`, `verify-payment`)
+ *
+ * Supports both legacy 1080p export packs (`single_reel`, `creator_pack`) and
+ * Prepaid Credit Wallet packs (`Starter 200`, `Creator 550`, `Studio Pro 1800`, `Agency 5200`).
  */
 
 const EXPORT_TIERS = {
@@ -26,12 +32,6 @@ const EXPORT_TIERS = {
   }
 };
 
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-}
-
 function timingSafeHexEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   try {
@@ -42,9 +42,9 @@ function timingSafeHexEqual(a, b) {
 }
 
 /**
- * Action: "create-order" (preserves /api/create-export-order exact contract)
+ * Action: "create-order" (preserves /api/create-export-order contract + supports Prepaid Credit Packs)
  */
-async function handleCreateOrder(body, res) {
+async function handleCreateOrder(req, body, res) {
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
@@ -54,18 +54,33 @@ async function handleCreateOrder(body, res) {
     });
   }
 
-  const { tier = "single_reel", projectTitle = "Taxtron Reel", userId = "guest" } = body;
-  const selectedTier = EXPORT_TIERS[tier];
+  const {
+    tier = "single_reel",
+    packId = "",
+    pack = "",
+    projectTitle = "Taxtron Reel",
+    userId = "guest",
+    uid = ""
+  } = body;
+
+  const creditPack = resolveCreditPack(packId || pack || tier);
+  const selectedTier = creditPack || EXPORT_TIERS[tier];
+  const resolvedTierKey = creditPack ? creditPack.id : tier;
+
   if (!selectedTier) {
     return res.status(400).json({
-      error: "Invalid export tier. Use 'single_reel' (₹50) or 'creator_pack' (₹199)."
+      error:
+        "Invalid tier or credit pack. Use 'starter_200', 'creator_550', 'studio_pro_1800', 'agency_5200', 'single_reel', or 'creator_pack'.",
+      supportedCreditPacks: Object.keys(CREDIT_PACKS)
     });
   }
 
-  const receipt = `tx_edit_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const receipt = `${creditPack ? "tx_wallet" : "tx_edit"}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const authHeader = "Basic " + Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+  const effectiveUid = String(uid || userId || "guest").slice(0, 64);
 
-  const rzpRes = await fetch("https://api.razorpay.com/v1/orders", {
+  const fetchImpl = req._fetchImpl || globalThis.fetch;
+  const rzpRes = await fetchImpl("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: {
       Authorization: authHeader,
@@ -76,12 +91,19 @@ async function handleCreateOrder(body, res) {
       currency: "INR",
       receipt,
       notes: {
-        tier,
+        tier: resolvedTierKey,
+        ...(creditPack
+          ? {
+              packId: creditPack.id,
+              packName: creditPack.name,
+              ultraUnlocked: String(Boolean(creditPack.ultraUnlocked))
+            }
+          : {}),
         credits: String(selectedTier.credits),
         displayInr: String(selectedTier.displayInr),
         projectTitle: String(projectTitle).slice(0, 80),
-        userId: String(userId).slice(0, 64),
-        product: "taxtron_video_studio_pro"
+        userId: effectiveUid,
+        product: creditPack ? "taxtron_credit_wallet" : "taxtron_video_studio_pro"
       }
     })
   });
@@ -98,7 +120,14 @@ async function handleCreateOrder(body, res) {
     amount: data.amount,
     currency: data.currency,
     keyId,
-    tier,
+    tier: resolvedTierKey,
+    ...(creditPack
+      ? {
+          packId: creditPack.id,
+          packName: creditPack.name,
+          ultraUnlocked: creditPack.ultraUnlocked
+        }
+      : {}),
     credits: selectedTier.credits,
     displayInr: selectedTier.displayInr,
     label: selectedTier.label
@@ -106,9 +135,9 @@ async function handleCreateOrder(body, res) {
 }
 
 /**
- * Action: "verify-payment" (preserves /api/verify-export-payment exact contract)
+ * Action: "verify-payment" (preserves /api/verify-export-payment contract + atomically tops up Credit Wallet)
  */
-async function handleVerifyPayment(body, res) {
+async function handleVerifyPayment(req, body, res) {
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   if (!keySecret) {
     return res.status(503).json({
@@ -121,7 +150,10 @@ async function handleVerifyPayment(body, res) {
     razorpay_payment_id,
     razorpay_signature,
     tier = "single_reel",
-    userId = "guest"
+    packId = "",
+    pack = "",
+    userId = "guest",
+    uid: bodyUid = ""
   } = body;
 
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
@@ -137,6 +169,70 @@ async function handleVerifyPayment(body, res) {
     return res.status(400).json({ verified: false, error: "Invalid payment signature." });
   }
 
+  const creditPack = resolveCreditPack(packId || pack || tier);
+
+  if (creditPack) {
+    const authInfo = await resolveVerifiedUid(req);
+    const resolvedUid = authInfo.uid || (String(bodyUid || userId || "").trim().toLowerCase() !== "guest"
+      ? String(bodyUid || userId || "").trim().replace(/[^a-zA-Z0-9_.:-]/g, "").slice(0, 128)
+      : "");
+
+    if (!resolvedUid) {
+      return res.status(400).json({
+        verified: false,
+        error: "Authenticated user uid is required to credit a prepaid credit pack purchase."
+      });
+    }
+
+    const db = await getAdminDb(req);
+    if (!db) {
+      return res.status(503).json({
+        verified: false,
+        error: "Firebase Admin SDK is not configured on Vercel; unable to credit wallet atomically."
+      });
+    }
+
+    const walletResult = await creditWalletTopUp(db, resolvedUid, creditPack, {
+      orderId: razorpay_order_id,
+      paymentId: razorpay_payment_id
+    });
+
+    const now = Date.now();
+    const tokenPayload = {
+      orderId: razorpay_order_id,
+      paymentId: razorpay_payment_id,
+      tier: creditPack.id,
+      packId: creditPack.id,
+      packName: creditPack.name,
+      credits: creditPack.credits,
+      ultraUnlocked: walletResult.ultraUnlocked,
+      amountInr: creditPack.amountInr,
+      userId: resolvedUid,
+      issuedAt: now,
+      expiresAt: now + 1000 * 60 * 60 * 24 * 30
+    };
+
+    const signingKey = process.env.EXPORT_TOKEN_SECRET || keySecret;
+    const payloadB64 = Buffer.from(JSON.stringify(tokenPayload)).toString("base64url");
+    const tokenSig = crypto.createHmac("sha256", signingKey).update(payloadB64).digest("hex");
+
+    return res.status(200).json({
+      verified: true,
+      tier: creditPack.id,
+      packId: creditPack.id,
+      packName: creditPack.name,
+      credits: creditPack.credits,
+      amountInr: creditPack.amountInr,
+      ultraUnlocked: walletResult.ultraUnlocked,
+      balance: walletResult.balanceAfter,
+      lifetimePurchased: walletResult.lifetimePurchased,
+      alreadyCredited: Boolean(walletResult.alreadyCredited),
+      orderId: razorpay_order_id,
+      paymentId: razorpay_payment_id,
+      exportToken: `${payloadB64}.${tokenSig}`
+    });
+  }
+
   const normalizedTier = tier === "creator_pack" ? "creator_pack" : "single_reel";
   const meta = EXPORT_TIERS[normalizedTier];
   const now = Date.now();
@@ -146,7 +242,7 @@ async function handleVerifyPayment(body, res) {
     tier: normalizedTier,
     credits: meta.credits,
     amountInr: meta.amountInr,
-    userId: String(userId).slice(0, 64),
+    userId: String(bodyUid || userId).slice(0, 64),
     issuedAt: now,
     expiresAt: now + 1000 * 60 * 60 * 24 * 30 // 30 days
   };
@@ -184,7 +280,7 @@ function resolveAction(req, body) {
 }
 
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(req, res);
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
@@ -198,12 +294,12 @@ export default async function handler(req, res) {
       case "create-export-order":
       case "create":
       case "order":
-        return await handleCreateOrder(body, res);
+        return await handleCreateOrder(req, body, res);
 
       case "verify-payment":
       case "verify-export-payment":
       case "verify":
-        return await handleVerifyPayment(body, res);
+        return await handleVerifyPayment(req, body, res);
 
       default:
         return res.status(400).json({
@@ -213,6 +309,8 @@ export default async function handler(req, res) {
     }
   } catch (err) {
     console.error("[export-payment] Error:", err);
-    return res.status(500).json({ error: "Export payment request failed: " + err.message });
+    return res.status(err.statusCode || err.status || 500).json({
+      error: "Export payment request failed: " + err.message
+    });
   }
 }

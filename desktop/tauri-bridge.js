@@ -1,0 +1,172 @@
+/**
+ * Taxtron Desktop NLE — Tauri v2 Native Bridge (`desktop/tauri-bridge.js`)
+ *
+ * Wraps Tauri v2 global IPC (`window.__TAURI__`), native file open/save dialogs,
+ * asset protocol local playback URLs, and bundled zero-credit FFmpeg sidecar commands.
+ * Gracefully falls back to browser file inputs when previewed outside Tauri WebView.
+ */
+
+function getTauriGlobal() {
+  return typeof window !== "undefined" ? window.__TAURI__ || null : null;
+}
+
+export function isTauriRuntime() {
+  const t = getTauriGlobal();
+  return Boolean(t && t.core && typeof t.core.invoke === "function");
+}
+
+export async function invokeCommand(cmd, args = {}) {
+  const t = getTauriGlobal();
+  if (!t?.core?.invoke) {
+    throw new Error(`Tauri IPC unavailable for command "${cmd}". Run inside Taxtron Desktop.`);
+  }
+  return t.core.invoke(cmd, args);
+}
+
+export function convertLocalFileSrc(localPath) {
+  if (!localPath) return "";
+  if (/^(blob:|https?:|data:|asset:)/i.test(localPath)) return localPath;
+  const t = getTauriGlobal();
+  if (t?.core?.convertFileSrc) {
+    return t.core.convertFileSrc(localPath);
+  }
+  return localPath;
+}
+
+export async function listenEvent(eventName, handler) {
+  const t = getTauriGlobal();
+  if (!t?.event?.listen) return () => {};
+  return t.event.listen(eventName, (ev) => handler(ev.payload));
+}
+
+export async function getDesktopInfo() {
+  if (!isTauriRuntime()) {
+    return {
+      app: "Taxtron Desktop NLE (Browser Preview)",
+      version: "1.1.0",
+      encoder: "browser-preview",
+      proxyDir: "Browser Memory",
+      platform: "web",
+      arch: "wasm",
+      offlineCapable: true
+    };
+  }
+  return invokeCommand("get_desktop_info");
+}
+
+/**
+ * Open native Windows/OS multi-file picker for MP4, MOV, MP3, WAV, PNG (via tauri-plugin-dialog).
+ * Falls back to `<input type="file">` in regular browser preview.
+ */
+export async function pickLocalMediaFiles() {
+  const t = getTauriGlobal();
+  if (isTauriRuntime() && t.dialog && typeof t.dialog.open === "function") {
+    const selected = await t.dialog.open({
+      title: "Import Local Media — Taxtron Studio",
+      multiple: true,
+      filters: [
+        {
+          name: "Studio Media (MP4, MOV, MP3, WAV, PNG)",
+          extensions: ["mp4", "mov", "mp3", "wav", "png", "jpg", "jpeg", "webp"]
+        },
+        { name: "Video", extensions: ["mp4", "mov", "mkv", "webm"] },
+        { name: "Audio", extensions: ["mp3", "wav", "m4a", "aac", "ogg"] },
+        { name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }
+      ]
+    });
+    if (!selected) return [];
+    const paths = Array.isArray(selected) ? selected : [selected];
+    return paths.map((p) => ({
+      isNativePath: true,
+      path: String(p),
+      name: String(p).split(/[\\/]/).pop() || "media"
+    }));
+  }
+
+  // Fallback for browser preview testing
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.accept = ".mp4,.mov,.mp3,.wav,.png,.jpg,.jpeg,.webp,video/*,audio/*,image/*";
+    input.onchange = () => {
+      const files = Array.from(input.files || []);
+      resolve(
+        files.map((file) => ({
+          isNativePath: false,
+          file,
+          path: file.name,
+          name: file.name,
+          objectUrl: URL.createObjectURL(file)
+        }))
+      );
+    };
+    input.click();
+  });
+}
+
+/**
+ * Open native OS save dialog for local MP4 export path (via tauri-plugin-dialog).
+ */
+export async function pickExportOutputPath(defaultName = "Taxtron_Export_1080p.mp4") {
+  const t = getTauriGlobal();
+  if (isTauriRuntime() && t.dialog && typeof t.dialog.save === "function") {
+    const chosen = await t.dialog.save({
+      title: "Export Local Render (0 Credits)",
+      defaultPath: defaultName,
+      filters: [{ name: "MP4 Video (H.264/AAC)", extensions: ["mp4"] }]
+    });
+    return chosen ? String(chosen) : "";
+  }
+  return defaultName;
+}
+
+export async function generateProxy(inputPath) {
+  return invokeCommand("generate_proxy", { inputPath });
+}
+
+export async function extractAudioAndPeaks(inputPath) {
+  return invokeCommand("extract_audio_and_peaks", { inputPath });
+}
+
+export async function renderTimelineEdl(edlObj, outputPath) {
+  return invokeCommand("render_timeline_edl", {
+    edlJson: JSON.stringify(edlObj),
+    outputPath
+  });
+}
+
+export async function cancelLocalRender() {
+  if (!isTauriRuntime()) return false;
+  return invokeCommand("cancel_render");
+}
+
+/**
+ * Browser-preview fallback waveform peak extractor using Web Audio API.
+ */
+export async function extractBrowserPeaksFallback(file, targetBuckets = 160) {
+  try {
+    const arr = await file.arrayBuffer();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return { peaks: new Array(64).fill(0.25), durationSec: 5, hasAudio: false };
+    const ctx = new AudioCtx();
+    const decoded = await ctx.decodeAudioData(arr.slice(0));
+    const ch = decoded.getChannelData(0);
+    const step = Math.max(1, Math.floor(ch.length / targetBuckets));
+    const peaks = [];
+    for (let i = 0; i < targetBuckets; i++) {
+      let max = 0;
+      const start = i * step;
+      const end = Math.min(ch.length, start + step);
+      for (let j = start; j < end; j++) {
+        const v = Math.abs(ch[j]);
+        if (v > max) max = v;
+      }
+      peaks.push(Math.round(max * 1000) / 1000);
+    }
+    await ctx.close();
+    return { peaks, durationSec: decoded.duration || 5, hasAudio: true };
+  } catch {
+    return { peaks: new Array(64).fill(0.15), durationSec: 5, hasAudio: false };
+  }
+}

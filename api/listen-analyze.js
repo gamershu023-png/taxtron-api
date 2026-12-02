@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { getAgentModelChain, getAgentGenerationConfig, TIER1_MODELS } from "../lib/gemini-models.js";
+import { setCors } from "./_lib/cors.js";
 
 const LISTEN_CACHE = globalThis.__TAXTRON_LISTEN_CACHE__ || new Map();
 globalThis.__TAXTRON_LISTEN_CACHE__ = LISTEN_CACHE;
@@ -178,12 +179,6 @@ STRICT RULES:
 4. Extract 1-4 concise English visual search keywordPrompt cues in brollHooks matching concrete visual subjects mentioned in the speech.
 5. Classify topic accurately (e.g. finance, brand, tech, vlog, gaming, devotional, documentary, fitness, education) and tone (high_energy, conversational, authoritative, calm, dramatic).
 6. Return strictly valid JSON conforming to the response schema.`;
-
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
 
 function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
@@ -691,7 +686,7 @@ export const config = {
 };
 
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(req, res);
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });

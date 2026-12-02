@@ -1,12 +1,7 @@
 import crypto from "node:crypto";
+import { setCors } from "./_lib/cors.js";
 
 const DEFAULT_FIREBASE_BUCKET = "taxtron-ai.firebasestorage.app";
-
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-}
 
 function getFirebaseStorageBucket() {
   return (process.env.FIREBASE_STORAGE_BUCKET || DEFAULT_FIREBASE_BUCKET).trim().replace(/^gs:\/\//, "").replace(/\/+$/, "");
@@ -18,7 +13,7 @@ function getFirebaseStorageBucket() {
  * Gracefully falls back to local browser MP4 export when MODAL_WEBHOOK_URL is unset.
  */
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(req, res);
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
