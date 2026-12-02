@@ -1,0 +1,101 @@
+name: Build Windows Desktop Installer (Tauri v2)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-nsis:
+    name: Build Windows x64 NSIS Installer (.exe)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Rust stable toolchain (Windows x64 MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Download static Windows x64 FFmpeg sidecar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $binDir = "src-tauri/binaries"
+          $destExe = "$binDir/ffmpeg-x86_64-pc-windows-msvc.exe"
+          New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+
+          $tempZip = Join-Path $env:RUNNER_TEMP "ffmpeg-win64.zip"
+          $extractDir = Join-Path $env:RUNNER_TEMP "ffmpeg-extract"
+          if (Test-Path $extractDir) { Remove-Item -Recurse -Force $extractDir }
+
+          $urls = @(
+            "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+            "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+          )
+
+          $downloaded = $false
+          foreach ($url in $urls) {
+            try {
+              Write-Host "Downloading static FFmpeg from $url ..."
+              Invoke-WebRequest -Uri $url -OutFile $tempZip -UseBasicParsing -MaximumRedirection 10
+              $downloaded = $true
+              break
+            } catch {
+              Write-Warning "Download failed from ${url}: $_"
+            }
+          }
+
+          if (-not $downloaded) {
+            throw "Failed to download static Windows x64 FFmpeg binary from all mirrors."
+          }
+
+          Expand-Archive -Path $tempZip -DestinationPath $extractDir -Force
+          $ffmpegFile = Get-ChildItem -Path $extractDir -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
+          if (-not $ffmpegFile) {
+            throw "Could not locate ffmpeg.exe inside extracted archive."
+          }
+
+          Copy-Item -Path $ffmpegFile.FullName -Destination $destExe -Force
+          Write-Host "Bundled FFmpeg sidecar at $destExe ($(([math]::Round((Get-Item $destExe).Length / 1MB, 2))) MB)"
+          & $destExe -version | Select-Object -First 2
+
+      - name: Install Tauri v2 CLI (no package.json mutation)
+        shell: pwsh
+        run: npm install --no-save @tauri-apps/cli@^2
+
+      - name: Build Tauri v2 Windows NSIS installer
+        shell: pwsh
+        run: npx tauri build --bundles nsis
+
+      - name: Verify NSIS installer artifact exists
+        shell: pwsh
+        run: |
+          $installers = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*.exe"
+          if (-not $installers) {
+            throw "No NSIS .exe installer was produced."
+          }
+          $installers | Format-Table Name, Length
+
+      - name: Upload Windows NSIS Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: taxtron-ai-video-studio-windows-nsis
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          retention-days: 30

@@ -1,0 +1,2 @@
+# Static FFmpeg sidecar binary is downloaded into this directory during CI:
+# src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe

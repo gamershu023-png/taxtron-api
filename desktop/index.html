@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taxtron AI Video Studio — Desktop</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070d19;
+      --surface: rgba(13, 22, 39, 0.92);
+      --border: rgba(56, 214, 196, 0.24);
+      --accent: #38d6c4;
+      --gold: #f5a524;
+      --text: #eef4fc;
+      --muted: #93a7c2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56, 214, 196, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(245, 165, 36, 0.12), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      width: min(640px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      font-weight: 800;
+      color: #070d19;
+      background: linear-gradient(135deg, var(--accent), var(--gold));
+    }
+    h1 { font-size: 20px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(56, 214, 196, 0.12);
+      border: 1px solid rgba(56, 214, 196, 0.3);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn-primary {
+      border: 0;
+      color: #070d19;
+      background: linear-gradient(135deg, var(--accent), #5eead4);
+    }
+    .btn-danger {
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+    .log {
+      background: rgba(4, 8, 16, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-height: 220px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="head">
+      <div class="brand">
+        <div class="mark">&int;</div>
+        <div>
+          <h1>Taxtron AI Video Studio</h1>
+          <p class="sub">Windows Desktop Runtime + Bundled Local FFmpeg Sidecar</p>
+        </div>
+      </div>
+      <span class="pill" id="bridgeStatus">Detecting Bridge...</span>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="openStudioBtn">Launch Taxtron Studio (taxtron.in/edit)</button>
+      <button type="button" class="btn" id="testFfmpegBtn">Verify Local FFmpeg Sidecar</button>
+      <button type="button" class="btn btn-danger" id="cancelRenderBtn">Cancel Active Render</button>
+    </div>
+
+    <pre class="log" id="desktopLog">Initializing Taxtron Desktop bridge...</pre>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      var STUDIO_URL = "https://taxtron.in/edit";
+      var logEl = document.getElementById("desktopLog");
+      var pillEl = document.getElementById("bridgeStatus");
+      var openBtn = document.getElementById("openStudioBtn");
+      var testBtn = document.getElementById("testFfmpegBtn");
+      var cancelBtn = document.getElementById("cancelRenderBtn");
+
+      function appendLog(msg) {
+        logEl.textContent += "\n" + msg;
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      var tauri = window.__TAURI__;
+      var invoke = tauri && tauri.core && tauri.core.invoke;
+      var listen = tauri && tauri.event && tauri.event.listen;
+
+      if (invoke && listen) {
+        pillEl.textContent = "Tauri v2 Ready";
+        logEl.textContent = "Tauri v2 IPC bridge connected.";
+        invoke("get_desktop_info")
+          .then(function (info) {
+            appendLog("Runtime: " + JSON.stringify(info));
+          })
+          .catch(function (err) {
+            appendLog("Info warning: " + err);
+          });
+
+        listen("ffmpeg-progress", function (event) {
+          appendLog("[ffmpeg] " + String(event.payload || ""));
+        });
+        listen("ffmpeg-terminated", function (event) {
+          appendLog("[ffmpeg-terminated] " + JSON.stringify(event.payload));
+        });
+      } else {
+        pillEl.textContent = "Browser Preview";
+        logEl.textContent = "Running outside Tauri WebView. Launch inside the Windows desktop app to invoke the FFmpeg sidecar.";
+      }
+
+      openBtn.addEventListener("click", function () {
+        window.location.href = STUDIO_URL;
+      });
+
+      testBtn.addEventListener("click", function () {
+        if (!invoke) {
+          appendLog("Tauri IPC unavailable in regular browser.");
+          return;
+        }
+        appendLog("Running bundled sidecar: ffmpeg -version ...");
+        invoke("render_video", { args: ["-version"] })
+          .then(function (res) {
+            appendLog("Sidecar OK: " + JSON.stringify(res));
+          })
+          .catch(function (err) {
+            appendLog("Sidecar Error: " + err);
+          });
+      });
+
+      cancelBtn.addEventListener("click", function () {
+        if (!invoke) return;
+        invoke("cancel_render")
+          .then(function (killed) {
+            appendLog(killed ? "Active FFmpeg render canceled." : "No active FFmpeg render running.");
+          })
+          .catch(function (err) {
+            appendLog("Cancel Error: " + err);
+          });
+      });
+    })();
+  </script>
+</body>
+</html>
