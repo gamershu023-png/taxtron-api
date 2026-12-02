@@ -9,6 +9,12 @@
   const MAX_RAW_DURATION_SEC = 300;
   const MAX_BASE64_LEN = 4_200_000; // Safely under backend's 4,500,000 char guard
   const MIN_CUT_SEC = 0.4;
+  const CUT_SNAP_TOLERANCE_SEC = 0.08;
+  const AUDIO_OVERLAP_MIN_SEC = 0.15;
+  const AUDIO_OVERLAP_MAX_SEC = 0.35;
+  const TARGET_INTEGRATED_LUFS = -14;
+  const TRUE_PEAK_DBTP = -1.5;
+  const LRA_LU = 11;
   const VALID_OVERLAY_TYPES = [
     "number_counter",
     "headline_wall",
@@ -62,6 +68,38 @@
       return hex.trim();
     }
     return fallback || "#38d6c4";
+  }
+
+  function clampOverlapDuration(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return round3(clamp(num, AUDIO_OVERLAP_MIN_SEC, AUDIO_OVERLAP_MAX_SEC));
+  }
+
+  function sanitizeAudioOverlap(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const mode = ["none", "crossfade", "j_cut", "l_cut"].includes(String(raw.mode || "none"))
+      ? String(raw.mode)
+      : "none";
+    const crossfadeSec = clampOverlapDuration(raw.crossfadeSec);
+    const preLapSec = clampOverlapDuration(raw.preLapSec);
+    const postLapSec = clampOverlapDuration(raw.postLapSec);
+    const adelayMs = Math.max(0, Math.round(Number(raw.adelayMs) || 0));
+    const ffmpegFilter = ["none", "acrossfade", "adelay", "adelay+acrossfade"].includes(String(raw.ffmpegFilter || ""))
+      ? String(raw.ffmpegFilter)
+      : mode === "j_cut"
+      ? "adelay+acrossfade"
+      : crossfadeSec > 0
+      ? "acrossfade"
+      : "none";
+    return {
+      mode,
+      crossfadeSec,
+      preLapSec,
+      postLapSec,
+      adelayMs,
+      ffmpegFilter
+    };
   }
 
   function distributeWordTimings(rawWords, capStart, capEnd, scale) {
@@ -190,6 +228,7 @@
       const editedStart = round3(cursor);
       const editedEnd = round3(cursor + duration);
 
+      const cleanOverlap = sanitizeAudioOverlap(item.audioOverlap);
       cuts.push({
         clipId: clip.clipId,
         startSec: round3(startSec),
@@ -202,6 +241,7 @@
         transition,
         zoomPunch: Boolean(item.zoomPunch),
         userLocked: Boolean(item.userLocked),
+        ...(cleanOverlap ? { audioOverlap: cleanOverlap } : {}),
         duration,
         editedStart,
         editedEnd
@@ -651,7 +691,12 @@
           }))
       : [];
 
-    return {
+    const normalizedDuckDb = clamp(Number(src.musicDuckingDb) || -14, -24, -4);
+    const normalizedMusicTrack = src.musicTrack && src.musicTrack.url ? { ...src.musicTrack } : null;
+    const normalizedVoTrack = src.voiceoverTrack && src.voiceoverTrack.url ? { ...src.voiceoverTrack } : null;
+    const normalizedBeatSync = src.beatSync !== false;
+
+    const normalizedEdl = {
       projectTitle: String(src.projectTitle || "Untitled Viral Reel").slice(0, 80),
       stylePreset: String(src.stylePreset || "Claude Minimal"),
       templateId: inferredTemplateId,
@@ -659,10 +704,10 @@
       colorGrade: safeColorGrade,
       vignette: Boolean(src.vignette),
       motionBlur: Boolean(src.motionBlur),
-      beatSync: src.beatSync !== false,
-      musicDuckingDb: clamp(Number(src.musicDuckingDb) || -14, -24, -4),
-      musicTrack: src.musicTrack && src.musicTrack.url ? { ...src.musicTrack } : null,
-      voiceoverTrack: src.voiceoverTrack && src.voiceoverTrack.url ? { ...src.voiceoverTrack } : null,
+      beatSync: normalizedBeatSync,
+      musicDuckingDb: normalizedDuckDb,
+      musicTrack: normalizedMusicTrack,
+      voiceoverTrack: normalizedVoTrack,
       brollAssets: cleanBrollAssets,
       brollSuggestions: Array.isArray(src.brollSuggestions) ? src.brollSuggestions.slice(0, 4) : [],
       brandCornerTag: String(src.brandCornerTag || "").slice(0, 32),
@@ -672,6 +717,9 @@
       directorNotes: String(src.directorNotes || ""),
       totalDuration
     };
+
+    normalizedEdl.audioMastering = buildAudioMasteringPlan(normalizedEdl, map, src.audioMastering);
+    return normalizedEdl;
   }
 
   function buildNormalizedOverlay(ov, type, startSec, endSec) {
@@ -1100,7 +1148,8 @@
         speed: round3(Number(c.speed) || 1.0),
         transition: c.transition || "cut",
         zoomPunch: Boolean(c.zoomPunch),
-        userLocked: Boolean(c.userLocked)
+        userLocked: Boolean(c.userLocked),
+        ...(c.audioOverlap ? { audioOverlap: sanitizeAudioOverlap(c.audioOverlap) } : {})
       })),
       captions: (edl.captions || []).map((cap) => ({
         startSec: round3(cap.startSec),
@@ -1128,7 +1177,8 @@
         suffix: ov.suffix || "",
         accentColor: ov.accentColor || "#38d6c4"
       })),
-      directorNotes: edl.directorNotes || ""
+      directorNotes: edl.directorNotes || "",
+      ...(edl.audioMastering ? { audioMastering: edl.audioMastering } : {})
     };
   }
 
@@ -1172,7 +1222,8 @@
           speed: round3(Number(cut.speed) || 1.0),
           transition: cut.transition || "cut",
           zoomPunch: Boolean(cut.zoomPunch),
-          userLocked: true
+          userLocked: true,
+          ...(cut.audioOverlap ? { audioOverlap: sanitizeAudioOverlap(cut.audioOverlap) } : {})
         };
         if (idx < merged.cuts.length) {
           merged.cuts[idx] = preservedCut;
@@ -2269,6 +2320,392 @@
   }
 
   /* --------------------------------------------------------------------------
+     Agent 5 — Continuity & Sound Surgeon
+     Deterministic beat/pause cut-snapping (±0.08s), J/L audio overlap metadata
+     (0.15s–0.35s for FFmpeg acrossfade/adelay), and -14 LUFS sidechain ducking
+     -------------------------------------------------------------------------- */
+  function snapTimeToTargets(timeSec, targets, maxDeltaSec) {
+    const tol = clamp(Number(maxDeltaSec) || CUT_SNAP_TOLERANCE_SEC, 0.005, CUT_SNAP_TOLERANCE_SEC);
+    let bestTime = timeSec;
+    let bestDist = tol + 1e-6;
+    let bestKind = null;
+
+    for (const item of targets) {
+      if (!item || !Number.isFinite(item.time)) continue;
+      const dist = Math.abs(item.time - timeSec);
+      if (dist <= tol + 1e-9) {
+        if (dist < bestDist - 1e-6 || (Math.abs(dist - bestDist) <= 1e-6 && item.priority > (bestKind === "silence" ? 1 : 0))) {
+          bestDist = dist;
+          bestTime = item.time;
+          bestKind = item.kind || "beat";
+        }
+      }
+    }
+
+    const snapped = Math.abs(bestTime - timeSec) > 0.001 && bestDist <= tol + 1e-9;
+    return {
+      time: round3(bestTime),
+      snapped,
+      delta: snapped ? round3(bestTime - timeSec) : 0,
+      kind: snapped ? bestKind : null
+    };
+  }
+
+  function collectClipSnapTargets(clip, clipDur, signals, audioOffsetSec, musicBpm, beatSync) {
+    const inTargets = [];
+    const outTargets = [];
+    const offset = Math.max(0, Number(audioOffsetSec) || 0);
+
+    const addGap = (g, fromGlobal) => {
+      if (!g) return;
+      const rawS = Number(g.startSec);
+      const rawE = Number(g.endSec);
+      if (!Number.isFinite(rawS) || !Number.isFinite(rawE)) return;
+      const s = fromGlobal ? rawS - offset : rawS;
+      const e = fromGlobal ? rawE - offset : rawE;
+      if (e >= 0 && e <= clipDur) {
+        inTargets.push({ time: round3(e), kind: "silence", priority: 2 });
+      }
+      if (s >= 0 && s <= clipDur) {
+        outTargets.push({ time: round3(s), kind: "silence", priority: 2 });
+      }
+    };
+
+    const addSpike = (sp, fromGlobal) => {
+      if (!sp) return;
+      const rawT = Number(sp.timeSec);
+      if (!Number.isFinite(rawT)) return;
+      const t = fromGlobal ? rawT - offset : rawT;
+      if (t >= 0 && t <= clipDur) {
+        inTargets.push({ time: round3(t), kind: "peak", priority: 1 });
+        outTargets.push({ time: round3(t), kind: "peak", priority: 1 });
+      }
+    };
+
+    if (clip) {
+      for (const g of Array.isArray(clip.silenceGaps) ? clip.silenceGaps : []) addGap(g, false);
+      for (const sp of Array.isArray(clip.energySpikes) ? clip.energySpikes : []) addSpike(sp, false);
+    }
+
+    if (signals && typeof signals === "object") {
+      for (const g of Array.isArray(signals.silenceGaps) ? signals.silenceGaps : []) {
+        if (!g || (clip && g.clipId && g.clipId !== clip.clipId)) continue;
+        addGap(g, offset > 0);
+      }
+      for (const sp of Array.isArray(signals.energySpikes) ? signals.energySpikes : []) {
+        if (!sp || (clip && sp.clipId && sp.clipId !== clip.clipId)) continue;
+        addSpike(sp, offset > 0);
+      }
+    }
+
+    const bpm = Number(musicBpm);
+    if (beatSync !== false && Number.isFinite(bpm) && bpm >= 55 && bpm <= 190) {
+      const beatPeriod = 60 / bpm;
+      for (let t = beatPeriod; t < clipDur - 0.05; t += beatPeriod) {
+        const rounded = round3(t);
+        inTargets.push({ time: rounded, kind: "beat", priority: 0 });
+        outTargets.push({ time: rounded, kind: "beat", priority: 0 });
+      }
+    }
+
+    return { inTargets, outTargets };
+  }
+
+  function snapCutsToBeatsAndPauses(cuts, clipsMap, signals, options) {
+    if (!Array.isArray(cuts)) return { cuts: [], snappedCount: 0, snapDetails: [] };
+    const map = clipsMap instanceof Map ? clipsMap : new Map();
+    const opts = options && typeof options === "object" ? options : {};
+    const tol = clamp(Number(opts.snapToleranceSec) || CUT_SNAP_TOLERANCE_SEC, 0.005, CUT_SNAP_TOLERANCE_SEC);
+    const beatSync = opts.beatSync !== false;
+    const musicBpm = Number(opts.musicBpm || signals?.musicBpm) || 0;
+    const offsets =
+      signals && signals.audioOffsets instanceof Map
+        ? signals.audioOffsets
+        : signals && signals.audioOffsets && typeof signals.audioOffsets === "object"
+        ? new Map(Object.entries(signals.audioOffsets))
+        : new Map();
+
+    let cursor = 0;
+    let snappedCount = 0;
+    const snapDetails = [];
+
+    const snappedCuts = cuts.map((cut, idx) => {
+      const clip = map.get(cut.clipId);
+      const clipDur = clip ? Math.max(MIN_CUT_SEC, Number(clip.durationSec) || cut.endSec) : Math.max(MIN_CUT_SEC, Number(cut.endSec) || 5);
+      const speed = clamp(Number(cut.speed) || 1.0, 0.65, 1.75);
+
+      if (cut.userLocked) {
+        const dur = round3((cut.endSec - cut.startSec) / speed);
+        const editedStart = round3(cursor);
+        const editedEnd = round3(cursor + dur);
+        cursor = editedEnd;
+        return { ...cut, duration: dur, editedStart, editedEnd };
+      }
+
+      const audioOffsetSec = offsets.get(cut.clipId) || 0;
+      const { inTargets, outTargets } = collectClipSnapTargets(clip, clipDur, signals, audioOffsetSec, musicBpm, beatSync);
+
+      let nextIn = clamp(Number(cut.startSec) || 0, 0, Math.max(0, clipDur - MIN_CUT_SEC));
+      let nextOut = clamp(Number(cut.endSec) || clipDur, nextIn + MIN_CUT_SEC, clipDur);
+
+      const inCandidate = snapTimeToTargets(
+        nextIn,
+        nextIn <= 0.01 ? inTargets.filter((t) => t.kind === "silence" && t.time > 0.01 && t.time <= tol) : inTargets,
+        tol
+      );
+      if (inCandidate.snapped && nextOut - inCandidate.time >= MIN_CUT_SEC) {
+        nextIn = inCandidate.time;
+        snappedCount++;
+        snapDetails.push({ cutIndex: idx, edge: "in", deltaSec: inCandidate.delta, kind: inCandidate.kind });
+      }
+
+      const outCandidate = snapTimeToTargets(
+        nextOut,
+        nextOut >= clipDur - 0.01
+          ? outTargets.filter((t) => t.kind === "silence" && t.time < clipDur - 0.01 && clipDur - t.time <= tol)
+          : outTargets,
+        tol
+      );
+      if (outCandidate.snapped && outCandidate.time - nextIn >= MIN_CUT_SEC) {
+        nextOut = outCandidate.time;
+        snappedCount++;
+        snapDetails.push({ cutIndex: idx, edge: "out", deltaSec: outCandidate.delta, kind: outCandidate.kind });
+      }
+
+      const dur = round3((nextOut - nextIn) / speed);
+      const editedStart = round3(cursor);
+      const editedEnd = round3(cursor + dur);
+      cursor = editedEnd;
+
+      return {
+        ...cut,
+        startSec: round3(nextIn),
+        endSec: round3(nextOut),
+        inSec: round3(nextIn),
+        outSec: round3(nextOut),
+        start: round3(nextIn),
+        end: round3(nextOut),
+        duration: dur,
+        editedStart,
+        editedEnd
+      };
+    });
+
+    return { cuts: snappedCuts, snappedCount, snapDetails };
+  }
+
+  function computeAudioOverlapMetadata(cuts, clipsMap) {
+    if (!Array.isArray(cuts)) return { cuts: [], overlaps: [] };
+    const map = clipsMap instanceof Map ? clipsMap : new Map();
+    const overlaps = [];
+
+    const enriched = cuts.map((cut, idx) => {
+      if (cut.userLocked && cut.audioOverlap) {
+        const lockedOv = sanitizeAudioOverlap(cut.audioOverlap);
+        if (lockedOv && lockedOv.mode !== "none") overlaps.push({ cutIndex: idx, ...lockedOv });
+        return { ...cut, audioOverlap: lockedOv };
+      }
+
+      if (idx === 0) {
+        const noneOv = { mode: "none", crossfadeSec: 0, preLapSec: 0, postLapSec: 0, adelayMs: 0, ffmpegFilter: "none" };
+        return { ...cut, audioOverlap: noneOv };
+      }
+
+      const prevCut = cuts[idx - 1];
+      const prevDur = Math.max(0.1, Number(prevCut?.duration) || 1);
+      const currDur = Math.max(0.1, Number(cut.duration) || 1);
+      if (prevDur < 0.7 || currDur < 0.7) {
+        const noneOv = { mode: "none", crossfadeSec: 0, preLapSec: 0, postLapSec: 0, adelayMs: 0, ffmpegFilter: "none" };
+        return { ...cut, audioOverlap: noneOv };
+      }
+
+      const maxSafe = clamp(Math.min(prevDur, currDur) * 0.25, AUDIO_OVERLAP_MIN_SEC, AUDIO_OVERLAP_MAX_SEC);
+      const trans = String(cut.transition || "cut").toLowerCase();
+      const prevClip = map.get(prevCut?.clipId);
+      const prevClipDur = prevClip ? Number(prevClip.durationSec) || prevCut.endSec : prevCut.endSec;
+
+      let ov;
+      if (trans === "dissolve" || trans === "whip_pan") {
+        const cf = round3(clamp(0.24, AUDIO_OVERLAP_MIN_SEC, maxSafe));
+        ov = {
+          mode: "crossfade",
+          crossfadeSec: cf,
+          preLapSec: 0,
+          postLapSec: 0,
+          adelayMs: 0,
+          ffmpegFilter: "acrossfade"
+        };
+      } else if (cut.clipId !== prevCut.clipId || cut.startSec >= 0.25) {
+        const pre = round3(clamp(Math.min(0.24, cut.startSec >= 0.15 ? cut.startSec : 0.2), AUDIO_OVERLAP_MIN_SEC, maxSafe));
+        const cf = round3(clamp(pre * 0.85, AUDIO_OVERLAP_MIN_SEC, maxSafe));
+        const adelayMs = Math.max(0, Math.round((Math.max(0, Number(cut.editedStart) || 0) - pre) * 1000));
+        ov = {
+          mode: "j_cut",
+          crossfadeSec: cf,
+          preLapSec: pre,
+          postLapSec: 0,
+          adelayMs,
+          ffmpegFilter: "adelay+acrossfade"
+        };
+      } else if (prevCut.endSec < prevClipDur - 0.2 && idx % 2 === 1) {
+        const post = round3(clamp(0.2, AUDIO_OVERLAP_MIN_SEC, maxSafe));
+        ov = {
+          mode: "l_cut",
+          crossfadeSec: post,
+          preLapSec: 0,
+          postLapSec: post,
+          adelayMs: Math.max(0, Math.round((Number(cut.editedStart) || 0) * 1000)),
+          ffmpegFilter: "acrossfade"
+        };
+      } else {
+        const cf = round3(clamp(0.18, AUDIO_OVERLAP_MIN_SEC, maxSafe));
+        ov = {
+          mode: "crossfade",
+          crossfadeSec: cf,
+          preLapSec: 0,
+          postLapSec: 0,
+          adelayMs: 0,
+          ffmpegFilter: "acrossfade"
+        };
+      }
+
+      overlaps.push({ cutIndex: idx, ...ov });
+      return { ...cut, audioOverlap: ov };
+    });
+
+    return { cuts: enriched, overlaps };
+  }
+
+  function buildSpeechDuckWindows(cuts, captions, clipsMap, duckDb) {
+    const map = clipsMap instanceof Map ? clipsMap : new Map();
+    const rawWindows = [];
+
+    for (const cut of Array.isArray(cuts) ? cuts : []) {
+      const clip = map.get(cut.clipId);
+      const segs = clip && Array.isArray(clip.speechSegments) ? clip.speechSegments : [];
+      const speed = clamp(Number(cut.speed) || 1.0, 0.65, 1.75);
+      for (const seg of segs) {
+        const s = Math.max(cut.startSec, Number(seg.startSec) || 0);
+        const e = Math.min(cut.endSec, Number(seg.endSec) || 0);
+        if (e - s >= 0.15) {
+          rawWindows.push({
+            startSec: round3(cut.editedStart + (s - cut.startSec) / speed),
+            endSec: round3(cut.editedStart + (e - cut.startSec) / speed),
+            duckDb
+          });
+        }
+      }
+    }
+
+    if (rawWindows.length === 0 && Array.isArray(captions)) {
+      for (const cap of captions) {
+        if (!cap || !Number.isFinite(Number(cap.startSec)) || !Number.isFinite(Number(cap.endSec))) continue;
+        if (cap.endSec - cap.startSec >= 0.15) {
+          rawWindows.push({
+            startSec: round3(cap.startSec),
+            endSec: round3(cap.endSec),
+            duckDb
+          });
+        }
+      }
+    }
+
+    rawWindows.sort((a, b) => a.startSec - b.startSec);
+    const merged = [];
+    for (const w of rawWindows) {
+      const prev = merged[merged.length - 1];
+      if (prev && w.startSec - prev.endSec <= 0.14) {
+        prev.endSec = round3(Math.max(prev.endSec, w.endSec));
+      } else {
+        merged.push({ ...w });
+      }
+    }
+    return merged.slice(0, 60);
+  }
+
+  function buildAudioMasteringPlan(edl, clipsMap, existingPlan) {
+    const src = edl && typeof edl === "object" ? edl : {};
+    const prev = existingPlan && typeof existingPlan === "object" ? existingPlan : {};
+    const duckingDb = clamp(Number(src.musicDuckingDb ?? prev?.sidechainDucking?.duckingDb) || -14, -24, -4);
+    const musicGainLinear = round3(clamp(Math.pow(10, duckingDb / 20) * 1.4, 0.08, 0.45));
+    const speechDuckWindows = buildSpeechDuckWindows(src.cuts, src.captions, clipsMap, duckingDb);
+    const overlaps = (Array.isArray(src.cuts) ? src.cuts : [])
+      .map((c, idx) => (c && c.audioOverlap && c.audioOverlap.mode !== "none" ? { cutIndex: idx, ...c.audioOverlap } : null))
+      .filter(Boolean);
+
+    return {
+      targetIntegratedLufs: TARGET_INTEGRATED_LUFS,
+      truePeakDbtp: TRUE_PEAK_DBTP,
+      loudnessRangeLu: LRA_LU,
+      loudnormFilter: `loudnorm=I=${TARGET_INTEGRATED_LUFS}:TP=${TRUE_PEAK_DBTP}:LRA=${LRA_LU}`,
+      vocalChain: {
+        highpassHz: 75,
+        compressorThresholdDb: -20,
+        compressorRatio: 3,
+        attackMs: 8,
+        releaseMs: 140,
+        makeupDb: 2,
+        ffmpegFilter: "aresample=48000,highpass=f=75,acompressor=threshold=-20dB:ratio=3:attack=8:release=140:makeup=2"
+      },
+      sidechainDucking: {
+        enabled: Boolean(src.musicTrack || src.beatSync !== false),
+        duckingDb,
+        threshold: 0.025,
+        ratio: 6,
+        attackMs: 15,
+        releaseMs: 260,
+        musicGainLinear,
+        ffmpegFilter: "sidechaincompress=threshold=0.025:ratio=6:attack=15:release=260",
+        speechDuckWindows
+      },
+      overlaps
+    };
+  }
+
+  function applyContinuityAndSoundSurgeon(rawEdl, clipsMap, options) {
+    const map = clipsMap instanceof Map ? clipsMap : new Map();
+    const opts = options && typeof options === "object" ? options : {};
+    const base = normalizeEdl(rawEdl, map, { ensureFullCoverage: Boolean(opts.ensureFullCoverage) });
+
+    const signals = {
+      silenceGaps: Array.isArray(opts.listenAnalysis?.silenceGaps) ? opts.listenAnalysis.silenceGaps : [],
+      energySpikes: Array.isArray(opts.listenAnalysis?.energySpikes) ? opts.listenAnalysis.energySpikes : [],
+      audioOffsets: opts.audioOffsets || null,
+      musicBpm: Number(opts.musicBpm || base.musicTrack?.bpm) || 0
+    };
+
+    const snapResult = snapCutsToBeatsAndPauses(base.cuts, map, signals, {
+      snapToleranceSec: opts.snapToleranceSec || CUT_SNAP_TOLERANCE_SEC,
+      beatSync: base.beatSync !== false,
+      musicBpm: signals.musicBpm
+    });
+
+    const overlapResult = computeAudioOverlapMetadata(snapResult.cuts, map);
+    const updated = normalizeEdl(
+      {
+        ...base,
+        cuts: overlapResult.cuts
+      },
+      map,
+      { ensureFullCoverage: Boolean(opts.ensureFullCoverage) }
+    );
+
+    const overlapCount = overlapResult.overlaps.length;
+    const summary = `Agent 5 Sound Surgeon: ${snapResult.snappedCount} cut edge${snapResult.snappedCount === 1 ? "" : "s"} snapped (±0.08s), ${overlapCount} J/L audio overlap${overlapCount === 1 ? "" : "s"}, ${TARGET_INTEGRATED_LUFS} LUFS sidechain ducking`;
+
+    return {
+      agent: "agent-5-continuity-sound-surgeon",
+      edl: updated,
+      snappedCount: snapResult.snappedCount,
+      snapDetails: snapResult.snapDetails,
+      overlapCount,
+      overlaps: overlapResult.overlaps,
+      audioMastering: updated.audioMastering,
+      summary
+    };
+  }
+
+  /* --------------------------------------------------------------------------
      Undo / Redo History Stack
      -------------------------------------------------------------------------- */
 
@@ -2317,6 +2754,10 @@
     MAX_CLIPS,
     MAX_RAW_DURATION_SEC,
     MIN_CUT_SEC,
+    CUT_SNAP_TOLERANCE_SEC,
+    AUDIO_OVERLAP_MIN_SEC,
+    AUDIO_OVERLAP_MAX_SEC,
+    TARGET_INTEGRATED_LUFS,
     VALID_OVERLAY_TYPES,
     PRESET_PROMPTS,
     clamp,
@@ -2338,6 +2779,11 @@
     analyzeMonoPcmSignals,
     extractConcatenatedAudioWav,
     buildListenAnalyzePayload,
+    snapTimeToTargets,
+    snapCutsToBeatsAndPauses,
+    computeAudioOverlapMetadata,
+    buildAudioMasteringPlan,
+    applyContinuityAndSoundSurgeon,
     HistoryStack
   };
 })(window);

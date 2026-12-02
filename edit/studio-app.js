@@ -536,9 +536,25 @@
     if (state.clips.length > 0) {
       const baseRaw = state.edl ? EDL.serializeEdlForApi(state.edl) : EDL.serializeEdlForApi(EDL.buildDefaultEdl(state.clips));
       const applied = Templates.applyTemplateToEdl(baseRaw, tpl.id, state.clipsMap);
+      const surgeon =
+        EDL && typeof EDL.applyContinuityAndSoundSurgeon === "function"
+          ? EDL.applyContinuityAndSoundSurgeon(applied.edl, state.clipsMap, {
+              listenAnalysis: state.listenAnalysis,
+              audioOffsets: state.lastAudioExtraction ? state.lastAudioExtraction.audioOffsets : null,
+              musicBpm: (applied.edl.musicTrack && applied.edl.musicTrack.bpm) || (tpl.musicMood && tpl.musicMood.targetBpm) || 0,
+              ensureFullCoverage: true
+            })
+          : null;
+      const finalEdl = surgeon ? surgeon.edl : applied.edl;
+      if (tpl.musicMood && !finalEdl.musicTrack) {
+        if (dom.aiMusicBpm && tpl.musicMood.targetBpm) dom.aiMusicBpm.value = String(tpl.musicMood.targetBpm);
+        if (dom.aiMusicPrompt && tpl.musicMood.mood && !dom.aiMusicPrompt.value.trim()) {
+          dom.aiMusicPrompt.value = tpl.musicMood.mood;
+        }
+      }
       state.captionOptions = { ...applied.captionOptions };
       syncCaptionControlsUI();
-      setEdl(applied.edl, true, { ensureFullCoverage: true, turnType: "template_switch" });
+      setEdl(finalEdl, true, { ensureFullCoverage: true, turnType: "template_switch" });
       showToast(`${tpl.label} template applied across cuts, captions & motion graphics!`);
     } else {
       renderPreviewFrame();
@@ -928,8 +944,24 @@
       state.edl.activeCloudTemplateId = tpl.isDynamic ? tpl.id : "";
       state.edl.stylePreset = tpl.presetName || state.selectedPreset;
       if (tpl.colorGrade) state.edl.colorGrade = tpl.colorGrade;
-      if (Array.isArray(scoutReport.brollHooks) && scoutReport.brollHooks.length > 0) {
-        state.edl.brollSuggestions = scoutReport.brollHooks.map((h) => ({
+      if (typeof tpl.vignette === "boolean") state.edl.vignette = tpl.vignette;
+      if (tpl.musicMood && !state.edl.musicTrack) {
+        if (dom.aiMusicBpm && tpl.musicMood.targetBpm) dom.aiMusicBpm.value = String(tpl.musicMood.targetBpm);
+        if (dom.aiMusicPrompt && tpl.musicMood.mood && !dom.aiMusicPrompt.value.trim()) {
+          dom.aiMusicPrompt.value = tpl.musicMood.mood;
+        }
+      }
+      const brollSources = Array.isArray(scoutReport.brollHooks) && scoutReport.brollHooks.length > 0
+        ? scoutReport.brollHooks
+        : Array.isArray(tpl.brollHooks)
+        ? tpl.brollHooks.map((kw, i) => ({
+            startSec: Math.round((i + 0.5) * 1.6 * 100) / 100,
+            endSec: Math.round(((i + 0.5) * 1.6 + 2.2) * 100) / 100,
+            keywordPrompt: kw
+          }))
+        : [];
+      if (brollSources.length > 0) {
+        state.edl.brollSuggestions = brollSources.map((h) => ({
           startSec: h.startSec,
           endSec: h.endSec,
           prompt: h.keywordPrompt,
@@ -1035,16 +1067,104 @@
 
       state.listenAnalysis = listenData;
 
-      const scoutReport =
+      let scoutReport =
         Templates && typeof Templates.scoreAndSelectStylePack === "function"
           ? Templates.scoreAndSelectStylePack(listenData, {
               aspectRatio: state.aspectRatio || "9:16"
             })
           : null;
 
+      // Agent 3: Auto-synthesize a compact (< 15 KB) Layer 3 Style Pack when Agent 2 confidence is below threshold
+      if (scoutReport && scoutReport.needsSynthesis && Templates) {
+        renderListenScoutCard({
+          listening: true,
+          badge: "Agent 3",
+          summary: "No existing Style Pack matched confidently — synthesizing custom Layer 3 Style Pack...",
+          packLabel: "Synthesizing Pack...",
+          tags: []
+        });
+
+        let synthPack = null;
+        if (!hasOnlyDemos && typeof Templates.buildSynthesizeStylePackPayload === "function") {
+          try {
+            const synthPayload = Templates.buildSynthesizeStylePackPayload(listenData, scoutReport, {
+              aspectRatio: state.aspectRatio || "9:16"
+            });
+            const synthRes = await fetch(`${API_BASE}/generate-template`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(synthPayload)
+            });
+            if (synthRes.ok) {
+              const synthData = await synthRes.json().catch(() => null);
+              if (synthData && (synthData.stylePack || synthData.template)) {
+                synthPack = synthData.stylePack || synthData.template;
+              }
+            }
+          } catch (synthErr) {
+            console.warn("[TaxtronStudio] Agent 3 remote synthesis fallback:", synthErr?.message || synthErr);
+          }
+        }
+        if (gen !== state.listenGeneration) return null;
+
+        if (!synthPack && typeof Templates.buildFallbackSynthesizedPack === "function") {
+          synthPack = Templates.buildFallbackSynthesizedPack(listenData, {
+            aspectRatio: state.aspectRatio || "9:16"
+          });
+        }
+
+        if (synthPack && typeof Templates.registerDynamicTemplates === "function") {
+          const sizeCheck =
+            typeof Templates.validateStylePackSize === "function"
+              ? Templates.validateStylePackSize(synthPack)
+              : { ok: true, byteSize: 0 };
+          if (sizeCheck.ok) {
+            const registered = Templates.registerDynamicTemplates([synthPack]);
+            if (registered.length > 0) {
+              const reg = registered[0];
+              scoutReport = {
+                ...scoutReport,
+                selectedTemplateId: reg.id,
+                selectedTemplate: reg,
+                confidence: Math.max(0.78, Number(scoutReport.confidence) || 0.78),
+                needsSynthesis: false,
+                synthesized: true,
+                source: "agent-3-synthesizer",
+                reasons: ["Agent 3 synthesized Layer 3 Style Pack", ...(scoutReport.reasons || []).slice(0, 2)]
+              };
+              if (window.TaxtronFirebase && typeof window.TaxtronFirebase.saveAutoSynthesizedTemplate === "function") {
+                window.TaxtronFirebase.saveAutoSynthesizedTemplate(synthPack).catch((saveErr) => {
+                  console.warn("[Taxtron Agent 3 Save]", saveErr?.message || saveErr);
+                });
+              }
+            }
+          }
+        }
+      }
+
       state.scoutReport = scoutReport;
       if (scoutReport) {
         applyScoutedStyleSelection(scoutReport);
+      }
+
+      // Agent 5: Continuity & Sound Surgeon (±0.08s cut snap, J/L audio overlap, -14 LUFS ducking plan)
+      let surgeonReport = null;
+      if (state.edl && EDL && typeof EDL.applyContinuityAndSoundSurgeon === "function") {
+        surgeonReport = EDL.applyContinuityAndSoundSurgeon(state.edl, state.clipsMap, {
+          listenAnalysis: listenData,
+          audioOffsets: audioResult.audioOffsets,
+          musicBpm:
+            (state.edl.musicTrack && state.edl.musicTrack.bpm) ||
+            (scoutReport && scoutReport.selectedTemplate && scoutReport.selectedTemplate.musicMood
+              ? scoutReport.selectedTemplate.musicMood.targetBpm
+              : 0),
+          ensureFullCoverage: false
+        });
+        if (!hasUserCustomizedEdl(state.edl)) {
+          state.edl = surgeonReport.edl;
+          renderAllViews();
+          renderPreviewFrame();
+        }
       }
 
       const confPct = scoutReport ? Math.round((scoutReport.confidence || 0) * 100) : 0;
@@ -1055,15 +1175,18 @@
       const wpmTag = listenData.wordsPerMinute ? `${listenData.wordsPerMinute} WPM` : "Visual";
 
       const detailTags = [
+        ...(scoutReport && scoutReport.synthesized ? ["✨ Agent 3 Pack"] : []),
         `${gapsCount} silence gap${gapsCount === 1 ? "" : "s"}`,
         `${spikesCount} energy peak${spikesCount === 1 ? "" : "s"}`,
         `${entCount} entity trigger${entCount === 1 ? "" : "s"}`,
+        ...(surgeonReport && surgeonReport.snappedCount > 0 ? [`⚡ ${surgeonReport.snappedCount} cut snapped`] : []),
+        ...(surgeonReport ? ["🔊 -14 LUFS"] : []),
         ...(listenData.entityTriggers || []).slice(0, 2).map((e) => `⚡ ${e.text}`),
         ...((scoutReport && scoutReport.brollHooks) || []).slice(0, 1).map((h) => `🎬 ${h.keywordPrompt}`)
       ];
 
       const packLabel = scoutReport
-        ? `Pack: ${scoutReport.selectedTemplate?.label || scoutReport.selectedTemplateId} (${confPct}%)`
+        ? `${scoutReport.synthesized ? "Synthesized" : "Pack"}: ${scoutReport.selectedTemplate?.label || scoutReport.selectedTemplateId} (${confPct}%)`
         : "Pack: 2D Motion";
 
       renderListenScoutCard({
@@ -1079,8 +1202,9 @@
       }
 
       if (opts.trigger === "clip_drop" && scoutReport?.selectedTemplate?.label) {
+        const actionVerb = scoutReport.synthesized ? "Synthesized" : "Auto-selected";
         showToast(
-          `Audio listened (${wpmTag}) • Auto-selected "${scoutReport.selectedTemplate.label}" (${confPct}% match)`,
+          `Audio listened (${wpmTag}) • ${actionVerb} "${scoutReport.selectedTemplate.label}" (${confPct}% match)`,
           "gold"
         );
       }
@@ -1318,14 +1442,30 @@
         priorRefineEdl && typeof EDL.mergeUserLockedItems === "function"
           ? EDL.mergeUserLockedItems(priorRefineEdl, data.edl)
           : data.edl;
-      const draftEdl = {
+      const rawDraftEdl = {
         ...mergedAiEdl,
         templateId: activeTpl && activeTpl.showBrandCorner ? "brand" : resolvedTemplateId,
+        vignette:
+          typeof mergedAiEdl.vignette === "boolean"
+            ? mergedAiEdl.vignette
+            : Boolean(activeTpl && activeTpl.vignette),
         brandCornerTag:
           activeTpl && activeTpl.showBrandCorner
             ? String(activeTpl.cornerLabel || mergedAiEdl.projectTitle || "TAXTRON BRAND").slice(0, 26)
             : ""
       };
+      const surgeonDraft =
+        EDL && typeof EDL.applyContinuityAndSoundSurgeon === "function"
+          ? EDL.applyContinuityAndSoundSurgeon(rawDraftEdl, state.clipsMap, {
+              listenAnalysis: state.listenAnalysis,
+              audioOffsets: audioResult.audioOffsets,
+              musicBpm:
+                (rawDraftEdl.musicTrack && rawDraftEdl.musicTrack.bpm) ||
+                (activeTpl && activeTpl.musicMood ? activeTpl.musicMood.targetBpm : 0),
+              ensureFullCoverage: true
+            })
+          : null;
+      const draftEdl = surgeonDraft ? surgeonDraft.edl : rawDraftEdl;
       const targetCaptionOptions = activeTpl ? { ...activeTpl.captionOptions } : { ...state.captionOptions };
 
       // Step 2 & 3: Automated Self-Review & Iterative Repair Loop (up to 3 cycles with visual Canvas QA)

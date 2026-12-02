@@ -135,12 +135,19 @@
   }
 
   /**
-   * Apply a zoom-punch cadence matching the selected template family.
+   * Apply a zoom-punch cadence matching the selected template family (preserving userLocked cuts).
    */
-  function applyCutPacingForTemplate(cuts, zoomPolicy) {
+  function applyCutPacingForTemplate(cuts, zoomPolicy, transitionStyle) {
     if (!Array.isArray(cuts)) return [];
     const total = cuts.length;
+    const safeTrans =
+      typeof transitionStyle === "string" && ["cut", "whip_pan", "zoom_in", "glitch", "dissolve", "shake"].includes(transitionStyle)
+        ? transitionStyle
+        : null;
     return cuts.map((cut, idx) => {
+      if (cut && cut.userLocked) {
+        return { ...cut };
+      }
       let zoomPunch = Boolean(cut.zoomPunch);
       if (zoomPolicy === "conversational") {
         // Vlog: gentle hook emphasis on cut 0 and climax cut only
@@ -152,9 +159,14 @@
         // 2D / 3D templates: energetic alternating punches starting on hook
         zoomPunch = idx === 0 || idx % 2 === 0;
       }
+      const nextTrans =
+        idx > 0 && safeTrans && (!cut.transition || cut.transition === "cut")
+          ? safeTrans
+          : cut.transition || "cut";
       return {
         ...cut,
-        zoomPunch
+        zoomPunch,
+        transition: nextTrans
       };
     });
   }
@@ -166,9 +178,12 @@
     const titleBase = String(projectTitle || "Taxtron Reel").slice(0, 34);
     const list = Array.isArray(existingOverlays) ? existingOverlays.filter(Boolean) : [];
 
-    // Remap existing overlays cleanly to this template's visual language
+    // Remap existing overlays cleanly to this template's visual language (respecting userLocked)
     if (list.length > 0) {
       return list.map((ov, idx) => {
+        if (ov.userLocked) {
+          return { ...ov };
+        }
         // Preserve explicit full-screen slates/end-cards only if user/AI explicitly requested them
         if (ov.type === "slate" || ov.type === "end_card") {
           return { ...ov, accentColor: ov.accentColor || tpl.accentColor };
@@ -369,6 +384,17 @@
     "claude_clean",
     "gold_bold"
   ];
+  const SAFE_COLOR_GRADES = [
+    "none",
+    "cinema_teal",
+    "warm_vlog",
+    "punchy_brand",
+    "noir_contrast",
+    "clean_studio",
+    "film_grain"
+  ];
+  const SAFE_TRANSITION_STYLES = ["cut", "whip_pan", "zoom_in", "glitch", "dissolve", "shake"];
+  const MAX_STYLE_PACK_BYTES = 14500;
   const DYNAMIC_REGISTRY = {};
 
   function clampVal(v, min, max) {
@@ -380,6 +406,40 @@
       return hex.trim();
     }
     return fallback;
+  }
+
+  function sanitizeCubicBezierArr(arr, fallback) {
+    const def = fallback || [0.22, 1, 0.36, 1];
+    if (!Array.isArray(arr) || arr.length < 4) return [...def];
+    const nums = arr.slice(0, 4).map((v) => Number(v));
+    if (nums.some((n) => !Number.isFinite(n))) return [...def];
+    return [
+      Math.round(clampVal(nums[0], 0, 1) * 1000) / 1000,
+      Math.round(clampVal(nums[1], -0.5, 1.5) * 1000) / 1000,
+      Math.round(clampVal(nums[2], 0, 1) * 1000) / 1000,
+      Math.round(clampVal(nums[3], -0.5, 1.5) * 1000) / 1000
+    ];
+  }
+
+  function getUtf8ByteLength(str) {
+    if (typeof TextEncoder !== "undefined") {
+      return new TextEncoder().encode(str).length;
+    }
+    if (typeof Buffer !== "undefined") {
+      return Buffer.byteLength(str, "utf8");
+    }
+    return unescape(encodeURIComponent(str)).length;
+  }
+
+  function validateStylePackSize(pack, maxBytes) {
+    const cap = Number.isFinite(Number(maxBytes)) ? Number(maxBytes) : MAX_STYLE_PACK_BYTES;
+    const json = JSON.stringify(pack || {});
+    const byteSize = getUtf8ByteLength(json);
+    return {
+      ok: byteSize > 2 && byteSize <= cap,
+      byteSize,
+      maxBytes: cap
+    };
   }
 
   /**
@@ -402,6 +462,47 @@
       : [];
 
     const theme = SAFE_DYNAMIC_THEMES.includes(cap.theme) ? cap.theme : baseFam.captionOptions.theme;
+    const rawGrade = String(raw.colorGrade || "none").toLowerCase().trim();
+    const colorGrade = SAFE_COLOR_GRADES.includes(rawGrade) ? rawGrade : "none";
+    const transitionStyle = SAFE_TRANSITION_STYLES.includes(String(motion.transitionStyle || "").toLowerCase())
+      ? String(motion.transitionStyle).toLowerCase()
+      : "cut";
+
+    const rawMusic = raw.musicMood && typeof raw.musicMood === "object" ? raw.musicMood : null;
+    const musicMood = rawMusic
+      ? {
+          mood: String(rawMusic.mood || "modern-clean").slice(0, 40),
+          bpmMin: Math.round(clampVal(Number(rawMusic.bpmMin) || 95, 55, 170)),
+          bpmMax: Math.round(clampVal(Number(rawMusic.bpmMax) || 125, 60, 190)),
+          targetBpm: Math.round(
+            clampVal(
+              Number(rawMusic.targetBpm) ||
+                Math.round(((Number(rawMusic.bpmMin) || 95) + (Number(rawMusic.bpmMax) || 125)) / 2),
+              55,
+              190
+            )
+          ),
+          proceduralPreset: String(rawMusic.proceduralPreset || rawMusic.mood || "modern-clean").slice(0, 40),
+          energy: ["low", "medium", "high"].includes(String(rawMusic.energy || "").toLowerCase())
+            ? String(rawMusic.energy).toLowerCase()
+            : "medium"
+        }
+      : null;
+
+    const brollHooks = Array.isArray(raw.brollHooks)
+      ? [
+          ...new Set(
+            raw.brollHooks
+              .map((h) => (typeof h === "string" ? h : h?.keywordPrompt || ""))
+              .map((s) => String(s).trim().slice(0, 100))
+              .filter(Boolean)
+          )
+        ].slice(0, 4)
+      : [];
+
+    const captionHooks = Array.isArray(raw.captionHooks)
+      ? [...new Set(raw.captionHooks.map((h) => String(h || "").trim().slice(0, 48)).filter(Boolean))].slice(0, 4)
+      : [];
 
     return {
       id: rawId,
@@ -411,6 +512,7 @@
       category,
       isDynamic: true,
       source: String(raw.source || "admin-bhilai"),
+      synthesizedBy: raw.synthesizedBy ? String(raw.synthesizedBy).slice(0, 40) : "",
       status: raw.status === "draft" ? "draft" : "active",
       description: String(raw.description || baseFam.description).slice(0, 180),
       tags: Array.isArray(raw.tags) ? raw.tags.map((t) => String(t || "").toLowerCase().trim()).filter(Boolean) : [],
@@ -439,14 +541,20 @@
       motionPreset: {
         preferredOverlays: prefOverlays.length ? prefOverlays : baseFam.preferredOverlays,
         zoomPolicy: motion.zoomPolicy || baseFam.zoomPolicy,
+        cubicBezier: sanitizeCubicBezierArr(motion.cubicBezier, [0.22, 1, 0.36, 1]),
+        exitBezier: sanitizeCubicBezierArr(motion.exitBezier, [0.4, 0, 0.2, 1]),
+        transitionStyle,
         showBrandCorner: Boolean(motion.showBrandCorner),
         cornerLabel: String(motion.cornerLabel || raw.name || "TAXTRON").slice(0, 26),
+        defaultOverlayTitle: String(motion.defaultOverlayTitle || raw.name || "KEY HIGHLIGHT").slice(0, 42),
+        defaultOverlaySubtitle: String(motion.defaultOverlaySubtitle || "Taxtron AI Studio").slice(0, 56),
         allowFullscreen: false
       },
       zoomPolicy: motion.zoomPolicy || baseFam.zoomPolicy,
       showBrandCorner: Boolean(motion.showBrandCorner),
       cornerLabel: String(motion.cornerLabel || raw.name || "TAXTRON").slice(0, 26),
-      colorGrade: String(raw.colorGrade || "none").slice(0, 24),
+      colorGrade,
+      vignette: Boolean(raw.vignette),
       beatSync: raw.beatSync !== false,
       visibility: raw.visibility === "private" ? "private" : "public",
       createdBy: String(raw.createdBy || ""),
@@ -463,7 +571,9 @@
       userRating: Number(raw.userRating ?? raw.metrics?.userRating ?? 4.6),
       aspectRatio: String(raw.aspectRatio || ""),
       pacingRule: raw.pacingRule && typeof raw.pacingRule === "object" ? raw.pacingRule : null,
-      musicMood: raw.musicMood || null,
+      musicMood,
+      brollHooks,
+      captionHooks,
       prompt: String(raw.prompt || baseFam.prompt).slice(0, 700)
     };
   }
@@ -534,7 +644,8 @@
       ? EDL.normalizeEdl(rawEdl, clipsMap)
       : rawEdl || { cuts: [], captions: [], overlays: [], totalDuration: 0 };
 
-    const pacedCuts = applyCutPacingForTemplate(base.cuts, tpl.zoomPolicy);
+    const transitionStyle = tpl.motionPreset && tpl.motionPreset.transitionStyle ? tpl.motionPreset.transitionStyle : "cut";
+    const pacedCuts = applyCutPacingForTemplate(base.cuts, tpl.zoomPolicy, transitionStyle);
     // For dynamic templates, adapt using their underlying family AND custom palette/preferredOverlays
     const familyStub = { ...tpl, id: tpl.isDynamic ? tpl.family : tpl.id };
     let adaptedOverlays = adaptOverlaysForTemplate(
@@ -546,13 +657,29 @@
     );
 
     if (tpl.isDynamic && Array.isArray(tpl.preferredOverlays) && tpl.preferredOverlays.length > 0) {
-      adaptedOverlays = adaptedOverlays.map((ov, idx) => ({
-        ...ov,
-        type: tpl.preferredOverlays[idx % tpl.preferredOverlays.length],
-        fullscreen: false,
-        accentColor: idx % 2 === 0 ? tpl.accentColor : tpl.secondaryColor
-      }));
+      adaptedOverlays = adaptedOverlays.map((ov, idx) =>
+        ov.userLocked
+          ? { ...ov }
+          : {
+              ...ov,
+              type: tpl.preferredOverlays[idx % tpl.preferredOverlays.length],
+              fullscreen: false,
+              accentColor: idx % 2 === 0 ? tpl.accentColor : tpl.secondaryColor
+            }
+      );
     }
+
+    const seededBroll =
+      (!Array.isArray(base.brollSuggestions) || base.brollSuggestions.length === 0) &&
+      Array.isArray(tpl.brollHooks) &&
+      tpl.brollHooks.length > 0
+        ? tpl.brollHooks.slice(0, 3).map((kw, i) => {
+            const total = Math.max(2, Number(base.totalDuration) || 8);
+            const s = Math.round(Math.min(total - 1.2, (i + 0.5) * (total / 4)) * 1000) / 1000;
+            const e = Math.round(Math.min(total, s + 2.4) * 1000) / 1000;
+            return { startSec: s, endSec: e, prompt: kw, kenBurns: "zoom_in" };
+          })
+        : base.brollSuggestions;
 
     const updatedRaw = {
       ...base,
@@ -560,7 +687,9 @@
       activeCloudTemplateId: tpl.isDynamic ? tpl.id : "",
       stylePreset: tpl.presetName,
       colorGrade: tpl.colorGrade || base.colorGrade || "none",
+      vignette: typeof tpl.vignette === "boolean" ? tpl.vignette : Boolean(base.vignette),
       beatSync: typeof tpl.beatSync === "boolean" ? tpl.beatSync : base.beatSync !== false,
+      brollSuggestions: seededBroll,
       brandCornerTag: tpl.showBrandCorner ? String(tpl.cornerLabel || base.projectTitle || "TAXTRON BRAND").slice(0, 26) : "",
       cuts: pacedCuts,
       overlays: adaptedOverlays,
@@ -893,6 +1022,182 @@
     };
   }
 
+  /* --------------------------------------------------------------------------
+     Agent 3 — Dynamic Style-Pack Synthesizer Client Helpers (< 15 KB Layer 3)
+     -------------------------------------------------------------------------- */
+  function buildSynthesizeStylePackPayload(listenResult, scoutReport, options) {
+    const lr = listenResult && typeof listenResult === "object" ? listenResult : {};
+    const sr = scoutReport && typeof scoutReport === "object" ? scoutReport : {};
+    const opts = options && typeof options === "object" ? options : {};
+    return {
+      mode: "synthesize-style-pack",
+      aspectRatio: String(opts.aspectRatio || "9:16"),
+      styleNotes: String(opts.styleNotes || "").slice(0, 300),
+      existingCandidates: Array.isArray(sr.rankedCandidates)
+        ? sr.rankedCandidates.slice(0, 5).map((c) => c.id)
+        : [],
+      listenAnalysis: {
+        topic: String(lr.topic || "general").slice(0, 48),
+        tone: String(lr.tone || "conversational").slice(0, 32),
+        script: String(lr.script || "latin").slice(0, 24),
+        language: String(lr.language || "en").slice(0, 24),
+        wordsPerMinute: Math.max(0, Number(lr.wordsPerMinute) || 0),
+        summary: String(lr.summary || "").slice(0, 240),
+        transcript: String(lr.transcript || "").slice(0, 800),
+        entityTriggers: Array.isArray(lr.entityTriggers) ? lr.entityTriggers.slice(0, 8) : [],
+        brollHooks: Array.isArray(sr.brollHooks)
+          ? sr.brollHooks.slice(0, 4)
+          : Array.isArray(lr.brollHooks)
+          ? lr.brollHooks.slice(0, 4)
+          : []
+      }
+    };
+  }
+
+  function buildFallbackSynthesizedPack(listenResult, options) {
+    const lr = listenResult && typeof listenResult === "object" ? listenResult : {};
+    const opts = options && typeof options === "object" ? options : {};
+    const topic = String(lr.topic || "general").toLowerCase().trim() || "general";
+    const tone = String(lr.tone || "conversational").toLowerCase().trim();
+    const script = String(lr.script || "latin").toLowerCase().trim();
+    const wpm = Math.max(0, Number(lr.wordsPerMinute) || 120);
+    const entities = Array.isArray(lr.entityTriggers) ? lr.entityTriggers : [];
+    const isDevanagari = script === "devanagari" || script === "mixed";
+    const isHighEnergy = tone === "high_energy" || tone === "dramatic" || wpm >= 145;
+    const hasStats = entities.some((e) => ["currency", "percentage", "statistic"].includes(e?.category));
+
+    let category = "2d";
+    let theme = "kinetic_pop";
+    let colorGrade = "clean_studio";
+    let vignette = false;
+    let preferredOverlays = ["callout_2d", "headline_wall"];
+    let transitionStyle = "cut";
+    let zoomPolicy = "rhythmic";
+    let bpmMin = 108;
+    let bpmMax = 124;
+    let mood = "modern-clean";
+    let energy = "medium";
+    let palette = { primary: "#38d6c4", secondary: "#f5a524", surface: "#0b1426", text: "#eef4fc" };
+
+    if (topic === "gaming" || topic === "fitness" || isHighEnergy) {
+      category = isDevanagari ? "2d" : "3d_captions";
+      theme = isDevanagari ? "kinetic_pop" : "depth_3d";
+      colorGrade = "punchy_brand";
+      preferredOverlays = ["plate_3d", "callout_2d"];
+      transitionStyle = topic === "gaming" ? "glitch" : "whip_pan";
+      zoomPolicy = "emphasis";
+      bpmMin = 124;
+      bpmMax = 138;
+      mood = "phonk-energy";
+      energy = "high";
+      palette = { primary: "#38d6c4", secondary: "#ff4d8d", surface: "#0a0f1f", text: "#f8fafc" };
+    } else if (topic === "devotional" || tone === "calm") {
+      category = "vlog";
+      theme = "vlog_natural";
+      colorGrade = "warm_vlog";
+      vignette = true;
+      preferredOverlays = ["callout_2d", "headline_wall"];
+      transitionStyle = "dissolve";
+      zoomPolicy = "conversational";
+      bpmMin = 84;
+      bpmMax = 100;
+      mood = "ambient-warm";
+      energy = "low";
+      palette = { primary: "#f5a524", secondary: "#fbbf24", surface: "#171109", text: "#fef3c7" };
+    } else if (topic === "documentary") {
+      category = "vlog";
+      theme = "brand_clean";
+      colorGrade = "cinema_teal";
+      vignette = true;
+      preferredOverlays = ["callout_2d", "glass_card"];
+      transitionStyle = "dissolve";
+      zoomPolicy = "conversational";
+      bpmMin = 92;
+      bpmMax = 108;
+      mood = "cinematic-underscore";
+      energy = "medium";
+      palette = { primary: "#38d6c4", secondary: "#f5a524", surface: "#09111e", text: "#e2e8f0" };
+    } else if (hasStats || topic === "finance" || topic === "brand") {
+      category = "brand";
+      theme = "brand_clean";
+      colorGrade = "punchy_brand";
+      preferredOverlays = ["brand_pr_badge", "number_counter", "glass_card"];
+      transitionStyle = "whip_pan";
+      zoomPolicy = "hook_and_climax";
+      bpmMin = 112;
+      bpmMax = 126;
+      mood = "upbeat-corporate";
+      energy = "high";
+      palette = { primary: "#f5a524", secondary: "#38d6c4", surface: "#0b1426", text: "#eef4fc" };
+    }
+
+    const labelTopic = topic === "general" ? "Dynamic" : topic.charAt(0).toUpperCase() + topic.slice(1);
+    const rawHooks = Array.isArray(lr.brollHooks) ? lr.brollHooks : [];
+    const brollHooks = rawHooks
+      .map((h) => (typeof h === "string" ? h : h?.keywordPrompt || ""))
+      .filter(Boolean)
+      .slice(0, 3);
+    if (brollHooks.length === 0) {
+      brollHooks.push(`${topic === "general" ? "creator studio" : topic} aesthetic cutaway`);
+    }
+
+    const captionHooks = entities
+      .map((e) => String(e?.text || "").trim())
+      .filter(Boolean)
+      .slice(0, 3);
+    if (captionHooks.length === 0) captionHooks.push("KEY HOOK", "WATCH CLOSELY");
+
+    return {
+      id: `agent3-${topic}-${tone}`.replace(/[^a-z0-9-]+/g, "-").slice(0, 40),
+      name: `${labelTopic} Auto Style`,
+      category,
+      description: `Agent 3 synthesized Layer 3 Style Pack for ${topic} (${tone}, ${wpm || 120} WPM).`,
+      tags: [topic, tone, script, opts.aspectRatio === "16:9" ? "widescreen" : "reels", "synthesized"],
+      palette,
+      captionStyle: {
+        theme,
+        yPct: isDevanagari ? 80 : 76,
+        scale: isDevanagari ? 0.98 : 1.02,
+        depth3d: theme === "depth_3d",
+        uppercase: !isDevanagari
+      },
+      motionPreset: {
+        preferredOverlays,
+        zoomPolicy,
+        cubicBezier: isHighEnergy ? [0.16, 1, 0.3, 1] : [0.22, 1, 0.36, 1],
+        exitBezier: [0.4, 0, 0.2, 1],
+        transitionStyle,
+        showBrandCorner: category === "brand",
+        cornerLabel: labelTopic.toUpperCase().slice(0, 18),
+        defaultOverlayTitle: `${labelTopic.toUpperCase()} SPOTLIGHT`,
+        defaultOverlaySubtitle: "Agent 3 Dynamic Style Pack",
+        allowFullscreen: false
+      },
+      colorGrade,
+      vignette,
+      pacingRule: {
+        avgCutSec: isHighEnergy ? 2.2 : 3.2,
+        cutStyle: isHighEnergy ? "Fast Hook + Beat Cuts" : "Speech-Synced Continuity Cuts",
+        introHookSec: isHighEnergy ? 2.0 : 2.6
+      },
+      musicMood: {
+        mood,
+        bpmMin,
+        bpmMax,
+        targetBpm: Math.round((bpmMin + bpmMax) / 2),
+        proceduralPreset: mood,
+        energy
+      },
+      brollHooks,
+      captionHooks,
+      source: "auto-director",
+      synthesizedBy: "agent-3-synthesizer",
+      status: "active",
+      aspectRatio: String(opts.aspectRatio || "9:16"),
+      prompt: `Apply ${labelTopic} Auto Style: ${colorGrade} LUT${vignette ? " + subtle vignette" : ""}, ${theme} captions, ${transitionStyle} transitions, and transparent ${preferredOverlays.join("/")} overlays.`
+    };
+  }
+
   global.TaxtronTemplates = {
     TEMPLATE_ORDER,
     TEMPLATE_REGISTRY,
@@ -907,6 +1212,9 @@
     applyTemplateToEdl,
     scoreStylePackCandidate,
     selectBrollHooks,
-    scoreAndSelectStylePack
+    scoreAndSelectStylePack,
+    validateStylePackSize,
+    buildSynthesizeStylePackPayload,
+    buildFallbackSynthesizedPack
   };
 })(window);
