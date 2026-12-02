@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { getAgentModelChain, getAgentGenerationConfig } from "../lib/gemini-models.js";
 
 /**
  * Taxtron AI Video Studio — Consolidated B-Roll & Stock Visuals Router (`/api/broll`)
@@ -8,10 +9,10 @@ import crypto from "node:crypto";
  *   - POST /api/stock-broll    -> /api/broll?action=stock
  *   - POST /api/broll          -> action via query/body (`generate`, `stock`, or future extensible actions)
  *
+ * Uses centralized Agent 4 Tier 1 config (`gemini-3.5-flash-lite` -> `gemini-3.1-flash-lite`, zero thinking budget).
  * NEVER calls paid-only Gemini image models.
  */
 
-const FREE_KEYWORD_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 const KEN_BURNS_PRESETS = ["zoom_in", "zoom_out", "pan_left", "pan_right", "parallax_float"];
 const STOCK_CACHE = new Map();
 const STOCK_CACHE_TTL_MS = 1000 * 60 * 30;
@@ -68,7 +69,8 @@ async function extractKeywordsFree(promptText, maxWords = 4) {
   const cached = getCache(cacheKey);
   if (cached) return cached;
 
-  for (const modelName of FREE_KEYWORD_MODELS) {
+  const keywordModels = getAgentModelChain("agent4");
+  for (const modelName of keywordModels) {
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
@@ -85,7 +87,7 @@ async function extractKeywordsFree(promptText, maxWords = 4) {
               ]
             }
           ],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 24 }
+          generationConfig: getAgentGenerationConfig("agent4", { temperature: 0.1, maxOutputTokens: 24 }, modelName)
         })
       });
       if (!res.ok) continue;

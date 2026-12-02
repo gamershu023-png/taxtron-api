@@ -1,6 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
-
-const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+import { getGeneralModelChain } from "../lib/gemini-models.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -27,9 +26,10 @@ export default async function handler(req, res) {
     if (topic) parts.push({ text: topic });
 
     const genAI = new GoogleGenerativeAI(apiKey);
+    const models = getGeneralModelChain();
     let lastErr = null;
 
-    for (const modelName of MODELS) {
+    for (const modelName of models) {
       try {
         const model = genAI.getGenerativeModel({ model: modelName });
         const result = await model.generateContent({ contents: [{ role: "user", parts }] });

@@ -1,9 +1,7 @@
 import crypto from "node:crypto";
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { sanitizeTemplateSpec } from "./generate-template.js";
-
-// Strictly Gemini API Free Tier models ONLY (never paid-only tiers)
-const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+import { getAgentModelChain, getAgentGenerationConfig } from "../lib/gemini-models.js";
 
 const EDL_CACHE = globalThis.__TAXTRON_EDL_CACHE__ || new Map();
 globalThis.__TAXTRON_EDL_CACHE__ = EDL_CACHE;
@@ -599,10 +597,11 @@ export default async function handler(req, res) {
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
+    const models = getAgentModelChain("agent8", { heavyDirector: Boolean(req.body?.heavyDirector) });
     let lastErr = null;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-    for (const modelName of MODELS) {
+    for (const modelName of models) {
       for (let retry = 0; retry < 2; retry++) {
         try {
           if (retry > 0) await sleep(retry === 1 ? 650 : 1400);
@@ -610,12 +609,16 @@ export default async function handler(req, res) {
           const model = genAI.getGenerativeModel({
             model: modelName,
             systemInstruction: SYSTEM_INSTRUCTION,
-            generationConfig: {
-              responseMimeType: "application/json",
-              responseSchema: EDL_RESPONSE_SCHEMA,
-              temperature: 0.35,
-              maxOutputTokens: 8192
-            }
+            generationConfig: getAgentGenerationConfig(
+              "agent8",
+              {
+                responseMimeType: "application/json",
+                responseSchema: EDL_RESPONSE_SCHEMA,
+                temperature: 0.35,
+                maxOutputTokens: 8192
+              },
+              modelName
+            )
           });
 
           const result = await model.generateContent({

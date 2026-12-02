@@ -1,8 +1,6 @@
 import crypto from "node:crypto";
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
-
-// Strictly Gemini API Free Tier models ONLY for Agent 1 perception (Gemini 3.8 Flash + fallbacks)
-const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+import { getAgentModelChain, getAgentGenerationConfig, TIER1_MODELS } from "../lib/gemini-models.js";
 
 const LISTEN_CACHE = globalThis.__TAXTRON_LISTEN_CACHE__ || new Map();
 globalThis.__TAXTRON_LISTEN_CACHE__ = LISTEN_CACHE;
@@ -636,8 +634,8 @@ export function normalizeListenResult(raw, manifest, clientSignals, totalDuratio
 
   return {
     agent: "agent-1-audio-listener",
-    provider: providerMeta.provider || "gemini-3.8-flash",
-    model: providerMeta.model || "gemini-3.8-flash",
+    provider: providerMeta.provider || TIER1_MODELS.FLASH,
+    model: providerMeta.model || TIER1_MODELS.FLASH,
     degraded: Boolean(providerMeta.degraded),
     totalDurationSec: safeDur,
     hasSpeech: Boolean(transcript || words.length > 0 || manifest.some((c) => (c.speechSegments || []).length > 0)),
@@ -819,10 +817,11 @@ export default async function handler(req, res) {
     parts.push({ text: listenerBrief });
 
     const genAI = new GoogleGenerativeAI(apiKey);
+    const models = getAgentModelChain("agent2");
     let lastErr = null;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-    for (const modelName of MODELS) {
+    for (const modelName of models) {
       for (let retry = 0; retry < 2; retry++) {
         try {
           if (retry > 0) await sleep(600);
@@ -830,12 +829,16 @@ export default async function handler(req, res) {
           const model = genAI.getGenerativeModel({
             model: modelName,
             systemInstruction: SYSTEM_INSTRUCTION,
-            generationConfig: {
-              responseMimeType: "application/json",
-              responseSchema: LISTEN_RESPONSE_SCHEMA,
-              temperature: 0.2,
-              maxOutputTokens: 8192
-            }
+            generationConfig: getAgentGenerationConfig(
+              "agent2",
+              {
+                responseMimeType: "application/json",
+                responseSchema: LISTEN_RESPONSE_SCHEMA,
+                temperature: 0.2,
+                maxOutputTokens: 8192
+              },
+              modelName
+            )
           });
 
           const result = await model.generateContent({

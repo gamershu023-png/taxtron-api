@@ -1,13 +1,7 @@
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
+import { getTemplateModelChain, getAgentGenerationConfig, TIER1_MODELS } from "../lib/gemini-models.js";
 
 const ADMIN_UID = "VxlPIeqMleUaw0cXuFM9TBbuhqt2";
-
-// STRICT ZERO-BLEED: Gemini API Free Tier models only (never paid Pro/Image/Argon models)
-const MODEL_FALLBACKS = {
-  "gemini-3.8-flash": ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
-  "gemini-3.5-flash-lite": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"],
-  "gemini-3.1-flash-lite": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
-};
 
 const SAFE_OVERLAY_TYPES = [
   "brand_pr_badge",
@@ -317,7 +311,7 @@ export default async function handler(req, res) {
     const {
       topic = "",
       categoryHint = "",
-      modelTier = "gemini-3.8-flash",
+      modelTier = TIER1_MODELS.FLASH_LITE,
       styleNotes = "",
       adminUid = ""
     } = req.body || {};
@@ -332,8 +326,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Please enter a topic or niche (at least 3 characters)." });
     }
 
-    const chosenTier = MODEL_FALLBACKS[modelTier] ? modelTier : "gemini-3.8-flash";
-    const candidates = MODEL_FALLBACKS[chosenTier];
+    const candidates = getTemplateModelChain(modelTier);
 
     const userBrief = [
       `TOPIC / NICHE: ${cleanTopic}`,
@@ -354,12 +347,16 @@ export default async function handler(req, res) {
         const model = genAI.getGenerativeModel({
           model: modelName,
           systemInstruction: SYSTEM_INSTRUCTION,
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: TEMPLATE_SCHEMA,
-            temperature: 0.45,
-            maxOutputTokens: 2048
-          }
+          generationConfig: getAgentGenerationConfig(
+            "agent7",
+            {
+              responseMimeType: "application/json",
+              responseSchema: TEMPLATE_SCHEMA,
+              temperature: 0.45,
+              maxOutputTokens: 2048
+            },
+            modelName
+          )
         });
 
         const result = await model.generateContent({
