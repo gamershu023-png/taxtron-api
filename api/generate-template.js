@@ -1,5 +1,10 @@
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
-import { getTemplateModelChain, getAgentGenerationConfig, TIER1_MODELS } from "../lib/gemini-models.js";
+import {
+  getTemplateModelChain,
+  getAgentGenerationConfig,
+  sanitizeModelId,
+  TIER1_MODELS
+} from "../lib/gemini-models.js";
 
 const ADMIN_UID = "VxlPIeqMleUaw0cXuFM9TBbuhqt2";
 
@@ -311,7 +316,7 @@ export default async function handler(req, res) {
     const {
       topic = "",
       categoryHint = "",
-      modelTier = TIER1_MODELS.FLASH_LITE,
+      modelTier = TIER1_MODELS.FLASH,
       styleNotes = "",
       adminUid = ""
     } = req.body || {};
@@ -326,7 +331,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Please enter a topic or niche (at least 3 characters)." });
     }
 
-    const candidates = getTemplateModelChain(modelTier);
+    const chosenTier = sanitizeModelId(modelTier, TIER1_MODELS.FLASH);
+    const candidates = getTemplateModelChain(chosenTier);
 
     const userBrief = [
       `TOPIC / NICHE: ${cleanTopic}`,
