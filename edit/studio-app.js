@@ -1459,6 +1459,21 @@
         tags: Array.isArray(m.tags) ? m.tags : []
       }));
 
+      const compactListenAnalysis = state.listenAnalysis
+        ? {
+            topic: state.listenAnalysis.topic || "general",
+            tone: state.listenAnalysis.tone || "conversational",
+            script: state.listenAnalysis.script || "latin",
+            language: state.listenAnalysis.language || "en",
+            wordsPerMinute: Number(state.listenAnalysis.wordsPerMinute) || 0,
+            summary: String(state.listenAnalysis.summary || "").slice(0, 220),
+            silenceGaps: Array.isArray(state.listenAnalysis.silenceGaps) ? state.listenAnalysis.silenceGaps.slice(0, 30) : [],
+            energySpikes: Array.isArray(state.listenAnalysis.energySpikes) ? state.listenAnalysis.energySpikes.slice(0, 20) : [],
+            entityTriggers: Array.isArray(state.listenAnalysis.entityTriggers) ? state.listenAnalysis.entityTriggers.slice(0, 12) : [],
+            brollHooks: Array.isArray(state.listenAnalysis.brollHooks) ? state.listenAnalysis.brollHooks.slice(0, 6) : []
+          }
+        : null;
+
       const data = await fetchAutoEditWithRetry(
         {
           clipsManifest,
@@ -1472,7 +1487,9 @@
           aspectRatio: state.aspectRatio || "9:16",
           availableTemplates,
           availableMusic,
-          allowAutoTemplateSynthesis: true
+          allowAutoTemplateSynthesis: true,
+          listenAnalysis: compactListenAnalysis,
+          captionOptions: state.captionOptions
         },
         (attempt, maxAttempts) => {
           setDirectorStage(
@@ -1483,7 +1500,10 @@
         }
       );
 
-      dom.edlModelBadge.textContent = data.model || "Gemini AI";
+      const qaReview = data.qaReview || null;
+      dom.edlModelBadge.textContent = qaReview && qaReview.surgicalRetryUsed
+        ? `${data.model || "Gemini AI"} • QA Patched`
+        : data.model || "Gemini AI";
       dom.edlModelBadge.classList.remove("hidden");
       dom.audioSyncTag.textContent = audioResult.hasAudio
         ? `Audio Synced (${Math.round((audioResult.sampleRate || 16000) / 1000)}kHz)`
@@ -1582,8 +1602,9 @@
       setEdl(review.edl, true, { ensureFullCoverage: false, turnType: "ai_director", notifyFixes: false });
       applyCrossCheckReport(review, { forceShow: review.repairs.length > 0, notifyFixes: false });
 
-      const suffix = synthesizedNote ? ` • ${synthesizedNote}` : "";
-      if (review.repairs.length > 0 || synthesizedNote) {
+      const qaNote = qaReview && qaReview.surgicalRetryUsed ? ` • Agent 6 QA ${qaReview.qaScore}/100` : "";
+      const suffix = `${synthesizedNote ? ` • ${synthesizedNote}` : ""}${qaNote}`;
+      if (review.repairs.length > 0 || synthesizedNote || qaNote) {
         showToast(
           `Auto-Edit ready! ${review.summary}${suffix} (${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions, ${state.edl.overlays.length} FX)`,
           "gold"

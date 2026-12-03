@@ -12,8 +12,10 @@ import {
 } from "./_lib/wallet.js";
 import {
   runRoutedAgentJson,
+  callGeminiJson,
   extractCreatorDnaFromEdl
 } from "./_lib/ai-router.js";
+import { TIER1_MODELS } from "../lib/gemini-models.js";
 
 const EDL_CACHE = globalThis.__TAXTRON_EDL_CACHE__ || new Map();
 globalThis.__TAXTRON_EDL_CACHE__ = EDL_CACHE;
@@ -30,7 +32,7 @@ const SAFE_OVERLAY_ENUM = [
 ];
 
 const SAFE_TRANSITIONS = ["cut", "whip_pan", "zoom_in", "glitch", "dissolve", "shake"];
-const SAFE_COLOR_GRADES = ["none", "cinema_teal", "warm_vlog", "punchy_brand", "noir_contrast", "film_grain"];
+const SAFE_COLOR_GRADES = ["none", "cinema_teal", "warm_vlog", "punchy_brand", "noir_contrast", "clean_studio", "film_grain"];
 
 const EDL_RESPONSE_SCHEMA = {
   type: SchemaType.OBJECT,
@@ -256,33 +258,129 @@ const EDL_RESPONSE_SCHEMA = {
   required: ["projectTitle", "stylePreset", "cuts", "captions", "overlays", "directorNotes"]
 };
 
-const SYSTEM_INSTRUCTION = `You are the Taxtron AI Video Director — an elite short-form Reels/Shorts editor specializing in viral, high-retention 2D/3D motion graphics edits.
+const MAX_STATIC_SHOT_SEC = 4.5;
+const SAFE_CAPTION_Y_MIN = 20;
+const SAFE_CAPTION_Y_MAX = 88;
+const REELS_SAFE_CAPTION_Y_MAX = 84;
+const MAX_QA_SURGICAL_RETRIES = 1;
+const REVIEWER_MODELS = [
+  TIER1_MODELS.FLASH,
+  TIER1_MODELS.FLASH_LITE,
+  TIER1_MODELS.FLASH_LITE_FALLBACK
+];
+const MID_LOWER_OVERLAY_TYPES = new Set(["number_counter", "card_3d", "glass_card"]);
+const TOP_OVERLAY_TYPES = new Set(["brand_pr_badge", "callout_2d", "headline_wall", "plate_3d"]);
+
+export const REVIEWER_RESPONSE_SCHEMA = {
+  type: SchemaType.OBJECT,
+  properties: {
+    approved: {
+      type: SchemaType.BOOLEAN,
+      description: "True ONLY if userLocked preservation, <= 4.5s pattern-interrupt pacing, safe-zone clearance, and entity-overlay alignment all pass cleanly."
+    },
+    qaScore: {
+      type: SchemaType.NUMBER,
+      description: "Overall retention & QA compliance score from 0 to 100."
+    },
+    userLockedPreserved: {
+      type: SchemaType.BOOLEAN,
+      description: "True if every userLocked cut, caption, and overlay from existingEdl is preserved verbatim."
+    },
+    pacingOk: {
+      type: SchemaType.BOOLEAN,
+      description: "True if no static shot exceeds 4.5 seconds without a cut, zoomPunch, overlay, or B-roll pattern interrupt."
+    },
+    safeZonesOk: {
+      type: SchemaType.BOOLEAN,
+      description: "True if overlays never overlap simultaneously, no unauthorized fullscreen boxes exist, and 9:16 caption/overlay safe zones have zero collisions."
+    },
+    entityAlignmentOk: {
+      type: SchemaType.BOOLEAN,
+      description: "True if spoken numeric/brand entity triggers have aligned overlays within +/-1.5s on the edited timeline."
+    },
+    defects: {
+      type: SchemaType.ARRAY,
+      items: {
+        type: SchemaType.OBJECT,
+        properties: {
+          category: {
+            type: SchemaType.STRING,
+            format: "enum",
+            enum: ["user_locked", "pacing_4_5s", "safe_zone", "entity_alignment", "coverage"]
+          },
+          severity: {
+            type: SchemaType.STRING,
+            format: "enum",
+            enum: ["critical", "major", "minor"]
+          },
+          timeSec: { type: SchemaType.NUMBER },
+          description: { type: SchemaType.STRING },
+          surgicalFixInstruction: { type: SchemaType.STRING }
+        },
+        required: ["category", "severity", "description", "surgicalFixInstruction"]
+      }
+    },
+    surgicalPatchPrompt: {
+      type: SchemaType.STRING,
+      description: "Single concise targeted instruction list for patching ONLY the flagged defects if approved is false."
+    },
+    reviewerSummary: {
+      type: SchemaType.STRING,
+      description: "Concise 1-sentence QA verdict."
+    }
+  },
+  required: [
+    "approved",
+    "qaScore",
+    "userLockedPreserved",
+    "pacingOk",
+    "safeZonesOk",
+    "entityAlignmentOk",
+    "defects",
+    "surgicalPatchPrompt",
+    "reviewerSummary"
+  ]
+};
+
+const SYSTEM_INSTRUCTION = `You are Agent 4 (Taxtron Brutal AI Video Director) — an elite short-form Reels/Shorts retention editor specializing in high-velocity pacing and 2D/3D motion graphics edits.
 
 STRICT RULES:
 1. Only reference clipId values that exist verbatim in clipsManifest.
 2. Every cut's startSec and endSec MUST lie strictly inside [0, clip.durationSec], with (endSec - startSec) >= 0.4 seconds.
-3. Cut dead air, pauses, filler words ("um", "uh"), and slow intros. Start immediately with a high-energy 0-3s hook (set zoomPunch: true on the hook and emphasis cuts).
-4. ALL caption and overlay timestamps MUST be relative to the FINAL EDITED TIMELINE (starting at 0.0 and ending at the exact sum of all cut durations = totalEditedDuration).
-5. FULL-TIMELINE COVERAGE (CRITICAL):
-   - NEVER stop captions or Motion FX early (e.g. at 12-14s on a 35-45s timeline).
-   - Transcribe and caption ALL spoken segments across EVERY single cut (Cut 1 through Cut N), spanning continuously from 0.0s right up to the final cut's end (at least 90% of totalEditedDuration).
-   - For a 25-60s edit, generate crisp 2-4 word kinetic caption phrases across the ENTIRE duration (~1 phrase every 1.5-2.8s) and place at least 1 Motion FX overlay per cut (or every 6-10s) spanning from the opening hook through the final cut.
-6. Group kinetic captions into crisp 2 to 4 word phrases. Give every word accurate sequential startSec/endSec inside its phrase, and mark high-impact keywords/numbers with highlight: true.
-7. Place compact, transparent motion-graphic overlays across ALL cuts so they NEVER overlap simultaneously and NEVER cover the video with an opaque full-screen box:
-   - "brand_pr_badge": Brand/product callout pill.
-   - "callout_2d": Lightweight 2D marker for vlogs and story beats.
-   - "card_3d": Tilted 3D metric/stat counter card.
-   - "plate_3d": Angled 3D depth callout plate.
-   - "number_counter": Animated ₹/percentage/stat counter.
-   - "headline_wall": Compact floating editorial headline banner (1.8s - 3.0s).
-   - "glass_card": Translucent 2-3 point takeaway card (2.8s - 4.5s).
+3. DEAD-AIR JUMP CUTS & HOOK: Cut dead air, pauses, filler words ("um", "uh"), and slow intros. Start immediately with a high-energy 0-3s hook (set zoomPunch: true on the hook and emphasis cuts).
+4. PATTERN-INTERRUPT PACING (<= 4.5s STATIC SHOT LIMIT — CRITICAL):
+   - NEVER leave any shot static or uninterrupted for more than 4.5 seconds!
+   - Keep individual cuts brisk (1.6s-4.0s) or break up longer spoken segments with jump cuts, non-"cut" transitions (whip_pan, zoom_in, dissolve, glitch), brollSuggestions cutaways, or compact Motion FX overlays every <= 4.5s.
+5. ALL caption and overlay timestamps MUST be relative to the FINAL EDITED TIMELINE (starting at 0.0 and ending at the exact sum of all cut durations = totalEditedDuration).
+6. FULL-TIMELINE COVERAGE (CRITICAL):
+   - NEVER stop captions or Motion FX early. Transcribe and caption ALL spoken segments across EVERY cut (0.0s through totalEditedDuration, at least 90% coverage), using crisp 2-4 word kinetic phrases with word-level startSec/endSec and highlight: true on power words/numbers.
+7. SAFE-ZONE & ENTITY-ALIGNED OVERLAYS:
+   - Align overlays directly to spoken entity triggers (e.g. "number_counter" or "card_3d" with exact fromValue/toValue/prefix/suffix for ₹/$/%/stats; "brand_pr_badge" or "callout_2d" for brands/products/CTAs; "headline_wall" for hooks; "glass_card" for 2-3 bullet takeaways; "plate_3d" for depth callouts).
+   - Overlays MUST stay transparent (never fullscreen/opaque) and NEVER overlap simultaneously in time or collide with 9:16 caption safe zones (yPct 20-84).
 8. AUTONOMOUS TEMPLATE MATCHING & SYNTHESIS:
    - Review availableTemplates (loaded from Taxtron's Firestore template library).
-   - If an existing template closely matches the user's clip topic & prompt, set matchedTemplateId to its exact id and leave synthesizedTemplate null.
-   - If NO existing template fits the user's clip topic/request well, synthesize a brand-new, high-craft reusable template in synthesizedTemplate (transparent overlays only, safe yPct 20-88, scale 0.75-1.35) and apply its palette & overlay style to this EDL!
+   - If an existing template closely matches the clip topic & prompt, set matchedTemplateId to its exact id and leave synthesizedTemplate null.
+   - If NO existing template fits well, synthesize a reusable transparent template in synthesizedTemplate (safe yPct 20-88, scale 0.75-1.35) and apply its palette & overlay style to this EDL.
    - If availableMusic is provided, set matchedMusicId to the best matching track id (or "" if none fits).
-9. If existingEdl is provided, treat the user prompt as an iterative refinement: preserve everything the user didn't ask to change and apply their requested tweaks cleanly. Any cut, caption, or overlay in existingEdl with "userLocked": true is an explicit manual override — preserve its exact clipId, timing (startSec/endSec), speed, transition, zoomPunch, words/highlights, overlay fields, and "userLocked": true without silently altering or deleting it.
+9. USER-LOCKED OVERRIDES (RQ-01): If existingEdl is provided, preserve everything the user didn't ask to change. Any cut, caption, or overlay in existingEdl with "userLocked": true is an explicit manual override — preserve its exact clipId, timing (startSec/endSec), speed, transition, zoomPunch, words/highlights, overlay fields, and "userLocked": true without altering or deleting it.
 10. Return strictly valid JSON conforming to the response schema.`;
+
+const REVIEWER_SYSTEM_INSTRUCTION = `You are Agent 6 (Taxtron Ruthless QA Reviewer) — a strict automated EDL auditor for short-form Reels/Shorts.
+Inspect the Director's candidate EDL and deterministic pre-audit findings against FOUR mandatory gates:
+1. userLocked Preservation (RQ-01): Every cut, caption, and overlay marked "userLocked": true in existingEdl MUST be preserved verbatim.
+2. Pattern-Interrupt Pacing (<= 4.5s Static Shot Limit): No static visual span may exceed 4.5 seconds without a cut, zoomPunch/transition/B-roll cutaway, or Motion FX overlay interrupt.
+3. Safe-Zone Collisions (9:16 & multi-aspect): No simultaneous overlapping overlays, no unauthorized fullscreen/opaque overlays, no caption phrases > 5 words overflowing margins, and no vertical collision between captions and lower/mid overlays.
+4. Entity-Overlay Alignment: Spoken numeric, currency, percentage, brand, or CTA entity triggers in kept cuts should have an aligned Motion FX overlay within +/-1.5s on the edited timeline.
+
+Be ruthless: set approved: false whenever any critical or major violation exists, and output exact surgicalFixInstruction entries + a concise surgicalPatchPrompt so a single Gemini 3.8 Flash surgical retry can fix ONLY those defects. Return strictly valid JSON.`;
+
+const SURGICAL_PATCH_SYSTEM_INSTRUCTION = `You are executing a SINGLE surgical QA repair pass on an existing EDL JSON using Agent 6's audit findings.
+STRICT SURGICAL RULES:
+1. Fix ONLY the specific defects listed (<= 4.5s static shot breaks, safe-zone/overlay overlaps, entity-overlay alignment, or missing userLocked items).
+2. Preserve all valid cuts, captions, directorNotes, projectTitle, stylePreset, and matchedTemplateId/matchedMusicId that were NOT flagged.
+3. Every cut, caption, or overlay with "userLocked": true MUST remain 100% unchanged.
+4. Keep all timestamps strictly inside [0, totalEditedDuration] and all cut bounds inside [0, clip.durationSec].
+5. Return the complete repaired EDL JSON conforming strictly to the EDL response schema.`;
 
 function sanitizeManifest(clipsManifest) {
   if (!Array.isArray(clipsManifest)) return [];
@@ -394,7 +492,8 @@ export function preserveUserLockedItems(existingEdl, aiEdl) {
       speed: Number(cut.speed) || 1.0,
       transition: SAFE_TRANSITIONS.includes(cut.transition) ? cut.transition : "cut",
       zoomPunch: Boolean(cut.zoomPunch),
-      userLocked: true
+      userLocked: true,
+      ...(cut.audioOverlap ? { audioOverlap: cut.audioOverlap } : {})
     };
     if (idx < result.cuts.length) {
       result.cuts[idx] = lockedCut;
@@ -453,6 +552,753 @@ export function preserveUserLockedItems(existingEdl, aiEdl) {
   return result;
 }
 
+function round3(n) {
+  return Math.round((Number(n) || 0) * 1000) / 1000;
+}
+
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+export function sanitizeListenAnalysisForDirector(listenAnalysis) {
+  if (!listenAnalysis || typeof listenAnalysis !== "object") return null;
+  const silenceGaps = Array.isArray(listenAnalysis.silenceGaps)
+    ? listenAnalysis.silenceGaps
+        .filter((g) => g && Number.isFinite(Number(g.startSec)) && Number.isFinite(Number(g.endSec)))
+        .slice(0, 30)
+        .map((g) => ({
+          startSec: round3(Math.max(0, Number(g.startSec))),
+          endSec: round3(Math.max(0, Number(g.endSec))),
+          durationSec: round3(Math.max(0, Number(g.durationSec ?? g.endSec - g.startSec)))
+        }))
+    : [];
+  const energySpikes = Array.isArray(listenAnalysis.energySpikes)
+    ? listenAnalysis.energySpikes
+        .filter((e) => e && Number.isFinite(Number(e.timeSec)))
+        .slice(0, 20)
+        .map((e) => ({
+          timeSec: round3(Math.max(0, Number(e.timeSec))),
+          intensity: round3(clamp(Number(e.intensity) || 0.7, 0.1, 1.0)),
+          reason: String(e.reason || "").slice(0, 60)
+        }))
+    : [];
+  const entityTriggers = Array.isArray(listenAnalysis.entityTriggers)
+    ? listenAnalysis.entityTriggers
+        .filter((t) => t && typeof t.text === "string" && t.text.trim())
+        .slice(0, 12)
+        .map((t) => ({
+          text: t.text.trim().slice(0, 48),
+          category: String(t.category || "statistic").slice(0, 24),
+          startSec: round3(Math.max(0, Number(t.startSec) || 0)),
+          endSec: round3(Math.max(Number(t.startSec) || 0, Number(t.endSec) || Number(t.startSec) || 0)),
+          suggestedOverlay: SAFE_OVERLAY_ENUM.includes(t.suggestedOverlay) ? t.suggestedOverlay : "callout_2d",
+          numericValue: Number.isFinite(Number(t.numericValue)) ? Number(t.numericValue) : null,
+          prefix: String(t.prefix || "").slice(0, 8),
+          suffix: String(t.suffix || "").slice(0, 8)
+        }))
+    : [];
+  const brollHooks = Array.isArray(listenAnalysis.brollHooks)
+    ? listenAnalysis.brollHooks
+        .filter((b) => b && typeof b.keywordPrompt === "string" && b.keywordPrompt.trim())
+        .slice(0, 6)
+        .map((b) => ({
+          startSec: round3(Math.max(0, Number(b.startSec) || 0)),
+          endSec: round3(Math.max(Number(b.startSec) || 0, Number(b.endSec) || 0)),
+          keywordPrompt: b.keywordPrompt.trim().slice(0, 100),
+          reason: String(b.reason || "").slice(0, 80)
+        }))
+    : [];
+
+  return {
+    topic: String(listenAnalysis.topic || "general").slice(0, 40),
+    tone: String(listenAnalysis.tone || "conversational").slice(0, 32),
+    script: String(listenAnalysis.script || "latin").slice(0, 24),
+    language: String(listenAnalysis.language || "en").slice(0, 24),
+    wordsPerMinute: Math.max(0, Math.min(350, Number(listenAnalysis.wordsPerMinute) || 0)),
+    summary: String(listenAnalysis.summary || "").slice(0, 220),
+    silenceGaps,
+    energySpikes,
+    entityTriggers,
+    brollHooks
+  };
+}
+
+function computeEditedCutsTimeline(cuts, clipsManifest = []) {
+  const offsetMap = new Map();
+  let runningAudioOffset = 0;
+  for (const clip of Array.isArray(clipsManifest) ? clipsManifest : []) {
+    if (!clip || !clip.clipId) continue;
+    const offset = Number.isFinite(Number(clip.audioOffsetSec)) ? Number(clip.audioOffsetSec) : runningAudioOffset;
+    offsetMap.set(clip.clipId, Math.max(0, offset));
+    runningAudioOffset = Math.max(runningAudioOffset + (Number(clip.durationSec) || 0), offset + (Number(clip.durationSec) || 0));
+  }
+
+  let cursor = 0;
+  const editedCuts = [];
+  for (let i = 0; i < (Array.isArray(cuts) ? cuts.length : 0); i++) {
+    const cut = cuts[i];
+    if (!cut || typeof cut !== "object") continue;
+    const startSec = Math.max(0, Number(cut.startSec) || 0);
+    const endSec = Math.max(startSec, Number(cut.endSec) || startSec);
+    const speed = clamp(Number(cut.speed) || 1.0, 0.5, 2.0);
+    const editedDuration = round3((endSec - startSec) / speed);
+    const editedStart = round3(cursor);
+    const editedEnd = round3(cursor + editedDuration);
+    const clipOffset = offsetMap.get(cut.clipId) ?? 0;
+
+    editedCuts.push({
+      index: i,
+      clipId: String(cut.clipId || ""),
+      startSec: round3(startSec),
+      endSec: round3(endSec),
+      speed: round3(speed),
+      editedStart,
+      editedEnd,
+      editedDuration,
+      rawAudioStart: round3(clipOffset + startSec),
+      rawAudioEnd: round3(clipOffset + endSec),
+      zoomPunch: Boolean(cut.zoomPunch),
+      transition: String(cut.transition || "cut"),
+      userLocked: Boolean(cut.userLocked)
+    });
+    cursor = editedEnd;
+  }
+
+  return { editedCuts, totalEditedDuration: round3(cursor) };
+}
+
+function auditUserLockedPreservation(existingEdl, candidateEdl) {
+  if (!existingEdl || typeof existingEdl !== "object") {
+    return { ok: true, expectedLockedCount: 0, violations: [] };
+  }
+  const violations = [];
+  let expectedLockedCount = 0;
+  const candCuts = Array.isArray(candidateEdl?.cuts) ? candidateEdl.cuts : [];
+  const candCaps = Array.isArray(candidateEdl?.captions) ? candidateEdl.captions : [];
+  const candOverlays = Array.isArray(candidateEdl?.overlays) ? candidateEdl.overlays : [];
+
+  const prevCuts = Array.isArray(existingEdl.cuts) ? existingEdl.cuts : [];
+  prevCuts.forEach((cut, idx) => {
+    if (!cut || !cut.userLocked) return;
+    expectedLockedCount++;
+    const cand = candCuts[idx];
+    const matches =
+      cand &&
+      cand.userLocked === true &&
+      String(cand.clipId || "") === String(cut.clipId || "") &&
+      Math.abs((Number(cand.startSec) || 0) - (Number(cut.startSec) || 0)) <= 0.02 &&
+      Math.abs((Number(cand.endSec) || 0) - (Number(cut.endSec) || 0)) <= 0.02 &&
+      Math.abs((Number(cand.speed) || 1) - (Number(cut.speed) || 1)) <= 0.02 &&
+      Boolean(cand.zoomPunch) === Boolean(cut.zoomPunch) &&
+      String(cand.transition || "cut") === String(cut.transition || "cut");
+    if (!matches) {
+      violations.push({
+        kind: "cut",
+        index: idx,
+        reason: `Locked cut #${idx + 1} (${cut.clipId} ${cut.startSec}-${cut.endSec}s) was altered or dropped`
+      });
+    }
+  });
+
+  const joinWords = (cap) =>
+    (Array.isArray(cap?.words) ? cap.words : [])
+      .map((w) => String(w?.text || "").trim())
+      .join(" ")
+      .trim()
+      .toLowerCase();
+
+  const prevCaps = Array.isArray(existingEdl.captions) ? existingEdl.captions : [];
+  prevCaps.forEach((cap, idx) => {
+    if (!cap || !cap.userLocked) return;
+    expectedLockedCount++;
+    const targetText = joinWords(cap);
+    const matches = candCaps.some(
+      (cand) =>
+        cand &&
+        cand.userLocked === true &&
+        Math.abs((Number(cand.startSec) || 0) - (Number(cap.startSec) || 0)) <= 0.03 &&
+        Math.abs((Number(cand.endSec) || 0) - (Number(cap.endSec) || 0)) <= 0.03 &&
+        (!targetText || joinWords(cand) === targetText)
+    );
+    if (!matches) {
+      violations.push({
+        kind: "caption",
+        index: idx,
+        reason: `Locked caption at ${Number(cap.startSec || 0).toFixed(2)}s was altered or dropped`
+      });
+    }
+  });
+
+  const prevOverlays = Array.isArray(existingEdl.overlays) ? existingEdl.overlays : [];
+  prevOverlays.forEach((ov, idx) => {
+    if (!ov || !ov.userLocked) return;
+    expectedLockedCount++;
+    const matches = candOverlays.some(
+      (cand) =>
+        cand &&
+        cand.userLocked === true &&
+        Math.abs((Number(cand.startSec) || 0) - (Number(ov.startSec) || 0)) <= 0.03 &&
+        Math.abs((Number(cand.endSec) || 0) - (Number(ov.endSec) || 0)) <= 0.03 &&
+        String(cand.type || "") === String(ov.type || "") &&
+        String(cand.title || "").trim() === String(ov.title || "").trim()
+    );
+    if (!matches) {
+      violations.push({
+        kind: "overlay",
+        index: idx,
+        reason: `Locked overlay "${ov.title || ov.type}" at ${Number(ov.startSec || 0).toFixed(2)}s was altered or dropped`
+      });
+    }
+  });
+
+  return {
+    ok: violations.length === 0,
+    expectedLockedCount,
+    violations
+  };
+}
+
+function auditPatternInterruptPacing(edl, clipsManifest = []) {
+  const { editedCuts, totalEditedDuration } = computeEditedCutsTimeline(edl?.cuts, clipsManifest);
+  if (editedCuts.length === 0 || totalEditedDuration <= 0.1) {
+    return {
+      ok: false,
+      maxStaticShotLimitSec: MAX_STATIC_SHOT_SEC,
+      longestStaticSpanSec: 0,
+      violations: [{ cutIndex: 0, startSec: 0, endSec: 0, durationSec: 0, reason: "Timeline contains no valid cuts" }]
+    };
+  }
+
+  const breakpoints = [0, totalEditedDuration];
+  for (let i = 1; i < editedCuts.length; i++) {
+    const prev = editedCuts[i - 1];
+    const curr = editedCuts[i];
+    const isVisualBreak =
+      curr.clipId !== prev.clipId ||
+      Math.abs(curr.startSec - prev.endSec) >= 0.08 ||
+      (curr.transition && curr.transition !== "cut") ||
+      curr.zoomPunch;
+    if (isVisualBreak) {
+      breakpoints.push(curr.editedStart);
+    }
+  }
+
+  for (const ov of Array.isArray(edl?.overlays) ? edl.overlays : []) {
+    if (!ov) continue;
+    const s = clamp(Number(ov.startSec) || 0, 0, totalEditedDuration);
+    const e = clamp(Number(ov.endSec) || 0, 0, totalEditedDuration);
+    if (e - s >= 0.3) {
+      breakpoints.push(s, e);
+    }
+  }
+
+  for (const b of Array.isArray(edl?.brollSuggestions) ? edl.brollSuggestions : []) {
+    if (!b) continue;
+    const s = clamp(Number(b.startSec) || 0, 0, totalEditedDuration);
+    const e = clamp(Number(b.endSec) || 0, 0, totalEditedDuration);
+    if (e - s >= 0.3) {
+      breakpoints.push(s, e);
+    }
+  }
+
+  breakpoints.sort((a, b) => a - b);
+  const deduped = [];
+  for (const bp of breakpoints) {
+    if (deduped.length === 0 || bp - deduped[deduped.length - 1] > 0.05) {
+      deduped.push(round3(bp));
+    }
+  }
+
+  const violations = [];
+  let longestStaticSpanSec = 0;
+  for (let k = 0; k < deduped.length - 1; k++) {
+    const a = deduped[k];
+    const b = deduped[k + 1];
+    const span = round3(b - a);
+    if (span > longestStaticSpanSec) longestStaticSpanSec = span;
+    if (span > MAX_STATIC_SHOT_SEC + 0.05) {
+      const mid = (a + b) / 2;
+      const cutMatch = editedCuts.find((c) => mid >= c.editedStart && mid <= c.editedEnd) || editedCuts[0];
+      violations.push({
+        cutIndex: cutMatch ? cutMatch.index : 0,
+        startSec: a,
+        endSec: b,
+        durationSec: span,
+        reason: `Static visual span ${a.toFixed(2)}s-${b.toFixed(2)}s (${span.toFixed(2)}s) exceeds ${MAX_STATIC_SHOT_SEC}s pattern-interrupt limit`
+      });
+    }
+  }
+
+  return {
+    ok: violations.length === 0,
+    maxStaticShotLimitSec: MAX_STATIC_SHOT_SEC,
+    longestStaticSpanSec,
+    violations
+  };
+}
+
+function auditSafeZones(edl, options = {}) {
+  const aspectRatio = String(options.aspectRatio || "9:16");
+  const isVertical = aspectRatio === "9:16";
+  const rawYPct =
+    options.captionOptions?.yPct ??
+    options.synthesizedTemplate?.captionStyle?.yPct ??
+    edl?.captionStyle?.yPct ??
+    76;
+  const captionYPct = Number.isFinite(Number(rawYPct)) ? Number(rawYPct) : 76;
+  const violations = [];
+
+  if (captionYPct < SAFE_CAPTION_Y_MIN || captionYPct > (isVertical ? REELS_SAFE_CAPTION_Y_MAX : SAFE_CAPTION_Y_MAX)) {
+    violations.push({
+      kind: "caption_safe_zone",
+      startSec: 0,
+      endSec: 0,
+      detail: `Caption yPct (${captionYPct}%) leaves ${aspectRatio} safe zone (${SAFE_CAPTION_Y_MIN}-${isVertical ? REELS_SAFE_CAPTION_Y_MAX : SAFE_CAPTION_Y_MAX}%)`
+    });
+  }
+
+  const sortedOverlays = [...(Array.isArray(edl?.overlays) ? edl.overlays : [])]
+    .filter((o) => o && typeof o === "object")
+    .sort((a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0));
+
+  for (let i = 0; i < sortedOverlays.length; i++) {
+    const ov = sortedOverlays[i];
+    const s = Number(ov.startSec) || 0;
+    const e = Number(ov.endSec) || 0;
+    if (ov.fullscreen === true || ov.type === "slate" || ov.type === "end_card") {
+      if (!(ov.userLocked && (ov.type === "slate" || ov.type === "end_card"))) {
+        violations.push({
+          kind: "fullscreen_obscure",
+          startSec: round3(s),
+          endSec: round3(e),
+          detail: `Overlay "${ov.title || ov.type}" uses unauthorized fullscreen/opaque style`
+        });
+      }
+    }
+    if (i > 0) {
+      const prev = sortedOverlays[i - 1];
+      const prevEnd = Number(prev.endSec) || 0;
+      if (s < prevEnd - 0.05) {
+        violations.push({
+          kind: "overlay_overlap",
+          startSec: round3(s),
+          endSec: round3(Math.min(e, prevEnd)),
+          detail: `Overlays "${prev.title || prev.type}" and "${ov.title || ov.type}" overlap simultaneously (${s.toFixed(2)}s < ${prevEnd.toFixed(2)}s)`
+        });
+      }
+    }
+  }
+
+  const sortedCaps = [...(Array.isArray(edl?.captions) ? edl.captions : [])]
+    .filter((c) => c && typeof c === "object")
+    .sort((a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0));
+
+  for (let i = 0; i < sortedCaps.length; i++) {
+    const cap = sortedCaps[i];
+    const cs = Number(cap.startSec) || 0;
+    const ce = Number(cap.endSec) || 0;
+    const words = Array.isArray(cap.words) ? cap.words : [];
+    if (words.length > 6) {
+      violations.push({
+        kind: "caption_overflow",
+        startSec: round3(cs),
+        endSec: round3(ce),
+        detail: `Caption phrase at ${cs.toFixed(2)}s has ${words.length} words (> 6 max for safe margins)`
+      });
+    }
+    if (i > 0) {
+      const prevCap = sortedCaps[i - 1];
+      const prevEnd = Number(prevCap.endSec) || 0;
+      if (cs < prevEnd - 0.05) {
+        violations.push({
+          kind: "caption_overlap",
+          startSec: round3(cs),
+          endSec: round3(Math.min(ce, prevEnd)),
+          detail: `Captions overlap at ${cs.toFixed(2)}s-${prevEnd.toFixed(2)}s`
+        });
+      }
+    }
+    // Check vertical safe-zone collision between caption band and simultaneous overlay band
+    for (const ov of sortedOverlays) {
+      const os = Number(ov.startSec) || 0;
+      const oe = Number(ov.endSec) || 0;
+      if (Math.min(ce, oe) - Math.max(cs, os) <= 0.05) continue;
+      if (MID_LOWER_OVERLAY_TYPES.has(ov.type) && captionYPct >= 42 && captionYPct <= 72) {
+        violations.push({
+          kind: "caption_overlay_collision",
+          startSec: round3(Math.max(cs, os)),
+          endSec: round3(Math.min(ce, oe)),
+          detail: `Caption yPct (${captionYPct}%) collides with ${ov.type} lower-third zone (42-72%)`
+        });
+      } else if (TOP_OVERLAY_TYPES.has(ov.type) && captionYPct <= 30) {
+        violations.push({
+          kind: "caption_overlay_collision",
+          startSec: round3(Math.max(cs, os)),
+          endSec: round3(Math.min(ce, oe)),
+          detail: `Caption yPct (${captionYPct}%) collides with ${ov.type} top zone (<= 30%)`
+        });
+      }
+    }
+  }
+
+  for (const b of Array.isArray(edl?.brollAssets) ? edl.brollAssets : []) {
+    const isOverlayAsset = b && (b.layerMode === "overlay" || b.mode === "overlay");
+    if (!isOverlayAsset) continue;
+    const xPct = Number(b.xPct) || 50;
+    const yPct = Number(b.yPct) || 50;
+    if (isVertical && (xPct > 84 || yPct < 13 || yPct > 82)) {
+      violations.push({
+        kind: "broll_safe_zone",
+        startSec: round3(Number(b.startSec) || 0),
+        endSec: round3(Number(b.endSec) || 0),
+        detail: `Overlay asset (${xPct}%, ${yPct}%) enters 9:16 Reels HUD danger zone`
+      });
+    }
+  }
+
+  return {
+    ok: violations.length === 0,
+    aspectRatio,
+    captionYPct,
+    violations
+  };
+}
+
+function resolveEntityWindowsOnEditedTimeline(edl, clipsManifest = [], listenAnalysis = null) {
+  const { editedCuts, totalEditedDuration } = computeEditedCutsTimeline(edl?.cuts, clipsManifest);
+  const captions = Array.isArray(edl?.captions) ? edl.captions : [];
+  const normalizeTxt = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9\u0900-\u097F₹$%]+/g, " ").trim();
+  const candidates = [];
+
+  const triggers = Array.isArray(listenAnalysis?.entityTriggers) ? listenAnalysis.entityTriggers : [];
+  for (const trig of triggers) {
+    if (!trig || !trig.text) continue;
+    const rawT = Number(trig.startSec) || 0;
+    let editedTimeSec = null;
+
+    const matchingCut = editedCuts.find((c) => rawT >= c.rawAudioStart - 0.15 && rawT <= c.rawAudioEnd + 0.15);
+    if (matchingCut) {
+      const clampedRaw = clamp(rawT, matchingCut.rawAudioStart, matchingCut.rawAudioEnd);
+      editedTimeSec = round3(matchingCut.editedStart + (clampedRaw - matchingCut.rawAudioStart) / matchingCut.speed);
+    } else {
+      const normTrig = normalizeTxt(trig.text);
+      if (normTrig) {
+        const capMatch = captions.find((cap) => {
+          const joined = normalizeTxt((cap.words || []).map((w) => w?.text || "").join(" "));
+          return joined.includes(normTrig);
+        });
+        if (capMatch) {
+          editedTimeSec = round3(Number(capMatch.startSec) || 0);
+        }
+      }
+    }
+
+    if (editedTimeSec !== null && editedTimeSec >= 0 && editedTimeSec <= totalEditedDuration + 0.1) {
+      candidates.push({
+        text: trig.text,
+        category: trig.category || "statistic",
+        editedTimeSec: clamp(editedTimeSec, 0, totalEditedDuration),
+        suggestedOverlay: trig.suggestedOverlay || "callout_2d",
+        numericValue: Number.isFinite(Number(trig.numericValue)) ? Number(trig.numericValue) : null,
+        prefix: trig.prefix || "",
+        suffix: trig.suffix || ""
+      });
+    }
+  }
+
+  // Fallback: detect strong numeric/currency/percentage tokens in captions if no explicit listenAnalysis triggers matched
+  if (candidates.length === 0 && captions.length > 0) {
+    for (const cap of captions) {
+      for (const w of Array.isArray(cap.words) ? cap.words : []) {
+        const rawText = String(w?.text || "").trim();
+        const m = rawText.match(/^([₹$+]?)(\d[\d,.]*)([%KkLlMmBb+xX]?)$/);
+        if (m && (m[1] || m[3] || Number(m[2].replace(/,/g, "")) >= 10)) {
+          const val = Number(m[2].replace(/,/g, ""));
+          candidates.push({
+            text: rawText,
+            category: m[1] === "₹" || m[1] === "$" ? "currency" : m[3] === "%" ? "percentage" : "statistic",
+            editedTimeSec: round3(clamp(Number(w.startSec ?? cap.startSec) || 0, 0, totalEditedDuration)),
+            suggestedOverlay: "number_counter",
+            numericValue: Number.isFinite(val) ? val : null,
+            prefix: m[1] || "",
+            suffix: m[3] || ""
+          });
+          break;
+        }
+      }
+      if (candidates.length >= 4) break;
+    }
+  }
+
+  // Deduplicate entities spaced < 1.2s apart
+  candidates.sort((a, b) => a.editedTimeSec - b.editedTimeSec);
+  const deduped = [];
+  for (const item of candidates) {
+    if (deduped.length === 0 || item.editedTimeSec - deduped[deduped.length - 1].editedTimeSec >= 1.2) {
+      deduped.push(item);
+    }
+  }
+  return deduped.slice(0, 6);
+}
+
+function auditEntityOverlayAlignment(edl, clipsManifest = [], listenAnalysis = null) {
+  const entities = resolveEntityWindowsOnEditedTimeline(edl, clipsManifest, listenAnalysis);
+  const overlays = Array.isArray(edl?.overlays) ? edl.overlays : [];
+  if (entities.length === 0) {
+    return { ok: true, totalEntitiesInEdit: 0, alignedCount: 0, misaligned: [] };
+  }
+
+  const misaligned = [];
+  let alignedCount = 0;
+  for (const ent of entities) {
+    const match = overlays.find((ov) => {
+      if (!ov) return false;
+      const os = Number(ov.startSec) || 0;
+      const oe = Number(ov.endSec) || 0;
+      return ent.editedTimeSec >= os - 1.5 && ent.editedTimeSec <= oe + 1.5;
+    });
+    if (!match) {
+      misaligned.push({
+        text: ent.text,
+        category: ent.category,
+        editedTimeSec: ent.editedTimeSec,
+        suggestedOverlay: ent.suggestedOverlay,
+        reason: `Entity "${ent.text}" at ${ent.editedTimeSec.toFixed(2)}s has no aligned overlay within +/-1.5s`
+      });
+    } else {
+      alignedCount++;
+    }
+  }
+
+  return {
+    ok: misaligned.length === 0,
+    totalEntitiesInEdit: entities.length,
+    alignedCount,
+    misaligned
+  };
+}
+
+export function auditEdlDeterministically({
+  edl,
+  existingEdl = null,
+  clipsManifest = [],
+  listenAnalysis = null,
+  aspectRatio = "9:16",
+  synthesizedTemplate = null,
+  captionOptions = null
+}) {
+  const { totalEditedDuration } = computeEditedCutsTimeline(edl?.cuts, clipsManifest);
+  const userLockedAudit = auditUserLockedPreservation(existingEdl, edl);
+  const pacingAudit = auditPatternInterruptPacing(edl, clipsManifest);
+  const safeZoneAudit = auditSafeZones(edl, { aspectRatio, synthesizedTemplate, captionOptions });
+  const entityAlignmentAudit = auditEntityOverlayAlignment(edl, clipsManifest, listenAnalysis);
+
+  const issues = [];
+  for (const v of userLockedAudit.violations) {
+    issues.push({ code: "user_locked", severity: "critical", message: v.reason });
+  }
+  for (const v of pacingAudit.violations) {
+    issues.push({ code: "pacing_4_5s", severity: "major", message: v.reason });
+  }
+  for (const v of safeZoneAudit.violations) {
+    issues.push({ code: "safe_zone", severity: v.kind === "fullscreen_obscure" ? "critical" : "major", message: v.detail });
+  }
+  for (const v of entityAlignmentAudit.misaligned) {
+    issues.push({ code: "entity_alignment", severity: "major", message: v.reason });
+  }
+
+  const penalty =
+    userLockedAudit.violations.length * 30 +
+    pacingAudit.violations.length * 18 +
+    safeZoneAudit.violations.length * 16 +
+    entityAlignmentAudit.misaligned.length * 10;
+  const score = Math.max(0, Math.min(100, Math.round(100 - penalty)));
+  const passed = issues.length === 0;
+
+  return {
+    passed,
+    score,
+    totalEditedDuration,
+    checks: {
+      userLockedPreserved: userLockedAudit.ok,
+      pacingCompliant: pacingAudit.ok,
+      safeZoneCompliant: safeZoneAudit.ok,
+      entityOverlayAligned: entityAlignmentAudit.ok
+    },
+    userLockedAudit,
+    pacingAudit,
+    safeZoneAudit,
+    entityAlignmentAudit,
+    issues
+  };
+}
+
+export function enforceDeterministicSafetyCleanup(
+  edl,
+  {
+    existingEdl = null,
+    clipsManifest = [],
+    listenAnalysis = null,
+    aspectRatio = "9:16",
+    synthesizedTemplate = null,
+    captionOptions = null
+  } = {}
+) {
+  let working = existingEdl ? preserveUserLockedItems(existingEdl, edl) : {
+    ...edl,
+    cuts: Array.isArray(edl?.cuts) ? edl.cuts.map((c) => ({ ...c })) : [],
+    captions: Array.isArray(edl?.captions) ? edl.captions.map((c) => ({ ...c, words: Array.isArray(c.words) ? c.words.map((w) => ({ ...w })) : [] })) : [],
+    overlays: Array.isArray(edl?.overlays) ? edl.overlays.map((o) => ({ ...o, bullets: Array.isArray(o.bullets) ? [...o.bullets] : [] })) : []
+  };
+
+  // 1. Force safe overlay types & zero unauthorized fullscreen boxes
+  working.overlays = (Array.isArray(working.overlays) ? working.overlays : []).map((ov) => ({
+    ...ov,
+    type: ov?.userLocked && ov?.type ? ov.type : SAFE_OVERLAY_ENUM.includes(ov?.type) ? ov.type : "headline_wall",
+    fullscreen: Boolean(ov?.userLocked && ov?.fullscreen && (ov.type === "slate" || ov.type === "end_card"))
+  }));
+
+  // 2. Resolve simultaneous overlay overlaps (respecting userLocked overlays)
+  const lockedOverlays = working.overlays.filter((o) => Boolean(o && o.userLocked));
+  const unlockedOverlays = working.overlays
+    .filter((o) => o && !o.userLocked)
+    .sort((a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0));
+
+  const cleanedUnlocked = [];
+  for (const ov of unlockedOverlays) {
+    let s = Math.max(0, Number(ov.startSec) || 0);
+    let e = Math.max(s, Number(ov.endSec) || s);
+    // Avoid overlapping locked overlays
+    for (const locked of lockedOverlays) {
+      const ls = Number(locked.startSec) || 0;
+      const le = Number(locked.endSec) || 0;
+      if (s < le + 0.05 && e > ls - 0.05) {
+        if (s < ls) e = Math.min(e, ls - 0.06);
+        else s = Math.max(s, le + 0.06);
+      }
+    }
+    // Avoid overlapping prior unlocked overlays
+    if (cleanedUnlocked.length > 0) {
+      const prev = cleanedUnlocked[cleanedUnlocked.length - 1];
+      if (s < prev.endSec + 0.05) {
+        s = round3(prev.endSec + 0.06);
+      }
+    }
+    if (e - s >= 0.7) {
+      cleanedUnlocked.push({ ...ov, startSec: round3(s), endSec: round3(e) });
+    }
+  }
+  working.overlays = [...lockedOverlays, ...cleanedUnlocked].sort(
+    (a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0)
+  );
+
+  // 3. Break up any remaining > 4.5s static shot spans cleanly
+  let pacing = auditPatternInterruptPacing(working, clipsManifest);
+  if (!pacing.ok) {
+    const { totalEditedDuration } = computeEditedCutsTimeline(working.cuts, clipsManifest);
+    const orderedViolations = [...pacing.violations].sort((a, b) => (b.cutIndex || 0) - (a.cutIndex || 0));
+    const splitCutIndices = new Set();
+    for (const v of orderedViolations) {
+      const cut = working.cuts[v.cutIndex];
+      const hasLockedCutAtOrAfter = (existingEdl?.cuts || []).some((c, idx) => c && c.userLocked && idx >= v.cutIndex);
+      if (cut && !cut.userLocked && !splitCutIndices.has(v.cutIndex) && v.durationSec > MAX_STATIC_SHOT_SEC + 0.05) {
+        const speed = clamp(Number(cut.speed) || 1.0, 0.5, 2.0);
+        const cutEditedDur = (Number(cut.endSec) - Number(cut.startSec)) / speed;
+        if (cutEditedDur > MAX_STATIC_SHOT_SEC + 0.05 && !hasLockedCutAtOrAfter) {
+          // Split unlocked long cut into <= 4.0s sub-cuts with a zoom punch
+          const segments = Math.ceil(cutEditedDur / 3.8);
+          const rawSpan = Number(cut.endSec) - Number(cut.startSec);
+          const step = rawSpan / segments;
+          const replacements = [];
+          for (let segIdx = 0; segIdx < segments; segIdx++) {
+            const s = round3(Number(cut.startSec) + segIdx * step);
+            const e = segIdx === segments - 1 ? round3(Number(cut.endSec)) : round3(Number(cut.startSec) + (segIdx + 1) * step);
+            replacements.push({
+              clipId: cut.clipId,
+              startSec: s,
+              endSec: e,
+              speed,
+              zoomPunch: segIdx % 2 === 0 ? true : Boolean(cut.zoomPunch),
+              transition: segIdx === 0 ? cut.transition || "cut" : "zoom_in"
+            });
+          }
+          working.cuts.splice(v.cutIndex, 1, ...replacements);
+          splitCutIndices.add(v.cutIndex);
+          continue;
+        }
+      }
+      // Fallback if cut is locked or spans contiguous locked cuts: insert non-overlapping pattern-interrupt overlay
+      const mid = round3(clamp((v.startSec + v.endSec) / 2, 0.2, Math.max(0.4, totalEditedDuration - 0.2)));
+      const ovStart = round3(Math.max(0, mid - 1.1));
+      const ovEnd = round3(Math.min(totalEditedDuration, ovStart + 2.2));
+      const collides = working.overlays.some((o) => ovStart < Number(o.endSec) + 0.06 && ovEnd > Number(o.startSec) - 0.06);
+      if (!collides && ovEnd - ovStart >= 0.8) {
+        working.overlays.push({
+          type: "callout_2d",
+          startSec: ovStart,
+          endSec: ovEnd,
+          title: working.projectTitle ? String(working.projectTitle).slice(0, 26) : "KEY POINT",
+          subtitle: "PATTERN INTERRUPT",
+          accentColor: "#38d6c4",
+          fullscreen: false
+        });
+      }
+    }
+    working.overlays.sort((a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0));
+  }
+
+  // 3b. Clamp 9:16 brollAssets overlay coordinates out of Reels HUD danger zones
+  if (aspectRatio === "9:16" && Array.isArray(working.brollAssets)) {
+    working.brollAssets = working.brollAssets.map((b) => {
+      if (!b || (b.layerMode !== "overlay" && b.mode !== "overlay")) return b;
+      return {
+        ...b,
+        xPct: clamp(Number(b.xPct) || 50, 10, 84),
+        yPct: clamp(Number(b.yPct) || 50, 14, 82)
+      };
+    });
+  }
+
+  // 4. Align up to 2 unaligned entity triggers if free overlay slots exist
+  const entityAudit = auditEntityOverlayAlignment(working, clipsManifest, listenAnalysis);
+  if (!entityAudit.ok) {
+    const { totalEditedDuration } = computeEditedCutsTimeline(working.cuts, clipsManifest);
+    for (const miss of entityAudit.misaligned.slice(0, 2)) {
+      const ovStart = round3(clamp(miss.editedTimeSec - 0.2, 0, Math.max(0, totalEditedDuration - 1.2)));
+      const ovEnd = round3(Math.min(totalEditedDuration, ovStart + 2.2));
+      if (ovEnd - ovStart < 0.8) continue;
+      const collides = working.overlays.some((o) => ovStart < Number(o.endSec) + 0.08 && ovEnd > Number(o.startSec) - 0.08);
+      if (collides) continue;
+      const numMatch = String(miss.text || "").match(/([₹$+]?)(\d[\d,.]*)([%KkLlMmBb+]?)/);
+      const isCounter = Boolean(numMatch) && (miss.suggestedOverlay === "number_counter" || miss.suggestedOverlay === "card_3d");
+      working.overlays.push({
+        type: isCounter ? miss.suggestedOverlay : SAFE_OVERLAY_ENUM.includes(miss.suggestedOverlay) ? miss.suggestedOverlay : "callout_2d",
+        startSec: ovStart,
+        endSec: ovEnd,
+        title: String(miss.text || "KEY METRIC").slice(0, 30),
+        subtitle: String(miss.category || "SPOTLIGHT").toUpperCase(),
+        ...(isCounter && numMatch
+          ? {
+              fromValue: 0,
+              toValue: Number(numMatch[2].replace(/,/g, "")) || 100,
+              prefix: numMatch[1] || "",
+              suffix: numMatch[3] || ""
+            }
+          : {}),
+        accentColor: isCounter ? "#f5a524" : "#38d6c4",
+        fullscreen: false
+      });
+    }
+    working.overlays.sort((a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0));
+  }
+
+  // 5. Final RQ-01 userLocked preservation guarantee
+  if (existingEdl) {
+    working = preserveUserLockedItems(existingEdl, working);
+  }
+  return working;
+}
+
 export const config = {
   maxDuration: 60
 };
@@ -486,6 +1332,8 @@ export default async function handler(req, res) {
       availableTemplates = [],
       availableMusic = [],
       allowAutoTemplateSynthesis = true,
+      listenAnalysis = null,
+      captionOptions = null,
       tier: rawTier = "",
       runId: rawRunId = "",
       agent = "agent8",
@@ -535,6 +1383,7 @@ export default async function handler(req, res) {
 
     const cleanTemplates = sanitizeAvailableTemplates(availableTemplates, String(aspectRatio || "9:16"));
     const cleanMusic = sanitizeAvailableMusic(availableMusic);
+    const cleanListen = sanitizeListenAnalysisForDirector(listenAnalysis);
 
     const userPrompt = String(prompt || "").trim() || (
       stylePreset
@@ -579,7 +1428,10 @@ export default async function handler(req, res) {
       audioBase64
         ? `AUDIO NOTE: The attached ${Math.round(Number(audioSampleRate) || 16000)}Hz mono audio track (${effectiveAudioDur.toFixed(2)}s total) concatenates ALL clips in exact manifest order (each clip begins at its audioOffsetSec, and speechSegments show detected voiced ranges inside each clip). Listen to the ENTIRE audio from 0.0s to ${effectiveAudioDur.toFixed(2)}s — transcribe and caption EVERY cut all the way to the end of the stitched timeline without stopping early.`
         : `AUDIO NOTE: Clips have no extracted audio track (silent or visual B-roll, total duration ${totalRawDuration.toFixed(2)}s). Design rhythmic visual cuts, high-impact hook captions, and Motion FX spanning 100% of the stitched timeline from 0.0s to the final cut's end.`,
-      `COVERAGE REQUIREMENT: Ensure captions and Motion FX overlays span ALL cuts from 0.0s through the final second of the stitched timeline (sum of all cut durations). Do NOT stop captions or overlays midway.`,
+      `COVERAGE & PACING REQUIREMENT: Ensure captions and Motion FX overlays span ALL cuts from 0.0s through the final second of the stitched timeline (sum of all cut durations). NEVER exceed ${MAX_STATIC_SHOT_SEC}s on any static shot without a cut, zoomPunch/transition, overlay, or B-roll pattern interrupt. Aspect Ratio: ${aspectRatio}.`,
+      cleanListen
+        ? `AGENT 1 AUDIO LISTENER SIGNALS (USE FOR JUMP CUTS, HOOKS & ENTITY-ALIGNED OVERLAYS):\n${JSON.stringify(cleanListen)}`
+        : "",
       cleanTemplates.length > 0
         ? `AVAILABLE TEMPLATES LIBRARY (${cleanTemplates.length}):\n${JSON.stringify(cleanTemplates)}`
         : "AVAILABLE TEMPLATES LIBRARY: [] (No custom Firestore templates loaded yet.)",
@@ -613,15 +1465,31 @@ export default async function handler(req, res) {
           .digest("hex")
       : "";
 
+    const listenDigest = cleanListen
+      ? crypto
+          .createHash("md5")
+          .update(
+            JSON.stringify({
+              topic: cleanListen.topic,
+              entityTriggers: cleanListen.entityTriggers.map((e) => `${e.text}@${e.startSec}`),
+              silenceCount: cleanListen.silenceGaps.length
+            })
+          )
+          .digest("hex")
+      : "";
+
     const cacheKey = crypto
       .createHash("sha256")
       .update(
         JSON.stringify({
           tier,
+          aspectRatio: String(aspectRatio || "9:16"),
+          captionYPct: captionOptions && Number.isFinite(Number(captionOptions.yPct)) ? Number(captionOptions.yPct) : null,
           uid: tier === "ultra" ? uid : "",
           clips: cleanManifest,
           prompt: userPrompt,
           stylePreset,
+          listenDigest,
           existingEdl: existingEdl
             ? { cuts: existingEdl.cuts?.length, title: existingEdl.projectTitle, lockDigest: existingEdlLockDigest }
             : null,
@@ -676,7 +1544,7 @@ export default async function handler(req, res) {
       }
     });
 
-    const parsed = aiResult.parsed;
+    let parsed = aiResult.parsed;
 
     let cleanSynthesizedTemplate = null;
     if (allowAutoTemplateSynthesis && parsed.synthesizedTemplate && typeof parsed.synthesizedTemplate === "object") {
@@ -694,6 +1562,163 @@ export default async function handler(req, res) {
         ? parsed.matchedMusicId.trim()
         : "";
 
+    // Agent 6 · Ruthless QA Reviewer Loop (Gemini 3.8 Flash + at most 1 surgical retry patch)
+    if (cleanSynthesizedTemplate?.captionStyle && String(aspectRatio || "9:16") === "9:16") {
+      cleanSynthesizedTemplate.captionStyle.yPct = clamp(
+        Number(cleanSynthesizedTemplate.captionStyle.yPct) || 76,
+        SAFE_CAPTION_Y_MIN,
+        REELS_SAFE_CAPTION_Y_MAX
+      );
+    }
+
+    const preAudit = auditEdlDeterministically({
+      edl: parsed,
+      existingEdl,
+      clipsManifest: cleanManifest,
+      listenAnalysis: cleanListen,
+      aspectRatio: String(aspectRatio || "9:16"),
+      synthesizedTemplate: cleanSynthesizedTemplate,
+      captionOptions
+    });
+
+    const lockedSummary = existingEdl
+      ? {
+          cuts: (existingEdl.cuts || [])
+            .map((c, idx) => (c && c.userLocked ? { index: idx, ...c } : null))
+            .filter(Boolean),
+          captions: (existingEdl.captions || []).filter((c) => c && c.userLocked),
+          overlays: (existingEdl.overlays || []).filter((o) => o && o.userLocked)
+        }
+      : { cuts: [], captions: [], overlays: [] };
+
+    let reviewerOutput = null;
+    let reviewerModelUsed = null;
+    let reviewerSource = "deterministic-fallback";
+    const modelsUsedSet = new Set(Array.isArray(aiResult.modelsUsed) ? aiResult.modelsUsed : [aiResult.model].filter(Boolean));
+
+    const canCallGeminiReviewer = Boolean(geminiApiKey || req._genAI);
+    if (canCallGeminiReviewer) {
+      try {
+        const reviewerBrief = [
+          `ASPECT RATIO: ${String(aspectRatio || "9:16")}`,
+          `CLIPS MANIFEST:\n${JSON.stringify(cleanManifest)}`,
+          cleanListen
+            ? `AGENT 1 AUDIO LISTENER ENTITY TRIGGERS & SIGNALS:\n${JSON.stringify({
+                entityTriggers: cleanListen.entityTriggers,
+                silenceGaps: cleanListen.silenceGaps.slice(0, 12),
+                energySpikes: cleanListen.energySpikes.slice(0, 10)
+              })}`
+            : "AGENT 1 AUDIO LISTENER ENTITY TRIGGERS: []",
+          hasLockedOverrides
+            ? `USER-LOCKED OVERRIDES FROM EXISTING EDL (RQ-01):\n${JSON.stringify(lockedSummary)}`
+            : "USER-LOCKED OVERRIDES: None",
+          `DETERMINISTIC PRE-AUDIT FINDINGS:\n${JSON.stringify(preAudit)}`,
+          `DIRECTOR CANDIDATE EDL:\n${JSON.stringify(parsed)}`
+        ].join("\n\n");
+
+        const revRes = await callGeminiJson({
+          apiKey: geminiApiKey,
+          genAI: req._genAI || null,
+          models: REVIEWER_MODELS,
+          agentKey: "agent6",
+          systemInstruction: REVIEWER_SYSTEM_INSTRUCTION,
+          parts: [{ text: reviewerBrief }],
+          responseSchema: REVIEWER_RESPONSE_SCHEMA,
+          temperature: 0.15,
+          maxOutputTokens: 2048
+        });
+
+        if (revRes && revRes.parsed && typeof revRes.parsed.approved === "boolean") {
+          reviewerOutput = revRes.parsed;
+          reviewerModelUsed = revRes.model || TIER1_MODELS.FLASH;
+          reviewerSource = "gemini-3.8-flash";
+          modelsUsedSet.add(reviewerModelUsed);
+        }
+      } catch (revErr) {
+        console.warn("[auto-edit] Agent 6 Reviewer fallback to deterministic audit:", revErr?.message || revErr);
+      }
+    }
+
+    const llmDefects = Array.isArray(reviewerOutput?.defects) ? reviewerOutput.defects : [];
+    const needsSurgicalRetry =
+      !preAudit.passed || (reviewerOutput ? reviewerOutput.approved === false : false);
+
+    let surgicalRetryUsed = false;
+    let surgicalRetryCount = 0;
+    let patchModelUsed = null;
+
+    if (needsSurgicalRetry && canCallGeminiReviewer && surgicalRetryCount < MAX_QA_SURGICAL_RETRIES) {
+      surgicalRetryCount = 1;
+      try {
+        const combinedDefects = [
+          ...preAudit.issues.map((i) => ({
+            category: i.code,
+            severity: i.severity,
+            description: i.message,
+            surgicalFixInstruction: i.message
+          })),
+          ...llmDefects
+        ];
+
+        const patchBrief = [
+          `ASPECT RATIO: ${String(aspectRatio || "9:16")}`,
+          `CLIPS MANIFEST:\n${JSON.stringify(cleanManifest)}`,
+          hasLockedOverrides
+            ? `USER-LOCKED OVERRIDES (DO NOT ALTER):\n${JSON.stringify(lockedSummary)}`
+            : "",
+          cleanListen?.entityTriggers?.length
+            ? `ENTITY TRIGGERS TO ALIGN:\n${JSON.stringify(cleanListen.entityTriggers)}`
+            : "",
+          `AGENT 6 DEFECTS TO FIX SURGICALLY:\n${JSON.stringify(combinedDefects.slice(0, 12))}`,
+          reviewerOutput?.surgicalPatchPrompt
+            ? `SURGICAL PATCH INSTRUCTION:\n${reviewerOutput.surgicalPatchPrompt}`
+            : "",
+          `CURRENT DRAFT EDL:\n${JSON.stringify(parsed)}`
+        ]
+          .filter(Boolean)
+          .join("\n\n");
+
+        const patchRes = await callGeminiJson({
+          apiKey: geminiApiKey,
+          genAI: req._genAI || null,
+          models: REVIEWER_MODELS,
+          agentKey: "agent6",
+          systemInstruction: SURGICAL_PATCH_SYSTEM_INSTRUCTION,
+          parts: [{ text: patchBrief }],
+          responseSchema: EDL_RESPONSE_SCHEMA,
+          temperature: 0.2,
+          maxOutputTokens: 8192
+        });
+
+        if (patchRes?.parsed && Array.isArray(patchRes.parsed.cuts) && patchRes.parsed.cuts.length > 0) {
+          const candidatePatched = {
+            ...parsed,
+            ...patchRes.parsed,
+            matchedTemplateId: patchRes.parsed.matchedTemplateId || parsed.matchedTemplateId || matchedTemplateId,
+            matchedMusicId: patchRes.parsed.matchedMusicId || parsed.matchedMusicId || matchedMusicId,
+            synthesizedTemplate: parsed.synthesizedTemplate || patchRes.parsed.synthesizedTemplate || null
+          };
+          const patchAudit = auditEdlDeterministically({
+            edl: candidatePatched,
+            existingEdl,
+            clipsManifest: cleanManifest,
+            listenAnalysis: cleanListen,
+            aspectRatio: String(aspectRatio || "9:16"),
+            synthesizedTemplate: cleanSynthesizedTemplate,
+            captionOptions
+          });
+          if (patchAudit.score >= preAudit.score - 5 || candidatePatched.cuts.length >= parsed.cuts.length) {
+            parsed = candidatePatched;
+            patchModelUsed = patchRes.model || TIER1_MODELS.FLASH;
+            surgicalRetryUsed = true;
+            modelsUsedSet.add(patchModelUsed);
+          }
+        }
+      } catch (patchErr) {
+        console.warn("[auto-edit] Agent 6 surgical retry fallback to deterministic cleanup:", patchErr?.message || patchErr);
+      }
+    }
+
     if (Array.isArray(parsed.overlays)) {
       parsed.overlays = parsed.overlays.map((ov) => ({
         ...ov,
@@ -702,7 +1727,55 @@ export default async function handler(req, res) {
       }));
     }
 
-    const finalEdl = existingEdl ? preserveUserLockedItems(existingEdl, parsed) : parsed;
+    const finalEdl = enforceDeterministicSafetyCleanup(parsed, {
+      existingEdl,
+      clipsManifest: cleanManifest,
+      listenAnalysis: cleanListen,
+      aspectRatio: String(aspectRatio || "9:16"),
+      synthesizedTemplate: cleanSynthesizedTemplate,
+      captionOptions
+    });
+
+    const finalAudit = auditEdlDeterministically({
+      edl: finalEdl,
+      existingEdl,
+      clipsManifest: cleanManifest,
+      listenAnalysis: cleanListen,
+      aspectRatio: String(aspectRatio || "9:16"),
+      synthesizedTemplate: cleanSynthesizedTemplate,
+      captionOptions
+    });
+
+    const qaReview = {
+      reviewerModel: reviewerModelUsed,
+      reviewerSource,
+      approved: finalAudit.passed,
+      approvedOnFirstPass: !surgicalRetryUsed && finalAudit.passed,
+      surgicalRetryUsed,
+      surgicalRetryCount,
+      maxSurgicalRetries: MAX_QA_SURGICAL_RETRIES,
+      patchModel: patchModelUsed,
+      qaScore: finalAudit.score,
+      checks: {
+        userLockedPreserved: finalAudit.userLockedAudit.ok,
+        pacingOk: finalAudit.pacingAudit.ok,
+        maxStaticShotLimitSec: MAX_STATIC_SHOT_SEC,
+        longestStaticSpanSec: finalAudit.pacingAudit.longestStaticSpanSec,
+        safeZonesOk: finalAudit.safeZoneAudit.ok,
+        entityAlignmentOk: finalAudit.entityAlignmentAudit.ok
+      },
+      initialDefectsCount: preAudit.issues.length + llmDefects.length,
+      remainingIssues: finalAudit.issues.map((i) => i.message),
+      summary: surgicalRetryUsed
+        ? finalAudit.passed
+          ? `QA passed (${finalAudit.score}/100, 1 surgical patch applied)`
+          : `QA patched (${finalAudit.score}/100, ${finalAudit.issues.length} note(s))`
+        : reviewerOutput?.reviewerSummary ||
+          (finalAudit.passed
+            ? `QA passed (${finalAudit.score}/100)`
+            : `QA completed (${finalAudit.score}/100, ${finalAudit.issues.length} note(s))`)
+    };
+
     agentsSucceeded = totalAgents;
 
     // Persist evolved Creator DNA (including desktop NLE manual edit-delta summary) on Ultra runs
@@ -744,13 +1817,14 @@ export default async function handler(req, res) {
       edl: finalEdl,
       model: aiResult.model,
       provider: aiResult.provider,
-      modelsUsed: aiResult.modelsUsed,
+      modelsUsed: [...modelsUsedSet],
       tier,
       runId,
       usedCreatorDna: aiResult.usedCreatorDna,
       matchedTemplateId,
       matchedMusicId,
       synthesizedTemplate: cleanSynthesizedTemplate,
+      qaReview,
       ...(updatedStyleProfile ? { styleProfile: updatedStyleProfile } : {}),
       ...(settlement
         ? {
