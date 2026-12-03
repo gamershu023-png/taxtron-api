@@ -25,12 +25,18 @@ export async function invokeCommand(cmd, args = {}) {
 
 export function convertLocalFileSrc(localPath) {
   if (!localPath) return "";
-  if (/^(blob:|https?:|data:|asset:)/i.test(localPath)) return localPath;
+  const trimmed = String(localPath).trim();
+  if (!trimmed) return "";
+  if (/^(blob:|https?:|data:|asset:)/i.test(trimmed)) return trimmed;
   const t = getTauriGlobal();
   if (t?.core?.convertFileSrc) {
-    return t.core.convertFileSrc(localPath);
+    try {
+      return t.core.convertFileSrc(trimmed);
+    } catch (err) {
+      console.warn("[TauriBridge] convertFileSrc failed for path:", trimmed, err);
+    }
   }
-  return localPath;
+  return trimmed;
 }
 
 export async function listenEvent(eventName, handler) {
@@ -89,8 +95,10 @@ export async function pickLocalMediaFiles() {
     input.type = "file";
     input.multiple = true;
     input.accept = ".mp4,.mov,.mp3,.wav,.png,.jpg,.jpeg,.webp,video/*,audio/*,image/*";
-    input.onchange = () => {
-      const files = Array.from(input.files || []);
+    let settled = false;
+    const finish = (files) => {
+      if (settled) return;
+      settled = true;
       resolve(
         files.map((file) => ({
           isNativePath: false,
@@ -101,6 +109,8 @@ export async function pickLocalMediaFiles() {
         }))
       );
     };
+    input.onchange = () => finish(Array.from(input.files || []));
+    input.addEventListener("cancel", () => finish([]));
     input.click();
   });
 }
@@ -145,7 +155,7 @@ export async function cancelLocalRender() {
  * Launch the system browser to Taxtron's auth handoff page and wait for the
  * local 127.0.0.1 loopback callback with Google OAuth / Firebase credentials.
  */
-export async function startDesktopGoogleAuth(authPageUrl = "https://taxtron.in/studio/auth") {
+export async function startDesktopGoogleAuth(authPageUrl = "https://taxtron.in/studio/auth/") {
   if (!isTauriRuntime()) {
     throw new Error("Desktop browser auth handoff is only available inside Tauri.");
   }

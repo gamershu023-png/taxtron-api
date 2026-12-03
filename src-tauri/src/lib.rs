@@ -175,6 +175,10 @@ struct VideoClipItem {
     mute_audio: bool,
     #[serde(default)]
     has_audio: Option<bool>,
+    #[serde(default)]
+    bg_removal: bool,
+    #[serde(default)]
+    face_mask: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1294,9 +1298,20 @@ async fn render_timeline_edl(
         let scaled_h = (((out_h as f64) * zoom_scale).round() as u32).max(out_h);
         let scaled_w = (scaled_w / 2) * 2;
         let scaled_h = (scaled_h / 2) * 2;
+        let max_dx = ((scaled_w - out_w) / 2) as i32;
+        let max_dy = ((scaled_h - out_h) / 2) as i32;
+        let crop_x = (max_dx - (clip.pos_x.round() as i32)).clamp(0, (scaled_w - out_w) as i32);
+        let crop_y = (max_dy - (clip.pos_y.round() as i32)).clamp(0, (scaled_h - out_h) as i32);
+        let mut extra_fx = String::new();
+        if clip.face_mask {
+            extra_fx.push_str(",vignette=PI/5");
+        }
+        if clip.bg_removal {
+            extra_fx.push_str(",eq=contrast=1.06:saturation=1.04");
+        }
 
         filter_parts.push(format!(
-            "[{in_idx}:v]trim=start={:.3}:end={:.3},setpts=(PTS-STARTPTS)/{:.4},fps={fps},scale={scaled_w}:{scaled_h}:force_original_aspect_ratio=increase,crop={out_w}:{out_h},setsar=1,format=rgba[{v_label}]",
+            "[{in_idx}:v]trim=start={:.3}:end={:.3},setpts=(PTS-STARTPTS)/{:.4},fps={fps},scale={scaled_w}:{scaled_h}:force_original_aspect_ratio=increase,crop={out_w}:{out_h}:{crop_x}:{crop_y},setsar=1{extra_fx},format=rgba[{v_label}]",
             clip.start_sec.max(0.0),
             clip.end_sec.max(clip.start_sec + 0.05),
             speed
@@ -1911,19 +1926,35 @@ fn write_http_response(
     cors_origin: &str,
     body: &str,
 ) {
-    let resp = format!(
-        "HTTP/1.1 {status}\r\n\
-         Content-Type: {content_type}\r\n\
-         Content-Length: {}\r\n\
-         Access-Control-Allow-Origin: {cors_origin}\r\n\
-         Access-Control-Allow-Methods: POST, GET, OPTIONS\r\n\
-         Access-Control-Allow-Headers: Content-Type\r\n\
-         Access-Control-Allow-Private-Network: true\r\n\
-         Cache-Control: no-store\r\n\
-         Connection: close\r\n\r\n\
-         {body}",
-        body.as_bytes().len()
-    );
+    let is_no_content = status.starts_with("204");
+    let resp = if is_no_content {
+        format!(
+            "HTTP/1.1 {status}\r\n\
+             Access-Control-Allow-Origin: {cors_origin}\r\n\
+             Vary: Origin\r\n\
+             Access-Control-Allow-Methods: POST, GET, OPTIONS\r\n\
+             Access-Control-Allow-Headers: Content-Type, Accept\r\n\
+             Access-Control-Allow-Private-Network: true\r\n\
+             Access-Control-Max-Age: 600\r\n\
+             Cache-Control: no-store\r\n\
+             Connection: close\r\n\r\n"
+        )
+    } else {
+        format!(
+            "HTTP/1.1 {status}\r\n\
+             Content-Type: {content_type}\r\n\
+             Content-Length: {}\r\n\
+             Access-Control-Allow-Origin: {cors_origin}\r\n\
+             Vary: Origin\r\n\
+             Access-Control-Allow-Methods: POST, GET, OPTIONS\r\n\
+             Access-Control-Allow-Headers: Content-Type, Accept\r\n\
+             Access-Control-Allow-Private-Network: true\r\n\
+             Cache-Control: no-store\r\n\
+             Connection: close\r\n\r\n\
+             {body}",
+            body.as_bytes().len()
+        )
+    };
     let _ = stream.write_all(resp.as_bytes());
     let _ = stream.flush();
 }
@@ -1965,8 +1996,8 @@ fn handle_loopback_auth_connection(
     mut stream: TcpStream,
     expected_state: &str,
 ) -> Option<Result<DesktopAuthCallbackResult, String>> {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
 
     let mut raw = Vec::with_capacity(4096);
     let mut buf = [0u8; 2048];
@@ -2212,8 +2243,13 @@ async fn start_desktop_google_auth(
     let base_url = auth_page_url
         .as_deref()
         .map(str::trim)
-        .filter(|s| s.starts_with("https://taxtron.in/") || s.starts_with("http://localhost"))
-        .unwrap_or("https://taxtron.in/studio/auth");
+        .filter(|s| {
+            s.starts_with("https://taxtron.in/")
+                || s.starts_with("https://www.taxtron.in/")
+                || s.starts_with("http://localhost")
+                || s.starts_with("http://127.0.0.1")
+        })
+        .unwrap_or("https://taxtron.in/studio/auth/");
     let sep = if base_url.contains('?') { '&' } else { '?' };
     let launch_url = format!("{base_url}{sep}port={port}&state={expected_state}");
 
@@ -2223,13 +2259,13 @@ async fn start_desktop_google_auth(
 
     let app_for_focus = app.clone();
     let outcome = tauri::async_runtime::spawn_blocking(move || {
-        let deadline = Instant::now() + Duration::from_secs(180);
+        let deadline = Instant::now() + Duration::from_secs(120);
         loop {
             if shared_gen.load(Ordering::SeqCst) != my_gen {
                 return Err("Sign-in canceled or superseded by a newer request.".to_string());
             }
             if Instant::now() >= deadline {
-                return Err("Browser sign-in timed out after 3 minutes. Please click Sign In again.".to_string());
+                return Err("Browser sign-in timed out after 2 minutes. Please click Sign In again.".to_string());
             }
 
             match listener.accept() {

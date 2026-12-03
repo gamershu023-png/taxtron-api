@@ -101,10 +101,12 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  padding: 0 10px;
   background: #0c1019;
   border-bottom: 1px solid var(--border);
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .topbar-left,
@@ -112,12 +114,19 @@ button {
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.topbar-center,
+.topbar-right {
+  flex-shrink: 0;
 }
 
 .brand-mark {
   width: 26px;
   height: 26px;
+  flex-shrink: 0;
   border-radius: 7px;
   display: grid;
   place-items: center;
@@ -128,12 +137,14 @@ button {
 }
 
 .project-title-input {
-  width: 190px;
+  width: clamp(110px, 13vw, 190px);
+  min-width: 92px;
   background: transparent;
   border: 1px solid transparent;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12.5px;
   padding: 4px 6px;
+  text-overflow: ellipsis;
 }
 .project-title-input:hover,
 .project-title-input:focus {
@@ -277,8 +288,8 @@ button {
    PAGE 3: EDIT (4-Zone DaVinci Resolve CSS Grid Layout)
    ========================================================================= */
 #page-edit {
-  grid-template-columns: 320px 1fr 300px;
-  grid-template-rows: minmax(280px, 54%) 1fr;
+  grid-template-columns: clamp(244px, 22vw, 310px) minmax(320px, 1fr) clamp(238px, 21vw, 296px);
+  grid-template-rows: minmax(220px, 55%) minmax(175px, 1fr);
   gap: 4px;
   padding: 4px;
   background: var(--bg-root);
@@ -489,6 +500,7 @@ button {
 }
 
 #programGlCanvas,
+#program2dCanvas,
 #programOverlayCanvas {
   display: block;
   width: 100%;
@@ -501,27 +513,71 @@ button {
   pointer-events: none;
 }
 
+.media-element-host {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 2px;
+  height: 2px;
+  opacity: 0.001;
+  pointer-events: none;
+  overflow: hidden;
+}
+
 .viewer-transport {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 10px;
+  padding: 5px 8px;
   background: #0e131e;
   border-top: 1px solid var(--border);
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.transport-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.duration-display {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
 .timecode-display {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--accent);
   background: #080c14;
   border: 1px solid var(--border);
   border-radius: 5px;
-  padding: 3px 8px;
+  padding: 2px 7px;
   letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ai-tools-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ai-tool-btn {
+  justify-content: flex-start;
+  padding: 4px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .viewer-ruler-bar {
@@ -555,22 +611,27 @@ button {
 }
 .field-row {
   display: grid;
-  grid-template-columns: 96px 1fr 48px;
+  grid-template-columns: minmax(68px, 84px) minmax(0, 1fr) 44px;
   align-items: center;
   gap: 6px;
   margin-bottom: 7px;
   font-size: 11.5px;
   color: var(--text-muted);
 }
+.field-row > * {
+  min-width: 0;
+}
 .field-row input[type="range"] {
+  width: 100%;
   padding: 0;
   accent-color: var(--accent);
 }
 .field-val {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   text-align: right;
   color: var(--text);
+  white-space: nowrap;
 }
 
 /* Bottom: Multi-Track Magnetic Timeline (V1-V6, A1-A6) */
@@ -583,12 +644,22 @@ button {
   border-bottom: 1px solid var(--border);
   gap: 8px;
   flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.timeline-keys-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .timeline-viewport {
   flex: 1;
   display: grid;
-  grid-template-columns: 116px 1fr;
+  grid-template-columns: 108px minmax(0, 1fr);
   overflow: hidden;
   min-height: 0;
 }
@@ -598,14 +669,15 @@ button {
   border-right: 1px solid var(--border);
   overflow-y: hidden;
   padding-top: 24px;
+  padding-bottom: 10px;
 }
 
 .track-header-row {
-  height: 36px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 8px;
+  padding: 0 7px;
   border-bottom: 1px solid #1a2233;
   font-size: 11px;
   font-weight: 700;
@@ -641,6 +713,8 @@ button {
   position: relative;
   overflow: auto;
   background: #0a0e17;
+  min-width: 0;
+  min-height: 0;
 }
 
 .timeline-ruler {
@@ -664,8 +738,13 @@ button {
 
 .track-lane {
   position: relative;
-  height: 36px;
+  height: 32px;
   border-bottom: 1px solid #161e2e;
+}
+.track-lane.drop-hover {
+  outline: 1px dashed var(--accent);
+  outline-offset: -2px;
+  background: rgba(56, 214, 196, 0.14) !important;
 }
 .track-lane.track-v {
   background: var(--bg-track-v);
@@ -770,7 +849,7 @@ button {
    OTHER 4 PAGES: MEDIA, AI CUT, COLOR & AUDIO, DELIVER
    ========================================================================= */
 #page-media {
-  grid-template-columns: 1fr 360px;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 360px);
   gap: 6px;
   padding: 6px;
 }
@@ -809,20 +888,20 @@ button {
 }
 
 #page-aicut {
-  grid-template-columns: 380px 1fr;
+  grid-template-columns: clamp(300px, 31vw, 380px) minmax(0, 1fr);
   gap: 6px;
   padding: 6px;
 }
 
 #page-color {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;
   padding: 6px;
 }
 
 .lut-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -844,7 +923,7 @@ button {
 
 .mixer-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
   gap: 8px;
   margin-top: 10px;
 }
@@ -857,6 +936,7 @@ button {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 .mixer-fader {
   writing-mode: vertical-lr;
@@ -866,7 +946,7 @@ button {
 }
 
 #page-deliver {
-  grid-template-columns: 420px 1fr;
+  grid-template-columns: clamp(310px, 34vw, 420px) minmax(0, 1fr);
   gap: 6px;
   padding: 6px;
 }
@@ -910,14 +990,16 @@ button {
   gap: 6px;
   background: #0b0f18;
   border-top: 1px solid var(--border);
-  padding: 0 14px;
+  padding: 0 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .page-tab {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 18px;
+  padding: 7px 16px;
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
@@ -925,6 +1007,8 @@ button {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.03em;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.14s ease;
 }
 .page-tab:hover {
@@ -964,4 +1048,53 @@ button {
 .toast.error {
   border-color: var(--danger);
   color: #fecaca;
+}
+
+/* =========================================================================
+   Responsive Breakpoints for 1366x768 & 100%-125% Windows DPI Scaling
+   ========================================================================= */
+@media (max-width: 1260px) {
+  .hide-compact {
+    display: none;
+  }
+  .timeline-keys-hint {
+    display: none;
+  }
+  .panel-header {
+    padding: 6px 8px;
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .hide-narrow {
+    display: none;
+  }
+  .duration-display {
+    display: none;
+  }
+  .page-tab {
+    padding: 6px 12px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-height: 680px) {
+  .nle-shell {
+    grid-template-rows: 38px 1fr 38px;
+  }
+  #page-edit {
+    grid-template-rows: minmax(210px, 54%) minmax(160px, 1fr);
+  }
+  .panel-body {
+    padding: 8px;
+  }
+  .track-header-row,
+  .track-lane {
+    height: 28px;
+  }
+  .track-header-row.track-cap,
+  .track-lane.track-cap {
+    height: 24px;
+  }
 }

@@ -222,6 +222,7 @@ export class EdlStore {
             gainDb: edl.tracks[track]?.gainDb ?? 0,
             mute: false,
             peaks: mediaItem.peaks || [],
+            provisionalDuration: !mediaItem.durationProbed,
             userLocked: false
           });
         } else {
@@ -252,8 +253,11 @@ export class EdlStore {
             gainDb: 0,
             muteAudio: false,
             hasAudio: Boolean(mediaItem.hasAudio),
+            bgRemoval: false,
+            faceMask: false,
             peaks: mediaItem.peaks || [],
             transition: "cut",
+            provisionalDuration: !mediaItem.durationProbed,
             userLocked: false
           });
         }
@@ -337,15 +341,21 @@ export class EdlStore {
         }
 
         if (Array.isArray(aiEdl.cuts) && aiEdl.cuts.length > 0) {
+          const prevV1 = edl.videoClips.filter((c) => c.track === "V1");
+          const prevFxByMedia = new Map(prevV1.map((c) => [c.mediaId, { bgRemoval: Boolean(c.bgRemoval), faceMask: Boolean(c.faceMask) }]));
           const nonV1 = edl.videoClips.filter((c) => c.track !== "V1");
           const newV1 = [];
           let cursor = 0;
           for (const cut of aiEdl.cuts) {
             const media = mediaPoolMap.get(cut.clipId) || [...mediaPoolMap.values()].find((m) => m.kind === "video");
             if (!media) continue;
+            const mediaDur = Math.max(0.5, Number(media.durationSec) || 5);
             const speed = Math.max(0.5, Math.min(2.0, Number(cut.speed) || 1.0));
-            const startSec = Math.max(0, Number(cut.startSec) || 0);
-            const endSec = Math.max(startSec + 0.3, Math.min(media.durationSec || 300, Number(cut.endSec) || media.durationSec || 5));
+            const rawStart = Math.max(0, Number(cut.startSec) || 0);
+            const startSec = Math.min(rawStart, Math.max(0, mediaDur - 0.3));
+            const rawEnd = Number.isFinite(Number(cut.endSec)) ? Number(cut.endSec) : mediaDur;
+            const endSec = Math.max(startSec + 0.3, Math.min(mediaDur, rawEnd));
+            const prevFx = prevFxByMedia.get(media.id) || { bgRemoval: false, faceMask: false };
             newV1.push({
               id: nextId("vclip"),
               mediaId: media.id,
@@ -367,8 +377,11 @@ export class EdlStore {
               gainDb: 0,
               muteAudio: false,
               hasAudio: Boolean(media.hasAudio),
+              bgRemoval: Boolean(cut.bgRemoval ?? prevFx.bgRemoval),
+              faceMask: Boolean(cut.faceMask ?? prevFx.faceMask),
               peaks: media.peaks || [],
               transition: cut.transition || "cut",
+              provisionalDuration: false,
               userLocked: Boolean(cut.userLocked)
             });
             cursor += (endSec - startSec) / speed;
@@ -379,23 +392,30 @@ export class EdlStore {
         }
 
         if (Array.isArray(aiEdl.captions)) {
-          edl.captions = aiEdl.captions.map((cap) => ({
-            id: nextId("cap"),
-            startSec: Math.max(0, Number(cap.startSec) || 0),
-            endSec: Math.max(0.2, Number(cap.endSec) || 1.0),
-            text: Array.isArray(cap.words) && cap.words.length
-              ? cap.words.map((w) => w.text).join(" ")
-              : String(cap.text || ""),
-            words: Array.isArray(cap.words)
-              ? cap.words.map((w) => ({
-                  text: String(w.text || ""),
-                  startSec: Number(w.startSec) || 0,
-                  endSec: Number(w.endSec) || 0,
-                  highlight: Boolean(w.highlight)
-                }))
-              : [],
-            userLocked: Boolean(cap.userLocked)
-          }));
+          edl.captions = aiEdl.captions
+            .map((cap) => {
+              const s = Math.max(0, Number(cap.startSec) || 0);
+              const e = Math.max(s + 0.2, Number(cap.endSec) || s + 1.0);
+              return {
+                id: nextId("cap"),
+                startSec: s,
+                endSec: e,
+                text:
+                  Array.isArray(cap.words) && cap.words.length
+                    ? cap.words.map((w) => w.text).join(" ")
+                    : String(cap.text || ""),
+                words: Array.isArray(cap.words)
+                  ? cap.words.map((w) => ({
+                      text: String(w.text || ""),
+                      startSec: Number(w.startSec) || s,
+                      endSec: Number(w.endSec) || e,
+                      highlight: Boolean(w.highlight)
+                    }))
+                  : [],
+                userLocked: Boolean(cap.userLocked)
+              };
+            })
+            .sort((a, b) => a.startSec - b.startSec);
         }
       },
       { reason: "ai-apply" }
@@ -487,7 +507,9 @@ export class EdlStore {
           opacity: c.opacity,
           gainDb: (c.gainDb || 0) + (trackGains.A1?.gainDb || 0),
           muteAudio: Boolean(c.muteAudio || trackGains.A1?.muted),
-          hasAudio: c.hasAudio
+          hasAudio: c.hasAudio,
+          bgRemoval: Boolean(c.bgRemoval),
+          faceMask: Boolean(c.faceMask)
         })),
       audioClips: edl.audioClips
         .filter((a) => !a.mute && !trackGains[a.track]?.muted)

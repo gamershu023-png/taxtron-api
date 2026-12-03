@@ -13,10 +13,10 @@
         "label": "main",
         "title": "Taxtron AI Video Studio — Desktop NLE v1.1.0",
         "url": "index.html",
-        "width": 1440,
-        "height": 900,
-        "minWidth": 1024,
-        "minHeight": 680,
+        "width": 1360,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 580,
         "resizable": true,
         "center": true
       }

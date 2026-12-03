@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#060911" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Sign In to Taxtron Studio PC — Google Auth Handoff</title>
-  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="icon" type="image/png" href="/%E2%88%AB.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
@@ -192,7 +192,7 @@
 <body>
   <main class="auth-card">
     <div class="brand-row">
-      <img src="/∫.png" alt="Taxtron" />
+      <img src="/%E2%88%AB.png" alt="Taxtron" onerror="this.style.display='none'" />
       <span>Taxtron Studio PC</span>
     </div>
 
@@ -225,15 +225,6 @@
   </main>
 
   <script type="module">
-    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signInWithRedirect,
-      getRedirectResult
-    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyAi0b3zJoFQBt_9izjsbJTLvQh3ZQoOpuI",
       authDomain: "taxtron-ai.firebaseapp.com",
@@ -244,35 +235,60 @@
     };
 
     const SESSION_KEY = "taxtron_desktop_auth_handoff_v1";
+    const SESSION_TTL_MS = 10 * 60 * 1000;
     const statusBox = document.getElementById("statusBox");
     const continueBtn = document.getElementById("continueGoogleBtn");
     const loopbackMeta = document.getElementById("loopbackMeta");
+    let pendingFallbackPayload = null;
+    let pendingFallbackUrl = "";
+    let fbCtx = null;
+    let fbInitPromise = null;
 
     function setStatus(msg, kind = "") {
       statusBox.textContent = msg;
       statusBox.className = `status-box${kind ? ` ${kind}` : ""}`;
     }
 
+    function saveHandoffParams(portStr, state) {
+      const record = JSON.stringify({ port: portStr, state, ts: Date.now() });
+      try { sessionStorage.setItem(SESSION_KEY, record); } catch { /* Ignore */ }
+      try { localStorage.setItem(SESSION_KEY, record); } catch { /* Ignore */ }
+    }
+
+    function clearHandoffParams() {
+      try { sessionStorage.removeItem(SESSION_KEY); } catch { /* Ignore */ }
+      try { localStorage.removeItem(SESSION_KEY); } catch { /* Ignore */ }
+    }
+
+    function loadSavedHandoffParams() {
+      for (const store of [sessionStorage, localStorage]) {
+        try {
+          const raw = store.getItem(SESSION_KEY);
+          if (!raw) continue;
+          const saved = JSON.parse(raw);
+          if (saved && saved.port && saved.state) {
+            if (saved.ts && Date.now() - Number(saved.ts) > SESSION_TTL_MS) continue;
+            return { port: String(saved.port), state: String(saved.state) };
+          }
+        } catch {
+          // Ignore malformed or blocked storage
+        }
+      }
+      return null;
+    }
+
     function readHandoffParams() {
       const url = new URL(window.location.href);
-      let portStr = url.searchParams.get("port") || "";
+      let portStr = (url.searchParams.get("port") || "").trim();
       let state = (url.searchParams.get("state") || "").trim();
 
       if (portStr && state) {
-        try {
-          sessionStorage.setItem(SESSION_KEY, JSON.stringify({ port: portStr, state }));
-        } catch {
-          // Ignore storage errors in private windows
-        }
+        saveHandoffParams(portStr, state);
       } else {
-        try {
-          const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
-          if (saved && saved.port && saved.state) {
-            portStr = String(saved.port);
-            state = String(saved.state);
-          }
-        } catch {
-          // Ignore malformed sessionStorage
+        const saved = loadSavedHandoffParams();
+        if (saved) {
+          portStr = saved.port;
+          state = saved.state;
         }
       }
 
@@ -293,10 +309,28 @@
       continueBtn.disabled = true;
     }
 
-    const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
-    const auth = getAuth(app);
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
+    async function ensureFirebase() {
+      if (fbCtx) return fbCtx;
+      if (fbInitPromise) return fbInitPromise;
+      fbInitPromise = (async () => {
+        const [appMod, authMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js")
+        ]);
+        const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+        const auth = authMod.getAuth(app);
+        const provider = new authMod.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        fbCtx = { auth, provider, authMod };
+        return fbCtx;
+      })();
+      try {
+        return await fbInitPromise;
+      } catch (err) {
+        fbInitPromise = null;
+        throw err;
+      }
+    }
 
     function submitFormFallback(callbackUrl, payload) {
       const form = document.createElement("form");
@@ -316,15 +350,17 @@
       form.submit();
     }
 
-    async function deliverCredentialToDesktop(result) {
+    async function deliverCredentialToDesktop(result, GoogleAuthProviderRef) {
       if (!handoff.valid) {
         setStatus("Cannot return token: desktop loopback session is missing.", "err");
         return;
       }
 
-      const googleCred = GoogleAuthProvider.credentialFromResult(result);
-      const idToken = googleCred?.idToken || "";
-      const accessToken = googleCred?.accessToken || "";
+      const googleCred = GoogleAuthProviderRef?.credentialFromResult
+        ? GoogleAuthProviderRef.credentialFromResult(result)
+        : null;
+      const idToken = googleCred?.idToken || result?._tokenResponse?.oauthIdToken || "";
+      const accessToken = googleCred?.accessToken || result?._tokenResponse?.oauthAccessToken || "";
       const user = result?.user || null;
 
       if (!idToken && !accessToken) {
@@ -343,22 +379,24 @@
       };
 
       const callbackUrl = `http://127.0.0.1:${handoff.port}/callback`;
+      pendingFallbackUrl = callbackUrl;
+      pendingFallbackPayload = payload;
       setStatus("Signed in! Sending session securely to Taxtron Studio PC...");
 
-      try {
-        sessionStorage.removeItem(SESSION_KEY);
-      } catch {
-        // Ignore
-      }
-
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
       try {
         const res = await fetch(callbackUrl, {
           method: "POST",
           mode: "cors",
+          signal: controller.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
+        clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        clearHandoffParams();
+        pendingFallbackPayload = null;
         setStatus(
           `Connected as ${payload.email || payload.displayName || "Creator"}! You can close this tab and return to Taxtron Studio PC.`,
           "ok"
@@ -368,37 +406,48 @@
           try { window.close(); } catch { /* Ignore */ }
         }, 1200);
       } catch {
+        clearTimeout(timeoutId);
         // Fallback: top-level HTML form POST bypasses CORS & Private Network Access blockers
         setStatus("Completing secure handoff to Taxtron Studio PC...");
+        clearHandoffParams();
+        continueBtn.disabled = false;
+        continueBtn.textContent = "Complete Handoff to Studio PC";
         submitFormFallback(callbackUrl, payload);
       }
     }
 
     // Complete redirect sign-in if the browser used signInWithRedirect fallback
     if (handoff.valid) {
-      getRedirectResult(auth)
-        .then((redirectRes) => {
-          if (redirectRes && redirectRes.user) {
-            continueBtn.disabled = true;
-            return deliverCredentialToDesktop(redirectRes);
-          }
-          return null;
-        })
+      ensureFirebase()
+        .then(({ auth, authMod }) =>
+          authMod.getRedirectResult(auth).then((redirectRes) => {
+            if (redirectRes && redirectRes.user) {
+              continueBtn.disabled = true;
+              return deliverCredentialToDesktop(redirectRes, authMod.GoogleAuthProvider);
+            }
+            return null;
+          })
+        )
         .catch((err) => {
           if (err && err.code !== "auth/null-user") {
-            setStatus(`Sign-in error: ${err.message || err}`, "err");
+            setStatus(`Auth SDK notice: ${err.message || err}`, "err");
           }
         });
     }
 
     continueBtn.addEventListener("click", async () => {
       if (!handoff.valid) return;
+      if (pendingFallbackPayload && pendingFallbackUrl) {
+        submitFormFallback(pendingFallbackUrl, pendingFallbackPayload);
+        return;
+      }
       continueBtn.disabled = true;
       setStatus("Opening Google Sign-In...");
 
       try {
-        const result = await signInWithPopup(auth, provider);
-        await deliverCredentialToDesktop(result);
+        const { auth, provider, authMod } = await ensureFirebase();
+        const result = await authMod.signInWithPopup(auth, provider);
+        await deliverCredentialToDesktop(result, authMod.GoogleAuthProvider);
       } catch (err) {
         const code = err?.code || "";
         if (
@@ -406,7 +455,8 @@
           code === "auth/operation-not-supported-in-this-environment"
         ) {
           setStatus("Popup blocked in browser — switching to redirect sign-in...");
-          await signInWithRedirect(auth, provider);
+          const { auth, provider, authMod } = await ensureFirebase();
+          await authMod.signInWithRedirect(auth, provider);
           return;
         }
         if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {

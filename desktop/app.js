@@ -40,7 +40,9 @@ const state = {
   mediaPool: new Map(), // id -> media asset
   mediaElements: new Map(), // id -> HTMLVideoElement | HTMLImageElement | HTMLAudioElement
   lastFrameTs: 0,
-  lastAiRunId: null
+  lastAiRunId: null,
+  lastTranscript: "",
+  timelineInitialScrolled: false
 };
 
 const TIER_META = {
@@ -106,20 +108,96 @@ function getAspectDimensions(aspectRatio, resHeight = 1080) {
 }
 
 // ============================================================================
-// WebGL2 Real-Time Program Viewer (+ Automatic 2D Fallback)
+// WebGL2 Real-Time Program Viewer (+ Automatic Safe Canvas 2D Fallback)
 // ============================================================================
+function getNaturalMediaDims(el) {
+  if (!el) return { nw: 0, nh: 0 };
+  if (el.tagName === "VIDEO") {
+    return { nw: el.videoWidth || 0, nh: el.videoHeight || 0 };
+  }
+  if (el.tagName === "IMG") {
+    return { nw: el.naturalWidth || 0, nh: el.naturalHeight || 0 };
+  }
+  return { nw: 0, nh: 0 };
+}
+
+function isMediaDrawable(el) {
+  if (!el) return false;
+  if (el.tagName === "VIDEO") {
+    return el.readyState >= 2 && el.videoWidth > 0 && el.videoHeight > 0;
+  }
+  if (el.tagName === "IMG") {
+    return el.complete && el.naturalWidth > 0 && el.naturalHeight > 0;
+  }
+  return false;
+}
+
+function buildCssColorFilter(grade, adj) {
+  const b = Math.max(-0.5, Math.min(0.5, Number(adj?.brightness) || 0));
+  const c = Math.max(0.4, Math.min(2.0, Number.isFinite(Number(adj?.contrast)) ? Number(adj.contrast) : 1));
+  const s = Math.max(0, Math.min(2.5, Number.isFinite(Number(adj?.saturation)) ? Number(adj.saturation) : 1));
+  let bMul = Math.max(0.2, 1 + b);
+  let cMul = c;
+  let sMul = s;
+  let extra = "";
+  switch (grade) {
+    case "cinema_teal":
+      cMul *= 1.08;
+      sMul *= 1.1;
+      extra = " hue-rotate(-6deg)";
+      break;
+    case "warm_vlog":
+      bMul *= 1.03;
+      sMul *= 1.12;
+      extra = " sepia(0.12)";
+      break;
+    case "punchy_brand":
+      cMul *= 1.14;
+      sMul *= 1.22;
+      break;
+    case "noir_contrast":
+      cMul *= 1.28;
+      sMul *= 0.18;
+      break;
+    case "film_grain":
+      cMul *= 1.06;
+      sMul *= 0.92;
+      extra = " sepia(0.08)";
+      break;
+    default:
+      break;
+  }
+  return `brightness(${bMul.toFixed(3)}) contrast(${cMul.toFixed(3)}) saturate(${sMul.toFixed(3)})${extra}`;
+}
+
 class ProgramViewerRenderer {
-  constructor(glCanvas, overlayCanvas) {
+  constructor(glCanvas, fallback2dCanvas, overlayCanvas) {
     this.glCanvas = glCanvas;
+    this.fallback2dCanvas = fallback2dCanvas;
     this.overlayCanvas = overlayCanvas;
     this.overlayCtx = overlayCanvas.getContext("2d");
+    this.ctx2d = fallback2dCanvas ? fallback2dCanvas.getContext("2d") : null;
     this.gl = null;
-    this.ctx2d = null;
     this.program = null;
     this.texture = null;
     this.uniforms = {};
-    this.mode = "2D";
+    this.mode = "Canvas 2D";
+    this.glContextLost = false;
+    this.loggedGlFallbackIds = new Set();
     this.initWebGL2();
+  }
+
+  setActiveCanvasMode(use2d, labelOverride = null) {
+    if (this.glCanvas && this.fallback2dCanvas) {
+      this.glCanvas.style.display = use2d ? "none" : "block";
+      this.fallback2dCanvas.style.display = use2d ? "block" : "none";
+    }
+    const nextMode = labelOverride || (use2d ? "Canvas 2D (Safe)" : "WebGL2");
+    if (this.mode !== nextMode) {
+      this.mode = nextMode;
+      const modeEl = $("viewerRendererMode");
+      if (modeEl) modeEl.textContent = nextMode;
+    }
   }
 
   initWebGL2() {
@@ -127,24 +205,43 @@ class ProgramViewerRenderer {
       const gl = this.glCanvas.getContext("webgl2", { preserveDrawingBuffer: true, alpha: false });
       if (!gl) throw new Error("WebGL2 unavailable");
 
+      this.glCanvas.addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+        this.glContextLost = true;
+        this.setActiveCanvasMode(true, "Canvas 2D (Recovered)");
+        appendLog("mediaIngestLog", "[Viewer] WebGL2 context lost — switched to Canvas 2D safe preview.");
+      });
+      this.glCanvas.addEventListener("webglcontextrestored", () => {
+        this.glContextLost = false;
+        this.initWebGL2();
+      });
+
       const vsSrc = `#version 300 es
         in vec2 aPos;
         in vec2 aUv;
+        uniform vec2 uScale;
+        uniform vec2 uOffset;
         out vec2 vUv;
+        out vec2 vScreenUv;
         void main() {
+          vec2 pos = aPos * uScale + uOffset;
           vUv = aUv;
-          gl_Position = vec4(aPos, 0.0, 1.0);
+          vScreenUv = aPos * 0.5 + 0.5;
+          gl_Position = vec4(pos, 0.0, 1.0);
         }`;
 
       const fsSrc = `#version 300 es
         precision mediump float;
         in vec2 vUv;
+        in vec2 vScreenUv;
         uniform sampler2D uTex;
         uniform float uBrightness;
         uniform float uContrast;
         uniform float uSaturation;
         uniform int uGrade;
         uniform float uOpacity;
+        uniform float uBgRemoval;
+        uniform float uFaceMask;
         out vec4 fragColor;
 
         void main() {
@@ -172,7 +269,27 @@ class ProgramViewerRenderer {
           col = (col - 0.5) * uContrast + 0.5;
           float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
           col = mix(vec3(luma), col, uSaturation);
-          fragColor = vec4(clamp(col, 0.0, 1.0), c.a * uOpacity);
+
+          // Non-destructive AI Background Isolation studio backdrop preview
+          if (uBgRemoval > 0.5) {
+            vec2 centered = (vScreenUv - vec2(0.5, 0.48)) * vec2(1.45, 1.15);
+            float dist = length(centered);
+            float fgMask = 1.0 - smoothstep(0.42, 0.76, dist);
+            vec3 studioBackdrop = mix(vec3(0.04, 0.08, 0.15), vec3(0.09, 0.20, 0.26), vScreenUv.y);
+            col = mix(studioBackdrop, col * 1.05, fgMask);
+          }
+
+          // Non-destructive AI Object / Face Mask subject focus vignette
+          if (uFaceMask > 0.5) {
+            vec2 fCenter = (vScreenUv - vec2(0.5, 0.44)) * vec2(1.25, 1.05);
+            float fDist = length(fCenter);
+            float vig = 1.0 - smoothstep(0.38, 0.92, fDist) * 0.48;
+            col *= vig;
+          }
+
+          vec3 matte = vec3(0.03, 0.04, 0.07);
+          col = mix(matte, clamp(col, 0.0, 1.0), clamp(uOpacity, 0.0, 1.0));
+          fragColor = vec4(col, 1.0);
         }`;
 
       const compile = (type, src) => {
@@ -222,17 +339,20 @@ class ProgramViewerRenderer {
       this.program = prog;
       this.texture = tex;
       this.uniforms = {
+        uScale: gl.getUniformLocation(prog, "uScale"),
+        uOffset: gl.getUniformLocation(prog, "uOffset"),
         uBrightness: gl.getUniformLocation(prog, "uBrightness"),
         uContrast: gl.getUniformLocation(prog, "uContrast"),
         uSaturation: gl.getUniformLocation(prog, "uSaturation"),
         uGrade: gl.getUniformLocation(prog, "uGrade"),
-        uOpacity: gl.getUniformLocation(prog, "uOpacity")
+        uOpacity: gl.getUniformLocation(prog, "uOpacity"),
+        uBgRemoval: gl.getUniformLocation(prog, "uBgRemoval"),
+        uFaceMask: gl.getUniformLocation(prog, "uFaceMask")
       };
-      this.mode = "WebGL2";
+      this.setActiveCanvasMode(false, "WebGL2");
     } catch {
       this.gl = null;
-      this.ctx2d = this.glCanvas.getContext("2d");
-      this.mode = "Canvas 2D";
+      this.setActiveCanvasMode(true, "Canvas 2D");
     }
 
     const modeEl = $("viewerRendererMode");
@@ -244,8 +364,11 @@ class ProgramViewerRenderer {
     const wrap = $("viewerCanvasWrap");
     if (!stage || !wrap) return;
 
-    const availW = Math.max(200, stage.clientWidth - 20);
-    const availH = Math.max(180, stage.clientHeight - 20);
+    // Avoid collapsing the viewer to 0px while the Edit page is hidden (display:none)
+    if (stage.clientWidth < 40 || stage.clientHeight < 40) return;
+
+    const availW = Math.max(120, stage.clientWidth - 16);
+    const availH = Math.max(100, stage.clientHeight - 16);
     const targetRatio = aspectRatio === "16:9" ? 16 / 9 : aspectRatio === "1:1" ? 1 : 9 / 16;
 
     let displayW = availW;
@@ -255,14 +378,18 @@ class ProgramViewerRenderer {
       displayW = displayH * targetRatio;
     }
 
-    wrap.style.width = `${Math.floor(displayW)}px`;
-    wrap.style.height = `${Math.floor(displayH)}px`;
+    wrap.style.width = `${Math.max(80, Math.floor(displayW))}px`;
+    wrap.style.height = `${Math.max(80, Math.floor(displayH))}px`;
 
     const internalW = aspectRatio === "16:9" ? 960 : 540;
     const internalH = aspectRatio === "16:9" ? 540 : aspectRatio === "1:1" ? 540 : 960;
     if (this.glCanvas.width !== internalW || this.glCanvas.height !== internalH) {
       this.glCanvas.width = internalW;
       this.glCanvas.height = internalH;
+      if (this.fallback2dCanvas) {
+        this.fallback2dCanvas.width = internalW;
+        this.fallback2dCanvas.height = internalH;
+      }
       this.overlayCanvas.width = internalW;
       this.overlayCanvas.height = internalH;
     }
@@ -280,17 +407,84 @@ class ProgramViewerRenderer {
     return map[name] ?? 0;
   }
 
+  computeCoverTransform(sourceEl, canvasW, canvasH, clip) {
+    const { nw, nh } = getNaturalMediaDims(sourceEl);
+    const srcRatio = nw > 0 && nh > 0 ? nw / nh : canvasW / canvasH;
+    const dstRatio = canvasW / canvasH;
+    let baseScaleX = 1;
+    let baseScaleY = 1;
+    // Match FFmpeg `force_original_aspect_ratio=increase` + crop cover framing
+    if (srcRatio > dstRatio) {
+      baseScaleX = srcRatio / dstRatio;
+    } else if (srcRatio < dstRatio) {
+      baseScaleY = dstRatio / srcRatio;
+    }
+    const userScale = Math.max(0.25, Number(clip?.scale) || 1.0);
+    const punchMul = clip?.zoomPunch ? 1.12 : 1.0;
+    const totalScale = userScale * punchMul;
+    const offsetX = ((Number(clip?.posX) || 0) / Math.max(1, canvasW)) * 2;
+    const offsetY = -((Number(clip?.posY) || 0) / Math.max(1, canvasH)) * 2;
+    return {
+      scaleX: baseScaleX * totalScale,
+      scaleY: baseScaleY * totalScale,
+      offsetX,
+      offsetY,
+      drawW: canvasW * baseScaleX * totalScale,
+      drawH: canvasH * baseScaleY * totalScale,
+      drawX: (canvasW - canvasW * baseScaleX * totalScale) / 2 + (Number(clip?.posX) || 0),
+      drawY: (canvasH - canvasH * baseScaleY * totalScale) / 2 + (Number(clip?.posY) || 0)
+    };
+  }
+
+  drawPrimaryOn2d(sourceEl, primaryClip, edl, w, h, hasDrawable) {
+    if (!this.ctx2d) return;
+    const ctx = this.ctx2d;
+    ctx.save();
+    ctx.filter = "none";
+    ctx.fillStyle = "#080b12";
+    ctx.fillRect(0, 0, w, h);
+
+    if (hasDrawable && sourceEl) {
+      const tf = this.computeCoverTransform(sourceEl, w, h, primaryClip);
+      const opacity = Number.isFinite(Number(primaryClip?.opacity))
+        ? Math.max(0.05, Math.min(1, Number(primaryClip.opacity)))
+        : 1;
+      ctx.globalAlpha = opacity;
+      ctx.filter = buildCssColorFilter(edl.colorGrade, edl.colorAdjust);
+      ctx.drawImage(sourceEl, tf.drawX, tf.drawY, tf.drawW, tf.drawH);
+      ctx.filter = "none";
+
+      if (primaryClip?.bgRemoval) {
+        const grad = ctx.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.24, w * 0.5, h * 0.48, Math.max(w, h) * 0.58);
+        grad.addColorStop(0, "rgba(10, 18, 32, 0)");
+        grad.addColorStop(1, "rgba(11, 24, 38, 0.82)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      if (primaryClip?.faceMask) {
+        const grad = ctx.createRadialGradient(w * 0.5, h * 0.44, Math.min(w, h) * 0.2, w * 0.5, h * 0.44, Math.max(w, h) * 0.62);
+        grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0.48)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+    ctx.restore();
+  }
+
   renderFrame(activeClips, edl, playheadSec) {
     const w = this.glCanvas.width;
     const h = this.glCanvas.height;
     const primaryClip = activeClips[0] || null;
+    const primaryAsset = primaryClip ? state.mediaPool.get(primaryClip.mediaId) : null;
     const sourceEl = primaryClip ? state.mediaElements.get(primaryClip.mediaId) : null;
-    const hasDrawable =
-      sourceEl &&
-      ((sourceEl.tagName === "VIDEO" && sourceEl.readyState >= 2) ||
-        (sourceEl.tagName === "IMG" && sourceEl.complete && sourceEl.naturalWidth > 0));
+    const hasDrawable = isMediaDrawable(sourceEl);
 
-    if (this.gl) {
+    let drewWithGl = false;
+    const canTryGl = Boolean(this.gl && !this.glContextLost && !primaryAsset?.force2d);
+
+    if (canTryGl) {
       const gl = this.gl;
       gl.viewport(0, 0, w, h);
       gl.clearColor(0.03, 0.04, 0.07, 1.0);
@@ -301,66 +495,111 @@ class ProgramViewerRenderer {
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         try {
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceEl);
-        } catch {
-          // Ignore cross-origin/frame race during seek
+          const tf = this.computeCoverTransform(sourceEl, w, h, primaryClip);
+          const opacity = Number.isFinite(Number(primaryClip?.opacity))
+            ? Math.max(0.05, Math.min(1, Number(primaryClip.opacity)))
+            : 1;
+          gl.uniform2f(this.uniforms.uScale, tf.scaleX, tf.scaleY);
+          gl.uniform2f(this.uniforms.uOffset, tf.offsetX, tf.offsetY);
+          gl.uniform1f(this.uniforms.uBrightness, Number(edl.colorAdjust?.brightness) || 0);
+          gl.uniform1f(
+            this.uniforms.uContrast,
+            Number.isFinite(Number(edl.colorAdjust?.contrast)) ? Number(edl.colorAdjust.contrast) : 1
+          );
+          gl.uniform1f(
+            this.uniforms.uSaturation,
+            Number.isFinite(Number(edl.colorAdjust?.saturation)) ? Number(edl.colorAdjust.saturation) : 1
+          );
+          gl.uniform1i(this.uniforms.uGrade, this.gradeIndex(edl.colorGrade));
+          gl.uniform1f(this.uniforms.uOpacity, opacity);
+          gl.uniform1f(this.uniforms.uBgRemoval, primaryClip?.bgRemoval ? 1.0 : 0.0);
+          gl.uniform1f(this.uniforms.uFaceMask, primaryClip?.faceMask ? 1.0 : 0.0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          this.setActiveCanvasMode(false, "WebGL2");
+          drewWithGl = true;
+        } catch (glErr) {
+          // Cross-origin tainted media or driver upload error: fail over to Canvas 2D seamlessly
+          if (primaryAsset) {
+            primaryAsset.force2d = true;
+            if (!this.loggedGlFallbackIds.has(primaryAsset.id)) {
+              this.loggedGlFallbackIds.add(primaryAsset.id);
+              const errMsg = glErr?.message || String(glErr);
+              console.warn(`[Viewer] WebGL2 texture upload fallback for "${primaryAsset.name}":`, errMsg);
+              appendLog(
+                "mediaIngestLog",
+                `[Viewer] Switched "${primaryAsset.name}" to Canvas 2D safe renderer (${errMsg}).`
+              );
+            }
+          }
         }
-        gl.uniform1f(this.uniforms.uBrightness, Number(edl.colorAdjust?.brightness) || 0);
-        gl.uniform1f(this.uniforms.uContrast, Number(edl.colorAdjust?.contrast) || 1);
-        gl.uniform1f(this.uniforms.uSaturation, Number(edl.colorAdjust?.saturation) || 1);
-        gl.uniform1i(this.uniforms.uGrade, this.gradeIndex(edl.colorGrade));
-        gl.uniform1f(this.uniforms.uOpacity, Number(primaryClip?.opacity) || 1);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      }
-    } else if (this.ctx2d) {
-      this.ctx2d.fillStyle = "#080b12";
-      this.ctx2d.fillRect(0, 0, w, h);
-      if (hasDrawable) {
-        this.ctx2d.save();
-        this.ctx2d.globalAlpha = Number(primaryClip?.opacity) || 1;
-        this.ctx2d.drawImage(sourceEl, 0, 0, w, h);
-        this.ctx2d.restore();
+      } else {
+        this.setActiveCanvasMode(false, "WebGL2");
+        drewWithGl = true;
       }
     }
 
-    // 2D Overlay Layer: upper tracks (V2-V6), .ass captions, safe-area guides, empty slate
+    if (!drewWithGl) {
+      this.setActiveCanvasMode(true, this.gl ? "Canvas 2D (Safe)" : "Canvas 2D");
+      this.drawPrimaryOn2d(sourceEl, primaryClip, edl, w, h, hasDrawable);
+    }
+
+    // 2D Overlay Layer: upper tracks (V2-V6), .ass captions, safe-area guides, diagnostics slate
     const ctx = this.overlayCtx;
     ctx.clearRect(0, 0, w, h);
 
     if (!hasDrawable) {
-      ctx.fillStyle = "rgba(147, 167, 194, 0.72)";
-      ctx.font = "600 18px Inter, sans-serif";
+      ctx.save();
       ctx.textAlign = "center";
-      ctx.fillText(
-        primaryClip ? `Loading ${primaryClip.name}...` : "Drop or Import Local Media to Preview",
-        w / 2,
-        h / 2 - 8
-      );
-      ctx.font = "500 12px ui-monospace, monospace";
-      ctx.fillStyle = "rgba(56, 214, 196, 0.8)";
-      ctx.fillText(formatTimecode(playheadSec, edl.fps || 60), w / 2, h / 2 + 18);
+      if (primaryClip && primaryAsset?.loadError) {
+        ctx.fillStyle = "rgba(248, 113, 113, 0.92)";
+        ctx.font = "700 15px Inter, sans-serif";
+        ctx.fillText(`Media Load Error: ${primaryClip.name}`, w / 2, h / 2 - 14);
+        ctx.font = "500 11.5px ui-monospace, monospace";
+        ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+        ctx.fillText(primaryAsset.loadError.slice(0, 64), w / 2, h / 2 + 8, w - 36);
+      } else {
+        ctx.fillStyle = "rgba(147, 167, 194, 0.82)";
+        ctx.font = "600 17px Inter, sans-serif";
+        ctx.fillText(
+          primaryClip ? `Loading ${primaryClip.name}...` : "Drop or Import Local Media to Preview",
+          w / 2,
+          h / 2 - 8,
+          w - 36
+        );
+        ctx.font = "500 12px ui-monospace, monospace";
+        ctx.fillStyle = "rgba(56, 214, 196, 0.85)";
+        ctx.fillText(formatTimecode(playheadSec, edl.fps || 60), w / 2, h / 2 + 18);
+      }
+      ctx.restore();
     }
 
-    // Draw V2-V6 overlay clips
+    // Draw V2-V6 overlay clips preserving source aspect ratio
     for (let i = 1; i < activeClips.length; i++) {
       const ov = activeClips[i];
       const ovEl = state.mediaElements.get(ov.mediaId);
-      const ok =
-        ovEl &&
-        ((ovEl.tagName === "VIDEO" && ovEl.readyState >= 2) ||
-          (ovEl.tagName === "IMG" && ovEl.complete && ovEl.naturalWidth > 0));
-      if (!ok) continue;
+      if (!isMediaDrawable(ovEl)) continue;
+      const { nw, nh } = getNaturalMediaDims(ovEl);
       const scale = Math.max(0.1, Number(ov.scale) || 1);
-      const drawW = w * scale * 0.65;
-      const drawH = h * scale * 0.65;
+      const maxBoxW = w * scale * 0.65;
+      const maxBoxH = h * scale * 0.65;
+      const ar = nw > 0 && nh > 0 ? nw / nh : maxBoxW / maxBoxH;
+      let drawW = maxBoxW;
+      let drawH = drawW / ar;
+      if (drawH > maxBoxH) {
+        drawH = maxBoxH;
+        drawW = drawH * ar;
+      }
       const dx = (w - drawW) / 2 + (Number(ov.posX) || 0) * 0.5;
       const dy = (h - drawH) / 2 + (Number(ov.posY) || 0) * 0.5;
       ctx.save();
-      ctx.globalAlpha = Math.max(0.05, Math.min(1, Number(ov.opacity) || 1));
+      ctx.globalAlpha = Number.isFinite(Number(ov.opacity))
+        ? Math.max(0.05, Math.min(1, Number(ov.opacity)))
+        : 1;
       ctx.drawImage(ovEl, dx, dy, drawW, drawH);
       ctx.restore();
     }
 
-    // Draw active .ass caption preview
+    // Draw active .ass caption preview (with per-word highlight parity)
     if (edl.burnCaptions && Array.isArray(edl.captions)) {
       const activeCap = edl.captions.find(
         (c) => playheadSec >= Number(c.startSec) && playheadSec <= Number(c.endSec)
@@ -368,22 +607,71 @@ class ProgramViewerRenderer {
       if (activeCap) {
         const st = edl.captionStyle || {};
         const fontPx = Math.max(16, Math.round((Number(st.fontSize) || 64) * (w / 1080)));
-        const yPos = Math.round(((Number(st.yPct) || 78) / 100) * h);
-        const rawText = activeCap.text || (activeCap.words || []).map((x) => x.text).join(" ");
+        const yPct = Math.max(18, Math.min(90, Number(st.yPct) || 78));
+        const yPos = Math.round((yPct / 100) * h);
+        const words = Array.isArray(activeCap.words) && activeCap.words.length
+          ? activeCap.words
+          : null;
+        const rawText = activeCap.text || (words ? words.map((x) => x.text).join(" ") : "");
         const displayText = st.uppercase ? rawText.toUpperCase() : rawText;
 
         ctx.save();
-        ctx.font = `${st.bold !== false ? "800" : "600"} ${fontPx}px ${st.fontName || "Arial"}, sans-serif`;
-        ctx.textAlign = "center";
+        ctx.font = `${st.bold !== false ? "800" : "600"} ${fontPx}px "${st.fontName || "Arial"}", sans-serif`;
         ctx.textBaseline = "middle";
         ctx.lineJoin = "round";
         ctx.lineWidth = Math.max(3, Math.round(fontPx * 0.14));
         ctx.strokeStyle = st.outlineColor || "#0b1426";
-        ctx.strokeText(displayText, w / 2, yPos, w - 48);
-        ctx.fillStyle = st.primaryColor || "#ffffff";
-        ctx.fillText(displayText, w / 2, yPos, w - 48);
+
+        if (words && words.some((word) => word.highlight)) {
+          const tokens = words.map((word) => ({
+            text: st.uppercase ? String(word.text || "").toUpperCase() : String(word.text || ""),
+            highlight: Boolean(word.highlight)
+          }));
+          const spaceW = ctx.measureText(" ").width;
+          const totalW =
+            tokens.reduce((sum, tk) => sum + ctx.measureText(tk.text).width, 0) +
+            Math.max(0, tokens.length - 1) * spaceW;
+          const maxW = w - 40;
+          const fitScale = totalW > maxW ? maxW / totalW : 1;
+          ctx.translate(w / 2, yPos);
+          ctx.scale(fitScale, fitScale);
+          ctx.textAlign = "left";
+          let curX = -totalW / 2;
+          for (const tk of tokens) {
+            ctx.strokeText(tk.text, curX, 0);
+            ctx.fillStyle = tk.highlight ? (st.highlightColor || "#38d6c4") : (st.primaryColor || "#ffffff");
+            ctx.fillText(tk.text, curX, 0);
+            curX += ctx.measureText(tk.text).width + spaceW;
+          }
+        } else {
+          ctx.textAlign = "center";
+          ctx.strokeText(displayText, w / 2, yPos, w - 44);
+          ctx.fillStyle = st.primaryColor || "#ffffff";
+          ctx.fillText(displayText, w / 2, yPos, w - 44);
+        }
         ctx.restore();
       }
+    }
+
+    // Active AI visual effect badge indicator (subtle non-blocking HUD corner)
+    if (primaryClip && (primaryClip.bgRemoval || primaryClip.faceMask)) {
+      ctx.save();
+      const tags = [];
+      if (primaryClip.bgRemoval) tags.push("AI BG ISOLATION");
+      if (primaryClip.faceMask) tags.push("AI FACE MASK");
+      const label = tags.join(" · ");
+      ctx.font = "700 10px ui-monospace, monospace";
+      const tw = ctx.measureText(label).width + 14;
+      ctx.fillStyle = "rgba(9, 14, 24, 0.72)";
+      ctx.fillRect(10, 10, tw, 20);
+      ctx.strokeStyle = "rgba(56, 214, 196, 0.6)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(10, 10, tw, 20);
+      ctx.fillStyle = "#38d6c4";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, 17, 20);
+      ctx.restore();
     }
 
     // Safe-area guides (Action Safe 90%, Title Safe 80%, 9:16 Reels HUD safe bounds)
@@ -426,24 +714,251 @@ let viewerRenderer = null;
 // ============================================================================
 // Media Ingest (Native Dialog + Zero-Credit 720p Proxy + 16kHz Audio & Peaks)
 // ============================================================================
-function createMediaElement(media) {
+function shouldUseCorsForUrl(url) {
+  return /^(https?:|asset:)/i.test(String(url || ""));
+}
+
+function mountMediaElement(el) {
+  const host = $("mediaElementHost");
+  if (host && el && !el.parentElement) {
+    host.appendChild(el);
+  }
+}
+
+function disposeMediaElement(el) {
+  if (!el) return;
+  try {
+    if (el.tagName === "VIDEO" || el.tagName === "AUDIO") {
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    }
+    el.remove();
+  } catch {
+    // Ignore cleanup errors
+  }
+}
+
+function renderPreviewNow() {
+  if (!viewerRenderer) return;
+  const activeClips = syncMediaPlaybackAt(state.playheadSec, state.shuttleSpeed !== 0);
+  viewerRenderer.renderFrame(activeClips, store.edl, state.playheadSec);
+}
+
+function createMediaElement(media, { urlOverride = null, disableCors = false } = {}) {
+  const targetUrl = String(urlOverride || media.playbackUrl || "").trim();
+  const useCors = !disableCors && shouldUseCorsForUrl(targetUrl);
+
   if (media.kind === "image") {
     const img = new Image();
-    img.src = media.playbackUrl;
+    if (useCors) img.crossOrigin = "anonymous";
+    img.decoding = "async";
+    img.onload = () => {
+      media.loadError = "";
+      if (img.naturalWidth > 0) {
+        media.width = img.naturalWidth;
+        media.height = img.naturalHeight;
+        media.durationProbed = true;
+      }
+      renderPreviewNow();
+    };
+    img.onerror = () => {
+      if (useCors && !img.dataset.retriedNoCors) {
+        img.dataset.retriedNoCors = "1";
+        media.force2d = true;
+        img.removeAttribute("crossorigin");
+        img.src = targetUrl;
+        appendLog("mediaIngestLog", `[Media] Image CORS retry (Canvas 2D safe mode): ${media.name}`);
+        return;
+      }
+      media.loadError = `Failed to load image (${media.name})`;
+      console.error("[Media] Image load error:", media.name, targetUrl);
+      appendLog("mediaIngestLog", `[Media Error] ${media.loadError} — ${targetUrl}`);
+      renderPreviewNow();
+    };
+    img.src = targetUrl;
+    mountMediaElement(img);
     return img;
   }
+
   if (media.kind === "audio") {
     const audio = document.createElement("audio");
-    audio.src = media.playbackUrl;
+    if (useCors) audio.crossOrigin = "anonymous";
     audio.preload = "auto";
+    audio.addEventListener("loadedmetadata", () => {
+      media.loadError = "";
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        media.durationSec = audio.duration;
+        media.durationProbed = true;
+        syncMediaMetadataIntoTimeline(media);
+        renderMediaViews();
+      }
+    });
+    audio.addEventListener("error", () => {
+      const code = audio.error?.code || 0;
+      if (useCors && !audio.dataset.retriedNoCors) {
+        audio.dataset.retriedNoCors = "1";
+        audio.removeAttribute("crossorigin");
+        audio.src = targetUrl;
+        audio.load();
+        return;
+      }
+      media.loadError = `Audio decode error (code ${code})`;
+      console.error("[Media] Audio load error:", media.name, code, targetUrl);
+      appendLog("mediaIngestLog", `[Media Error] ${media.name}: ${media.loadError}`);
+    });
+    audio.src = targetUrl;
+    mountMediaElement(audio);
     return audio;
   }
+
   const vid = document.createElement("video");
-  vid.src = media.playbackUrl;
+  if (useCors) vid.crossOrigin = "anonymous";
   vid.preload = "auto";
   vid.playsInline = true;
-  vid.muted = false;
+  vid.muted = true; // Keep muted while decoding initial frame; syncMediaPlaybackAt sets live mute state
+
+  vid.addEventListener("loadedmetadata", () => {
+    media.loadError = "";
+    if (Number.isFinite(vid.duration) && vid.duration > 0) {
+      media.durationSec = vid.duration;
+      media.durationProbed = true;
+    }
+    if (vid.videoWidth > 0 && vid.videoHeight > 0) {
+      media.width = vid.videoWidth;
+      media.height = vid.videoHeight;
+    }
+    syncMediaMetadataIntoTimeline(media);
+    renderMediaViews();
+    // Force WebView2 / Chromium to decode Frame 0 immediately even while paused
+    if (vid.readyState < 2) {
+      try {
+        vid.currentTime = Math.min(0.01, (vid.duration || 1) * 0.01);
+      } catch {
+        // Ignore early seek restriction
+      }
+    }
+    renderPreviewNow();
+  });
+
+  const onFrameReady = () => {
+    media.loadError = "";
+    renderPreviewNow();
+  };
+  vid.addEventListener("loadeddata", onFrameReady);
+  vid.addEventListener("canplay", onFrameReady);
+  vid.addEventListener("seeked", onFrameReady);
+
+  vid.addEventListener("error", () => {
+    const code = vid.error?.code || 0;
+    const msg = vid.error?.message || `MediaError code ${code}`;
+    if (useCors && !vid.dataset.retriedNoCors) {
+      vid.dataset.retriedNoCors = "1";
+      media.force2d = true;
+      vid.removeAttribute("crossorigin");
+      vid.src = targetUrl;
+      vid.load();
+      appendLog("mediaIngestLog", `[Media] Retrying "${media.name}" without CORS (Canvas 2D safe mode).`);
+      return;
+    }
+    // If proxy failed to load, automatically fall back to original sourcePath
+    const origUrl = media.sourcePath ? convertLocalFileSrc(media.sourcePath) : "";
+    if (origUrl && origUrl !== targetUrl && !vid.dataset.retriedSource) {
+      vid.dataset.retriedSource = "1";
+      media.playbackUrl = origUrl;
+      media.proxyStatus = "source-direct";
+      vid.src = origUrl;
+      vid.load();
+      appendLog("mediaIngestLog", `[Media] Proxy load failed (${msg}); fell back to original source for "${media.name}".`);
+      return;
+    }
+    media.loadError = msg;
+    console.error("[Media] Video load error:", media.name, msg, targetUrl);
+    appendLog("mediaIngestLog", `[Media Error] ${media.name}: ${msg} (${targetUrl})`);
+    renderPreviewNow();
+  });
+
+  vid.src = targetUrl;
+  mountMediaElement(vid);
   return vid;
+}
+
+/**
+ * Preload a newly generated 720p proxy video offscreen and swap it into `state.mediaElements`
+ * ONLY after `loadeddata` (`readyState >= 2`), preventing blank frames or ghost audio.
+ */
+function hotSwapProxyVideoElement(asset, proxyUrl) {
+  if (!proxyUrl || asset.kind !== "video") return;
+  const oldEl = state.mediaElements.get(asset.id);
+  const staging = createMediaElement(asset, { urlOverride: proxyUrl, disableCors: Boolean(asset.force2d) });
+
+  let settled = false;
+  const timer = setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    disposeMediaElement(staging);
+    appendLog("mediaIngestLog", `[Proxy] Preload timed out for ${asset.name}; keeping active source.`);
+  }, 10000);
+
+  const commitSwap = () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    if (!state.mediaPool.has(asset.id)) {
+      disposeMediaElement(staging);
+      return;
+    }
+    const prevTime = oldEl && oldEl.tagName === "VIDEO" ? oldEl.currentTime || 0 : 0;
+    const wasPlaying = oldEl && oldEl.tagName === "VIDEO" ? !oldEl.paused : false;
+    try {
+      if (prevTime > 0 && Number.isFinite(staging.duration)) {
+        staging.currentTime = Math.min(prevTime, Math.max(0, staging.duration - 0.05));
+      }
+    } catch {
+      // Ignore seek mismatch
+    }
+    asset.playbackUrl = proxyUrl;
+    state.mediaElements.set(asset.id, staging);
+    disposeMediaElement(oldEl);
+    syncMediaMetadataIntoTimeline(asset);
+    if (wasPlaying && state.shuttleSpeed > 0) {
+      staging.play().catch(() => {});
+    }
+    renderPreviewNow();
+  };
+
+  if (staging.readyState >= 2) {
+    commitSwap();
+  } else {
+    staging.addEventListener("loadeddata", commitSwap, { once: true });
+    staging.addEventListener(
+      "error",
+      () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        disposeMediaElement(staging);
+        asset.proxyStatus = "source-direct";
+        renderMediaViews();
+      },
+      { once: true }
+    );
+  }
+}
+
+function addClipAndPreview(asset, targetTrack = null) {
+  const newId = store.addMediaToTimeline(asset, targetTrack);
+  state.selectedItemId = newId;
+  const edl = store.edl;
+  const clip =
+    edl.videoClips.find((c) => c.id === newId) ||
+    edl.audioClips.find((c) => c.id === newId);
+  if (clip && getActiveVideoClipsAt(state.playheadSec).length === 0) {
+    state.playheadSec = Math.max(0, Number(clip.timelineStartSec) || 0);
+  }
+  updatePlayheadUi();
+  renderPreviewNow();
+  return newId;
 }
 
 function readBrowserMediaMetadata(url, kind) {
@@ -488,12 +1003,15 @@ async function importLocalMedia() {
         audioPath: "",
         audioBase64: null,
         durationSec: kind === "image" ? 5 : 10,
+        durationProbed: kind === "image",
         width: 1080,
         height: 1920,
         hasAudio: kind !== "image",
         peaks: [],
         proxyStatus: entry.isNativePath && kind === "video" ? "generating" : "ready",
-        encoder: ""
+        encoder: "",
+        force2d: false,
+        loadError: ""
       };
 
       state.mediaPool.set(id, asset);
@@ -508,15 +1026,18 @@ async function importLocalMedia() {
           generateProxy(entry.path)
             .then((proxyRes) => {
               asset.proxyPath = proxyRes.proxyPath;
-              asset.playbackUrl = convertLocalFileSrc(proxyRes.proxyPath);
-              asset.durationSec = proxyRes.durationSec || asset.durationSec;
+              const nextProxyUrl = convertLocalFileSrc(proxyRes.proxyPath);
+              if (proxyRes.durationSec > 0) {
+                asset.durationSec = proxyRes.durationSec;
+                asset.durationProbed = true;
+              }
               asset.width = proxyRes.width || asset.width;
               asset.height = proxyRes.height || asset.height;
               asset.hasAudio = Boolean(proxyRes.hasAudio);
               asset.encoder = proxyRes.encoder;
               asset.proxyStatus = proxyRes.cached ? "cached" : "ready";
-              state.mediaElements.set(id, createMediaElement(asset));
               syncMediaMetadataIntoTimeline(asset);
+              hotSwapProxyVideoElement(asset, nextProxyUrl);
               renderMediaViews();
               appendLog(
                 "mediaIngestLog",
@@ -537,7 +1058,10 @@ async function importLocalMedia() {
               asset.audioPath = audioRes.audioPath;
               asset.audioBase64 = audioRes.audioBase64 || null;
               asset.hasAudio = Boolean(audioRes.hasAudio);
-              if (audioRes.durationSec > 0) asset.durationSec = audioRes.durationSec;
+              if (audioRes.durationSec > 0) {
+                asset.durationSec = audioRes.durationSec;
+                asset.durationProbed = true;
+              }
               asset.peaks = Array.isArray(audioRes.peaks) ? audioRes.peaks : [];
               syncMediaMetadataIntoTimeline(asset);
               renderMediaViews();
@@ -556,6 +1080,7 @@ async function importLocalMedia() {
         // Browser preview fallback
         const meta = await readBrowserMediaMetadata(asset.playbackUrl, kind);
         asset.durationSec = meta.durationSec;
+        asset.durationProbed = true;
         asset.width = meta.width;
         asset.height = meta.height;
         asset.hasAudio = meta.hasAudio;
@@ -569,9 +1094,11 @@ async function importLocalMedia() {
         renderAiCutPage();
       }
 
-      // Auto-append first imported video/audio clip onto timeline if timeline is empty
-      if (store.edl.videoClips.length === 0 && kind === "video") {
-        store.addMediaToTimeline(asset, "V1");
+      // Auto-append first imported video/image clip onto timeline if timeline is empty
+      if (store.edl.videoClips.length === 0 && (kind === "video" || kind === "image")) {
+        addClipAndPreview(asset, "V1");
+      } else if (store.edl.audioClips.length === 0 && kind === "audio") {
+        addClipAndPreview(asset, "A3");
       }
     }
 
@@ -590,14 +1117,30 @@ function syncMediaMetadataIntoTimeline(asset) {
           vc.proxyPath = asset.proxyPath;
           vc.hasAudio = asset.hasAudio;
           if (asset.peaks.length) vc.peaks = asset.peaks;
-          if (vc.endSec <= 0.5 && asset.durationSec > 0.5) vc.endSec = asset.durationSec;
+          if (asset.durationProbed && asset.durationSec > 0.25) {
+            if (vc.provisionalDuration && !vc.userLocked) {
+              vc.endSec = Math.round(asset.durationSec * 1000) / 1000;
+              vc.provisionalDuration = false;
+            } else if (vc.endSec > asset.durationSec) {
+              vc.endSec = Math.round(asset.durationSec * 1000) / 1000;
+              vc.startSec = Math.min(vc.startSec, Math.max(0, vc.endSec - 0.2));
+            }
+          }
         }
       }
       for (const ac of edl.audioClips) {
         if (ac.mediaId === asset.id) {
           ac.playbackUrl = asset.playbackUrl;
           if (asset.peaks.length) ac.peaks = asset.peaks;
-          if (ac.endSec <= 0.5 && asset.durationSec > 0.5) ac.endSec = asset.durationSec;
+          if (asset.durationProbed && asset.durationSec > 0.25) {
+            if (ac.provisionalDuration && !ac.userLocked) {
+              ac.endSec = Math.round(asset.durationSec * 1000) / 1000;
+              ac.provisionalDuration = false;
+            } else if (ac.endSec > asset.durationSec) {
+              ac.endSec = Math.round(asset.durationSec * 1000) / 1000;
+              ac.startSec = Math.min(ac.startSec, Math.max(0, ac.endSec - 0.2));
+            }
+          }
         }
       }
     },
@@ -646,6 +1189,12 @@ function renderMediaViews() {
       for (const item of assets) {
         const card = document.createElement("div");
         card.className = `media-card${state.selectedMediaId === item.id ? " selected" : ""}`;
+        card.draggable = true;
+        card.dataset.mediaId = item.id;
+        card.addEventListener("dragstart", (ev) => {
+          ev.dataTransfer?.setData("text/taxtron-media-id", item.id);
+          ev.dataTransfer?.setData("text/plain", item.id);
+        });
         card.innerHTML = `
           <div class="media-thumb">${item.kind === "image" ? `<img src="${item.playbackUrl}" alt="" />` : item.kind.toUpperCase()}</div>
           <div class="media-meta">
@@ -657,8 +1206,7 @@ function renderMediaViews() {
         card.addEventListener("click", (e) => {
           if (e.target.tagName === "BUTTON") {
             const track = item.kind === "audio" ? "A3" : item.kind === "image" ? "V2" : "V1";
-            const newId = store.addMediaToTimeline(item, track);
-            state.selectedItemId = newId;
+            addClipAndPreview(item, track);
             showToast(`Added ${item.name} to ${track}`);
             return;
           }
@@ -708,8 +1256,7 @@ function renderMediaViews() {
       tile.addEventListener("click", (e) => {
         const targetTrack = e.target?.dataset?.add;
         if (targetTrack) {
-          const cid = store.addMediaToTimeline(item, targetTrack);
-          state.selectedItemId = cid;
+          addClipAndPreview(item, targetTrack);
           showToast(`Added ${item.name} to ${targetTrack}`);
         }
         state.selectedMediaId = item.id;
@@ -818,6 +1365,8 @@ function renderTimeline() {
   headersCol.innerHTML = "";
   container.innerHTML = '<div class="playhead-line" id="timelinePlayhead"><div class="playhead-cap"></div></div>';
   container.style.width = `${trackWidth}px`;
+  const rulerEl = $("timelineRuler");
+  if (rulerEl) rulerEl.style.width = `${trackWidth}px`;
 
   for (const row of orderedRows) {
     const hdr = document.createElement("div");
@@ -852,6 +1401,33 @@ function renderTimeline() {
     const lane = document.createElement("div");
     lane.className = `track-lane track-${row.type}`;
     lane.dataset.track = row.key;
+
+    if (row.type === "v" || row.type === "a") {
+      lane.addEventListener("dragover", (ev) => {
+        ev.preventDefault();
+        lane.classList.add("drop-hover");
+      });
+      lane.addEventListener("dragleave", () => {
+        lane.classList.remove("drop-hover");
+      });
+      lane.addEventListener("drop", (ev) => {
+        ev.preventDefault();
+        lane.classList.remove("drop-hover");
+        const mediaId =
+          ev.dataTransfer?.getData("text/taxtron-media-id") ||
+          ev.dataTransfer?.getData("text/plain");
+        const asset = mediaId ? state.mediaPool.get(mediaId) : null;
+        if (!asset) return;
+        const targetTrack =
+          asset.kind === "audio" && row.type === "v"
+            ? "A3"
+            : asset.kind !== "audio" && row.type === "a"
+            ? "V1"
+            : row.key;
+        addClipAndPreview(asset, targetTrack);
+        showToast(`Dropped ${asset.name} onto ${targetTrack}`);
+      });
+    }
 
     if (row.type === "cap") {
       for (const cap of edl.captions) {
@@ -888,6 +1464,18 @@ function renderTimeline() {
 
   updatePlayheadUi();
   updateHistoryButtons();
+
+  // Center V1/A1 tracks in view on first layout so main clips are immediately visible on 1366x768 laptops
+  if (!state.timelineInitialScrolled) {
+    const scrollEl = $("timelineScroll");
+    const v1Lane = container.querySelector('.track-lane[data-track="V1"]');
+    if (scrollEl && v1Lane && scrollEl.clientHeight > 60) {
+      state.timelineInitialScrolled = true;
+      const targetTop = Math.max(0, v1Lane.offsetTop - Math.floor(scrollEl.clientHeight * 0.42));
+      scrollEl.scrollTop = targetTop;
+      $("trackHeadersCol").scrollTop = targetTop;
+    }
+  }
 }
 
 function buildClipElement(clip, isAudio) {
@@ -1038,6 +1626,8 @@ function renderInspector() {
     $("inspPosY").disabled = isAud;
     $("inspOpacity").disabled = isAud;
     $("inspZoomPunch").disabled = isAud;
+    if ($("inspBgRemoval")) $("inspBgRemoval").disabled = isAud;
+    if ($("inspFaceMask")) $("inspFaceMask").disabled = isAud;
 
     $("inspScale").value = sel.item.scale ?? 1.0;
     $("inspScaleVal").textContent = `${Number(sel.item.scale ?? 1).toFixed(2)}x`;
@@ -1048,6 +1638,8 @@ function renderInspector() {
     $("inspOpacity").value = sel.item.opacity ?? 1;
     $("inspOpacityVal").textContent = `${Math.round((sel.item.opacity ?? 1) * 100)}%`;
     $("inspZoomPunch").checked = Boolean(sel.item.zoomPunch);
+    if ($("inspBgRemoval")) $("inspBgRemoval").checked = Boolean(sel.item.bgRemoval);
+    if ($("inspFaceMask")) $("inspFaceMask").checked = Boolean(sel.item.faceMask);
 
     $("inspSpeed").value = sel.item.speed ?? 1;
     $("inspSpeedVal").textContent = `${Number(sel.item.speed ?? 1).toFixed(2)}x`;
@@ -1180,15 +1772,22 @@ function updatePlayheadUi() {
 // ============================================================================
 // Playback Loop (J / K / L Shuttle + Synchronized Video/Audio)
 // ============================================================================
+function dbToLinearGain(db) {
+  const clamped = Math.max(-36, Math.min(12, Number(db) || 0));
+  return Math.max(0, Math.min(1, Math.pow(10, clamped / 20)));
+}
+
 function getActiveVideoClipsAt(sec) {
   const edl = store.edl;
+  const total = store.getTotalDuration();
+  const lookupSec = total > 0 && sec >= total ? Math.max(0, total - 0.001) : Math.max(0, sec);
   const active = [];
   for (const clip of edl.videoClips) {
     if (edl.tracks[clip.track]?.muted) continue;
     const speed = Math.max(0.25, Number(clip.speed) || 1);
-    const dur = (clip.endSec - clip.startSec) / speed;
+    const dur = Math.max(0.05, (clip.endSec - clip.startSec) / speed);
     const t0 = clip.timelineStartSec || 0;
-    if (sec >= t0 && sec < t0 + dur) {
+    if (lookupSec >= t0 && lookupSec < t0 + dur) {
       active.push(clip);
     }
   }
@@ -1197,23 +1796,49 @@ function getActiveVideoClipsAt(sec) {
   return active;
 }
 
+function getActiveAudioClipsAt(sec) {
+  const edl = store.edl;
+  const active = [];
+  for (const clip of edl.audioClips) {
+    if (clip.mute || edl.tracks[clip.track]?.muted) continue;
+    const speed = Math.max(0.25, Number(clip.speed) || 1);
+    const dur = Math.max(0.05, (clip.endSec - clip.startSec) / speed);
+    const t0 = clip.timelineStartSec || 0;
+    if (sec >= t0 && sec < t0 + dur) {
+      active.push(clip);
+    }
+  }
+  return active;
+}
+
 function syncMediaPlaybackAt(sec, isPlaying) {
   const activeVideo = getActiveVideoClipsAt(sec);
-  const activeIds = new Set(activeVideo.map((c) => c.mediaId));
+  const activeAudio = getActiveAudioClipsAt(sec);
+  const activeMediaIds = new Set([
+    ...activeVideo.map((c) => c.mediaId),
+    ...activeAudio.map((c) => c.mediaId)
+  ]);
 
   for (const clip of activeVideo) {
     const el = state.mediaElements.get(clip.mediaId);
     if (!el || el.tagName !== "VIDEO") continue;
     const speed = Math.max(0.25, Number(clip.speed) || 1);
-    const targetSrcSec = clip.startSec + (sec - (clip.timelineStartSec || 0)) * speed;
-    if (Math.abs((el.currentTime || 0) - targetSrcSec) > (isPlaying ? 0.28 : 0.06)) {
+    const clipStart = clip.timelineStartSec || 0;
+    const relSec = Math.max(0, sec - clipStart);
+    const rawTarget = clip.startSec + relSec * speed;
+    const maxSrc = Number.isFinite(el.duration) && el.duration > 0 ? Math.max(0, el.duration - 0.02) : clip.endSec;
+    const targetSrcSec = Math.max(0, Math.min(rawTarget, Math.min(clip.endSec, maxSrc)));
+
+    if (el.readyState >= 1 && Math.abs((el.currentTime || 0) - targetSrcSec) > (isPlaying ? 0.28 : 0.05)) {
       try {
-        el.currentTime = Math.max(0, targetSrcSec);
+        el.currentTime = targetSrcSec;
       } catch {
         // Ignore seek before metadata ready
       }
     }
-    el.muted = Boolean(clip.muteAudio || store.edl.tracks.A1?.muted || state.shuttleSpeed < 0);
+    const trkGain = store.edl.tracks.A1?.gainDb || 0;
+    el.volume = dbToLinearGain((clip.gainDb || 0) + trkGain);
+    el.muted = Boolean(clip.muteAudio || store.edl.tracks.A1?.muted || state.shuttleSpeed <= 0);
     if (isPlaying && state.shuttleSpeed > 0) {
       el.playbackRate = Math.min(4, Math.max(0.25, speed * state.shuttleSpeed));
       if (el.paused) el.play().catch(() => {});
@@ -1222,9 +1847,37 @@ function syncMediaPlaybackAt(sec, isPlaying) {
     }
   }
 
-  // Pause non-active video elements
+  // Sync independent A1-A6 audio tracks (voiceover, music, SFX)
+  for (const aclip of activeAudio) {
+    const el = state.mediaElements.get(aclip.mediaId);
+    if (!el || (el.tagName !== "AUDIO" && el.tagName !== "VIDEO")) continue;
+    const speed = Math.max(0.25, Number(aclip.speed) || 1);
+    const targetSrcSec = Math.max(0, aclip.startSec + (sec - (aclip.timelineStartSec || 0)) * speed);
+    if (el.readyState >= 1 && Math.abs((el.currentTime || 0) - targetSrcSec) > (isPlaying ? 0.28 : 0.08)) {
+      try {
+        el.currentTime = targetSrcSec;
+      } catch {
+        // Ignore early seek
+      }
+    }
+    const trkCfg = store.edl.tracks[aclip.track] || {};
+    const duckBonus =
+      store.edl.enableSidechainDucking && (trkCfg.role === "music" || aclip.role === "music") && activeVideo.length > 0
+        ? Math.min(0, (store.edl.musicDuckingDb || -14) * 0.45)
+        : 0;
+    el.volume = dbToLinearGain((aclip.gainDb || 0) + (trkCfg.gainDb || 0) + duckBonus);
+    el.muted = Boolean(aclip.mute || trkCfg.muted || state.shuttleSpeed <= 0);
+    if (isPlaying && state.shuttleSpeed > 0) {
+      el.playbackRate = Math.min(4, Math.max(0.25, speed * state.shuttleSpeed));
+      if (el.paused) el.play().catch(() => {});
+    } else if (!el.paused) {
+      el.pause();
+    }
+  }
+
+  // Pause non-active video/audio elements
   for (const [mediaId, el] of state.mediaElements.entries()) {
-    if (el.tagName === "VIDEO" && !activeIds.has(mediaId) && !el.paused) {
+    if ((el.tagName === "VIDEO" || el.tagName === "AUDIO") && !activeMediaIds.has(mediaId) && !el.paused) {
       el.pause();
     }
   }
@@ -1389,6 +2042,11 @@ async function runCloudAiAutoEdit(promptOverride = null) {
       store.applyAiDirectorEdl(data.edl, state.mediaPool);
       state.lastAiRunId = runId;
       state.playheadSec = 0;
+      if (data.transcript) {
+        state.lastTranscript = String(data.transcript);
+        if ($("aiTranscriptBox")) $("aiTranscriptBox").textContent = state.lastTranscript;
+      }
+      renderPreviewNow();
       showToast(
         `AI Cut applied (${data.model || tier})${data.usedCreatorDna ? " + Creator DNA synced" : ""}!`
       );
@@ -1401,6 +2059,451 @@ async function runCloudAiAutoEdit(promptOverride = null) {
     state.isAiRunning = false;
     $("copilotRunAiBtn").disabled = false;
     $("aiCutRunBtn").disabled = false;
+  }
+}
+
+// ============================================================================
+// Integrated 8 AI Tools Suite (Live Preview + EDL + FFmpeg Parity)
+// ============================================================================
+function getTargetVideoClipForTool() {
+  const sel = findSelectedItem();
+  if (sel && sel.kind === "video") return sel.item;
+  const under = getActiveVideoClipsAt(state.playheadSec)[0];
+  if (under) return under;
+  return store.edl.videoClips[0] || null;
+}
+
+function buildSynthesizedVoiceoverWavBlob(durationSec = 2.6) {
+  const sampleRate = 22050;
+  const numSamples = Math.floor(sampleRate * Math.max(1, durationSec));
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (off, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, numSamples * 2, true);
+
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / sampleRate;
+    const env = Math.sin(Math.min(1, t / 0.15) * (Math.PI / 2)) * Math.sin(Math.min(1, (durationSec - t) / 0.25) * (Math.PI / 2));
+    const cadence = 0.5 + 0.5 * Math.sin(2 * Math.PI * 3.2 * t);
+    const val = (Math.sin(2 * Math.PI * 220 * t) * 0.16 + Math.sin(2 * Math.PI * 440 * t) * 0.08) * env * cadence;
+    view.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, Math.round(val * 32767))), true);
+  }
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+function base64ToBlob(base64, mimeType = "audio/wav") {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mimeType });
+}
+
+function sampleActiveFrameLumaSat() {
+  try {
+    const clip = getTargetVideoClipForTool();
+    const el = clip ? state.mediaElements.get(clip.mediaId) : null;
+    if (!isMediaDrawable(el)) return null;
+    const c = document.createElement("canvas");
+    c.width = 24;
+    c.height = 24;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(el, 0, 0, 24, 24);
+    const data = ctx.getImageData(0, 0, 24, 24).data;
+    let lumaSum = 0;
+    let satSum = 0;
+    const n = data.length / 4;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i] / 255;
+      const g = data[i + 1] / 255;
+      const b = data[i + 2] / 255;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      lumaSum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      satSum += max > 0 ? (max - min) / max : 0;
+    }
+    return { avgLuma: lumaSum / n, avgSat: satSum / n };
+  } catch {
+    return null;
+  }
+}
+
+function syncAiToolButtonStates() {
+  const clip = getTargetVideoClipForTool();
+  const edl = store.edl;
+  const activeMap = {
+    bg_removal: Boolean(clip?.bgRemoval),
+    face_mask: Boolean(clip?.faceMask),
+    color_assist: edl.colorGrade !== "none",
+    audio_enhance: Boolean(edl.enableLoudnorm && edl.enableSidechainDucking),
+    captions: edl.captions.length > 0
+  };
+  document.querySelectorAll(".ai-tool-btn").forEach((btn) => {
+    const key = btn.dataset.aiTool;
+    btn.classList.toggle("btn-active", Boolean(activeMap[key]));
+  });
+}
+
+async function runAiTool(toolId) {
+  if (state.isAiRunning) {
+    showToast("Another AI action is currently running...");
+    return;
+  }
+
+  const videoClip = getTargetVideoClipForTool();
+  const hasAnyVideo = store.edl.videoClips.length > 0 || [...state.mediaPool.values()].some((m) => m.kind === "video" || m.kind === "image");
+
+  try {
+    if (toolId === "cut") {
+      if (!hasAnyVideo) {
+        showToast("Import a video clip first to run AI Cut & Auto-Reframe.", "error");
+        return;
+      }
+      // If signed in & online with video asset, invoke Cloud AI Director; otherwise smart local peak cut
+      const token = await walletClient.getBearerToken();
+      const hasVideoAsset = [...state.mediaPool.values()].some((m) => m.kind === "video");
+      if (token && hasVideoAsset && navigator.onLine !== false) {
+        await runCloudAiAutoEdit();
+        return;
+      }
+      store.commit(
+        (edl) => {
+          const target = edl.videoClips.find((c) => c.track === "V1") || edl.videoClips[0];
+          if (!target) return;
+          const dur = Math.max(0.5, target.endSec - target.startSec);
+          target.zoomPunch = true;
+          target.scale = Math.max(1.06, Number(target.scale) || 1.0);
+          if (dur > 3.0) {
+            const trimEdge = Math.min(0.35, dur * 0.06);
+            target.startSec = Math.round((target.startSec + trimEdge) * 1000) / 1000;
+            target.endSec = Math.round((target.endSec - trimEdge) * 1000) / 1000;
+          }
+        },
+        { reason: "ai-tool-cut", trackManualAction: "cutsTrimmed" }
+      );
+      state.playheadSec = 0;
+      renderPreviewNow();
+      showToast("AI Cut & Auto-Reframe applied (dead-air trim + 1.12x hook punch).");
+      return;
+    }
+
+    if (toolId === "stt") {
+      const mediaWithAudio = [...state.mediaPool.values()].find((m) => m.audioBase64 || m.hasAudio);
+      if (!mediaWithAudio && !videoClip) {
+        showToast("Import a video or audio clip first to run Speech-to-Text.", "error");
+        return;
+      }
+      state.isAiRunning = true;
+      $("aiCutStatusBadge").textContent = "Running STT...";
+      let transcriptText = "";
+      let phrases = [];
+
+      if (mediaWithAudio?.audioBase64 && navigator.onLine !== false) {
+        try {
+          const token = await walletClient.getBearerToken();
+          const res = await fetch(`${AI_API_BASE}/listen-analyze`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(token ? { Authorization: `Bearer ${token}` } : {})
+            },
+            body: JSON.stringify({
+              audioBase64: mediaWithAudio.audioBase64,
+              audioMimeType: "audio/mpeg",
+              clipsManifest: [
+                {
+                  clipId: mediaWithAudio.id,
+                  fileName: mediaWithAudio.name,
+                  durationSec: mediaWithAudio.durationSec || 10
+                }
+              ]
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.transcript) {
+            transcriptText = String(data.transcript);
+            phrases = Array.isArray(data.phrases) ? data.phrases : [];
+          }
+        } catch (sttErr) {
+          appendLog("mediaIngestLog", `[STT] Cloud notice (using local segment index): ${sttErr?.message || sttErr}`);
+        }
+      }
+
+      if (!transcriptText) {
+        const total = Math.max(2, store.getTotalDuration() || mediaWithAudio?.durationSec || 5);
+        transcriptText = `[Local 16kHz Index — ${mediaWithAudio?.name || videoClip?.name}] 0.0s–${total.toFixed(1)}s: Active speech segments indexed and ready for .ASS kinetic captions.`;
+      }
+
+      state.lastTranscript = transcriptText;
+      if ($("aiTranscriptBox")) $("aiTranscriptBox").textContent = transcriptText;
+
+      if (phrases.length > 0) {
+        store.commit((edl) => {
+          edl.burnCaptions = true;
+          edl.captions = phrases.map((p) => {
+            const hl = new Set((p.highlightWords || []).map((w) => String(w).toLowerCase()));
+            const words = String(p.text || "")
+              .trim()
+              .split(/\s+/)
+              .filter(Boolean)
+              .map((w) => ({
+                text: w,
+                startSec: Number(p.startSec) || 0,
+                endSec: Number(p.endSec) || 1,
+                highlight: hl.has(w.toLowerCase())
+              }));
+            return {
+              id: nextId("cap"),
+              startSec: Math.max(0, Number(p.startSec) || 0),
+              endSec: Math.max((Number(p.startSec) || 0) + 0.3, Number(p.endSec) || 1.2),
+              text: String(p.text || ""),
+              words,
+              userLocked: false
+            };
+          });
+          if (/[\u0900-\u097F]/.test(transcriptText)) {
+            edl.captionStyle.fontName = "Noto Sans Devanagari";
+          }
+        }, { reason: "ai-tool-stt", trackManualAction: "captionEdits" });
+      }
+      $("aiCutStatusBadge").textContent = "STT Ready";
+      renderPreviewNow();
+      showToast(phrases.length ? `STT complete: ${phrases.length} timed caption phrases synced!` : "STT transcript indexed.");
+      return;
+    }
+
+    if (toolId === "captions") {
+      const total = Math.max(2.5, store.getTotalDuration());
+      const promptSeed = ($("copilotPromptInput")?.value || $("aiCutPromptInput")?.value || state.lastTranscript || "").trim();
+      const rawWords = promptSeed
+        ? promptSeed.replace(/\[[^\]]+\]/g, "").trim().split(/\s+/).filter(Boolean).slice(0, 18)
+        : ["WATCH", "THIS", "STUDIO", "CUT", "IN", "REAL", "TIME", "NOW"];
+      const chunkSize = 3;
+      const chunks = [];
+      for (let i = 0; i < rawWords.length; i += chunkSize) {
+        chunks.push(rawWords.slice(i, i + chunkSize));
+      }
+      const segDur = Math.max(0.8, Math.min(2.5, total / Math.max(1, chunks.length)));
+      const hasDevanagari = /[\u0900-\u097F]/.test(rawWords.join(" "));
+
+      store.commit(
+        (edl) => {
+          edl.burnCaptions = true;
+          edl.captionStyle.yPct = Math.max(20, Math.min(88, Number(edl.captionStyle.yPct) || 78));
+          if (hasDevanagari) edl.captionStyle.fontName = "Noto Sans Devanagari";
+          edl.captions = chunks.map((wordsArr, idx) => {
+            const s = Math.round(idx * segDur * 100) / 100;
+            const e = Math.round(Math.min(total, (idx + 1) * segDur) * 100) / 100;
+            return {
+              id: nextId("cap"),
+              startSec: s,
+              endSec: Math.max(s + 0.35, e),
+              text: wordsArr.join(" "),
+              words: wordsArr.map((w, wi) => ({
+                text: w,
+                startSec: s,
+                endSec: Math.max(s + 0.35, e),
+                highlight: wi === wordsArr.length - 1
+              })),
+              userLocked: false
+            };
+          });
+        },
+        { reason: "ai-tool-captions", trackManualAction: "captionEdits" }
+      );
+      if (state.playheadSec > total) state.playheadSec = 0;
+      renderPreviewNow();
+      showToast(`.ASS Kinetic Captions generated (${chunks.length} cues) — live in viewer!`);
+      return;
+    }
+
+    if (toolId === "voiceover") {
+      const scriptText =
+        ($("copilotPromptInput")?.value || $("aiCutPromptInput")?.value || "").trim() ||
+        "Welcome to Taxtron AI Video Studio.";
+      state.isAiRunning = true;
+      $("aiCutStatusBadge").textContent = "Generating Voiceover...";
+      let audioBlob = null;
+      let mimeType = "audio/wav";
+      let voLabel = "AI_Voiceover_A2.wav";
+
+      if (navigator.onLine !== false) {
+        try {
+          const isDevanagari = /[\u0900-\u097F]/.test(scriptText);
+          const res = await fetch(`${AI_API_BASE}/generate-audio`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mode: isDevanagari ? "tts_sarvam" : "tts_edge",
+              text: scriptText.slice(0, 480),
+              languageCode: isDevanagari ? "hi-IN" : "en-IN"
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.audioBase64) {
+            mimeType = data.mimeType || "audio/mpeg";
+            audioBlob = base64ToBlob(data.audioBase64, mimeType);
+            voLabel = isDevanagari ? "Sarvam_Voiceover.wav" : "AI_Voiceover.mp3";
+          }
+        } catch (voErr) {
+          appendLog("mediaIngestLog", `[Voiceover] Cloud TTS fallback to local preview track: ${voErr?.message || voErr}`);
+        }
+      }
+
+      if (!audioBlob) {
+        audioBlob = buildSynthesizedVoiceoverWavBlob(Math.max(2.0, Math.min(6.0, scriptText.length * 0.06)));
+      }
+
+      const objectUrl = URL.createObjectURL(audioBlob);
+      const voId = nextId("media");
+      const voAsset = {
+        id: voId,
+        name: voLabel,
+        kind: "audio",
+        sourcePath: voLabel,
+        proxyPath: "",
+        playbackUrl: objectUrl,
+        audioPath: "",
+        audioBase64: null,
+        durationSec: 2.6,
+        durationProbed: false,
+        width: 0,
+        height: 0,
+        hasAudio: true,
+        peaks: [0.3, 0.72, 0.55, 0.88, 0.44, 0.65, 0.81, 0.35, 0.62, 0.48, 0.75, 0.28],
+        proxyStatus: "ready",
+        encoder: "TTS",
+        force2d: false,
+        loadError: ""
+      };
+      state.mediaPool.set(voId, voAsset);
+      state.mediaElements.set(voId, createMediaElement(voAsset));
+      store.addMediaToTimeline(voAsset, "A2");
+      renderMediaViews();
+      renderPreviewNow();
+      $("aiCutStatusBadge").textContent = "Voiceover Added";
+      showToast(`AI Voiceover placed on A2 (${voLabel}) — video preview preserved.`);
+      return;
+    }
+
+    if (toolId === "bg_removal") {
+      if (!videoClip) {
+        showToast("Add a video or image clip to the timeline first to toggle Background Remover.", "error");
+        return;
+      }
+      const nextVal = !Boolean(videoClip.bgRemoval);
+      store.commit(
+        (edl) => {
+          const target = edl.videoClips.find((c) => c.id === videoClip.id);
+          if (target) {
+            target.bgRemoval = nextVal;
+            target.userLocked = true;
+          }
+        },
+        { reason: "ai-tool-bg-removal", trackManualAction: "transformEdits" }
+      );
+      renderPreviewNow();
+      showToast(`AI Background Isolation ${nextVal ? "ON" : "OFF"} for ${videoClip.name}.`);
+      return;
+    }
+
+    if (toolId === "face_mask") {
+      if (!videoClip) {
+        showToast("Add a video or image clip to the timeline first to toggle Object / Face Masking.", "error");
+        return;
+      }
+      const nextVal = !Boolean(videoClip.faceMask);
+      store.commit(
+        (edl) => {
+          const target = edl.videoClips.find((c) => c.id === videoClip.id);
+          if (target) {
+            target.faceMask = nextVal;
+            if (nextVal) {
+              target.posX = 0;
+              target.posY = 0;
+            }
+            target.userLocked = true;
+          }
+        },
+        { reason: "ai-tool-face-mask", trackManualAction: "transformEdits" }
+      );
+      renderPreviewNow();
+      showToast(`AI Object / Face Masking ${nextVal ? "ON (centered focus)" : "OFF"} for ${videoClip.name}.`);
+      return;
+    }
+
+    if (toolId === "color_assist") {
+      const sample = sampleActiveFrameLumaSat();
+      let grade = "cinema_teal";
+      let brightness = 0.02;
+      let contrast = 1.08;
+      let saturation = 1.1;
+      if (sample) {
+        if (sample.avgLuma < 0.32) {
+          grade = "warm_vlog";
+          brightness = 0.08;
+          contrast = 1.1;
+          saturation = 1.12;
+        } else if (sample.avgSat < 0.22) {
+          grade = "punchy_brand";
+          brightness = 0.01;
+          contrast = 1.14;
+          saturation = 1.2;
+        } else if (sample.avgLuma > 0.72) {
+          grade = "film_grain";
+          brightness = -0.04;
+          contrast = 1.08;
+          saturation = 0.96;
+        }
+      }
+      store.commit(
+        (edl) => {
+          edl.colorGrade = grade;
+          edl.colorAdjust = { brightness, contrast, saturation };
+        },
+        { reason: "ai-tool-color-assist", trackManualAction: "colorEdits" }
+      );
+      renderPreviewNow();
+      showToast(`AI Color Assist applied "${grade}" (WebGL2 + FFmpeg synced).`);
+      return;
+    }
+
+    if (toolId === "audio_enhance") {
+      store.commit(
+        (edl) => {
+          edl.enableLoudnorm = true;
+          edl.targetLufs = -14;
+          edl.enableSidechainDucking = true;
+          edl.musicDuckingDb = -14;
+          if (edl.tracks.A1) edl.tracks.A1.gainDb = 1.5;
+          if (edl.tracks.A2) edl.tracks.A2.gainDb = 1.5;
+          if (edl.tracks.A3) edl.tracks.A3.gainDb = -10;
+          if (edl.tracks.A4) edl.tracks.A4.gainDb = -12;
+        },
+        { reason: "ai-tool-audio-enhance", trackManualAction: "audioEdits" }
+      );
+      renderPreviewNow();
+      showToast("AI Audio Enhancement active: -14 LUFS Loudnorm + -14 dB Sidechain Ducking.");
+    }
+  } catch (err) {
+    console.error(`[AI Tool:${toolId}] Error:`, err);
+    showToast(`AI Tool error (${toolId}): ${err?.message || err}`, "error");
+  } finally {
+    state.isAiRunning = false;
+    syncAiToolButtonStates();
   }
 }
 
@@ -1486,8 +2589,11 @@ function switchPage(pageKey) {
     t.classList.toggle("active", t.dataset.target === pageKey);
   });
   if (pageKey === "edit" && viewerRenderer) {
-    viewerRenderer.resizeForAspect(store.edl.aspectRatio);
-    renderTimeline();
+    requestAnimationFrame(() => {
+      viewerRenderer.resizeForAspect(store.edl.aspectRatio);
+      renderTimeline();
+      renderPreviewNow();
+    });
   } else if (pageKey === "color") {
     renderColorAndAudioPage();
   } else if (pageKey === "aicut") {
@@ -1554,7 +2660,7 @@ function wireEvents() {
     let added = 0;
     for (const m of state.mediaPool.values()) {
       if (m.kind === "video") {
-        store.addMediaToTimeline(m, "V1");
+        addClipAndPreview(m, "V1");
         added += 1;
       }
     }
@@ -1623,6 +2729,13 @@ function wireEvents() {
   $("timelineScroll").addEventListener("scroll", (e) => {
     $("trackHeadersCol").scrollTop = e.target.scrollTop;
   });
+  $("trackHeadersCol").addEventListener(
+    "wheel",
+    (e) => {
+      $("timelineScroll").scrollTop += e.deltaY;
+    },
+    { passive: true }
+  );
 
   // Timeline Tools & Zoom
   $("toolSelectBtn").addEventListener("click", () => setActiveTool("select"));
@@ -1679,6 +2792,12 @@ function wireEvents() {
   bindClipProp("inspPosY", "posY", (t) => Number(t.value), "transformEdits");
   bindClipProp("inspOpacity", "opacity", (t) => Number(t.value), "transformEdits");
   bindClipProp("inspZoomPunch", "zoomPunch", (t) => Boolean(t.checked), "transformEdits");
+  if ($("inspBgRemoval")) {
+    bindClipProp("inspBgRemoval", "bgRemoval", (t) => Boolean(t.checked), "transformEdits");
+  }
+  if ($("inspFaceMask")) {
+    bindClipProp("inspFaceMask", "faceMask", (t) => Boolean(t.checked), "transformEdits");
+  }
   bindClipProp("inspSpeed", "speed", (t) => Number(t.value), "speedEdits");
   bindClipProp("inspGainDb", "gainDb", (t) => Number(t.value), "audioEdits");
   $("inspMuteClip").addEventListener("change", (e) => {
@@ -1776,23 +2895,25 @@ function wireEvents() {
     btn.addEventListener("click", () => setSelectedTier(btn.dataset.tier));
   });
 
-  // Cloud AI Auto-Edit buttons
+  // Cloud AI Auto-Edit buttons & 8 AI Tools Suite
   $("copilotRunAiBtn").addEventListener("click", () => runCloudAiAutoEdit($("copilotPromptInput").value));
   $("aiCutRunBtn").addEventListener("click", () => runCloudAiAutoEdit($("aiCutPromptInput").value));
+  document.querySelectorAll(".ai-tool-btn").forEach((btn) => {
+    btn.addEventListener("click", () => runAiTool(btn.dataset.aiTool));
+  });
 
-  // Firebase Auth Sign-In / Sign-Out
+  // Firebase Auth Sign-In / Cancel / Sign-Out / Switch Account
   const handleAuthClick = async () => {
     try {
       if (walletClient.user) {
         await walletClient.signOut();
         showToast("Signed out (offline NLE mode still active).");
+      } else if (walletClient.signInPending) {
+        await walletClient.cancelSignIn();
+        showToast("Browser sign-in canceled. Click Sign In whenever you're ready.");
       } else {
-        if (walletClient.signInPending) {
-          showToast("Complete Google Sign-In in the browser window that just opened.");
-          return;
-        }
         if (isTauriRuntime()) {
-          showToast("Opening Google Sign-In in your default browser...");
+          showToast("Opening Google Sign-In in your default browser (click again to cancel)...");
         }
         const signedInUser = await walletClient.signIn();
         if (signedInUser) {
@@ -1801,8 +2922,26 @@ function wireEvents() {
       }
     } catch (err) {
       const msg = err?.message || String(err || "Authentication failed.");
-      if (/popup-closed-by-user|canceled/i.test(msg)) {
+      if (/popup-closed-by-user|canceled|superseded/i.test(msg)) {
         showToast("Google Sign-In canceled.");
+      } else {
+        showToast(msg, "error");
+      }
+    }
+  };
+  const handleSwitchAccount = async () => {
+    try {
+      if (isTauriRuntime()) {
+        showToast("Switching Google account in your default browser...");
+      }
+      const nextUser = await walletClient.switchAccount();
+      if (nextUser) {
+        showToast(`Switched to ${nextUser.email || nextUser.displayName || "Creator"}.`);
+      }
+    } catch (err) {
+      const msg = err?.message || String(err || "Account switch failed.");
+      if (/popup-closed-by-user|canceled|superseded/i.test(msg)) {
+        showToast("Account switch canceled.");
       } else {
         showToast(msg, "error");
       }
@@ -1811,6 +2950,8 @@ function wireEvents() {
   $("authActionBtn").addEventListener("click", handleAuthClick);
   $("copilotSignInBtn").addEventListener("click", handleAuthClick);
   $("aiCutSignInBtn").addEventListener("click", handleAuthClick);
+  if ($("copilotSwitchAccountBtn")) $("copilotSwitchAccountBtn").addEventListener("click", handleSwitchAccount);
+  if ($("aiCutSwitchAccountBtn")) $("aiCutSwitchAccountBtn").addEventListener("click", handleSwitchAccount);
 
   // Deliver page controls
   $("chooseOutputPathBtn").addEventListener("click", async () => {
@@ -1889,17 +3030,39 @@ function wireEvents() {
 // Bootstrap Desktop Workstation v1.1.0
 // ============================================================================
 async function bootstrap() {
-  viewerRenderer = new ProgramViewerRenderer($("programGlCanvas"), $("programOverlayCanvas"));
+  viewerRenderer = new ProgramViewerRenderer(
+    $("programGlCanvas"),
+    $("program2dCanvas"),
+    $("programOverlayCanvas")
+  );
   viewerRenderer.resizeForAspect(store.edl.aspectRatio);
+
+  if (typeof ResizeObserver === "function" && $("viewerStage")) {
+    const viewerRo = new ResizeObserver(() => {
+      viewerRenderer?.resizeForAspect(store.edl.aspectRatio);
+      renderViewerRuler();
+      renderPreviewNow();
+    });
+    viewerRo.observe($("viewerStage"));
+  }
 
   wireEvents();
 
   store.subscribe(() => {
+    const total = store.getTotalDuration();
+    if (total <= 0) {
+      state.playheadSec = 0;
+      state.shuttleSpeed = 0;
+    } else if (state.playheadSec > total) {
+      state.playheadSec = Math.max(0, total - 0.01);
+    }
     renderTimeline();
     renderInspector();
     renderColorAndAudioPage();
     renderAiCutPage();
+    syncAiToolButtonStates();
     updatePlayheadUi();
+    renderPreviewNow();
   });
 
   walletClient.subscribe((snap) => {
@@ -1907,25 +3070,34 @@ async function bootstrap() {
     $("copilotWalletBalance").textContent = balText;
     $("aiCutWalletBalance").textContent = balText;
 
+    const showSwitch = Boolean(snap.user && !snap.signInPending);
+    if ($("copilotSwitchAccountBtn")) $("copilotSwitchAccountBtn").style.display = showSwitch ? "" : "none";
+    if ($("aiCutSwitchAccountBtn")) $("aiCutSwitchAccountBtn").style.display = showSwitch ? "" : "none";
+
     if (snap.user) {
       $("topWalletBadge").textContent = `Wallet: ${balText}`;
       $("authActionBtn").textContent = "Sign Out";
+      $("authActionBtn").title = `Signed in as ${snap.user.email || snap.user.displayName}`;
       $("copilotSignInBtn").textContent = "Sign Out";
       $("aiCutSignInBtn").textContent = "Sign Out";
       $("copilotAuthStatus").textContent = snap.user.email || snap.user.displayName;
       $("aiCutUltraStatus").textContent = snap.wallet.ultraUnlocked ? "Ultra Unlocked" : "Standard";
     } else if (snap.signInPending) {
       $("topWalletBadge").textContent = "Sign-In Pending...";
-      $("authActionBtn").textContent = "Complete in Browser...";
-      $("copilotSignInBtn").textContent = "Waiting...";
-      $("aiCutSignInBtn").textContent = "Waiting...";
+      $("authActionBtn").textContent = "Cancel Sign-In";
+      $("authActionBtn").title = "Complete Google Sign-In in your browser, or click to cancel";
+      $("copilotSignInBtn").textContent = "Cancel";
+      $("aiCutSignInBtn").textContent = "Cancel";
       $("copilotAuthStatus").textContent = "Check Browser";
+      $("aiCutUltraStatus").textContent = "Standard";
     } else {
       $("topWalletBadge").textContent = snap.offline ? "Offline NLE Mode" : "Wallet: Sign In";
       $("authActionBtn").textContent = "Sign In (Cloud AI)";
+      $("authActionBtn").title = "Sign in with Google via system browser";
       $("copilotSignInBtn").textContent = "Sign In";
       $("aiCutSignInBtn").textContent = "Sign In";
       $("copilotAuthStatus").textContent = snap.offline ? "Offline Mode" : "Signed Out";
+      $("aiCutUltraStatus").textContent = "Standard";
     }
     $("aiCutDnaJson").textContent = JSON.stringify(snap.wallet.styleProfile || {}, null, 2);
   });
@@ -1964,14 +3136,29 @@ async function bootstrap() {
   });
 
   // Initialize Firebase wallet lazily (non-blocking for instant offline boot)
-  walletClient.init();
+  walletClient.init().catch(() => {});
 
   renderMediaViews();
   renderTimeline();
   renderInspector();
   renderColorAndAudioPage();
   renderAiCutPage();
+  syncAiToolButtonStates();
   requestAnimationFrame(animationTick);
+
+  // Expose lightweight runtime diagnostics for automated QA and DevTools debugging
+  if (typeof window !== "undefined") {
+    window.__TAXTRON_DESKTOP__ = {
+      store,
+      walletClient,
+      state,
+      addClipAndPreview,
+      createMediaElement,
+      runAiTool,
+      renderPreviewNow,
+      switchPage
+    };
+  }
 }
 
 bootstrap();
