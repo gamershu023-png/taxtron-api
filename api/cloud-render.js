@@ -56,7 +56,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Valid EDL with at least one cut is required for cloud rendering." });
     }
 
-    // Margin protection: max 3 minutes (180s) per 1 Pro export credit
+    // Margin protection: max 3 minutes (180s) for Web Cloud fallback renders (PC local exports have no limit)
     const computedDuration = edl.cuts.reduce(
       (sum, c) => sum + Math.max(0, (Number(c?.endSec) || 0) - (Number(c?.startSec) || 0)),
       0
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
     const effectiveDuration = Math.max(Number(edl.totalDuration) || 0, computedDuration);
     if (effectiveDuration > 180.5) {
       return res.status(400).json({
-        error: `Timeline duration (${Math.round(effectiveDuration)}s) exceeds the 3-minute (180s) maximum per 1 Pro export credit. Trim your reel to 3:00 or shorter.`
+        error: `Timeline duration (${Math.round(effectiveDuration)}s) exceeds the 3-minute (180s) Web Cloud render cap. Download Taxtron Studio PC (v1.1.0) for unlimited 0-credit local 4K exports with no duration cap.`
       });
     }
 

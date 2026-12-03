@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060b12" />
+  <title>Taxtron Docs — Studio PC (v1.1.0), 0-Credit GPU Exports &amp; Cloud AI Director</title>
+
+  <meta name="description" content="Official documentation hub for Taxtron Studio PC (v1.1.0) &amp; Cloud AI Director: Windows setup, Google loopback OAuth, 0-credit NVENC/AMF/QSV local FFmpeg GPU exports, 8 AI workflows, keyboard shortcuts, Unified Cloud Wallet billing, and troubleshooting." />
+  <meta name="keywords" content="Taxtron Docs, Taxtron Studio PC v1.1.0 guide, NVENC AMF QSV FFmpeg setup, 0 credit GPU video exports, Taxtron AI Director credits, ASS kinetic captions, Windows SmartScreen fix" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+  <link rel="canonical" href="https://taxtron.in/docs" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+
+  <meta property="og:title" content="Taxtron Docs — Studio PC (v1.1.0) &amp; Cloud AI Director Guide" />
+  <meta property="og:description" content="Searchable documentation for Taxtron Studio PC (v1.1.0), unlimited 0-credit local 4K GPU exports, all 8 AI workflows, NLE keyboard shortcuts, and Unified Cloud Wallet billing." />
+  <meta property="og:url" content="https://taxtron.in/docs" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Taxtron" />
+  <meta property="og:image" content="https://taxtron.in/∫ (1).png" />
+  <meta property="og:locale" content="en_IN" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Taxtron Docs — Studio PC (v1.1.0) &amp; Cloud AI Director" />
+  <meta name="twitter:description" content="Complete guide to 0-credit NVENC/AMF/QSV local exports, 8 AI workflows, NLE shortcuts, and Unified Cloud Wallet sync." />
+  <meta name="twitter:image" content="https://taxtron.in/∫ (1).png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/docs/docs.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="ambient-grid" aria-hidden="true"></div>
+
+  <!-- STICKY GLOBAL HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button
+          type="button"
+          id="drawerToggleBtn"
+          class="drawer-toggle-btn"
+          aria-label="Toggle documentation navigation menu"
+          aria-controls="docsSidebar"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <a href="/" class="brand-mark" aria-label="Taxtron Home">
+          <img src="/∫.png" alt="Taxtron" class="brand-logo" />
+          <span class="brand-wordmark">Taxtron</span>
+          <span class="brand-badge">DOCS</span>
+        </a>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/studio" class="nav-link">Studio PC</a>
+        <a href="/edit" class="nav-link">Web Lite</a>
+        <a href="/docs" class="nav-link active" aria-current="page">Docs</a>
+        <a href="/books" class="nav-link">Books</a>
+        <a href="/tools" class="nav-link">Tools</a>
+        <a href="/updates" class="nav-link">Updates</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="headerSearchBtn" class="header-search-btn" title="Search documentation (Ctrl+K or /)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <span class="search-label">Search docs…</span>
+          <span class="search-kbd">Ctrl+K</span>
+        </button>
+        <a href="/studio#download" class="btn btn-primary btn-sm">
+          <span class="header-dl-text">Download </span><span>v1.1.0 ↓</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Mobile quick route bar (< 768px) -->
+    <nav class="mobile-nav-strip" aria-label="Mobile quick links">
+      <a href="/studio">Studio PC</a>
+      <a href="/edit">Web Lite</a>
+      <a href="/docs" class="active" aria-current="page">Docs</a>
+      <a href="/books">Books</a>
+      <a href="/tools">Tools</a>
+      <a href="/updates">Updates</a>
+    </nav>
+  </header>
+
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <!-- 3-COLUMN DOCS SHELL -->
+  <div class="docs-shell">
+    <!-- STICKY LEFT SIDEBAR / MOBILE DRAWER -->
+    <aside id="docsSidebar" class="docs-sidebar" aria-label="Documentation navigation">
+      <div class="sidebar-mobile-head">
+        <span class="sidebar-mobile-title">Taxtron Documentation</span>
+        <button type="button" id="drawerCloseBtn" class="drawer-close-btn" aria-label="Close navigation menu">&times;</button>
+      </div>
+
+      <div class="sidebar-search-wrap">
+        <svg class="sidebar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="search"
+          id="docsSearchInput"
+          class="sidebar-search-input"
+          placeholder="Filter docs (NVENC, SmartScreen…)"
+          autocomplete="off"
+          aria-label="Filter documentation sections"
+        />
+        <button type="button" id="docsSearchClearBtn" class="sidebar-search-clear hidden" aria-label="Clear search">&times;</button>
+      </div>
+
+      <div id="docsSearchStatus" class="search-status-bar hidden" role="status" aria-live="polite"></div>
+
+      <nav aria-label="Documentation chapters">
+        <div class="sidebar-group">
+          <div class="sidebar-group-title">01 · Getting Started</div>
+          <ul class="sidebar-links">
+            <li><a href="#system-requirements" class="sidebar-link active">System Requirements</a></li>
+            <li><a href="#install-studio-pc" class="sidebar-link">Download &amp; Install v1.1.0</a></li>
+            <li><a href="#google-loopback-oauth" class="sidebar-link">Google OAuth &amp; 30 Free Credits</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-title">02 · 0-Credit GPU Exports</div>
+          <ul class="sidebar-links">
+            <li><a href="#gpu-acceleration" class="sidebar-link">NVENC / AMF / QSV Setup</a></li>
+            <li><a href="#ffmpeg-presets" class="sidebar-link">FFmpeg Presets &amp; -14 LUFS</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-title">03 · 8 AI Tools &amp; Director</div>
+          <ul class="sidebar-links">
+            <li><a href="#eight-ai-tools" class="sidebar-link">All 8 Integrated AI Workflows</a></li>
+            <li><a href="#ai-director-tiers" class="sidebar-link">Essential, Pro Studio &amp; Ultra</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-title">04 · Shortcuts &amp; Timeline</div>
+          <ul class="sidebar-links">
+            <li><a href="#keyboard-shortcuts" class="sidebar-link">NLE Keyboard Shortcuts</a></li>
+            <li><a href="#multitrack-workflow" class="sidebar-link">5-Tab &amp; Multi-Track Workflow</a></li>
+            <li><a href="#project-backup" class="sidebar-link">Project Save, Proxies &amp; Backup</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-title">05 · Billing &amp; Troubleshooting</div>
+          <ul class="sidebar-links">
+            <li><a href="#unified-wallet-billing" class="sidebar-link">Wallet Sync &amp; Razorpay Packs</a></li>
+            <li><a href="#troubleshooting-guides" class="sidebar-link">SmartScreen, GPU &amp; OAuth Fixes</a></li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="sidebar-version-card">
+        <strong>Taxtron Studio PC v1.1.0</strong>
+        <p>Windows 10/11 64-bit • Unlimited 0-credit local 4K FFmpeg exports + 30 free AI credits on sign-in.</p>
+        <a href="/studio#download" class="btn btn-primary btn-sm" style="width:100%;">Download Installer ↓</a>
+      </div>
+    </aside>
+
+    <!-- MAIN DOCUMENTATION CONTENT -->
+    <main class="docs-content" id="docsMain">
+      <!-- HERO BANNER -->
+      <section class="docs-hero">
+        <div class="docs-eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          <span>Official Documentation • Taxtron Studio PC v1.1.0 + Cloud AI Director</span>
+        </div>
+
+        <h1>
+          Taxtron <span class="accent-grad">Documentation Hub</span>
+        </h1>
+
+        <p class="docs-hero-lead">
+          Everything you need to install <strong>Taxtron Studio PC (v1.1.0)</strong>, configure <strong>0-credit local 4K GPU exports</strong> (NVENC / AMF / QSV), master all <strong>8 AI workflows</strong> &amp; Cloud AI Director tiers, and sync your <strong>Unified Cloud Wallet</strong> seamlessly between desktop and web.
+        </p>
+
+        <div class="docs-hero-pills">
+          <span class="meta-pill teal">0-Credit Local 4K GPU Exports</span>
+          <span class="meta-pill gold">30 Free AI Credits on Sign-In</span>
+          <span class="meta-pill">Windows 10 / 11 64-bit • Tauri v2 + FFmpeg</span>
+        </div>
+
+        <div class="hero-quick-grid">
+          <a href="#getting-started" class="quick-jump-card">
+            <span>01 • Quickstart</span>
+            <strong>Install v1.1.0 &amp; Claim 30 Credits →</strong>
+          </a>
+          <a href="#local-gpu-exports" class="quick-jump-card">
+            <span>02 • Hardware Render</span>
+            <strong>NVENC / AMF / QSV 0-Credit Exports →</strong>
+          </a>
+          <a href="#ai-tools-director" class="quick-jump-card">
+            <span>03 • Cloud AI</span>
+            <strong>8 AI Tools &amp; Director Credit Tiers →</strong>
+          </a>
+        </div>
+      </section>
+
+      <!-- EMPTY SEARCH STATE -->
+      <div id="docsEmptySearch" class="docs-empty-search hidden" role="status">
+        <h3>No documentation matched “<span id="docsEmptySearchQuery"></span>”</h3>
+        <p>Try searching for terms like <code>NVENC</code>, <code>SmartScreen</code>, <code>127.0.0.1</code>, <code>LUFS</code>, <code>Ultra</code>, <code>Razorpay</code>, or <code>Ctrl+B</code>.</p>
+        <button type="button" id="docsEmptyResetBtn" class="btn btn-secondary btn-sm">Clear Search Filter</button>
+      </div>
+
+      <!-- ================================================================
+           SECTION 1: GETTING STARTED
+           ================================================================ -->
+      <section class="doc-section" id="getting-started" aria-labelledby="sec1Heading">
+        <div class="doc-section-header">
+          <span class="doc-kicker">Section 01 · Quickstart</span>
+          <h2 id="sec1Heading">Getting Started with Taxtron Studio PC (v1.1.0)</h2>
+          <p class="doc-section-intro">
+            Install the standalone Windows desktop NLE in under two minutes, verify your installer checksum, and connect your Google account to unlock 30 free AI Director credits.
+          </p>
+        </div>
+
+        <div class="doc-subsection" id="system-requirements" data-search-keywords="windows 10 11 64-bit ram gpu ssd disk requirements specs">
+          <h3><span class="sub-num">1.1</span> System Requirements</h3>
+          <p>
+            Taxtron Studio PC ships with a native <strong>Tauri v2 + Rust</strong> shell and a bundled static <strong>FFmpeg x64</strong> sidecar — no external FFmpeg installation or Python runtime is required.
+          </p>
+          <div class="table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Minimum Specification</th>
+                  <th>Recommended (4K 60fps Editing)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Operating System</strong></td>
+                  <td>Windows 10 (64-bit, build 1903+)</td>
+                  <td>Windows 11 64-bit (with WebView2 runtime)</td>
+                </tr>
+                <tr>
+                  <td><strong>Processor (CPU)</strong></td>
+                  <td>4-core x64 CPU (Intel Core i5 / AMD Ryzen 5)</td>
+                  <td>6+ core x64 CPU (Intel Core i7 / AMD Ryzen 7)</td>
+                </tr>
+                <tr>
+                  <td><strong>Memory (RAM)</strong></td>
+                  <td>8 GB RAM</td>
+                  <td>16 GB+ RAM (for multi-track 4K V1–V6 timelines)</td>
+                </tr>
+                <tr>
+                  <td><strong>Graphics (GPU)</strong></td>
+                  <td>DirectX 11 / WebGL2 GPU (falls back to <code>libx264</code> CPU)</td>
+                  <td>NVIDIA GTX 16xx / RTX (<code>NVENC</code>), AMD RX 5000+ (<code>AMF</code>), or Intel UHD/Arc (<code>QSV</code>)</td>
+                </tr>
+                <tr>
+                  <td><strong>Storage</strong></td>
+                  <td>2 GB free disk space (installer + app)</td>
+                  <td>20 GB+ NVMe SSD free for local 720p proxy cache</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="doc-subsection" id="install-studio-pc" data-search-keywords="download install github releases nsis exe sha256 powershell">
+          <h3><span class="sub-num">1.2</span> Downloading &amp; Installing Taxtron Studio PC v1.1.0</h3>
+          <div class="steps-list">
+            <div class="step-item">
+              <span class="step-badge">1</span>
+              <div>
+                <strong>Download the Official Windows x64 Installer</strong>
+                <span>Grab <code>Taxtron AI Video Studio_1.1.0_x64-setup.exe</code> from <a href="/studio#download" class="inline-link">taxtron.in/studio</a> or directly from <a href="https://github.com/gamershu023-png/taxtron-api/releases/latest" target="_blank" rel="noopener" class="inline-link">GitHub Releases ↗</a>.</span>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-badge">2</span>
+              <div>
+                <strong>Optional: Verify SHA-256 Integrity in PowerShell</strong>
+                <span>Compare the local file hash with the digest published on the GitHub Releases page before running.</span>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-badge">3</span>
+              <div>
+                <strong>Run the Current-User NSIS Setup</strong>
+                <span>Double-click the installer. No Windows Administrator elevation is required — the app installs cleanly into your local user profile with the static FFmpeg sidecar ready immediately.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head">
+              <span>PowerShell — Verify Installer SHA-256 Hash</span>
+              <button type="button" class="copy-code-btn" data-copy-code="codeSha256">Copy</button>
+            </div>
+            <pre><code id="codeSha256">Get-FileHash ".\Taxtron AI Video Studio_1.1.0_x64-setup.exe" -Algorithm SHA256</code></pre>
+          </div>
+
+          <div class="callout gold">
+            <span class="callout-title">Note · Windows Defender SmartScreen</span>
+            <p>
+              Because v1.1.0 is a freshly built independent release, Windows SmartScreen may show a blue “Windows protected your PC” banner on first launch. Verify the SHA-256 digest above, click <strong>More info</strong> → <strong>Run anyway</strong>. See <a href="#troubleshooting-guides" class="inline-link">Troubleshooting</a> for details.
+            </p>
+          </div>
+        </div>
+
+        <div class="doc-subsection" id="google-loopback-oauth" data-search-keywords="google sign in oauth 127.0.0.1 loopback auth popup blocked 30 free credits">
+          <h3><span class="sub-num">1.3</span> Signing In via Google System-Browser OAuth (30 Free AI Credits)</h3>
+          <p>
+            To prevent embedded WebView <code>auth/popup-blocked</code> or Google <code>disallowed_useragent</code> errors, Taxtron Studio PC v1.1.0 uses a native <strong>system-browser OAuth loopback handoff</strong>:
+          </p>
+          <ol>
+            <li>Open Taxtron Studio PC and click <strong>Sign In (Cloud AI)</strong> in the top-right bar (or inside the <strong>AI Cut</strong> / <strong>AI Copilot</strong> panel).</li>
+            <li>The Tauri Rust backend opens a temporary local listener on <code>127.0.0.1</code> and launches <code>https://taxtron.in/studio/auth</code> in your default system browser (Chrome, Edge, Firefox, or Brave).</li>
+            <li>Click <strong>Continue with Google</strong> in your browser. Once authenticated, the handoff page securely relays your OAuth credential back to the <code>127.0.0.1</code> loopback callback and signs your desktop session in automatically.</li>
+            <li>Your <strong>Unified Cloud Wallet</strong> (<code>users/{uid}/wallet/main</code>) initializes instantly with <strong>30 Free AI Credits</strong> — synced in real time across <code>taxtron.in</code>, Web Lite (<code>/edit</code>), and Studio PC.</li>
+          </ol>
+
+          <div class="callout">
+            <span class="callout-title">Tip · 100% Offline Editing Supported</span>
+            <p>
+              You only need to sign in when invoking Cloud AI Director tiers. Local media ingest, proxy caching, multi-track editing, color LUTs, <code>-14 LUFS</code> mastering, and local 4K FFmpeg exports work <strong>100% offline at 0 credits</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SECTION 2: 0-CREDIT LOCAL GPU EXPORTS
+           ================================================================ -->
+      <section class="doc-section" id="local-gpu-exports" aria-labelledby="sec2Heading">
+        <div class="doc-section-header">
+          <span class="doc-kicker">Section 02 · Hardware Rendering</span>
+          <h2 id="sec2Heading">0-Credit Local GPU Exports &amp; FFmpeg Pipeline</h2>
+          <p class="doc-section-intro">
+            Every local render in Taxtron Studio PC runs on your own Windows GPU or CPU using the bundled FFmpeg sidecar — zero watermarks, zero upload queues, zero duration limits, and <strong>0 credits</strong> forever.
+          </p>
+        </div>
+
+        <div class="doc-subsection" id="gpu-acceleration" data-search-keywords="nvenc amf qsv nvidia amd intel hardware acceleration gpu encoder libx264">
+          <h3><span class="sub-num">2.1</span> Configuring GPU Hardware Acceleration (NVENC / AMF / QSV)</h3>
+          <p>
+            On startup, Taxtron Studio PC automatically probes your Windows machine in priority order: <strong><code>h264_nvenc</code> (NVIDIA) → <code>h264_amf</code> (AMD Radeon) → <code>h264_qsv</code> (Intel Quick Sync) → <code>libx264</code> (CPU fallback)</strong>. Check the active encoder chip in the top workstation bar (e.g., <code>HW: h264_nvenc</code>).
+          </p>
+
+          <div class="gpu-tabs-shell">
+            <div class="gpu-tab-bar" role="tablist" aria-label="GPU Hardware Acceleration Guides">
+              <button type="button" class="gpu-tab-btn active" role="tab" aria-selected="true" data-gpu-tab="nvenc">NVIDIA NVENC</button>
+              <button type="button" class="gpu-tab-btn" role="tab" aria-selected="false" data-gpu-tab="amf">AMD Radeon AMF</button>
+              <button type="button" class="gpu-tab-btn" role="tab" aria-selected="false" data-gpu-tab="qsv">Intel Quick Sync (QSV)</button>
+              <button type="button" class="gpu-tab-btn" role="tab" aria-selected="false" data-gpu-tab="cpu">CPU libx264 Fallback</button>
+            </div>
+
+            <div class="gpu-tab-panel active" data-gpu-panel="nvenc">
+              <p><strong>Encoder:</strong> <code>h264_nvenc</code> • <strong>Supported GPUs:</strong> NVIDIA GeForce GTX 10/16 series, RTX 20/30/40/50 series, and Quadro/RTX Workstation cards.</p>
+              <ul>
+                <li>Install the latest <strong>NVIDIA Studio Driver</strong> (or Game Ready Driver 536+) from GeForce Experience / NVIDIA App.</li>
+                <li>Delivers <strong>3x–5x real-time</strong> 1080p/4K 60fps H.264 exports with minimal CPU load and instant 720p proxy generation.</li>
+                <li>Used automatically when Studio PC detects a healthy NVENC probe on launch.</li>
+              </ul>
+              <div class="code-block">
+                <div class="code-head">
+                  <span>FFmpeg Pipeline — NVIDIA NVENC + -14 LUFS + .ASS Captions</span>
+                  <button type="button" class="copy-code-btn" data-copy-code="codeNvenc">Copy</button>
+                </div>
+                <pre><code id="codeNvenc">ffmpeg -c:v h264_nvenc -preset p5 -rc vbr -cq 19 -pix_fmt yuv420p -vf "ass=captions.ass" -af "loudnorm=I=-14:TP=-1.0:LRA=11" -c:a aac -b:a 192k -movflags +faststart output.mp4</code></pre>
+              </div>
+            </div>
+
+            <div class="gpu-tab-panel" data-gpu-panel="amf">
+              <p><strong>Encoder:</strong> <code>h264_amf</code> • <strong>Supported GPUs:</strong> AMD Radeon RX 5000 / 6000 / 7000 series and Ryzen APUs with VCN hardware encoders.</p>
+              <ul>
+                <li>Keep <strong>AMD Software: Adrenalin Edition</strong> updated so the AMF runtime DLLs are registered system-wide.</li>
+                <li>On dual-GPU laptops (AMD iGPU + discrete GPU), set Taxtron Studio PC to <strong>High Performance</strong> in Windows Settings → System → Display → Graphics.</li>
+              </ul>
+              <div class="code-block">
+                <div class="code-head">
+                  <span>FFmpeg Pipeline — AMD Radeon AMF</span>
+                  <button type="button" class="copy-code-btn" data-copy-code="codeAmf">Copy</button>
+                </div>
+                <pre><code id="codeAmf">ffmpeg -c:v h264_amf -quality balanced -rc cqp -qp_i 20 -qp_p 22 -pix_fmt yuv420p -af "loudnorm=I=-14:TP=-1.0:LRA=11" -c:a aac -b:a 192k -movflags +faststart output.mp4</code></pre>
+              </div>
+            </div>
+
+            <div class="gpu-tab-panel" data-gpu-panel="qsv">
+              <p><strong>Encoder:</strong> <code>h264_qsv</code> • <strong>Supported GPUs:</strong> Intel Arc discrete GPUs and 8th-Gen+ Intel Core processors with Iris Xe / UHD Graphics.</p>
+              <ul>
+                <li>Install the latest <strong>Intel Graphics Driver</strong> via Intel Driver &amp; Support Assistant.</li>
+                <li>Ideal for ultrabooks without a discrete GPU — delivers smooth hardware-accelerated 1080p 60fps exports on battery or AC power.</li>
+              </ul>
+              <div class="code-block">
+                <div class="code-head">
+                  <span>FFmpeg Pipeline — Intel Quick Sync Video (QSV)</span>
+                  <button type="button" class="copy-code-btn" data-copy-code="codeQsv">Copy</button>
+                </div>
+                <pre><code id="codeQsv">ffmpeg -c:v h264_qsv -preset medium -global_quality 20 -pix_fmt yuv420p -af "loudnorm=I=-14:TP=-1.0:LRA=11" -c:a aac -b:a 192k -movflags +faststart output.mp4</code></pre>
+              </div>
+            </div>
+
+            <div class="gpu-tab-panel" data-gpu-panel="cpu">
+              <p><strong>Encoder:</strong> <code>libx264</code> • <strong>Supported Systems:</strong> Every 64-bit Windows PC (automatic fallback when no GPU encoder is available).</p>
+              <ul>
+                <li>Produces broadcast-clean H.264/AAC MP4 files compatible with WhatsApp, Instagram Reels, YouTube Shorts, and desktop players.</li>
+                <li>If you own an NVIDIA, AMD, or Intel GPU and see <code>HW: libx264</code>, update your GPU driver and restart Taxtron Studio PC.</li>
+              </ul>
+              <div class="code-block">
+                <div class="code-head">
+                  <span>FFmpeg Pipeline — Software libx264 Fallback</span>
+                  <button type="button" class="copy-code-btn" data-copy-code="codeCpu">Copy</button>
+                </div>
+                <pre><code id="codeCpu">ffmpeg -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -af "loudnorm=I=-14:TP=-1.0:LRA=11" -c:a aac -b:a 192k -movflags +faststart output.mp4</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="doc-subsection" id="ffmpeg-presets" data-search-keywords="export presets 4k 2160p 1080p 720p 60fps lufs sidechain ass captions faststart">
+          <h3><span class="sub-num">2.2</span> FFmpeg Export Presets, Audio Mastering &amp; Live Progress</h3>
+          <p>
+            Open Tab <strong>5. Deliver</strong> in Taxtron Studio PC to choose your output preset, select a local destination path, and monitor real-time <code>-progress pipe:1</code> speed &amp; ETA telemetry:
+          </p>
+          <div class="table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Deliver Preset</th>
+                  <th>Resolution &amp; FPS</th>
+                  <th>Aspect Ratios</th>
+                  <th>Credit Cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Fast Draft 720p</strong></td>
+                  <td>1280×720 / 720×1280 • 24 / 30 / 60 fps</td>
+                  <td><code>9:16</code>, <code>16:9</code>, <code>1:1</code></td>
+                  <td><strong>0 Credits</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Full HD 1080p (Recommended)</strong></td>
+                  <td>1920×1080 / 1080×1920 • 24 / 30 / 60 fps</td>
+                  <td><code>9:16</code>, <code>16:9</code>, <code>1:1</code></td>
+                  <td><strong>0 Credits</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Ultra HD 4K 2160p</strong></td>
+                  <td>3840×2160 / 2160×3840 • 24 / 30 / 60 fps</td>
+                  <td><code>9:16</code>, <code>16:9</code>, <code>1:1</code></td>
+                  <td><strong>0 Credits</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li><strong>EBU R128 Broadcast Mastering:</strong> Toggle <code>loudnorm=I=-14</code> (True Peak <code>-1.0 dBTP</code>) and automatic <code>sidechaincompress</code> music ducking (<code>-14 dB</code> under A1/A2 dialogue) in Tab <strong>4. Color &amp; Audio</strong>.</li>
+            <li><strong>Hardware-Burned <code>.ASS</code> Kinetic Captions:</strong> Captions render cleanly inside FFmpeg with exact font, safe-zone <code>yPct</code>, and word-highlight styling matching the WebGL2 viewer.</li>
+            <li><strong>WhatsApp / Social Fast-Start MP4:</strong> All local renders encode H.264 <code>yuv420p</code> + 48kHz 192 kbps AAC with <code>+faststart</code> moov atom placement for instant playback everywhere.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SECTION 3: THE 8 AI TOOLS & CLOUD AI DIRECTOR
+           ================================================================ -->
+      <section class="doc-section" id="ai-tools-director" aria-labelledby="sec3Heading">
+        <div class="doc-section-header">
+          <span class="doc-kicker gold">Section 03 · Cloud AI Intelligence</span>
+          <h2 id="sec3Heading">The 8 AI Tools &amp; Cloud AI Director</h2>
+          <p class="doc-section-intro">
+            Taxtron pairs local GPU rendering with an 8-workflow Cloud AI Director pipeline. Credits are spent <strong>only</strong> when you invoke Cloud AI intelligence — never on manual edits or local exports.
+          </p>
+        </div>
+
+        <div class="doc-subsection" id="eight-ai-tools" data-search-keywords="8 ai tools auto reframe 9:16 ass captioning speech to text tts voiceover background remover object face masking color grade audio enhancement">
+          <h3><span class="sub-num">3.1</span> Guide to All 8 Integrated AI Workflows</h3>
+          <div class="ai-tools-grid">
+            <article class="ai-tool-card">
+              <div class="ai-tool-top">
+                <span class="ai-tool-num">AI TOOL 01</span>
+                <span class="ai-tool-tag">Pacing &amp; Reframe</span>
+              </div>
+              <h4>AI Cut &amp; Auto-Reframe (9:16 / 16:9 / 1:1)</h4>
+              <p>Automatically trims dead-air silence gaps (<code>-38 dB</code> threshold), removes filler words, injects <code>1.12x</code> retention hook zoom punches, and reframes landscape clips cleanly for vertical <code>9:16</code> Reels &amp; Shorts.</p>
+            </article>
+
+            <article class="ai-tool-card">
+              <div class="ai-tool-top">
+                <span class="ai-tool-num">AI TOOL 02</span>
+                <span class="ai-tool-tag">Native .ASS Burn-In</span>
+              </div>
+              <h4>.ASS AI Kinetic Captioning</h4>
+              <p>Generates word-level highlighted subtitles (<em>Hormozi Bold</em>, <em>Minimal Neon</em>, <em>Studio Clean</em>) clamped inside <code>9:16</code> safe zones (<code>yPct 20–88%</code>) with English &amp; Devanagari (<code>Noto Sans Devanagari</code>) typography.</p>
+            </article>
+
+            <article class="ai-tool-card">
+              <div class="ai-tool-top">
+                <span class="ai-tool-num">AI TOOL 03</span>
+                <span class="ai-tool-tag">Listen-First</span>
+              </div>
+              <h4>Speech-to-Text Transcription</h4>
+              <p>Extracts lightweight 16kHz mono audio locally and aligns verbatim transcripts, word timestamps, energy spikes, and numeric/entity callouts via <code>/api/listen-analyze</code> across English, Hindi, and Hinglish.</p>
+            </article>
+
+            <article class="ai-tool-card">
+              <div class="ai-tool-top">
+                <span class="ai-tool-num">AI TOOL 04</span>
+                <span class="ai-tool-tag">Multi-Lingual TTS</span>
+              </div>
+              <h4>AI Voiceover TTS</h4>
+              <p>Synthesizes natural narration tracks on demand (English &amp; Indian regional languages via <code>/api/generate-audio</code> and <code>/api/sarvam</code>) ready to place directly on A1/A2 dialogue tracks.</p>
+            </article>
+
+            <article class="ai-tool-card">
+              <div class="ai-tool-top">
+                <span class="ai-tool-num">AI TOOL 05</span>
+                <span class="ai-tool-tag">Compositing</span>
+              </div>
+              <h4>Background Remover</h4>
+              <p>Isolates foreground subjects cleanly for layered talking-head overlays, stylized studio backdrops, dynamic B-roll cutaways, and crisp graphic callouts on V2–V6 tracks.</p>
+            </article>
+
+            <article class="ai-tool-card">
+              <div class="ai-tool-top">
+                <span class="ai-tool-num">AI TOOL 06</span>
+                <span class="ai-tool-tag">Smart Framing</span>
+              </div>
+              <h4>Object / Face Masking</h4>
+              <p>Keeps faces and focal subjects centered during dynamic crop pans, protects speaker framing from overlapping graphics, and tracks regions for selective emphasis.</p>
+            </article>
+
+            <article class="ai-tool-card">
+              <div class="ai-tool-top">
+                <span class="ai-tool-num">AI TOOL 07</span>
+                <span class="ai-tool-tag">WebGL2 ↔ FFmpeg</span>
+              </div>
+              <h4>AI Color Grade Assist</h4>
+              <p>Recommends scene-matched LUT grades (<em>Cinema Teal</em>, <em>Warm Vlog</em>, <em>Punchy Brand</em>, <em>Noir Contrast</em>, <em>35mm Film Grain</em>) plus brightness/contrast/saturation balance with exact live viewer and FFmpeg parity.</p>
+            </article>
+
+            <article class="ai-tool-card">
+              <div class="ai-tool-top">
+                <span class="ai-tool-num">AI TOOL 08</span>
+                <span class="ai-tool-tag">Broadcast Mix</span>
+              </div>
+              <h4>AI Audio Enhancement</h4>
+              <p>Applies studio vocal isolation (high-pass + compression), EBU R128 <code>-14 LUFS</code> loudness mastering, and automatic <code>sidechaincompress</code> music ducking (<code>-14 dB</code>) whenever speech is detected.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="doc-subsection" id="ai-director-tiers" data-search-keywords="essential 12 credits pro studio 45 credits ultra self-evolving 90 credits creator dna styleprofile claude sonnet gemini pro">
+          <h3><span class="sub-num">3.2</span> Cloud AI Director Tiers (Essential, Pro Studio &amp; Ultra)</h3>
+          <p>
+            Choose the exact level of multi-model intelligence each project needs inside Tab <strong>2. AI Cut</strong> or the <strong>AI Copilot</strong> dock. Your <strong>30 free sign-in credits</strong> include 2+ Essential runs right out of the box:
+          </p>
+
+          <div class="tier-cards-grid">
+            <article class="tier-doc-card">
+              <span class="tier-cost-pill">12 Credits / Run</span>
+              <h4>Essential</h4>
+              <p><strong>Models:</strong> Gemini Flash / Flash-Lite across all agents.</p>
+              <p>Fast dead-air removal, speech-synced jump cuts, and clean kinetic captions. Available in both <strong>Web Lite (<code>/edit</code>)</strong> and <strong>Taxtron Studio PC</strong>.</p>
+            </article>
+
+            <article class="tier-doc-card pro">
+              <span class="tier-cost-pill">45 Credits / Run</span>
+              <h4>Pro Studio</h4>
+              <p><strong>Models:</strong> Claude Sonnet + Gemini Pro for creative/director agents (<code>#2, #3, #4, #5, #6, #8</code>); Gemini Flash for <code>#1 &amp; #7</code>.</p>
+              <p>Multi-agent narrative structuring, retention hooks, pattern interrupts, and multi-track EDL output inside <strong>Studio PC</strong>.</p>
+            </article>
+
+            <article class="tier-doc-card ultra">
+              <span class="tier-cost-pill">90 Credits / Run</span>
+              <h4>Ultra Self-Evolving</h4>
+              <p><strong>Models:</strong> Same frontier Claude Sonnet + Gemini Pro stack <strong>+ Creator DNA</strong>.</p>
+              <p>Reads &amp; evolves your private <code>users/{uid}/wallet/main.styleProfile</code> from post-AI manual edit deltas. Unlocked with <strong>Studio Pro 1800</strong> or <strong>Agency 5200</strong> packs.</p>
+            </article>
+          </div>
+
+          <div class="callout">
+            <span class="callout-title">Built-In Protection · Automatic Proportional Credit Refunds</span>
+            <p>
+              If any Cloud AI Director agent times out or encounters an upstream error (<code>agentsSucceeded &lt; totalAgents</code>), our server-side ledger (<code>settleOrRefundRun</code>) automatically refunds the unexecuted portion of your credits back to <code>users/{uid}/wallet/main</code> and logs a <code>refund</code> entry in your <a href="/profile.html" class="inline-link">Creator Console</a>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SECTION 4: KEYBOARD SHORTCUTS & TIMELINE WORKFLOW
+           ================================================================ -->
+      <section class="doc-section" id="shortcuts-workflow" aria-labelledby="sec4Heading">
+        <div class="doc-section-header">
+          <span class="doc-kicker">Section 04 · Editor Mastery</span>
+          <h2 id="sec4Heading">Keyboard Shortcuts &amp; Multi-Track Timeline Workflow</h2>
+          <p class="doc-section-intro">
+            Edit at full studio speed using industry-standard NLE transport keys, a 5-tab DaVinci-style workstation, magnetic V1 ripple, and 100-step undo history.
+          </p>
+        </div>
+
+        <div class="doc-subsection" id="keyboard-shortcuts" data-search-keywords="keyboard shortcuts j k l shuttle blade b select v ctrl+b split ctrl+z undo redo space delete">
+          <h3><span class="sub-num">4.1</span> NLE Keyboard Shortcuts Reference</h3>
+          <div class="table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Shortcut</th>
+                  <th>Action</th>
+                  <th>Workflow Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><kbd>Space</kbd></td>
+                  <td><strong>Play / Pause</strong></td>
+                  <td>Toggles real-time WebGL2 program viewer playback.</td>
+                </tr>
+                <tr>
+                  <td><kbd>J</kbd></td>
+                  <td><strong>Shuttle Reverse</strong></td>
+                  <td>Rewinds timeline; tap repeatedly to step reverse shuttle speed.</td>
+                </tr>
+                <tr>
+                  <td><kbd>K</kbd></td>
+                  <td><strong>Stop / Pause Shuttle</strong></td>
+                  <td>Instantly halts J/L shuttle playback at the exact frame.</td>
+                </tr>
+                <tr>
+                  <td><kbd>L</kbd></td>
+                  <td><strong>Shuttle Forward</strong></td>
+                  <td>Plays forward; tap repeatedly to accelerate fast-forward review.</td>
+                </tr>
+                <tr>
+                  <td><kbd>V</kbd></td>
+                  <td><strong>Select / Trim Tool</strong></td>
+                  <td>Select clips/captions, drag trim handles, and adjust Inspector properties.</td>
+                </tr>
+                <tr>
+                  <td><kbd>B</kbd></td>
+                  <td><strong>Blade Cut Tool</strong></td>
+                  <td>Click directly on any video or audio clip to make a razor split.</td>
+                </tr>
+                <tr>
+                  <td><kbd>Ctrl</kbd> + <kbd>B</kbd></td>
+                  <td><strong>Split at Playhead</strong></td>
+                  <td>Instantly slices the active or selected clip at the current playhead frame.</td>
+                </tr>
+                <tr>
+                  <td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td>
+                  <td><strong>Undo (Up to 100 Steps)</strong></td>
+                  <td>Reverts cuts, trims, caption edits, and transforms with full history tracking.</td>
+                </tr>
+                <tr>
+                  <td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td>
+                  <td><strong>Redo</strong></td>
+                  <td>Re-applies an undone edit action cleanly.</td>
+                </tr>
+                <tr>
+                  <td><kbd>Delete</kbd> / <kbd>Backspace</kbd></td>
+                  <td><strong>Delete Selected Item</strong></td>
+                  <td>Removes the highlighted clip or caption cue (magnetic V1 closes gaps automatically).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="doc-subsection" id="multitrack-workflow" data-search-keywords="5 tab media ai cut edit color audio deliver v1 v6 a1 a6 magnetic timeline j cut l cut safe guides">
+          <h3><span class="sub-num">4.2</span> 5-Tab Workstation &amp; Multi-Track Editing (V1–V6 / A1–A6)</h3>
+          <p>
+            Navigate end-to-end across the bottom 5-tab bar in Taxtron Studio PC:
+          </p>
+          <ol>
+            <li><strong>1. Media:</strong> Import local <code>MP4</code>, <code>MOV</code>, <code>MP3</code>, <code>WAV</code>, and <code>PNG</code> files directly from SSD. Background 720p proxies and 16kHz audio peaks generate locally at 0 credits.</li>
+            <li><strong>2. AI Cut:</strong> Inspect the master audio waveform, choose <strong>Essential (12 cr)</strong>, <strong>Pro Studio (45 cr)</strong>, or <strong>Ultra (90 cr)</strong>, add an optional direction prompt (or leave blank for Zero-Prompt Listen-First cuts), and review generated cut sheets &amp; Creator DNA deltas.</li>
+            <li><strong>3. Edit:</strong> 4-zone workstation combining <strong>Media Pool / AI Copilot</strong>, <strong>WebGL2 Program Viewer</strong> (with <code>9:16</code> / <code>16:9</code> / <code>1:1</code> Safe Guides), <strong>Context-Aware Inspector</strong> (scale, X/Y position, opacity, <code>1.12x</code> zoom punch, speed, gain, and global <code>.ass</code> caption controls), and <strong>V1–V6 / A1–A6 Magnetic Timeline</strong> with J/L audio overlap support.</li>
+            <li><strong>4. Color &amp; Audio:</strong> Apply real-time WebGL2 LUTs + primary Brightness/Contrast/Saturation sliders alongside the <strong>A1–A6 Audio Mixer</strong>, <code>-14 LUFS</code> loudnorm, and <code>sidechaincompress</code> music ducking.</li>
+            <li><strong>5. Deliver:</strong> Pick <code>720p</code>, <code>1080p</code>, or <code>4K 2160p</code> at <code>24 / 30 / 60 fps</code>, pick your output <code>.mp4</code> path, and render locally at <strong>0 credits</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="doc-subsection" id="project-backup" data-search-keywords="project save backup proxy cache localappdata taxtronstudio proxies source media">
+          <h3><span class="sub-num">4.3</span> Project Save, Proxy Cache &amp; Backup Tips</h3>
+          <ul>
+            <li><strong>Keep Source Media Paths Stable:</strong> Studio PC links directly to your local SSD camera masters without duplicating multi-GB files. Keep project footage in a dedicated folder (e.g., <code>D:\Projects\VideoName\media\</code>) before importing so links never break.</li>
+            <li><strong>Local Proxy Cache Location:</strong> Background proxies are cached in <code>%LOCALAPPDATA%\TaxtronStudio\proxies</code>. You can safely clear old proxy files anytime after delivering a finished project — Studio PC will regenerate proxies automatically at 0 credits if needed.</li>
+            <li><strong>Ultra Creator DNA Cloud Sync:</strong> Whenever you refine an AI cut manually (tightening cuts, shifting caption height, or changing LUTs), your preference summary syncs automatically to <code>users/{uid}/wallet/main.styleProfile</code> on Ultra runs so your signature style is backed up in the cloud.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SECTION 5: CREDITS, BILLING & TROUBLESHOOTING
+           ================================================================ -->
+      <section class="doc-section" id="billing-troubleshooting" aria-labelledby="sec5Heading">
+        <div class="doc-section-header">
+          <span class="doc-kicker gold">Section 05 · Wallet &amp; Support</span>
+          <h2 id="sec5Heading">Credits, Billing &amp; Troubleshooting</h2>
+          <p class="doc-section-intro">
+            Understand how your Unified Cloud Wallet syncs between desktop and web, review exact Razorpay INR top-up packs, and resolve common Windows SmartScreen, GPU driver, or OAuth firewall prompts.
+          </p>
+        </div>
+
+        <div class="doc-subsection" id="unified-wallet-billing" data-search-keywords="credits billing wallet users uid wallet main razorpay starter 200 199 creator 550 499 studio pro 1800 1499 agency 5200 3999">
+          <h3><span class="sub-num">5.1</span> Unified Cloud Wallet Sync &amp; Razorpay Top-Up Packs</h3>
+          <p>
+            Your credit ledger lives in a single server-protected Firestore document at <code>users/{uid}/wallet/main</code> (with atomic transaction logs in <code>transactions/{txId}</code>). Sign in with the same Google account on <a href="/profile.html" class="inline-link">Creator Console</a>, <a href="/edit" class="inline-link">Web Lite</a>, and <strong>Taxtron Studio PC (v1.1.0)</strong> — your balance, lifetime purchased count, and Ultra unlock status stay synced live in real time.
+          </p>
+
+          <div class="table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Prepaid Pack</th>
+                  <th>Price (INR)</th>
+                  <th>AI Credits</th>
+                  <th>Ultra Self-Evolving Tier</th>
+                  <th>Approx. AI Runs</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Free Sign-In Bonus</strong></td>
+                  <td><strong>₹0</strong></td>
+                  <td><strong>30 Credits</strong></td>
+                  <td>Standard (Essential &amp; Pro)</td>
+                  <td>2 Essential runs + unlimited 0-cr local exports</td>
+                </tr>
+                <tr>
+                  <td><strong>Starter 200</strong> (<code>starter_200</code>)</td>
+                  <td><strong>₹199</strong></td>
+                  <td><strong>200 Credits</strong></td>
+                  <td>Standard</td>
+                  <td>~16 Essential or 4 Pro Studio runs</td>
+                </tr>
+                <tr>
+                  <td><strong>Creator 550</strong> (<code>creator_550</code>)</td>
+                  <td><strong>₹499</strong></td>
+                  <td><strong>550 Credits</strong></td>
+                  <td>Standard</td>
+                  <td>~45 Essential or 12 Pro Studio runs</td>
+                </tr>
+                <tr>
+                  <td><strong>Studio Pro 1800</strong> (<code>studio_pro_1800</code>)</td>
+                  <td><strong>₹1,499</strong></td>
+                  <td><strong>1,800 Credits</strong></td>
+                  <td><strong>Unlocked Permanently</strong></td>
+                  <td>~150 Essential, 40 Pro, or 20 Ultra runs</td>
+                </tr>
+                <tr>
+                  <td><strong>Agency 5200</strong> (<code>agency_5200</code>)</td>
+                  <td><strong>₹3,999</strong></td>
+                  <td><strong>5,200 Credits</strong></td>
+                  <td><strong>Unlocked Permanently</strong></td>
+                  <td>~433 Essential, 115 Pro, or 57 Ultra runs</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            All packs are <strong>one-time Razorpay purchases</strong> (UPI, Cards, Netbanking, Wallets) with <strong>no subscriptions</strong> and <strong>never-expiring credits</strong>. Review full billing terms on <a href="/shipping" class="inline-link">Service Delivery &amp; Pricing</a> and <a href="/refund" class="inline-link">Refund &amp; Cancellation Policy</a>.
+          </p>
+        </div>
+
+        <div class="doc-subsection" id="troubleshooting-guides" data-search-keywords="troubleshooting windows smartscreen protected your pc gpu driver libx264 browser login firewall brave shields 127.0.0.1 loopback">
+          <h3><span class="sub-num">5.2</span> Common Troubleshooting Fixes</h3>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>
+                <span>Windows Defender SmartScreen says “Windows protected your PC”</span>
+                <span class="faq-chevron" aria-hidden="true">▸</span>
+              </summary>
+              <div class="faq-body">
+                <p>
+                  New independent Windows builds trigger SmartScreen until Microsoft reputation builds up across downloads. To verify &amp; install safely:
+                </p>
+                <ol>
+                  <li>Confirm you downloaded <code>Taxtron AI Video Studio_1.1.0_x64-setup.exe</code> from <a href="/studio" class="inline-link">taxtron.in/studio</a> or official <a href="https://github.com/gamershu023-png/taxtron-api/releases" target="_blank" rel="noopener" class="inline-link">GitHub Releases</a>.</li>
+                  <li>Run <code>Get-FileHash ".\Taxtron AI Video Studio_1.1.0_x64-setup.exe" -Algorithm SHA256</code> in PowerShell and compare against the release digest.</li>
+                  <li>In the SmartScreen prompt, click <strong>More info</strong>, verify the file name, and click <strong>Run anyway</strong>.</li>
+                </ol>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span>Studio PC shows <code>HW: libx264</code> instead of NVENC / AMF / QSV</span>
+                <span class="faq-chevron" aria-hidden="true">▸</span>
+              </summary>
+              <div class="faq-body">
+                <p>
+                  Studio PC automatically falls back to <code>libx264</code> CPU encoding if your GPU driver rejects the hardware probe. To enable hardware acceleration:
+                </p>
+                <ul>
+                  <li><strong>NVIDIA:</strong> Update to the latest NVIDIA Studio or Game Ready Driver (536+) and verify your GPU supports NVENC (GTX 10/16/RTX series).</li>
+                  <li><strong>AMD Radeon:</strong> Install the latest AMD Adrenalin Edition driver (avoid Windows Update minimal basic drivers).</li>
+                  <li><strong>Intel Quick Sync:</strong> Update Intel Graphics drivers and ensure Integrated Graphics isn't disabled in BIOS.</li>
+                  <li><strong>Laptops with Switchable Graphics:</strong> Open Windows <em>Settings → System → Display → Graphics</em>, add Taxtron Studio PC, and choose <strong>High performance</strong>, then restart the app.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span>Browser Google Sign-In doesn't return to Studio PC (Firewall / Brave Shields / Ad-Blocker)</span>
+                <span class="faq-chevron" aria-hidden="true">▸</span>
+              </summary>
+              <div class="faq-body">
+                <p>
+                  Studio PC completes Google OAuth by receiving a local callback from <code>https://taxtron.in/studio/auth</code> to <code>http://127.0.0.1:&lt;port&gt;</code>. Strict privacy shields or firewalls can block browser-to-localhost requests:
+                </p>
+                <ul>
+                  <li><strong>Brave Browser:</strong> Click the Lion Shields icon on <code>taxtron.in/studio/auth</code> and temporarily set <strong>Shields Down</strong> (or allow localhost/private network access), then retry Sign In.</li>
+                  <li><strong>Chrome / Edge Local Network Prompt:</strong> If prompted to allow <code>taxtron.in</code> to connect to devices on your local network / <code>127.0.0.1</code>, click <strong>Allow</strong>.</li>
+                  <li><strong>Windows Defender Firewall:</strong> If Windows Firewall prompts when launching Studio PC, allow access on <strong>Private networks</strong> so the loopback callback port can accept the handoff token.</li>
+                  <li><strong>uBlock Origin / Privacy Extensions:</strong> Whitelist <code>taxtron.in</code> or disable “Block local network requests” during sign-in.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span>Razorpay payment succeeded, but wallet credits didn't appear immediately</span>
+                <span class="faq-chevron" aria-hidden="true">▸</span>
+              </summary>
+              <div class="faq-body">
+                <p>
+                  Wallet top-ups normally sync within <strong>1–5 seconds</strong>. If your connection dropped right after checkout:
+                </p>
+                <ul>
+                  <li>Verify you are signed into the <strong>exact same Google email</strong> in <a href="/profile.html" class="inline-link">Creator Console</a> and Taxtron Studio PC.</li>
+                  <li>Refresh the page or restart Studio PC — Firestore will immediately pull your server-verified balance from <code>users/{uid}/wallet/main</code>.</li>
+                  <li>If credits still do not appear after 5 minutes, email <a href="mailto:hello@taxtron.in" class="inline-link">hello@taxtron.in</a> with your Razorpay Payment ID (<code>pay_...</code>) and Google email for immediate allocation or refund.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- STICKY RIGHT ON-PAGE TOC -->
+    <aside class="docs-toc" aria-label="On this page">
+      <div class="toc-title">On This Page</div>
+      <ul class="toc-list">
+        <li><a href="#getting-started" class="toc-link active">1. Getting Started</a></li>
+        <li><a href="#system-requirements" class="toc-link sub">System Requirements</a></li>
+        <li><a href="#install-studio-pc" class="toc-link sub">Install Studio PC v1.1.0</a></li>
+        <li><a href="#google-loopback-oauth" class="toc-link sub">Google Loopback OAuth</a></li>
+        <li><a href="#local-gpu-exports" class="toc-link">2. 0-Credit GPU Exports</a></li>
+        <li><a href="#gpu-acceleration" class="toc-link sub">NVENC / AMF / QSV</a></li>
+        <li><a href="#ffmpeg-presets" class="toc-link sub">FFmpeg Presets &amp; LUFS</a></li>
+        <li><a href="#ai-tools-director" class="toc-link">3. 8 AI Tools &amp; Director</a></li>
+        <li><a href="#eight-ai-tools" class="toc-link sub">8 AI Workflows</a></li>
+        <li><a href="#ai-director-tiers" class="toc-link sub">Credit Tiers</a></li>
+        <li><a href="#shortcuts-workflow" class="toc-link">4. Shortcuts &amp; Timeline</a></li>
+        <li><a href="#keyboard-shortcuts" class="toc-link sub">Keyboard Shortcuts</a></li>
+        <li><a href="#multitrack-workflow" class="toc-link sub">5-Tab &amp; Multi-Track</a></li>
+        <li><a href="#project-backup" class="toc-link sub">Proxies &amp; Backup</a></li>
+        <li><a href="#billing-troubleshooting" class="toc-link">5. Billing &amp; Fixes</a></li>
+        <li><a href="#unified-wallet-billing" class="toc-link sub">Wallet &amp; Razorpay Packs</a></li>
+        <li><a href="#troubleshooting-guides" class="toc-link sub">Troubleshooting</a></li>
+      </ul>
+
+      <div class="toc-quick-box">
+        <a href="/profile.html" class="btn btn-secondary btn-sm">Creator Console →</a>
+        <a href="/shipping" class="btn btn-gold btn-sm">Pricing &amp; Packs →</a>
+      </div>
+    </aside>
+  </div>
+
+  <!-- UNIFIED GLOBAL FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand-row">
+          <img src="/∫.png" alt="Taxtron" />
+          <span>Taxtron.in</span>
+        </div>
+        <p class="footer-tagline">
+          Flagship Windows AI video workstation with unlimited 0-credit local 4K GPU exports, searchable docs, published works, and distraction-free creator tools built in India.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <div class="footer-col-links">
+          <a href="/studio">Taxtron Studio PC (/studio)</a>
+          <a href="/edit">Web Lite Preview (/edit)</a>
+          <a href="/docs">Documentation (/docs)</a>
+          <a href="/books">Books Front (/books)</a>
+          <a href="/tools">Tools Directory (/tools)</a>
+          <a href="/create">Creator Suite (/create)</a>
+          <a href="/updates">Latest Updates (/updates)</a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Policies &amp; Support</h4>
+        <div class="footer-col-links">
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms &amp; Conditions</a>
+          <a href="/refund">Refund &amp; Cancellation Policy</a>
+          <a href="/shipping">Service Delivery &amp; Pricing</a>
+          <a href="/contact">Contact Us</a>
+          <a href="/aboutus">About Us</a>
+          <a href="/brand-identity-disclaimer">Brand Disclaimer</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; 2026 Taxtron.in • All rights reserved.</span>
+      <span>Taxtron Studio PC v1.1.0 • Unified Taxtron Cloud Wallet</span>
+    </div>
+  </footer>
+
+  <script src="/docs/docs.js" defer></script>
+  <script src="/maintenance-notice.js" defer></script>
+</body>
+</html>

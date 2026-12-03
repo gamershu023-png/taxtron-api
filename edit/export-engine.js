@@ -76,14 +76,15 @@
 
   /**
    * Create a Razorpay order via backend, open Razorpay Checkout modal, verify signature,
-   * and atomically persist the receipt + increment credits in Firestore.
-   * Requires Google Sign-In so credits are never lost on refresh or device switch.
+   * and atomically credit `users/{uid}/wallet/main` for Unified Cloud Wallet packs
+   * (`starter_200`, `creator_550`, `studio_pro_1800`, `agency_5200`).
+   * Requires Google Sign-In so credits sync across taxtron.in and Taxtron Studio PC.
    */
   async function purchaseExportCredits(tier, projectTitle, onStatus) {
     const fb = global.TaxtronFirebase;
     const user = fb && typeof fb.getCurrentUser === "function" ? fb.getCurrentUser() : authUser;
     if (!user) {
-      const authErr = new Error("Please sign in with Google before purchasing 1080p HD export credits.");
+      const authErr = new Error("Please sign in with Google before purchasing prepaid AI credits.");
       authErr.code = "AUTH_REQUIRED";
       throw authErr;
     }
@@ -91,13 +92,27 @@
     if (typeof onStatus === "function") onStatus("Creating Razorpay order...");
 
     const userId = user.uid;
+    let idToken = "";
+    if (typeof user.getIdToken === "function") {
+      try {
+        idToken = await user.getIdToken();
+      } catch {
+        idToken = "";
+      }
+    }
+
+    const reqHeaders = { "Content-Type": "application/json" };
+    if (idToken) reqHeaders.Authorization = `Bearer ${idToken}`;
+
     const orderRes = await fetch(`${API_BASE}/create-export-order`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: reqHeaders,
       body: JSON.stringify({
         tier,
-        projectTitle: String(projectTitle || "Taxtron Reel").slice(0, 80),
-        userId
+        packId: tier,
+        projectTitle: String(projectTitle || "Taxtron Studio").slice(0, 80),
+        userId,
+        uid: userId
       })
     });
 
@@ -118,8 +133,8 @@
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency || "INR",
-        name: "Taxtron AI Video Studio",
-        description: orderData.label || "1080p Watermark-Free HD Export Credits",
+        name: "Taxtron Studio — Unified Cloud Wallet",
+        description: orderData.label || "Prepaid Cloud AI Director Credits",
         image: `${global.location.origin}/∫.png`,
         order_id: orderData.orderId,
         prefill: {
@@ -151,23 +166,42 @@
       rzp.open();
     });
 
-    if (typeof onStatus === "function") onStatus("Verifying payment signature...");
+    if (typeof onStatus === "function") onStatus("Verifying payment signature & crediting Unified Cloud Wallet...");
 
     const verifyRes = await fetch(`${API_BASE}/verify-export-payment`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: reqHeaders,
       body: JSON.stringify({
         razorpay_order_id: paymentResponse.razorpay_order_id,
         razorpay_payment_id: paymentResponse.razorpay_payment_id,
         razorpay_signature: paymentResponse.razorpay_signature,
         tier,
-        userId
+        packId: orderData.packId || tier,
+        userId,
+        uid: userId
       })
     });
 
     const verifyData = await verifyRes.json().catch(() => ({}));
     if (!verifyRes.ok || !verifyData.verified) {
       throw new Error(verifyData.error || "Payment verification failed.");
+    }
+
+    // Unified Cloud Wallet packs (`users/{uid}/wallet/main`) are credited atomically server-side
+    if (verifyData.packId) {
+      return {
+        verified: true,
+        isWalletPack: true,
+        packId: verifyData.packId,
+        packName: verifyData.packName || verifyData.packId,
+        alreadyRecorded: Boolean(verifyData.alreadyCredited),
+        addedCredits: Number(verifyData.credits) || 0,
+        walletBalance: Number.isFinite(Number(verifyData.balance)) ? Number(verifyData.balance) : null,
+        ultraUnlocked: Boolean(verifyData.ultraUnlocked),
+        totalCredits: syncedFirestoreCredits,
+        orderId: verifyData.orderId || paymentResponse.razorpay_order_id,
+        paymentId: verifyData.paymentId || paymentResponse.razorpay_payment_id
+      };
     }
 
     if (typeof onStatus === "function") onStatus("Saving receipt & syncing credits to your account...");
@@ -189,6 +223,7 @@
 
     return {
       verified: true,
+      isWalletPack: false,
       alreadyRecorded: Boolean(persistResult.alreadyRecorded),
       addedCredits: persistResult.creditsAdded,
       totalCredits: syncedFirestoreCredits,
@@ -1408,7 +1443,7 @@
           const MAX_CLOUD_BYTES = 150 * 1024 * 1024;
           if (edl && Number(edl.totalDuration) > 180.5) {
             throw new Error(
-              `Timeline duration (${Math.round(edl.totalDuration)}s) exceeds the 3-minute (180s) max per 1 Pro credit. Trim your edit to 3:00 or shorter.`
+              `Timeline duration (${Math.round(edl.totalDuration)}s) exceeds the 3-minute (180s) Web Cloud cap. Download Taxtron Studio PC (v1.1.0) for unlimited 0-credit local 4K exports with no duration limit.`
             );
           }
 
@@ -1420,7 +1455,7 @@
             }
             if ((clip.file.size || 0) > MAX_CLOUD_BYTES) {
               throw new Error(
-                `Clip "${clip.fileName || slot.clipId}" exceeds the 150 MB max size per 1 Pro export credit.`
+                `Clip "${clip.fileName || slot.clipId}" exceeds the 150 MB Web Cloud upload limit. Use Taxtron Studio PC (v1.1.0) for unlimited 0-credit local multi-GB 4K editing.`
               );
             }
             const basePct = 8 + Math.round((i / uploadData.uploads.length) * 18);

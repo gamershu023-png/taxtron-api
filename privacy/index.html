@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#060b16" />
+  <meta name="theme-color" content="#060b12" />
   <title>Privacy Policy — Taxtron (taxtron.in)</title>
-  <meta name="description" content="Privacy Policy for Taxtron.in and Taxtron AI Video Studio (/edit): how we handle Google Sign-In, Firebase Firestore export credit records, Razorpay payments, and video/audio processing." />
+  <meta name="description" content="Privacy Policy for Taxtron.in, Taxtron Studio PC (v1.1.0), and Web Lite Preview (/edit): how we handle Google Sign-In, Unified Cloud Wallet records, Razorpay payments, and local vs. Cloud AI media processing." />
   <link rel="canonical" href="https://taxtron.in/privacy" />
   <meta property="og:title" content="Privacy Policy — Taxtron" />
-  <meta property="og:description" content="How Taxtron.in collects, uses, and protects your account, AI editing inputs, and Razorpay payment receipts." />
+  <meta property="og:description" content="How Taxtron.in protects your Google account, Unified Cloud Wallet, Creator DNA preferences, and Razorpay receipts." />
   <meta property="og:image" content="https://taxtron.in/∫ (1).png" />
   <meta property="og:url" content="https://taxtron.in/privacy" />
   <link rel="icon" type="image/png" href="/∫.png" />
@@ -31,7 +31,8 @@
       </a>
       <div class="header-actions">
         <a href="/" class="nav-btn">Home</a>
-        <a href="/edit" class="nav-btn primary">AI Video Studio</a>
+        <a href="/docs" class="nav-btn">Docs</a>
+        <a href="/studio" class="nav-btn primary">Studio PC v1.1.0</a>
       </div>
     </div>
   </header>
@@ -53,11 +54,11 @@
       <div class="eyebrow">Data Protection &amp; Trust</div>
       <h1>Privacy Policy</h1>
       <p class="hero-lead">
-        This Privacy Policy explains what data <strong>Taxtron</strong> (<strong>taxtron.in</strong>) collects, how we use it to power our AI tools and <strong>Taxtron AI Video Studio (/edit)</strong>, how Razorpay payment receipts and Google Sign-In credits are stored, and how you control your data.
+        This Privacy Policy explains what data <strong>Taxtron</strong> (<strong>taxtron.in</strong>) collects, how we handle local vs. cloud media processing in <strong>Taxtron Studio PC (<a href="/studio">v1.1.0</a>)</strong> and <strong>Web Lite Preview (<a href="/edit">/edit</a>)</strong>, how your Unified Cloud Wallet and Razorpay receipts are stored, and how you control your data.
       </p>
       <div class="meta-row">
-        <span class="meta-pill accent">Last Updated: November 29, 2026</span>
-        <span class="meta-pill">Applies to taxtron.in &amp; Subdomains</span>
+        <span class="meta-pill accent">Last Updated: December 3, 2026</span>
+        <span class="meta-pill">Applies to taxtron.in &amp; Studio PC</span>
         <span class="meta-pill gold">We Never Sell Personal Data</span>
       </div>
     </section>
@@ -65,18 +66,18 @@
     <article class="policy-card">
       <h2><span class="sec-num">01</span> Scope of This Policy</h2>
       <p>
-        This Privacy Policy applies to all websites, applications, and digital tools operated by <strong>Taxtron</strong>, including <a href="https://taxtron.in">taxtron.in</a>, <a href="https://taxtron.in/edit">taxtron.in/edit</a> (AI Video Studio), and official subdomains (<a href="https://content.taxtron.in">content.taxtron.in</a> and <a href="https://music.taxtron.in">music.taxtron.in</a>). See <a href="/universe">Taxtron Universe</a> for the complete ecosystem overview.
+        This Privacy Policy applies to all websites, desktop applications, and digital tools operated by <strong>Taxtron</strong>, including <a href="https://taxtron.in">taxtron.in</a>, <strong>Taxtron Studio PC (v1.1.0)</strong>, <a href="https://taxtron.in/edit">taxtron.in/edit</a> (Web Lite Preview), <a href="https://taxtron.in/docs">taxtron.in/docs</a>, and official subdomains (<a href="https://content.taxtron.in">content.taxtron.in</a> and <a href="https://music.taxtron.in">music.taxtron.in</a>). See <a href="/universe">Taxtron Universe</a> for the complete ecosystem overview.
       </p>
     </article>
 
     <article class="policy-card">
       <h2><span class="sec-num">02</span> Information We Collect</h2>
       <ul>
-        <li><strong>Google Account &amp; Authentication Details:</strong> When you sign in with Google via Firebase Authentication, we receive your unique account ID (<code>uid</code>), display name, email address, and profile photo URL so we can sync your account and HD export credits across devices.</li>
-        <li><strong>Export Credit Balance &amp; Payment Receipts:</strong> When you purchase digital export credits (<strong>Single Pro Export — ₹50</strong> or <strong>Creator Pack — ₹199</strong>) through Razorpay, we store your credit balance in Firebase Firestore (<code>users/{uid}</code>), verified receipt records (<code>users/{uid}/payments/{paymentId}</code>), and your export history (<code>edit_jobs/{jobId}</code>) so your rendered videos remain accessible in My Exports.</li>
-        <li><strong>Video &amp; Audio Inputs in Taxtron AI Video Studio (/edit):</strong> For local browser previews and browser fallback renders, raw clips stay on your device. When you click <strong>Auto-Edit</strong>, a compressed mono audio track and clip metadata are sent over HTTPS to <code>/api/auto-edit</code> and Google Gemini AI solely to generate your Edit Decision List. When you run a <strong>Cloud 1080p 60fps Pro Export</strong>, your source clips are uploaded temporarily over HTTPS to <strong>Firebase Storage</strong> (<code>taxtron-ai</code>) solely to render your MP4 on our Modal GPU worker, and temporary source uploads are deleted immediately after render (with an automatic 24-hour safety cleanup).</li>
-        <li><strong>AI Chat &amp; Tool Inputs:</strong> Prompts or queries entered into Taxtron AI chat or study tools may be stored in your signed-in account so you can access saved history.</li>
-        <li><strong>Technical &amp; Diagnostic Data:</strong> Standard server logs (such as request timestamps, HTTP status codes, and anonymized error reports) used strictly to prevent abuse, keep payments reliable, and improve stability.</li>
+        <li><strong>Google Account &amp; Authentication Details:</strong> When you sign in with Google via Firebase Authentication (on web or via the secure <code>127.0.0.1</code> system-browser loopback handoff in Taxtron Studio PC), we receive your unique account ID (<code>uid</code>), display name, email address, and profile photo URL to sync your Unified Cloud Wallet across devices.</li>
+        <li><strong>Unified Cloud Wallet, Creator DNA &amp; Payment Receipts:</strong> Your AI credit balance (starting with <strong>30 free AI credits</strong>), optional Creator DNA style preferences (<code>styleProfile</code> for Ultra Self-Evolving runs), and verified Razorpay prepaid credit pack receipts (<strong>Starter 200 ₹199</strong>, <strong>Creator 550 ₹499</strong>, <strong>Studio Pro 1800 ₹1,499</strong>, <strong>Agency 5200 ₹3,999</strong>) are stored in Firebase Firestore under <code>users/{uid}/wallet/main</code> and its server-protected <code>transactions</code> subcollection.</li>
+        <li><strong>Local-First Video Processing (Studio PC v1.1.0):</strong> Your raw 4K/1080p source footage, local proxies (<code>%LOCALAPPDATA%\TaxtronStudio\proxies</code>), timeline edits, and 0-credit FFmpeg GPU exports stay <strong>100% on your Windows PC</strong> and are never uploaded to our servers. Only when you explicitly trigger a <strong>Cloud AI Director</strong> run are lightweight compressed 16kHz mono audio tracks and timeline EDL metadata sent over HTTPS to <code>/api/auto-edit</code> or <code>/api/listen-analyze</code> solely to generate your edit plan.</li>
+        <li><strong>AI Chat &amp; Tool Inputs:</strong> Prompts or queries entered into Taxtron AI chat, Creator Suite, or study tools may be stored in your signed-in account so you can access saved history.</li>
+        <li><strong>Technical &amp; Diagnostic Data:</strong> Standard server logs (request timestamps, HTTP status codes, and anonymized error diagnostics) used strictly to prevent abuse, keep payments reliable, and improve stability.</li>
       </ul>
     </article>
 
@@ -84,7 +85,7 @@
       <h2><span class="sec-num">03</span> Payment Security (Razorpay)</h2>
       <div class="callout gold">
         <p>
-          <strong>Taxtron never sees or stores your card number, CVV, bank password, or UPI PIN.</strong> All checkout transactions are processed directly by <strong>Razorpay Software Private Limited</strong> using PCI-DSS compliant encryption. We only receive cryptographic verification tokens (Order ID, Payment ID, and HMAC signature) to verify your payment and allocate your digital export credits.
+          <strong>Taxtron never sees or stores your card number, CVV, bank password, or UPI PIN.</strong> All checkout transactions are processed directly by <strong>Razorpay Software Private Limited</strong> using PCI-DSS compliant encryption. We only receive cryptographic verification tokens (Order ID, Payment ID, and HMAC-SHA256 signature) to verify your payment and atomically top up your Unified Cloud Wallet.
         </p>
       </div>
     </article>
@@ -92,9 +93,9 @@
     <article class="policy-card">
       <h2><span class="sec-num">04</span> How We Use Your Information</h2>
       <ul>
-        <li>Authenticate your session via Google Sign-In and sync your 1080p HD export credit balance reliably across refreshes and devices.</li>
-        <li>Verify Razorpay orders, prevent duplicate payment replays, issue digital receipts, and resolve billing or refund inquiries.</li>
-        <li>Generate AI-assisted video edit plans (jump cuts, kinetic captions, and 2D/3D motion graphics) and AI assistant responses requested by you.</li>
+        <li>Authenticate your session via Google Sign-In and sync your Unified Cloud Wallet (<code>users/{uid}/wallet/main</code>) reliably across Web and Taxtron Studio PC.</li>
+        <li>Verify Razorpay orders, prevent duplicate payment replays, record atomic ledger transactions, and resolve billing or refund inquiries.</li>
+        <li>Generate Cloud AI Director edit plans (jump cuts, kinetic <code>.ass</code> captions, color grades, and optional Ultra Creator DNA style matching) when requested by you.</li>
         <li>Maintain platform security, detect fraud or unauthorized access, and comply with applicable Indian laws.</li>
       </ul>
     </article>
@@ -103,24 +104,24 @@
       <h2><span class="sec-num">05</span> Third-Party Infrastructure &amp; Processors</h2>
       <p>We rely on trusted, industry-standard service providers strictly to operate Taxtron:</p>
       <ul>
-        <li><strong>Google Firebase (Authentication &amp; Cloud Firestore):</strong> Manages secure Google Sign-In and per-user Firestore documents protected by user-scoped security rules.</li>
-        <li><strong>Razorpay:</strong> Processes INR payments (UPI, Cards, Netbanking, Wallets) and handles refunds.</li>
-        <li><strong>Google Gemini AI API:</strong> Processes user prompts and extracted mono audio tracks when generating AI responses or video Edit Decision Lists.</li>
+        <li><strong>Google Firebase (Authentication &amp; Cloud Firestore):</strong> Manages secure Google Sign-In and user-scoped Firestore documents protected by strict server-only wallet write rules.</li>
+        <li><strong>Razorpay:</strong> Processes INR prepaid credit pack payments (UPI, Cards, Netbanking, Wallets) and handles refunds.</li>
+        <li><strong>Cloud AI Model Providers (Google Gemini &amp; Anthropic Claude):</strong> Process user prompts, extracted mono audio tracks, and EDL JSON when executing Essential, Pro Studio, or Ultra AI Director runs.</li>
         <li><strong>Vercel / Web Hosting:</strong> Hosts our secure HTTPS API endpoints and web frontend.</li>
       </ul>
     </article>
 
     <article class="policy-card">
-      <h2><span class="sec-num">06</span> Cookies &amp; Local Browser Storage</h2>
+      <h2><span class="sec-num">06</span> Cookies &amp; Local Storage</h2>
       <p>
-        We use essential browser storage (<code>localStorage</code> and session tokens) to remember your Firebase authentication session, preview preferences, and temporary guest studio state. We do not use intrusive third-party advertising trackers or sell browsing profiles.
+        We use essential browser/WebView storage (<code>localStorage</code> and Firebase session persistence) to maintain your authentication session, documentation search/UI state, and local workspace preferences. We do not run intrusive third-party advertising trackers or sell browsing profiles.
       </p>
     </article>
 
     <article class="policy-card">
       <h2><span class="sec-num">07</span> Data Retention, Security &amp; Your Rights</h2>
       <p>
-        We apply strict Firestore Security Rules so each signed-in user can read only their own profile, credit balance, and payment receipts, and we serve all pages and APIs over HTTPS.
+        We enforce strict Firestore Security Rules so each signed-in user can read only their own profile, wallet ledger, and payment receipts, while all wallet mutations occur exclusively server-side via Firebase Admin SDK over HTTPS.
       </p>
       <p>
         You have the right to request access to, correction of, or deletion of your Taxtron account data at any time by emailing <a href="mailto:hello@taxtron.in">hello@taxtron.in</a> from your registered email address. Minimal billing records required for tax, accounting, or dispute resolution may be retained as permitted by law.
@@ -130,7 +131,7 @@
     <article class="policy-card">
       <h2><span class="sec-num">08</span> Policy Updates &amp; Contact</h2>
       <p>
-        We may update this Privacy Policy periodically as new tools or compliance requirements are introduced. The updated date at the top of this page reflects the latest revision.
+        We may update this Privacy Policy periodically as new features or compliance requirements are introduced. The updated date at the top of this page reflects the latest revision.
       </p>
       <p>
         For privacy questions or data deletion requests, email <a href="mailto:hello@taxtron.in">hello@taxtron.in</a> or visit our <a href="/contact">Contact Us</a> page.
@@ -146,7 +147,9 @@
       </div>
       <div class="footer-links">
         <a href="/">Home</a>
-        <a href="/edit">AI Video Studio</a>
+        <a href="/studio">Studio PC</a>
+        <a href="/edit">Web Lite</a>
+        <a href="/docs">Docs</a>
         <a href="/aboutus">About Us</a>
         <a href="/privacy">Privacy Policy</a>
         <a href="/terms">Terms &amp; Conditions</a>
@@ -155,7 +158,7 @@
         <a href="/contact">Contact Us</a>
         <a href="/brand-identity-disclaimer">Brand Disclaimer</a>
       </div>
-      <p class="footer-copy">&copy; 2026 Taxtron.in • Digital AI Tools &amp; Video Studio • India</p>
+      <p class="footer-copy">&copy; 2026 Taxtron.in • Taxtron Studio PC v1.1.0 &amp; Unified Cloud AI Wallet • India</p>
     </div>
   </footer>
   <script src="/maintenance-notice.js" defer></script>

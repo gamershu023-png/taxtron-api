@@ -114,9 +114,9 @@
           <span id="exportsCountBadge" class="vault-count hidden">0</span>
         </button>
 
-        <button type="button" id="creditsPillBtn" class="credits-pill" title="View shared Taxtron credit balance &amp; export options">
+        <button type="button" id="creditsPillBtn" class="credits-pill" title="View Unified Cloud Wallet AI credits &amp; export options">
           <span class="credits-dot"></span>
-          <span id="creditsCountLabel">0 Pro Credits</span>
+          <span id="creditsCountLabel">30 Free AI cr</span>
           <span class="credits-plus">+</span>
         </button>
 
@@ -692,39 +692,40 @@
           <div class="inline-balance-card">
             <div class="inline-balance-top">
               <div>
-                <span class="balance-label">Web Cloud 1080p Balance</span>
-                <strong id="inlineCreditsCount">0 Credits</strong>
+                <span class="balance-label">Unified Cloud Wallet (AI Credits)</span>
+                <strong id="inlineCreditsCount">30 Free AI cr on Sign-In</strong>
               </div>
               <span id="inlineAuthStatus" class="balance-auth-note">Sign in with Google to sync</span>
             </div>
             <div class="inline-buy-row">
-              <button type="button" class="btn btn-gold-outline" data-buy-tier="single_reel">Single Pro • ₹50</button>
-              <button type="button" class="btn btn-gold" data-buy-tier="creator_pack">5 Credits • ₹199</button>
+              <button type="button" class="btn btn-gold-outline" data-buy-tier="starter_200">Starter 200 • ₹199</button>
+              <button type="button" class="btn btn-gold" data-buy-tier="creator_550">Creator 550 • ₹499</button>
             </div>
           </div>
 
           <div class="inline-export-cards">
             <div class="inline-export-item">
               <div>
-                <strong>Free Quick Browser Preview (720p)</strong>
-                <p>Unlimited 720p live preview • Quick browser MP4 starter download</p>
+                <strong>Quick Browser Preview MP4</strong>
+                <p>Free in-browser preview render for quick short clips • 0 credits</p>
               </div>
-              <button type="button" id="inlineExport720Btn" class="btn btn-ghost full-width">Download Free 720p Preview</button>
+              <button type="button" id="inlineExport720Btn" class="btn btn-ghost full-width">Download Browser Preview (Free)</button>
             </div>
 
             <div class="inline-export-item featured">
               <div>
-                <strong>Web Cloud 1080p 60fps MP4</strong>
-                <p>No watermark • Optional cloud render (1 Credit) — or 0 credits locally in Studio PC</p>
+                <strong>Unlimited 0-Credit 1080p &amp; 4K Exports</strong>
+                <p>Export natively via bundled FFmpeg GPU (NVENC / AMF / QSV) in Taxtron Studio PC v1.1.0</p>
               </div>
               <button type="button" id="inlineExport1080Btn" class="btn btn-primary full-width">
-                <span id="inlineExport1080Label">Sign in &amp; Unlock 1080p Pro (₹50)</span>
+                <span id="inlineExport1080Label">Get 0-Credit 4K Exports (Studio PC ↓)</span>
               </button>
             </div>
           </div>
 
           <nav class="studio-legal-links inline-legal" aria-label="Policies and support">
             <a href="/studio">Studio PC</a>
+            <a href="/docs">Docs</a>
             <a href="/privacy">Privacy</a>
             <a href="/terms">Terms</a>
             <a href="/refund">Refunds</a>
@@ -746,6 +747,7 @@
           </div>
           <nav class="studio-legal-links timeline-legal desktop-only" aria-label="Policies and support">
             <a href="/studio">Studio PC</a>
+            <a href="/docs">Docs</a>
             <a href="/privacy">Privacy</a>
             <a href="/terms">Terms</a>
             <a href="/refund">Refunds</a>
@@ -786,6 +788,7 @@
     <footer class="mobile-legal-footer" aria-label="Policies and support">
       <nav class="studio-legal-links">
         <a href="/studio">Studio PC</a>
+        <a href="/docs">Docs</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
         <a href="/refund">Refunds</a>
@@ -796,7 +799,7 @@
 
     <!-- MOBILE STICKY BOTTOM EXPORT BAR (< 768px) -->
     <div class="mobile-bottom-bar" id="mobileBottomBar">
-      <button type="button" id="mobileExport720Btn" class="btn btn-ghost">Free 720p</button>
+      <button type="button" id="mobileExport720Btn" class="btn btn-ghost">Quick Preview</button>
       <a href="/studio" class="btn btn-studio-pc">Studio PC (0 cr) ↓</a>
     </div>
   </div>
@@ -806,8 +809,8 @@
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <h2 id="exportModalTitle">Export — Web Lite Preview</h2>
-          <p class="modal-sub">Quick free browser preview export here, or unlimited 0-credit 1080p / 4K GPU exports in Taxtron Studio PC (v1.1.0)</p>
+          <h2 id="exportModalTitle">Export &amp; Unified Cloud Wallet</h2>
+          <p class="modal-sub">Download a quick browser preview here, or export unlimited 0-credit 1080p / 4K GPU masters in Taxtron Studio PC (v1.1.0)</p>
         </div>
         <button type="button" id="closeExportModalBtn" class="icon-btn" aria-label="Close export dialog">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -818,7 +821,7 @@
       <div class="desktop-export-callout modal-desktop-banner">
         <div class="desktop-export-callout-copy">
           <div class="desktop-export-callout-head">
-            <span class="export-tier-badge pro">RECOMMENDED FOR 1080P+ / 4K / MULTI-TRACK</span>
+            <span class="export-tier-badge pro">FLAGSHIP • 0-CREDIT LOCAL 4K GPU EXPORTS</span>
             <strong>Taxtron Studio PC (v1.1.0 — Windows)</strong>
           </div>
           <p>
@@ -833,16 +836,19 @@
 
       <div class="export-balance-banner">
         <div>
-          <span class="balance-label">Web Cloud 1080p Balance &amp; Unified Wallet</span>
-          <strong id="modalCreditsCount">0 Credits</strong>
-          <span id="modalAuthStatus" class="balance-auth-note">Sign in with Google to save &amp; sync credits</span>
+          <span class="balance-label">Unified Cloud AI Wallet (<code>users/{uid}/wallet/main</code>)</span>
+          <strong id="modalCreditsCount">30 Free AI cr on Sign-In</strong>
+          <span id="modalAuthStatus" class="balance-auth-note">Sign in with Google for 30 free AI credits &amp; cross-device sync</span>
         </div>
         <div class="buy-credits-btns">
-          <button type="button" class="btn btn-gold-outline" data-buy-tier="single_reel">
-            Single Pro • ₹50
+          <button type="button" class="btn btn-gold-outline" data-buy-tier="starter_200">
+            Starter 200 • ₹199
           </button>
-          <button type="button" class="btn btn-gold" data-buy-tier="creator_pack">
-            Creator Pack (5) • ₹199
+          <button type="button" class="btn btn-gold" data-buy-tier="creator_550">
+            Creator 550 • ₹499
+          </button>
+          <button type="button" class="btn btn-gold-outline" data-buy-tier="studio_pro_1800">
+            Studio Pro 1800 • ₹1,499
           </button>
         </div>
       </div>
@@ -850,29 +856,29 @@
       <div class="export-options-grid">
         <div class="export-option-card">
           <div class="export-tier-badge free">WEB LITE • FREE PREVIEW</div>
-          <h3>Quick Browser Preview (720p)</h3>
-          <p>Fast in-browser 720p H.264/AAC preview render — zero install needed for quick short clips.</p>
+          <h3>Quick Browser Preview Export</h3>
+          <p>Fast in-browser H.264/AAC preview render — zero install needed for testing hooks and short clips.</p>
           <ul class="export-specs">
-            <li>Unlimited 720p live browser preview</li>
-            <li>Quick local 720p preview MP4 download</li>
-            <li>Best for testing hooks &amp; short clips under 5 min</li>
+            <li>Free in-browser preview &amp; quick MP4 download</li>
+            <li>Zero credits required for local browser preview</li>
+            <li>Best for testing pacing &amp; clips under 5 min</li>
           </ul>
           <button type="button" id="export720Btn" class="btn btn-ghost full-width">
-            <span id="export720Label">Render Free 720p Starter (1 left)</span>
+            <span id="export720Label">Download Browser Preview (Free)</span>
           </button>
         </div>
 
         <div class="export-option-card featured">
-          <div class="export-tier-badge pro">OPTIONAL CLOUD 1080P • OR 0 CR ON PC</div>
-          <h3>Web Cloud 1080p 60fps MP4</h3>
-          <p>Prefer not to install on Windows? Use an existing Web Cloud credit for a 1080p 60fps H.264/AAC master, or export 4K free on Studio PC.</p>
+          <div class="export-tier-badge pro">TAXTRON STUDIO PC v1.1.0 • 0 CREDITS</div>
+          <h3>Unlimited 4K / 1080p 60fps Local GPU</h3>
+          <p>All local editing, color grading, audio mastering, and FFmpeg GPU exports cost <strong>0 credits</strong> in Taxtron Studio PC.</p>
           <ul class="export-specs">
-            <li>Cloud 1080p 60fps (auto browser fallback)</li>
-            <li>Zero watermark • Verified playable MP4</li>
-            <li>1 Web Credit — or <strong>0 credits</strong> locally in Studio PC</li>
+            <li>NVENC / AMF / QSV GPU acceleration up to 4K 60fps</li>
+            <li>Zero watermark • Offline • No clip duration limit</li>
+            <li>AI credits are used only for Cloud AI Director runs</li>
           </ul>
           <button type="button" id="export1080Btn" class="btn btn-primary full-width">
-            <span id="export1080Label">Unlock &amp; Render 1080p Pro (₹50)</span>
+            <span id="export1080Label">Get 0-Credit 4K Exports (Studio PC ↓)</span>
           </button>
         </div>
       </div>
@@ -917,8 +923,9 @@
       </div>
 
       <nav class="studio-legal-links modal-legal" aria-label="Billing policies and support">
-        <span>Secured by Razorpay • Credits deducted only on verified ready MP4 •</span>
-        <a href="/studio">Studio PC (0-Credit Local)</a>
+        <span>Payments secured by Razorpay • Local PC exports always cost 0 credits •</span>
+        <a href="/studio">Studio PC v1.1.0</a>
+        <a href="/docs" target="_blank" rel="noopener">Docs</a>
         <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
         <a href="/terms" target="_blank" rel="noopener">Terms</a>
         <a href="/refund" target="_blank" rel="noopener">Refunds</a>
@@ -1046,9 +1053,9 @@
     <div class="modal-card auth-prompt-card">
       <div class="modal-header">
         <div>
-          <h2 id="authPromptTitle">Sign in to Protect Your Credits</h2>
+          <h2 id="authPromptTitle">Sign in to Sync Your Unified Cloud Wallet</h2>
           <p class="modal-sub" id="authPromptSubtitle">
-            Sign in with Google before purchasing ₹50 Single Pro Export or ₹199 Creator Pack credits so your balance, Razorpay receipts, and My Exports vault sync safely across devices.
+            Sign in with Google to claim 30 free AI credits and keep your prepaid credit packs (Starter 200 to Agency 5200) and Creator DNA synced across taxtron.in and Taxtron Studio PC (v1.1.0).
           </p>
         </div>
         <button type="button" id="closeAuthPromptBtn" class="icon-btn" aria-label="Close sign-in dialog">
@@ -1057,9 +1064,9 @@
       </div>
 
       <div class="auth-prompt-benefits">
-        <div>✓ Credits stored permanently in your Taxtron account (₹50 / ₹199)</div>
-        <div>✓ Credits are deducted ONLY after your MP4 renders &amp; passes verification</div>
-        <div>✓ Cloud exports saved directly to your My Exports library</div>
+        <div>✓ 30 free AI credits on sign-in, shared via <code>users/{uid}/wallet/main</code></div>
+        <div>✓ Unlimited 0-credit local 4K GPU exports in Taxtron Studio PC (v1.1.0)</div>
+        <div>✓ Automatic proportional credit refunds on failed Cloud AI runs</div>
       </div>
 
       <div id="authPromptError" class="export-error-box hidden"></div>
@@ -1682,7 +1689,7 @@
             allowed: false,
             used: prevCount,
             limit,
-            reason: `Daily free AI Director limit reached (${prevCount}/${limit} today). Resets at UTC midnight — or unlock 1080p Pro credits (₹50) for 100 daily drafts.`
+            reason: `Daily free AI Director draft limit reached (${prevCount}/${limit} today). Resets at UTC midnight — or top up your Unified Cloud Wallet (Starter 200 — ₹199) for expanded Cloud AI Director runs.`
           };
         }
 

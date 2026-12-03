@@ -362,8 +362,10 @@ footer a:hover {
 }
 
 @media (max-width: 640px) {
-  header { padding: 0 20px; }
-  nav a { margin-left: 14px; font-size: 13px; }
+  header { padding: 0 14px; gap: 10px; }
+  nav { display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  nav::-webkit-scrollbar { display: none; }
+  nav a { margin-left: 12px; font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
   main { padding: 36px 16px 60px; }
   .grid { grid-template-columns: 1fr; }
 }
@@ -372,9 +374,13 @@ footer a:hover {
 <body>
 <header>
   <a class="logo" href="/"><span class="logo-dot"></span>TAXTRON</a>
-  <nav>
-    <a href="/">Home</a>
-    <a href="/explore/">Explore</a>
+  <nav aria-label="Primary navigation">
+    <a href="/studio">Studio PC</a>
+    <a href="/edit">Web Lite</a>
+    <a href="/docs">Docs</a>
+    <a href="/books">Books</a>
+    <a href="/tools" style="color:var(--cyan);font-weight:700;" aria-current="page">Tools</a>
+    <a href="/updates">Updates</a>
   </nav>
 </header>
 
@@ -409,7 +415,7 @@ footer a:hover {
 </main>
 
 <footer>
-  Built with curiosity by Taxtron · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refund">Refunds</a> · <a href="/shipping">Pricing &amp; Delivery</a> · <a href="/contact">Contact</a> · <a href="/tools-admin/">Admin</a>
+  Built with curiosity by Taxtron · <a href="/studio">Studio PC</a> · <a href="/docs">Docs</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refund">Refunds</a> · <a href="/shipping">Pricing &amp; Delivery</a> · <a href="/contact">Contact</a> · <a href="/tools-admin/">Admin</a>
 </footer>
 
 <script type="module">

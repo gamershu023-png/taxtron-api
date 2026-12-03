@@ -1534,8 +1534,8 @@
           warnings.push("Sign in with Google to use 1080p HD credits.");
         } else if (credits <= 0) {
           checks.exportFormat.ok = false;
-          checks.exportFormat.detail = "No 1080p HD credits available";
-          warnings.push("Purchase a ₹50 Single Pro Export or ₹199 Creator Pack to unlock 1080p 60fps Cloud HD export.");
+          checks.exportFormat.detail = "0-Credit 1080p/4K local exports available in Studio PC";
+          warnings.push("Download Taxtron Studio PC (v1.1.0) for unlimited 0-credit local 1080p/4K GPU exports.");
         } else {
           checks.exportFormat.detail = `MP4 H.264/AAC 48kHz (${expectedDims.width}×${expectedDims.height}) • ${credits} credit${credits === 1 ? "" : "s"} ready`;
         }

@@ -310,7 +310,7 @@ async function handleGenerateAction(body, res) {
   if (mode === "pro_ai") {
     if (!hasProCredits) {
       return res.status(403).json({
-        error: "Pro AI Image generation (Modal T4 SDXL-Turbo) requires at least 1 Pro credit (₹50/₹199). Use Instant Free Stock mode for $0!"
+        error: "Pro AI Image generation requires an active Unified Cloud Wallet balance (sign in for 30 free AI credits or top up from ₹199). Use Instant Free Stock mode for $0!"
       });
     }
 

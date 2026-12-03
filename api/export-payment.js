@@ -55,10 +55,10 @@ async function handleCreateOrder(req, body, res) {
   }
 
   const {
-    tier = "single_reel",
+    tier = "starter_200",
     packId = "",
     pack = "",
-    projectTitle = "Taxtron Reel",
+    projectTitle = "Taxtron Studio",
     userId = "guest",
     uid = ""
   } = body;
@@ -70,7 +70,7 @@ async function handleCreateOrder(req, body, res) {
   if (!selectedTier) {
     return res.status(400).json({
       error:
-        "Invalid tier or credit pack. Use 'starter_200', 'creator_550', 'studio_pro_1800', 'agency_5200', 'single_reel', or 'creator_pack'.",
+        "Invalid credit pack. Use 'starter_200', 'creator_550', 'studio_pro_1800', or 'agency_5200'.",
       supportedCreditPacks: Object.keys(CREDIT_PACKS)
     });
   }

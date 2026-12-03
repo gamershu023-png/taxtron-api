@@ -419,39 +419,29 @@
   function updateCreditsUI() {
     const credits = state.user ? state.credits : Exporter.getCredits();
     const hasWallet = state.user && Number.isFinite(Number(state.walletBalance));
-    if (hasWallet && credits === 0) {
-      dom.creditsCountLabel.textContent = `${state.walletBalance} Wallet cr`;
-    } else if (hasWallet && credits > 0) {
-      dom.creditsCountLabel.textContent = `${state.walletBalance} cr • ${credits} HD`;
+    if (hasWallet) {
+      dom.creditsCountLabel.textContent = `${state.walletBalance} AI cr`;
     } else {
-      dom.creditsCountLabel.textContent = `${credits} Pro ${credits === 1 ? "Credit" : "Credits"}`;
+      dom.creditsCountLabel.textContent = "30 Free AI cr";
     }
 
     const modalCreditText = hasWallet
-      ? `${credits} Web HD • ${state.walletBalance} AI cr`
-      : `${credits} ${credits === 1 ? "Credit" : "Credits"}`;
+      ? `${state.walletBalance} AI Credits${credits > 0 ? ` • ${credits} Legacy HD` : ""}`
+      : "30 Free AI cr on Sign-In";
     dom.modalCreditsCount.textContent = modalCreditText;
     if (dom.inlineCreditsCount) {
       dom.inlineCreditsCount.textContent = modalCreditText;
     }
 
-    const starterLeft =
-      typeof Exporter.getRemainingStarterExports === "function" ? Exporter.getRemainingStarterExports() : 1;
     if (dom.export720Label) {
-      dom.export720Label.textContent =
-        starterLeft > 0
-          ? `Render Free 720p Preview (${starterLeft} left)`
-          : "Starter Preview Used • Get Unlimited 0-Credit Exports on PC";
+      dom.export720Label.textContent = "Download Browser Preview (Free)";
     }
 
-    let full1080Label = "Unlock & Render 1080p Pro (₹50)";
-    let mobile1080Label = "Unlock 1080p Pro";
-    if (!state.user) {
-      full1080Label = "Sign in & Unlock 1080p Pro (₹50)";
-      mobile1080Label = "Unlock 1080p Pro";
-    } else if (credits > 0) {
-      full1080Label = "Render 1080p 60fps Pro (Uses 1 Credit)";
-      mobile1080Label = "Render 1080p Pro";
+    let full1080Label = "Get 0-Credit 4K Exports (Studio PC ↓)";
+    let mobile1080Label = "Studio PC (0 cr)";
+    if (state.user && credits > 0) {
+      full1080Label = "Render Cloud 1080p MP4 (1 Legacy Credit)";
+      mobile1080Label = "Render 1080p";
     }
 
     dom.export1080Label.textContent = full1080Label;
@@ -2515,9 +2505,16 @@
   }
 
   /* --------------------------------------------------------------------------
-     Export Modal, 5-Stage Progress & Razorpay Flow (₹50 / ₹199)
+     Export Modal, 5-Stage Progress & Unified Cloud Wallet Razorpay Top-Ups
      -------------------------------------------------------------------------- */
   const EXPORT_STAGE_ORDER = ["uploading", "transcribing", "directing_and_reviewing", "rendering", "ready"];
+
+  const WALLET_PACK_LABELS = {
+    starter_200: "Starter 200 (200 AI Credits • ₹199)",
+    creator_550: "Creator 550 (550 AI Credits • ₹499)",
+    studio_pro_1800: "Studio Pro 1800 (1,800 AI Credits + Ultra Unlocked • ₹1,499)",
+    agency_5200: "Agency 5200 (5,200 AI Credits + Ultra Unlocked • ₹3,999)"
+  };
 
   function setExportStage(activeStage) {
     if (!dom.exportStageChips) return;
@@ -2565,10 +2562,9 @@
     hideExportError();
 
     if (!state.user) {
-      const packLabel =
-        tier === "creator_pack" ? "₹199 Creator Pack (5 Pro credits)" : "₹50 Single Pro Export (1 credit)";
+      const packLabel = WALLET_PACK_LABELS[tier] || "Prepaid AI Credit Pack";
       openAuthPromptModal(
-        `Sign in with Google before purchasing the ${packLabel} so your credits and Razorpay receipt are saved permanently to your account.`,
+        `Sign in with Google before purchasing ${packLabel} so your Unified Cloud Wallet (users/{uid}/wallet/main) syncs instantly across Web Lite and Taxtron Studio PC.`,
         () => handleBuyTier(tier)
       );
       return false;
@@ -2580,16 +2576,35 @@
     try {
       const result = await Exporter.purchaseExportCredits(
         tier,
-        state.edl ? state.edl.projectTitle : "Taxtron Reel",
+        state.edl ? state.edl.projectTitle : "Taxtron Studio",
         (statusMsg) => showToast(statusMsg, "gold")
       );
+      if (result.isWalletPack) {
+        if (Number.isFinite(Number(result.walletBalance))) {
+          state.walletBalance = Number(result.walletBalance);
+        }
+        if (result.ultraUnlocked) {
+          state.walletUltraUnlocked = true;
+        }
+        updateCreditsUI();
+        if (result.alreadyRecorded) {
+          showToast("This Razorpay payment was already credited to your Unified Cloud Wallet.", "gold");
+        } else {
+          showToast(
+            `Wallet topped up! Added +${result.addedCredits} AI credits${result.ultraUnlocked ? " (Ultra Tier Unlocked!)" : ""}.`,
+            "gold"
+          );
+        }
+        return true;
+      }
+
       state.credits = result.totalCredits;
       updateCreditsUI();
       if (result.alreadyRecorded) {
         showToast("This Razorpay payment was already credited to your account.", "gold");
       } else {
         showToast(
-          `Payment verified & saved! Added +${result.addedCredits} Pro credit${result.addedCredits > 1 ? "s" : ""}.`,
+          `Payment verified & saved! Added +${result.addedCredits} credit${result.addedCredits > 1 ? "s" : ""}.`,
           "gold"
         );
       }
@@ -2629,29 +2644,11 @@
       dom.exportFallbackNotice.textContent = "";
     }
 
-    if (quality === "720p") {
-      const starterLeft =
-        typeof Exporter.getRemainingStarterExports === "function" ? Exporter.getRemainingStarterExports() : 1;
-      if (starterLeft <= 0) {
-        showExportError(
-          "Your 1 free watermarked 720p starter download has been used (unlimited 720p live preview stays free). Unlock a Cloud 1080p 60fps Pro Export for ₹50 or grab the 5-credit Creator Pack for ₹199!"
-        );
-        return;
-      }
-    }
-
     if (quality === "1080p") {
-      if (!state.user) {
-        openAuthPromptModal(
-          "Sign in with Google to unlock Cloud 1080p 60fps watermark-free Pro exports and sync your credits & My Exports vault.",
-          () => runExport("1080p")
-        );
+      if (!state.user || Exporter.getCredits() <= 0) {
+        closeExportModal();
+        openDesktopAppModal("export");
         return;
-      }
-
-      if (Exporter.getCredits() <= 0) {
-        const purchased = await handleBuyTier("single_reel");
-        if (!purchased || Exporter.getCredits() <= 0) return;
       }
     }
 
@@ -4006,7 +4003,8 @@
     const kenBurns = (dom.aiBrollMotion && dom.aiBrollMotion.value) || "zoom_in";
     const isAdmin = Boolean(state.user && state.user.uid === "VxlPIeqMleUaw0cXuFM9TBbuhqt2");
     const currentCredits = Exporter && typeof Exporter.getCredits === "function" ? Exporter.getCredits() : 0;
-    const hasProCredits = isAdmin || currentCredits > 0;
+    const hasWalletCredits = Number(state.walletBalance) > 0;
+    const hasProCredits = isAdmin || hasWalletCredits || currentCredits > 0;
     const userId =
       (Exporter && typeof Exporter.getUserId === "function" && Exporter.getUserId()) ||
       (state.user && state.user.uid) ||
@@ -4015,10 +4013,10 @@
     if (mode === "pro_ai" && !hasProCredits) {
       setAssetStatus(
         dom.aiBrollStatus,
-        "Pro AI SDXL-Turbo / FLUX B-Roll requires at least 1 Pro credit. Switch to Instant Free Stock ($0) or unlock Pro credits.",
+        "Pro AI SDXL-Turbo / FLUX B-Roll requires an active Unified Cloud Wallet balance. Switch to Instant Free Stock ($0) or sign in for 30 free AI credits.",
         true
       );
-      showToast("Switch to Instant Free Stock ($0) or unlock Pro credits for AI Image B-Roll.", "error");
+      showToast("Switch to Instant Free Stock ($0) or sign in for 30 free AI credits.", "error");
       return;
     }
 
