@@ -3111,7 +3111,7 @@ async function bootstrap() {
     $("mediaHwLabel").textContent = `${info.encoder || "libx264"} (auto-detected)`;
     if (info.proxyDir) $("proxyDirLabel").textContent = info.proxyDir;
   } catch (err) {
-    $("runtimeBadge").textContent = "Offline NLE v1.1.0";
+    $("runtimeBadge").textContent = "Offline NLE v1.1.1";
     appendLog("deliverConsoleLog", `Desktop info note: ${err}`);
   }
 

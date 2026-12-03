@@ -3966,6 +3966,8 @@
     // 3. Optional live GitHub Release asset resolver (upgrades download CTA directly to .exe if release is published)
     async function hydrateLatestRelease() {
       const dlBtn = document.getElementById("primaryDownloadBtn");
+      const dlLabel = document.getElementById("primaryDownloadLabel");
+      const releasePill = document.querySelector(".release-pill");
       const fileEl = document.getElementById("releaseFileName");
       const sizeEl = document.getElementById("releaseSizeMeta");
       const statusEl = document.getElementById("releaseLiveStatus");
@@ -3976,23 +3978,26 @@
         });
         if (!res.ok) return;
         const release = await res.json();
+        const tag = release.tag_name || "v1.1.1";
         const assets = Array.isArray(release.assets) ? release.assets : [];
         const exeAsset = assets.find((a) => /\.exe$/i.test(a.name || ""));
         if (exeAsset && exeAsset.browser_download_url) {
           if (dlBtn) dlBtn.href = exeAsset.browser_download_url;
+          if (dlLabel) dlLabel.textContent = `Download Taxtron Studio PC (${tag} — Windows 10/11 64-bit) ↓`;
+          if (releasePill) releasePill.textContent = `Release ${tag}`;
           if (fileEl) fileEl.textContent = exeAsset.name;
           if (checksumCmd) {
             checksumCmd.textContent = `Get-FileHash ".\\${exeAsset.name}" -Algorithm SHA256`;
           }
           const mb = exeAsset.size ? `${(exeAsset.size / (1024 * 1024)).toFixed(1)} MB` : "";
           if (sizeEl) {
-            sizeEl.textContent = `${release.tag_name || "v1.1.0"}${mb ? ` • ${mb}` : ""}`;
+            sizeEl.textContent = `${tag}${mb ? ` • ${mb}` : ""}`;
           }
           if (exeAsset.digest && checksumLabel) {
             checksumLabel.textContent = `Verified Digest (${String(exeAsset.digest).slice(0, 22)}…)`;
           }
           if (statusEl) {
-            statusEl.textContent = `Direct Windows x64 installer ready (${release.tag_name || "v1.1.0"})`;
+            statusEl.textContent = `Direct Windows x64 installer ready (${tag})`;
           }
         }
       } catch {

@@ -49,7 +49,7 @@ export async function getDesktopInfo() {
   if (!isTauriRuntime()) {
     return {
       app: "Taxtron Desktop NLE (Browser Preview)",
-      version: "1.1.0",
+      version: "1.1.1",
       encoder: "browser-preview",
       proxyDir: "Browser Memory",
       platform: "web",
