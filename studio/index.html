@@ -651,205 +651,1102 @@
       max-width: 680px;
     }
 
-    /* INTERACTIVE 5-TAB WORKSPACE PREVIEW */
-    .nle-showcase {
-      border-radius: var(--radius);
-      background: linear-gradient(160deg, rgba(12, 19, 34, 0.95), rgba(6, 9, 17, 0.96));
-      border: 1px solid var(--border);
-      overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-    }
-
-    .nle-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 11px 16px;
-      background: rgba(6, 9, 17, 0.85);
-      border-bottom: 1px solid rgba(45, 65, 102, 0.48);
-      font-family: var(--mono);
-      font-size: 11px;
-    }
-
-    .nle-topbar-left,
-    .nle-topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .nle-dot-row {
-      display: inline-flex;
-      gap: 5px;
-      margin-right: 4px;
-    }
-    .nle-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #334155;
-    }
-    .nle-dot.teal { background: var(--accent); }
-    .nle-dot.gold { background: var(--gold); }
-
-    .nle-badge {
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      color: var(--text-m);
-      font-size: 10.5px;
-      font-weight: 600;
-    }
-    .nle-badge.teal {
-      background: var(--accent-soft);
-      border-color: rgba(56, 214, 196, 0.35);
-      color: var(--accent);
-    }
-    .nle-badge.gold {
-      background: var(--gold-soft);
-      border-color: rgba(245, 165, 36, 0.36);
-      color: var(--gold-hi);
-    }
-
-    .nle-stage-pane {
-      display: none;
-      padding: 24px;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-      gap: 20px;
-      align-items: stretch;
-    }
-    .nle-stage-pane.active {
-      display: grid;
-    }
-
-    .nle-stage-info h3 {
-      margin: 0 0 8px;
-      font-family: var(--display);
-      font-size: 21px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .nle-stage-info p {
-      margin: 0 0 14px;
-      font-size: 14px;
-      color: var(--text-m);
-    }
-
-    .nle-bullet-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .nle-bullet-list li {
-      font-size: 13.5px;
-      color: var(--text);
-      padding-left: 18px;
+    /* CINEMATIC 3D PERSPECTIVE UI SHOWCASE */
+    .perspective-showcase-shell {
       position: relative;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 16% 12%, rgba(56, 214, 196, 0.17), transparent 45%),
+        radial-gradient(circle at 86% 16%, rgba(245, 165, 36, 0.15), transparent 44%),
+        radial-gradient(circle at 50% 94%, rgba(56, 189, 248, 0.11), transparent 50%),
+        linear-gradient(170deg, rgba(10, 16, 30, 0.96), rgba(4, 8, 16, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow:
+        0 34px 96px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
     }
-    .nle-bullet-list li::before {
-      content: "✦";
+
+    .perspective-showcase-shell::before {
+      content: "";
       position: absolute;
-      left: 0;
-      color: var(--accent);
-      font-size: 11px;
-      top: 2px;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.85), transparent 78%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.85), transparent 78%);
+      z-index: 0;
     }
 
-    .nle-visual-box {
-      padding: 16px;
-      border-radius: 14px;
-      background: rgba(6, 9, 17, 0.86);
-      border: 1px solid rgba(45, 65, 102, 0.55);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-      font-family: var(--mono);
-      font-size: 11.5px;
+    .perspective-showcase-shell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 48%, transparent 56%, rgba(3, 6, 13, 0.72) 100%);
+      z-index: 2;
     }
 
-    .nle-visual-head {
+    .showcase-toolbar {
+      position: relative;
+      z-index: 4;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      color: var(--text-dim);
-      font-size: 10.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding-bottom: 8px;
-      border-bottom: 1px solid rgba(45, 65, 102, 0.45);
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 15px 22px;
+      background: rgba(5, 9, 18, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
     }
 
-    .nle-meter-row {
+    .mode-switch-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(15, 24, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .mode-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-m);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .mode-switch-btn:hover {
+      color: var(--text);
+    }
+    .mode-switch-btn.active[data-runtime-mode="pc"] {
+      background: linear-gradient(135deg, #38d6c4, #14b8a6);
+      color: #041915;
+      box-shadow: 0 6px 18px rgba(20, 184, 166, 0.32);
+    }
+    .mode-switch-btn.active[data-runtime-mode="web"] {
+      background: linear-gradient(135deg, #f5a524, #d97706);
+      color: #1c1002;
+      box-shadow: 0 6px 18px rgba(245, 165, 36, 0.3);
+    }
+
+    .showcase-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-m);
+    }
+
+    .stage-play-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease;
+    }
+    .stage-play-toggle:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* 3D PERSPECTIVE STAGE */
+    .perspective-stage {
+      position: relative;
+      z-index: 3;
+      perspective: 1400px;
+      perspective-origin: 50% 45%;
+      padding: 48px 42px 54px;
+      min-height: 520px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      --cam-rx: 11deg;
+      --cam-ry: -11deg;
+      --cam-rz: 1.3deg;
+      --cam-scale: 1;
+      --tilt-rx: 0deg;
+      --tilt-ry: 0deg;
+    }
+
+    .perspective-glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(72px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .perspective-glow-orb.teal {
+      width: 380px;
+      height: 240px;
+      top: 10%;
+      left: 8%;
+      background: rgba(56, 214, 196, 0.2);
+    }
+    .perspective-glow-orb.gold {
+      width: 340px;
+      height: 230px;
+      bottom: 8%;
+      right: 8%;
+      background: rgba(245, 165, 36, 0.17);
+    }
+
+    .perspective-camera {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 930px;
+      transform-style: preserve-3d;
+      transform:
+        rotateX(calc(var(--cam-rx) + var(--tilt-rx)))
+        rotateY(calc(var(--cam-ry) + var(--tilt-ry)))
+        rotateZ(var(--cam-rz))
+        scale(var(--cam-scale));
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .perspective-stage.is-pointer-active .perspective-camera {
+      transition: transform 0.14s ease-out;
+    }
+
+    .studio-3d-window {
+      position: relative;
+      border-radius: 16px;
+      background: linear-gradient(165deg, rgba(13, 21, 38, 0.97), rgba(6, 10, 19, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow:
+        0 30px 72px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(56, 214, 196, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .perspective-showcase-shell[data-mode="web"] .studio-3d-window {
+      border-color: rgba(245, 165, 36, 0.38);
+      box-shadow:
+        0 30px 72px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(245, 165, 36, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .studio-3d-chrome {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: rgba(12, 19, 34, 0.85);
-      border: 1px solid rgba(45, 65, 102, 0.42);
+      flex-wrap: wrap;
+      padding: 10px 15px;
+      background: rgba(5, 9, 18, 0.94);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text-m);
     }
-    .nle-meter-row strong {
+
+    .studio-chrome-left,
+    .studio-chrome-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .win-dots {
+      display: inline-flex;
+      gap: 5px;
+    }
+    .win-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.36);
+    }
+    .win-dot.teal { background: var(--accent); }
+    .win-dot.gold { background: var(--gold); }
+
+    .chrome-title {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .chrome-chip {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 9.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: var(--text-m);
+      white-space: nowrap;
+    }
+    .chrome-chip.teal {
+      background: rgba(56, 214, 196, 0.14);
+      border-color: rgba(56, 214, 196, 0.36);
       color: var(--accent);
     }
-    .nle-meter-row strong.gold {
+    .chrome-chip.gold {
+      background: rgba(245, 165, 36, 0.15);
+      border-color: rgba(245, 165, 36, 0.38);
       color: var(--gold-hi);
     }
 
-    .progress-demo-track {
+    .studio-3d-body {
+      display: grid;
+      grid-template-columns: 176px minmax(0, 1fr) 196px;
+      gap: 11px;
+      padding: 13px;
+      min-height: 256px;
+    }
+
+    .studio-panel {
+      border-radius: 11px;
+      background: rgba(6, 10, 20, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .studio-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .studio-panel-head .hi { color: var(--accent); }
+    .studio-panel-head .gold { color: var(--gold-hi); }
+
+    .bin-item {
+      padding: 7px 8px;
+      border-radius: 7px;
+      background: rgba(15, 24, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .bin-item.active {
+      border-color: rgba(56, 214, 196, 0.48);
+      background: rgba(56, 214, 196, 0.09);
+    }
+    .bin-name {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bin-sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--text-dim);
+    }
+    .bin-tag {
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 8.5px;
+      font-weight: 700;
+      background: rgba(56, 214, 196, 0.15);
+      color: var(--accent);
+    }
+    .bin-tag.gold {
+      background: rgba(245, 165, 36, 0.16);
+      color: var(--gold-hi);
+    }
+
+    .studio-monitor {
+      position: relative;
+      border-radius: 11px;
+      background:
+        radial-gradient(circle at 50% 24%, rgba(56, 214, 196, 0.13), transparent 64%),
+        linear-gradient(160deg, #0b1426 0%, #050a14 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+      min-height: 226px;
+    }
+
+    .monitor-scene {
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+      animation: studioSceneFade 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .monitor-scene.active {
+      display: flex;
+    }
+    @keyframes studioSceneFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .scene-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scene-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      background: rgba(56, 214, 196, 0.14);
+      border: 1px solid rgba(56, 214, 196, 0.36);
+      color: var(--accent);
+    }
+    .scene-badge.gold {
+      background: rgba(245, 165, 36, 0.15);
+      border-color: rgba(245, 165, 36, 0.38);
+      color: var(--gold-hi);
+    }
+    .scene-badge.neutral {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--text-m);
+    }
+
+    .proxy-ingest-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .proxy-card {
+      padding: 10px;
+      border-radius: 9px;
+      background: rgba(15, 24, 42, 0.8);
+      border: 1px solid rgba(56, 214, 196, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .proxy-card.secondary {
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+    .proxy-card-title {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .proxy-card-meta {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--text-m);
+    }
+    .proxy-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .proxy-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38d6c4, #38bdf8);
+    }
+
+    .waveform-strip {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 48px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(5, 9, 18, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .wf-bar {
+      flex: 1;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #38d6c4, #0ea5e9);
+      min-height: 4px;
+    }
+    .wf-bar.silence {
+      background: rgba(248, 113, 113, 0.42);
+      border: 1px dashed rgba(248, 113, 113, 0.72);
+      height: 18% !important;
+    }
+    .transcript-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(15, 24, 42, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text);
+    }
+    .filler-strike {
+      color: #f87171;
+      text-decoration: line-through;
+      background: rgba(248, 113, 113, 0.14);
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .saved-runtime-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      background: rgba(56, 214, 196, 0.1);
+      border: 1px solid rgba(56, 214, 196, 0.28);
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text);
+    }
+    .saved-runtime-bar strong { color: var(--accent); }
+
+    .jl-overlap-diagram {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px;
+      border-radius: 9px;
+      background: rgba(5, 9, 18, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .jl-row {
+      display: grid;
+      grid-template-columns: 38px 1fr;
+      align-items: center;
+      gap: 6px;
+    }
+    .jl-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+    .jl-clips {
+      display: flex;
+      gap: 3px;
+      height: 19px;
+    }
+    .jl-clip {
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      padding: 0 7px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .jl-clip.vid {
+      background: rgba(56, 214, 196, 0.22);
+      border: 1px solid rgba(56, 214, 196, 0.56);
+      color: #ccfbf1;
+    }
+    .jl-clip.aud {
+      background: rgba(245, 165, 36, 0.22);
+      border: 1px solid rgba(245, 165, 36, 0.56);
+      color: #fef3c7;
+    }
+    .razor-line {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 56%;
+      width: 2px;
+      background: #f5a524;
+      box-shadow: 0 0 10px rgba(245, 165, 36, 0.85);
+    }
+
+    .lufs-meter-shell {
+      padding: 11px 12px;
+      border-radius: 9px;
+      background: rgba(5, 9, 18, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .lufs-channel-row {
+      display: grid;
+      grid-template-columns: 18px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+    .lufs-bar-wrap {
+      position: relative;
+      height: 15px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+    .lufs-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #10b981 0%, #38d6c4 58%, #f5a524 84%, #ef4444 100%);
+      transform-origin: left center;
+      animation: studioMeterBounce 1.8s ease-in-out infinite alternate;
+    }
+    .lufs-bar-fill.ch-r { animation-delay: 0.28s; }
+    @keyframes studioMeterBounce {
+      0% { transform: scaleX(0.73); }
+      50% { transform: scaleX(0.86); }
+      100% { transform: scaleX(0.79); }
+    }
+    .lufs-target-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 76%;
+      width: 2px;
+      background: #ffbe4d;
+      box-shadow: 0 0 8px rgba(245, 165, 36, 0.9);
+    }
+    .lufs-scale-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--text-dim);
+      padding: 0 26px;
+    }
+    .lufs-scale-row .target-mark { color: var(--gold-hi); font-weight: 700; }
+    .voice-iso-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .voice-iso-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(56, 214, 196, 0.14);
+      border: 1px solid rgba(56, 214, 196, 0.42);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .caption-stage-box {
+      border-radius: 10px;
+      padding: 18px 14px;
+      min-height: 118px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.16), transparent 64%),
+        linear-gradient(155deg, rgba(16, 24, 44, 0.92), rgba(7, 11, 22, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+    }
+    .caption-line {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      line-height: 1.25;
+    }
+    .caption-word {
+      transition: transform 0.2s ease, color 0.2s ease, background-color 0.2s ease, text-shadow 0.2s ease;
+    }
+    .caption-stage-box[data-caption-preset="hormozi"] .caption-word {
+      font-family: var(--display);
+      font-size: 21px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.6);
+    }
+    .caption-stage-box[data-caption-preset="hormozi"] .caption-word.is-active {
+      color: #06121b;
+      background: #ffbe4d;
+      padding: 1px 8px;
+      border-radius: 6px;
+      transform: scale(1.1);
+      text-shadow: none;
+      box-shadow: 0 6px 18px rgba(245, 165, 36, 0.45);
+    }
+    .caption-stage-box[data-caption-preset="neon"] .caption-word {
+      font-family: var(--font);
+      font-size: 19px;
+      font-weight: 700;
+      color: rgba(238, 244, 252, 0.62);
+    }
+    .caption-stage-box[data-caption-preset="neon"] .caption-word.is-active {
+      color: #5eead4;
+      text-shadow: 0 0 16px rgba(56, 214, 196, 0.9), 0 0 28px rgba(56, 189, 248, 0.55);
+      border-bottom: 2px solid #38d6c4;
+      transform: translateY(-1px);
+    }
+    .caption-preset-bar {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .caption-preset-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-m);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .caption-preset-btn.active {
+      background: rgba(56, 214, 196, 0.16);
+      border-color: rgba(56, 214, 196, 0.48);
+      color: var(--accent);
+    }
+
+    .deliver-card {
+      padding: 12px 13px;
+      border-radius: 9px;
+      background: rgba(5, 9, 18, 0.9);
+      border: 1px solid rgba(56, 214, 196, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .deliver-stats-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--mono);
+    }
+    .deliver-pct {
+      font-size: 23px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.03em;
+    }
+    .deliver-speed {
+      font-size: 11px;
+      color: var(--gold-hi);
+      font-weight: 700;
+    }
+    .deliver-progress-track {
       width: 100%;
       height: 10px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.08);
       overflow: hidden;
     }
-    .progress-demo-fill {
-      width: 78%;
+    .deliver-progress-fill {
       height: 100%;
+      width: 78.4%;
       border-radius: 999px;
       background: linear-gradient(90deg, #38d6c4, #38bdf8, #f5a524);
+      box-shadow: 0 0 16px rgba(56, 214, 196, 0.45);
+      transition: width 0.35s ease;
     }
-
-    .nle-tab-bar {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      background: rgba(6, 9, 17, 0.92);
-      border-top: 1px solid rgba(45, 65, 102, 0.52);
-    }
-
-    .nle-tab-btn {
-      padding: 13px 10px;
-      border: none;
-      border-right: 1px solid rgba(45, 65, 102, 0.35);
-      background: transparent;
-      color: var(--text-m);
+    .deliver-cli-line {
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: 9.5px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .insp-kv {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(15, 24, 42, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-family: var(--mono);
+      font-size: 9.5px;
+    }
+    .insp-kv span { color: var(--text-dim); }
+    .insp-kv strong { color: var(--text); }
+    .insp-kv strong.teal { color: var(--accent); }
+    .insp-kv strong.gold { color: var(--gold-hi); }
+
+    .studio-3d-timeline {
+      position: relative;
+      padding: 10px 13px 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(4, 8, 16, 0.95);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .tl-row {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.25s ease;
+    }
+    .perspective-showcase-shell[data-mode="web"] .tl-row.pc-only-track {
+      opacity: 0.25;
+      filter: grayscale(0.9);
+    }
+    .tl-tag {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+    .tl-lane {
+      display: flex;
+      gap: 4px;
+      height: 15px;
+    }
+    .tl-clip { border-radius: 4px; height: 100%; }
+    .tl-clip.v {
+      background: linear-gradient(90deg, rgba(56, 214, 196, 0.35), rgba(56, 189, 248, 0.35));
+      border: 1px solid rgba(56, 214, 196, 0.52);
+    }
+    .tl-clip.c {
+      background: rgba(167, 139, 250, 0.28);
+      border: 1px solid rgba(167, 139, 250, 0.55);
+    }
+    .tl-clip.a {
+      background: rgba(245, 165, 36, 0.26);
+      border: 1px solid rgba(245, 165, 36, 0.52);
+    }
+    .tl-playhead {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 18%;
+      width: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(56, 214, 196, 0.85);
+      pointer-events: none;
+      transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tl-playhead::before {
+      content: "";
+      position: absolute;
+      top: -2px;
+      left: -4px;
+      width: 10px;
+      height: 6px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+    .tl-trim-range {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 26%;
+      width: 36%;
+      border-left: 2px solid rgba(245, 165, 36, 0.85);
+      border-right: 2px solid rgba(245, 165, 36, 0.85);
+      background: rgba(245, 165, 36, 0.09);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+    .tl-trim-range.is-active { opacity: 1; }
+
+    /* FLOATING FOREGROUND GLASS CALLOUTS (translateZ 42px – 75px) */
+    .float-glass-pill {
+      position: absolute;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: rgba(11, 19, 35, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.56),
+        inset 0 1px 0 rgba(255, 255, 255, 0.13);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .float-pill-gpu {
+      top: -20px;
+      right: -18px;
+      transform: translateZ(68px);
+      border-color: rgba(56, 214, 196, 0.44);
+      color: #ccfbf1;
+    }
+    .float-pill-gpu .live-dot {
+      color: var(--accent);
+      text-shadow: 0 0 10px var(--accent);
+    }
+
+    .float-pill-dna {
+      bottom: 68px;
+      left: -26px;
+      transform: translateZ(56px);
+      border-color: rgba(245, 165, 36, 0.44);
+      color: #fef3c7;
+    }
+    .float-pill-dna .spark { color: var(--gold-hi); }
+
+    .float-callout-card {
+      position: absolute;
+      z-index: 5;
+      top: 44px;
+      left: -28px;
+      max-width: 220px;
+      padding: 10px 13px;
+      border-radius: 13px;
+      background: rgba(9, 16, 31, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(56, 214, 196, 0.38);
+      box-shadow:
+        0 22px 48px rgba(0, 0, 0, 0.58),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transform: translateZ(74px);
+      pointer-events: none;
+    }
+    .float-callout-kicker {
+      display: block;
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .float-callout-title {
+      display: block;
+      font-family: var(--display);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+      margin-bottom: 3px;
+    }
+    .float-callout-desc {
+      display: block;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--text-m);
+    }
+
+    .float-pill-keys {
+      bottom: -20px;
+      right: 16px;
+      transform: translateZ(46px);
+      padding: 6px 10px;
+      gap: 6px;
+    }
+
+    .kbd-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 10px;
       font-weight: 700;
       cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
+      transition: all 0.14s ease;
     }
-    .nle-tab-btn:last-child {
-      border-right: none;
+    .kbd-btn:hover,
+    .kbd-btn.is-flash {
+      border-color: var(--accent);
+      background: rgba(56, 214, 196, 0.18);
+      color: var(--accent);
     }
-    .nle-tab-btn:hover {
+
+    .shortcut-toast {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%) translateZ(75px);
+      z-index: 6;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(6, 11, 22, 0.94);
+      border: 1px solid rgba(56, 214, 196, 0.5);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .shortcut-toast.is-visible { opacity: 1; }
+
+    /* RUNTIME COMPARISON STRIP (LIVE TOGGLE FEEDBACK) */
+    .runtime-delta-strip {
+      position: relative;
+      z-index: 4;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 13px 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(7, 13, 25, 0.86);
+    }
+    .delta-metric {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(15, 24, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .delta-metric span {
+      display: block;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+    .delta-metric strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent);
+    }
+    .perspective-showcase-shell[data-mode="web"] .delta-metric strong {
+      color: var(--gold-hi);
+    }
+
+    /* 6-SCENE INTERACTIVE CHAPTER BAR */
+    .chapter-nav-grid {
+      position: relative;
+      z-index: 4;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      background: rgba(5, 9, 17, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .chapter-btn {
+      position: relative;
+      padding: 13px 11px 15px;
+      border: none;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      background: transparent;
+      color: var(--text-m);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      overflow: hidden;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+    .chapter-btn:last-child { border-right: none; }
+    .chapter-btn:hover {
       background: rgba(255, 255, 255, 0.04);
       color: var(--text);
     }
-    .nle-tab-btn.active {
-      background: rgba(56, 214, 196, 0.13);
-      color: var(--accent);
-      box-shadow: inset 0 2px 0 var(--accent);
+    .chapter-btn.active {
+      background: rgba(56, 214, 196, 0.1);
+      color: var(--text);
+    }
+    .chapter-num {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+    .chapter-btn.active .chapter-num { color: var(--accent); }
+    .chapter-title {
+      font-family: var(--display);
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .chapter-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, #38d6c4, #f5a524);
+    }
+    .chapter-btn.active .chapter-progress {
+      width: 100%;
+      transition: width 5.4s linear;
+    }
+    .perspective-showcase-shell.is-paused .chapter-btn.active .chapter-progress {
+      transition: none;
     }
 
     /* 5-TAB ARCHITECTURE CARDS */
@@ -1232,6 +2129,36 @@
         grid-template-columns: 1fr;
         padding-top: 44px;
       }
+      .perspective-stage {
+        padding: 32px 22px 38px;
+        min-height: 450px;
+      }
+      .studio-3d-body {
+        grid-template-columns: 150px minmax(0, 1fr);
+      }
+      .studio-panel.inspector-panel {
+        display: none;
+      }
+      .float-callout-card {
+        display: none;
+      }
+      .float-pill-gpu {
+        right: 4px;
+        top: -14px;
+      }
+      .float-pill-dna {
+        left: 4px;
+        bottom: 58px;
+      }
+      .runtime-delta-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .chapter-nav-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .chapter-btn {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
       .five-tab-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -1239,9 +2166,6 @@
         grid-template-columns: 1fr;
       }
       .tiers-grid {
-        grid-template-columns: 1fr;
-      }
-      .nle-stage-pane.active {
         grid-template-columns: 1fr;
       }
     }
@@ -1302,14 +2226,55 @@
       .release-meta-list {
         grid-template-columns: 1fr;
       }
-      .five-tab-grid {
+      .showcase-toolbar {
+        padding: 12px 14px;
+      }
+      .mode-switch-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .mode-switch-btn {
+        flex: 1;
+        justify-content: center;
+        padding: 7px 10px;
+        font-size: 10px;
+      }
+      .perspective-stage {
+        padding: 18px 12px 22px;
+        min-height: auto;
+        perspective: 1100px;
+      }
+      .perspective-camera {
+        transform: rotateX(4deg) rotateY(0deg) rotateZ(0deg) scale(1);
+      }
+      .studio-3d-body {
+        grid-template-columns: 1fr;
+        padding: 10px;
+      }
+      .studio-panel.media-panel,
+      .studio-panel.inspector-panel {
+        display: none;
+      }
+      .proxy-ingest-grid {
         grid-template-columns: 1fr;
       }
-      .nle-tab-bar {
+      .float-glass-pill {
+        position: static;
+        transform: none !important;
+        margin-top: 8px;
+        font-size: 10px;
+        padding: 6px 10px;
+        white-space: normal;
+      }
+      .runtime-delta-strip {
+        grid-template-columns: 1fr 1fr;
+        padding: 12px 14px;
+      }
+      .chapter-nav-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .nle-tab-btn {
-        border-bottom: 1px solid rgba(45, 65, 102, 0.35);
+      .five-tab-grid {
+        grid-template-columns: 1fr;
       }
       .compare-grid-header {
         display: none;
@@ -1347,6 +2312,26 @@
       .footer-inner {
         grid-template-columns: 1fr;
         gap: 24px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .lufs-bar-fill,
+      .monitor-scene {
+        animation: none !important;
+      }
+      .perspective-camera {
+        transform: rotateX(6deg) rotateY(-5deg) rotateZ(0deg) scale(1) !important;
+        transition: none !important;
+      }
+      .tl-playhead,
+      .deliver-progress-fill,
+      .chapter-progress,
+      .caption-word {
+        transition: none !important;
       }
     }
   </style>
@@ -1490,227 +2475,421 @@
       </aside>
     </section>
 
-    <!-- 5-TAB WORKSPACE OVERVIEW -->
-    <section class="section-block" aria-labelledby="workspaceHeading">
+    <!-- CINEMATIC MULTI-SCENE 3D PERSPECTIVE UI SHOWCASE -->
+    <section class="section-block" id="perspective-showcase" aria-labelledby="workspaceHeading">
       <div class="section-head">
         <div>
-          <div class="section-label">5-Tab DaVinci-Style Architecture</div>
-          <h2 id="workspaceHeading">One Native Workstation from Ingest to 4K Delivery</h2>
+          <div class="section-label">Cinematic Perspective UI Showcase • 6 Live Workflow Chapters</div>
+          <h2 id="workspaceHeading">One Native Workstation from 4K Ingest to NVENC Delivery</h2>
           <p class="section-desc">
-            Every tab in Taxtron Studio PC maps directly to a dedicated editing stage — click any tab below to inspect its workflow.
+            Move your pointer to inspect depth layers, switch between <strong>Taxtron Studio PC (v1.1.0)</strong> and <strong>Web Lite Preview (/edit)</strong>, or click any chapter below to shift camera angles.
           </p>
         </div>
       </div>
 
-      <div class="nle-showcase">
-        <div class="nle-topbar">
-          <div class="nle-topbar-left">
-            <span class="nle-dot-row" aria-hidden="true">
-              <span class="nle-dot teal"></span>
-              <span class="nle-dot gold"></span>
-              <span class="nle-dot"></span>
-            </span>
-            <span>Taxtron AI Video Studio — Desktop NLE v1.1.0</span>
-            <span class="nle-badge teal">Encoder: NVENC / AMF / QSV Auto</span>
+      <div class="perspective-showcase-shell" id="studioPerspectiveShell" data-mode="pc">
+        <!-- Top Interactive Mode Toggle & Playback Controls -->
+        <div class="showcase-toolbar">
+          <div class="mode-switch-group" role="group" aria-label="Compare Taxtron Studio PC vs Web Lite Preview">
+            <button type="button" class="mode-switch-btn active" data-runtime-mode="pc" aria-pressed="true">
+              <span>Taxtron Studio PC (v1.1.0)</span>
+            </button>
+            <button type="button" class="mode-switch-btn" data-runtime-mode="web" aria-pressed="false">
+              <span>Web Lite Preview (/edit)</span>
+            </button>
           </div>
-          <div class="nle-topbar-right">
-            <span class="nle-badge gold">Local Render: 0 cr</span>
-            <span class="nle-badge" id="nlePreviewWalletBadge">Wallet: 30 Free cr on Sign-In</span>
+
+          <div class="showcase-toolbar-right">
+            <span id="studioSceneCounter">01 / 06 · Media &amp; Proxy</span>
+            <button type="button" id="studioPlayToggleBtn" class="stage-play-toggle" aria-pressed="false" title="Pause or resume auto-advancing scenes">
+              <span aria-hidden="true">⏸</span>
+              <span>Auto-Advance</span>
+            </button>
           </div>
         </div>
 
-        <!-- TAB 1: MEDIA -->
-        <div class="nle-stage-pane active" data-stage-pane="media">
-          <div class="nle-stage-info">
-            <h3>1. Media — Local Storage &amp; Zero-Credit Proxy Bin</h3>
-            <p>
-              Import raw multi-GB 4K camera footage directly from your local SSD with zero cloud upload wait. Taxtron generates smooth 720p editing proxies and extracts 16kHz audio peak data automatically in the background.
-            </p>
-            <ul class="nle-bullet-list">
-              <li>Native ingest for <strong>MP4, MOV, MP3, WAV, and PNG</strong> files directly from disk</li>
-              <li>Automatic 720p proxy cache in <code>%LOCALAPPDATA%\TaxtronStudio\proxies</code></li>
-              <li>Instant 16kHz waveform peak extraction for AI silence detection &amp; beat alignment</li>
-              <li>100% offline capable — zero credits consumed for ingest or proxy generation</li>
-            </ul>
-          </div>
-          <div class="nle-visual-box" aria-hidden="true">
-            <div class="nle-visual-head">
-              <span>Local Media &amp; Proxy Pipeline</span>
-              <span style="color:var(--accent);">0 CREDITS</span>
-            </div>
-            <div class="nle-meter-row">
-              <span>A_CAM_4K_60FPS.MOV</span>
-              <strong>720p Proxy Ready</strong>
-            </div>
-            <div class="nle-meter-row">
-              <span>DIALOGUE_LAV.WAV</span>
-              <strong>16kHz Peaks Indexed</strong>
-            </div>
-            <div class="nle-meter-row">
-              <span>BGM_SYNTH_118BPM.MP3</span>
-              <strong class="gold">Auto-Ducking Target A3</strong>
-            </div>
-            <div style="color:var(--text-dim);font-size:10.5px;">
-              &gt; ffmpeg-sidecar: proxy generated via h264_nvenc (14.2x realtime)
-            </div>
-          </div>
-        </div>
+        <!-- 3D Perspective Stage -->
+        <div class="perspective-stage" id="studioPerspectiveStage">
+          <div class="perspective-glow-orb teal" aria-hidden="true"></div>
+          <div class="perspective-glow-orb gold" aria-hidden="true"></div>
 
-        <!-- TAB 2: AI CUT -->
-        <div class="nle-stage-pane" data-stage-pane="aicut">
-          <div class="nle-stage-info">
-            <h3>2. AI Cut — Multi-Model Director &amp; Creator DNA</h3>
-            <p>
-              Select from 3 precision AI Director tiers backed by your unified Firestore wallet (<code>users/{uid}/wallet/main</code>). Run zero-prompt listen-first assembly or direct exact pacing, hooks, and kinetic captions.
-            </p>
-            <ul class="nle-bullet-list">
-              <li><strong>Essential (12 cr):</strong> Gemini Flash — rapid dead-air removal &amp; speech-synced captions</li>
-              <li><strong>Pro Studio (45 cr):</strong> Claude Sonnet + Gemini Pro multi-agent narrative director</li>
-              <li><strong>Ultra Self-Evolving (90 cr):</strong> Frontier models + automatic Creator DNA <code>styleProfile</code> sync</li>
-              <li>Visual 16kHz master audio waveform &amp; interactive cut sheet review before refining</li>
-            </ul>
-          </div>
-          <div class="nle-visual-box" aria-hidden="true">
-            <div class="nle-visual-head">
-              <span>Taxtron AI Director — Multi-Model Router</span>
-              <span style="color:var(--gold-hi);">WALLET SYNCED</span>
+          <div class="perspective-camera" id="studioPerspectiveCamera">
+            <!-- Floating Foreground 3D Glass Callouts (translateZ 46px–74px) -->
+            <div class="float-glass-pill float-pill-gpu" aria-hidden="true">
+              <span class="live-dot">●</span>
+              <span id="studioFloatGpuText">GPU Render · 3.8x NVENC</span>
+              <span class="chrome-chip teal" id="studioFloatCreditChip">0 cr</span>
             </div>
-            <div class="nle-meter-row">
-              <span>Essential · Gemini Flash</span>
-              <strong>12 cr</strong>
-            </div>
-            <div class="nle-meter-row">
-              <span>Pro Studio · Claude Sonnet + Gemini Pro</span>
-              <strong>45 cr</strong>
-            </div>
-            <div class="nle-meter-row">
-              <span>Ultra Self-Evolving · Frontier + DNA</span>
-              <strong class="gold">90 cr</strong>
-            </div>
-            <div style="color:var(--text-dim);font-size:10.5px;">
-              &gt; 30 free AI credits on Google sign-in • Atomic server-verified ledger
-            </div>
-          </div>
-        </div>
 
-        <!-- TAB 3: EDIT -->
-        <div class="nle-stage-pane" data-stage-pane="edit">
-          <div class="nle-stage-info">
-            <h3>3. Edit — 4-Zone Magnetic Multi-Track Workstation</h3>
-            <p>
-              Fine-tune AI assemblies or cut entirely from scratch inside a DaVinci Resolve-style 4-zone CSS Grid workspace featuring a WebGL2 program viewer and a V1–V6 / A1–A6 magnetic timeline.
-            </p>
-            <ul class="nle-bullet-list">
-              <li><strong>V1–V6 video &amp; A1–A6 audio tracks</strong> with magnetic V1 ripple editing &amp; 100-step Undo/Redo</li>
-              <li>Pro keyboard workflow: <strong>J / K / L</strong> shuttle, <strong>B</strong> blade cut, <strong>V</strong> select/trim, <strong>Ctrl+B</strong> split</li>
-              <li>WebGL2 Program Viewer with <strong>9:16, 16:9 &amp; 1:1</strong> switching and Reels/Shorts safe guides</li>
-              <li>Context-aware Inspector: zoom punch (1.12x), transform, speed, gain dB &amp; live <code>.ass</code> caption cue editor</li>
-            </ul>
-          </div>
-          <div class="nle-visual-box" aria-hidden="true">
-            <div class="nle-visual-head">
-              <span>Magnetic Timeline • 00:00:14:18</span>
-              <span style="color:var(--accent);">WEBGL2 • 100 UNDO</span>
+            <div class="float-callout-card" aria-hidden="true">
+              <span class="float-callout-kicker" id="studioCalloutKicker">Chapter 01 · Local SSD</span>
+              <strong class="float-callout-title" id="studioCalloutTitle">Instant 540p Proxy Cache</strong>
+              <span class="float-callout-desc" id="studioCalloutDesc">Scrub multi-GB 4K camera masters smoothly with zero upload wait.</span>
             </div>
-            <div class="nle-meter-row">
-              <span>V1–V6 VIDEO TRACKS</span>
-              <strong>Magnetic Ripple ON</strong>
-            </div>
-            <div class="nle-meter-row">
-              <span>C1 KINETIC .ASS TRACK</span>
-              <strong class="gold">Word-Synced Cues</strong>
-            </div>
-            <div class="nle-meter-row">
-              <span>A1–A6 AUDIO TRACKS</span>
-              <strong>Dialogue + Ducking Bus</strong>
-            </div>
-            <div style="color:var(--text-dim);font-size:10.5px;">
-              &gt; Keys: J/K/L Shuttle · B Blade · Ctrl+Z (100 states)
-            </div>
-          </div>
-        </div>
 
-        <!-- TAB 4: COLOR & AUDIO -->
-        <div class="nle-stage-pane" data-stage-pane="color">
-          <div class="nle-stage-info">
-            <h3>4. Color &amp; Audio — -14 LUFS Mastering &amp; Kinetic .ASS Captions</h3>
-            <p>
-              Grade with real-time WebGL2 LUTs that match your FFmpeg export 1:1, master dialogue and music to streaming broadcast loudness, and customize crisp burned-in <code>.ass</code> typography.
-            </p>
-            <ul class="nle-bullet-list">
-              <li><strong>EBU R128 -14 LUFS mastering</strong> via <code>loudnorm=I=-14</code> (48kHz / AAC 192k)</li>
-              <li><strong>Sidechain music ducking</strong> (<code>sidechaincompress</code>) automatically ducks A3/A4 under A1/A2 dialogue</li>
-              <li>Real-time WebGL2 LUT deck (Cinema Teal, Warm Vlog, Punchy Brand, Noir, 35mm Grain) + primary wheels</li>
-              <li>Hardware-burned <strong>kinetic <code>.ass</code> captions</strong> supporting Arial, Impact, Segoe UI &amp; Noto Sans Devanagari</li>
-            </ul>
-          </div>
-          <div class="nle-visual-box" aria-hidden="true">
-            <div class="nle-visual-head">
-              <span>Broadcast Mastering &amp; .ASS Engine</span>
-              <span style="color:var(--accent);">-14 LUFS • 48kHz</span>
+            <div class="float-glass-pill float-pill-dna" aria-hidden="true">
+              <span class="spark">✦</span>
+              <span id="studioFloatDnaText">Style Profile Updated · Ultra DNA</span>
             </div>
-            <div class="nle-meter-row">
-              <span>Loudness Normalization</span>
-              <strong>loudnorm=I=-14 LUFS</strong>
-            </div>
-            <div class="nle-meter-row">
-              <span>Music Auto-Ducking (A1/A2 → A3/A4)</span>
-              <strong>-14 dB Sidechain</strong>
-            </div>
-            <div class="nle-meter-row">
-              <span>Kinetic .ASS Subtitle Burn-In</span>
-              <strong class="gold">Devanagari + English</strong>
-            </div>
-            <div style="color:var(--text-dim);font-size:10.5px;">
-              &gt; WebGL2 Color LUT parity verified against FFmpeg eq/lut filters
-            </div>
-          </div>
-        </div>
 
-        <!-- TAB 5: DELIVER -->
-        <div class="nle-stage-pane" data-stage-pane="deliver">
-          <div class="nle-stage-info">
-            <h3>5. Deliver — Unlimited 0-Credit GPU Encoding &amp; Live ETA</h3>
-            <p>
-              Render final masters directly to your hard drive using the bundled static FFmpeg sidecar. Taxtron probes your GPU automatically and streams real-time progress, speed multiplier, and live ETA.
-            </p>
-            <ul class="nle-bullet-list">
-              <li><strong>Unlimited 0-credit local exports</strong> — zero watermarks, zero cloud queues, 100% offline</li>
-              <li>Output <strong>720p Draft, 1080p Full HD, or 4K 2160p</strong> at <strong>24 / 30 / 60 fps</strong></li>
-              <li>Auto-detected GPU acceleration: <strong>NVIDIA NVENC, AMD AMF, Intel QSV</strong> (or <code>libx264</code>)</li>
-              <li>Real-time <code>-progress pipe:1</code> telemetry with live percentage, render speed &amp; ETA</li>
-            </ul>
-          </div>
-          <div class="nle-visual-box" aria-hidden="true">
-            <div class="nle-visual-head">
-              <span>Local FFmpeg Sidecar Queue</span>
-              <span style="color:var(--gold-hi);">0 CREDITS • OFFLINE</span>
-            </div>
-            <div class="nle-meter-row">
-              <span>Preset: 4K 2160p · 60fps · .ASS Burn-In</span>
-              <strong>h264_nvenc</strong>
-            </div>
-            <div>
-              <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:11px;">
-                <span style="color:var(--accent);">Rendering 78.4%</span>
-                <span style="color:var(--text-m);">4.6x speed • ETA 00:08</span>
+            <div class="shortcut-toast" id="studioShortcutToast" role="status" aria-live="polite"></div>
+
+            <!-- Realistic Tilted Taxtron Studio PC (v1.1.0) Interface -->
+            <div class="studio-3d-window">
+              <div class="studio-3d-chrome">
+                <div class="studio-chrome-left">
+                  <span class="win-dots" aria-hidden="true">
+                    <span class="win-dot teal"></span>
+                    <span class="win-dot gold"></span>
+                    <span class="win-dot"></span>
+                  </span>
+                  <span class="chrome-title" id="studioWindowTitle">Taxtron Studio PC v1.1.0 — HOOK_REEL_4K60.txproj</span>
+                  <span class="chrome-chip teal" id="studioEncoderChip">Encoder: NVENC / AMF / QSV</span>
+                </div>
+                <div class="studio-chrome-right">
+                  <span class="chrome-chip" id="studioStageTimecode">00:00:04:12</span>
+                  <span class="chrome-chip gold" id="studioRenderCostChip">Local Render: 0 cr</span>
+                  <span class="chrome-chip" id="nlePreviewWalletBadge">Wallet: 30 Free cr on Sign-In</span>
+                </div>
               </div>
-              <div class="progress-demo-track">
-                <div class="progress-demo-fill"></div>
+
+              <div class="studio-3d-body">
+                <!-- Left Media Bin -->
+                <div class="studio-panel media-panel" aria-hidden="true">
+                  <div class="studio-panel-head">
+                    <span id="studioBinHeader">Media Bin</span>
+                    <span class="hi" id="studioBinSub">LOCAL SSD</span>
+                  </div>
+                  <div class="bin-item active" data-studio-bin="media">
+                    <span class="bin-name">A_CAM_4K_60FPS.MOV</span>
+                    <div class="bin-sub"><span>4.2 GB</span><span class="bin-tag" id="studioProxyTag">540p PROXY</span></div>
+                  </div>
+                  <div class="bin-item" data-studio-bin="aicut">
+                    <span class="bin-name">DIALOGUE_LAV.WAV</span>
+                    <div class="bin-sub"><span>48 kHz</span><span class="bin-tag">16k PEAKS</span></div>
+                  </div>
+                  <div class="bin-item" data-studio-bin="timeline">
+                    <span class="bin-name">B_ROLL_STUDIO.MOV</span>
+                    <div class="bin-sub"><span>4K Log</span><span class="bin-tag">V2 OVERLAY</span></div>
+                  </div>
+                  <div class="bin-item" data-studio-bin="captions">
+                    <span class="bin-name">KINETIC_HOOK.ASS</span>
+                    <div class="bin-sub"><span>Word-Pop</span><span class="bin-tag gold">ULTRA DNA</span></div>
+                  </div>
+                </div>
+
+                <!-- Center 6-Scene Monitor -->
+                <div class="studio-monitor">
+                  <!-- SCENE 1: Media & Proxy -->
+                  <div class="monitor-scene active" data-studio-scene="media">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">01 · MEDIA &amp; PROXY</span>
+                      <span class="scene-badge gold" id="studioScene1Badge">4K RAW + INSTANT 540p PROXY</span>
+                    </div>
+                    <div class="proxy-ingest-grid">
+                      <div class="proxy-card">
+                        <span class="proxy-card-title">A_CAM_4K_60FPS.MOV</span>
+                        <span class="proxy-card-meta">3840×2160 · 60fps · 4.2 GB Local SSD</span>
+                        <div class="proxy-bar-track"><div class="proxy-bar-fill" style="width: 100%;"></div></div>
+                        <span class="proxy-card-meta" style="color: var(--accent);">✓ 540p Proxy Ready · 14.2x NVENC</span>
+                      </div>
+                      <div class="proxy-card secondary">
+                        <span class="proxy-card-title">DIALOGUE_LAV.WAV</span>
+                        <span class="proxy-card-meta">48kHz 24-bit · Zero Upload Queue</span>
+                        <div class="proxy-bar-track"><div class="proxy-bar-fill" style="width: 92%;"></div></div>
+                        <span class="proxy-card-meta">16kHz Peaks Indexed for AI Cut</span>
+                      </div>
+                    </div>
+                    <div class="saved-runtime-bar">
+                      <span>Cache: %LOCALAPPDATA%\TaxtronStudio\proxies</span>
+                      <strong>0 CREDITS · OFFLINE</strong>
+                    </div>
+                  </div>
+
+                  <!-- SCENE 2: AI Cut & Transcript -->
+                  <div class="monitor-scene" data-studio-scene="aicut">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">02 · AI CUT &amp; TRANSCRIPT</span>
+                      <span class="scene-badge gold">BEFORE 04:18 → AI CUT 02:34</span>
+                    </div>
+                    <div class="waveform-strip" aria-hidden="true">
+                      <span class="wf-bar" style="height: 44%;"></span>
+                      <span class="wf-bar" style="height: 82%;"></span>
+                      <span class="wf-bar" style="height: 60%;"></span>
+                      <span class="wf-bar silence"></span>
+                      <span class="wf-bar silence"></span>
+                      <span class="wf-bar" style="height: 90%;"></span>
+                      <span class="wf-bar" style="height: 94%;"></span>
+                      <span class="wf-bar" style="height: 58%;"></span>
+                      <span class="wf-bar silence"></span>
+                      <span class="wf-bar" style="height: 76%;"></span>
+                      <span class="wf-bar" style="height: 96%;"></span>
+                      <span class="wf-bar" style="height: 66%;"></span>
+                      <span class="wf-bar silence"></span>
+                      <span class="wf-bar silence"></span>
+                      <span class="wf-bar" style="height: 84%;"></span>
+                      <span class="wf-bar" style="height: 56%;"></span>
+                    </div>
+                    <div class="transcript-box">
+                      &ldquo;So <span class="filler-strike">uh</span> today we&rsquo;re <span class="filler-strike">like</span> shipping 4K local GPU renders <span class="filler-strike">um</span> with zero cloud fees.&rdquo;
+                    </div>
+                    <div class="saved-runtime-bar">
+                      <span>14 dead-air gaps (-38 dB) + 9 filler words auto-removed</span>
+                      <strong>SAVED 1m 44s (-40%)</strong>
+                    </div>
+                  </div>
+
+                  <!-- SCENE 3: Multi-Track Timeline -->
+                  <div class="monitor-scene" data-studio-scene="timeline">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">03 · MULTI-TRACK TIMELINE</span>
+                      <span class="scene-badge neutral">V1–V6 / A1–A6 · MAGNETIC SNAP</span>
+                    </div>
+                    <div class="jl-overlap-diagram">
+                      <div class="jl-row">
+                        <span class="jl-label">V2</span>
+                        <div class="jl-clips">
+                          <span style="flex: 0.46;"></span>
+                          <span class="jl-clip vid" style="flex: 0.54;">B_ROLL · 1.12x HOOK ZOOM</span>
+                        </div>
+                      </div>
+                      <div class="jl-row">
+                        <span class="jl-label">V1</span>
+                        <div class="jl-clips">
+                          <span class="jl-clip vid" style="flex: 0.56;">A_CAM_INTRO.MOV</span>
+                          <span class="jl-clip vid" style="flex: 0.44;">A_CAM_WALKTHROUGH</span>
+                        </div>
+                      </div>
+                      <div class="jl-row">
+                        <span class="jl-label">A1</span>
+                        <div class="jl-clips">
+                          <span class="jl-clip aud" style="flex: 0.42;">DIALOGUE_01</span>
+                          <span class="jl-clip aud" style="flex: 0.58;">← J/L AUDIO OVERLAP BRIDGE</span>
+                        </div>
+                      </div>
+                      <div class="razor-line" aria-hidden="true"></div>
+                    </div>
+                    <div class="saved-runtime-bar">
+                      <span>Blade Razor (B) · Magnetic Ripple · 100-Step Undo</span>
+                      <strong>J/L CUT READY</strong>
+                    </div>
+                  </div>
+
+                  <!-- SCENE 4: Broadcast Audio (-14 LUFS) -->
+                  <div class="monitor-scene" data-studio-scene="audio">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">04 · BROADCAST AUDIO (-14 LUFS)</span>
+                      <span class="scene-badge gold">EBU R128 · -1.0 dBTP</span>
+                    </div>
+                    <div class="lufs-meter-shell">
+                      <div class="lufs-channel-row">
+                        <span style="color: var(--text-dim);">L</span>
+                        <div class="lufs-bar-wrap">
+                          <div class="lufs-bar-fill"></div>
+                          <div class="lufs-target-tick" title="-14 LUFS Target"></div>
+                        </div>
+                        <span style="color: var(--accent); text-align: right;">-14.1</span>
+                      </div>
+                      <div class="lufs-channel-row">
+                        <span style="color: var(--text-dim);">R</span>
+                        <div class="lufs-bar-wrap">
+                          <div class="lufs-bar-fill ch-r"></div>
+                          <div class="lufs-target-tick" title="-14 LUFS Target"></div>
+                        </div>
+                        <span style="color: var(--accent); text-align: right;">-13.9</span>
+                      </div>
+                      <div class="lufs-scale-row">
+                        <span>-48 dB</span>
+                        <span>-24</span>
+                        <span class="target-mark">▲ -14 LUFS</span>
+                        <span>0 dB</span>
+                      </div>
+                    </div>
+                    <div class="voice-iso-row">
+                      <span class="voice-iso-pill">✦ Voice Isolation · ON (-22 dB room noise)</span>
+                      <span class="scene-badge neutral">Sidechain Ducking A3 -14 dB</span>
+                    </div>
+                  </div>
+
+                  <!-- SCENE 5: Kinetic Captions -->
+                  <div class="monitor-scene" data-studio-scene="captions">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">05 · KINETIC CAPTIONS (.ASS)</span>
+                      <div class="caption-preset-bar" role="group" aria-label="Caption style presets">
+                        <button type="button" class="caption-preset-btn active" data-studio-caption-preset="hormozi">Hormozi Bold</button>
+                        <button type="button" class="caption-preset-btn" data-studio-caption-preset="neon">Minimal Neon</button>
+                      </div>
+                    </div>
+                    <div class="caption-stage-box" id="studioCaptionStageBox" data-caption-preset="hormozi">
+                      <div class="caption-line" id="studioCaptionLine">
+                        <span class="caption-word">EDIT</span>
+                        <span class="caption-word is-active">FASTER</span>
+                        <span class="caption-word">WITH</span>
+                        <span class="caption-word">ZERO</span>
+                        <span class="caption-word">RENDER</span>
+                        <span class="caption-word">FEES</span>
+                      </div>
+                      <span style="font-family: var(--mono); font-size: 9.5px; color: var(--text-dim);">
+                        Hardware-burned .ASS • Impact / Segoe UI / Noto Sans Devanagari
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- SCENE 6: GPU Deliver (NVENC) -->
+                  <div class="monitor-scene" data-studio-scene="deliver">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">06 · GPU DELIVER (NVENC)</span>
+                      <span class="scene-badge gold" id="studioDeliverPresetBadge">4K 2160p · 60fps · 0 CREDITS</span>
+                    </div>
+                    <div class="deliver-card">
+                      <div class="deliver-stats-row">
+                        <span class="deliver-pct" id="studioDeliverPct">78.4%</span>
+                        <span class="deliver-speed" id="studioDeliverMeta">3.8x NVENC · ETA 00:09</span>
+                      </div>
+                      <div class="deliver-progress-track">
+                        <div class="deliver-progress-fill" id="studioDeliverBar" style="width: 78.4%;"></div>
+                      </div>
+                      <div class="deliver-cli-line">
+                        &gt; ffmpeg -c:v h264_nvenc -preset p5 -af loudnorm=I=-14 -progress pipe:1
+                      </div>
+                    </div>
+                    <div class="saved-runtime-bar">
+                      <span>Bundled Static FFmpeg Sidecar · NVENC / AMF / QSV</span>
+                      <strong>100% OFFLINE · 0 CR</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right Live Inspector -->
+                <div class="studio-panel inspector-panel" aria-hidden="true">
+                  <div class="studio-panel-head">
+                    <span>Inspector</span>
+                    <span class="gold" id="studioInspectorMode">PROXY</span>
+                  </div>
+                  <div class="insp-kv">
+                    <span id="studioInspK1">Source</span>
+                    <strong class="teal" id="studioInspV1">4K 60fps</strong>
+                  </div>
+                  <div class="insp-kv">
+                    <span id="studioInspK2">Proxy</span>
+                    <strong id="studioInspV2">540p NVENC</strong>
+                  </div>
+                  <div class="insp-kv">
+                    <span id="studioInspK3">Peaks</span>
+                    <strong id="studioInspV3">16kHz Audio</strong>
+                  </div>
+                  <div class="insp-kv">
+                    <span id="studioInspK4">Cost</span>
+                    <strong class="gold" id="studioInspV4">0 Credits</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Multi-Track Timeline Strip -->
+              <div class="studio-3d-timeline" aria-hidden="true">
+                <div class="tl-trim-range" id="studioTrimRange"></div>
+                <div class="tl-playhead" id="studioPlayhead"></div>
+                <div class="tl-row">
+                  <span class="tl-tag">V1 MAIN</span>
+                  <div class="tl-lane">
+                    <span class="tl-clip v" style="flex: 1.15;"></span>
+                    <span class="tl-clip v" style="flex: 0.9;"></span>
+                    <span class="tl-clip v" style="flex: 1.25;"></span>
+                    <span class="tl-clip v" style="flex: 0.85;"></span>
+                  </div>
+                </div>
+                <div class="tl-row pc-only-track">
+                  <span class="tl-tag">V2–V6</span>
+                  <div class="tl-lane">
+                    <span style="flex: 0.35;"></span>
+                    <span class="tl-clip v" style="flex: 0.9;"></span>
+                    <span style="flex: 0.45;"></span>
+                    <span class="tl-clip v" style="flex: 1.05;"></span>
+                  </div>
+                </div>
+                <div class="tl-row">
+                  <span class="tl-tag">C1 .ASS</span>
+                  <div class="tl-lane">
+                    <span class="tl-clip c" style="flex: 0.7;"></span>
+                    <span class="tl-clip c" style="flex: 1;"></span>
+                    <span class="tl-clip c" style="flex: 0.85;"></span>
+                    <span class="tl-clip c" style="flex: 1.1;"></span>
+                  </div>
+                </div>
+                <div class="tl-row pc-only-track">
+                  <span class="tl-tag">A1–A6</span>
+                  <div class="tl-lane">
+                    <span class="tl-clip a" style="flex: 1.3;"></span>
+                    <span class="tl-clip a" style="flex: 0.95;"></span>
+                    <span class="tl-clip a" style="flex: 1.4;"></span>
+                  </div>
+                </div>
               </div>
             </div>
-            <div style="color:var(--text-dim);font-size:10.5px;">
-              &gt; -progress pipe:1 · frame=2814 fps=276 bitrate=18420kbits/s
+
+            <!-- Interactive Floating Keyboard Shortcut Hints -->
+            <div class="float-glass-pill float-pill-keys" role="group" aria-label="Interactive NLE keyboard shortcuts">
+              <button type="button" class="kbd-btn" data-studio-shortcut="j" title="Previous chapter (J shuttle reverse)">J</button>
+              <button type="button" class="kbd-btn" data-studio-shortcut="k" title="Pause or resume auto-advance (K stop/play)">K</button>
+              <button type="button" class="kbd-btn" data-studio-shortcut="l" title="Next chapter (L shuttle forward)">L</button>
+              <button type="button" class="kbd-btn" data-studio-shortcut="io" title="Toggle In/Out range marker (I / O)">I / O</button>
+              <button type="button" class="kbd-btn" data-studio-shortcut="undo" title="Preview 100-step undo (Ctrl+Z)">Ctrl+Z</button>
             </div>
           </div>
         </div>
 
-        <nav class="nle-tab-bar" role="tablist" aria-label="5-tab workspace overview">
-          <button type="button" class="nle-tab-btn active" role="tab" aria-selected="true" data-stage-tab="media">1. Media</button>
-          <button type="button" class="nle-tab-btn" role="tab" aria-selected="false" data-stage-tab="aicut">2. AI Cut</button>
-          <button type="button" class="nle-tab-btn" role="tab" aria-selected="false" data-stage-tab="edit">3. Edit</button>
-          <button type="button" class="nle-tab-btn" role="tab" aria-selected="false" data-stage-tab="color">4. Color &amp; Audio</button>
-          <button type="button" class="nle-tab-btn" role="tab" aria-selected="false" data-stage-tab="deliver">5. Deliver</button>
+        <!-- Live Mode Comparison Strip (Updates with Studio PC vs Web Lite toggle) -->
+        <div class="runtime-delta-strip" aria-live="polite">
+          <div class="delta-metric">
+            <span>Export Resolution &amp; Cost</span>
+            <strong id="deltaExport">4K 60fps · 0 Credits Local</strong>
+          </div>
+          <div class="delta-metric">
+            <span>Track Architecture</span>
+            <strong id="deltaTracks">V1–V6 &amp; A1–A6 Magnetic</strong>
+          </div>
+          <div class="delta-metric">
+            <span>Hardware Acceleration</span>
+            <strong id="deltaGpu">NVENC / AMF / QSV GPU</strong>
+          </div>
+          <div class="delta-metric">
+            <span>AI Director Tiers</span>
+            <strong id="deltaAi">Essential · Pro · Ultra DNA</strong>
+          </div>
+        </div>
+
+        <!-- 6 Interactive Auto-Advancing Scene Chapters -->
+        <nav class="chapter-nav-grid" role="tablist" aria-label="6 Taxtron Studio PC workflow chapters">
+          <button type="button" class="chapter-btn active" role="tab" aria-selected="true" data-studio-chapter="media">
+            <span class="chapter-num">01 · INGEST</span>
+            <span class="chapter-title">Media &amp; Proxy</span>
+            <span class="chapter-progress" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="chapter-btn" role="tab" aria-selected="false" data-studio-chapter="aicut">
+            <span class="chapter-num">02 · AI CUT</span>
+            <span class="chapter-title">Cut &amp; Transcript</span>
+            <span class="chapter-progress" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="chapter-btn" role="tab" aria-selected="false" data-studio-chapter="timeline">
+            <span class="chapter-num">03 · EDIT</span>
+            <span class="chapter-title">Multi-Track</span>
+            <span class="chapter-progress" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="chapter-btn" role="tab" aria-selected="false" data-studio-chapter="audio">
+            <span class="chapter-num">04 · MIX</span>
+            <span class="chapter-title">-14 LUFS Audio</span>
+            <span class="chapter-progress" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="chapter-btn" role="tab" aria-selected="false" data-studio-chapter="captions">
+            <span class="chapter-num">05 · TYPE</span>
+            <span class="chapter-title">Kinetic Captions</span>
+            <span class="chapter-progress" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="chapter-btn" role="tab" aria-selected="false" data-studio-chapter="deliver">
+            <span class="chapter-num">06 · EXPORT</span>
+            <span class="chapter-title">GPU Deliver</span>
+            <span class="chapter-progress" aria-hidden="true"></span>
+          </button>
         </nav>
       </div>
 
@@ -2013,22 +3192,400 @@
       appId: "1:1009675616284:web:27c8e67f2107d9a4255fd9"
     };
 
-    // 1. Interactive 5-Tab Workspace Preview
-    const tabBtns = document.querySelectorAll("[data-stage-tab]");
-    const stagePanes = document.querySelectorAll("[data-stage-pane]");
-    tabBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.stageTab;
-        tabBtns.forEach((b) => {
-          const active = b.dataset.stageTab === target;
-          b.classList.toggle("active", active);
-          b.setAttribute("aria-selected", active ? "true" : "false");
+    // 1. Cinematic 6-Scene 3D Perspective UI Showcase & Studio PC vs. Web Lite Toggle
+    function initStudioPerspectiveShowcase() {
+      const shell = document.getElementById("studioPerspectiveShell");
+      const stage = document.getElementById("studioPerspectiveStage");
+      if (!shell || !stage) return;
+
+      const prefersReduced =
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const chapterBtns = Array.from(shell.querySelectorAll("[data-studio-chapter]"));
+      const scenePanels = Array.from(shell.querySelectorAll("[data-studio-scene]"));
+      const binItems = Array.from(shell.querySelectorAll("[data-studio-bin]"));
+      const modeBtns = Array.from(shell.querySelectorAll("[data-runtime-mode]"));
+      const playToggleBtn = document.getElementById("studioPlayToggleBtn");
+
+      const counterEl = document.getElementById("studioSceneCounter");
+      const timecodeEl = document.getElementById("studioStageTimecode");
+      const playheadEl = document.getElementById("studioPlayhead");
+      const trimRangeEl = document.getElementById("studioTrimRange");
+      const toastEl = document.getElementById("studioShortcutToast");
+
+      const calloutKicker = document.getElementById("studioCalloutKicker");
+      const calloutTitle = document.getElementById("studioCalloutTitle");
+      const calloutDesc = document.getElementById("studioCalloutDesc");
+
+      const inspMode = document.getElementById("studioInspectorMode");
+      const inspK1 = document.getElementById("studioInspK1");
+      const inspV1 = document.getElementById("studioInspV1");
+      const inspK2 = document.getElementById("studioInspK2");
+      const inspV2 = document.getElementById("studioInspV2");
+      const inspK3 = document.getElementById("studioInspK3");
+      const inspV3 = document.getElementById("studioInspV3");
+      const inspK4 = document.getElementById("studioInspK4");
+      const inspV4 = document.getElementById("studioInspV4");
+
+      const winTitle = document.getElementById("studioWindowTitle");
+      const encoderChip = document.getElementById("studioEncoderChip");
+      const renderCostChip = document.getElementById("studioRenderCostChip");
+      const floatGpuText = document.getElementById("studioFloatGpuText");
+      const floatCreditChip = document.getElementById("studioFloatCreditChip");
+      const floatDnaText = document.getElementById("studioFloatDnaText");
+      const binHeader = document.getElementById("studioBinHeader");
+      const binSub = document.getElementById("studioBinSub");
+      const proxyTag = document.getElementById("studioProxyTag");
+      const scene1Badge = document.getElementById("studioScene1Badge");
+      const deliverPresetBadge = document.getElementById("studioDeliverPresetBadge");
+
+      const deltaExport = document.getElementById("deltaExport");
+      const deltaTracks = document.getElementById("deltaTracks");
+      const deltaGpu = document.getElementById("deltaGpu");
+      const deltaAi = document.getElementById("deltaAi");
+
+      const captionBox = document.getElementById("studioCaptionStageBox");
+      const captionWords = Array.from(shell.querySelectorAll("#studioCaptionLine .caption-word"));
+      const captionPresetBtns = Array.from(shell.querySelectorAll("[data-studio-caption-preset]"));
+
+      const deliverPctEl = document.getElementById("studioDeliverPct");
+      const deliverMetaEl = document.getElementById("studioDeliverMeta");
+      const deliverBarEl = document.getElementById("studioDeliverBar");
+
+      const SCENES = [
+        {
+          id: "media",
+          label: "01 / 06 · Media & Proxy",
+          timecode: "00:00:04:12",
+          playhead: "15%",
+          rx: "11deg",
+          ry: "-12deg",
+          rz: "1.4deg",
+          callout: ["Chapter 01 · Local SSD", "Instant 540p Proxy Cache", "Scrub multi-GB 4K camera masters smoothly with zero upload wait."],
+          inspector: ["PROXY", "Source", "4K 60fps", "Proxy", "540p NVENC", "Peaks", "16kHz Audio", "Cost", "0 Credits"]
+        },
+        {
+          id: "aicut",
+          label: "02 / 06 · AI Cut & Transcript",
+          timecode: "00:00:11:06",
+          playhead: "30%",
+          rx: "8deg",
+          ry: "10deg",
+          rz: "-1.1deg",
+          callout: ["Chapter 02 · AI Director", "Before 04:18 → AI Cut 02:34", "Auto-detects -38 dB silence gaps and strikes through filler words."],
+          inspector: ["AI CUT", "Dead Air", "14 Trimmed", "Fillers", "9 Removed", "Saved", "-40% Time", "Engine", "Ultra DNA"]
+        },
+        {
+          id: "timeline",
+          label: "03 / 06 · Multi-Track Timeline",
+          timecode: "00:00:14:18",
+          playhead: "47%",
+          rx: "14deg",
+          ry: "-6deg",
+          rz: "1deg",
+          callout: ["Chapter 03 · Magnetic NLE", "V1–V6 / A1–A6 + J/L Overlap", "Precision razor cuts, magnetic ripple snapping, and 100-step undo."],
+          inspector: ["TIMELINE", "Tracks", "V1–V6 / A1–A6", "Audio", "J/L Overlap", "Snap", "Magnetic ON", "History", "100 Steps"]
+        },
+        {
+          id: "audio",
+          label: "04 / 06 · Broadcast Audio (-14 LUFS)",
+          timecode: "00:00:22:09",
+          playhead: "62%",
+          rx: "9deg",
+          ry: "12deg",
+          rz: "-1.3deg",
+          callout: ["Chapter 04 · EBU R128 Mix", "-14 LUFS + Voice Isolation", "Stereo peak metering with -14 LUFS target lock and A3 auto-ducking."],
+          inspector: ["AUDIO", "Target", "-14.0 LUFS", "True Peak", "-1.0 dBTP", "Voice Iso", "-22 dB Floor", "Ducking", "A3 -14 dB"]
+        },
+        {
+          id: "captions",
+          label: "05 / 06 · Kinetic Captions",
+          timecode: "00:00:29:15",
+          playhead: "76%",
+          rx: "7deg",
+          ry: "-10deg",
+          rz: "1.1deg",
+          callout: ["Chapter 05 · Burned .ASS", "Hormozi Bold & Minimal Neon", "Word-highlighted kinetic captions with English & Devanagari fonts."],
+          inspector: ["CAPTIONS", "Format", "Native .ASS", "Position", "yPct: 76%", "Word Pop", "1.10x Scale", "Scripts", "EN + HI"]
+        },
+        {
+          id: "deliver",
+          label: "06 / 06 · GPU Deliver (NVENC)",
+          timecode: "00:00:38:04",
+          playhead: "89%",
+          rx: "10deg",
+          ry: "8deg",
+          rz: "-0.8deg",
+          callout: ["Chapter 06 · Local FFmpeg", "3.8x NVENC · 0 Credits", "Hardware-accelerated 4K60 exports directly to disk with live ETA."],
+          inspector: ["DELIVER", "Encoder", "h264_nvenc", "Output", "4K 60fps", "Speed", "3.8x Live", "Credits", "0 Credits"]
+        }
+      ];
+
+      let activeIdx = 0;
+      let runtimeMode = "pc";
+      let isPaused = prefersReduced;
+      let isHovered = false;
+      let autoTimer = null;
+      let toastTimer = null;
+      let deliverPct = 78.4;
+      let activeWordIdx = 1;
+
+      const showToast = (msg) => {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add("is-visible");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("is-visible");
+        }, 1700);
+      };
+
+      const syncPlayUi = () => {
+        shell.classList.toggle("is-paused", isPaused || isHovered);
+        if (!playToggleBtn) return;
+        playToggleBtn.setAttribute("aria-pressed", isPaused ? "true" : "false");
+        playToggleBtn.innerHTML = isPaused
+          ? '<span aria-hidden="true">▶</span><span>Paused</span>'
+          : '<span aria-hidden="true">⏸</span><span>Auto-Advance</span>';
+      };
+
+      const applyRuntimeMode = (mode) => {
+        runtimeMode = mode === "web" ? "web" : "pc";
+        shell.setAttribute("data-mode", runtimeMode);
+
+        modeBtns.forEach((btn) => {
+          const active = btn.dataset.runtimeMode === runtimeMode;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
         });
-        stagePanes.forEach((pane) => {
-          pane.classList.toggle("active", pane.dataset.stagePane === target);
+
+        if (runtimeMode === "pc") {
+          if (winTitle) winTitle.textContent = "Taxtron Studio PC v1.1.0 — HOOK_REEL_4K60.txproj";
+          if (encoderChip) encoderChip.textContent = "Encoder: NVENC / AMF / QSV";
+          if (renderCostChip) renderCostChip.textContent = "Local Render: 0 cr";
+          if (floatGpuText) floatGpuText.textContent = "GPU Render · 3.8x NVENC";
+          if (floatCreditChip) floatCreditChip.textContent = "0 cr";
+          if (floatDnaText) floatDnaText.textContent = "Style Profile Updated · Ultra DNA";
+          if (binHeader) binHeader.textContent = "Media Bin";
+          if (binSub) binSub.textContent = "LOCAL SSD";
+          if (proxyTag) proxyTag.textContent = "540p PROXY";
+          if (scene1Badge) scene1Badge.textContent = "4K RAW + INSTANT 540p PROXY";
+          if (deliverPresetBadge) deliverPresetBadge.textContent = "4K 2160p · 60fps · 0 CREDITS";
+          if (deltaExport) deltaExport.textContent = "4K 60fps · 0 Credits Local";
+          if (deltaTracks) deltaTracks.textContent = "V1–V6 & A1–A6 Magnetic";
+          if (deltaGpu) deltaGpu.textContent = "NVENC / AMF / QSV GPU";
+          if (deltaAi) deltaAi.textContent = "Essential · Pro · Ultra DNA";
+        } else {
+          if (winTitle) winTitle.textContent = "Taxtron Web Lite (/edit) — Browser Sandbox Preview";
+          if (encoderChip) encoderChip.textContent = "Engine: Web Canvas / WebCodecs";
+          if (renderCostChip) renderCostChip.textContent = "Browser 720p (5m cap)";
+          if (floatGpuText) floatGpuText.textContent = "Browser Preview · 720p Sandbox";
+          if (floatCreditChip) floatCreditChip.textContent = "Web";
+          if (floatDnaText) floatDnaText.textContent = "Ultra DNA Unlocked in Studio PC";
+          if (binHeader) binHeader.textContent = "Browser Tab";
+          if (binSub) binSub.textContent = "5-MIN CAP";
+          if (proxyTag) proxyTag.textContent = "TAB RAM";
+          if (scene1Badge) scene1Badge.textContent = "SHORT CLIP BROWSER INGEST";
+          if (deliverPresetBadge) deliverPresetBadge.textContent = "720p BROWSER PREVIEW";
+          if (deltaExport) deltaExport.textContent = "720p Browser • 5-min clip cap";
+          if (deltaTracks) deltaTracks.textContent = "Single V1 + T1 Captions + FX";
+          if (deltaGpu) deltaGpu.textContent = "Browser Tab WebCodecs";
+          if (deltaAi) deltaAi.textContent = "Essential (12 cr) Drafts";
+        }
+      };
+
+      const applyScene = (idx) => {
+        activeIdx = ((idx % SCENES.length) + SCENES.length) % SCENES.length;
+        const sc = SCENES[activeIdx];
+
+        stage.style.setProperty("--cam-rx", sc.rx);
+        stage.style.setProperty("--cam-ry", sc.ry);
+        stage.style.setProperty("--cam-rz", sc.rz);
+
+        chapterBtns.forEach((btn) => {
+          const active = btn.dataset.studioChapter === sc.id;
+          btn.classList.remove("active");
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+          if (active) {
+            void btn.offsetWidth;
+            btn.classList.add("active");
+          }
+        });
+
+        scenePanels.forEach((panel) => {
+          panel.classList.toggle("active", panel.dataset.studioScene === sc.id);
+        });
+
+        binItems.forEach((item) => {
+          item.classList.toggle("active", item.dataset.studioBin === sc.id);
+        });
+
+        if (counterEl) counterEl.textContent = sc.label;
+        if (timecodeEl) timecodeEl.textContent = sc.timecode;
+        if (playheadEl) playheadEl.style.left = sc.playhead;
+
+        const [ck, ct, cd] = sc.callout;
+        if (calloutKicker) calloutKicker.textContent = ck;
+        if (calloutTitle) calloutTitle.textContent = ct;
+        if (calloutDesc) calloutDesc.textContent = cd;
+
+        const [mode, k1, v1, k2, v2, k3, v3, k4, v4] = sc.inspector;
+        if (inspMode) inspMode.textContent = mode;
+        if (inspK1) inspK1.textContent = k1;
+        if (inspV1) inspV1.textContent = v1;
+        if (inspK2) inspK2.textContent = k2;
+        if (inspV2) inspV2.textContent = v2;
+        if (inspK3) inspK3.textContent = k3;
+        if (inspV3) inspV3.textContent = v3;
+        if (inspK4) inspK4.textContent = k4;
+        if (inspV4) inspV4.textContent = v4;
+      };
+
+      modeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyRuntimeMode(btn.dataset.runtimeMode);
+          showToast(
+            btn.dataset.runtimeMode === "pc"
+              ? "Mode: Taxtron Studio PC (v1.1.0)"
+              : "Mode: Web Lite Preview (/edit)"
+          );
         });
       });
-    });
+
+      chapterBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = SCENES.findIndex((s) => s.id === btn.dataset.studioChapter);
+          if (idx >= 0) {
+            isPaused = true;
+            syncPlayUi();
+            applyScene(idx);
+          }
+        });
+      });
+
+      if (playToggleBtn) {
+        playToggleBtn.addEventListener("click", () => {
+          isPaused = !isPaused;
+          syncPlayUi();
+        });
+      }
+
+      captionPresetBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const preset = btn.dataset.studioCaptionPreset;
+          if (!preset || !captionBox) return;
+          captionBox.setAttribute("data-caption-preset", preset);
+          captionPresetBtns.forEach((b) => b.classList.toggle("active", b === btn));
+          showToast(preset === "hormozi" ? "Caption Preset: Hormozi Bold" : "Caption Preset: Minimal Neon");
+        });
+      });
+
+      shell.querySelectorAll("[data-studio-shortcut]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const action = btn.dataset.studioShortcut;
+          btn.classList.add("is-flash");
+          setTimeout(() => btn.classList.remove("is-flash"), 280);
+
+          if (action === "j") {
+            isPaused = true;
+            syncPlayUi();
+            applyScene(activeIdx - 1);
+            showToast("J · Shuttle Reverse → Previous Chapter");
+          } else if (action === "k") {
+            isPaused = !isPaused;
+            syncPlayUi();
+            showToast(isPaused ? "K · Auto-Advance Paused" : "K · Auto-Advance Resumed");
+          } else if (action === "l") {
+            isPaused = true;
+            syncPlayUi();
+            applyScene(activeIdx + 1);
+            showToast("L · Shuttle Forward → Next Chapter");
+          } else if (action === "io") {
+            if (trimRangeEl) {
+              const on = trimRangeEl.classList.toggle("is-active");
+              showToast(on ? "I / O · Timeline In-Out Range Marked" : "I / O · Range Cleared");
+            }
+          } else if (action === "undo") {
+            showToast("Ctrl+Z · Undo Razor Cut (History 99 / 100)");
+          }
+        });
+      });
+
+      if (!prefersReduced) {
+        let rafId = null;
+        let targetRx = 0;
+        let targetRy = 0;
+        let curRx = 0;
+        let curRy = 0;
+
+        const tickTilt = () => {
+          curRx += (targetRx - curRx) * 0.14;
+          curRy += (targetRy - curRy) * 0.14;
+          stage.style.setProperty("--tilt-rx", `${curRx.toFixed(2)}deg`);
+          stage.style.setProperty("--tilt-ry", `${curRy.toFixed(2)}deg`);
+          if (Math.abs(targetRx - curRx) > 0.03 || Math.abs(targetRy - curRy) > 0.03) {
+            rafId = requestAnimationFrame(tickTilt);
+          } else {
+            rafId = null;
+          }
+        };
+
+        stage.addEventListener("pointermove", (e) => {
+          if (window.innerWidth < 768) return;
+          const rect = stage.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / rect.width - 0.5;
+          const ny = (e.clientY - rect.top) / rect.height - 0.5;
+          targetRy = nx * 10;
+          targetRx = -ny * 7.5;
+          stage.classList.add("is-pointer-active");
+          if (!rafId) rafId = requestAnimationFrame(tickTilt);
+        });
+
+        stage.addEventListener("pointerleave", () => {
+          targetRx = 0;
+          targetRy = 0;
+          stage.classList.remove("is-pointer-active");
+          if (!rafId) rafId = requestAnimationFrame(tickTilt);
+        });
+      }
+
+      shell.addEventListener("mouseenter", () => {
+        isHovered = true;
+        syncPlayUi();
+      });
+      shell.addEventListener("mouseleave", () => {
+        isHovered = false;
+        syncPlayUi();
+      });
+
+      if (!prefersReduced) {
+        setInterval(() => {
+          if (captionWords.length && SCENES[activeIdx].id === "captions") {
+            activeWordIdx = (activeWordIdx + 1) % captionWords.length;
+            captionWords.forEach((w, i) => w.classList.toggle("is-active", i === activeWordIdx));
+          }
+          if (SCENES[activeIdx].id === "deliver" && deliverPctEl && deliverBarEl && deliverMetaEl) {
+            deliverPct = deliverPct >= 97.6 ? 64.2 : Number((deliverPct + 1.8).toFixed(1));
+            const etaSec = Math.max(1, Math.round((100 - deliverPct) * 0.42));
+            const speedLabel = runtimeMode === "pc" ? "3.8x NVENC" : "0.9x Canvas";
+            deliverPctEl.textContent = `${deliverPct.toFixed(1)}%`;
+            deliverBarEl.style.width = `${deliverPct.toFixed(1)}%`;
+            deliverMetaEl.textContent = `${speedLabel} · ETA 00:${String(etaSec).padStart(2, "0")}`;
+          }
+        }, 850);
+
+        autoTimer = setInterval(() => {
+          if (!isPaused && !isHovered && !document.hidden) {
+            applyScene(activeIdx + 1);
+          }
+        }, 5400);
+      }
+
+      applyRuntimeMode("pc");
+      syncPlayUi();
+      applyScene(0);
+    }
+    initStudioPerspectiveShowcase();
 
     // 2. Copy SHA-256 verification command
     const copyBtn = document.getElementById("copyChecksumCmdBtn");

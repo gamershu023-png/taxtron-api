@@ -135,6 +135,357 @@
       </div>
     </section>
 
+    <!-- INTERACTIVE 3D PERSPECTIVE STUDIO PREVIEW -->
+    <section class="hero-perspective-section hero-enter" style="--delay: 320ms;" aria-label="Interactive 3D Taxtron Studio PC v1.1.0 Preview">
+      <div class="perspective-stage-wrap" id="homePerspectiveShowcase">
+        <div class="perspective-stage-header">
+          <div class="perspective-stage-kicker">
+            <span class="perspective-pulse-dot" aria-hidden="true"></span>
+            <span>Taxtron Studio PC (v1.1.0) • Interactive 3D Workspace</span>
+          </div>
+          <div class="perspective-stage-status">
+            <span id="homeStageSceneCounter">01 / 06 · Media &amp; Proxy</span>
+            <button type="button" id="homeStagePlayBtn" class="stage-play-toggle" aria-pressed="false" title="Pause or resume auto-advancing scenes">
+              <span aria-hidden="true">⏸</span>
+              <span>Auto</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="perspective-stage" id="homePerspectiveStage">
+          <div class="perspective-glow-orb teal" aria-hidden="true"></div>
+          <div class="perspective-glow-orb gold" aria-hidden="true"></div>
+
+          <div class="perspective-camera" id="homePerspectiveCamera">
+            <!-- Floating Foreground 3D Glass Pills -->
+            <div class="float-glass-pill float-pill-gpu" aria-hidden="true">
+              <span class="live-dot">●</span>
+              <span id="homeFloatGpuText">GPU Render · 3.8x NVENC</span>
+              <span class="chrome-chip teal">0 cr</span>
+            </div>
+
+            <div class="float-glass-pill float-pill-dna" aria-hidden="true">
+              <span class="spark">✦</span>
+              <span id="homeFloatDnaText">Style Profile Updated · Ultra</span>
+            </div>
+
+            <div class="shortcut-toast" id="homeShortcutToast" role="status" aria-live="polite"></div>
+
+            <!-- Main Tilted Taxtron Studio PC (v1.1.0) Window -->
+            <div class="studio-3d-window">
+              <div class="studio-3d-chrome">
+                <div class="studio-chrome-left">
+                  <span class="win-dots" aria-hidden="true">
+                    <span class="win-dot teal"></span>
+                    <span class="win-dot gold"></span>
+                    <span class="win-dot"></span>
+                  </span>
+                  <span class="chrome-title">Taxtron Studio PC v1.1.0 — HOOK_REEL_4K60.txproj</span>
+                </div>
+                <div class="studio-chrome-right">
+                  <span class="chrome-chip" id="homeStageTimecode">00:00:04:12</span>
+                  <span class="chrome-chip teal">NVENC · 4K60</span>
+                  <span class="chrome-chip gold">0-CR LOCAL</span>
+                </div>
+              </div>
+
+              <div class="studio-3d-body">
+                <!-- Left Media / Workflow Panel -->
+                <div class="studio-panel media-panel" aria-hidden="true">
+                  <div class="studio-panel-head">
+                    <span>Media Bin</span>
+                    <span class="hi">LOCAL SSD</span>
+                  </div>
+                  <div class="bin-item active" data-bin-scene="media">
+                    <span class="bin-name">A_CAM_4K_60.MOV</span>
+                    <div class="bin-sub"><span>4.2 GB</span><span class="bin-tag">540p PROXY</span></div>
+                  </div>
+                  <div class="bin-item" data-bin-scene="aicut">
+                    <span class="bin-name">DIALOGUE_LAV.WAV</span>
+                    <div class="bin-sub"><span>48 kHz</span><span class="bin-tag">16k PEAKS</span></div>
+                  </div>
+                  <div class="bin-item" data-bin-scene="captions">
+                    <span class="bin-name">KINETIC_HOOK.ASS</span>
+                    <div class="bin-sub"><span>Word-Pop</span><span class="bin-tag gold">ULTRA DNA</span></div>
+                  </div>
+                </div>
+
+                <!-- Center Monitor with 6 Workflow Scenes -->
+                <div class="studio-monitor">
+                  <!-- SCENE 1: Media & Proxy -->
+                  <div class="monitor-scene active" data-scene-panel="media">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">01 · MEDIA &amp; PROXY INGEST</span>
+                      <span class="scene-badge gold">INSTANT 540p PROXY · 0 CR</span>
+                    </div>
+                    <div class="proxy-ingest-grid">
+                      <div class="proxy-card">
+                        <span class="proxy-card-title">A_CAM_4K_60FPS.MOV</span>
+                        <span class="proxy-card-meta">3840×2160 · 60fps · 4.2 GB RAW</span>
+                        <div class="proxy-bar-track"><div class="proxy-bar-fill" style="width: 100%;"></div></div>
+                        <span class="proxy-card-meta" style="color: var(--accent);">✓ 540p Proxy Ready · 14.2x NVENC</span>
+                      </div>
+                      <div class="proxy-card secondary">
+                        <span class="proxy-card-title">B_ROLL_STUDIO.MOV</span>
+                        <span class="proxy-card-meta">4K Log · 1.8 GB · Direct Disk I/O</span>
+                        <div class="proxy-bar-track"><div class="proxy-bar-fill" style="width: 82%;"></div></div>
+                        <span class="proxy-card-meta">16kHz Audio Peaks Indexed</span>
+                      </div>
+                    </div>
+                    <div class="saved-runtime-bar">
+                      <span>Zero cloud upload wait • Direct local SSD ingest</span>
+                      <strong>0 CREDITS</strong>
+                    </div>
+                  </div>
+
+                  <!-- SCENE 2: AI Cut & Transcript -->
+                  <div class="monitor-scene" data-scene-panel="aicut">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">02 · AI CUT &amp; TRANSCRIPT</span>
+                      <span class="scene-badge gold">BEFORE 04:18 → AI CUT 02:34</span>
+                    </div>
+                    <div class="waveform-strip" aria-hidden="true">
+                      <span class="wf-bar" style="height: 46%;"></span>
+                      <span class="wf-bar" style="height: 78%;"></span>
+                      <span class="wf-bar" style="height: 62%;"></span>
+                      <span class="wf-bar silence"></span>
+                      <span class="wf-bar silence"></span>
+                      <span class="wf-bar" style="height: 88%;"></span>
+                      <span class="wf-bar" style="height: 92%;"></span>
+                      <span class="wf-bar" style="height: 56%;"></span>
+                      <span class="wf-bar silence"></span>
+                      <span class="wf-bar" style="height: 74%;"></span>
+                      <span class="wf-bar" style="height: 96%;"></span>
+                      <span class="wf-bar" style="height: 68%;"></span>
+                      <span class="wf-bar silence"></span>
+                      <span class="wf-bar silence"></span>
+                      <span class="wf-bar" style="height: 82%;"></span>
+                      <span class="wf-bar" style="height: 60%;"></span>
+                    </div>
+                    <div class="transcript-box">
+                      &ldquo;So <span class="filler-strike">uh</span> today we&rsquo;re <span class="filler-strike">like</span> exporting 4K timelines locally <span class="filler-strike">um</span> at zero credits.&rdquo;
+                    </div>
+                    <div class="saved-runtime-bar">
+                      <span>Silence threshold -38 dB • 14 dead-air gaps + 9 fillers cut</span>
+                      <strong>-40% SAVED</strong>
+                    </div>
+                  </div>
+
+                  <!-- SCENE 3: Multi-Track Timeline -->
+                  <div class="monitor-scene" data-scene-panel="timeline">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">03 · MULTI-TRACK TIMELINE (V1–V6 / A1–A6)</span>
+                      <span class="scene-badge neutral">MAGNETIC SNAP · RAZOR (B)</span>
+                    </div>
+                    <div class="jl-overlap-diagram">
+                      <div class="jl-row">
+                        <span class="jl-label">V2</span>
+                        <div class="jl-clips">
+                          <span style="flex: 0.48;"></span>
+                          <span class="jl-clip vid" style="flex: 0.52;">B-ROLL · 1.12x ZOOM PUNCH</span>
+                        </div>
+                      </div>
+                      <div class="jl-row">
+                        <span class="jl-label">V1</span>
+                        <div class="jl-clips">
+                          <span class="jl-clip vid" style="flex: 0.56;">A_CAM_HOOK.MOV</span>
+                          <span class="jl-clip vid" style="flex: 0.44;">A_CAM_DEMO.MOV</span>
+                        </div>
+                      </div>
+                      <div class="jl-row">
+                        <span class="jl-label">A1</span>
+                        <div class="jl-clips">
+                          <span class="jl-clip aud" style="flex: 0.44;">LAV_DIALOGUE_01</span>
+                          <span class="jl-clip aud" style="flex: 0.56;">← J-CUT AUDIO OVERLAP</span>
+                        </div>
+                      </div>
+                      <div class="razor-line" aria-hidden="true"></div>
+                    </div>
+                    <div class="saved-runtime-bar">
+                      <span>Magnetic ripple active • J/L audio bridge + 100-step Undo</span>
+                      <strong>SNAP ON</strong>
+                    </div>
+                  </div>
+
+                  <!-- SCENE 4: Broadcast Audio (-14 LUFS) -->
+                  <div class="monitor-scene" data-scene-panel="audio">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">04 · BROADCAST AUDIO (-14 LUFS)</span>
+                      <span class="scene-badge gold">TRUE PEAK -1.0 dBTP</span>
+                    </div>
+                    <div class="lufs-meter-shell">
+                      <div class="lufs-channel-row">
+                        <span style="color: var(--text-dim);">L</span>
+                        <div class="lufs-bar-wrap">
+                          <div class="lufs-bar-fill"></div>
+                          <div class="lufs-target-tick" title="-14 LUFS Target"></div>
+                        </div>
+                        <span style="color: var(--accent); text-align: right;">-14.1</span>
+                      </div>
+                      <div class="lufs-channel-row">
+                        <span style="color: var(--text-dim);">R</span>
+                        <div class="lufs-bar-wrap">
+                          <div class="lufs-bar-fill ch-r"></div>
+                          <div class="lufs-target-tick" title="-14 LUFS Target"></div>
+                        </div>
+                        <span style="color: var(--accent); text-align: right;">-13.9</span>
+                      </div>
+                      <div class="lufs-scale-row">
+                        <span>-48 dB</span>
+                        <span>-24</span>
+                        <span class="target-mark">▲ -14 LUFS</span>
+                        <span>0 dB</span>
+                      </div>
+                    </div>
+                    <div class="voice-iso-row">
+                      <span class="voice-iso-pill">✦ Voice Isolation · ON (-22 dB noise floor)</span>
+                      <span class="scene-badge neutral">A3 BGM Ducking -14 dB</span>
+                    </div>
+                  </div>
+
+                  <!-- SCENE 5: Kinetic Captions -->
+                  <div class="monitor-scene" data-scene-panel="captions">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">05 · KINETIC .ASS CAPTIONS</span>
+                      <div class="caption-preset-bar" role="group" aria-label="Caption style presets">
+                        <button type="button" class="caption-preset-btn active" data-home-caption-preset="hormozi">Hormozi Bold</button>
+                        <button type="button" class="caption-preset-btn" data-home-caption-preset="neon">Minimal Neon</button>
+                      </div>
+                    </div>
+                    <div class="caption-stage-box" id="homeCaptionStageBox" data-caption-preset="hormozi">
+                      <div class="caption-line" id="homeCaptionLine">
+                        <span class="caption-word">ZERO</span>
+                        <span class="caption-word is-active">CREDIT</span>
+                        <span class="caption-word">4K</span>
+                        <span class="caption-word">GPU</span>
+                        <span class="caption-word">RENDERS</span>
+                      </div>
+                      <span style="font-family: var(--mono); font-size: 9.5px; color: var(--text-dim);">
+                        Hardware-burned .ASS • English + Devanagari synced
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- SCENE 6: GPU Deliver (NVENC) -->
+                  <div class="monitor-scene" data-scene-panel="deliver">
+                    <div class="scene-top-row">
+                      <span class="scene-badge">06 · GPU DELIVER (NVENC)</span>
+                      <span class="scene-badge gold">4K 2160p · 60fps · 0 CREDITS</span>
+                    </div>
+                    <div class="deliver-card">
+                      <div class="deliver-stats-row">
+                        <span class="deliver-pct" id="homeDeliverPct">78.4%</span>
+                        <span class="deliver-speed" id="homeDeliverMeta">3.8x NVENC · ETA 00:09</span>
+                      </div>
+                      <div class="deliver-progress-track">
+                        <div class="deliver-progress-fill" id="homeDeliverBar" style="width: 78.4%;"></div>
+                      </div>
+                      <div class="deliver-cli-line">
+                        &gt; ffmpeg -c:v h264_nvenc -preset p5 -af loudnorm=I=-14 -vf ass=hook.ass
+                      </div>
+                    </div>
+                    <div class="saved-runtime-bar">
+                      <span>Bundled FFmpeg Sidecar · NVENC / AMF / QSV Auto</span>
+                      <strong>OFFLINE · 0 CR</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right Live Inspector Panel -->
+                <div class="studio-panel inspector-panel" aria-hidden="true">
+                  <div class="studio-panel-head">
+                    <span>Inspector</span>
+                    <span class="gold" id="homeInspectorMode">PROXY</span>
+                  </div>
+                  <div class="insp-kv">
+                    <span id="homeInspK1">Source</span>
+                    <strong class="teal" id="homeInspV1">4K 60fps</strong>
+                  </div>
+                  <div class="insp-kv">
+                    <span id="homeInspK2">Proxy</span>
+                    <strong id="homeInspV2">540p NVENC</strong>
+                  </div>
+                  <div class="insp-kv">
+                    <span id="homeInspK3">Audio</span>
+                    <strong id="homeInspV3">16kHz Peaks</strong>
+                  </div>
+                  <div class="insp-kv">
+                    <span id="homeInspK4">Cost</span>
+                    <strong class="gold" id="homeInspV4">0 Credits</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Shared Bottom Timeline Bar -->
+              <div class="studio-3d-timeline" aria-hidden="true">
+                <div class="tl-trim-range" id="homeTrimRange"></div>
+                <div class="tl-playhead" id="homePlayhead"></div>
+                <div class="tl-row">
+                  <span class="tl-tag">V1–V6</span>
+                  <div class="tl-lane">
+                    <span class="tl-clip v" style="flex: 1.15;"></span>
+                    <span class="tl-clip v" style="flex: 0.9;"></span>
+                    <span class="tl-clip v" style="flex: 1.25;"></span>
+                    <span class="tl-clip v" style="flex: 0.85;"></span>
+                  </div>
+                </div>
+                <div class="tl-row">
+                  <span class="tl-tag">C1 .ASS</span>
+                  <div class="tl-lane">
+                    <span class="tl-clip c" style="flex: 0.7;"></span>
+                    <span class="tl-clip c" style="flex: 1;"></span>
+                    <span class="tl-clip c" style="flex: 0.85;"></span>
+                    <span class="tl-clip c" style="flex: 1.1;"></span>
+                    <span class="tl-clip c" style="flex: 0.65;"></span>
+                  </div>
+                </div>
+                <div class="tl-row">
+                  <span class="tl-tag">A1–A6</span>
+                  <div class="tl-lane">
+                    <span class="tl-clip a" style="flex: 1.3;"></span>
+                    <span class="tl-clip a" style="flex: 0.95;"></span>
+                    <span class="tl-clip a" style="flex: 1.4;"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Floating Keyboard Shortcut Hints -->
+            <div class="float-glass-pill float-pill-keys" role="group" aria-label="Interactive NLE shortcut hints">
+              <button type="button" class="kbd-btn" data-home-shortcut="j" title="Previous scene (J shuttle reverse)">J</button>
+              <button type="button" class="kbd-btn" data-home-shortcut="k" title="Pause or resume auto-play (K stop/play)">K</button>
+              <button type="button" class="kbd-btn" data-home-shortcut="l" title="Next scene (L shuttle forward)">L</button>
+              <button type="button" class="kbd-btn" data-home-shortcut="io" title="Toggle In/Out range marker (I / O)">I / O</button>
+              <button type="button" class="kbd-btn" data-home-shortcut="undo" title="Preview 100-step undo (Ctrl+Z)">Ctrl+Z</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clickable Scene Pills + Direct CTA Bar -->
+        <div class="perspective-controls-bar">
+          <div class="scene-pills-row" role="tablist" aria-label="Taxtron Studio PC workflow scenes">
+            <button type="button" class="scene-pill-btn active" role="tab" aria-selected="true" data-home-scene="media">1. Media &amp; Proxy</button>
+            <button type="button" class="scene-pill-btn" role="tab" aria-selected="false" data-home-scene="aicut">2. AI Cut &amp; Transcript</button>
+            <button type="button" class="scene-pill-btn" role="tab" aria-selected="false" data-home-scene="timeline">3. Multi-Track Timeline</button>
+            <button type="button" class="scene-pill-btn" role="tab" aria-selected="false" data-home-scene="audio">4. Broadcast Audio (-14 LUFS)</button>
+            <button type="button" class="scene-pill-btn" role="tab" aria-selected="false" data-home-scene="captions">5. Kinetic Captions</button>
+            <button type="button" class="scene-pill-btn" role="tab" aria-selected="false" data-home-scene="deliver">6. GPU Deliver (NVENC)</button>
+          </div>
+
+          <div class="perspective-cta-bar">
+            <div class="perspective-scene-caption">
+              <strong id="homeSceneHeading">Media &amp; Proxy — 4K Raw Ingest + Instant 540p Proxy</strong>
+              <span id="homeSceneSub">Drop multi-GB 4K camera footage directly from SSD with zero upload wait and automatic 0-credit proxy caching.</span>
+            </div>
+            <div class="perspective-cta-actions">
+              <a href="/studio" class="btn btn-primary">Download Studio PC (v1.1.0) ↓</a>
+              <a href="/edit" class="btn btn-secondary">Try Web Lite (/edit) →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- BENTO / EDITORIAL SHOWCASE GRID -->
     <section class="showcase-section" aria-labelledby="showcaseHeading">
       <div class="section-head reveal" style="--delay: 0ms;">
