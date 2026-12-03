@@ -142,6 +142,22 @@ export async function cancelLocalRender() {
 }
 
 /**
+ * Launch the system browser to Taxtron's auth handoff page and wait for the
+ * local 127.0.0.1 loopback callback with Google OAuth / Firebase credentials.
+ */
+export async function startDesktopGoogleAuth(authPageUrl = "https://taxtron.in/studio/auth") {
+  if (!isTauriRuntime()) {
+    throw new Error("Desktop browser auth handoff is only available inside Tauri.");
+  }
+  return invokeCommand("start_desktop_google_auth", { authPageUrl });
+}
+
+export async function cancelDesktopGoogleAuth() {
+  if (!isTauriRuntime()) return false;
+  return invokeCommand("cancel_desktop_google_auth");
+}
+
+/**
  * Browser-preview fallback waveform peak extractor using Web Audio API.
  */
 export async function extractBrowserPeaksFallback(file, targetBuckets = 160) {

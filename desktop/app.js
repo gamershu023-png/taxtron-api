@@ -1787,11 +1787,25 @@ function wireEvents() {
         await walletClient.signOut();
         showToast("Signed out (offline NLE mode still active).");
       } else {
-        await walletClient.signIn();
-        showToast("Signed in to Taxtron Cloud AI Wallet.");
+        if (walletClient.signInPending) {
+          showToast("Complete Google Sign-In in the browser window that just opened.");
+          return;
+        }
+        if (isTauriRuntime()) {
+          showToast("Opening Google Sign-In in your default browser...");
+        }
+        const signedInUser = await walletClient.signIn();
+        if (signedInUser) {
+          showToast(`Signed in as ${signedInUser.email || signedInUser.displayName || "Creator"}.`);
+        }
       }
     } catch (err) {
-      showToast(err?.message || "Authentication failed.", "error");
+      const msg = err?.message || String(err || "Authentication failed.");
+      if (/popup-closed-by-user|canceled/i.test(msg)) {
+        showToast("Google Sign-In canceled.");
+      } else {
+        showToast(msg, "error");
+      }
     }
   };
   $("authActionBtn").addEventListener("click", handleAuthClick);
@@ -1900,6 +1914,12 @@ async function bootstrap() {
       $("aiCutSignInBtn").textContent = "Sign Out";
       $("copilotAuthStatus").textContent = snap.user.email || snap.user.displayName;
       $("aiCutUltraStatus").textContent = snap.wallet.ultraUnlocked ? "Ultra Unlocked" : "Standard";
+    } else if (snap.signInPending) {
+      $("topWalletBadge").textContent = "Sign-In Pending...";
+      $("authActionBtn").textContent = "Complete in Browser...";
+      $("copilotSignInBtn").textContent = "Waiting...";
+      $("aiCutSignInBtn").textContent = "Waiting...";
+      $("copilotAuthStatus").textContent = "Check Browser";
     } else {
       $("topWalletBadge").textContent = snap.offline ? "Offline NLE Mode" : "Wallet: Sign In";
       $("authActionBtn").textContent = "Sign In (Cloud AI)";

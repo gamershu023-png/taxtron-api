@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060911" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Sign In to Taxtron Studio PC — Google Auth Handoff</title>
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060911;
+      --surface: rgba(12, 19, 34, 0.92);
+      --border: rgba(56, 214, 196, 0.34);
+      --text: #eef4fc;
+      --text-m: #9db2ce;
+      --accent: #38d6c4;
+      --gold: #f5a524;
+      --danger: #f87171;
+      --font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 16%, rgba(56, 214, 196, 0.14), transparent 44%),
+        radial-gradient(circle at 82% 84%, rgba(245, 165, 36, 0.12), transparent 44%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      padding: 30px 28px;
+      border-radius: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.56);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-row img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(56, 214, 196, 0.4);
+    }
+
+    .brand-row span {
+      font-family: var(--display);
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 214, 196, 0.12);
+      border: 1px solid rgba(56, 214, 196, 0.34);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+    }
+
+    p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-m);
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      color: var(--accent);
+      background: rgba(56, 214, 196, 0.1);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .google-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #ffffff;
+      color: #0b1222;
+      font-family: var(--font);
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .google-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    .google-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .google-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .status-box {
+      padding: 11px 13px;
+      border-radius: 11px;
+      background: rgba(6, 11, 22, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--text-m);
+    }
+
+    .status-box.ok {
+      border-color: rgba(56, 214, 196, 0.45);
+      color: var(--accent);
+    }
+
+    .status-box.err {
+      border-color: rgba(248, 113, 113, 0.48);
+      color: var(--danger);
+    }
+
+    .foot-note {
+      font-size: 12px;
+      color: #6e829e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .foot-note a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-card">
+    <div class="brand-row">
+      <img src="/∫.png" alt="Taxtron" />
+      <span>Taxtron Studio PC</span>
+    </div>
+
+    <span class="pill">Desktop Auth Handoff • Loopback Verified</span>
+
+    <h1>Sign in to Taxtron Cloud AI</h1>
+    <p>
+      Authenticate once in your browser to sync your Google account and unified
+      <code>users/{uid}/wallet/main</code> credit wallet directly inside Taxtron Studio PC.
+    </p>
+
+    <button type="button" id="continueGoogleBtn" class="google-btn">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.73 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      <span>Continue with Google</span>
+    </button>
+
+    <div id="statusBox" class="status-box">
+      Ready. Click “Continue with Google” to connect your Taxtron Studio PC desktop session.
+    </div>
+
+    <div class="foot-note">
+      <span id="loopbackMeta">127.0.0.1 loopback handoff</span>
+      <a href="/studio">Back to /studio</a>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAi0b3zJoFQBt_9izjsbJTLvQh3ZQoOpuI",
+      authDomain: "taxtron-ai.firebaseapp.com",
+      projectId: "taxtron-ai",
+      storageBucket: "taxtron-ai.firebasestorage.app",
+      messagingSenderId: "1009675616284",
+      appId: "1:1009675616284:web:27c8e67f2107d9a4255fd9"
+    };
+
+    const SESSION_KEY = "taxtron_desktop_auth_handoff_v1";
+    const statusBox = document.getElementById("statusBox");
+    const continueBtn = document.getElementById("continueGoogleBtn");
+    const loopbackMeta = document.getElementById("loopbackMeta");
+
+    function setStatus(msg, kind = "") {
+      statusBox.textContent = msg;
+      statusBox.className = `status-box${kind ? ` ${kind}` : ""}`;
+    }
+
+    function readHandoffParams() {
+      const url = new URL(window.location.href);
+      let portStr = url.searchParams.get("port") || "";
+      let state = (url.searchParams.get("state") || "").trim();
+
+      if (portStr && state) {
+        try {
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify({ port: portStr, state }));
+        } catch {
+          // Ignore storage errors in private windows
+        }
+      } else {
+        try {
+          const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+          if (saved && saved.port && saved.state) {
+            portStr = String(saved.port);
+            state = String(saved.state);
+          }
+        } catch {
+          // Ignore malformed sessionStorage
+        }
+      }
+
+      const port = Number.parseInt(portStr, 10);
+      const validPort = Number.isInteger(port) && port >= 1024 && port <= 65535;
+      const validState = /^[a-zA-Z0-9_-]{8,128}$/.test(state);
+      return { valid: validPort && validState, port: validPort ? port : 0, state: validState ? state : "" };
+    }
+
+    const handoff = readHandoffParams();
+    if (handoff.valid) {
+      loopbackMeta.textContent = `Loopback target: 127.0.0.1:${handoff.port}`;
+    } else {
+      setStatus(
+        "Missing or invalid desktop loopback session parameters. Launch Sign In from Taxtron Studio PC to start a new handoff.",
+        "err"
+      );
+      continueBtn.disabled = true;
+    }
+
+    const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+
+    function submitFormFallback(callbackUrl, payload) {
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = callbackUrl;
+      form.enctype = "application/x-www-form-urlencoded";
+      form.style.display = "none";
+      for (const [k, v] of Object.entries(payload)) {
+        if (v == null || v === "") continue;
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = k;
+        input.value = String(v);
+        form.appendChild(input);
+      }
+      document.body.appendChild(form);
+      form.submit();
+    }
+
+    async function deliverCredentialToDesktop(result) {
+      if (!handoff.valid) {
+        setStatus("Cannot return token: desktop loopback session is missing.", "err");
+        return;
+      }
+
+      const googleCred = GoogleAuthProvider.credentialFromResult(result);
+      const idToken = googleCred?.idToken || "";
+      const accessToken = googleCred?.accessToken || "";
+      const user = result?.user || null;
+
+      if (!idToken && !accessToken) {
+        setStatus("Google sign-in succeeded but no OAuth credential was returned. Please retry.", "err");
+        continueBtn.disabled = false;
+        return;
+      }
+
+      const payload = {
+        state: handoff.state,
+        idToken,
+        accessToken,
+        email: user?.email || "",
+        displayName: user?.displayName || "",
+        photoURL: user?.photoURL || ""
+      };
+
+      const callbackUrl = `http://127.0.0.1:${handoff.port}/callback`;
+      setStatus("Signed in! Sending session securely to Taxtron Studio PC...");
+
+      try {
+        sessionStorage.removeItem(SESSION_KEY);
+      } catch {
+        // Ignore
+      }
+
+      try {
+        const res = await fetch(callbackUrl, {
+          method: "POST",
+          mode: "cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setStatus(
+          `Connected as ${payload.email || payload.displayName || "Creator"}! You can close this tab and return to Taxtron Studio PC.`,
+          "ok"
+        );
+        continueBtn.textContent = "Signed In — Return to Studio PC";
+        setTimeout(() => {
+          try { window.close(); } catch { /* Ignore */ }
+        }, 1200);
+      } catch {
+        // Fallback: top-level HTML form POST bypasses CORS & Private Network Access blockers
+        setStatus("Completing secure handoff to Taxtron Studio PC...");
+        submitFormFallback(callbackUrl, payload);
+      }
+    }
+
+    // Complete redirect sign-in if the browser used signInWithRedirect fallback
+    if (handoff.valid) {
+      getRedirectResult(auth)
+        .then((redirectRes) => {
+          if (redirectRes && redirectRes.user) {
+            continueBtn.disabled = true;
+            return deliverCredentialToDesktop(redirectRes);
+          }
+          return null;
+        })
+        .catch((err) => {
+          if (err && err.code !== "auth/null-user") {
+            setStatus(`Sign-in error: ${err.message || err}`, "err");
+          }
+        });
+    }
+
+    continueBtn.addEventListener("click", async () => {
+      if (!handoff.valid) return;
+      continueBtn.disabled = true;
+      setStatus("Opening Google Sign-In...");
+
+      try {
+        const result = await signInWithPopup(auth, provider);
+        await deliverCredentialToDesktop(result);
+      } catch (err) {
+        const code = err?.code || "";
+        if (
+          code === "auth/popup-blocked" ||
+          code === "auth/operation-not-supported-in-this-environment"
+        ) {
+          setStatus("Popup blocked in browser — switching to redirect sign-in...");
+          await signInWithRedirect(auth, provider);
+          return;
+        }
+        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+          setStatus("Sign-in canceled. Click “Continue with Google” to try again.");
+        } else {
+          setStatus(`Sign-in failed: ${err?.message || err}`, "err");
+        }
+        continueBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,10 +1,14 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::fs;
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
-use std::time::UNIX_EPOCH;
-use tauri::{AppHandle, Emitter, State};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
@@ -1776,6 +1780,493 @@ fn cancel_render(app: AppHandle, state: State<'_, RenderState>) -> Result<bool, 
     }
 }
 
+/// Shared generation counter to cleanly cancel stale pending browser auth listeners.
+#[derive(Default)]
+pub struct DesktopAuthState {
+    generation: Arc<AtomicU64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopAuthCallbackResult {
+    pub id_token: Option<String>,
+    pub access_token: Option<String>,
+    pub custom_token: Option<String>,
+    pub email: Option<String>,
+    pub display_name: Option<String>,
+    pub photo_url: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct DesktopAuthIncoming {
+    #[serde(default)]
+    state: String,
+    #[serde(default, alias = "idToken")]
+    id_token: Option<String>,
+    #[serde(default, alias = "accessToken")]
+    access_token: Option<String>,
+    #[serde(default, alias = "customToken")]
+    custom_token: Option<String>,
+    #[serde(default)]
+    email: Option<String>,
+    #[serde(default, alias = "displayName")]
+    display_name: Option<String>,
+    #[serde(default, alias = "photoURL", alias = "photoUrl")]
+    photo_url: Option<String>,
+    #[serde(default)]
+    error: Option<String>,
+}
+
+fn generate_auth_state_nonce(gen_id: u64) -> String {
+    let now_ns = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let pid = std::process::id();
+    let part_a = fnv1a_hex(&format!("taxtron-auth-a|{now_ns}|{pid}|{gen_id}"));
+    let part_b = fnv1a_hex(&format!(
+        "taxtron-auth-b|{}|{}|{}",
+        now_ns.wrapping_mul(2654435761),
+        pid.wrapping_add(17),
+        gen_id.wrapping_mul(11400714819323198485)
+    ));
+    format!("{part_a}{part_b}")
+}
+
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'+' => {
+                out.push(b' ');
+                i += 1;
+            }
+            b'%' if i + 2 < bytes.len() => {
+                let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or("");
+                if let Ok(val) = u8::from_str_radix(hex, 16) {
+                    out.push(val);
+                    i += 3;
+                } else {
+                    out.push(bytes[i]);
+                    i += 1;
+                }
+            }
+            b => {
+                out.push(b);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+fn parse_urlencoded_pairs(input: &str) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    for pair in input.split('&') {
+        if pair.is_empty() {
+            continue;
+        }
+        if let Some((k, v)) = pair.split_once('=') {
+            map.insert(percent_decode(k), percent_decode(v));
+        } else {
+            map.insert(percent_decode(pair), String::new());
+        }
+    }
+    map
+}
+
+fn non_empty_opt(val: Option<String>) -> Option<String> {
+    val.and_then(|s| {
+        let trimmed = s.trim();
+        if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed.to_string())
+        }
+    })
+}
+
+fn allowed_cors_origin(origin: Option<&str>) -> String {
+    if let Some(orig) = origin {
+        let trimmed = orig.trim();
+        if trimmed == "https://taxtron.in"
+            || trimmed == "https://www.taxtron.in"
+            || trimmed.starts_with("http://localhost:")
+            || trimmed.starts_with("http://127.0.0.1:")
+            || trimmed == "http://localhost"
+            || trimmed == "http://127.0.0.1"
+        {
+            return trimmed.to_string();
+        }
+    }
+    "https://taxtron.in".to_string()
+}
+
+fn write_http_response(
+    stream: &mut TcpStream,
+    status: &str,
+    content_type: &str,
+    cors_origin: &str,
+    body: &str,
+) {
+    let resp = format!(
+        "HTTP/1.1 {status}\r\n\
+         Content-Type: {content_type}\r\n\
+         Content-Length: {}\r\n\
+         Access-Control-Allow-Origin: {cors_origin}\r\n\
+         Access-Control-Allow-Methods: POST, GET, OPTIONS\r\n\
+         Access-Control-Allow-Headers: Content-Type\r\n\
+         Access-Control-Allow-Private-Network: true\r\n\
+         Cache-Control: no-store\r\n\
+         Connection: close\r\n\r\n\
+         {body}",
+        body.as_bytes().len()
+    );
+    let _ = stream.write_all(resp.as_bytes());
+    let _ = stream.flush();
+}
+
+fn html_success_page(account_label: &str) -> String {
+    let safe_label = account_label
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;");
+    format!(
+        r#"<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taxtron Studio PC — Signed In</title>
+  <style>
+    body {{ margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:#060911; color:#eef4fc; font-family:Inter,system-ui,sans-serif; }}
+    .card {{ max-width:420px; width:100%; padding:28px; border-radius:18px; background:rgba(12,19,34,.94); border:1px solid rgba(56,214,196,.4); text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.55); }}
+    .badge {{ display:inline-block; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; color:#38d6c4; background:rgba(56,214,196,.12); border:1px solid rgba(56,214,196,.35); margin-bottom:12px; }}
+    h1 {{ margin:0 0 10px; font-size:22px; }}
+    p {{ margin:0; font-size:14px; color:#9db2ce; line-height:1.55; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">TAXTRON STUDIO PC</span>
+    <h1>Signed In Successfully</h1>
+    <p>Connected as <strong>{safe_label}</strong>. Your credit wallet is syncing inside Taxtron Studio PC — you can safely close this browser tab.</p>
+  </div>
+  <script>setTimeout(function(){{ try {{ window.close(); }} catch (e) {{}} }}, 1100);</script>
+</body>
+</html>"#
+    )
+}
+
+fn handle_loopback_auth_connection(
+    mut stream: TcpStream,
+    expected_state: &str,
+) -> Option<Result<DesktopAuthCallbackResult, String>> {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+
+    let mut raw = Vec::with_capacity(4096);
+    let mut buf = [0u8; 2048];
+    let header_end = loop {
+        match stream.read(&mut buf) {
+            Ok(0) => return None,
+            Ok(n) => {
+                raw.extend_from_slice(&buf[..n]);
+                if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                    break pos + 4;
+                }
+                if raw.len() > 65_536 {
+                    return None;
+                }
+            }
+            Err(_) => return None,
+        }
+    };
+
+    let header_text = String::from_utf8_lossy(&raw[..header_end]).to_string();
+    let mut lines = header_text.lines();
+    let request_line = lines.next().unwrap_or("");
+    let mut req_parts = request_line.split_whitespace();
+    let method = req_parts.next().unwrap_or("").to_uppercase();
+    let target = req_parts.next().unwrap_or("/");
+
+    let mut headers: HashMap<String, String> = HashMap::new();
+    for line in lines {
+        if let Some((k, v)) = line.split_once(':') {
+            headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
+        }
+    }
+
+    let cors_origin = allowed_cors_origin(headers.get("origin").map(|s| s.as_str()));
+
+    if method == "OPTIONS" {
+        write_http_response(&mut stream, "204 No Content", "text/plain", &cors_origin, "");
+        return None;
+    }
+
+    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    if path != "/callback" && path != "/auth/callback" {
+        write_http_response(
+            &mut stream,
+            "404 Not Found",
+            "text/plain",
+            &cors_origin,
+            "Not Found",
+        );
+        return None;
+    }
+
+    let content_length = headers
+        .get("content-length")
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(0)
+        .min(131_072);
+
+    while raw.len() < header_end + content_length {
+        match stream.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => raw.extend_from_slice(&buf[..n]),
+            Err(_) => break,
+        }
+    }
+
+    let body_bytes = if raw.len() >= header_end {
+        let end = (header_end + content_length).min(raw.len());
+        &raw[header_end..end]
+    } else {
+        &[]
+    };
+    let body_str = String::from_utf8_lossy(body_bytes).to_string();
+    let content_type = headers
+        .get("content-type")
+        .map(|s| s.to_ascii_lowercase())
+        .unwrap_or_default();
+    let is_json = content_type.contains("application/json");
+
+    let incoming: DesktopAuthIncoming = if method == "POST" && is_json {
+        match serde_json::from_str(&body_str) {
+            Ok(parsed) => parsed,
+            Err(_) => {
+                write_http_response(
+                    &mut stream,
+                    "400 Bad Request",
+                    "application/json",
+                    &cors_origin,
+                    r#"{"ok":false,"error":"Invalid JSON payload"}"#,
+                );
+                return None;
+            }
+        }
+    } else {
+        let source = if method == "POST" && !body_str.trim().is_empty() {
+            body_str.as_str()
+        } else {
+            query
+        };
+        let pairs = parse_urlencoded_pairs(source);
+        DesktopAuthIncoming {
+            state: pairs.get("state").cloned().unwrap_or_default(),
+            id_token: pairs
+                .get("idToken")
+                .or_else(|| pairs.get("id_token"))
+                .cloned(),
+            access_token: pairs
+                .get("accessToken")
+                .or_else(|| pairs.get("access_token"))
+                .cloned(),
+            custom_token: pairs
+                .get("customToken")
+                .or_else(|| pairs.get("custom_token"))
+                .cloned(),
+            email: pairs.get("email").cloned(),
+            display_name: pairs
+                .get("displayName")
+                .or_else(|| pairs.get("display_name"))
+                .cloned(),
+            photo_url: pairs
+                .get("photoURL")
+                .or_else(|| pairs.get("photoUrl"))
+                .cloned(),
+            error: pairs.get("error").cloned(),
+        }
+    };
+
+    if incoming.state.trim() != expected_state {
+        write_http_response(
+            &mut stream,
+            "403 Forbidden",
+            if is_json {
+                "application/json"
+            } else {
+                "text/plain; charset=utf-8"
+            },
+            &cors_origin,
+            if is_json {
+                r#"{"ok":false,"error":"State mismatch"}"#
+            } else {
+                "Invalid or expired sign-in state. Please retry from Taxtron Studio PC."
+            },
+        );
+        return None;
+    }
+
+    if let Some(err_msg) = non_empty_opt(incoming.error) {
+        write_http_response(
+            &mut stream,
+            "200 OK",
+            if is_json {
+                "application/json"
+            } else {
+                "text/plain; charset=utf-8"
+            },
+            &cors_origin,
+            if is_json {
+                r#"{"ok":false}"#
+            } else {
+                "Sign-in canceled. You can close this browser tab."
+            },
+        );
+        return Some(Err(err_msg));
+    }
+
+    let result = DesktopAuthCallbackResult {
+        id_token: non_empty_opt(incoming.id_token),
+        access_token: non_empty_opt(incoming.access_token),
+        custom_token: non_empty_opt(incoming.custom_token),
+        email: non_empty_opt(incoming.email),
+        display_name: non_empty_opt(incoming.display_name),
+        photo_url: non_empty_opt(incoming.photo_url),
+    };
+
+    if result.id_token.is_none() && result.access_token.is_none() && result.custom_token.is_none() {
+        write_http_response(
+            &mut stream,
+            "400 Bad Request",
+            if is_json {
+                "application/json"
+            } else {
+                "text/plain; charset=utf-8"
+            },
+            &cors_origin,
+            if is_json {
+                r#"{"ok":false,"error":"Missing auth token"}"#
+            } else {
+                "Missing authentication token. Please retry Sign In."
+            },
+        );
+        return None;
+    }
+
+    if is_json {
+        write_http_response(
+            &mut stream,
+            "200 OK",
+            "application/json",
+            &cors_origin,
+            r#"{"ok":true}"#,
+        );
+    } else {
+        let label = result
+            .email
+            .as_deref()
+            .or(result.display_name.as_deref())
+            .unwrap_or("Taxtron Creator");
+        let html = html_success_page(label);
+        write_http_response(
+            &mut stream,
+            "200 OK",
+            "text/html; charset=utf-8",
+            &cors_origin,
+            &html,
+        );
+    }
+
+    Some(Ok(result))
+}
+
+/// Open the user's real system browser to `https://taxtron.in/studio/auth` with an ephemeral
+/// `127.0.0.1` loopback listener, eliminating WebView2 `auth/popup-blocked` failures.
+#[tauri::command]
+async fn start_desktop_google_auth(
+    app: AppHandle,
+    auth_state: State<'_, DesktopAuthState>,
+    auth_page_url: Option<String>,
+) -> Result<DesktopAuthCallbackResult, String> {
+    let my_gen = auth_state.generation.fetch_add(1, Ordering::SeqCst) + 1;
+    let shared_gen = Arc::clone(&auth_state.generation);
+
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .map_err(|e| format!("Failed to start local sign-in listener: {e}"))?;
+    let port = listener
+        .local_addr()
+        .map_err(|e| format!("Failed to read local sign-in port: {e}"))?
+        .port();
+    listener
+        .set_nonblocking(true)
+        .map_err(|e| format!("Failed to configure sign-in listener: {e}"))?;
+
+    let expected_state = generate_auth_state_nonce(my_gen);
+    let base_url = auth_page_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| s.starts_with("https://taxtron.in/") || s.starts_with("http://localhost"))
+        .unwrap_or("https://taxtron.in/studio/auth");
+    let sep = if base_url.contains('?') { '&' } else { '?' };
+    let launch_url = format!("{base_url}{sep}port={port}&state={expected_state}");
+
+    app.opener()
+        .open_url(&launch_url, None::<&str>)
+        .map_err(|e| format!("Failed to open system browser for Google Sign-In: {e}"))?;
+
+    let app_for_focus = app.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let deadline = Instant::now() + Duration::from_secs(180);
+        loop {
+            if shared_gen.load(Ordering::SeqCst) != my_gen {
+                return Err("Sign-in canceled or superseded by a newer request.".to_string());
+            }
+            if Instant::now() >= deadline {
+                return Err("Browser sign-in timed out after 3 minutes. Please click Sign In again.".to_string());
+            }
+
+            match listener.accept() {
+                Ok((stream, _addr)) => {
+                    if let Some(res) = handle_loopback_auth_connection(stream, &expected_state) {
+                        return res;
+                    }
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                Err(e) => {
+                    return Err(format!("Local sign-in listener error: {e}"));
+                }
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("Desktop sign-in task interrupted: {e}"))?;
+
+    if outcome.is_ok() {
+        if let Some(win) = app_for_focus.get_webview_window("main") {
+            let _ = win.unminimize();
+            let _ = win.set_focus();
+        }
+    }
+
+    outcome
+}
+
+/// Cancel any currently pending desktop browser sign-in listener.
+#[tauri::command]
+fn cancel_desktop_google_auth(auth_state: State<'_, DesktopAuthState>) -> bool {
+    auth_state.generation.fetch_add(1, Ordering::SeqCst);
+    true
+}
+
 /// Desktop workstation runtime health & hardware capability info.
 #[tauri::command]
 async fn get_desktop_info(
@@ -1795,7 +2286,7 @@ async fn get_desktop_info(
         "encoder": encoder,
         "platform": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
-        "capabilities": ["dialog", "fs", "ffmpeg-sidecar", "local-zero-credit-render"]
+        "capabilities": ["dialog", "fs", "opener", "browser-google-auth", "ffmpeg-sidecar", "local-zero-credit-render"]
     }))
 }
 
@@ -1805,14 +2296,18 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(RenderState::default())
+        .manage(DesktopAuthState::default())
         .invoke_handler(tauri::generate_handler![
             render_video,
             cancel_render,
             get_desktop_info,
             generate_proxy,
             extract_audio_and_peaks,
-            render_timeline_edl
+            render_timeline_edl,
+            start_desktop_google_auth,
+            cancel_desktop_google_auth
         ])
         .run(tauri::generate_context!())
         .expect("error while running Taxtron AI Video Studio desktop");
