@@ -3,37 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Taxtron AI Video Studio — Viral Reels &amp; Shorts Motion Editor</title>
+  <title>Taxtron Web Lite Preview — Quick Browser AI Reel Preview | Studio PC v1.1.0</title>
 
-  <meta name="description" content="Auto-edit Reels, YouTube Shorts, and TikToks with Taxtron AI Video Studio. AI Director jump cuts, viral zoom punches, kinetic word-by-word captions, and Claude-style motion graphics right in your browser." />
-  <meta name="keywords" content="AI video editor, Reels editor, YouTube Shorts editor, kinetic captions, motion graphics, auto jump cut, Taxtron AI Video Studio" />
+  <meta name="description" content="Fast Web Lite Preview of Taxtron AI Video Studio in your browser. Try instant AI jump cuts and quick 720p previews, then download Taxtron Studio PC (v1.1.0) for unlimited 0-credit local 4K FFmpeg GPU exports, Pro Studio, and Ultra Self-Evolving AI." />
+  <meta name="keywords" content="Taxtron Web Lite Preview, Taxtron Studio PC, AI video preview, Reels editor, YouTube Shorts editor, kinetic captions, FFmpeg NVENC video editor" />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
   <link rel="canonical" href="https://taxtron.in/edit" />
   <link rel="icon" href="/∫.png" />
 
-  <meta property="og:title" content="Taxtron AI Video Studio — Viral Reels &amp; Shorts Motion Editor" />
-  <meta property="og:description" content="Drop raw clips, let Taxtron AI Director cut dead air, sync kinetic captions, and animate number counters, headline walls, and glass cards in seconds." />
+  <meta property="og:title" content="Taxtron Web Lite Preview — Quick Browser AI Reel Preview" />
+  <meta property="og:description" content="Test quick AI jump cuts and kinetic captions right in your browser, or download Taxtron Studio PC (v1.1.0) for unlimited 0-credit 4K GPU exports and Pro/Ultra AI Director." />
   <meta property="og:url" content="https://taxtron.in/edit" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Taxtron AI" />
   <meta property="og:image" content="https://taxtron.in/%E2%88%AB.png" />
-  <meta property="og:image:alt" content="Taxtron AI Video Studio" />
+  <meta property="og:image:alt" content="Taxtron Web Lite Preview" />
   <meta property="og:locale" content="en_IN" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Taxtron AI Video Studio — Viral Reels &amp; Shorts Motion Editor" />
-  <meta name="twitter:description" content="AI-directed jump cuts, kinetic captions, and motion-graphic overlays for short-form creators." />
+  <meta name="twitter:title" content="Taxtron Web Lite Preview — Quick Browser AI Reel Preview" />
+  <meta name="twitter:description" content="Fast browser preview for short clips. Download Taxtron Studio PC v1.1.0 for 0-credit local 4K FFmpeg exports and Pro/Ultra AI." />
   <meta name="twitter:image" content="https://taxtron.in/%E2%88%AB.png" />
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "Taxtron AI Video Studio",
+    "name": "Taxtron Web Lite Preview",
     "url": "https://taxtron.in/edit",
     "applicationCategory": "MultimediaApplication",
     "operatingSystem": "Web Browser",
-    "description": "Browser-based AI Video Director and motion graphics editor for Reels and Shorts with kinetic captions, animated counters, and 1080p HD export.",
+    "description": "Fast browser-based Web Lite Preview of Taxtron AI Video Studio for quick clips and previews, paired with flagship Taxtron Studio PC (v1.1.0) for 0-credit local 4K FFmpeg exports.",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -63,7 +63,7 @@
           <img src="/∫.png" alt="Taxtron AI Logo" class="brand-logo" />
           <div class="brand-text">
             <span class="brand-name">Taxtron</span>
-            <span class="brand-badge">VIDEO STUDIO</span>
+            <span class="brand-badge brand-badge-lite">WEB LITE PREVIEW</span>
           </div>
         </a>
         <div class="topbar-divider desktop-only"></div>
@@ -98,19 +98,29 @@
       </div>
 
       <div class="topbar-right">
+        <a
+          href="/studio"
+          id="downloadStudioPcHeaderBtn"
+          class="btn btn-studio-pc"
+          title="Download Taxtron Studio PC (v1.1.0) — Unlimited 0-credit local 4K FFmpeg exports, NVENC/AMF/QSV GPU, Pro Studio &amp; Ultra Self-Evolving AI"
+        >
+          <span class="studio-pc-full">Download Studio PC ↓</span>
+          <span class="studio-pc-short">Studio PC ↓</span>
+        </a>
+
         <button type="button" id="openExportsVaultBtn" class="btn btn-vault" title="View your rendered MP4 exports">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>
           <span class="vault-label">My Exports</span>
           <span id="exportsCountBadge" class="vault-count hidden">0</span>
         </button>
 
-        <button type="button" id="creditsPillBtn" class="credits-pill" title="Manage 1080p 60fps Pro export credits">
+        <button type="button" id="creditsPillBtn" class="credits-pill" title="View shared Taxtron credit balance &amp; export options">
           <span class="credits-dot"></span>
           <span id="creditsCountLabel">0 Pro Credits</span>
           <span class="credits-plus">+</span>
         </button>
 
-        <button type="button" id="googleSignInBtn" class="btn btn-google" title="Sign in with Google to sync HD credits across devices">
+        <button type="button" id="googleSignInBtn" class="btn btn-google" title="Sign in with Google for 30 free AI credits synced via users/{uid}/wallet/main">
           <svg viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.73 17.74 9.5 24 9.5z"/>
             <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -156,7 +166,7 @@
             <button type="button" id="crossCheckBadge" class="meta-badge check-badge" title="Every-turn cross-check status (click to inspect details)">
               ✓ Verified
             </button>
-            <span id="stageResBadge" class="meta-badge desktop-tablet-only">9:16 • Preview</span>
+            <span id="stageResBadge" class="meta-badge desktop-tablet-only">9:16 • Web Lite</span>
             <span id="activeCutBadge" class="meta-badge accent">No Cuts</span>
           </div>
         </div>
@@ -166,12 +176,13 @@
             <canvas id="previewCanvas" width="540" height="960"></canvas>
             <div id="stageEmptyOverlay" class="stage-empty-overlay">
               <img src="/∫.png" alt="Taxtron AI" class="stage-empty-logo" />
-              <h3>Upload. Direct. Export.</h3>
-              <p>Try a sample reel instantly or drop your own footage for AI jump cuts, 3D captions, and Cloud 1080p 60fps MP4 export.</p>
+              <h3>Web Lite Preview. Try in Seconds.</h3>
+              <p>Preview AI jump cuts and kinetic captions right in your browser. Need 1080p+/4K multi-track timelines or unlimited 0-credit GPU exports? Download <strong>Taxtron Studio PC (v1.1.0)</strong>.</p>
               <div class="stage-empty-actions">
                 <button type="button" id="stageDemoBtn" class="btn btn-primary stage-sample-cta">✦ Try Sample Reel</button>
                 <button type="button" id="stageUploadBtn" class="btn btn-ghost">Upload Clips</button>
               </div>
+              <a href="/studio" class="stage-desktop-link">Need 4K / multi-track / 0-credit local exports? Download Studio PC (v1.1.0) ↓</a>
             </div>
           </div>
         </div>
@@ -340,6 +351,36 @@
                 </div>
               </div>
             </details>
+          </div>
+
+          <div class="ai-tier-funnel" id="aiTierFunnel" aria-label="AI Director tiers">
+            <div class="ai-tier-funnel-head">
+              <span>AI Director Tier</span>
+              <span class="ai-wallet-chip" id="webLiteWalletChip" title="Unified credit balance synced via users/{uid}/wallet/main">30 free cr on sign-in</span>
+            </div>
+            <div class="ai-tier-options" role="group" aria-label="Select AI Director tier">
+              <button type="button" class="ai-tier-btn active" data-web-tier="essential" aria-pressed="true">
+                <div class="ai-tier-btn-top">
+                  <strong>Essential</strong>
+                  <span class="ai-tier-cost">12 cr</span>
+                </div>
+                <span class="ai-tier-sub">Gemini Flash • Active in Web Lite</span>
+              </button>
+              <button type="button" class="ai-tier-btn desktop-locked" data-desktop-feature="pro" title="Available in Taxtron Studio PC v1.1.0">
+                <div class="ai-tier-btn-top">
+                  <strong>Pro Studio</strong>
+                  <span class="ai-tier-badge-pc">PC v1.1.0 • 45 cr</span>
+                </div>
+                <span class="ai-tier-sub">Claude Sonnet + Gemini Pro Director</span>
+              </button>
+              <button type="button" class="ai-tier-btn desktop-locked ultra" data-desktop-feature="ultra" title="Available in Taxtron Studio PC v1.1.0">
+                <div class="ai-tier-btn-top">
+                  <strong>Ultra Self-Evolving</strong>
+                  <span class="ai-tier-badge-pc gold">PC v1.1.0 • 90 cr</span>
+                </div>
+                <span class="ai-tier-sub">Frontier Models + Creator DNA Sync</span>
+              </button>
+            </div>
           </div>
 
           <button type="button" id="autoEditBtn" class="btn btn-ai">
@@ -633,14 +674,25 @@
       <aside class="panel panel-export-inline" data-sheet-panel="export">
         <div class="panel-section">
           <div class="section-header">
-            <h2>Export &amp; HD Credits</h2>
-            <span class="meter-pill">WhatsApp MP4</span>
+            <h2>Web Lite Export &amp; Studio PC</h2>
+            <span class="meter-pill">Web Lite Preview</span>
+          </div>
+
+          <div class="desktop-export-callout">
+            <div class="desktop-export-callout-head">
+              <span class="export-tier-badge pro">FLAGSHIP • WINDOWS v1.1.0</span>
+              <strong>Need 1080p+, 4K, or Multi-Track?</strong>
+            </div>
+            <p>
+              Export unlimited 1080p 60fps &amp; 4K videos locally at <strong>0 credits</strong> with bundled FFmpeg + GPU acceleration (NVENC / AMF / QSV), <strong>-14 LUFS</strong> mastering, and <strong>30 free AI credits</strong> synced via <code>users/{uid}/wallet/main</code>.
+            </p>
+            <a href="/studio" class="btn btn-studio-pc full-width">Download Taxtron Studio PC (v1.1.0) ↓</a>
           </div>
 
           <div class="inline-balance-card">
             <div class="inline-balance-top">
               <div>
-                <span class="balance-label">1080p 60fps Pro Balance</span>
+                <span class="balance-label">Web Cloud 1080p Balance</span>
                 <strong id="inlineCreditsCount">0 Credits</strong>
               </div>
               <span id="inlineAuthStatus" class="balance-auth-note">Sign in with Google to sync</span>
@@ -654,16 +706,16 @@
           <div class="inline-export-cards">
             <div class="inline-export-item">
               <div>
-                <strong>Free Starter 720p MP4</strong>
-                <p>Unlimited 720p live preview • 1 watermarked starter download</p>
+                <strong>Free Quick Browser Preview (720p)</strong>
+                <p>Unlimited 720p live preview • Quick browser MP4 starter download</p>
               </div>
-              <button type="button" id="inlineExport720Btn" class="btn btn-ghost full-width">Download Free Starter 720p</button>
+              <button type="button" id="inlineExport720Btn" class="btn btn-ghost full-width">Download Free 720p Preview</button>
             </div>
 
             <div class="inline-export-item featured">
               <div>
-                <strong>Cloud 1080p 60fps Pro MP4</strong>
-                <p>No watermark • H.264/AAC WhatsApp &amp; Reels master • 1 Credit</p>
+                <strong>Web Cloud 1080p 60fps MP4</strong>
+                <p>No watermark • Optional cloud render (1 Credit) — or 0 credits locally in Studio PC</p>
               </div>
               <button type="button" id="inlineExport1080Btn" class="btn btn-primary full-width">
                 <span id="inlineExport1080Label">Sign in &amp; Unlock 1080p Pro (₹50)</span>
@@ -672,6 +724,7 @@
           </div>
 
           <nav class="studio-legal-links inline-legal" aria-label="Policies and support">
+            <a href="/studio">Studio PC</a>
             <a href="/privacy">Privacy</a>
             <a href="/terms">Terms</a>
             <a href="/refund">Refunds</a>
@@ -685,10 +738,14 @@
       <footer class="timeline-dock">
         <div class="timeline-header">
           <div class="timeline-header-left">
-            <span class="timeline-title">Timeline</span>
+            <span class="timeline-title">Web Lite Timeline</span>
             <span id="timelineSummary" class="timeline-summary">0 cuts • 0.00s total</span>
+            <button type="button" class="btn-chip desktop-timeline-chip" data-desktop-feature="multitrack" title="Open V1–V6 / A1–A6 multi-track details for Taxtron Studio PC v1.1.0">
+              V1–V6 Multi-Track on PC ↓
+            </button>
           </div>
           <nav class="studio-legal-links timeline-legal desktop-only" aria-label="Policies and support">
+            <a href="/studio">Studio PC</a>
             <a href="/privacy">Privacy</a>
             <a href="/terms">Terms</a>
             <a href="/refund">Refunds</a>
@@ -728,6 +785,7 @@
     <!-- MOBILE POLICY FOOTER STRIP (< 768px, sits cleanly above sticky export bar) -->
     <footer class="mobile-legal-footer" aria-label="Policies and support">
       <nav class="studio-legal-links">
+        <a href="/studio">Studio PC</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
         <a href="/refund">Refunds</a>
@@ -739,28 +797,43 @@
     <!-- MOBILE STICKY BOTTOM EXPORT BAR (< 768px) -->
     <div class="mobile-bottom-bar" id="mobileBottomBar">
       <button type="button" id="mobileExport720Btn" class="btn btn-ghost">Free 720p</button>
-      <button type="button" id="mobileExport1080Btn" class="btn btn-primary">
-        <span id="mobileExport1080Label">Unlock 1080p Pro</span>
-      </button>
+      <a href="/studio" class="btn btn-studio-pc">Studio PC (0 cr) ↓</a>
     </div>
   </div>
 
-  <!-- EXPORT & RAZORPAY CREDITS MODAL -->
+  <!-- EXPORT & STUDIO PC DOWNLOAD MODAL -->
   <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <h2 id="exportModalTitle">Export Video</h2>
-          <p class="modal-sub">Hybrid Cloud 1080p 60fps GPU + Browser H.264/AAC MP4 renderer (WhatsApp compatible)</p>
+          <h2 id="exportModalTitle">Export — Web Lite Preview</h2>
+          <p class="modal-sub">Quick free browser preview export here, or unlimited 0-credit 1080p / 4K GPU exports in Taxtron Studio PC (v1.1.0)</p>
         </div>
         <button type="button" id="closeExportModalBtn" class="icon-btn" aria-label="Close export dialog">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
 
+      <!-- RECOMMENDED FLAGSHIP DESKTOP CALLOUT FOR 1080P+ / 4K / MULTI-TRACK -->
+      <div class="desktop-export-callout modal-desktop-banner">
+        <div class="desktop-export-callout-copy">
+          <div class="desktop-export-callout-head">
+            <span class="export-tier-badge pro">RECOMMENDED FOR 1080P+ / 4K / MULTI-TRACK</span>
+            <strong>Taxtron Studio PC (v1.1.0 — Windows)</strong>
+          </div>
+          <p>
+            Unlimited <strong>0-credit local FFmpeg exports</strong> (1080p 60fps &amp; 4K), <strong>NVENC / AMF / QSV</strong> GPU acceleration, V1–V6 / A1–A6 tracks, and <strong>30 free AI credits</strong> synced via <code>users/{uid}/wallet/main</code>.
+          </p>
+        </div>
+        <div class="desktop-export-callout-actions">
+          <a href="/studio" class="btn btn-studio-pc">Download Studio PC ↓</a>
+          <button type="button" class="btn btn-ghost compact-btn" data-desktop-feature="export">Compare Specs</button>
+        </div>
+      </div>
+
       <div class="export-balance-banner">
         <div>
-          <span class="balance-label">Your 1080p 60fps Pro Export Balance</span>
+          <span class="balance-label">Web Cloud 1080p Balance &amp; Unified Wallet</span>
           <strong id="modalCreditsCount">0 Credits</strong>
           <span id="modalAuthStatus" class="balance-auth-note">Sign in with Google to save &amp; sync credits</span>
         </div>
@@ -776,13 +849,13 @@
 
       <div class="export-options-grid">
         <div class="export-option-card">
-          <div class="export-tier-badge free">FREE TIER</div>
-          <h3>720p Starter Export</h3>
-          <p>Unlimited 720p browser canvas preview plus 1 watermarked 720p starter MP4 download.</p>
+          <div class="export-tier-badge free">WEB LITE • FREE PREVIEW</div>
+          <h3>Quick Browser Preview (720p)</h3>
+          <p>Fast in-browser 720p H.264/AAC preview render — zero install needed for quick short clips.</p>
           <ul class="export-specs">
-            <li>Unlimited 720p live preview</li>
-            <li>1 watermarked 720p starter MP4</li>
-            <li>H.264 + 48kHz AAC • Instant local render</li>
+            <li>Unlimited 720p live browser preview</li>
+            <li>Quick local 720p preview MP4 download</li>
+            <li>Best for testing hooks &amp; short clips under 5 min</li>
           </ul>
           <button type="button" id="export720Btn" class="btn btn-ghost full-width">
             <span id="export720Label">Render Free 720p Starter (1 left)</span>
@@ -790,13 +863,13 @@
         </div>
 
         <div class="export-option-card featured">
-          <div class="export-tier-badge pro">CLOUD 1080P 60FPS • NO WATERMARK</div>
-          <h3>1080p 60fps Pro Export</h3>
-          <p>Studio-grade 1080p 60fps H.264/AAC MP4 master for Reels, Shorts, and WhatsApp. Zero watermark.</p>
+          <div class="export-tier-badge pro">OPTIONAL CLOUD 1080P • OR 0 CR ON PC</div>
+          <h3>Web Cloud 1080p 60fps MP4</h3>
+          <p>Prefer not to install on Windows? Use an existing Web Cloud credit for a 1080p 60fps H.264/AAC master, or export 4K free on Studio PC.</p>
           <ul class="export-specs">
             <li>Cloud 1080p 60fps (auto browser fallback)</li>
             <li>Zero watermark • Verified playable MP4</li>
-            <li>1 Credit (₹50 single or ₹199 for 5 • ₹39.80/reel)</li>
+            <li>1 Web Credit — or <strong>0 credits</strong> locally in Studio PC</li>
           </ul>
           <button type="button" id="export1080Btn" class="btn btn-primary full-width">
             <span id="export1080Label">Unlock &amp; Render 1080p Pro (₹50)</span>
@@ -845,12 +918,68 @@
 
       <nav class="studio-legal-links modal-legal" aria-label="Billing policies and support">
         <span>Secured by Razorpay • Credits deducted only on verified ready MP4 •</span>
+        <a href="/studio">Studio PC (0-Credit Local)</a>
         <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
         <a href="/terms" target="_blank" rel="noopener">Terms</a>
         <a href="/refund" target="_blank" rel="noopener">Refunds</a>
         <a href="/shipping" target="_blank" rel="noopener">Pricing &amp; Delivery</a>
         <a href="/contact" target="_blank" rel="noopener">Contact</a>
       </nav>
+    </div>
+  </div>
+
+  <!-- TAXTRON STUDIO PC (v1.1.0) DESKTOP APP UPGRADE MODAL -->
+  <div id="desktopAppModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="desktopAppModalTitle">
+    <div class="modal-card desktop-app-modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="desktopAppModalKicker" class="desktop-modal-kicker">DESKTOP APP • TAXTRON STUDIO PC v1.1.0</span>
+          <h2 id="desktopAppModalTitle">Unlock Pro Studio &amp; Ultra Self-Evolving on PC</h2>
+          <p class="modal-sub" id="desktopAppModalSubtitle">
+            Run Claude Sonnet + Gemini Pro multi-agent directing, Ultra Creator DNA sync, and unlimited 0-credit local 4K FFmpeg exports on Windows 10/11.
+          </p>
+        </div>
+        <button type="button" id="closeDesktopAppModalBtn" class="icon-btn" aria-label="Close Studio PC dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="desktop-modal-wallet-bar">
+        <div>
+          <span class="balance-label">Unified Taxtron Wallet (<code>users/{uid}/wallet/main</code>)</span>
+          <strong id="desktopModalWalletStatus">30 free AI credits included on Google sign-in</strong>
+        </div>
+        <span class="desktop-modal-zero-tag">Local Exports: 0 cr</span>
+      </div>
+
+      <div class="desktop-modal-features">
+        <div class="desktop-feature-row">
+          <span class="desktop-feature-dot">✦</span>
+          <div>
+            <strong>Pro Studio (45 cr) &amp; Ultra Self-Evolving (90 cr)</strong>
+            <p>Multi-model AI Director with Creator DNA (<code>styleProfile</code>) that learns from your manual post-AI edit deltas.</p>
+          </div>
+        </div>
+        <div class="desktop-feature-row">
+          <span class="desktop-feature-dot">⚡</span>
+          <div>
+            <strong>Unlimited 0-Credit Local FFmpeg Exports (1080p 60fps &amp; 4K)</strong>
+            <p>Hardware-accelerated <strong>NVENC / AMF / QSV</strong> rendering right on your PC — no upload wait and zero per-export charges.</p>
+          </div>
+        </div>
+        <div class="desktop-feature-row">
+          <span class="desktop-feature-dot">▤</span>
+          <div>
+            <strong>5-Tab Pro NLE (V1–V6 / A1–A6, -14 LUFS &amp; .ASS Captions)</strong>
+            <p>Local 720p proxy bin, WebGL2 color LUTs, broadcast -14 LUFS loudness mastering, and sidechain music ducking.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="desktop-modal-actions">
+        <a href="/studio" class="btn btn-studio-pc full-width">Download Taxtron Studio PC (v1.1.0 — Windows) ↓</a>
+        <button type="button" id="desktopAppModalContinueBtn" class="btn btn-ghost full-width">Continue in Web Lite Preview</button>
+      </div>
     </div>
   </div>
 
@@ -1188,13 +1317,18 @@
       });
     }
 
-    function subscribeAuthAndCredits({ onAuthChange, onCreditsChange, onGuestMigrated, onError }) {
+    function subscribeAuthAndCredits({ onAuthChange, onCreditsChange, onWalletChange, onGuestMigrated, onError }) {
       let unsubUserDoc = null;
+      let unsubWalletDoc = null;
 
       const unsubAuth = onAuthStateChanged(auth, async (user) => {
         if (unsubUserDoc) {
           unsubUserDoc();
           unsubUserDoc = null;
+        }
+        if (unsubWalletDoc) {
+          unsubWalletDoc();
+          unsubWalletDoc = null;
         }
 
         if (typeof onAuthChange === "function") {
@@ -1204,6 +1338,9 @@
         if (!user) {
           if (typeof onCreditsChange === "function") {
             onCreditsChange(0, null);
+          }
+          if (typeof onWalletChange === "function") {
+            onWalletChange(null);
           }
           return;
         }
@@ -1233,10 +1370,30 @@
             if (typeof onError === "function") onError(err);
           }
         );
+
+        const walletRef = doc(db, "users", user.uid, "wallet", "main");
+        unsubWalletDoc = onSnapshot(
+          walletRef,
+          (snap) => {
+            const data = snap.exists() ? snap.data() || {} : null;
+            const balance = data && Number.isFinite(Number(data.balance)) ? Math.max(0, Number(data.balance)) : 30;
+            if (typeof onWalletChange === "function") {
+              onWalletChange({
+                balance,
+                lifetimePurchased: data ? Number(data.lifetimePurchased) || 0 : 0,
+                ultraUnlocked: Boolean(data && data.ultraUnlocked)
+              });
+            }
+          },
+          (err) => {
+            console.warn("[TaxtronFirebase] wallet/main snapshot warning:", err?.message || err);
+          }
+        );
       });
 
       return () => {
         if (unsubUserDoc) unsubUserDoc();
+        if (unsubWalletDoc) unsubWalletDoc();
         unsubAuth();
       };
     }

@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060911" />
+  <title>Taxtron Studio PC (v1.1.0) — Flagship Windows AI Video NLE | 0-Credit GPU Exports</title>
+
+  <meta name="description" content="Download Taxtron Studio PC (v1.1.0) for Windows 10/11 64-bit. Standalone Tauri v2 + FFmpeg desktop NLE with unlimited 0-credit local 4K GPU exports (NVENC/AMF/QSV), 5-tab workstation, -14 LUFS mastering, kinetic .ass captions, and Ultra Self-Evolving Creator DNA." />
+  <meta name="keywords" content="Taxtron Studio PC, Taxtron AI Video Studio v1.1.0, Windows AI video editor, NVENC AMF QSV FFmpeg editor, -14 LUFS mastering, kinetic ASS captions, Ultra Self-Evolving styleProfile, 0 credit local video export" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+  <link rel="canonical" href="https://taxtron.in/studio" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+
+  <meta property="og:title" content="Taxtron Studio PC (v1.1.0) — Flagship Windows AI Video NLE" />
+  <meta property="og:description" content="Unlimited 0-credit local FFmpeg 4K GPU exports (NVENC / AMF / QSV), 5-tab DaVinci-style editing, -14 LUFS mastering, kinetic .ass captions &amp; 30 free AI credits on Google sign-in." />
+  <meta property="og:url" content="https://taxtron.in/studio" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Taxtron" />
+  <meta property="og:image" content="https://taxtron.in/∫ (1).png" />
+  <meta property="og:image:alt" content="Taxtron Studio PC v1.1.0" />
+  <meta property="og:locale" content="en_IN" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Taxtron Studio PC (v1.1.0) — Windows Desktop AI Video NLE" />
+  <meta name="twitter:description" content="0-credit local GPU FFmpeg exports, 5-tab workstation, Ultra Self-Evolving Creator DNA &amp; 30 free AI credits on sign-in." />
+  <meta name="twitter:image" content="https://taxtron.in/∫ (1).png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Taxtron Studio PC",
+    "alternateName": "Taxtron AI Video Studio",
+    "softwareVersion": "1.1.0",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Windows 10, Windows 11 (64-bit)",
+    "url": "https://taxtron.in/studio",
+    "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
+    "description": "Standalone Windows desktop AI non-linear video editor with unlimited 0-credit local FFmpeg GPU rendering (NVENC/AMF/QSV), 5-tab workstation, -14 LUFS mastering, kinetic .ass captions, and Ultra Self-Evolving Creator DNA.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "INR"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Taxtron",
+      "url": "https://taxtron.in/"
+    }
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #060911;
+      --bg-2: #0c1322;
+      --surface: rgba(12, 19, 34, 0.84);
+      --surface-hi: rgba(18, 29, 51, 0.92);
+      --surface-solid: #0c1322;
+      --border: rgba(45, 65, 102, 0.52);
+      --border-hi: rgba(56, 214, 196, 0.44);
+      --border-gold: rgba(245, 165, 36, 0.44);
+
+      --text: #eef4fc;
+      --text-m: #a0b4ce;
+      --text-dim: #6e829e;
+
+      --accent: #38d6c4;
+      --accent-sky: #38bdf8;
+      --accent-soft: rgba(56, 214, 196, 0.12);
+      --gold: #f5a524;
+      --gold-hi: #ffbe4d;
+      --gold-soft: rgba(245, 165, 36, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+
+      --font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --max-w: 1140px;
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      color: var(--accent);
+      background: rgba(56, 214, 196, 0.1);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 16% 8%, rgba(56, 214, 196, 0.12), transparent 40%),
+        radial-gradient(circle at 86% 10%, rgba(245, 165, 36, 0.085), transparent 36%),
+        radial-gradient(circle at 50% 94%, rgba(56, 189, 248, 0.07), transparent 44%);
+    }
+
+    .ambient-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.032) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse at 50% 18%, rgba(0, 0, 0, 0.8), transparent 76%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 18%, rgba(0, 0, 0, 0.8), transparent 76%);
+    }
+
+    /* HEADER */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(6, 9, 17, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(45, 65, 102, 0.44);
+    }
+
+    .header-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid rgba(56, 214, 196, 0.4);
+      background: var(--surface-solid);
+      box-shadow: 0 0 18px rgba(56, 214, 196, 0.22);
+    }
+
+    .brand-wordmark {
+      font-family: var(--display);
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-m);
+      transition: color 0.16s ease, background-color 0.16s ease;
+      white-space: nowrap;
+    }
+    .nav-link:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .nav-link.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    .header-auth {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-auth {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #ffffff;
+      color: #0b1222;
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-auth:hover {
+      transform: translateY(-1px);
+      opacity: 0.94;
+    }
+    .btn-auth svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .auth-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 11px 3px 4px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    .auth-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(56, 214, 196, 0.45);
+    }
+
+    .auth-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .auth-credit-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: var(--gold-hi);
+      border: 1px solid rgba(245, 165, 36, 0.35);
+      white-space: nowrap;
+    }
+
+    .auth-signout {
+      background: transparent;
+      border: none;
+      border-left: 1px solid var(--border);
+      padding: 2px 2px 2px 8px;
+      color: var(--text-m);
+      font-family: var(--font);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .auth-signout:hover {
+      color: #f87171;
+    }
+
+    .mobile-nav-strip {
+      display: none;
+    }
+
+    /* MAIN */
+    .studio-main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px 88px;
+    }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 12px;
+      font-family: var(--font);
+      font-size: 14.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.16s ease, opacity 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38d6c4, #14b8a6);
+      color: #041915;
+      box-shadow: 0 10px 28px rgba(20, 184, 166, 0.28);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      opacity: 0.95;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border-hi);
+      color: var(--text);
+    }
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: rgba(56, 214, 196, 0.1);
+    }
+
+    .btn-gold {
+      background: var(--gold-soft);
+      border-color: var(--border-gold);
+      color: var(--gold-hi);
+    }
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      background: rgba(245, 165, 36, 0.22);
+    }
+
+    .btn-sm {
+      padding: 8px 13px;
+      font-size: 12.5px;
+      border-radius: 9px;
+    }
+
+    /* HERO */
+    .hero {
+      padding: 64px 0 42px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 28px;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hi);
+      background: var(--accent-soft);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 18px;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .hero h1 {
+      margin: 0 0 16px;
+      font-family: var(--display);
+      font-size: clamp(32px, 4.6vw, 52px);
+      font-weight: 800;
+      line-height: 1.07;
+      letter-spacing: -0.035em;
+    }
+
+    .accent-grad {
+      background: linear-gradient(125deg, #ffffff 8%, #5eead4 56%, #f5a524 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      margin: 0 0 26px;
+      font-size: 16px;
+      color: var(--text-m);
+      max-width: 580px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .hero-trust-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .trust-stat {
+      padding: 12px 13px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .trust-stat strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 15px;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .trust-stat strong.gold {
+      color: var(--gold-hi);
+    }
+    .trust-stat span {
+      font-size: 11.5px;
+      color: var(--text-m);
+      line-height: 1.35;
+      display: block;
+    }
+
+    /* RELEASE & CHECKSUM PANEL */
+    .release-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: linear-gradient(160deg, rgba(12, 19, 34, 0.94), rgba(6, 9, 17, 0.96));
+      border: 1px solid rgba(56, 214, 196, 0.38);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .release-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .release-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 214, 196, 0.38);
+      color: var(--accent);
+    }
+
+    .release-pill.gold {
+      background: var(--gold-soft);
+      border-color: rgba(245, 165, 36, 0.38);
+      color: var(--gold-hi);
+    }
+
+    .release-card h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .release-meta-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .release-meta-item {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(6, 9, 17, 0.72);
+      border: 1px solid rgba(45, 65, 102, 0.44);
+    }
+    .release-meta-item span {
+      display: block;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+    .release-meta-item strong {
+      display: block;
+      font-size: 12px;
+      color: var(--text);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .checksum-box {
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: rgba(6, 9, 17, 0.85);
+      border: 1px solid rgba(45, 65, 102, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .checksum-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--gold-hi);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .checksum-cmd {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-m);
+      overflow-x: auto;
+      white-space: nowrap;
+      padding-bottom: 2px;
+    }
+
+    .checksum-copy-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .checksum-copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .release-footnote {
+      font-size: 12px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .release-footnote a {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .release-footnote a:hover {
+      text-decoration: underline;
+    }
+
+    /* SECTION HEADERS */
+    .section-block {
+      margin-top: 64px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+    .section-label.gold {
+      color: var(--gold-hi);
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .section-desc {
+      margin: 6px 0 0;
+      font-size: 14.5px;
+      color: var(--text-m);
+      max-width: 680px;
+    }
+
+    /* INTERACTIVE 5-TAB WORKSPACE PREVIEW */
+    .nle-showcase {
+      border-radius: var(--radius);
+      background: linear-gradient(160deg, rgba(12, 19, 34, 0.95), rgba(6, 9, 17, 0.96));
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .nle-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 11px 16px;
+      background: rgba(6, 9, 17, 0.85);
+      border-bottom: 1px solid rgba(45, 65, 102, 0.48);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .nle-topbar-left,
+    .nle-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nle-dot-row {
+      display: inline-flex;
+      gap: 5px;
+      margin-right: 4px;
+    }
+    .nle-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #334155;
+    }
+    .nle-dot.teal { background: var(--accent); }
+    .nle-dot.gold { background: var(--gold); }
+
+    .nle-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: var(--text-m);
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+    .nle-badge.teal {
+      background: var(--accent-soft);
+      border-color: rgba(56, 214, 196, 0.35);
+      color: var(--accent);
+    }
+    .nle-badge.gold {
+      background: var(--gold-soft);
+      border-color: rgba(245, 165, 36, 0.36);
+      color: var(--gold-hi);
+    }
+
+    .nle-stage-pane {
+      display: none;
+      padding: 24px;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .nle-stage-pane.active {
+      display: grid;
+    }
+
+    .nle-stage-info h3 {
+      margin: 0 0 8px;
+      font-family: var(--display);
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .nle-stage-info p {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--text-m);
+    }
+
+    .nle-bullet-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nle-bullet-list li {
+      font-size: 13.5px;
+      color: var(--text);
+      padding-left: 18px;
+      position: relative;
+    }
+    .nle-bullet-list li::before {
+      content: "✦";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-size: 11px;
+      top: 2px;
+    }
+
+    .nle-visual-box {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(6, 9, 17, 0.86);
+      border: 1px solid rgba(45, 65, 102, 0.55);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .nle-visual-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-dim);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(45, 65, 102, 0.45);
+    }
+
+    .nle-meter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(12, 19, 34, 0.85);
+      border: 1px solid rgba(45, 65, 102, 0.42);
+    }
+    .nle-meter-row strong {
+      color: var(--accent);
+    }
+    .nle-meter-row strong.gold {
+      color: var(--gold-hi);
+    }
+
+    .progress-demo-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+    .progress-demo-fill {
+      width: 78%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38d6c4, #38bdf8, #f5a524);
+    }
+
+    .nle-tab-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      background: rgba(6, 9, 17, 0.92);
+      border-top: 1px solid rgba(45, 65, 102, 0.52);
+    }
+
+    .nle-tab-btn {
+      padding: 13px 10px;
+      border: none;
+      border-right: 1px solid rgba(45, 65, 102, 0.35);
+      background: transparent;
+      color: var(--text-m);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .nle-tab-btn:last-child {
+      border-right: none;
+    }
+    .nle-tab-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+    .nle-tab-btn.active {
+      background: rgba(56, 214, 196, 0.13);
+      color: var(--accent);
+      box-shadow: inset 0 2px 0 var(--accent);
+    }
+
+    /* 5-TAB ARCHITECTURE CARDS */
+    .five-tab-grid {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .tab-pillar-card {
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .tab-pillar-card:hover {
+      border-color: var(--border-hi);
+      transform: translateY(-2px);
+    }
+    .tab-pillar-num {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .tab-pillar-card h3 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 15.5px;
+      font-weight: 800;
+    }
+    .tab-pillar-card p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-m);
+    }
+
+    /* ULTRA SELF-EVOLVING STYLE PROFILE SPOTLIGHT */
+    .ultra-spotlight {
+      padding: 28px;
+      border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(24, 19, 40, 0.88), rgba(12, 19, 34, 0.94));
+      border: 1px solid rgba(245, 165, 36, 0.42);
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 24px;
+      align-items: center;
+    }
+
+    .ultra-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .ultra-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(6, 9, 17, 0.72);
+      border: 1px solid rgba(45, 65, 102, 0.45);
+    }
+
+    .ultra-step-idx {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--gold-soft);
+      border: 1px solid rgba(245, 165, 36, 0.42);
+      color: var(--gold-hi);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ultra-step strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+    .ultra-step span {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-m);
+    }
+
+    .dna-code-card {
+      padding: 18px;
+      border-radius: 14px;
+      background: rgba(6, 9, 17, 0.9);
+      border: 1px solid rgba(245, 165, 36, 0.34);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.65;
+      color: #cfe3fb;
+      overflow-x: auto;
+    }
+    .dna-code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(45, 65, 102, 0.5);
+      font-size: 10.5px;
+      color: var(--gold-hi);
+      font-weight: 700;
+    }
+    .dna-code-card pre {
+      margin: 0;
+      white-space: pre;
+    }
+    .k { color: #38d6c4; }
+    .s { color: #ffbe4d; }
+    .n { color: #a78bfa; }
+
+    /* AI TIERS & WALLET GRID */
+    .tiers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .tier-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .tier-card.pro {
+      border-color: rgba(56, 214, 196, 0.42);
+      background: linear-gradient(160deg, rgba(14, 30, 50, 0.92), rgba(8, 13, 25, 0.95));
+    }
+    .tier-card.ultra {
+      border-color: rgba(245, 165, 36, 0.46);
+      background: linear-gradient(160deg, rgba(32, 23, 14, 0.78), rgba(10, 14, 26, 0.95));
+    }
+
+    .tier-cost-badge {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 214, 196, 0.34);
+      color: var(--accent);
+      width: fit-content;
+    }
+    .tier-card.ultra .tier-cost-badge {
+      background: var(--gold-soft);
+      border-color: rgba(245, 165, 36, 0.4);
+      color: var(--gold-hi);
+    }
+
+    .tier-card h3 {
+      margin: 8px 0 6px;
+      font-family: var(--display);
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .tier-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-m);
+    }
+
+    .tier-meta {
+      padding-top: 10px;
+      border-top: 1px solid rgba(45, 65, 102, 0.4);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .wallet-packs-strip {
+      margin-top: 16px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: rgba(12, 19, 34, 0.85);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-m);
+    }
+    .wallet-packs-strip strong {
+      color: var(--text);
+    }
+
+    /* COMPARISON TABLE */
+    .compare-shell {
+      border-radius: var(--radius);
+      background: linear-gradient(160deg, rgba(12, 19, 34, 0.94), rgba(6, 9, 17, 0.96));
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .compare-grid-header,
+    .compare-row {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr 1.15fr;
+    }
+
+    .compare-grid-header {
+      background: rgba(6, 9, 17, 0.72);
+      border-bottom: 1px solid rgba(45, 65, 102, 0.55);
+    }
+
+    .compare-col-head {
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .compare-col-head.pc-col {
+      background: linear-gradient(180deg, rgba(56, 214, 196, 0.12), rgba(56, 214, 196, 0.03));
+      border-left: 1px solid rgba(56, 214, 196, 0.34);
+    }
+
+    .compare-col-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .compare-col-tag.teal { color: var(--accent); }
+    .compare-col-tag.gold { color: var(--gold-hi); }
+
+    .compare-col-title {
+      font-family: var(--display);
+      font-size: 16.5px;
+      font-weight: 800;
+    }
+
+    .compare-row {
+      border-bottom: 1px solid rgba(45, 65, 102, 0.34);
+    }
+    .compare-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .compare-cell {
+      padding: 14px 22px;
+      font-size: 13.5px;
+      color: var(--text-m);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+    .compare-cell.feature-label {
+      font-weight: 600;
+      color: var(--text);
+    }
+    .compare-cell.pc-col {
+      background: rgba(56, 214, 196, 0.045);
+      border-left: 1px solid rgba(56, 214, 196, 0.24);
+      color: var(--text);
+    }
+    .compare-cell strong.accent { color: var(--accent); }
+    .compare-cell strong.gold { color: var(--gold-hi); }
+    .compare-cell-note { font-size: 12px; color: var(--text-dim); }
+
+    .compare-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 18px 22px;
+      border-top: 1px solid rgba(45, 65, 102, 0.5);
+      background: rgba(6, 9, 17, 0.78);
+    }
+
+    /* FOOTER */
+    .site-footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid rgba(45, 65, 102, 0.45);
+      background: rgba(6, 9, 17, 0.94);
+      padding: 44px 24px 36px;
+    }
+
+    .footer-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(220px, 1.2fr) repeat(2, minmax(160px, 1fr));
+      gap: 32px;
+    }
+
+    .footer-brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .footer-brand-row img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 214, 196, 0.35);
+    }
+    .footer-brand-row span {
+      font-family: var(--display);
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .footer-tagline {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-m);
+      max-width: 310px;
+    }
+    .footer-col h4 {
+      margin: 0 0 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .footer-col-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .footer-col-links a {
+      font-size: 13.5px;
+      color: var(--text-m);
+      width: fit-content;
+    }
+    .footer-col-links a:hover {
+      color: var(--accent);
+    }
+    .footer-bottom {
+      max-width: var(--max-w);
+      margin: 30px auto 0;
+      padding-top: 20px;
+      border-top: 1px solid rgba(45, 65, 102, 0.35);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-dim);
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1024px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 44px;
+      }
+      .five-tab-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .ultra-spotlight {
+        grid-template-columns: 1fr;
+      }
+      .tiers-grid {
+        grid-template-columns: 1fr;
+      }
+      .nle-stage-pane.active {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 767px) {
+      .header-inner {
+        padding: 10px 16px;
+      }
+      .nav-links,
+      .auth-name {
+        display: none;
+      }
+      .auth-signout {
+        border-left: none;
+        padding-left: 2px;
+      }
+      .mobile-nav-strip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 16px;
+        border-top: 1px solid rgba(45, 65, 102, 0.32);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .mobile-nav-strip::-webkit-scrollbar {
+        display: none;
+      }
+      .mobile-nav-strip a {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text-m);
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(45, 65, 102, 0.45);
+        white-space: nowrap;
+      }
+      .mobile-nav-strip a.active {
+        color: var(--accent);
+        border-color: rgba(56, 214, 196, 0.38);
+        background: var(--accent-soft);
+      }
+
+      .studio-main {
+        padding: 0 16px 60px;
+      }
+      .hero-ctas {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .hero-ctas .btn {
+        width: 100%;
+      }
+      .hero-trust-grid {
+        grid-template-columns: 1fr;
+      }
+      .release-meta-list {
+        grid-template-columns: 1fr;
+      }
+      .five-tab-grid {
+        grid-template-columns: 1fr;
+      }
+      .nle-tab-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .nle-tab-btn {
+        border-bottom: 1px solid rgba(45, 65, 102, 0.35);
+      }
+      .compare-grid-header {
+        display: none;
+      }
+      .compare-row {
+        grid-template-columns: 1fr;
+        padding: 14px 16px;
+        gap: 8px;
+      }
+      .compare-cell {
+        padding: 0;
+      }
+      .compare-cell.feature-label {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--accent);
+      }
+      .compare-cell[data-col]::before {
+        content: attr(data-col);
+        display: block;
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--text-dim);
+        margin-bottom: 2px;
+      }
+      .compare-cell.pc-col {
+        border-left: 2px solid var(--accent);
+        padding: 8px 10px;
+        border-radius: 8px;
+      }
+      .footer-inner {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="ambient-grid" aria-hidden="true"></div>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/" class="brand-mark" aria-label="Taxtron Home">
+        <img src="/∫.png" alt="Taxtron" class="brand-logo" />
+        <span class="brand-wordmark">Taxtron</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/studio" class="nav-link active" aria-current="page">Studio PC</a>
+        <a href="/edit" class="nav-link">Web Lite</a>
+        <a href="/books" class="nav-link">Books</a>
+        <a href="/tools" class="nav-link">Tools</a>
+        <a href="/updates" class="nav-link">Updates</a>
+      </nav>
+
+      <div class="header-auth">
+        <button type="button" id="studioSignInBtn" class="btn-auth" title="Sign in with Google to view your unified users/{uid}/wallet/main credits">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.73 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>Sign in</span>
+        </button>
+
+        <div id="studioAuthChip" class="auth-chip hidden">
+          <img id="studioAuthAvatar" class="auth-avatar" src="/∫.png" alt="Account avatar" referrerpolicy="no-referrer" />
+          <a href="/profile.html" id="studioAuthName" class="auth-name">Creator</a>
+          <span id="studioAuthCredits" class="auth-credit-tag" title="Unified Taxtron Studio AI credits">30 cr</span>
+          <button type="button" id="studioSignOutBtn" class="auth-signout">Sign Out</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="mobile-nav-strip" aria-label="Mobile quick links">
+      <a href="/studio" class="active">Studio PC</a>
+      <a href="/edit">Web Lite</a>
+      <a href="/books">Books</a>
+      <a href="/tools">Tools</a>
+      <a href="/create">Create</a>
+      <a href="/updates">Updates</a>
+    </nav>
+  </header>
+
+  <main class="studio-main">
+    <!-- HERO & DOWNLOAD / CHECKSUM PANEL -->
+    <section class="hero" id="download">
+      <div>
+        <div class="hero-eyebrow">
+          <span class="eyebrow-dot"></span>
+          <span>FLAGSHIP DESKTOP NLE • v1.1.0 • WINDOWS 10/11 64-BIT</span>
+        </div>
+
+        <h1>
+          Taxtron Studio PC — <span class="accent-grad">0-Credit 4K GPU Exports</span> &amp; Evolving AI Director.
+        </h1>
+
+        <p class="hero-sub">
+          A native Tauri v2 + Rust desktop video workstation built for creators who outgrow browser tabs. Edit uncompressed 4K multi-track timelines locally, master audio to <strong>-14 LUFS</strong>, burn crisp <strong>.ass</strong> kinetic captions, and render locally at <strong>0 credits</strong> with bundled FFmpeg + GPU acceleration.
+        </p>
+
+        <div class="hero-ctas">
+          <a
+            id="primaryDownloadBtn"
+            href="https://github.com/gamershu023-png/taxtron-api/releases/latest"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-primary"
+          >
+            <span id="primaryDownloadLabel">Download Taxtron Studio PC (v1.1.0 — Windows 10/11 64-bit) ↓</span>
+          </a>
+          <a href="/edit" class="btn btn-secondary">Try Web Lite Preview (/edit) →</a>
+        </div>
+
+        <div class="hero-trust-grid">
+          <div class="trust-stat">
+            <strong>0 Credits</strong>
+            <span>Unlimited local FFmpeg renders (720p, 1080p 60fps &amp; 4K 2160p)</span>
+          </div>
+          <div class="trust-stat">
+            <strong class="gold">30 Free cr</strong>
+            <span>AI Director credits on Google sign-in via <code>users/{uid}/wallet/main</code></span>
+          </div>
+          <div class="trust-stat">
+            <strong>NVENC / AMF / QSV</strong>
+            <span>Auto-detected hardware GPU encoding with live progress &amp; ETA</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RELEASE & CHECKSUM CARD -->
+      <aside class="release-card" aria-labelledby="releaseCardHeading">
+        <div class="release-card-top">
+          <span class="release-pill">Release v1.1.0</span>
+          <span class="release-pill gold">NSIS Windows x64 (.exe)</span>
+        </div>
+
+        <h2 id="releaseCardHeading">Windows Installer &amp; Verification</h2>
+
+        <div class="release-meta-list">
+          <div class="release-meta-item">
+            <span>Installer Package</span>
+            <strong id="releaseFileName">Taxtron AI Video Studio_1.1.0_x64-setup.exe</strong>
+          </div>
+          <div class="release-meta-item">
+            <span>Platform &amp; Install Mode</span>
+            <strong>Windows 10 / 11 64-bit • Current User</strong>
+          </div>
+          <div class="release-meta-item">
+            <span>Engine &amp; Bundled Sidecar</span>
+            <strong>Tauri v2 + Rust + Static FFmpeg x64</strong>
+          </div>
+          <div class="release-meta-item">
+            <span>App Identifier / Build</span>
+            <strong id="releaseSizeMeta">in.taxtron.studio • v1.1.0</strong>
+          </div>
+        </div>
+
+        <div class="checksum-box">
+          <div class="checksum-head">
+            <span id="checksumStatusLabel">SHA-256 Verification (PowerShell)</span>
+            <button type="button" id="copyChecksumCmdBtn" class="checksum-copy-btn">Copy</button>
+          </div>
+          <pre class="checksum-cmd" id="checksumCommand">Get-FileHash ".\Taxtron AI Video Studio_1.1.0_x64-setup.exe" -Algorithm SHA256</pre>
+        </div>
+
+        <div class="release-footnote">
+          <span id="releaseLiveStatus">Built via GitHub Actions NSIS workflow • No admin rights required</span>
+          <a href="https://github.com/gamershu023-png/taxtron-api/releases" target="_blank" rel="noopener">All Releases &amp; Notes ↗</a>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 5-TAB WORKSPACE OVERVIEW -->
+    <section class="section-block" aria-labelledby="workspaceHeading">
+      <div class="section-head">
+        <div>
+          <div class="section-label">5-Tab DaVinci-Style Architecture</div>
+          <h2 id="workspaceHeading">One Native Workstation from Ingest to 4K Delivery</h2>
+          <p class="section-desc">
+            Every tab in Taxtron Studio PC maps directly to a dedicated editing stage — click any tab below to inspect its workflow.
+          </p>
+        </div>
+      </div>
+
+      <div class="nle-showcase">
+        <div class="nle-topbar">
+          <div class="nle-topbar-left">
+            <span class="nle-dot-row" aria-hidden="true">
+              <span class="nle-dot teal"></span>
+              <span class="nle-dot gold"></span>
+              <span class="nle-dot"></span>
+            </span>
+            <span>Taxtron AI Video Studio — Desktop NLE v1.1.0</span>
+            <span class="nle-badge teal">Encoder: NVENC / AMF / QSV Auto</span>
+          </div>
+          <div class="nle-topbar-right">
+            <span class="nle-badge gold">Local Render: 0 cr</span>
+            <span class="nle-badge" id="nlePreviewWalletBadge">Wallet: 30 Free cr on Sign-In</span>
+          </div>
+        </div>
+
+        <!-- TAB 1: MEDIA -->
+        <div class="nle-stage-pane active" data-stage-pane="media">
+          <div class="nle-stage-info">
+            <h3>1. Media — Local Storage &amp; Zero-Credit Proxy Bin</h3>
+            <p>
+              Import raw multi-GB 4K camera footage directly from your local SSD with zero cloud upload wait. Taxtron generates smooth 720p editing proxies and extracts 16kHz audio peak data automatically in the background.
+            </p>
+            <ul class="nle-bullet-list">
+              <li>Native ingest for <strong>MP4, MOV, MP3, WAV, and PNG</strong> files directly from disk</li>
+              <li>Automatic 720p proxy cache in <code>%LOCALAPPDATA%\TaxtronStudio\proxies</code></li>
+              <li>Instant 16kHz waveform peak extraction for AI silence detection &amp; beat alignment</li>
+              <li>100% offline capable — zero credits consumed for ingest or proxy generation</li>
+            </ul>
+          </div>
+          <div class="nle-visual-box" aria-hidden="true">
+            <div class="nle-visual-head">
+              <span>Local Media &amp; Proxy Pipeline</span>
+              <span style="color:var(--accent);">0 CREDITS</span>
+            </div>
+            <div class="nle-meter-row">
+              <span>A_CAM_4K_60FPS.MOV</span>
+              <strong>720p Proxy Ready</strong>
+            </div>
+            <div class="nle-meter-row">
+              <span>DIALOGUE_LAV.WAV</span>
+              <strong>16kHz Peaks Indexed</strong>
+            </div>
+            <div class="nle-meter-row">
+              <span>BGM_SYNTH_118BPM.MP3</span>
+              <strong class="gold">Auto-Ducking Target A3</strong>
+            </div>
+            <div style="color:var(--text-dim);font-size:10.5px;">
+              &gt; ffmpeg-sidecar: proxy generated via h264_nvenc (14.2x realtime)
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: AI CUT -->
+        <div class="nle-stage-pane" data-stage-pane="aicut">
+          <div class="nle-stage-info">
+            <h3>2. AI Cut — Multi-Model Director &amp; Creator DNA</h3>
+            <p>
+              Select from 3 precision AI Director tiers backed by your unified Firestore wallet (<code>users/{uid}/wallet/main</code>). Run zero-prompt listen-first assembly or direct exact pacing, hooks, and kinetic captions.
+            </p>
+            <ul class="nle-bullet-list">
+              <li><strong>Essential (12 cr):</strong> Gemini Flash — rapid dead-air removal &amp; speech-synced captions</li>
+              <li><strong>Pro Studio (45 cr):</strong> Claude Sonnet + Gemini Pro multi-agent narrative director</li>
+              <li><strong>Ultra Self-Evolving (90 cr):</strong> Frontier models + automatic Creator DNA <code>styleProfile</code> sync</li>
+              <li>Visual 16kHz master audio waveform &amp; interactive cut sheet review before refining</li>
+            </ul>
+          </div>
+          <div class="nle-visual-box" aria-hidden="true">
+            <div class="nle-visual-head">
+              <span>Taxtron AI Director — Multi-Model Router</span>
+              <span style="color:var(--gold-hi);">WALLET SYNCED</span>
+            </div>
+            <div class="nle-meter-row">
+              <span>Essential · Gemini Flash</span>
+              <strong>12 cr</strong>
+            </div>
+            <div class="nle-meter-row">
+              <span>Pro Studio · Claude Sonnet + Gemini Pro</span>
+              <strong>45 cr</strong>
+            </div>
+            <div class="nle-meter-row">
+              <span>Ultra Self-Evolving · Frontier + DNA</span>
+              <strong class="gold">90 cr</strong>
+            </div>
+            <div style="color:var(--text-dim);font-size:10.5px;">
+              &gt; 30 free AI credits on Google sign-in • Atomic server-verified ledger
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: EDIT -->
+        <div class="nle-stage-pane" data-stage-pane="edit">
+          <div class="nle-stage-info">
+            <h3>3. Edit — 4-Zone Magnetic Multi-Track Workstation</h3>
+            <p>
+              Fine-tune AI assemblies or cut entirely from scratch inside a DaVinci Resolve-style 4-zone CSS Grid workspace featuring a WebGL2 program viewer and a V1–V6 / A1–A6 magnetic timeline.
+            </p>
+            <ul class="nle-bullet-list">
+              <li><strong>V1–V6 video &amp; A1–A6 audio tracks</strong> with magnetic V1 ripple editing &amp; 100-step Undo/Redo</li>
+              <li>Pro keyboard workflow: <strong>J / K / L</strong> shuttle, <strong>B</strong> blade cut, <strong>V</strong> select/trim, <strong>Ctrl+B</strong> split</li>
+              <li>WebGL2 Program Viewer with <strong>9:16, 16:9 &amp; 1:1</strong> switching and Reels/Shorts safe guides</li>
+              <li>Context-aware Inspector: zoom punch (1.12x), transform, speed, gain dB &amp; live <code>.ass</code> caption cue editor</li>
+            </ul>
+          </div>
+          <div class="nle-visual-box" aria-hidden="true">
+            <div class="nle-visual-head">
+              <span>Magnetic Timeline • 00:00:14:18</span>
+              <span style="color:var(--accent);">WEBGL2 • 100 UNDO</span>
+            </div>
+            <div class="nle-meter-row">
+              <span>V1–V6 VIDEO TRACKS</span>
+              <strong>Magnetic Ripple ON</strong>
+            </div>
+            <div class="nle-meter-row">
+              <span>C1 KINETIC .ASS TRACK</span>
+              <strong class="gold">Word-Synced Cues</strong>
+            </div>
+            <div class="nle-meter-row">
+              <span>A1–A6 AUDIO TRACKS</span>
+              <strong>Dialogue + Ducking Bus</strong>
+            </div>
+            <div style="color:var(--text-dim);font-size:10.5px;">
+              &gt; Keys: J/K/L Shuttle · B Blade · Ctrl+Z (100 states)
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: COLOR & AUDIO -->
+        <div class="nle-stage-pane" data-stage-pane="color">
+          <div class="nle-stage-info">
+            <h3>4. Color &amp; Audio — -14 LUFS Mastering &amp; Kinetic .ASS Captions</h3>
+            <p>
+              Grade with real-time WebGL2 LUTs that match your FFmpeg export 1:1, master dialogue and music to streaming broadcast loudness, and customize crisp burned-in <code>.ass</code> typography.
+            </p>
+            <ul class="nle-bullet-list">
+              <li><strong>EBU R128 -14 LUFS mastering</strong> via <code>loudnorm=I=-14</code> (48kHz / AAC 192k)</li>
+              <li><strong>Sidechain music ducking</strong> (<code>sidechaincompress</code>) automatically ducks A3/A4 under A1/A2 dialogue</li>
+              <li>Real-time WebGL2 LUT deck (Cinema Teal, Warm Vlog, Punchy Brand, Noir, 35mm Grain) + primary wheels</li>
+              <li>Hardware-burned <strong>kinetic <code>.ass</code> captions</strong> supporting Arial, Impact, Segoe UI &amp; Noto Sans Devanagari</li>
+            </ul>
+          </div>
+          <div class="nle-visual-box" aria-hidden="true">
+            <div class="nle-visual-head">
+              <span>Broadcast Mastering &amp; .ASS Engine</span>
+              <span style="color:var(--accent);">-14 LUFS • 48kHz</span>
+            </div>
+            <div class="nle-meter-row">
+              <span>Loudness Normalization</span>
+              <strong>loudnorm=I=-14 LUFS</strong>
+            </div>
+            <div class="nle-meter-row">
+              <span>Music Auto-Ducking (A1/A2 → A3/A4)</span>
+              <strong>-14 dB Sidechain</strong>
+            </div>
+            <div class="nle-meter-row">
+              <span>Kinetic .ASS Subtitle Burn-In</span>
+              <strong class="gold">Devanagari + English</strong>
+            </div>
+            <div style="color:var(--text-dim);font-size:10.5px;">
+              &gt; WebGL2 Color LUT parity verified against FFmpeg eq/lut filters
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: DELIVER -->
+        <div class="nle-stage-pane" data-stage-pane="deliver">
+          <div class="nle-stage-info">
+            <h3>5. Deliver — Unlimited 0-Credit GPU Encoding &amp; Live ETA</h3>
+            <p>
+              Render final masters directly to your hard drive using the bundled static FFmpeg sidecar. Taxtron probes your GPU automatically and streams real-time progress, speed multiplier, and live ETA.
+            </p>
+            <ul class="nle-bullet-list">
+              <li><strong>Unlimited 0-credit local exports</strong> — zero watermarks, zero cloud queues, 100% offline</li>
+              <li>Output <strong>720p Draft, 1080p Full HD, or 4K 2160p</strong> at <strong>24 / 30 / 60 fps</strong></li>
+              <li>Auto-detected GPU acceleration: <strong>NVIDIA NVENC, AMD AMF, Intel QSV</strong> (or <code>libx264</code>)</li>
+              <li>Real-time <code>-progress pipe:1</code> telemetry with live percentage, render speed &amp; ETA</li>
+            </ul>
+          </div>
+          <div class="nle-visual-box" aria-hidden="true">
+            <div class="nle-visual-head">
+              <span>Local FFmpeg Sidecar Queue</span>
+              <span style="color:var(--gold-hi);">0 CREDITS • OFFLINE</span>
+            </div>
+            <div class="nle-meter-row">
+              <span>Preset: 4K 2160p · 60fps · .ASS Burn-In</span>
+              <strong>h264_nvenc</strong>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:11px;">
+                <span style="color:var(--accent);">Rendering 78.4%</span>
+                <span style="color:var(--text-m);">4.6x speed • ETA 00:08</span>
+              </div>
+              <div class="progress-demo-track">
+                <div class="progress-demo-fill"></div>
+              </div>
+            </div>
+            <div style="color:var(--text-dim);font-size:10.5px;">
+              &gt; -progress pipe:1 · frame=2814 fps=276 bitrate=18420kbits/s
+            </div>
+          </div>
+        </div>
+
+        <nav class="nle-tab-bar" role="tablist" aria-label="5-tab workspace overview">
+          <button type="button" class="nle-tab-btn active" role="tab" aria-selected="true" data-stage-tab="media">1. Media</button>
+          <button type="button" class="nle-tab-btn" role="tab" aria-selected="false" data-stage-tab="aicut">2. AI Cut</button>
+          <button type="button" class="nle-tab-btn" role="tab" aria-selected="false" data-stage-tab="edit">3. Edit</button>
+          <button type="button" class="nle-tab-btn" role="tab" aria-selected="false" data-stage-tab="color">4. Color &amp; Audio</button>
+          <button type="button" class="nle-tab-btn" role="tab" aria-selected="false" data-stage-tab="deliver">5. Deliver</button>
+        </nav>
+      </div>
+
+      <!-- 5-CARD SCANNABLE BREAKDOWN -->
+      <div class="five-tab-grid">
+        <article class="tab-pillar-card">
+          <span class="tab-pillar-num">Tab 01</span>
+          <h3>Media</h3>
+          <p>Direct local disk ingest, background 720p proxies, and 16kHz audio peak analysis at 0 credits.</p>
+        </article>
+        <article class="tab-pillar-card">
+          <span class="tab-pillar-num">Tab 02</span>
+          <h3>AI Cut</h3>
+          <p>Essential (12 cr), Pro Studio (45 cr), and Ultra Self-Evolving (90 cr) with synced waveform cut sheets.</p>
+        </article>
+        <article class="tab-pillar-card">
+          <span class="tab-pillar-num">Tab 03</span>
+          <h3>Edit</h3>
+          <p>4-zone WebGL2 viewer, V1–V6 &amp; A1–A6 magnetic timeline, J/K/L shuttle, blade cuts &amp; 100-step undo.</p>
+        </article>
+        <article class="tab-pillar-card">
+          <span class="tab-pillar-num">Tab 04</span>
+          <h3>Color &amp; Audio</h3>
+          <p>WebGL2 color LUTs, broadcast -14 LUFS mastering, sidechain music ducking &amp; kinetic .ass captions.</p>
+        </article>
+        <article class="tab-pillar-card">
+          <span class="tab-pillar-num">Tab 05</span>
+          <h3>Deliver</h3>
+          <p>Unlimited 0-credit local FFmpeg exports (1080p/4K 60fps) via NVENC / AMF / QSV with live ETA.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ULTRA SELF-EVOLVING STYLE PROFILE HIGHLIGHT -->
+    <section class="section-block" aria-labelledby="ultraHeading">
+      <div class="ultra-spotlight">
+        <div>
+          <div class="section-label gold">Creator DNA • Ultra Self-Evolving (90 cr)</div>
+          <h2 id="ultraHeading" style="margin:0 0 10px;font-family:var(--display);font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-0.025em;">
+            An AI Director That Learns Your Exact Editing Style.
+          </h2>
+          <p style="margin:0;font-size:14.5px;color:var(--text-m);">
+            Generic AI editors force the same pacing and captions on every creator. Taxtron Studio PC’s <strong>Ultra Self-Evolving Style Profile</strong> measures how you refine an AI cut and continuously evolves your private <code>users/{uid}/wallet/main.styleProfile</code>.
+          </p>
+
+          <div class="ultra-steps">
+            <div class="ultra-step">
+              <span class="ultra-step-idx">1</span>
+              <div>
+                <strong>AI Generates Your Baseline Cut</strong>
+                <span>Run Essential, Pro Studio, or Ultra AI Cut on your local timeline clips.</span>
+              </div>
+            </div>
+            <div class="ultra-step">
+              <span class="ultra-step-idx">2</span>
+              <div>
+                <strong>You Tweak Cuts, Captions &amp; Color Naturally</strong>
+                <span>Tighten jump cuts, adjust zoom punches, shift <code>.ass</code> caption height, or change LUT warmth.</span>
+              </div>
+            </div>
+            <div class="ultra-step">
+              <span class="ultra-step-idx">3</span>
+              <div>
+                <strong>Edit-Delta Sync Evolves Your Creator DNA</strong>
+                <span>On your next Ultra run, Studio PC feeds your structured manual edit deltas back into your persistent <code>styleProfile</code> — so every future project starts closer to your signature cut.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dna-code-card" aria-label="Example Creator DNA styleProfile JSON">
+          <div class="dna-code-head">
+            <span>users/{uid}/wallet/main.styleProfile</span>
+            <span>SYNCED ACROSS DEVICES</span>
+          </div>
+          <pre>{
+  <span class="k">"pacingProfile"</span>: <span class="s">"tight_retention_hook"</span>,
+  <span class="k">"avgCutLengthSec"</span>: <span class="n">1.85</span>,
+  <span class="k">"hookZoomPunch"</span>: <span class="n">1.12</span>,
+  <span class="k">"captionStyle"</span>: {
+    <span class="k">"format"</span>: <span class="s">".ass_kinetic"</span>,
+    <span class="k">"yPct"</span>: <span class="n">76</span>,
+    <span class="k">"highlightColor"</span>: <span class="s">"#38d6c4"</span>,
+    <span class="k">"uppercase"</span>: <span class="n">true</span>
+  },
+  <span class="k">"audioMastering"</span>: {
+    <span class="k">"targetLufs"</span>: <span class="n">-14</span>,
+    <span class="k">"duckingDb"</span>: <span class="n">-14</span>
+  },
+  <span class="k">"colorGrade"</span>: <span class="s">"cinema_teal"</span>,
+  <span class="k">"deltaRevisionsLearned"</span>: <span class="n">12</span>
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI DIRECTOR TIERS & UNIFIED WALLET -->
+    <section class="section-block" aria-labelledby="tiersHeading">
+      <div class="section-head">
+        <div>
+          <div class="section-label">Pay Only for Cloud AI Intelligence</div>
+          <h2 id="tiersHeading">Unified Credit Wallet — 0 Credits for Local Exports</h2>
+          <p class="section-desc">
+            Every new Google account starts with <strong>30 free AI credits</strong> synced automatically via <code>users/{uid}/wallet/main</code>. Local editing, proxies, color grading, audio mastering, and FFmpeg GPU exports are always <strong>0 credits</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="tiers-grid">
+        <article class="tier-card">
+          <div>
+            <span class="tier-cost-badge">12 Credits / Run</span>
+            <h3>Essential</h3>
+            <p>Powered by <strong>Gemini Flash</strong> — fast silence removal, speech-synced jump cuts, and clean kinetic captions. Available in both Web Lite Preview and Studio PC.</p>
+          </div>
+          <div class="tier-meta">2+ free runs included in your 30 starter credits</div>
+        </article>
+
+        <article class="tier-card pro">
+          <div>
+            <span class="tier-cost-badge">45 Credits / Run</span>
+            <h3>Pro Studio</h3>
+            <p>Powered by <strong>Claude Sonnet + Gemini Pro</strong> — multi-agent narrative structuring, retention hooks, pacing discipline, and visual continuity exclusively inside Studio PC.</p>
+          </div>
+          <div class="tier-meta">Desktop App (v1.1.0) • Multi-track EDL output</div>
+        </article>
+
+        <article class="tier-card ultra">
+          <div>
+            <span class="tier-cost-badge">90 Credits / Run</span>
+            <h3>Ultra Self-Evolving</h3>
+            <p>Frontier reasoning models paired with your live <strong>Creator DNA (<code>styleProfile</code>)</strong> — learns from your post-AI manual edits to match your personal channel identity.</p>
+          </div>
+          <div class="tier-meta">Desktop App (v1.1.0) • Unlocked with Studio Pro 1800 / Agency 5200 packs</div>
+        </article>
+      </div>
+
+      <div class="wallet-packs-strip">
+        <div>
+          <strong>Prepaid Credit Packs (No Subscriptions):</strong>
+          Starter 200 (₹199) · Creator 550 (₹499) · Studio Pro 1800 (₹1,499 + Ultra Unlocked) · Agency 5200 (₹3,999 + Ultra Unlocked)
+        </div>
+        <a href="/shipping" class="btn btn-secondary btn-sm">Pricing &amp; Delivery Policy →</a>
+      </div>
+    </section>
+
+    <!-- WEB LITE PREVIEW VS STUDIO PC COMPARISON -->
+    <section class="section-block" aria-labelledby="compareHeading">
+      <div class="section-head">
+        <div>
+          <div class="section-label">Side-by-Side Comparison</div>
+          <h2 id="compareHeading">Web Lite Preview (/edit) vs. Taxtron Studio PC (v1.1.0)</h2>
+        </div>
+      </div>
+
+      <div class="compare-shell">
+        <div class="compare-grid-header" role="row">
+          <div class="compare-col-head">
+            <span class="compare-col-tag">Dimension</span>
+            <span class="compare-col-title">Creator Requirement</span>
+          </div>
+          <div class="compare-col-head">
+            <span class="compare-col-tag gold">Browser • /edit</span>
+            <span class="compare-col-title">Web Lite Preview</span>
+          </div>
+          <div class="compare-col-head pc-col">
+            <span class="compare-col-tag teal">Flagship • Windows v1.1.0</span>
+            <span class="compare-col-title">Taxtron Studio PC</span>
+          </div>
+        </div>
+
+        <div class="compare-row" role="row">
+          <div class="compare-cell feature-label">Local Exports &amp; Resolution</div>
+          <div class="compare-cell" data-col="Web Lite Preview (/edit)">
+            <span>Quick 720p browser preview</span>
+            <span class="compare-cell-note">Optional Cloud 1080p credits • 5-min clip cap</span>
+          </div>
+          <div class="compare-cell pc-col" data-col="Taxtron Studio PC (v1.1.0)">
+            <span><strong class="accent">Unlimited 0-Credit Local 720p / 1080p / 4K</strong></span>
+            <span class="compare-cell-note">Bundled static FFmpeg sidecar • No clip duration cap</span>
+          </div>
+        </div>
+
+        <div class="compare-row" role="row">
+          <div class="compare-cell feature-label">GPU Acceleration</div>
+          <div class="compare-cell" data-col="Web Lite Preview (/edit)">
+            <span>Browser Canvas / WebCodecs</span>
+            <span class="compare-cell-note">Bounded by browser tab RAM</span>
+          </div>
+          <div class="compare-cell pc-col" data-col="Taxtron Studio PC (v1.1.0)">
+            <span><strong class="accent">NVENC / AMF / QSV Hardware Encoding</strong></span>
+            <span class="compare-cell-note">Real-time -progress pipe:1 speed &amp; live ETA</span>
+          </div>
+        </div>
+
+        <div class="compare-row" role="row">
+          <div class="compare-cell feature-label">Tracks, Color &amp; Mastering</div>
+          <div class="compare-cell" data-col="Web Lite Preview (/edit)">
+            <span>Single V1 + T1 Captions + FX</span>
+            <span class="compare-cell-note">Fast short-form motion templates</span>
+          </div>
+          <div class="compare-cell pc-col" data-col="Taxtron Studio PC (v1.1.0)">
+            <span><strong class="accent">V1–V6 &amp; A1–A6 + -14 LUFS + .ASS Captions</strong></span>
+            <span class="compare-cell-note">WebGL2 color LUTs • Sidechain ducking • 720p local proxies</span>
+          </div>
+        </div>
+
+        <div class="compare-row" role="row">
+          <div class="compare-cell feature-label">AI Director Tiers</div>
+          <div class="compare-cell" data-col="Web Lite Preview (/edit)">
+            <span>Essential (12 cr) quick browser preview</span>
+            <span class="compare-cell-note">Try AI cuts instantly with zero install</span>
+          </div>
+          <div class="compare-cell pc-col" data-col="Taxtron Studio PC (v1.1.0)">
+            <span><strong class="gold">Essential (12) · Pro Studio (45) · Ultra (90 cr)</strong></span>
+            <span class="compare-cell-note">Full Creator DNA styleProfile self-evolution</span>
+          </div>
+        </div>
+
+        <div class="compare-footer">
+          <div style="font-size:13px;color:var(--text-m);">
+            Ready to switch from browser previews to unlimited local 4K GPU mastering?
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a href="#download" class="btn btn-primary btn-sm">Download Studio PC (v1.1.0) ↓</a>
+            <a href="/edit" class="btn btn-secondary btn-sm">Launch Web Lite Preview →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- GLOBAL FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand-row">
+          <img src="/∫.png" alt="Taxtron" />
+          <span>Taxtron.in</span>
+        </div>
+        <p class="footer-tagline">
+          Flagship Windows AI video workstation, fast Web Lite Preview, published works, and distraction-free digital tools built in India.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <div class="footer-col-links">
+          <a href="/studio">Taxtron Studio PC (/studio)</a>
+          <a href="/edit">Web Lite Preview (/edit)</a>
+          <a href="/books">Books Front (/books)</a>
+          <a href="/tools">Tools Directory (/tools)</a>
+          <a href="/create">Creator Suite (/create)</a>
+          <a href="/explore/">Study Hub (/explore/)</a>
+          <a href="/updates">Latest Updates (/updates)</a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Policies &amp; Support</h4>
+        <div class="footer-col-links">
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms &amp; Conditions</a>
+          <a href="/refund">Refund &amp; Cancellation Policy</a>
+          <a href="/shipping">Service Delivery &amp; Pricing</a>
+          <a href="/contact">Contact Us</a>
+          <a href="/aboutus">About Us</a>
+          <a href="/brand-identity-disclaimer">Brand Disclaimer</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; 2026 Taxtron.in • All rights reserved.</span>
+      <span>Taxtron Studio PC v1.1.0 • Unified Credit Wallet (users/{uid}/wallet/main)</span>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAi0b3zJoFQBt_9izjsbJTLvQh3ZQoOpuI",
+      authDomain: "taxtron-ai.firebaseapp.com",
+      projectId: "taxtron-ai",
+      storageBucket: "taxtron-ai.firebasestorage.app",
+      messagingSenderId: "1009675616284",
+      appId: "1:1009675616284:web:27c8e67f2107d9a4255fd9"
+    };
+
+    // 1. Interactive 5-Tab Workspace Preview
+    const tabBtns = document.querySelectorAll("[data-stage-tab]");
+    const stagePanes = document.querySelectorAll("[data-stage-pane]");
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.stageTab;
+        tabBtns.forEach((b) => {
+          const active = b.dataset.stageTab === target;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        stagePanes.forEach((pane) => {
+          pane.classList.toggle("active", pane.dataset.stagePane === target);
+        });
+      });
+    });
+
+    // 2. Copy SHA-256 verification command
+    const copyBtn = document.getElementById("copyChecksumCmdBtn");
+    const checksumCmd = document.getElementById("checksumCommand");
+    if (copyBtn && checksumCmd) {
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(checksumCmd.textContent.trim());
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1800);
+        } catch {
+          copyBtn.textContent = "Select & Copy";
+        }
+      });
+    }
+
+    // 3. Optional live GitHub Release asset resolver (upgrades download CTA directly to .exe if release is published)
+    async function hydrateLatestRelease() {
+      const dlBtn = document.getElementById("primaryDownloadBtn");
+      const fileEl = document.getElementById("releaseFileName");
+      const sizeEl = document.getElementById("releaseSizeMeta");
+      const statusEl = document.getElementById("releaseLiveStatus");
+      const checksumLabel = document.getElementById("checksumStatusLabel");
+      try {
+        const res = await fetch("https://api.github.com/repos/gamershu023-png/taxtron-api/releases/latest", {
+          headers: { Accept: "application/vnd.github+json" }
+        });
+        if (!res.ok) return;
+        const release = await res.json();
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const exeAsset = assets.find((a) => /\.exe$/i.test(a.name || ""));
+        if (exeAsset && exeAsset.browser_download_url) {
+          if (dlBtn) dlBtn.href = exeAsset.browser_download_url;
+          if (fileEl) fileEl.textContent = exeAsset.name;
+          if (checksumCmd) {
+            checksumCmd.textContent = `Get-FileHash ".\\${exeAsset.name}" -Algorithm SHA256`;
+          }
+          const mb = exeAsset.size ? `${(exeAsset.size / (1024 * 1024)).toFixed(1)} MB` : "";
+          if (sizeEl) {
+            sizeEl.textContent = `${release.tag_name || "v1.1.0"}${mb ? ` • ${mb}` : ""}`;
+          }
+          if (exeAsset.digest && checksumLabel) {
+            checksumLabel.textContent = `Verified Digest (${String(exeAsset.digest).slice(0, 22)}…)`;
+          }
+          if (statusEl) {
+            statusEl.textContent = `Direct Windows x64 installer ready (${release.tag_name || "v1.1.0"})`;
+          }
+        }
+      } catch {
+        // Keep default GitHub Releases link quietly
+      }
+    }
+    hydrateLatestRelease();
+
+    // 4. Shared Google Auth + Live Unified Wallet (`users/{uid}/wallet/main`)
+    function initStudioAuth() {
+      const signInBtn = document.getElementById("studioSignInBtn");
+      const authChip = document.getElementById("studioAuthChip");
+      const authAvatar = document.getElementById("studioAuthAvatar");
+      const authName = document.getElementById("studioAuthName");
+      const authCredits = document.getElementById("studioAuthCredits");
+      const signOutBtn = document.getElementById("studioSignOutBtn");
+      const nleWalletBadge = document.getElementById("nlePreviewWalletBadge");
+
+      let app;
+      let auth;
+      let db;
+      try {
+        app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+      } catch {
+        return;
+      }
+
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      let unsubWallet = null;
+
+      if (signInBtn) {
+        signInBtn.addEventListener("click", async () => {
+          signInBtn.disabled = true;
+          try {
+            await signInWithPopup(auth, provider);
+          } catch (err) {
+            if (err && err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") {
+              console.warn("[Taxtron Studio] Sign-in error:", err.message);
+            }
+          } finally {
+            signInBtn.disabled = false;
+          }
+        });
+      }
+
+      if (signOutBtn) {
+        signOutBtn.addEventListener("click", async () => {
+          try {
+            await signOut(auth);
+          } catch (err) {
+            console.warn("[Taxtron Studio] Sign-out error:", err);
+          }
+        });
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        if (unsubWallet) {
+          unsubWallet();
+          unsubWallet = null;
+        }
+
+        if (!user) {
+          if (signInBtn) signInBtn.classList.remove("hidden");
+          if (authChip) authChip.classList.add("hidden");
+          if (nleWalletBadge) nleWalletBadge.textContent = "Wallet: 30 Free cr on Sign-In";
+          return;
+        }
+
+        if (signInBtn) signInBtn.classList.add("hidden");
+        if (authChip) authChip.classList.remove("hidden");
+        if (authAvatar) authAvatar.src = user.photoURL || "/∫.png";
+        if (authName) {
+          const display = (user.displayName || user.email || "Creator").trim();
+          authName.textContent = display.split(" ")[0] || display;
+          authName.title = user.email || display;
+        }
+
+        const walletRef = doc(db, "users", user.uid, "wallet", "main");
+        unsubWallet = onSnapshot(
+          walletRef,
+          (snap) => {
+            const data = snap.exists() ? snap.data() || {} : null;
+            const balance = data && Number.isFinite(Number(data.balance)) ? Math.max(0, Number(data.balance)) : 30;
+            const ultraTag = data && data.ultraUnlocked ? " • Ultra" : "";
+            if (authCredits) {
+              authCredits.textContent = `${balance} cr`;
+              authCredits.title = `${balance} Taxtron Studio AI credits (users/${user.uid}/wallet/main)${ultraTag}`;
+            }
+            if (nleWalletBadge) {
+              nleWalletBadge.textContent = `Wallet: ${balance} cr synced${ultraTag}`;
+            }
+          },
+          () => {
+            if (authCredits) authCredits.textContent = "30 cr";
+          }
+        );
+      });
+    }
+    initStudioAuth();
+  </script>
+  <script src="/maintenance-notice.js" defer></script>
+</body>
+</html>

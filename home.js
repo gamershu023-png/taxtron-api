@@ -100,6 +100,7 @@ function initFirebaseHome() {
   provider.setCustomParameters({ prompt: "select_account" });
 
   let unsubCredits = null;
+  let unsubWallet = null;
 
   if (signInBtn) {
     signInBtn.addEventListener("click", async () => {
@@ -131,6 +132,10 @@ function initFirebaseHome() {
       unsubCredits();
       unsubCredits = null;
     }
+    if (unsubWallet) {
+      unsubWallet();
+      unsubWallet = null;
+    }
 
     if (!user) {
       if (signInBtn) signInBtn.classList.remove("hidden");
@@ -147,19 +152,49 @@ function initFirebaseHome() {
       authName.title = user.email || display;
     }
 
+    let walletBalance = 30;
+    let legacyHdCredits = 0;
+
+    const renderCreditBadge = () => {
+      if (!authCredits) return;
+      authCredits.textContent = `${walletBalance} cr`;
+      const parts = [`${walletBalance} Taxtron Studio AI credits (synced via wallet)`];
+      if (legacyHdCredits > 0) {
+        parts.push(`${legacyHdCredits} Web HD export credit${legacyHdCredits === 1 ? "" : "s"}`);
+      }
+      authCredits.title = parts.join(" • ");
+    };
+
+    renderCreditBadge();
+
+    const walletRef = doc(db, "users", user.uid, "wallet", "main");
+    unsubWallet = onSnapshot(
+      walletRef,
+      (snap) => {
+        if (snap.exists()) {
+          const wData = snap.data() || {};
+          walletBalance = Number.isFinite(Number(wData.balance)) ? Math.max(0, Number(wData.balance)) : 30;
+        } else {
+          walletBalance = 30;
+        }
+        renderCreditBadge();
+      },
+      () => {
+        renderCreditBadge();
+      }
+    );
+
     const userRef = doc(db, "users", user.uid);
     unsubCredits = onSnapshot(
       userRef,
       (snap) => {
         const data = snap.exists() ? snap.data() : null;
-        const credits = data ? Math.max(0, Number(data.videoExportCredits) || 0) : 0;
-        if (authCredits) {
-          authCredits.textContent = `${credits} HD`;
-          authCredits.title = `${credits} 1080p HD export credit${credits === 1 ? "" : "s"}`;
-        }
+        legacyHdCredits = data ? Math.max(0, Number(data.videoExportCredits) || 0) : 0;
+        renderCreditBadge();
       },
       () => {
-        if (authCredits) authCredits.textContent = "0 HD";
+        legacyHdCredits = 0;
+        renderCreditBadge();
       }
     );
   });

@@ -67,6 +67,8 @@
     unsubUserExports: null,
     user: null,
     credits: 0,
+    walletBalance: null,
+    walletUltraUnlocked: false,
     pendingAuthAction: null
   };
 
@@ -274,6 +276,15 @@
     authPromptCancelBtn: document.getElementById("authPromptCancelBtn"),
     closeAuthPromptBtn: document.getElementById("closeAuthPromptBtn"),
 
+    webLiteWalletChip: document.getElementById("webLiteWalletChip"),
+    desktopAppModal: document.getElementById("desktopAppModal"),
+    closeDesktopAppModalBtn: document.getElementById("closeDesktopAppModalBtn"),
+    desktopAppModalContinueBtn: document.getElementById("desktopAppModalContinueBtn"),
+    desktopAppModalKicker: document.getElementById("desktopAppModalKicker"),
+    desktopAppModalTitle: document.getElementById("desktopAppModalTitle"),
+    desktopAppModalSubtitle: document.getElementById("desktopAppModalSubtitle"),
+    desktopModalWalletStatus: document.getElementById("desktopModalWalletStatus"),
+
     toastStack: document.getElementById("toastStack")
   };
 
@@ -347,12 +358,81 @@
     }
   }
 
+  function updateWalletFunnelUI() {
+    const hasWallet = state.user && Number.isFinite(Number(state.walletBalance));
+    const bal = hasWallet ? Math.max(0, Number(state.walletBalance)) : null;
+
+    if (dom.webLiteWalletChip) {
+      dom.webLiteWalletChip.textContent = hasWallet
+        ? `Wallet: ${bal} cr synced`
+        : "30 free cr on sign-in";
+    }
+    if (dom.desktopModalWalletStatus) {
+      dom.desktopModalWalletStatus.textContent = hasWallet
+        ? `${bal} AI credits synced to ${state.user.email || state.user.displayName || "your Google account"}${state.walletUltraUnlocked ? " • Ultra Unlocked" : ""}`
+        : "30 free AI credits included on Google sign-in";
+    }
+  }
+
+  const DESKTOP_FEATURE_COPY = {
+    pro: {
+      kicker: "PRO STUDIO (45 CR) • TAXTRON STUDIO PC v1.1.0",
+      title: "Unlock Pro Studio AI Director on PC",
+      subtitle:
+        "Pro Studio (45 cr) combines Claude Sonnet + Gemini Pro multi-agent directing with 0-credit local 4K FFmpeg exports on Windows 10/11. Sign in with Google for 30 free AI credits synced via users/{uid}/wallet/main."
+    },
+    ultra: {
+      kicker: "ULTRA SELF-EVOLVING (90 CR) • TAXTRON STUDIO PC v1.1.0",
+      title: "Unlock Ultra Self-Evolving Creator DNA on PC",
+      subtitle:
+        "Ultra Self-Evolving (90 cr) pairs frontier models with your personal styleProfile — learning automatically from your post-AI manual edits and syncing via users/{uid}/wallet/main."
+    },
+    export: {
+      kicker: "0-CREDIT LOCAL FFMPEG • TAXTRON STUDIO PC v1.1.0",
+      title: "Export Unlimited 1080p 60fps & 4K Locally at 0 Credits",
+      subtitle:
+        "Skip browser memory limits and cloud queues. Taxtron Studio PC bundles FFmpeg with NVENC / AMF / QSV GPU acceleration, -14 LUFS loudness mastering, and burned-in .ass kinetic captions."
+    },
+    multitrack: {
+      kicker: "5-TAB PRO NLE • TAXTRON STUDIO PC v1.1.0",
+      title: "Edit Longer Footage & V1–V6 / A1–A6 Multi-Track on PC",
+      subtitle:
+        "Web Lite Preview is tuned for fast browser tryouts under 5 minutes. Download Taxtron Studio PC (v1.1.0) for uncompressed multi-GB camera footage, 720p local proxies, V1–V6 / A1–A6 magnetic tracks, and 0-credit GPU exports."
+    }
+  };
+
+  function openDesktopAppModal(featureKey = "pro") {
+    if (!dom.desktopAppModal) return;
+    const cfg = DESKTOP_FEATURE_COPY[featureKey] || DESKTOP_FEATURE_COPY.pro;
+    if (dom.desktopAppModalKicker) dom.desktopAppModalKicker.textContent = cfg.kicker;
+    if (dom.desktopAppModalTitle) dom.desktopAppModalTitle.textContent = cfg.title;
+    if (dom.desktopAppModalSubtitle) dom.desktopAppModalSubtitle.textContent = cfg.subtitle;
+    updateWalletFunnelUI();
+    dom.desktopAppModal.classList.remove("hidden");
+  }
+
+  function closeDesktopAppModal() {
+    if (!dom.desktopAppModal) return;
+    dom.desktopAppModal.classList.add("hidden");
+  }
+
   function updateCreditsUI() {
     const credits = state.user ? state.credits : Exporter.getCredits();
-    dom.creditsCountLabel.textContent = `${credits} Pro ${credits === 1 ? "Credit" : "Credits"}`;
-    dom.modalCreditsCount.textContent = `${credits} ${credits === 1 ? "Credit" : "Credits"}`;
+    const hasWallet = state.user && Number.isFinite(Number(state.walletBalance));
+    if (hasWallet && credits === 0) {
+      dom.creditsCountLabel.textContent = `${state.walletBalance} Wallet cr`;
+    } else if (hasWallet && credits > 0) {
+      dom.creditsCountLabel.textContent = `${state.walletBalance} cr • ${credits} HD`;
+    } else {
+      dom.creditsCountLabel.textContent = `${credits} Pro ${credits === 1 ? "Credit" : "Credits"}`;
+    }
+
+    const modalCreditText = hasWallet
+      ? `${credits} Web HD • ${state.walletBalance} AI cr`
+      : `${credits} ${credits === 1 ? "Credit" : "Credits"}`;
+    dom.modalCreditsCount.textContent = modalCreditText;
     if (dom.inlineCreditsCount) {
-      dom.inlineCreditsCount.textContent = `${credits} ${credits === 1 ? "Credit" : "Credits"}`;
+      dom.inlineCreditsCount.textContent = modalCreditText;
     }
 
     const starterLeft =
@@ -360,8 +440,8 @@
     if (dom.export720Label) {
       dom.export720Label.textContent =
         starterLeft > 0
-          ? `Render Free 720p Starter (${starterLeft} left)`
-          : "Starter Export Used • Upgrade to 1080p Pro";
+          ? `Render Free 720p Preview (${starterLeft} left)`
+          : "Starter Preview Used • Get Unlimited 0-Credit Exports on PC";
     }
 
     let full1080Label = "Unlock & Render 1080p Pro (₹50)";
@@ -377,6 +457,8 @@
     dom.export1080Label.textContent = full1080Label;
     if (dom.inlineExport1080Label) dom.inlineExport1080Label.textContent = full1080Label;
     if (dom.mobileExport1080Label) dom.mobileExport1080Label.textContent = mobile1080Label;
+
+    updateWalletFunnelUI();
   }
 
   function updateHistoryButtons() {
@@ -741,7 +823,11 @@
         const meta = await extractVideoMetadataAndThumb(file, objectUrl);
         if (currentRawDur + meta.durationSec > EDL.MAX_RAW_DURATION_SEC + 1) {
           URL.revokeObjectURL(objectUrl);
-          showToast(`Skipped "${file.name}" — exceeds 5-minute Reel tier cap (300s).`, "error");
+          showToast(
+            `Skipped "${file.name}" — exceeds 5-minute Web Lite Preview cap. Use Taxtron Studio PC (v1.1.0) for unlimited local footage & 0-credit exports.`,
+            "gold"
+          );
+          openDesktopAppModal("multitrack");
           continue;
         }
 
@@ -1671,7 +1757,7 @@
     dom.previewCanvas.width = dim.width;
     dom.previewCanvas.height = dim.height;
     dom.canvasFrame.dataset.aspect = ratio;
-    dom.stageResBadge.textContent = `${ratio} • Preview`;
+    dom.stageResBadge.textContent = `${ratio} • Web Lite`;
     dom.aspectBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.aspect === ratio));
     renderPreviewFrame();
   }
@@ -2117,10 +2203,12 @@
       await fb.signOutUser();
       state.user = null;
       state.credits = 0;
+      state.walletBalance = null;
+      state.walletUltraUnlocked = false;
       Exporter.syncAuthState(null, 0);
       updateAuthUI();
       updateCreditsUI();
-      showToast("Signed out of Taxtron Video Studio.");
+      showToast("Signed out of Taxtron Web Lite Preview.");
     } catch (err) {
       showToast((err && err.message) || "Failed to sign out.", "error");
     }
@@ -2140,6 +2228,8 @@
           }
           if (!user) {
             state.credits = 0;
+            state.walletBalance = null;
+            state.walletUltraUnlocked = false;
             state.cloudExports = [];
             renderExportsVault();
           } else if (typeof fb.subscribeUserExports === "function") {
@@ -2155,6 +2245,16 @@
         onCreditsChange: (credits) => {
           state.credits = Math.max(0, Number(credits) || 0);
           Exporter.syncAuthState(state.user, state.credits);
+          updateCreditsUI();
+        },
+        onWalletChange: (wallet) => {
+          if (wallet && Number.isFinite(Number(wallet.balance))) {
+            state.walletBalance = Math.max(0, Number(wallet.balance));
+            state.walletUltraUnlocked = Boolean(wallet.ultraUnlocked);
+          } else {
+            state.walletBalance = null;
+            state.walletUltraUnlocked = false;
+          }
           updateCreditsUI();
         },
         onGuestMigrated: (count) => {
@@ -3501,8 +3601,35 @@
       if (state.exportAbortController) state.exportAbortController.abort();
     });
 
+    // Taxtron Studio PC (v1.1.0) Desktop App upgrade modal triggers
+    document.querySelectorAll("[data-desktop-feature]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const feature = btn.dataset.desktopFeature || "pro";
+        if (dom.exportModal && !dom.exportModal.classList.contains("hidden")) {
+          closeExportModal();
+        }
+        openDesktopAppModal(feature);
+      });
+    });
+
+    if (dom.closeDesktopAppModalBtn) {
+      dom.closeDesktopAppModalBtn.addEventListener("click", closeDesktopAppModal);
+    }
+    if (dom.desktopAppModalContinueBtn) {
+      dom.desktopAppModalContinueBtn.addEventListener("click", closeDesktopAppModal);
+    }
+    if (dom.desktopAppModal) {
+      dom.desktopAppModal.addEventListener("click", (e) => {
+        if (e.target === dom.desktopAppModal) closeDesktopAppModal();
+      });
+    }
+
     // Keyboard shortcuts
     window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && dom.desktopAppModal && !dom.desktopAppModal.classList.contains("hidden")) {
+        closeDesktopAppModal();
+        return;
+      }
       const tag = (e.target && e.target.tagName) || "";
       if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
 

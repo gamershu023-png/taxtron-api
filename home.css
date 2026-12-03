@@ -367,10 +367,21 @@ a {
 
 .btn-secondary {
   background: var(--surface);
+  border-color: var(--border-hi);
+  color: var(--text);
+}
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  background: rgba(56, 214, 196, 0.1);
+}
+
+.btn-gold-ghost {
+  background: var(--surface);
   border-color: var(--border-gold);
   color: var(--gold-hi);
 }
-.btn-secondary:hover {
+.btn-gold-ghost:hover {
   transform: translateY(-2px);
   background: rgba(245, 165, 36, 0.12);
 }
@@ -475,11 +486,11 @@ a {
 
 .bento-card.featured-studio {
   grid-column: span 7;
-  border-color: rgba(56, 214, 196, 0.34);
-  background: linear-gradient(155deg, rgba(16, 32, 54, 0.88), rgba(10, 18, 34, 0.88));
+  border-color: rgba(56, 214, 196, 0.38);
+  background: linear-gradient(155deg, rgba(14, 30, 52, 0.92), rgba(8, 15, 29, 0.94));
 }
 .bento-card.featured-studio:hover {
-  border-color: rgba(56, 214, 196, 0.62);
+  border-color: rgba(56, 214, 196, 0.66);
 }
 
 .bento-card.featured-book {
@@ -577,15 +588,46 @@ a {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px;
+  padding: 13px 15px;
   border-radius: 12px;
-  background: rgba(6, 11, 22, 0.72);
-  border: 1px solid rgba(56, 214, 196, 0.22);
+  background: rgba(6, 11, 22, 0.76);
+  border: 1px solid rgba(56, 214, 196, 0.24);
+}
+
+.studio-mini-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(45, 65, 102, 0.45);
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-m);
+}
+
+.studio-mini-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.studio-mini-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(245, 165, 36, 0.34);
+  color: var(--gold-hi);
+  font-weight: 700;
 }
 
 .mini-track-row {
   display: grid;
-  grid-template-columns: 54px 1fr;
+  grid-template-columns: 62px 1fr;
   align-items: center;
   gap: 10px;
 }
@@ -731,6 +773,139 @@ a {
 }
 .card-sub-link:hover {
   color: var(--text);
+}
+
+/* ----------------------------------------------------------------------------
+   WEB LITE PREVIEW (/edit) VS. TAXTRON STUDIO PC (v1.1.0) COMPARISON
+   ---------------------------------------------------------------------------- */
+
+.compare-section {
+  margin-top: 52px;
+}
+
+.compare-shell {
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, rgba(12, 19, 34, 0.92), rgba(7, 12, 24, 0.94));
+  border: 1px solid var(--border);
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.compare-grid-header {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr 1.15fr;
+  border-bottom: 1px solid rgba(45, 65, 102, 0.55);
+  background: rgba(6, 11, 22, 0.65);
+}
+
+.compare-col-head {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.compare-col-head.pc-col {
+  background: linear-gradient(180deg, rgba(56, 214, 196, 0.11), rgba(56, 214, 196, 0.03));
+  border-left: 1px solid rgba(56, 214, 196, 0.3);
+}
+
+.compare-col-tag {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.compare-col-tag.teal {
+  color: var(--accent);
+}
+.compare-col-tag.gold {
+  color: var(--gold-hi);
+}
+
+.compare-col-title {
+  font-family: var(--display);
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.compare-col-sub {
+  font-size: 12.5px;
+  color: var(--text-m);
+}
+
+.compare-row {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr 1.15fr;
+  border-bottom: 1px solid rgba(45, 65, 102, 0.34);
+}
+.compare-row:last-of-type {
+  border-bottom: none;
+}
+
+.compare-cell {
+  padding: 14px 22px;
+  font-size: 13.5px;
+  color: var(--text-m);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.compare-cell.feature-label {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.compare-cell.pc-col {
+  background: rgba(56, 214, 196, 0.045);
+  border-left: 1px solid rgba(56, 214, 196, 0.22);
+  color: var(--text);
+}
+
+.compare-cell strong.accent {
+  color: var(--accent);
+}
+.compare-cell strong.gold {
+  color: var(--gold-hi);
+}
+
+.compare-cell-note {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.compare-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  border-top: 1px solid rgba(45, 65, 102, 0.5);
+  background: rgba(6, 11, 22, 0.72);
+}
+
+.compare-wallet-note {
+  font-size: 13px;
+  color: var(--text-m);
+  max-width: 520px;
+}
+.compare-wallet-note strong {
+  color: var(--text);
+}
+
+.compare-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 /* ----------------------------------------------------------------------------
@@ -916,6 +1091,53 @@ a {
   .bento-card.span-4.updates-card {
     grid-column: span 1;
     padding: 20px;
+  }
+
+  .compare-section {
+    margin-top: 36px;
+  }
+  .compare-grid-header {
+    display: none;
+  }
+  .compare-row {
+    grid-template-columns: 1fr;
+    padding: 14px 16px;
+    gap: 8px;
+  }
+  .compare-cell {
+    padding: 0;
+  }
+  .compare-cell.feature-label {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+  .compare-cell[data-col]::before {
+    content: attr(data-col);
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+  }
+  .compare-cell.pc-col {
+    border-left: 2px solid var(--accent);
+    padding: 8px 10px;
+    border-radius: 8px;
+  }
+  .compare-footer {
+    padding: 16px;
+  }
+  .compare-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .footer-inner {
