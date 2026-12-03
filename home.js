@@ -1,11 +1,14 @@
 /* ============================================================================
    Taxtron.in — Home Page Controller
+   - Interactive Sri Yantra sacred geometry centerpiece
    - IntersectionObserver staggered card reveal (honors prefers-reduced-motion)
    - Firebase v10.12.5 Google Auth + Firestore live user credits sync
    - Live top updates preview from Firestore `taxtron_updates`
+   - Micro-interactive Bento card cursor spotlight
    ============================================================================ */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { mountSriYantra } from "./sri-yantra-engine.js";
 import {
   getAuth,
   GoogleAuthProvider,
@@ -558,6 +561,35 @@ function initPerspectiveShowcase() {
   };
 }
 
+/* ----------------------------------------------------------------------------
+   4. Subtle Cursor Spotlight on Bento Cards (honors prefers-reduced-motion)
+   ---------------------------------------------------------------------------- */
+function initCardSpotlights() {
+  const prefersReduced =
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReduced) return;
+
+  const cards = document.querySelectorAll(".bento-card");
+  cards.forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      if (window.innerWidth < 768) return;
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty("--mx", `${x.toFixed(1)}px`);
+      card.style.setProperty("--my", `${y.toFixed(1)}px`);
+    });
+  });
+}
+
+mountSriYantra("#homeSriYantraBackdrop", {
+  preset: "hero",
+  maxTiltDeg: 5,
+  rotationDegPerSec: 0.08,
+  enableScroll: true,
+  enableTilt: true
+});
 initRevealAnimations();
 initFirebaseHome();
 initPerspectiveShowcase();
+initCardSpotlights();

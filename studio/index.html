@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#060911" />
+  <meta name="theme-color" content="#060b12" />
   <title>Taxtron Studio PC (v1.1.0) — Flagship Windows AI Video NLE | 0-Credit GPU Exports</title>
 
   <meta name="description" content="Download Taxtron Studio PC (v1.1.0) for Windows 10/11 64-bit. Standalone Tauri v2 + FFmpeg desktop NLE with unlimited 0-credit local 4K GPU exports (NVENC/AMF/QSV), 5-tab workstation, -14 LUFS mastering, kinetic .ass captions, and Ultra Self-Evolving Creator DNA." />
-  <meta name="keywords" content="Taxtron Studio PC, Taxtron AI Video Studio v1.1.0, Windows AI video editor, NVENC AMF QSV FFmpeg editor, -14 LUFS mastering, kinetic ASS captions, Ultra Self-Evolving styleProfile, 0 credit local video export" />
+  <meta name="keywords" content="Taxtron Studio PC, Taxtron AI Video Studio v1.1.0, Windows AI video editor, NVENC AMF QSV FFmpeg editor, -14 LUFS mastering, kinetic ASS captions, Ultra Self-Evolving Creator DNA, 0 credit local video export" />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
   <link rel="canonical" href="https://taxtron.in/studio" />
   <link rel="icon" type="image/png" href="/∫.png" />
@@ -53,34 +53,36 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
 
   <style>
     :root {
-      --bg: #060911;
-      --bg-2: #0c1322;
-      --surface: rgba(12, 19, 34, 0.84);
-      --surface-hi: rgba(18, 29, 51, 0.92);
-      --surface-solid: #0c1322;
-      --border: rgba(45, 65, 102, 0.52);
+      --bg: #060b12;
+      --bg-2: #0a1220;
+      --surface: rgba(11, 18, 30, 0.80);
+      --surface-hi: rgba(16, 26, 44, 0.90);
+      --surface-solid: #0b121e;
+      --hairline: rgba(56, 214, 196, 0.16);
+      --border: rgba(56, 214, 196, 0.16);
       --border-hi: rgba(56, 214, 196, 0.44);
-      --border-gold: rgba(245, 165, 36, 0.44);
+      --border-gold: rgba(244, 201, 107, 0.38);
 
-      --text: #eef4fc;
-      --text-m: #a0b4ce;
-      --text-dim: #6e829e;
+      --text: #eef5fc;
+      --text-m: #9eb3cc;
+      --text-dim: #6c819c;
 
       --accent: #38d6c4;
       --accent-sky: #38bdf8;
-      --accent-soft: rgba(56, 214, 196, 0.12);
-      --gold: #f5a524;
-      --gold-hi: #ffbe4d;
-      --gold-soft: rgba(245, 165, 36, 0.14);
+      --accent-soft: rgba(56, 214, 196, 0.11);
+      --gold: #f4c96b;
+      --gold-hi: #f8d88a;
+      --gold-soft: rgba(244, 201, 107, 0.13);
       --violet: #a78bfa;
       --violet-soft: rgba(167, 139, 250, 0.14);
 
       --font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+      --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
       --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
       --max-w: 1140px;
@@ -130,9 +132,9 @@
       pointer-events: none;
       z-index: 0;
       background:
-        radial-gradient(circle at 16% 8%, rgba(56, 214, 196, 0.12), transparent 40%),
-        radial-gradient(circle at 86% 10%, rgba(245, 165, 36, 0.085), transparent 36%),
-        radial-gradient(circle at 50% 94%, rgba(56, 189, 248, 0.07), transparent 44%);
+        radial-gradient(circle at 16% 8%, rgba(56, 214, 196, 0.11), transparent 42%),
+        radial-gradient(circle at 86% 12%, rgba(244, 201, 107, 0.08), transparent 36%),
+        radial-gradient(circle at 50% 94%, rgba(56, 189, 248, 0.06), transparent 46%);
     }
 
     .ambient-grid {
@@ -141,11 +143,21 @@
       pointer-events: none;
       z-index: 0;
       background-image:
-        linear-gradient(rgba(148, 163, 184, 0.032) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.032) 1px, transparent 1px);
-      background-size: 56px 56px;
-      mask-image: radial-gradient(ellipse at 50% 18%, rgba(0, 0, 0, 0.8), transparent 76%);
-      -webkit-mask-image: radial-gradient(ellipse at 50% 18%, rgba(0, 0, 0, 0.8), transparent 76%);
+        linear-gradient(rgba(56, 214, 196, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 214, 196, 0.028) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse at 50% 18%, rgba(0, 0, 0, 0.72), transparent 76%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 18%, rgba(0, 0, 0, 0.72), transparent 76%);
+    }
+
+    .ambient-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.034;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
     }
 
     /* HEADER */
@@ -153,10 +165,10 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(6, 9, 17, 0.86);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(45, 65, 102, 0.44);
+      background: rgba(6, 11, 18, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--hairline);
     }
 
     .header-inner {
@@ -377,13 +389,102 @@
       border-radius: 9px;
     }
 
-    /* HERO */
+    .brand-seal {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid rgba(244, 201, 107, 0.34);
+      color: var(--gold);
+      background: rgba(244, 201, 107, 0.08);
+    }
+
+    /* SRI YANTRA SACRED GEOMETRY BACKDROP & HERO */
+    .hero-sacred-shell {
+      position: relative;
+      padding: 62px 0 42px;
+    }
+
+    .sri-yantra-backdrop {
+      position: absolute;
+      top: -70px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(880px, 122vw);
+      height: min(880px, 122vw);
+      pointer-events: none;
+      z-index: 0;
+      overflow: visible;
+      mask-image: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.5) 54%, transparent 78%);
+      -webkit-mask-image: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.5) 54%, transparent 78%);
+    }
+
+    .hero-sacred-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0 -30px;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(ellipse 62% 58% at 30% 46%, rgba(6, 11, 18, 0.72) 0%, rgba(6, 11, 18, 0.24) 58%, transparent 84%);
+    }
+
+    .sy-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .sy-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+      opacity: 0.72;
+    }
+
+    .sy-bindu-aura {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: binduBreathe 5.4s ease-in-out infinite;
+    }
+
+    .sy-bindu-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: binduRingPulse 5.4s ease-in-out infinite;
+    }
+
+    @keyframes binduBreathe {
+      0%, 100% { opacity: 0.72; transform: scale(0.94); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+
+    @keyframes binduRingPulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.96); }
+      50% { opacity: 0.85; transform: scale(1.1); }
+    }
+
     .hero {
-      padding: 64px 0 42px;
+      position: relative;
+      z-index: 2;
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-      gap: 28px;
+      gap: 32px;
       align-items: center;
+    }
+
+    .hero-eyebrow-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      margin-bottom: 18px;
     }
 
     .hero-eyebrow {
@@ -393,13 +494,22 @@
       padding: 6px 14px;
       border-radius: 999px;
       border: 1px solid var(--border-hi);
-      background: var(--accent-soft);
+      background: rgba(6, 11, 18, 0.74);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       font-family: var(--mono);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--accent);
-      margin-bottom: 18px;
+    }
+
+    .hero-origin-seal {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--gold);
     }
 
     .eyebrow-dot {
@@ -413,17 +523,25 @@
     .hero h1 {
       margin: 0 0 16px;
       font-family: var(--display);
-      font-size: clamp(32px, 4.6vw, 52px);
+      font-size: clamp(32px, 4.6vw, 54px);
       font-weight: 800;
-      line-height: 1.07;
-      letter-spacing: -0.035em;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      text-shadow: 0 10px 34px rgba(6, 11, 18, 0.68);
     }
 
     .accent-grad {
-      background: linear-gradient(125deg, #ffffff 8%, #5eead4 56%, #f5a524 100%);
+      background: linear-gradient(120deg, #ffffff 6%, #38d6c4 56%, #f4c96b 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
+    }
+
+    .hero h1 .editorial-amp {
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 600;
+      color: var(--gold);
     }
 
     .hero-sub {
@@ -450,8 +568,15 @@
     .trust-stat {
       padding: 12px 13px;
       border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: rgba(11, 18, 30, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--hairline);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .trust-stat:hover {
+      border-color: rgba(56, 214, 196, 0.38);
+      transform: translateY(-2px);
     }
     .trust-stat strong {
       display: block;
@@ -472,14 +597,38 @@
 
     /* RELEASE & CHECKSUM PANEL */
     .release-card {
+      position: relative;
       padding: 22px;
       border-radius: var(--radius);
-      background: linear-gradient(160deg, rgba(12, 19, 34, 0.94), rgba(6, 9, 17, 0.96));
-      border: 1px solid rgba(56, 214, 196, 0.38);
-      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(160deg, rgba(11, 18, 30, 0.90), rgba(6, 11, 18, 0.95));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 214, 196, 0.34);
+      box-shadow:
+        0 24px 58px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+    .release-card::before,
+    .release-card::after {
+      content: "+";
+      position: absolute;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .release-card::before {
+      top: 8px;
+      right: 10px;
+      color: rgba(244, 201, 107, 0.55);
+    }
+    .release-card::after {
+      bottom: 8px;
+      left: 10px;
+      color: rgba(56, 214, 196, 0.42);
     }
 
     .release-card-top {
@@ -1848,36 +1997,167 @@
       color: var(--text-m);
     }
 
-    .dna-code-card {
-      padding: 18px;
-      border-radius: 14px;
-      background: rgba(6, 9, 17, 0.9);
-      border: 1px solid rgba(245, 165, 36, 0.34);
-      font-family: var(--mono);
-      font-size: 12px;
-      line-height: 1.65;
-      color: #cfe3fb;
-      overflow-x: auto;
+    /* CREATOR DNA VISUAL TELEMETRY CONSOLE */
+    .dna-telemetry-card {
+      position: relative;
+      padding: 20px;
+      border-radius: 16px;
+      background: linear-gradient(165deg, rgba(10, 17, 29, 0.94), rgba(6, 11, 18, 0.96));
+      border: 1px solid rgba(244, 201, 107, 0.32);
+      box-shadow:
+        0 20px 48px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
-    .dna-code-head {
+
+    .dna-telemetry-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid rgba(45, 65, 102, 0.5);
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .dna-head-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--mono);
       font-size: 10.5px;
-      color: var(--gold-hi);
       font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold-hi);
     }
-    .dna-code-card pre {
-      margin: 0;
-      white-space: pre;
+
+    .dna-pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
     }
-    .k { color: #38d6c4; }
-    .s { color: #ffbe4d; }
-    .n { color: #a78bfa; }
+
+    .dna-sync-pill {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 214, 196, 0.12);
+      border: 1px solid rgba(56, 214, 196, 0.3);
+      color: var(--accent);
+    }
+
+    .dna-meter-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dna-meter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dna-meter-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .dna-meter-label {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .dna-meter-val {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+    }
+    .dna-meter-val.gold {
+      color: var(--gold-hi);
+    }
+
+    .dna-meter-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    .dna-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38d6c4, #5eead4);
+      box-shadow: 0 0 12px rgba(56, 214, 196, 0.35);
+    }
+    .dna-meter-fill.gold {
+      background: linear-gradient(90deg, #38d6c4, #f4c96b);
+      box-shadow: 0 0 12px rgba(244, 201, 107, 0.35);
+    }
+
+    .dna-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .dna-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: rgba(6, 11, 18, 0.8);
+      border: 1px solid var(--hairline);
+      color: var(--text-m);
+    }
+
+    .dna-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .dna-lut-strip {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0a202c 0%, #155c68 38%, #38d6c4 72%, #f4c96b 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .dna-telemetry-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+    .dna-telemetry-foot strong {
+      color: var(--gold-hi);
+    }
 
     /* AI TIERS & WALLET GRID */
     .tiers-grid {
@@ -2313,15 +2593,29 @@
         grid-template-columns: 1fr;
         gap: 24px;
       }
+      .hero-sacred-shell {
+        padding: 36px 0 28px;
+      }
+      .sri-yantra-backdrop {
+        top: -20px;
+        width: min(560px, 140vw);
+        height: min(560px, 140vw);
+        opacity: 0.65;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
       html {
         scroll-behavior: auto;
       }
+      .sy-bindu-aura,
+      .sy-bindu-ring,
       .lufs-bar-fill,
       .monitor-scene {
         animation: none !important;
+      }
+      .sy-stage {
+        transform: none !important;
       }
       .perspective-camera {
         transform: rotateX(6deg) rotateY(-5deg) rotateZ(0deg) scale(1) !important;
@@ -2339,6 +2633,7 @@
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
   <div class="ambient-grid" aria-hidden="true"></div>
+  <div class="ambient-grain" aria-hidden="true"></div>
 
   <!-- HEADER -->
   <header class="site-header">
@@ -2346,6 +2641,7 @@
       <a href="/" class="brand-mark" aria-label="Taxtron Home">
         <img src="/∫.png" alt="Taxtron" class="brand-logo" />
         <span class="brand-wordmark">Taxtron</span>
+        <span class="brand-seal" aria-hidden="true">IN</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
@@ -2357,7 +2653,7 @@
       </nav>
 
       <div class="header-auth">
-        <button type="button" id="studioSignInBtn" class="btn-auth" title="Sign in with Google to view your unified users/{uid}/wallet/main credits">
+        <button type="button" id="studioSignInBtn" class="btn-auth" title="Sign in with Google to view your unified Taxtron cloud credit wallet">
           <svg viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.73 17.74 9.5 24 9.5z"/>
             <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -2387,50 +2683,56 @@
   </header>
 
   <main class="studio-main">
-    <!-- HERO & DOWNLOAD / CHECKSUM PANEL -->
-    <section class="hero" id="download">
-      <div>
-        <div class="hero-eyebrow">
-          <span class="eyebrow-dot"></span>
-          <span>FLAGSHIP DESKTOP NLE • v1.1.0 • WINDOWS 10/11 64-BIT</span>
-        </div>
+    <!-- HERO & DOWNLOAD / CHECKSUM PANEL + SRI YANTRA SACRED GEOMETRY -->
+    <div class="hero-sacred-shell" id="download">
+      <div id="studioSriYantraBackdrop" class="sri-yantra-backdrop" aria-hidden="true"></div>
 
-        <h1>
-          Taxtron Studio PC — <span class="accent-grad">0-Credit 4K GPU Exports</span> &amp; Evolving AI Director.
-        </h1>
-
-        <p class="hero-sub">
-          A native Tauri v2 + Rust desktop video workstation built for creators who outgrow browser tabs. Edit uncompressed 4K multi-track timelines locally, master audio to <strong>-14 LUFS</strong>, burn crisp <strong>.ass</strong> kinetic captions, and render locally at <strong>0 credits</strong> with bundled FFmpeg + GPU acceleration.
-        </p>
-
-        <div class="hero-ctas">
-          <a
-            id="primaryDownloadBtn"
-            href="https://github.com/gamershu023-png/taxtron-api/releases/latest"
-            target="_blank"
-            rel="noopener"
-            class="btn btn-primary"
-          >
-            <span id="primaryDownloadLabel">Download Taxtron Studio PC (v1.1.0 — Windows 10/11 64-bit) ↓</span>
-          </a>
-          <a href="/edit" class="btn btn-secondary">Try Web Lite Preview (/edit) →</a>
-        </div>
-
-        <div class="hero-trust-grid">
-          <div class="trust-stat">
-            <strong>0 Credits</strong>
-            <span>Unlimited local FFmpeg renders (720p, 1080p 60fps &amp; 4K 2160p)</span>
+      <section class="hero">
+        <div>
+          <div class="hero-eyebrow-row">
+            <div class="hero-eyebrow">
+              <span class="eyebrow-dot"></span>
+              <span>FLAGSHIP DESKTOP NLE • v1.1.0 • WINDOWS 10/11 64-BIT</span>
+            </div>
+            <span class="hero-origin-seal">Built in India · Sacred Precision</span>
           </div>
-          <div class="trust-stat">
-            <strong class="gold">30 Free cr</strong>
-            <span>AI Director credits on Google sign-in via <code>users/{uid}/wallet/main</code></span>
+
+          <h1>
+            Taxtron Studio PC — <span class="accent-grad">0-Credit 4K GPU Exports</span> <span class="editorial-amp">&amp;</span> Evolving AI Director.
+          </h1>
+
+          <p class="hero-sub">
+            A native Tauri v2 + Rust desktop video workstation built for creators who outgrow browser tabs. Edit uncompressed 4K multi-track timelines locally, master audio to <strong>-14 LUFS</strong>, burn crisp <strong>.ass</strong> kinetic captions, and render locally at <strong>0 credits</strong> with bundled FFmpeg + GPU acceleration.
+          </p>
+
+          <div class="hero-ctas">
+            <a
+              id="primaryDownloadBtn"
+              href="https://github.com/gamershu023-png/taxtron-api/releases/latest"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-primary"
+            >
+              <span id="primaryDownloadLabel">Download Taxtron Studio PC (v1.1.0 — Windows 10/11 64-bit) ↓</span>
+            </a>
+            <a href="/edit" class="btn btn-secondary">Try Web Lite Preview (/edit) →</a>
           </div>
-          <div class="trust-stat">
-            <strong>NVENC / AMF / QSV</strong>
-            <span>Auto-detected hardware GPU encoding with live progress &amp; ETA</span>
+
+          <div class="hero-trust-grid">
+            <div class="trust-stat">
+              <strong>0 Credits</strong>
+              <span>Unlimited local FFmpeg renders (720p, 1080p 60fps &amp; 4K 2160p)</span>
+            </div>
+            <div class="trust-stat">
+              <strong class="gold">30 Free cr</strong>
+              <span>AI Director credits on Google sign-in via Unified Cloud Wallet</span>
+            </div>
+            <div class="trust-stat">
+              <strong>NVENC / AMF / QSV</strong>
+              <span>Auto-detected hardware GPU encoding with live progress &amp; ETA</span>
+            </div>
           </div>
         </div>
-      </div>
 
       <!-- RELEASE & CHECKSUM CARD -->
       <aside class="release-card" aria-labelledby="releaseCardHeading">
@@ -2474,6 +2776,7 @@
         </div>
       </aside>
     </section>
+    </div>
 
     <!-- CINEMATIC MULTI-SCENE 3D PERSPECTIVE UI SHOWCASE -->
     <section class="section-block" id="perspective-showcase" aria-labelledby="workspaceHeading">
@@ -2923,7 +3226,7 @@
       </div>
     </section>
 
-    <!-- ULTRA SELF-EVOLVING STYLE PROFILE HIGHLIGHT -->
+    <!-- ULTRA SELF-EVOLVING CREATOR DNA HIGHLIGHT -->
     <section class="section-block" aria-labelledby="ultraHeading">
       <div class="ultra-spotlight">
         <div>
@@ -2932,7 +3235,7 @@
             An AI Director That Learns Your Exact Editing Style.
           </h2>
           <p style="margin:0;font-size:14.5px;color:var(--text-m);">
-            Generic AI editors force the same pacing and captions on every creator. Taxtron Studio PC’s <strong>Ultra Self-Evolving Style Profile</strong> measures how you refine an AI cut and continuously evolves your private <code>users/{uid}/wallet/main.styleProfile</code>.
+            Generic AI editors force the same pacing and captions on every creator. Taxtron Studio PC’s <strong>Ultra Self-Evolving Creator DNA</strong> measures how you refine an AI cut and continuously tunes your private Cloud Style Profile.
           </p>
 
           <div class="ultra-steps">
@@ -2954,34 +3257,80 @@
               <span class="ultra-step-idx">3</span>
               <div>
                 <strong>Edit-Delta Sync Evolves Your Creator DNA</strong>
-                <span>On your next Ultra run, Studio PC feeds your structured manual edit deltas back into your persistent <code>styleProfile</code> — so every future project starts closer to your signature cut.</span>
+                <span>On your next Ultra run, Studio PC feeds your manual edit refinements back into your persistent Creator DNA — so every future project starts closer to your signature cut.</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="dna-code-card" aria-label="Example Creator DNA styleProfile JSON">
-          <div class="dna-code-head">
-            <span>users/{uid}/wallet/main.styleProfile</span>
-            <span>SYNCED ACROSS DEVICES</span>
+        <div class="dna-telemetry-card" aria-label="Creator DNA visual telemetry meters">
+          <div class="dna-telemetry-head">
+            <span class="dna-head-title">
+              <span class="dna-pulse-dot" aria-hidden="true"></span>
+              <span>Creator DNA Telemetry</span>
+            </span>
+            <span class="dna-sync-pill">CLOUD SYNCED · 12 REVISIONS</span>
           </div>
-          <pre>{
-  <span class="k">"pacingProfile"</span>: <span class="s">"tight_retention_hook"</span>,
-  <span class="k">"avgCutLengthSec"</span>: <span class="n">1.85</span>,
-  <span class="k">"hookZoomPunch"</span>: <span class="n">1.12</span>,
-  <span class="k">"captionStyle"</span>: {
-    <span class="k">"format"</span>: <span class="s">".ass_kinetic"</span>,
-    <span class="k">"yPct"</span>: <span class="n">76</span>,
-    <span class="k">"highlightColor"</span>: <span class="s">"#38d6c4"</span>,
-    <span class="k">"uppercase"</span>: <span class="n">true</span>
-  },
-  <span class="k">"audioMastering"</span>: {
-    <span class="k">"targetLufs"</span>: <span class="n">-14</span>,
-    <span class="k">"duckingDb"</span>: <span class="n">-14</span>
-  },
-  <span class="k">"colorGrade"</span>: <span class="s">"cinema_teal"</span>,
-  <span class="k">"deltaRevisionsLearned"</span>: <span class="n">12</span>
-}</pre>
+
+          <div class="dna-meter-list">
+            <div class="dna-meter-item">
+              <div class="dna-meter-top">
+                <span class="dna-meter-label">Pacing Cadence · Tight Retention Hook</span>
+                <span class="dna-meter-val">1.85s avg cut</span>
+              </div>
+              <div class="dna-meter-track">
+                <div class="dna-meter-fill" style="width: 86%;"></div>
+              </div>
+            </div>
+
+            <div class="dna-meter-item">
+              <div class="dna-meter-top">
+                <span class="dna-meter-label">Hook Zoom Punch Intensity</span>
+                <span class="dna-meter-val gold">1.12× scale</span>
+              </div>
+              <div class="dna-meter-track">
+                <div class="dna-meter-fill gold" style="width: 74%;"></div>
+              </div>
+            </div>
+
+            <div class="dna-meter-item">
+              <div class="dna-meter-top">
+                <span class="dna-meter-label">Broadcast Audio Mastering</span>
+                <span class="dna-meter-val">-14.0 LUFS · -14 dB Duck</span>
+              </div>
+              <div class="dna-meter-track">
+                <div class="dna-meter-fill" style="width: 82%;"></div>
+              </div>
+            </div>
+
+            <div class="dna-meter-item">
+              <div class="dna-meter-top">
+                <span class="dna-meter-label">Kinetic Caption Geometry</span>
+                <span class="dna-meter-val gold">76% Y-Safe · Uppercase</span>
+              </div>
+              <div class="dna-chips-row">
+                <span class="dna-chip">Burned .ASS Kinetic</span>
+                <span class="dna-chip">
+                  <span class="dna-swatch" style="background:#38d6c4;"></span>
+                  <span>Teal Accent</span>
+                </span>
+                <span class="dna-chip">EN + Devanagari</span>
+              </div>
+            </div>
+
+            <div class="dna-meter-item">
+              <div class="dna-meter-top">
+                <span class="dna-meter-label">Signature Color LUT</span>
+                <span class="dna-meter-val">Cinema Teal</span>
+              </div>
+              <div class="dna-lut-strip" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="dna-telemetry-foot">
+            <span>Synced privately across Windows PC &amp; Web</span>
+            <strong>Ultra Adaptive · Active</strong>
+          </div>
         </div>
       </div>
     </section>
@@ -2993,7 +3342,7 @@
           <div class="section-label">Pay Only for Cloud AI Intelligence</div>
           <h2 id="tiersHeading">Unified Credit Wallet — 0 Credits for Local Exports</h2>
           <p class="section-desc">
-            Every new Google account starts with <strong>30 free AI credits</strong> synced automatically via <code>users/{uid}/wallet/main</code>. Local editing, proxies, color grading, audio mastering, and FFmpeg GPU exports are always <strong>0 credits</strong>.
+            Every new Google account starts with <strong>30 free AI credits</strong> synced automatically via your Unified Cloud Wallet. Local editing, proxies, color grading, audio mastering, and FFmpeg GPU exports are always <strong>0 credits</strong>.
           </p>
         </div>
       </div>
@@ -3021,7 +3370,7 @@
           <div>
             <span class="tier-cost-badge">90 Credits / Run</span>
             <h3>Ultra Self-Evolving</h3>
-            <p>Frontier reasoning models paired with your live <strong>Creator DNA (<code>styleProfile</code>)</strong> — learns from your post-AI manual edits to match your personal channel identity.</p>
+            <p>Frontier reasoning models paired with your live <strong>Creator DNA Profile</strong> — learns from your post-AI manual edits to match your personal channel identity.</p>
           </div>
           <div class="tier-meta">Desktop App (v1.1.0) • Unlocked with Studio Pro 1800 / Agency 5200 packs</div>
         </article>
@@ -3105,7 +3454,7 @@
           </div>
           <div class="compare-cell pc-col" data-col="Taxtron Studio PC (v1.1.0)">
             <span><strong class="gold">Essential (12) · Pro Studio (45) · Ultra (90 cr)</strong></span>
-            <span class="compare-cell-note">Full Creator DNA styleProfile self-evolution</span>
+            <span class="compare-cell-note">Full Creator DNA self-evolving intelligence</span>
           </div>
         </div>
 
@@ -3164,7 +3513,7 @@
 
     <div class="footer-bottom">
       <span>&copy; 2026 Taxtron.in • All rights reserved.</span>
-      <span>Taxtron Studio PC v1.1.0 • Unified Credit Wallet (users/{uid}/wallet/main)</span>
+      <span>Taxtron Studio PC v1.1.0 • Unified Taxtron Cloud Wallet</span>
     </div>
   </footer>
 
@@ -3182,6 +3531,15 @@
       doc,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+    import { mountSriYantra } from "/sri-yantra-engine.js";
+
+    mountSriYantra("#studioSriYantraBackdrop", {
+      preset: "studio",
+      maxTiltDeg: 5,
+      rotationDegPerSec: 0.08,
+      enableScroll: true,
+      enableTilt: true
+    });
 
     const firebaseConfig = {
       apiKey: "AIzaSyAi0b3zJoFQBt_9izjsbJTLvQh3ZQoOpuI",
@@ -3721,7 +4079,7 @@
             const ultraTag = data && data.ultraUnlocked ? " • Ultra" : "";
             if (authCredits) {
               authCredits.textContent = `${balance} cr`;
-              authCredits.title = `${balance} Taxtron Studio AI credits (users/${user.uid}/wallet/main)${ultraTag}`;
+              authCredits.title = `${balance} Taxtron Studio AI credits (Unified Cloud Wallet)${ultraTag}`;
             }
             if (nleWalletBadge) {
               nleWalletBadge.textContent = `Wallet: ${balance} cr synced${ultraTag}`;
