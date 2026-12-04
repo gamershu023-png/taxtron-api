@@ -376,7 +376,7 @@ fn sanitize_stem(path: &Path) -> String {
 
 fn base64_encode(bytes: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(((bytes.len() + 2) / 3) * 4);
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
         let b0 = chunk[0] as u32;
         let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
@@ -410,7 +410,7 @@ fn parse_hms_to_seconds(hms: &str) -> Option<f64> {
 }
 
 fn parse_dimensions_from_video_line(line: &str) -> Option<(u32, u32)> {
-    for token in line.split(|c: char| c == ',' || c == ' ' || c == '[' || c == ']') {
+    for token in line.split([',', ' ', '[', ']']) {
         let t = token.trim();
         if let Some((w_str, h_str)) = t.split_once('x') {
             if w_str.len() >= 2
@@ -1952,7 +1952,7 @@ fn write_http_response(
              Cache-Control: no-store\r\n\
              Connection: close\r\n\r\n\
              {body}",
-            body.as_bytes().len()
+            body.len()
         )
     };
     let _ = stream.write_all(resp.as_bytes());

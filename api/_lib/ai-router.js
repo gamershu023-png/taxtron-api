@@ -601,6 +601,13 @@ export async function runRoutedAgentJson({
         provider: "gemini+anthropic",
         model: `${geminiRes.model}+${polishedRes.model}`,
         modelsUsed: [geminiRes.model, polishedRes.model],
+        usage: {
+          inputTokens: (geminiRes.usage?.inputTokens || 0) + (polishedRes.usage?.inputTokens || 0),
+          outputTokens: (geminiRes.usage?.outputTokens || 0) + (polishedRes.usage?.outputTokens || 0),
+          estimated: Boolean(geminiRes.usage?.estimated || polishedRes.usage?.estimated)
+        },
+        attempts: geminiRes.attempts || [],
+        downgradedToFlash: Boolean(geminiRes.downgradedToFlash),
         tier: route.tier,
         agentKey: route.agentKey,
         usedCreatorDna,

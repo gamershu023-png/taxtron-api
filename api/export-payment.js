@@ -80,33 +80,48 @@ async function handleCreateOrder(req, body, res) {
   const effectiveUid = String(uid || userId || "guest").slice(0, 64);
 
   const fetchImpl = req._fetchImpl || globalThis.fetch;
-  const rzpRes = await fetchImpl("https://api.razorpay.com/v1/orders", {
-    method: "POST",
-    headers: {
-      Authorization: authHeader,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      amount: selectedTier.amountPaise,
-      currency: "INR",
-      receipt,
-      notes: {
-        tier: resolvedTierKey,
-        ...(creditPack
-          ? {
-              packId: creditPack.id,
-              packName: creditPack.name,
-              ultraUnlocked: String(Boolean(creditPack.ultraUnlocked))
-            }
-          : {}),
-        credits: String(selectedTier.credits),
-        displayInr: String(selectedTier.displayInr),
-        projectTitle: String(projectTitle).slice(0, 80),
-        userId: effectiveUid,
-        product: creditPack ? "taxtron_credit_wallet" : "taxtron_video_studio_pro"
-      }
-    })
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  let rzpRes;
+  try {
+    rzpRes = await fetchImpl("https://api.razorpay.com/v1/orders", {
+      method: "POST",
+      headers: {
+        Authorization: authHeader,
+        "Content-Type": "application/json"
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        amount: selectedTier.amountPaise,
+        currency: "INR",
+        receipt,
+        notes: {
+          tier: resolvedTierKey,
+          ...(creditPack
+            ? {
+                packId: creditPack.id,
+                packName: creditPack.name,
+                ultraUnlocked: String(Boolean(creditPack.ultraUnlocked))
+              }
+            : {}),
+          credits: String(selectedTier.credits),
+          displayInr: String(selectedTier.displayInr),
+          projectTitle: String(projectTitle).slice(0, 80),
+          userId: effectiveUid,
+          product: creditPack ? "taxtron_credit_wallet" : "taxtron_video_studio_pro"
+        }
+      })
+    });
+  } catch (fetchErr) {
+    if (fetchErr?.name === "AbortError") {
+      return res.status(504).json({
+        error: "Razorpay order service timed out. Please retry."
+      });
+    }
+    throw fetchErr;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   const data = await rzpRes.json().catch(() => ({}));
   if (!rzpRes.ok) {

@@ -29,22 +29,37 @@ async function generateSarvamTts({ text, languageCode, speaker, pace, apiKey }) 
   }
 
   const targetLang = SARVAM_LANGS.has(languageCode) ? languageCode : "hi-IN";
-  const res = await fetch("https://api.sarvam.ai/text-to-speech", {
-    method: "POST",
-    headers: {
-      "api-subscription-key": apiKey,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      inputs: [cleanText],
-      target_language_code: targetLang,
-      speaker: String(speaker || "anushka").slice(0, 32),
-      pace: Math.max(0.6, Math.min(1.6, Number(pace) || 1.05)),
-      speech_sample_rate: 22050,
-      enable_preprocessing: true,
-      model: "bulbul:v2"
-    })
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 20000);
+  let res;
+  try {
+    res = await fetch("https://api.sarvam.ai/text-to-speech", {
+      method: "POST",
+      headers: {
+        "api-subscription-key": apiKey,
+        "Content-Type": "application/json"
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        inputs: [cleanText],
+        target_language_code: targetLang,
+        speaker: String(speaker || "anushka").slice(0, 32),
+        pace: Math.max(0.6, Math.min(1.6, Number(pace) || 1.05)),
+        speech_sample_rate: 22050,
+        enable_preprocessing: true,
+        model: "bulbul:v2"
+      })
+    });
+  } catch (fetchErr) {
+    if (fetchErr?.name === "AbortError") {
+      const timeoutErr = new Error("Sarvam TTS request timed out. Please retry.");
+      timeoutErr.statusCode = 504;
+      throw timeoutErr;
+    }
+    throw fetchErr;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -116,10 +131,13 @@ export default async function handler(req, res) {
           : "");
 
       if (mode === "tts_edge" && edgeTtsUrl) {
+        const edgeController = new AbortController();
+        const edgeTimeoutId = setTimeout(() => edgeController.abort(), 12000);
         try {
           const edgeRes = await fetch(edgeTtsUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            signal: edgeController.signal,
             body: JSON.stringify({
               text: cleanText,
               voice: voiceName,
@@ -142,6 +160,8 @@ export default async function handler(req, res) {
           }
         } catch (edgeErr) {
           console.warn("[generate-audio] Edge-TTS worker fallback to browser preview:", edgeErr.message);
+        } finally {
+          clearTimeout(edgeTimeoutId);
         }
       }
 
@@ -173,6 +193,8 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error("[generate-audio] Error:", err);
-    return res.status(500).json({ error: err.message || "Audio generation failed." });
+    const rawStatus = Number(err?.statusCode || err?.status);
+    const status = Number.isInteger(rawStatus) && rawStatus >= 400 && rawStatus <= 599 ? rawStatus : 500;
+    return res.status(status).json({ error: err.message || "Audio generation failed." });
   }
 }

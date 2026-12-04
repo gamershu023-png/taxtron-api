@@ -153,11 +153,19 @@ export default async function handler(req, res) {
       webhookSecret: process.env.MODAL_WEBHOOK_SECRET || ""
     };
 
-    const modalRes = await fetch(modalWebhookUrl, {
-      method: "POST",
-      headers: webhookHeaders,
-      body: JSON.stringify(dispatchPayload)
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    let modalRes;
+    try {
+      modalRes = await fetch(modalWebhookUrl, {
+        method: "POST",
+        headers: webhookHeaders,
+        signal: controller.signal,
+        body: JSON.stringify(dispatchPayload)
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     const modalData = await modalRes.json().catch(() => ({}));
     if (!modalRes.ok || modalData.ok === false) {

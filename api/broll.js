@@ -23,6 +23,16 @@ export const config = {
   maxDuration: 35
 };
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 function getCache(key) {
   const entry = STOCK_CACHE.get(key);
   if (!entry) return null;
@@ -68,7 +78,7 @@ async function extractKeywordsFree(promptText, maxWords = 4) {
   for (const modelName of keywordModels) {
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
+      const res = await fetchWithTimeout(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -84,7 +94,7 @@ async function extractKeywordsFree(promptText, maxWords = 4) {
           ],
           generationConfig: getAgentGenerationConfig("agent4", { temperature: 0.1, maxOutputTokens: 24 }, modelName)
         })
-      });
+      }, 8000);
       if (!res.ok) continue;
       const data = await res.json().catch(() => ({}));
       const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
@@ -111,7 +121,7 @@ async function searchPexels(query, aspectRatio, pageOffset = 1) {
   try {
     const orientation = aspectRatio === "16:9" ? "landscape" : aspectRatio === "1:1" ? "square" : "portrait";
     const url = `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&orientation=${orientation}&per_page=4&page=${pageOffset}`;
-    const res = await fetch(url, { headers: { Authorization: key } });
+    const res = await fetchWithTimeout(url, { headers: { Authorization: key } }, 8000);
     if (!res.ok) return null;
     const data = await res.json().catch(() => ({}));
     const photo = Array.isArray(data.photos) && data.photos[0];
@@ -136,7 +146,7 @@ async function searchPixabay(query, aspectRatio) {
   try {
     const orientation = aspectRatio === "16:9" ? "horizontal" : "vertical";
     const url = `https://pixabay.com/api/?key=${encodeURIComponent(key)}&q=${encodeURIComponent(query)}&image_type=photo&orientation=${orientation}&safesearch=true&per_page=5`;
-    const res = await fetch(url);
+    const res = await fetchWithTimeout(url, {}, 8000);
     if (!res.ok) return null;
     const data = await res.json().catch(() => ({}));
     const hit = Array.isArray(data.hits) && data.hits[0];
@@ -161,9 +171,9 @@ async function searchWikimedia(query) {
       `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6` +
       `&gsrsearch=${encodeURIComponent(query + " filetype:bitmap")}&gsrlimit=8&prop=imageinfo` +
       `&iiprop=url|size|mime&iiurlwidth=1280&format=json&origin=*`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       headers: { "User-Agent": "TaxtronAIStudio/1.0 (https://taxtron.in/edit)" }
-    });
+    }, 8000);
     if (!res.ok) return null;
     const data = await res.json().catch(() => ({}));
     const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
@@ -326,7 +336,7 @@ async function handleGenerateAction(body, res) {
         if (process.env.MODAL_WEBHOOK_SECRET) {
           headers["X-Taxtron-Webhook-Secret"] = process.env.MODAL_WEBHOOK_SECRET;
         }
-        const mRes = await fetch(brollWebhook, {
+        const mRes = await fetchWithTimeout(brollWebhook, {
           method: "POST",
           headers,
           body: JSON.stringify({
@@ -336,7 +346,7 @@ async function handleGenerateAction(body, res) {
             aspectRatio,
             webhookSecret: process.env.MODAL_WEBHOOK_SECRET || ""
           })
-        });
+        }, 18000);
         const mData = await mRes.json().catch(() => ({}));
         if (mRes.ok && mData.ok && (mData.downloadUrl || mData.imageBase64)) {
           return res.status(200).json({
