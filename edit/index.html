@@ -329,17 +329,22 @@
             <button type="button" class="preset-pill" data-preset="3D Motion Graphics">3D Graphics</button>
           </div>
 
-          <div class="prompt-wrap">
-            <textarea
-              id="directorPrompt"
-              class="prompt-input"
-              rows="2"
-              placeholder="Describe your edit... e.g. Cut pauses, zoom-punch hook, Brand PR badge, 3D captions, or 3D metric card."
-            ></textarea>
+          <button type="button" id="autoEditBtn" class="btn btn-ai" title="One-click 8-Agent DAG: Listen → Style Scout → Synthesize → Direct → Continuity/Sound → QA → Cost Control (no text prompt required)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span id="autoEditBtnLabel">Zero-Prompt Auto-Direct</span>
+          </button>
+          <div class="zero-prompt-hint">One-click 8-Agent DAG (Listen → Style Pack → Cut &amp; Captions → QA • ≤₹13 target)</div>
 
-            <details class="disclosure-box">
-              <summary>Prompt Ideas &amp; Options</summary>
+          <div class="prompt-wrap">
+            <details id="optionalPromptDisclosure" class="disclosure-box optional-prompt-disclosure">
+              <summary>Optional Text Direction &amp; Prompt Ideas</summary>
               <div class="disclosure-body">
+                <textarea
+                  id="directorPrompt"
+                  class="prompt-input"
+                  rows="2"
+                  placeholder="Optional: override style, pacing, or add specific notes... (leave empty for Zero-Prompt Auto-Direct)"
+                ></textarea>
                 <label class="toggle-inline" title="When enabled, refines your current timeline instead of generating a fresh single-pass draft">
                   <input type="checkbox" id="refineModeToggle" />
                   <span>Refine existing timeline</span>
@@ -383,15 +388,10 @@
             </div>
           </div>
 
-          <button type="button" id="autoEditBtn" class="btn btn-ai">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span id="autoEditBtnLabel">Auto-Edit with AI Director</span>
-          </button>
-
           <div id="directorStatus" class="director-status hidden" role="status" aria-live="polite">
             <span class="spinner"></span>
-            <span id="directorStepPill" class="step-pill">1/4</span>
-            <span id="directorStatusText">Analyzing &amp; Generating Plan...</span>
+            <span id="directorStepPill" class="step-pill">1/6</span>
+            <span id="directorStatusText">Running 8-Agent DAG...</span>
           </div>
 
           <div id="listenScoutCard" class="listen-scout-card hidden" role="status" aria-live="polite">
@@ -408,6 +408,14 @@
               </div>
             </div>
             <div id="listenScoutTags" class="listen-scout-tags hidden"></div>
+          </div>
+
+          <div id="dagTelemetryBox" class="dag-telemetry-box hidden" role="status" aria-live="polite">
+            <div class="dag-telemetry-head">
+              <span>Agents 7 &amp; 8 · Cost &amp; DAG Boss</span>
+              <span id="dagCostBadge" class="dag-cost-badge">₹0.00 / ₹13 target</span>
+            </div>
+            <p id="dagAgentTrail" class="dag-agent-trail"></p>
           </div>
 
           <div id="directorNotesBox" class="director-notes hidden">
@@ -1492,6 +1500,11 @@
         fileName: String(job.fileName || "taxtron-reel.mp4").slice(0, 90),
         downloadUrl: validUrl,
         outputUrl: validUrl,
+        ...(job.templateId ? { templateId: String(job.templateId).slice(0, 60) } : {}),
+        ...(Number.isFinite(Number(job.qaScore)) ? { qaScore: Number(job.qaScore) } : {}),
+        ...(Number.isFinite(Number(job.keptWithoutEditRatio)) ? { keptWithoutEditRatio: Number(job.keptWithoutEditRatio) } : {}),
+        ...(job.costControl && typeof job.costControl === "object" ? { costControl: job.costControl } : {}),
+        ...(job.agentTelemetry && typeof job.agentTelemetry === "object" ? { agentTelemetry: job.agentTelemetry } : {}),
         updatedAtMs: Date.now(),
         updatedAt: serverTimestamp()
       };
@@ -1501,6 +1514,45 @@
       }
       await setDoc(ref, cleanPayload, { merge: true });
       return true;
+    }
+
+    async function logAgentJobTelemetry(entry) {
+      const user = auth.currentUser;
+      if (!user || !entry || !entry.jobId) return false;
+      const safeId = String(entry.jobId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+      if (!safeId) return false;
+      try {
+        const ref = doc(db, "edit_jobs", safeId);
+        await setDoc(
+          ref,
+          {
+            jobId: safeId,
+            uid: user.uid,
+            recordType: "ai_dag_run",
+            status: "ai_directed",
+            stage: "ai_directed",
+            projectTitle: String(entry.projectTitle || "Taxtron Reel").slice(0, 80),
+            templateId: String(entry.templateId || "").slice(0, 60),
+            zeroPromptMode: Boolean(entry.zeroPromptMode),
+            ...(Number.isFinite(Number(entry.qaScore)) ? { qaScore: Number(entry.qaScore) } : {}),
+            ...(Number.isFinite(Number(entry.keptWithoutEditRatio))
+              ? { keptWithoutEditRatio: Number(entry.keptWithoutEditRatio) }
+              : {}),
+            ...(entry.costControl && typeof entry.costControl === "object" ? { costControl: entry.costControl } : {}),
+            ...(entry.agentTelemetry && typeof entry.agentTelemetry === "object"
+              ? { agentTelemetry: entry.agentTelemetry }
+              : {}),
+            updatedAtMs: Date.now(),
+            createdAtMs: entry.createdAtMs || Date.now(),
+            updatedAt: serverTimestamp()
+          },
+          { merge: true }
+        );
+        return true;
+      } catch (err) {
+        console.warn("[TaxtronFirebase] logAgentJobTelemetry skipped:", err?.message || err);
+        return false;
+      }
     }
 
     /**
@@ -1706,6 +1758,82 @@
       });
     }
 
+    async function recordTemplateWinRate(templateId, stats = {}) {
+      const user = auth.currentUser;
+      const safeId = String(templateId || "").trim().toLowerCase();
+      if (!user || !safeId || ["brand", "vlog", "2d", "3d_captions", "3d_graphics"].includes(safeId)) return false;
+
+      const eventType = String(stats.event || "render");
+      const hasKeepSample = Number.isFinite(Number(stats.keptWithoutEditRatio));
+      const keepSample = hasKeepSample ? Math.max(0, Math.min(1, Number(stats.keptWithoutEditRatio))) : null;
+      const hasRetentionSample = Number.isFinite(Number(stats.retentionScore));
+      const retentionSample = hasRetentionSample ? Math.max(0, Math.min(1, Number(stats.retentionScore))) : null;
+
+      try {
+        const ref = doc(db, "edit_templates", safeId);
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return;
+          const d = snap.data() || {};
+          const prevRenders = Math.max(0, Number(d.rendersCompleted || d.metrics?.rendersCompleted) || 0);
+          const prevExports = Math.max(0, Number(d.exportsCompleted || d.exportsCount || d.metrics?.exportsCompleted) || 0);
+          const prevOverrides = Math.max(0, Number(d.userOverrides || d.metrics?.userOverrides) || 0);
+          const prevKeep = Number.isFinite(Number(d.keptWithoutEditRatio ?? d.metrics?.keepRate))
+            ? Math.max(0, Math.min(1, Number(d.keptWithoutEditRatio ?? d.metrics?.keepRate)))
+            : 0.85;
+          const prevRetention = Number.isFinite(Number(d.avgRetentionScore ?? d.metrics?.avgRetentionScore))
+            ? Math.max(0, Math.min(1, Number(d.avgRetentionScore ?? d.metrics?.avgRetentionScore)))
+            : 0.82;
+
+          const nextRenders = eventType === "render" ? prevRenders + 1 : prevRenders;
+          const nextExports = eventType === "export" ? prevExports + 1 : prevExports;
+          const nextOverrides = eventType === "override" ? prevOverrides + 1 : prevOverrides;
+
+          const sampleWeight = Math.max(1, prevRenders + prevExports);
+          const nextKeep =
+            keepSample !== null
+              ? Number(((prevKeep * sampleWeight + keepSample) / (sampleWeight + 1)).toFixed(3))
+              : eventType === "override"
+              ? Number(Math.max(0, (prevKeep * sampleWeight) / (sampleWeight + 0.5)).toFixed(3))
+              : prevKeep;
+
+          const nextRetention =
+            retentionSample !== null
+              ? Number(((prevRetention * sampleWeight + retentionSample) / (sampleWeight + 1)).toFixed(3))
+              : prevRetention;
+
+          const winRate = Number((nextKeep * 0.6 + nextRetention * 0.4).toFixed(3));
+          const prevMetrics = d.metrics && typeof d.metrics === "object" ? d.metrics : {};
+
+          // Update strictly within firestore.rules edit_templates allowlist
+          tx.update(ref, {
+            rendersCompleted: nextRenders,
+            exportsCompleted: nextExports,
+            exportsCount: nextExports,
+            userOverrides: nextOverrides,
+            keptWithoutEditRatio: nextKeep,
+            avgRetentionScore: nextRetention,
+            metrics: {
+              ...prevMetrics,
+              rendersCompleted: nextRenders,
+              exportsCompleted: nextExports,
+              userOverrides: nextOverrides,
+              keepRate: nextKeep,
+              avgRetentionScore: nextRetention,
+              winRate,
+              lastDirectorModel: String(stats.directorModel || prevMetrics.lastDirectorModel || "").slice(0, 40),
+              lastUpdatedMs: Date.now()
+            },
+            updatedAt: serverTimestamp()
+          });
+        });
+        return true;
+      } catch (err) {
+        console.warn("[TaxtronFirebase] recordTemplateWinRate skipped:", err?.message || err);
+        return false;
+      }
+    }
+
     async function recordTemplateMetric(templateId, metricField) {
       const user = auth.currentUser;
       const safeId = String(templateId || "").trim().toLowerCase();
@@ -1792,11 +1920,13 @@
       saveUserTemplate,
       checkAndConsumeAiDraftQuota,
       recordTemplateMetric,
+      recordTemplateWinRate,
       rateCloudTemplate,
       uploadClipToStorage,
       uploadAssetToStorage,
       subscribeExportJob,
       upsertExportJob,
+      logAgentJobTelemetry,
       subscribeUserExports,
       deleteExportJob,
       recordVerifiedPayment,

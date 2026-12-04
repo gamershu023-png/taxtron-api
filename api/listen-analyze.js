@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { getAgentModelChain, getAgentGenerationConfig, TIER1_MODELS } from "../lib/gemini-models.js";
 import { setCors } from "./_lib/cors.js";
+import { createJobCostLedger, estimateTokensFromParts, extractTokenUsage } from "./_lib/cost-controller.js";
 
 const LISTEN_CACHE = globalThis.__TAXTRON_LISTEN_CACHE__ || new Map();
 globalThis.__TAXTRON_LISTEN_CACHE__ = LISTEN_CACHE;
@@ -747,14 +748,33 @@ export default async function handler(req, res) {
 
     const cached = LISTEN_CACHE.get(cacheKey);
     if (cached && Date.now() - cached.ts < LISTEN_CACHE_TTL_MS) {
-      return res.status(200).json({ ...cached.payload, cached: true });
+      const cachedLedger = createJobCostLedger();
+      cachedLedger.recordCall({
+        agent: "agent1",
+        stage: "perception",
+        model: cached.payload?.model || TIER1_MODELS.FLASH,
+        provider: cached.payload?.provider || "gemini",
+        cached: true,
+        reason: "SHA-256 perception cache hit ($0)"
+      });
+      return res.status(200).json({ ...cached.payload, cached: true, costTelemetry: cachedLedger.getSummary() });
     }
 
     // Optional faster-whisper pre-transcription when configured
     const whisperData = safeAudioB64 ? await tryFasterWhisperTranscribe(safeAudioB64, safeAudioMime) : null;
 
     const apiKey = (process.env.GEMINI_API_KEY || "").trim();
-    if (!apiKey || !safeAudioB64) {
+    if ((!apiKey && !req._genAI) || !safeAudioB64) {
+      const deterministicLedger = createJobCostLedger();
+      deterministicLedger.recordCall({
+        agent: "agent1",
+        stage: "perception",
+        model: whisperData ? "faster-whisper" : "client-dsp-fallback",
+        provider: whisperData ? "faster-whisper" : "dsp_fallback",
+        inputTokens: 0,
+        outputTokens: 0,
+        reason: "Zero-API DSP/Whisper perception"
+      });
       const deterministic = normalizeListenResult(
         whisperData || {
           transcript: whisperData?.transcript || "",
@@ -777,6 +797,7 @@ export default async function handler(req, res) {
           degraded: !whisperData && Boolean(safeAudioB64)
         }
       );
+      deterministic.costTelemetry = deterministicLedger.getSummary();
       LISTEN_CACHE.set(cacheKey, { ts: Date.now(), payload: deterministic });
       return res.status(200).json(deterministic);
     }
@@ -811,8 +832,17 @@ export default async function handler(req, res) {
 
     parts.push({ text: listenerBrief });
 
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const models = getAgentModelChain("agent2");
+    const genAI = req._genAI || new GoogleGenerativeAI(apiKey);
+    const ledger = createJobCostLedger();
+    const estInputTokens = estimateTokensFromParts(parts, SYSTEM_INSTRUCTION);
+    const flashDecision = ledger.selectFlashOnlyModelChain({
+      stage: "perception",
+      estInputTokens,
+      estOutputTokens: 1600
+    });
+    const models = flashDecision.models.length
+      ? flashDecision.models
+      : getAgentModelChain("agent2").filter((m) => m !== TIER1_MODELS.PRO_PREVIEW && m !== TIER1_MODELS.HYDROGEN);
     let lastErr = null;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -854,11 +884,23 @@ export default async function handler(req, res) {
             parsed.words = whisperData.words;
           }
 
+          const usage = extractTokenUsage(result?.response?.usageMetadata, estInputTokens, rawText);
+          ledger.recordCall({
+            agent: "agent1",
+            stage: "perception",
+            model: modelName,
+            provider: whisperData ? "faster-whisper+gemini" : "gemini",
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            reason: "Agent 1 audio perception (Gemini 3.8 Flash)"
+          });
+
           const normalized = normalizeListenResult(parsed, cleanManifest, clientAudioSignals, effectiveDur, {
             provider: whisperData ? "faster-whisper+gemini" : "gemini",
             model: modelName,
             degraded: false
           });
+          normalized.costTelemetry = ledger.getSummary();
 
           LISTEN_CACHE.set(cacheKey, { ts: Date.now(), payload: normalized });
           if (LISTEN_CACHE.size > 150) {
@@ -876,6 +918,15 @@ export default async function handler(req, res) {
 
     // Graceful degradation on transient Gemini failure: return DSP + whisper analysis instead of breaking clip-drop
     console.warn("[listen-analyze] Falling back to DSP signals:", lastErr?.message || lastErr);
+    ledger.recordCall({
+      agent: "agent1",
+      stage: "perception",
+      model: whisperData ? "faster-whisper" : "client-dsp-fallback",
+      provider: whisperData ? "faster-whisper" : "dsp_fallback",
+      inputTokens: 0,
+      outputTokens: 0,
+      reason: "DSP fallback on transient Gemini failure"
+    });
     const fallbackResult = normalizeListenResult(
       whisperData || {},
       cleanManifest,
@@ -887,6 +938,7 @@ export default async function handler(req, res) {
         degraded: true
       }
     );
+    fallbackResult.costTelemetry = ledger.getSummary();
     return res.status(200).json(fallbackResult);
   } catch (err) {
     console.error("[listen-analyze] Error:", err);

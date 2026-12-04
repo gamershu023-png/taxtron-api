@@ -16,6 +16,11 @@ import {
   extractCreatorDnaFromEdl
 } from "./_lib/ai-router.js";
 import { TIER1_MODELS } from "../lib/gemini-models.js";
+import {
+  createJobCostLedger,
+  estimateTokensFromParts,
+  persistJobAgentTelemetryAdmin
+} from "./_lib/cost-controller.js";
 
 const EDL_CACHE = globalThis.__TAXTRON_EDL_CACHE__ || new Map();
 globalThis.__TAXTRON_EDL_CACHE__ = EDL_CACHE;
@@ -1336,14 +1341,19 @@ export default async function handler(req, res) {
       captionOptions = null,
       tier: rawTier = "",
       runId: rawRunId = "",
+      jobId: rawJobId = "",
       agent = "agent8",
       totalAgents: rawTotalAgents = 8,
       priorAgentsSucceeded = 0,
       styleProfile: clientStyleProfile = null,
+      priorCostTelemetry = null,
+      directorModel: requestedDirectorModel = "",
+      isRetry: clientIsRetry = false,
       bypassCache = false
     } = req.body || {};
 
     tier = normalizeWalletTier(rawTier || req.headers?.["x-taxtron-tier"] || "essential");
+    const jobId = String(rawJobId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
     runId =
       String(rawRunId || req.headers?.["x-taxtron-run-id"] || "")
         .trim()
@@ -1385,10 +1395,12 @@ export default async function handler(req, res) {
     const cleanMusic = sanitizeAvailableMusic(availableMusic);
     const cleanListen = sanitizeListenAnalysisForDirector(listenAnalysis);
 
-    const userPrompt = String(prompt || "").trim() || (
+    const rawUserPrompt = String(prompt || "").trim();
+    const zeroPromptMode = !rawUserPrompt;
+    const userPrompt = rawUserPrompt || (
       stylePreset
-        ? `Apply the "${stylePreset}" style preset with tight pacing, kinetic captions, and impactful motion graphics.`
-        : "Cut pauses, start with a punchy zoom hook, add energetic kinetic captions, and insert relevant motion-graphic overlays."
+        ? `Zero-prompt Auto-Direct: apply the "${stylePreset}" style pack with tight dead-air jump cuts, <=4.5s pattern interrupts, kinetic captions across 100% of speech, and entity-aligned overlays.`
+        : "Zero-prompt Auto-Direct: cut pauses, start with a punchy zoom hook, add energetic kinetic captions across 100% of speech, and insert entity-aligned motion-graphic overlays."
     );
 
     const parts = [];
@@ -1499,10 +1511,28 @@ export default async function handler(req, res) {
       )
       .digest("hex");
 
+    const costLedger = createJobCostLedger({
+      jobId,
+      runId,
+      priorCostTelemetry
+    });
+
     if (!bypassCache) {
       const cachedEntry = EDL_CACHE.get(cacheKey);
       if (cachedEntry && Date.now() - cachedEntry.ts < EDL_CACHE_TTL_MS) {
-        return res.status(200).json({ ...cachedEntry.payload, cached: true });
+        costLedger.recordCall({
+          agent: "agent4",
+          stage: "director",
+          model: cachedEntry.payload?.model || TIER1_MODELS.FLASH,
+          provider: cachedEntry.payload?.provider || "gemini",
+          cached: true,
+          reason: "SHA-256 EDL cache hit ($0)"
+        });
+        return res.status(200).json({
+          ...cachedEntry.payload,
+          cached: true,
+          costControl: costLedger.getSummary()
+        });
       }
     }
 
@@ -1523,26 +1553,99 @@ export default async function handler(req, res) {
       }
     }
 
-    const aiResult = await runRoutedAgentJson({
+    // Agent 7 Cost Controller: selective Director planning (Hydrogen/Pro) vs Flash, hard ₹28 ceiling
+    const estDirectorIn = estimateTokensFromParts(parts, SYSTEM_INSTRUCTION);
+    const directorDecision = costLedger.selectDirectorModelChain({
       tier,
-      agent,
-      systemInstruction: SYSTEM_INSTRUCTION,
-      userPrompt: directorBrief,
-      parts,
-      responseSchema: EDL_RESPONSE_SCHEMA,
-      temperature: 0.35,
-      maxOutputTokens: 8192,
-      styleProfile,
-      geminiApiKey,
-      anthropicApiKey,
-      genAI: req._genAI || null,
-      fetchImpl: req._fetchImpl || globalThis.fetch,
-      validateParsed: (candidate) => {
-        if (!candidate || !Array.isArray(candidate.cuts)) {
-          throw new Error("AI Director response missing required cuts array.");
-        }
-      }
+      clipsCount: cleanManifest.length,
+      totalDurationSec: totalRawDuration,
+      entityCount: cleanListen?.entityTriggers?.length || 0,
+      hasLockedOverrides,
+      hasAudio: Boolean(audioBase64),
+      requestedDirectorModel,
+      estInputTokens: estDirectorIn,
+      estOutputTokens: 2200,
+      isRetry: Boolean(clientIsRetry)
     });
+
+    let aiResult;
+    if (directorDecision.blocked) {
+      const fallbackCuts =
+        existingEdl && Array.isArray(existingEdl.cuts) && existingEdl.cuts.length > 0
+          ? existingEdl.cuts
+          : cleanManifest.map((c, idx) => ({
+              clipId: c.clipId,
+              startSec: 0,
+              endSec: c.durationSec,
+              zoomPunch: idx === 0,
+              transition: idx === 0 ? "cut" : "zoom_in"
+            }));
+      aiResult = {
+        parsed: {
+          projectTitle: existingEdl?.projectTitle || "Taxtron Auto-Direct Reel",
+          stylePreset: stylePreset || "2D Kinetic Motion",
+          colorGrade: existingEdl?.colorGrade || "clean_studio",
+          beatSync: true,
+          musicDuckingDb: -14,
+          matchedTemplateId: cleanTemplates[0]?.id || "",
+          matchedMusicId: cleanMusic[0]?.id || "",
+          synthesizedTemplate: null,
+          cuts: fallbackCuts,
+          captions: existingEdl?.captions || [],
+          overlays: existingEdl?.overlays || [],
+          directorNotes: "Agent 7 Cost Controller enforced ₹28 hard ceiling using deterministic timeline safety cleanup."
+        },
+        model: "deterministic-budget-cap",
+        provider: "cost_controller",
+        modelsUsed: ["deterministic-budget-cap"],
+        usage: { inputTokens: 0, outputTokens: 0 },
+        downgradedToFlash: true,
+        usedCreatorDna: false
+      };
+      costLedger.recordCall({
+        agent: "agent4",
+        stage: "director",
+        model: "deterministic-fallback",
+        provider: "cost_controller",
+        inputTokens: 0,
+        outputTokens: 0,
+        downgraded: true,
+        reason: directorDecision.reason
+      });
+    } else {
+      aiResult = await runRoutedAgentJson({
+        tier,
+        agent,
+        systemInstruction: SYSTEM_INSTRUCTION,
+        userPrompt: directorBrief,
+        parts,
+        responseSchema: EDL_RESPONSE_SCHEMA,
+        temperature: 0.35,
+        maxOutputTokens: 8192,
+        styleProfile,
+        overrideGeminiModels: directorDecision.models,
+        allowClaude: Boolean(directorDecision.allowClaude),
+        geminiApiKey,
+        anthropicApiKey,
+        genAI: req._genAI || null,
+        fetchImpl: req._fetchImpl || globalThis.fetch,
+        validateParsed: (candidate) => {
+          if (!candidate || !Array.isArray(candidate.cuts)) {
+            throw new Error("AI Director response missing required cuts array.");
+          }
+        }
+      });
+      costLedger.recordCall({
+        agent: "agent4",
+        stage: "director",
+        model: aiResult.model || directorDecision.selectedPrimary || TIER1_MODELS.FLASH,
+        provider: aiResult.provider || "gemini",
+        inputTokens: aiResult.usage?.inputTokens ?? estDirectorIn,
+        outputTokens: aiResult.usage?.outputTokens ?? 1600,
+        downgraded: Boolean(directorDecision.downgraded || aiResult.downgradedToFlash),
+        reason: directorDecision.reason
+      });
+    }
 
     let parsed = aiResult.parsed;
 
@@ -1596,7 +1699,7 @@ export default async function handler(req, res) {
     let reviewerSource = "deterministic-fallback";
     const modelsUsedSet = new Set(Array.isArray(aiResult.modelsUsed) ? aiResult.modelsUsed : [aiResult.model].filter(Boolean));
 
-    const canCallGeminiReviewer = Boolean(geminiApiKey || req._genAI);
+    const canCallGeminiReviewer = Boolean(geminiApiKey || req._genAI) && !directorDecision.blocked;
     if (canCallGeminiReviewer) {
       try {
         const reviewerBrief = [
@@ -1616,23 +1719,42 @@ export default async function handler(req, res) {
           `DIRECTOR CANDIDATE EDL:\n${JSON.stringify(parsed)}`
         ].join("\n\n");
 
-        const revRes = await callGeminiJson({
-          apiKey: geminiApiKey,
-          genAI: req._genAI || null,
-          models: REVIEWER_MODELS,
-          agentKey: "agent6",
-          systemInstruction: REVIEWER_SYSTEM_INSTRUCTION,
-          parts: [{ text: reviewerBrief }],
-          responseSchema: REVIEWER_RESPONSE_SCHEMA,
-          temperature: 0.15,
-          maxOutputTokens: 2048
+        const estRevIn = estimateTokensFromParts([{ text: reviewerBrief }], REVIEWER_SYSTEM_INSTRUCTION);
+        const reviewerDecision = costLedger.selectFlashOnlyModelChain({
+          stage: "qa_review",
+          estInputTokens: estRevIn,
+          estOutputTokens: 900
         });
 
-        if (revRes && revRes.parsed && typeof revRes.parsed.approved === "boolean") {
-          reviewerOutput = revRes.parsed;
-          reviewerModelUsed = revRes.model || TIER1_MODELS.FLASH;
-          reviewerSource = "gemini-3.8-flash";
-          modelsUsedSet.add(reviewerModelUsed);
+        if (!reviewerDecision.blocked) {
+          const revRes = await callGeminiJson({
+            apiKey: geminiApiKey,
+            genAI: req._genAI || null,
+            models: reviewerDecision.models,
+            agentKey: "agent6",
+            systemInstruction: REVIEWER_SYSTEM_INSTRUCTION,
+            parts: [{ text: reviewerBrief }],
+            responseSchema: REVIEWER_RESPONSE_SCHEMA,
+            temperature: 0.15,
+            maxOutputTokens: 2048
+          });
+
+          costLedger.recordCall({
+            agent: "agent6",
+            stage: "qa_review",
+            model: revRes?.model || reviewerDecision.selectedPrimary || TIER1_MODELS.FLASH,
+            provider: "gemini",
+            inputTokens: revRes?.usage?.inputTokens ?? estRevIn,
+            outputTokens: revRes?.usage?.outputTokens ?? 600,
+            reason: reviewerDecision.reason
+          });
+
+          if (revRes && revRes.parsed && typeof revRes.parsed.approved === "boolean") {
+            reviewerOutput = revRes.parsed;
+            reviewerModelUsed = revRes.model || TIER1_MODELS.FLASH;
+            reviewerSource = "gemini-3.8-flash";
+            modelsUsedSet.add(reviewerModelUsed);
+          }
         }
       } catch (revErr) {
         console.warn("[auto-edit] Agent 6 Reviewer fallback to deterministic audit:", revErr?.message || revErr);
@@ -1648,74 +1770,94 @@ export default async function handler(req, res) {
     let patchModelUsed = null;
 
     if (needsSurgicalRetry && canCallGeminiReviewer && surgicalRetryCount < MAX_QA_SURGICAL_RETRIES) {
-      surgicalRetryCount = 1;
-      try {
-        const combinedDefects = [
-          ...preAudit.issues.map((i) => ({
-            category: i.code,
-            severity: i.severity,
-            description: i.message,
-            surgicalFixInstruction: i.message
-          })),
-          ...llmDefects
-        ];
+      const combinedDefects = [
+        ...preAudit.issues.map((i) => ({
+          category: i.code,
+          severity: i.severity,
+          description: i.message,
+          surgicalFixInstruction: i.message
+        })),
+        ...llmDefects
+      ];
 
-        const patchBrief = [
-          `ASPECT RATIO: ${String(aspectRatio || "9:16")}`,
-          `CLIPS MANIFEST:\n${JSON.stringify(cleanManifest)}`,
-          hasLockedOverrides
-            ? `USER-LOCKED OVERRIDES (DO NOT ALTER):\n${JSON.stringify(lockedSummary)}`
-            : "",
-          cleanListen?.entityTriggers?.length
-            ? `ENTITY TRIGGERS TO ALIGN:\n${JSON.stringify(cleanListen.entityTriggers)}`
-            : "",
-          `AGENT 6 DEFECTS TO FIX SURGICALLY:\n${JSON.stringify(combinedDefects.slice(0, 12))}`,
-          reviewerOutput?.surgicalPatchPrompt
-            ? `SURGICAL PATCH INSTRUCTION:\n${reviewerOutput.surgicalPatchPrompt}`
-            : "",
-          `CURRENT DRAFT EDL:\n${JSON.stringify(parsed)}`
-        ]
-          .filter(Boolean)
-          .join("\n\n");
+      const patchBrief = [
+        `ASPECT RATIO: ${String(aspectRatio || "9:16")}`,
+        `CLIPS MANIFEST:\n${JSON.stringify(cleanManifest)}`,
+        hasLockedOverrides
+          ? `USER-LOCKED OVERRIDES (DO NOT ALTER):\n${JSON.stringify(lockedSummary)}`
+          : "",
+        cleanListen?.entityTriggers?.length
+          ? `ENTITY TRIGGERS TO ALIGN:\n${JSON.stringify(cleanListen.entityTriggers)}`
+          : "",
+        `AGENT 6 DEFECTS TO FIX SURGICALLY:\n${JSON.stringify(combinedDefects.slice(0, 12))}`,
+        reviewerOutput?.surgicalPatchPrompt
+          ? `SURGICAL PATCH INSTRUCTION:\n${reviewerOutput.surgicalPatchPrompt}`
+          : "",
+        `CURRENT DRAFT EDL:\n${JSON.stringify(parsed)}`
+      ]
+        .filter(Boolean)
+        .join("\n\n");
 
-        const patchRes = await callGeminiJson({
-          apiKey: geminiApiKey,
-          genAI: req._genAI || null,
-          models: REVIEWER_MODELS,
-          agentKey: "agent6",
-          systemInstruction: SURGICAL_PATCH_SYSTEM_INSTRUCTION,
-          parts: [{ text: patchBrief }],
-          responseSchema: EDL_RESPONSE_SCHEMA,
-          temperature: 0.2,
-          maxOutputTokens: 8192
-        });
+      const estPatchIn = estimateTokensFromParts([{ text: patchBrief }], SURGICAL_PATCH_SYSTEM_INSTRUCTION);
+      const patchDecision = costLedger.selectFlashOnlyModelChain({
+        stage: "surgical_patch_retry",
+        estInputTokens: estPatchIn,
+        estOutputTokens: 2000
+      });
 
-        if (patchRes?.parsed && Array.isArray(patchRes.parsed.cuts) && patchRes.parsed.cuts.length > 0) {
-          const candidatePatched = {
-            ...parsed,
-            ...patchRes.parsed,
-            matchedTemplateId: patchRes.parsed.matchedTemplateId || parsed.matchedTemplateId || matchedTemplateId,
-            matchedMusicId: patchRes.parsed.matchedMusicId || parsed.matchedMusicId || matchedMusicId,
-            synthesizedTemplate: parsed.synthesizedTemplate || patchRes.parsed.synthesizedTemplate || null
-          };
-          const patchAudit = auditEdlDeterministically({
-            edl: candidatePatched,
-            existingEdl,
-            clipsManifest: cleanManifest,
-            listenAnalysis: cleanListen,
-            aspectRatio: String(aspectRatio || "9:16"),
-            synthesizedTemplate: cleanSynthesizedTemplate,
-            captionOptions
+      if (!patchDecision.blocked) {
+        surgicalRetryCount = 1;
+        try {
+          const patchRes = await callGeminiJson({
+            apiKey: geminiApiKey,
+            genAI: req._genAI || null,
+            models: patchDecision.models,
+            agentKey: "agent6",
+            systemInstruction: SURGICAL_PATCH_SYSTEM_INSTRUCTION,
+            parts: [{ text: patchBrief }],
+            responseSchema: EDL_RESPONSE_SCHEMA,
+            temperature: 0.2,
+            maxOutputTokens: 8192
           });
-          if (patchAudit.score >= preAudit.score - 5 || candidatePatched.cuts.length >= parsed.cuts.length) {
-            parsed = candidatePatched;
-            patchModelUsed = patchRes.model || TIER1_MODELS.FLASH;
-            surgicalRetryUsed = true;
-            modelsUsedSet.add(patchModelUsed);
+
+          costLedger.recordCall({
+            agent: "agent6",
+            stage: "surgical_patch_retry",
+            model: patchRes?.model || patchDecision.selectedPrimary || TIER1_MODELS.FLASH,
+            provider: "gemini",
+            inputTokens: patchRes?.usage?.inputTokens ?? estPatchIn,
+            outputTokens: patchRes?.usage?.outputTokens ?? 1400,
+            downgraded: true,
+            reason: "Surgical QA retry strictly routed to Gemini 3.8 Flash"
+          });
+
+          if (patchRes?.parsed && Array.isArray(patchRes.parsed.cuts) && patchRes.parsed.cuts.length > 0) {
+            const candidatePatched = {
+              ...parsed,
+              ...patchRes.parsed,
+              matchedTemplateId: patchRes.parsed.matchedTemplateId || parsed.matchedTemplateId || matchedTemplateId,
+              matchedMusicId: patchRes.parsed.matchedMusicId || parsed.matchedMusicId || matchedMusicId,
+              synthesizedTemplate: parsed.synthesizedTemplate || patchRes.parsed.synthesizedTemplate || null
+            };
+            const patchAudit = auditEdlDeterministically({
+              edl: candidatePatched,
+              existingEdl,
+              clipsManifest: cleanManifest,
+              listenAnalysis: cleanListen,
+              aspectRatio: String(aspectRatio || "9:16"),
+              synthesizedTemplate: cleanSynthesizedTemplate,
+              captionOptions
+            });
+            if (patchAudit.score >= preAudit.score - 5 || candidatePatched.cuts.length >= parsed.cuts.length) {
+              parsed = candidatePatched;
+              patchModelUsed = patchRes.model || TIER1_MODELS.FLASH;
+              surgicalRetryUsed = true;
+              modelsUsedSet.add(patchModelUsed);
+            }
           }
+        } catch (patchErr) {
+          console.warn("[auto-edit] Agent 6 surgical retry fallback to deterministic cleanup:", patchErr?.message || patchErr);
         }
-      } catch (patchErr) {
-        console.warn("[auto-edit] Agent 6 surgical retry fallback to deterministic cleanup:", patchErr?.message || patchErr);
       }
     }
 
@@ -1813,6 +1955,35 @@ export default async function handler(req, res) {
       settled = true;
     }
 
+    const costControl = costLedger.getSummary();
+    const agentTelemetry = {
+      jobId: jobId || runId,
+      runId,
+      zeroPromptMode,
+      directorModel: aiResult.model || directorDecision.selectedPrimary || TIER1_MODELS.FLASH,
+      directorSelectionReason: directorDecision.reason,
+      reviewerModel: reviewerModelUsed || "deterministic-fallback",
+      patchModel: patchModelUsed || null,
+      surgicalRetryUsed,
+      qaScore: finalAudit.score,
+      templateId: matchedTemplateId || cleanTemplates[0]?.id || "",
+      synthesizedTemplate: Boolean(cleanSynthesizedTemplate),
+      costControl
+    };
+
+    if (db && uid && jobId) {
+      await persistJobAgentTelemetryAdmin(db, {
+        jobId,
+        uid,
+        projectTitle: finalEdl.projectTitle || "Taxtron Reel",
+        templateId: agentTelemetry.templateId,
+        zeroPromptMode,
+        qaScore: finalAudit.score,
+        costControl,
+        agentTelemetry
+      });
+    }
+
     const responsePayload = {
       edl: finalEdl,
       model: aiResult.model,
@@ -1820,11 +1991,15 @@ export default async function handler(req, res) {
       modelsUsed: [...modelsUsedSet],
       tier,
       runId,
+      jobId: jobId || "",
+      zeroPromptMode,
       usedCreatorDna: aiResult.usedCreatorDna,
       matchedTemplateId,
       matchedMusicId,
       synthesizedTemplate: cleanSynthesizedTemplate,
       qaReview,
+      costControl,
+      agentTelemetry,
       ...(updatedStyleProfile ? { styleProfile: updatedStyleProfile } : {}),
       ...(settlement
         ? {

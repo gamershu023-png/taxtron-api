@@ -3,6 +3,7 @@ import {
   getAgentModelChain,
   getAgentGenerationConfig
 } from "../../lib/gemini-models.js";
+import { estimateTokensFromParts, extractTokenUsage } from "./cost-controller.js";
 
 /**
  * Taxtron Multi-Model AI Router (`api/_lib/ai-router.js`)
@@ -332,11 +333,13 @@ export async function callAnthropicJson({
         : "";
 
       const parsed = extractJsonObject(rawText);
+      const usage = extractTokenUsage(data?.usage, Math.ceil((systemWithJsonGuard.length + String(userPrompt || "").length) / 4), rawText);
       return {
         parsed,
         rawText,
         provider: "anthropic",
-        model: data?.model || model
+        model: data?.model || model,
+        usage
       };
     } catch (err) {
       lastErr = err;
@@ -375,8 +378,11 @@ export async function callGeminiJson({
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let lastErr = null;
+  const estInTokens = estimateTokensFromParts(parts, systemInstruction);
+  const attempts = [];
 
-  for (const modelName of models) {
+  for (let mIdx = 0; mIdx < models.length; mIdx++) {
+    const modelName = models[mIdx];
     for (let retry = 0; retry < 2; retry++) {
       try {
         if (retry > 0) await sleep(retry === 1 ? 650 : 1400);
@@ -402,15 +408,29 @@ export async function callGeminiJson({
 
         const rawText = result.response.text();
         const parsed = extractJsonObject(rawText);
+        const usage = extractTokenUsage(result?.response?.usageMetadata, estInTokens, rawText);
+        const downgradedToFlash =
+          mIdx > 0 &&
+          (String(models[0]).includes("hydrogen") || String(models[0]).includes("pro")) &&
+          String(modelName).includes("flash");
+
         return {
           parsed,
           rawText,
           provider: "gemini",
-          model: modelName
+          model: modelName,
+          usage,
+          attempts,
+          downgradedToFlash
         };
       } catch (err) {
         lastErr = err;
+        attempts.push({ model: modelName, retry, error: String(err?.message || err).slice(0, 140) });
         if (!isRetryableProviderError(err)) throw err;
+        const st = Number(err?.status || err?.statusCode || 0);
+        if (st === 404 || /not.?found/i.test(String(err?.message || ""))) {
+          break; // Immediately downgrade/fallback to next model in chain
+        }
       }
     }
   }
@@ -441,6 +461,8 @@ export async function runRoutedAgentJson({
   fetchImpl = globalThis.fetch,
   polishWithClaudeOnAudio = true,
   validateParsed = null,
+  overrideGeminiModels = null,
+  allowClaude = true,
   env = process.env
 }) {
   const effectiveParts = Array.isArray(parts) && parts.length > 0
@@ -493,7 +515,7 @@ export async function runRoutedAgentJson({
   };
 
   // Path A: Pro / Ultra frontier creative/director agent without raw audio -> Claude Sonnet primary, Gemini Pro fallback
-  if (route.preferClaudePrimary && route.claudeModel) {
+  if (allowClaude && route.preferClaudePrimary && route.claudeModel) {
     try {
       const claudeRes = await callAnthropicJson({
         apiKey: anthropicApiKey,
@@ -511,6 +533,8 @@ export async function runRoutedAgentJson({
         provider: "anthropic",
         model: claudeRes.model,
         modelsUsed: [claudeRes.model],
+        usage: claudeRes.usage,
+        downgradedToFlash: false,
         tier: route.tier,
         agentKey: route.agentKey,
         usedCreatorDna,
@@ -525,11 +549,16 @@ export async function runRoutedAgentJson({
     }
   }
 
-  // Path B: Gemini execution (Essential Flash, or Pro/Ultra Gemini Pro multimodal audio / fallback)
+  // Path B: Gemini execution (Essential Flash/Hydrogen, or Pro/Ultra Gemini Pro multimodal audio / fallback)
+  const geminiModels =
+    Array.isArray(overrideGeminiModels) && overrideGeminiModels.length > 0
+      ? overrideGeminiModels
+      : route.geminiModels;
+
   const geminiRes = await callGeminiJson({
     apiKey: geminiApiKey,
     genAI,
-    models: route.geminiModels,
+    models: geminiModels,
     agentKey: route.agentKey,
     systemInstruction: augmentedSystemInstruction,
     parts: effectiveParts,
@@ -540,7 +569,7 @@ export async function runRoutedAgentJson({
   assertValid(geminiRes.parsed);
 
   // Path C: Pro / Ultra audio run with Claude Sonnet creative director polish pass
-  if (route.enableClaudeAudioPolish && polishWithClaudeOnAudio && route.claudeModel) {
+  if (allowClaude && route.enableClaudeAudioPolish && polishWithClaudeOnAudio && route.claudeModel) {
     try {
       const polishPrompt = [
         "You are refining an already-timed short-form video EDL JSON produced from audio analysis.",
@@ -591,6 +620,9 @@ export async function runRoutedAgentJson({
     provider: geminiRes.provider,
     model: geminiRes.model,
     modelsUsed: [geminiRes.model],
+    usage: geminiRes.usage,
+    attempts: geminiRes.attempts || [],
+    downgradedToFlash: Boolean(geminiRes.downgradedToFlash),
     tier: route.tier,
     agentKey: route.agentKey,
     usedCreatorDna,

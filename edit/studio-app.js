@@ -58,6 +58,9 @@
     lastAudioExtraction: null,
     listenAnalysis: null,
     scoutReport: null,
+    lastListenCostTelemetry: null,
+    lastSynthCostTelemetry: null,
+    activeDagSession: null,
     exportAbortController: null,
     lastExportUrl: null,
     lastExportResult: null,
@@ -104,6 +107,7 @@
     refineModeToggle: document.getElementById("refineModeToggle"),
     presetStrip: document.getElementById("presetStrip"),
     brandPrPresetBtn: document.getElementById("brandPrPresetBtn"),
+    optionalPromptDisclosure: document.getElementById("optionalPromptDisclosure"),
     directorPrompt: document.getElementById("directorPrompt"),
     autoEditBtn: document.getElementById("autoEditBtn"),
     autoEditBtnLabel: document.getElementById("autoEditBtnLabel"),
@@ -117,6 +121,9 @@
     listenScoutApplyBtn: document.getElementById("listenScoutApplyBtn"),
     listenScoutRefreshBtn: document.getElementById("listenScoutRefreshBtn"),
     listenScoutTags: document.getElementById("listenScoutTags"),
+    dagTelemetryBox: document.getElementById("dagTelemetryBox"),
+    dagCostBadge: document.getElementById("dagCostBadge"),
+    dagAgentTrail: document.getElementById("dagAgentTrail"),
     directorNotesBox: document.getElementById("directorNotesBox"),
     directorNotesText: document.getElementById("directorNotesText"),
     audioSyncTag: document.getElementById("audioSyncTag"),
@@ -582,6 +589,14 @@
     if (report.fixes.length > 0 && (turnType === "ai_director" || turnType === "template_switch")) {
       showToast(`Cross-check auto-fixed ${report.fixes.length} item${report.fixes.length > 1 ? "s" : ""}: ${report.fixes[0]}`, "gold");
     }
+    if (turnType === "manual_edit" && state.activeDagSession) {
+      state.activeDagSession.manualEditsCount = (Number(state.activeDagSession.manualEditsCount) || 0) + 1;
+      const denom = Math.max(3, Number(state.activeDagSession.cutsCount) || 3);
+      state.activeDagSession.keptWithoutEditRatio = Math.max(
+        0,
+        Math.round((1 - state.activeDagSession.manualEditsCount / (denom + 1)) * 1000) / 1000
+      );
+    }
     return report;
   }
 
@@ -943,9 +958,15 @@
     state.lastAudioExtraction = null;
     state.listenAnalysis = null;
     state.scoutReport = null;
+    state.lastListenCostTelemetry = null;
+    state.lastSynthCostTelemetry = null;
+    state.activeDagSession = null;
     if (dom.listenScoutCard) {
       dom.listenScoutCard.classList.add("hidden");
       dom.listenScoutCard.classList.remove("listening");
+    }
+    if (dom.dagTelemetryBox) {
+      dom.dagTelemetryBox.classList.add("hidden");
     }
     if (dom.listenScoutTags) {
       dom.listenScoutTags.innerHTML = "";
@@ -1142,6 +1163,7 @@
       }
 
       state.listenAnalysis = listenData;
+      state.lastListenCostTelemetry = listenData.costTelemetry || null;
 
       let scoutReport =
         Templates && typeof Templates.scoreAndSelectStylePack === "function"
@@ -1166,6 +1188,9 @@
             const synthPayload = Templates.buildSynthesizeStylePackPayload(listenData, scoutReport, {
               aspectRatio: state.aspectRatio || "9:16"
             });
+            if (state.lastListenCostTelemetry) {
+              synthPayload.priorCostTelemetry = state.lastListenCostTelemetry;
+            }
             const synthRes = await fetch(`${API_BASE}/generate-template`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -1173,6 +1198,9 @@
             });
             if (synthRes.ok) {
               const synthData = await synthRes.json().catch(() => null);
+              if (synthData && synthData.costTelemetry) {
+                state.lastSynthCostTelemetry = synthData.costTelemetry;
+              }
               if (synthData && (synthData.stylePack || synthData.template)) {
                 synthPack = synthData.stylePack || synthData.template;
               }
@@ -1373,6 +1401,52 @@
     throw lastError || new Error("AI Director request failed after retries.");
   }
 
+  function collectPriorCostTelemetry() {
+    const entries = [];
+    const pushFrom = (src) => {
+      if (!src || typeof src !== "object") return;
+      if (Array.isArray(src.entries)) {
+        for (const e of src.entries) {
+          if (e && typeof e === "object") entries.push(e);
+        }
+      }
+    };
+    pushFrom(state.lastListenCostTelemetry);
+    pushFrom(state.lastSynthCostTelemetry);
+    if (entries.length === 0) return null;
+    const totalCostUsd = entries.reduce((s, e) => s + (Number(e.costUsd) || 0), 0);
+    const totalCostInr = entries.reduce((s, e) => s + (Number(e.costInr) || 0), 0);
+    return {
+      entries,
+      totalCostUsd: Math.round(totalCostUsd * 1000000) / 1000000,
+      totalCostInr: Math.round(totalCostInr * 10000) / 10000
+    };
+  }
+
+  function renderDagTelemetry(telemetry) {
+    if (!dom.dagTelemetryBox || !telemetry) return;
+    const cc = telemetry.costControl || {};
+    const costInr = Number(cc.totalCostInr) || 0;
+    const targetInr = Number(cc.targetInr) || 13;
+    const ceilingInr = Number(cc.ceilingInr) || 28;
+    const withinTarget = costInr <= targetInr;
+
+    dom.dagTelemetryBox.classList.remove("hidden");
+    dom.dagTelemetryBox.classList.toggle("budget-warn", !withinTarget);
+    if (dom.dagCostBadge) {
+      dom.dagCostBadge.classList.toggle("over-target", !withinTarget);
+      dom.dagCostBadge.textContent = `₹${costInr.toFixed(2)} / ₹${targetInr} target (≤₹${ceilingInr})`;
+    }
+    if (dom.dagAgentTrail) {
+      const dirModel = telemetry.directorModel || "gemini-3.8-flash";
+      const qaScore = Number.isFinite(Number(telemetry.qaScore)) ? `${telemetry.qaScore}/100` : "OK";
+      const modeTag = telemetry.zeroPromptMode ? "Zero-Prompt" : "Custom Prompt";
+      const downgradeTag = cc.downgradedToFlash ? " • Flash-Downgraded" : "";
+      const capTag = cc.hardCapTriggered ? " • Hard Cap Active" : "";
+      dom.dagAgentTrail.textContent = `${modeTag} • Director: ${dirModel} • QA: ${qaScore} • Pack: ${telemetry.templateId || "2d"}${downgradeTag}${capTag}`;
+    }
+  }
+
   async function runAiDirector() {
     if (state.isAiRunning) return;
     if (state.clips.length === 0) {
@@ -1384,7 +1458,7 @@
     state.isAiRunning = true;
     setAiControlsLocked(true);
 
-    // Zero-Bleed RPD Guard: enforce daily AI-draft quota per user before hitting Gemini Free Tier
+    // Zero-Bleed RPD Guard: enforce daily AI-draft quota per user before hitting Gemini
     const fb = window.TaxtronFirebase;
     if (fb && typeof fb.checkAndConsumeAiDraftQuota === "function") {
       try {
@@ -1404,16 +1478,24 @@
       }
     }
 
+    const dagStartMs = Date.now();
+    const dagJobId = `txd_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     dom.directorStatus.classList.remove("hidden");
-    setDirectorStage("1/4", "Analyzing audio & generating edit plan...", "1/4 Analyzing & Planning...");
+    setDirectorStage("1/6", "Agent 8 DAG Boss: checking audio perception & Style Pack...", "1/6 Listening & Scouting...");
 
     try {
       const fp = getClipsFingerprint(state.clips);
+
+      // Step 1 (Agents 1, 2 & 3): Reuse cached audio/scout or run Listen & Scout automatically
+      if (!state.listenAnalysis || !state.scoutReport || state.lastAudioFingerprint !== fp) {
+        await runListenAndScout({ trigger: "dag_boss", force: false });
+      }
+
       const audioResult =
         state.lastAudioFingerprint === fp && state.lastAudioExtraction
           ? state.lastAudioExtraction
           : await EDL.extractConcatenatedAudioWav(state.clips, (msg) => {
-              setDirectorStage("1/4", msg, "1/4 Analyzing Audio...");
+              setDirectorStage("1/6", msg, "1/6 Analyzing Audio...");
             });
       if (state.lastAudioFingerprint !== fp) {
         state.lastAudioFingerprint = fp;
@@ -1436,20 +1518,25 @@
       // Default to a clean fresh draft replacement unless the user explicitly enabled Refine mode
       const useRefine = Boolean(dom.refineModeToggle && dom.refineModeToggle.checked && state.edl && state.edl.cuts.length > 0);
       const priorRefineEdl = useRefine ? EDL.serializeEdlForApi(state.edl) : null;
-      const presetDefaultPrompt = (EDL.PRESET_PROMPTS && EDL.PRESET_PROMPTS[state.selectedPreset]) || "";
-      const promptText = dom.directorPrompt.value.trim() || presetDefaultPrompt;
+      const rawPromptText = dom.directorPrompt ? dom.directorPrompt.value.trim() : "";
+      const zeroPromptMode = !rawPromptText;
+      const scoutedTpl = state.scoutReport && state.scoutReport.selectedTemplate ? state.scoutReport.selectedTemplate : null;
+      const effectivePreset = (scoutedTpl && scoutedTpl.presetName) || state.selectedPreset;
+      const promptText = rawPromptText;
 
       setDirectorStage(
-        "1/4",
+        "2/6",
         audioResult.hasAudio
-          ? "Analyzing speech & generating full-timeline plan..."
-          : "Generating visual edit plan across clips...",
-        "1/4 Generating Plan..."
+          ? "Agents 4, 6 & 7: Directing, QA reviewing & enforcing ₹13 target..."
+          : "Agents 4, 6 & 7: Directing visual cuts & enforcing ₹13 target...",
+        "2/6 Directing & QA..."
       );
 
       const availableTemplates =
         Templates && typeof Templates.getAvailableTemplatesForApi === "function"
-          ? Templates.getAvailableTemplatesForApi(promptText)
+          ? Templates.getAvailableTemplatesForApi(
+              promptText || (state.listenAnalysis && `${state.listenAnalysis.topic || ""} ${state.listenAnalysis.summary || ""}`) || ""
+            )
           : [];
       const availableMusic = (state.cloudMusic || []).slice(0, 20).map((m) => ({
         id: m.id,
@@ -1476,6 +1563,7 @@
 
       const data = await fetchAutoEditWithRetry(
         {
+          jobId: dagJobId,
           clipsManifest,
           prompt: promptText,
           existingEdl: priorRefineEdl,
@@ -1483,19 +1571,20 @@
           audioMimeType: audioResult.audioMimeType,
           audioSampleRate: audioResult.sampleRate || 16000,
           audioDurationSec: audioResult.totalAudioDurationSec || null,
-          stylePreset: state.selectedPreset,
+          stylePreset: effectivePreset,
           aspectRatio: state.aspectRatio || "9:16",
           availableTemplates,
           availableMusic,
           allowAutoTemplateSynthesis: true,
           listenAnalysis: compactListenAnalysis,
-          captionOptions: state.captionOptions
+          captionOptions: state.captionOptions,
+          priorCostTelemetry: collectPriorCostTelemetry()
         },
         (attempt, maxAttempts) => {
           setDirectorStage(
-            "1/4",
+            "2/6",
             `Retrying AI Director automatically (${attempt}/${maxAttempts})...`,
-            `1/4 Retrying (${attempt}/${maxAttempts})...`
+            `2/6 Retrying (${attempt}/${maxAttempts})...`
           );
         }
       );
@@ -1509,14 +1598,14 @@
         ? `Audio Synced (${Math.round((audioResult.sampleRate || 16000) / 1000)}kHz)`
         : "Visual B-Roll Mode";
 
-      // Cleanly reset transient draft state so re-running Auto-Edit never stacks stale selections/cuts
+      // Cleanly reset transient draft state so re-running Auto-Direct never stacks stale selections/cuts
       state.selectedItem = { type: null, index: -1 };
       state.currentTime = 0;
       state.activeCutIndex = -1;
 
       // Register & persist any autonomously synthesized template returned by /api/auto-edit
       let synthesizedNote = "";
-      let resolvedTemplateId = state.selectedTemplate;
+      let resolvedTemplateId = (scoutedTpl && scoutedTpl.id) || state.selectedTemplate;
       if (data.synthesizedTemplate && Templates && typeof Templates.registerDynamicTemplates === "function") {
         const registered = Templates.registerDynamicTemplates([data.synthesizedTemplate]);
         if (registered.length > 0) {
@@ -1533,6 +1622,7 @@
         resolvedTemplateId = data.matchedTemplateId;
       }
 
+      setDirectorStage("3/6", "Agent 5: Snapping cuts to beats/pauses & mastering -14 LUFS...", "3/6 Sound Surgery...");
       const activeTpl = Templates ? Templates.getTemplate(resolvedTemplateId) : null;
       const mergedAiEdl =
         priorRefineEdl && typeof EDL.mergeUserLockedItems === "function"
@@ -1541,6 +1631,7 @@
       const rawDraftEdl = {
         ...mergedAiEdl,
         templateId: activeTpl && activeTpl.showBrandCorner ? "brand" : resolvedTemplateId,
+        activeCloudTemplateId: activeTpl && activeTpl.isDynamic ? activeTpl.id : (mergedAiEdl.activeCloudTemplateId || ""),
         vignette:
           typeof mergedAiEdl.vignette === "boolean"
             ? mergedAiEdl.vignette
@@ -1564,8 +1655,8 @@
       const draftEdl = surgeonDraft ? surgeonDraft.edl : rawDraftEdl;
       const targetCaptionOptions = activeTpl ? { ...activeTpl.captionOptions } : { ...state.captionOptions };
 
-      // Step 2 & 3: Automated Self-Review & Iterative Repair Loop (up to 3 cycles with visual Canvas QA)
-      setDirectorStage("2/4", "Cross-checking timeline & reviewing sampled frames...", "2/4 Self-Reviewing...");
+      // Step 4 & 5: Automated Self-Review & Iterative Repair Loop (up to 3 cycles with visual Canvas QA)
+      setDirectorStage("4/6", "Visual QA: cross-checking timeline & sampled frames...", "4/6 Visual QA...");
 
       const review = await EDL.reviewAndRepairEdit({
         turnType: "ai_director",
@@ -1580,15 +1671,15 @@
         maxPasses: 3,
         onStage: (stage, message, pass) => {
           if (stage === "repairing") {
-            setDirectorStage("3/4", message, `3/4 Repairing (${pass}/3)...`);
+            setDirectorStage("5/6", message, `5/6 Repairing (${pass}/3)...`);
           } else {
-            setDirectorStage("2/4", message, "2/4 Self-Reviewing...");
+            setDirectorStage("4/6", message, "4/6 Visual QA...");
           }
         }
       });
 
-      // Step 4: Finalize & display self-reviewed draft cleanly
-      setDirectorStage("4/4", "Ready! Applying verified timeline...", "4/4 Ready!");
+      // Step 6: Finalize, display telemetry, and persist to edit_jobs/{jobId} & edit_templates
+      setDirectorStage("6/6", "Agent 7 & 8: Logging telemetry & applying verified timeline...", "6/6 Finalizing...");
       state.captionOptions = review.captionOptions;
       syncCaptionControlsUI();
       if (activeTpl) {
@@ -1602,16 +1693,95 @@
       setEdl(review.edl, true, { ensureFullCoverage: false, turnType: "ai_director", notifyFixes: false });
       applyCrossCheckReport(review, { forceShow: review.repairs.length > 0, notifyFixes: false });
 
+      const costControl = data.costControl || {
+        targetInr: 13,
+        ceilingInr: 28,
+        totalCostUsd: 0,
+        totalCostInr: 0,
+        withinTarget: true,
+        withinCeiling: true,
+        downgradedToFlash: false,
+        hardCapTriggered: false,
+        modelsUsed: data.modelsUsed || [data.model || "gemini-3.8-flash"]
+      };
+      const effectiveQaScore =
+        qaReview && Number.isFinite(Number(qaReview.qaScore))
+          ? Number(qaReview.qaScore)
+          : review.ok
+          ? 95
+          : 78;
+
+      const dagTelemetry = {
+        jobId: dagJobId,
+        runId: data.runId || dagJobId,
+        zeroPromptMode,
+        durationMs: Date.now() - dagStartMs,
+        directorModel: data.model || "gemini-3.8-flash",
+        reviewerModel: (qaReview && qaReview.reviewerModel) || "deterministic-fallback",
+        surgicalRetryUsed: Boolean(qaReview && qaReview.surgicalRetryUsed),
+        qaScore: effectiveQaScore,
+        templateId: resolvedTemplateId,
+        templateSource: activeTpl && activeTpl.isDynamic ? "edit_templates" : "built_in",
+        costControl,
+        agents: {
+          agent1_listener: state.listenAnalysis?.model || "client-dsp",
+          agent2_scout: state.scoutReport?.selectedTemplateId || resolvedTemplateId,
+          agent3_synth: state.scoutReport?.synthesized ? (state.scoutReport?.selectedTemplateId || resolvedTemplateId) : null,
+          agent4_director: data.model || "gemini-3.8-flash",
+          agent5_surgeon: surgeonDraft ? `${surgeonDraft.snappedCount || 0} snapped` : "applied",
+          agent6_qa: (qaReview && qaReview.reviewerModel) || "deterministic",
+          agent7_cost: `₹${Number(costControl.totalCostInr || 0).toFixed(2)}/${costControl.targetInr || 13}`,
+          agent8_boss: "completed"
+        }
+      };
+
+      state.activeDagSession = {
+        jobId: dagJobId,
+        templateId: resolvedTemplateId,
+        isDynamicTemplate: Boolean(activeTpl && activeTpl.isDynamic),
+        cutsCount: state.edl.cuts.length,
+        manualEditsCount: 0,
+        keptWithoutEditRatio: 1.0,
+        qaScore: effectiveQaScore,
+        zeroPromptMode,
+        costControl,
+        agentTelemetry: dagTelemetry
+      };
+
+      renderDagTelemetry(dagTelemetry);
+
+      if (state.user && fb && typeof fb.logAgentJobTelemetry === "function") {
+        fb.logAgentJobTelemetry({
+          jobId: dagJobId,
+          projectTitle: state.edl.projectTitle || "Taxtron Reel",
+          templateId: resolvedTemplateId,
+          zeroPromptMode,
+          qaScore: effectiveQaScore,
+          keptWithoutEditRatio: 1.0,
+          costControl,
+          agentTelemetry: dagTelemetry
+        }).catch(() => {});
+      }
+
+      if (state.user && activeTpl && activeTpl.isDynamic && fb && typeof fb.recordTemplateWinRate === "function") {
+        fb.recordTemplateWinRate(activeTpl.id, {
+          event: "render",
+          retentionScore: effectiveQaScore / 100,
+          directorModel: dagTelemetry.directorModel
+        }).catch(() => {});
+      }
+
+      const costTag = ` • ₹${Number(costControl.totalCostInr || 0).toFixed(2)}`;
       const qaNote = qaReview && qaReview.surgicalRetryUsed ? ` • Agent 6 QA ${qaReview.qaScore}/100` : "";
-      const suffix = `${synthesizedNote ? ` • ${synthesizedNote}` : ""}${qaNote}`;
+      const suffix = `${synthesizedNote ? ` • ${synthesizedNote}` : ""}${qaNote}${costTag}`;
       if (review.repairs.length > 0 || synthesizedNote || qaNote) {
         showToast(
-          `Auto-Edit ready! ${review.summary}${suffix} (${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions, ${state.edl.overlays.length} FX)`,
+          `Zero-Prompt Auto-Direct ready! ${review.summary}${suffix} (${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions, ${state.edl.overlays.length} FX)`,
           "gold"
         );
       } else {
         showToast(
-          `Auto-Edit ready! ${review.summary} (${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions, ${state.edl.overlays.length} FX)`
+          `Zero-Prompt Auto-Direct ready! ${review.summary}${costTag} (${state.edl.cuts.length} cuts, ${state.edl.captions.length} captions, ${state.edl.overlays.length} FX)`
         );
       }
     } catch (err) {
@@ -1620,7 +1790,7 @@
     } finally {
       state.isAiRunning = false;
       setAiControlsLocked(false);
-      dom.autoEditBtnLabel.textContent = "Auto-Edit with AI Director";
+      dom.autoEditBtnLabel.textContent = "Zero-Prompt Auto-Direct";
       dom.directorStatus.classList.add("hidden");
     }
   }
@@ -2411,10 +2581,13 @@
   function getMergedExportsList() {
     const byId = new Map();
     for (const item of state.sessionExports) {
-      if (item && item.jobId) byId.set(item.jobId, item);
+      if (item && item.jobId && item.recordType !== "ai_dag_run" && item.status !== "ai_directed") {
+        byId.set(item.jobId, item);
+      }
     }
     for (const item of state.cloudExports) {
-      const id = item && (item.jobId || item.id);
+      if (!item || item.recordType === "ai_dag_run" || item.status === "ai_directed") continue;
+      const id = item.jobId || item.id;
       if (!id) continue;
       const existing = byId.get(id);
       const remoteUrl = item.downloadUrl || item.outputUrl || "";
@@ -2766,6 +2939,7 @@
         updateCreditsUI();
       }
 
+      const dagSession = state.activeDagSession;
       const vaultEntry = {
         jobId: result.jobId || `local_${Date.now().toString(36)}`,
         projectTitle: (state.edl && state.edl.projectTitle) || "Taxtron Reel",
@@ -2785,6 +2959,15 @@
         downloadUrl: result.downloadUrl || (result.mode === "cloud" ? result.url : ""),
         outputUrl: result.mode === "cloud" ? result.url : "",
         blob: result.blob || null,
+        templateId: (state.edl && (state.edl.activeCloudTemplateId || state.edl.templateId)) || (dagSession && dagSession.templateId) || "",
+        ...(dagSession
+          ? {
+              qaScore: dagSession.qaScore,
+              keptWithoutEditRatio: dagSession.keptWithoutEditRatio ?? 1.0,
+              costControl: dagSession.costControl,
+              agentTelemetry: dagSession.agentTelemetry
+            }
+          : {}),
         updatedAtMs: Date.now(),
         createdAtMs: Date.now(),
         isNew: true
@@ -2794,8 +2977,17 @@
       if (state.user && fb && typeof fb.upsertExportJob === "function") {
         fb.upsertExportJob(vaultEntry).catch((e) => console.warn("[TaxtronStudio] edit_jobs save warning:", e));
       }
-      if (state.user && state.edl && state.edl.activeCloudTemplateId && fb && typeof fb.recordTemplateMetric === "function") {
-        fb.recordTemplateMetric(state.edl.activeCloudTemplateId, "exportsCompleted");
+      if (state.user && state.edl && state.edl.activeCloudTemplateId && fb) {
+        if (typeof fb.recordTemplateWinRate === "function") {
+          fb.recordTemplateWinRate(state.edl.activeCloudTemplateId, {
+            event: "export",
+            keptWithoutEditRatio: dagSession ? dagSession.keptWithoutEditRatio : 1.0,
+            retentionScore: dagSession ? dagSession.qaScore / 100 : 0.88,
+            directorModel: dagSession?.agentTelemetry?.directorModel || ""
+          }).catch(() => {});
+        } else if (typeof fb.recordTemplateMetric === "function") {
+          fb.recordTemplateMetric(state.edl.activeCloudTemplateId, "exportsCompleted");
+        }
       }
       renderExportsVault();
 

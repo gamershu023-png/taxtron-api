@@ -568,6 +568,8 @@
         return exp + ov > 0 ? Math.round((exp / (exp + ov * 0.5)) * 100) / 100 : 0.85;
       })(),
       keptWithoutEditRatio: Number(raw.keptWithoutEditRatio ?? raw.keepRate ?? raw.metrics?.keepRate ?? 0.85),
+      avgRetentionScore: Number(raw.avgRetentionScore ?? raw.metrics?.avgRetentionScore ?? 0.82),
+      winRate: Number(raw.metrics?.winRate ?? 0),
       userRating: Number(raw.userRating ?? raw.metrics?.userRating ?? 4.6),
       aspectRatio: String(raw.aspectRatio || ""),
       pacingRule: raw.pacingRule && typeof raw.pacingRule === "object" ? raw.pacingRule : null,
@@ -915,10 +917,11 @@
     let winScore = 0.08;
     const exportsCnt = Math.max(0, Number(tpl.exportsCount || tpl.exportsCompleted) || 0);
     const keepRatio = clampVal(Number(tpl.keptWithoutEditRatio ?? tpl.keepRate ?? 0.85), 0, 1);
+    const retentionAvg = clampVal(Number(tpl.avgRetentionScore ?? 0.82), 0, 1);
     const rating = clampVal(Number(tpl.userRating ?? 4.5), 1, 5);
     if (tpl.isDynamic) {
       const expFactor = Math.min(1, Math.log2(exportsCnt + 2) / 5);
-      winScore = 0.04 + expFactor * 0.04 + keepRatio * 0.05 + (rating / 5) * 0.03;
+      winScore = 0.03 + expFactor * 0.035 + keepRatio * 0.045 + retentionAvg * 0.025 + (rating / 5) * 0.025;
       if (exportsCnt >= 3 && keepRatio >= 0.8) {
         reasons.push(`High keep-rate (${Math.round(keepRatio * 100)}%)`);
       }

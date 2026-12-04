@@ -14,6 +14,7 @@ import {
   runRoutedAgentJson,
   extractCreatorDnaFromTemplate
 } from "./_lib/ai-router.js";
+import { createJobCostLedger, estimateTokensFromParts } from "./_lib/cost-controller.js";
 
 const ADMIN_UID = "VxlPIeqMleUaw0cXuFM9TBbuhqt2";
 const MAX_STYLE_PACK_BYTES = 14500; // Strictly under Firestore 15 KB compact doc limit
@@ -616,6 +617,7 @@ async function handleAgent3Synthesize(req, res) {
     styleNotes = "",
     tier: rawTier = "",
     styleProfile: clientStyleProfile = null,
+    priorCostTelemetry = null,
     bypassCache = false
   } = req.body || {};
 
@@ -678,18 +680,45 @@ async function handleAgent3Synthesize(req, res) {
   if (!bypassCache) {
     const cached = STYLE_PACK_CACHE.get(cacheKey);
     if (cached && Date.now() - cached.ts < STYLE_PACK_CACHE_TTL_MS) {
-      return res.status(200).json({ ...cached.payload, cached: true });
+      const cachedLedger = createJobCostLedger({ priorCostTelemetry });
+      cachedLedger.recordCall({
+        agent: "agent3",
+        stage: "style_pack_synthesis",
+        model: cached.payload?.model || TIER1_MODELS.FLASH,
+        provider: cached.payload?.provider || "gemini",
+        cached: true,
+        reason: "Style Pack cache hit ($0)"
+      });
+      return res.status(200).json({ ...cached.payload, cached: true, costTelemetry: cachedLedger.getSummary() });
     }
   }
+
+  const ledger = createJobCostLedger({ priorCostTelemetry });
+  const estIn = estimateTokensFromParts([{ text: JSON.stringify(la) }], AGENT3_SYSTEM_INSTRUCTION);
+  const flashDecision = ledger.selectFlashOnlyModelChain({
+    stage: "style_pack_synthesis",
+    estInputTokens: estIn,
+    estOutputTokens: 1100
+  });
 
   const geminiApiKey = (process.env.GEMINI_API_KEY || "").trim();
   const anthropicApiKey = (process.env.ANTHROPIC_API_KEY || "").trim();
   const hasAnyProvider =
-    Boolean(geminiApiKey) ||
-    Boolean(req._genAI) ||
-    ((tier === "pro" || tier === "ultra") && Boolean(anthropicApiKey));
+    !flashDecision.blocked &&
+    (Boolean(geminiApiKey) ||
+      Boolean(req._genAI) ||
+      ((tier === "pro" || tier === "ultra") && Boolean(anthropicApiKey)));
 
   if (!hasAnyProvider) {
+    ledger.recordCall({
+      agent: "agent3",
+      stage: "style_pack_synthesis",
+      model: "deterministic-fallback",
+      provider: "deterministic_fallback",
+      inputTokens: 0,
+      outputTokens: 0,
+      reason: flashDecision.blocked ? flashDecision.reason : "No API key -> deterministic Layer 3 pack"
+    });
     const fallbackPack = buildDeterministicFallbackStylePack(la, { aspectRatio });
     const byteSize = Buffer.byteLength(JSON.stringify(fallbackPack), "utf8");
     const payload = {
@@ -701,7 +730,8 @@ async function handleAgent3Synthesize(req, res) {
       degraded: true,
       cached: false,
       byteSize,
-      synthesizedBy: "agent-3-synthesizer"
+      synthesizedBy: "agent-3-synthesizer",
+      costTelemetry: ledger.getSummary()
     };
     STYLE_PACK_CACHE.set(cacheKey, { ts: Date.now(), payload });
     return res.status(200).json(payload);
@@ -738,10 +768,23 @@ async function handleAgent3Synthesize(req, res) {
       temperature: 0.4,
       maxOutputTokens: 2048,
       styleProfile,
+      overrideGeminiModels: flashDecision.models,
+      allowClaude: tier === "pro" || tier === "ultra",
       geminiApiKey,
       anthropicApiKey,
       genAI: req._genAI || null,
       fetchImpl: req._fetchImpl || globalThis.fetch
+    });
+
+    ledger.recordCall({
+      agent: "agent3",
+      stage: "style_pack_synthesis",
+      model: aiResult.model || TIER1_MODELS.FLASH,
+      provider: aiResult.provider || "gemini",
+      inputTokens: aiResult.usage?.inputTokens ?? estIn,
+      outputTokens: aiResult.usage?.outputTokens ?? 900,
+      downgraded: Boolean(aiResult.downgradedToFlash),
+      reason: flashDecision.reason
     });
 
     const pack = sanitizeTemplateSpec(
@@ -776,7 +819,8 @@ async function handleAgent3Synthesize(req, res) {
       degraded: false,
       cached: false,
       byteSize,
-      synthesizedBy: "agent-3-synthesizer"
+      synthesizedBy: "agent-3-synthesizer",
+      costTelemetry: ledger.getSummary()
     };
 
     STYLE_PACK_CACHE.set(cacheKey, { ts: Date.now(), payload });
@@ -788,6 +832,15 @@ async function handleAgent3Synthesize(req, res) {
     return res.status(200).json(payload);
   } catch (err) {
     console.warn("[generate-template] Agent 3 routed AI fallback:", err?.message || err);
+    ledger.recordCall({
+      agent: "agent3",
+      stage: "style_pack_synthesis",
+      model: "deterministic-fallback",
+      provider: "deterministic_fallback",
+      inputTokens: 0,
+      outputTokens: 0,
+      reason: "Deterministic fallback after AI error"
+    });
     const fallbackPack = buildDeterministicFallbackStylePack(la, { aspectRatio });
     const byteSize = Buffer.byteLength(JSON.stringify(fallbackPack), "utf8");
     return res.status(200).json({
@@ -799,7 +852,8 @@ async function handleAgent3Synthesize(req, res) {
       degraded: true,
       cached: false,
       byteSize,
-      synthesizedBy: "agent-3-synthesizer"
+      synthesizedBy: "agent-3-synthesizer",
+      costTelemetry: ledger.getSummary()
     });
   }
 }
