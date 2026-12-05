@@ -517,7 +517,7 @@ footer a:hover {
   <section class="section">
     <div class="section-head">
       <h2>Available now</h2>
-      <span class="count" id="currentCount">3 tools</span>
+      <span class="count" id="currentCount">4 tools</span>
     </div>
     <div class="grid" id="currentGrid"></div>
   </section>
@@ -536,9 +536,6 @@ footer a:hover {
 </footer>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-
 /* Built-in local-first tools — always available immediately, even offline */
 const BUILTIN_LOCAL_TOOLS = [
   {
@@ -573,6 +570,17 @@ const BUILTIN_LOCAL_TOOLS = [
     iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><circle cx="7" cy="10" r="1.5"/><path d="M2 16l3.5-3.5 2.5 2.5"/><path d="M15 9l4 3-4 3V9z"/></svg>',
     status: "current",
     order: -80
+  },
+  {
+    id: "metadata-scrubber",
+    title: "EXIF, GPS & AI-Metadata Scrubber",
+    description: "Inspect hidden GPS coordinates, camera/lens serial numbers, XMP edit history, PNG text prompts, and AI/C2PA Content Credentials — then strip all metadata via local Canvas re-encoding with live after-scrub verification and batch ZIP export.",
+    category: "Privacy / Images",
+    url: "/tools/metadata-scrubber.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+    status: "current",
+    order: -70
   }
 ];
 
@@ -705,47 +713,53 @@ window.filterTools = function() {
 filterTools();
 
 // Merge optional Firestore-managed tools without blocking local tools
-try {
-  const firebaseConfig = {
-    apiKey: "AIzaSyAi0b3zJoFQBt_9izjsbJTLvQh3ZQoOpuI",
-    authDomain: "taxtron-ai.firebaseapp.com",
-    projectId: "taxtron-ai",
-    appId: "1:1009675616284:web:27c8e67f2107d9a4255fd9"
-  };
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
+(async () => {
+  try {
+    const [{ initializeApp }, { getFirestore, collection, onSnapshot }] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js")
+    ]);
+    const firebaseConfig = {
+      apiKey: "AIzaSyAi0b3zJoFQBt_9izjsbJTLvQh3ZQoOpuI",
+      authDomain: "taxtron-ai.firebaseapp.com",
+      projectId: "taxtron-ai",
+      appId: "1:1009675616284:web:27c8e67f2107d9a4255fd9"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
-  onSnapshot(collection(db, "tools"), snapshot => {
-    const remoteTools = snapshot.docs
-      .map(d => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+    onSnapshot(collection(db, "tools"), snapshot => {
+      const remoteTools = snapshot.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 
-    const seenKeys = new Set(BUILTIN_LOCAL_TOOLS.map(t => normalizePathKey(t.url)));
-    const mergedCurrent = [...BUILTIN_LOCAL_TOOLS];
+      const seenKeys = new Set(BUILTIN_LOCAL_TOOLS.map(t => normalizePathKey(t.url)));
+      const mergedCurrent = [...BUILTIN_LOCAL_TOOLS];
 
-    for (const tool of remoteTools.filter(t => t.status === "current")) {
-      const key = normalizePathKey(tool.url);
-      if (!key || !seenKeys.has(key)) {
-        mergedCurrent.push(tool);
-        if (key) seenKeys.add(key);
+      for (const tool of remoteTools.filter(t => t.status === "current")) {
+        const key = normalizePathKey(tool.url);
+        if (!key || !seenKeys.has(key)) {
+          mergedCurrent.push(tool);
+          if (key) seenKeys.add(key);
+        }
       }
-    }
 
-    allTools.current = mergedCurrent;
-    const liveTitles = new Set(mergedCurrent.map(t => String(t.title || "").trim().toLowerCase()));
-    allTools.future = remoteTools.filter(t => {
-      if (t.status !== "future") return false;
-      const key = normalizePathKey(t.url);
-      const titleKey = String(t.title || "").trim().toLowerCase();
-      return (!key || !seenKeys.has(key)) && (!titleKey || !liveTitles.has(titleKey));
+      allTools.current = mergedCurrent;
+      const liveTitles = new Set(mergedCurrent.map(t => String(t.title || "").trim().toLowerCase()));
+      allTools.future = remoteTools.filter(t => {
+        if (t.status !== "future") return false;
+        const key = normalizePathKey(t.url);
+        const titleKey = String(t.title || "").trim().toLowerCase();
+        return (!key || !seenKeys.has(key)) && (!titleKey || !liveTitles.has(titleKey));
+      });
+      filterTools();
+    }, () => {
+      // Keep built-in local tools rendered seamlessly if Firestore is unreachable
     });
-    filterTools();
-  }, () => {
-    // Keep built-in local tools rendered seamlessly if Firestore is unreachable
-  });
-} catch (_) {
-  // Built-in local tools remain fully functional offline
-}
+  } catch (_) {
+    // Built-in local tools remain fully functional offline
+  }
+})();
 </script>
 </body>
 </html>

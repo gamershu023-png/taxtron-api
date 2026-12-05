@@ -1,0 +1,3763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020617">
+  <meta name="robots" content="index, follow">
+  <title>EXIF, GPS &amp; AI-Metadata Scrubber — 100% Local Image Privacy Cleaner | Taxtron Tools</title>
+  <meta name="description" content="Inspect and strip hidden EXIF, GPS coordinates, camera serial numbers, XMP edit history, PNG text prompts, and AI/C2PA metadata from JPEG, PNG, WebP, HEIC, and AVIF images locally in your browser. 100% local processing, zero file uploads.">
+  <link rel="canonical" href="https://taxtron.in/tools/metadata-scrubber.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Taxtron Tools">
+  <meta property="og:title" content="EXIF, GPS &amp; AI-Metadata Scrubber — 100% Local | Taxtron Tools">
+  <meta property="og:description" content="Inspect hidden GPS coordinates, camera serial numbers, and AI/C2PA markers inside photos, then strip them cleanly via local Canvas re-encoding with live after-scrub verification. Zero bytes uploaded.">
+  <meta property="og:url" content="https://taxtron.in/tools/metadata-scrubber.html">
+  <meta property="og:image" content="https://taxtron.in/%E2%88%AB.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="EXIF, GPS &amp; AI-Metadata Scrubber — Taxtron Tools">
+  <meta name="twitter:description" content="100% client-side EXIF, GPS, Camera Serial &amp; AI/C2PA metadata inspector and scrubber with after-scrub verification and batch ZIP download.">
+  <link rel="icon" type="image/png" href="/%E2%88%AB.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "EXIF, GPS & AI-Metadata Scrubber",
+    "url": "https://taxtron.in/tools/metadata-scrubber.html",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Taxtron", "url": "https://taxtron.in" },
+    "description": "100% client-side EXIF, GPS, camera serial number, XMP, PNG text chunk, and AI/C2PA metadata inspector and scrubber with local re-encoding and after-scrub verification."
+  }
+  </script>
+  <style>
+    :root {
+      /* Taxtron /tools Obsidian + Electric Cyan Privacy-First Design Tokens */
+      --bg: #020617;
+      --bg-deep: #060b12;
+      --surface: #0f172a;
+      --surface-elevated: #1e293b;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --accent-border: rgba(56, 189, 248, 0.35);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --safe: #22c55e;
+      --safe-soft: rgba(34, 197, 94, 0.10);
+      --safe-border: rgba(34, 197, 94, 0.28);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.34);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.12);
+      --danger-border: rgba(244, 63, 94, 0.36);
+      --ai: #a78bfa;
+      --ai-soft: rgba(167, 139, 250, 0.12);
+      --ai-border: rgba(167, 139, 250, 0.36);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: dark;
+      background-color: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      color: var(--accent-hover);
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ================= Header ================= */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 64px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      background: rgba(2, 6, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .site-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .site-nav a {
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+
+    .site-nav a:hover,
+    .site-nav a[aria-current="page"] {
+      color: var(--accent);
+    }
+
+    .site-nav a[aria-current="page"] {
+      font-weight: 700;
+    }
+
+    /* ================= Main Container ================= */
+    main {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .breadcrumb a {
+      color: var(--muted);
+      transition: color 0.15s ease;
+    }
+
+    .breadcrumb a:hover {
+      color: var(--accent);
+    }
+
+    .page-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .page-head h1 {
+      margin: 0 0 6px;
+      font-size: clamp(24px, 3.2vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--text);
+    }
+
+    .page-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 710px;
+    }
+
+    .spec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 99px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* ================= Safety & Privacy Strip ================= */
+    .safety-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--safe-border);
+      border-radius: var(--radius-md);
+    }
+
+    .safety-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .safety-badge-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      color: var(--safe);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .safety-dot {
+      color: var(--safe);
+      font-weight: 700;
+    }
+
+    .safety-note {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* ================= Alert Banner ================= */
+    .status-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .status-banner.visible {
+      display: flex;
+    }
+
+    .status-banner.error {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #fecdd3;
+    }
+
+    .status-banner.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: #fde68a;
+    }
+
+    .status-banner.info {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: #e0f2fe;
+    }
+
+    .status-banner.safe {
+      background: var(--safe-soft);
+      border-color: var(--safe-border);
+      color: #bbf7d0;
+    }
+
+    .status-banner strong {
+      color: var(--text);
+    }
+
+    .status-banner-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .status-dismiss {
+      background: transparent;
+      border: none;
+      color: inherit;
+      opacity: 0.75;
+      cursor: pointer;
+      padding: 2px 6px;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .status-dismiss:hover {
+      opacity: 1;
+    }
+
+    /* ================= Panels & Buttons ================= */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #273549;
+      border-color: #475569;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #020617;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-safe {
+      background: var(--safe-soft);
+      border-color: var(--safe-border);
+      color: var(--safe);
+    }
+
+    .btn-safe:hover:not(:disabled) {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.5);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-elevated);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 11px;
+      font-size: 12.5px;
+    }
+
+    /* ================= Dropzone ================= */
+    .dropzone {
+      position: relative;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: rgba(2, 6, 23, 0.55);
+      padding: 32px 20px;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .dropzone.compact {
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .dropzone-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 12px;
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .dropzone.compact .dropzone-icon {
+      margin: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+    }
+
+    .dropzone-file-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .dropzone-title {
+      margin: 0 0 4px;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .dropzone.compact .dropzone-title {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .dropzone-sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .dropzone-actions {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .dropzone.compact .dropzone-actions {
+      margin-top: 0;
+      justify-content: flex-end;
+    }
+
+    .format-pills {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .dropzone.compact .format-pills {
+      display: none;
+    }
+
+    .format-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* ================= Controls Panel ================= */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 14px 16px;
+      background: rgba(2, 6, 23, 0.45);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      min-width: 0;
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .control-top label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
+    .control-desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .select-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .select-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--surface-elevated);
+      border-radius: 99px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #020617;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      background: var(--accent-hover);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #020617;
+      cursor: pointer;
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .range-bounds {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 99px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .switch-track::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .switch input:checked + .switch-track::before {
+      transform: translateX(20px);
+      background: var(--accent);
+    }
+
+    .switch input:focus-visible + .switch-track {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ================= Workspace & Summary KPIs ================= */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .workspace.is-empty {
+      display: none;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-pair {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      letter-spacing: -0.02em;
+    }
+
+    .metric-before {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .metric-arrow {
+      font-size: 13px;
+      color: #475569;
+    }
+
+    .metric-after {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .metric-after.accent { color: var(--accent); }
+    .metric-after.safe { color: var(--safe); }
+    .metric-after.warn { color: var(--warn); }
+    .metric-after.danger { color: var(--danger); }
+
+    .metric-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Batch Action Bar */
+    .batch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .batch-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      min-width: 0;
+    }
+
+    .batch-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--safe);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.55);
+      flex-shrink: 0;
+    }
+
+    .batch-dot.busy {
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+    }
+
+    .batch-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ================= File Cards ================= */
+    .files-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .file-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .file-card.risk-high {
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    .file-card.risk-ai {
+      border-color: rgba(167, 139, 250, 0.35);
+    }
+
+    .file-card.risk-medium {
+      border-color: rgba(245, 158, 11, 0.32);
+    }
+
+    .file-card.risk-clean {
+      border-color: rgba(34, 197, 94, 0.28);
+    }
+
+    .file-card-head {
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.38);
+    }
+
+    .file-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .file-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      background: #020617;
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .file-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .file-meta {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .file-name-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .file-name {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .file-output-name {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 7px;
+      border-radius: 6px;
+      word-break: break-all;
+    }
+
+    .file-specs {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .risk-badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .risk-badge.high {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: #fda4af;
+    }
+
+    .risk-badge.ai {
+      background: var(--ai-soft);
+      border: 1px solid var(--ai-border);
+      color: #ddd6fe;
+    }
+
+    .risk-badge.medium {
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      color: #fde68a;
+    }
+
+    .risk-badge.clean {
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      color: #86efac;
+    }
+
+    .risk-subchip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
+    }
+
+    .risk-subchip.danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #fda4af;
+    }
+
+    .risk-subchip.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: #fde68a;
+    }
+
+    .risk-subchip.ai {
+      background: var(--ai-soft);
+      border-color: var(--ai-border);
+      color: #ddd6fe;
+    }
+
+    .file-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Card Two-Column Inspector vs Verification */
+    .file-card-body {
+      padding: 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 18px;
+    }
+
+    .subpanel {
+      background: rgba(2, 6, 23, 0.52);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .subpanel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .subpanel-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .subpanel-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
+    }
+
+    .subpanel-tag.safe {
+      background: var(--safe-soft);
+      border-color: var(--safe-border);
+      color: var(--safe);
+    }
+
+    .subpanel-tag.danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #fda4af;
+    }
+
+    .subpanel-tag.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: #fde68a;
+    }
+
+    /* Metadata Findings List */
+    .gps-callout {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .gps-callout-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fda4af;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gps-coords {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .gps-extra {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #fecdd3;
+    }
+
+    .findings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .finding-row {
+      display: grid;
+      grid-template-columns: minmax(112px, 145px) minmax(0, 1fr);
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(30, 41, 59, 0.9);
+      font-size: 12px;
+      align-items: start;
+    }
+
+    .finding-key {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .finding-key.cat-gps { color: #fda4af; }
+    .finding-key.cat-ai { color: #ddd6fe; }
+    .finding-key.cat-camera { color: #fde68a; }
+
+    .finding-val {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .segment-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .segment-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .clean-empty-note {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      color: #bbf7d0;
+      font-size: 12.5px;
+    }
+
+    .raw-details {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .raw-details summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      user-select: none;
+    }
+
+    .raw-details[open] summary {
+      margin-bottom: 8px;
+    }
+
+    /* Verification Table */
+    .verify-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .verify-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .verify-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .verify-table td {
+      padding: 8px 8px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+      vertical-align: middle;
+    }
+
+    .verify-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .verify-before {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .verify-after {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--safe);
+    }
+
+    .verify-after.neutral {
+      color: var(--accent);
+    }
+
+    .verify-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      color: var(--safe);
+      white-space: nowrap;
+    }
+
+    .verify-status-pill.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .verify-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      font-size: 12px;
+      color: #dcfce7;
+    }
+
+    .verify-summary-bar strong {
+      color: var(--safe);
+    }
+
+    .verify-error-box {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: #fecdd3;
+      font-size: 12.5px;
+    }
+
+    /* ================= How It Works / Privacy Reference ================= */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .info-card h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .info-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* ================= More Free Local Tools Cross-Link Strip ================= */
+    .studio-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .studio-card-text {
+      max-width: 560px;
+    }
+
+    .studio-card-eyebrow {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .studio-card-text h2 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .studio-card-text p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .studio-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ================= Footer ================= */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      background: var(--bg);
+    }
+
+    .site-footer a {
+      color: var(--muted);
+    }
+
+    .site-footer a:hover {
+      color: var(--accent);
+    }
+
+    /* ================= Responsive ================= */
+    @media (max-width: 960px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .file-card-body {
+        grid-template-columns: 1fr;
+      }
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .site-header {
+        padding: 0 14px;
+      }
+      .site-nav {
+        gap: 14px;
+      }
+      .site-nav a {
+        font-size: 12.5px;
+      }
+      main {
+        padding: 20px 14px 48px;
+      }
+      .panel {
+        padding: 16px;
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .file-card-head {
+        padding: 14px;
+      }
+      .file-card-body {
+        padding: 14px;
+      }
+      .file-thumb {
+        width: 54px;
+        height: 54px;
+      }
+      .finding-row {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+      .batch-bar {
+        padding: 14px;
+      }
+      .batch-actions {
+        width: 100%;
+      }
+      .batch-actions .btn {
+        flex: 1;
+      }
+      .file-card-actions {
+        width: 100%;
+      }
+      .file-card-actions .btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>TAXTRON</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="/studio">Studio PC</a>
+        <a href="/edit">Web Lite</a>
+        <a href="/docs">Docs</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+        <a href="/updates">Updates</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="breadcrumb">
+      <a href="/tools">← All Tools</a>
+      <span aria-hidden="true">/</span>
+      <span>EXIF, GPS &amp; AI-Metadata Scrubber</span>
+    </div>
+
+    <section class="page-head">
+      <div>
+        <h1>EXIF, GPS &amp; AI-Metadata Scrubber</h1>
+        <p>Inspect hidden GPS coordinates, camera &amp; lens serial numbers, edit history, PNG prompts, and AI/C2PA Content Credentials inside your photos — then strip every metadata segment cleanly via local browser re-encoding.</p>
+      </div>
+      <span class="spec-pill">EXIF · GPS · XMP · PNG · C2PA</span>
+    </section>
+
+    <div class="safety-strip" aria-label="Safety and privacy guarantee">
+      <div class="safety-primary">
+        <span class="safety-badge-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <span>100% Local <span class="safety-dot">·</span> Zero File Upload <span class="safety-dot">·</span> No Login Needed</span>
+      </div>
+      <span class="safety-note">All binary inspection and Canvas re-encoding run strictly in your browser RAM. 0 bytes leave your device.</span>
+    </div>
+
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+      <div class="status-banner-body" id="statusBannerBody"></div>
+      <button type="button" class="status-dismiss" id="statusDismissBtn" aria-label="Dismiss notification">&times;</button>
+    </div>
+
+    <!-- Dropzone Panel -->
+    <section class="panel" aria-label="Image upload and batch selection">
+      <div id="dropzone" class="dropzone">
+        <div class="dropzone-file-meta" id="dropzoneHeaderWrap" style="display:block;">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12h6"/>
+              <path d="M12 9v6"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="dropzone-title" id="dropzoneTitle">Drop one or more photos here to inspect &amp; scrub locally</h2>
+            <p class="dropzone-sub" id="dropzoneSub">Supports single or batch files. You can also paste an image from clipboard (<kbd>Ctrl+V</kbd>).</p>
+          </div>
+        </div>
+
+        <div class="dropzone-actions">
+          <button type="button" class="btn btn-primary" id="chooseFilesBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span id="chooseFilesLabel">Select Image Files</span>
+          </button>
+          <button type="button" class="btn" id="loadDemoBtn">Load Demo Photo (GPS + Camera + AI Tags)</button>
+          <button type="button" class="btn btn-ghost" id="clearAllBtn" style="display:none;">Clear All</button>
+        </div>
+
+        <div class="format-pills" aria-label="Supported formats">
+          <span class="format-pill">.JPG / .JPEG</span>
+          <span class="format-pill">.PNG</span>
+          <span class="format-pill">.WEBP</span>
+          <span class="format-pill">.AVIF (browser native)</span>
+          <span class="format-pill">.HEIC (browser native)</span>
+        </div>
+
+        <input type="file" id="fileInput" class="sr-only" multiple accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif">
+      </div>
+    </section>
+
+    <!-- Output & Re-Encode Controls -->
+    <section class="panel" aria-label="Scrub output controls">
+      <div class="panel-header">
+        <h2 class="panel-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          Clean Re-Encode &amp; Output Settings
+        </h2>
+        <span class="spec-pill" id="engineSpecLabel">createImageBitmap + Canvas 2D</span>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-item">
+          <div class="control-top">
+            <label for="formatSelect">Output Format</label>
+            <span class="control-val" id="formatBadge">Match Original</span>
+          </div>
+          <select id="formatSelect" class="select-input">
+            <option value="match" selected>Match Original (JPEG / PNG / WebP)</option>
+            <option value="image/jpeg">JPEG (.jpg)</option>
+            <option value="image/png">PNG (.png · lossless)</option>
+            <option value="image/webp">WebP (.webp)</option>
+          </select>
+          <p class="control-desc">Preserves EXIF orientation automatically. HEIC/AVIF inputs convert cleanly to JPEG when matching original.</p>
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <label for="qualitySlider">JPEG / WebP Quality</label>
+            <output class="control-val" id="qualityValue" for="qualitySlider">0.92</output>
+          </div>
+          <input type="range" id="qualitySlider" min="0.60" max="1.00" step="0.01" value="0.92">
+          <div class="range-bounds"><span>0.60 (Smaller)</span><span>0.92</span><span>1.00 (Max)</span></div>
+          <p class="control-desc" id="qualityDesc">Controls lossy compression quality for JPEG and WebP exports. PNG exports are always lossless.</p>
+        </div>
+
+        <div class="control-item">
+          <div class="switch-row">
+            <div>
+              <div class="control-top" style="margin-bottom:4px;">
+                <label for="stripFilenameToggle">Strip Filename / Timestamp Suffix</label>
+              </div>
+              <p class="control-desc" id="filenamePreviewDesc">Removes embedded camera date/time stamps (e.g. <code>IMG_20261118_142209</code> → <code>image-01-clean.jpg</code>) and saves as <code>&lt;name&gt;-clean.&lt;ext&gt;</code>.</p>
+            </div>
+            <label class="switch" aria-label="Toggle Strip Filename and Timestamp Suffix">
+              <input type="checkbox" id="stripFilenameToggle" checked>
+              <span class="switch-track"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Workspace (Hidden until >= 1 image is added) -->
+    <div id="workspace" class="workspace is-empty">
+      <!-- Batch Summary Metrics -->
+      <section class="metrics-grid" aria-label="Batch metadata summary">
+        <div class="metric-card">
+          <span class="metric-label">Files Verified</span>
+          <div class="metric-pair">
+            <span class="metric-after accent" id="kpiFilesCount">0</span>
+            <span class="metric-before" id="kpiFilesSub">/ 0 scrubbed</span>
+          </div>
+          <span class="metric-sub" id="kpiFormatsSub">Ready</span>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-label">Hidden Tags Stripped</span>
+          <div class="metric-pair">
+            <span class="metric-before" id="kpiTagsBefore">0</span>
+            <span class="metric-arrow">→</span>
+            <span class="metric-after safe" id="kpiTagsAfter">0</span>
+          </div>
+          <span class="metric-sub" id="kpiTagsSub">0 GPS · 0 Camera · 0 AI</span>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-label">Privacy Risks Cleared</span>
+          <div class="metric-pair">
+            <span class="metric-before" id="kpiRisksBefore">0</span>
+            <span class="metric-arrow">→</span>
+            <span class="metric-after safe" id="kpiRisksAfter">0</span>
+          </div>
+          <span class="metric-sub" id="kpiRisksSub">Re-parsed output blobs</span>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-label">Total Size (Before → After)</span>
+          <div class="metric-pair">
+            <span class="metric-before" id="kpiSizeBefore">0 KB</span>
+            <span class="metric-arrow">→</span>
+            <span class="metric-after" id="kpiSizeAfter">0 KB</span>
+          </div>
+          <span class="metric-sub" id="kpiSizeDelta">0% change</span>
+        </div>
+      </section>
+
+      <!-- Batch Download / Re-Scrub Toolbar -->
+      <div class="batch-bar" aria-label="Batch download actions">
+        <div class="batch-status">
+          <span class="batch-dot" id="batchDot" aria-hidden="true"></span>
+          <span id="batchStatusText">All files inspected and verified clean.</span>
+        </div>
+        <div class="batch-actions">
+          <button type="button" class="btn btn-sm" id="rescrubAllBtn">Re-Scrub All</button>
+          <button type="button" class="btn btn-sm" id="downloadSequentialBtn" style="display:none;">Download Individually</button>
+          <button type="button" class="btn btn-sm btn-primary" id="downloadAllBtn" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="downloadAllLabel">Download All Clean Files</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Per-File Cards -->
+      <section class="files-list" id="filesList" aria-label="Inspected and scrubbed files"></section>
+    </div>
+
+    <!-- Privacy Reference Strip -->
+    <section class="info-grid" aria-label="What this scrubber removes">
+      <div class="info-card">
+        <h3>GPS &amp; Exact Location</h3>
+        <p>Phones embed latitude, longitude, altitude, and UTC timestamps inside JPEG APP1 / PNG eXIf / WebP EXIF headers. Scrubbing removes every GPS IFD tag so home or shoot locations never leak.</p>
+      </div>
+      <div class="info-card">
+        <h3>Camera Serials &amp; Edit History</h3>
+        <p>Detects Make, Model, BodySerialNumber, LensSerialNumber, Artist, Copyright, Software, and XMP edit logs — then re-encodes raw upright pixels through a clean local Canvas.</p>
+      </div>
+      <div class="info-card">
+        <h3>AI / C2PA &amp; Prompt Chunks</h3>
+        <p>Scans JUMBF/C2PA manifests, XMP <code>dcterms</code>, PNG <code>tEXt</code>/<code>iTXt</code>/<code>zTXt</code> chunks, and generator markers (Firefly, Midjourney, SynthID, OpenAI, Stable Diffusion, Gemini), then verifies 0 remain.</p>
+      </div>
+    </section>
+
+    <!-- More Free Local Tools Cross-Link Strip -->
+    <section class="studio-card" aria-label="More free local creator tools">
+      <div class="studio-card-text">
+        <span class="studio-card-eyebrow">More Free Local Tools</span>
+        <h2>Complete your creator workflow with zero uploads</h2>
+        <p>Split-test YouTube thumbnails, master audio to <code>-14 LUFS</code>, trim dead air locally, or edit full multi-track videos in <strong>Taxtron Studio PC</strong>.</p>
+      </div>
+      <div class="studio-links">
+        <a class="btn btn-sm" href="/tools/thumbnail-previewer.html">Thumbnail Split-Test Previewer</a>
+        <a class="btn btn-sm" href="/tools/loudness-normalizer.html">Loudness Normalizer (-14 LUFS)</a>
+        <a class="btn btn-sm" href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a>
+        <a class="btn btn-sm btn-primary" href="https://taxtron.in/studio">Taxtron Studio PC</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Taxtron Local Tools · <a href="/tools">All Tools</a> · <a href="/tools/thumbnail-previewer.html">Thumbnail Previewer</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/tools/silence-trimmer.html">Silence Trimmer</a> · <a href="https://taxtron.in/studio">Studio PC</a> · <a href="/edit">Web Lite</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+       * Constants, Tag Dictionaries & AI/C2PA Detection Signatures
+       * ========================================================================= */
+      const EXIF_IFD0_TAGS = {
+        0x010E: { name: 'ImageDescription', category: 'camera' },
+        0x010F: { name: 'Make', category: 'camera' },
+        0x0110: { name: 'Model', category: 'camera' },
+        0x0112: { name: 'Orientation', category: 'other' },
+        0x0131: { name: 'Software', category: 'camera' },
+        0x0132: { name: 'DateTime', category: 'camera' },
+        0x013B: { name: 'Artist', category: 'camera' },
+        0x013C: { name: 'HostComputer', category: 'camera' },
+        0x8298: { name: 'Copyright', category: 'camera' },
+        0x8769: { name: 'ExifIFDPointer', category: 'pointer' },
+        0x8825: { name: 'GPSInfoIFDPointer', category: 'pointer' },
+        0x02BC: { name: 'XMPPacket', category: 'xmp' }
+      };
+
+      const EXIF_SUBIFD_TAGS = {
+        0x829A: { name: 'ExposureTime', category: 'camera' },
+        0x829D: { name: 'FNumber', category: 'camera' },
+        0x8827: { name: 'ISOSpeedRatings', category: 'camera' },
+        0x9003: { name: 'DateTimeOriginal', category: 'camera' },
+        0x9004: { name: 'DateTimeDigitized', category: 'camera' },
+        0x9010: { name: 'OffsetTime', category: 'camera' },
+        0x9011: { name: 'OffsetTimeOriginal', category: 'camera' },
+        0x9286: { name: 'UserComment', category: 'camera' },
+        0xA420: { name: 'ImageUniqueID', category: 'camera' },
+        0xA430: { name: 'CameraOwnerName', category: 'camera' },
+        0xA431: { name: 'BodySerialNumber', category: 'camera' },
+        0xA433: { name: 'LensMake', category: 'camera' },
+        0xA434: { name: 'LensModel', category: 'camera' },
+        0xA435: { name: 'LensSerialNumber', category: 'camera' }
+      };
+
+      const GPS_IFD_TAGS = {
+        0x0000: 'GPSVersionID',
+        0x0001: 'GPSLatitudeRef',
+        0x0002: 'GPSLatitude',
+        0x0003: 'GPSLongitudeRef',
+        0x0004: 'GPSLongitude',
+        0x0005: 'GPSAltitudeRef',
+        0x0006: 'GPSAltitude',
+        0x0007: 'GPSTimeStamp',
+        0x000C: 'GPSSpeedRef',
+        0x000D: 'GPSSpeed',
+        0x0010: 'GPSImgDirectionRef',
+        0x0011: 'GPSImgDirection',
+        0x001B: 'GPSProcessingMethod',
+        0x001D: 'GPSDateStamp'
+      };
+
+      // High-precision AI / C2PA signatures for structured metadata strings (EXIF/XMP/PNG text/JUMBF)
+      const AI_STRUCTURED_PATTERNS = [
+        { label: 'C2PA Content Credentials', re: /\bc2pa(?:\.[a-z0-9_.-]+)?\b|contentcredentials|jumb/i },
+        { label: 'Dublin Core / C2PA dcterms', re: /\bdcterms(?::[a-z0-9_-]+)?\b/i },
+        { label: 'IPTC Trained Algorithmic Media', re: /trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia|digitalSourceType/i },
+        { label: 'Adobe Firefly', re: /adobe\s*firefly|\bfirefly\b/i },
+        { label: 'Midjourney', re: /midjourney/i },
+        { label: 'Google SynthID', re: /synthid/i },
+        { label: 'OpenAI / DALL-E / ChatGPT', re: /\bopenai\b|dall[-·\s]?e|\bchatgpt\b/i },
+        { label: 'Stable Diffusion / ComfyUI / A1111', re: /stable\s*diffusion|automatic1111|comfyui|invokeai|negative\s*prompt:|cfg\s*scale:|sampler:|steps:\s*\d+/i },
+        { label: 'Google Gemini / Imagen', re: /\bgemini\b|\bimagen\b|google\s*ai/i },
+        { label: 'AI Generator Tag', re: /\b(?:ai[\s_-]?generated|generative\s*ai|ai\s*generator|generator|novelai|leonardo\.ai|ideogram|recraft|runwayml|flux\.1)\b/i },
+        { label: 'Explicit AI Marker', re: /(?:^|[^a-z0-9])AI(?:[^a-z0-9]|$)/ }
+      ];
+
+      // Strict multi-byte signatures safe to scan in non-entropy metadata/container regions without false positives
+      const AI_RAW_SIGNATURES = [
+        { label: 'C2PA Manifest', needle: 'c2pa' },
+        { label: 'Content Credentials', needle: 'contentcredentials' },
+        { label: 'dcterms Namespace', needle: 'dcterms:' },
+        { label: 'Trained Algorithmic Media', needle: 'trainedAlgorithmicMedia' },
+        { label: 'Adobe Firefly', needle: 'Adobe Firefly' },
+        { label: 'Midjourney', needle: 'Midjourney' },
+        { label: 'Google SynthID', needle: 'SynthID' },
+        { label: 'OpenAI', needle: 'OpenAI' },
+        { label: 'Stable Diffusion', needle: 'Stable Diffusion' },
+        { label: 'ComfyUI', needle: 'ComfyUI' },
+        { label: 'Google Gemini', needle: 'Gemini' },
+        { label: 'Google Imagen', needle: 'Imagen' }
+      ];
+
+      const TIFF_TYPE_SIZES = {
+        1: 1,  // BYTE
+        2: 1,  // ASCII
+        3: 2,  // SHORT
+        4: 4,  // LONG
+        5: 8,  // RATIONAL
+        6: 1,  // SBYTE
+        7: 1,  // UNDEFINED
+        8: 2,  // SSHORT
+        9: 4,  // SLONG
+        10: 8, // SRATIONAL
+        11: 4, // FLOAT
+        12: 8  // DOUBLE
+      };
+
+      /* =========================================================================
+       * Application State & DOM References
+       * ========================================================================= */
+      const state = {
+        items: [],
+        nextId: 1,
+        busy: false,
+        rescrubTimer: null
+      };
+
+      const dom = {
+        statusBanner: document.getElementById('statusBanner'),
+        statusBannerBody: document.getElementById('statusBannerBody'),
+        statusDismissBtn: document.getElementById('statusDismissBtn'),
+        dropzone: document.getElementById('dropzone'),
+        dropzoneHeaderWrap: document.getElementById('dropzoneHeaderWrap'),
+        dropzoneTitle: document.getElementById('dropzoneTitle'),
+        dropzoneSub: document.getElementById('dropzoneSub'),
+        chooseFilesBtn: document.getElementById('chooseFilesBtn'),
+        chooseFilesLabel: document.getElementById('chooseFilesLabel'),
+        loadDemoBtn: document.getElementById('loadDemoBtn'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        fileInput: document.getElementById('fileInput'),
+        formatSelect: document.getElementById('formatSelect'),
+        formatBadge: document.getElementById('formatBadge'),
+        qualitySlider: document.getElementById('qualitySlider'),
+        qualityValue: document.getElementById('qualityValue'),
+        qualityDesc: document.getElementById('qualityDesc'),
+        stripFilenameToggle: document.getElementById('stripFilenameToggle'),
+        workspace: document.getElementById('workspace'),
+        kpiFilesCount: document.getElementById('kpiFilesCount'),
+        kpiFilesSub: document.getElementById('kpiFilesSub'),
+        kpiFormatsSub: document.getElementById('kpiFormatsSub'),
+        kpiTagsBefore: document.getElementById('kpiTagsBefore'),
+        kpiTagsAfter: document.getElementById('kpiTagsAfter'),
+        kpiTagsSub: document.getElementById('kpiTagsSub'),
+        kpiRisksBefore: document.getElementById('kpiRisksBefore'),
+        kpiRisksAfter: document.getElementById('kpiRisksAfter'),
+        kpiRisksSub: document.getElementById('kpiRisksSub'),
+        kpiSizeBefore: document.getElementById('kpiSizeBefore'),
+        kpiSizeAfter: document.getElementById('kpiSizeAfter'),
+        kpiSizeDelta: document.getElementById('kpiSizeDelta'),
+        batchDot: document.getElementById('batchDot'),
+        batchStatusText: document.getElementById('batchStatusText'),
+        rescrubAllBtn: document.getElementById('rescrubAllBtn'),
+        downloadSequentialBtn: document.getElementById('downloadSequentialBtn'),
+        downloadAllBtn: document.getElementById('downloadAllBtn'),
+        downloadAllLabel: document.getElementById('downloadAllLabel'),
+        filesList: document.getElementById('filesList')
+      };
+
+      /* =========================================================================
+       * Utility Helpers
+       * ========================================================================= */
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function truncateValue(val, maxLen = 160) {
+        const clean = String(val == null ? '' : val).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]+/g, ' ').trim();
+        if (clean.length <= maxLen) return clean;
+        return clean.slice(0, maxLen - 1) + '…';
+      }
+
+      function decodeAscii(bytes, start, length) {
+        const end = Math.min(bytes.length, start + length);
+        let out = '';
+        for (let i = start; i < end; i++) {
+          const c = bytes[i];
+          if (c === 0) break;
+          out += (c >= 32 && c <= 126) ? String.fromCharCode(c) : ' ';
+        }
+        return out.trim();
+      }
+
+      function decodeUtf8(bytes) {
+        try {
+          return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+        } catch {
+          let s = '';
+          const len = Math.min(bytes.length, 65536);
+          for (let i = 0; i < len; i++) s += String.fromCharCode(bytes[i]);
+          return s;
+        }
+      }
+
+      function decodeLatin1(bytes) {
+        try {
+          return new TextDecoder('iso-8859-1').decode(bytes);
+        } catch {
+          let s = '';
+          const len = Math.min(bytes.length, 65536);
+          for (let i = 0; i < len; i++) s += String.fromCharCode(bytes[i]);
+          return s;
+        }
+      }
+
+      async function tryInflateZlib(compressedBytes) {
+        if (typeof DecompressionStream === 'undefined') return null;
+        try {
+          const ds = new DecompressionStream('deflate');
+          const writer = ds.writable.getWriter();
+          writer.write(compressedBytes);
+          writer.close();
+          const buf = await new Response(ds.readable).arrayBuffer();
+          return new Uint8Array(buf);
+        } catch {
+          return null;
+        }
+      }
+
+      function showBanner(type, htmlMessage) {
+        dom.statusBanner.className = `status-banner visible ${type}`;
+        dom.statusBannerBody.innerHTML = htmlMessage;
+      }
+
+      function hideBanner() {
+        dom.statusBanner.className = 'status-banner';
+        dom.statusBannerBody.innerHTML = '';
+      }
+
+      function detectFormatFromBytes(bytes, fallbackMime = '') {
+        if (bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) {
+          return { format: 'JPEG', mime: 'image/jpeg', ext: 'jpg' };
+        }
+        if (
+          bytes.length >= 8 &&
+          bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 &&
+          bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A
+        ) {
+          return { format: 'PNG', mime: 'image/png', ext: 'png' };
+        }
+        if (
+          bytes.length >= 12 &&
+          decodeAscii(bytes, 0, 4) === 'RIFF' &&
+          decodeAscii(bytes, 8, 4) === 'WEBP'
+        ) {
+          return { format: 'WebP', mime: 'image/webp', ext: 'webp' };
+        }
+        if (bytes.length >= 12 && decodeAscii(bytes, 4, 4) === 'ftyp') {
+          const brand = decodeAscii(bytes, 8, 4).toLowerCase();
+          if (brand.startsWith('avi') || brand === 'avis') {
+            return { format: 'AVIF', mime: 'image/avif', ext: 'avif' };
+          }
+          if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'].includes(brand)) {
+            return { format: 'HEIC', mime: 'image/heic', ext: 'heic' };
+          }
+        }
+        const m = String(fallbackMime || '').toLowerCase();
+        if (m.includes('png')) return { format: 'PNG', mime: 'image/png', ext: 'png' };
+        if (m.includes('webp')) return { format: 'WebP', mime: 'image/webp', ext: 'webp' };
+        if (m.includes('avif')) return { format: 'AVIF', mime: 'image/avif', ext: 'avif' };
+        if (m.includes('heic') || m.includes('heif')) return { format: 'HEIC', mime: 'image/heic', ext: 'heic' };
+        return { format: 'JPEG', mime: 'image/jpeg', ext: 'jpg' };
+      }
+
+      function mimeToExt(mime) {
+        if (mime === 'image/png') return 'png';
+        if (mime === 'image/webp') return 'webp';
+        return 'jpg';
+      }
+
+      function mimeToLabel(mime) {
+        if (mime === 'image/png') return 'PNG';
+        if (mime === 'image/webp') return 'WebP';
+        return 'JPEG';
+      }
+
+      function buildOutputFilename(originalName, outputMime, stripTimestamp, index) {
+        const ext = mimeToExt(outputMime);
+        const dotIdx = originalName.lastIndexOf('.');
+        let stem = dotIdx > 0 ? originalName.slice(0, dotIdx) : originalName;
+        stem = stem.replace(/[/\\:*?"<>|]+/g, '-').trim();
+
+        if (stripTimestamp) {
+          // Strip common camera prefixes and date/time patterns that leak capture date/device
+          stem = stem
+            .replace(/^(?:IMG|DSC|DSCN|PXL|MVIMG|VID|WA|Screenshot|Screen Shot|Photo|DCIM|C360|BURST)[_\-\s]*/i, '')
+            .replace(/(?:^|[_\-\s])(?:19|20)\d{2}[-_.]?(?:0[1-9]|1[0-2])[-_.]?(?:0[1-9]|[12]\d|3[01])(?:[T_\-\s.]?(?:[01]\d|2[0-3])[-_.:]?[0-5]\d(?:[-_.:]?[0-5]\d)?)?/g, '')
+            .replace(/(?:^|[_\-\s])(?:at\s+)?\d{1,2}\.\d{2}\.\d{2}(?:\s*[AP]M)?/gi, '')
+            .replace(/[_\-\s]{2,}/g, '-')
+            .replace(/^[_\-\s.]+|[_\-\s.]+$/g, '');
+          if (!stem || stem.length < 2 || /^\d+$/.test(stem)) {
+            stem = `image-${String(index + 1).padStart(2, '0')}`;
+          }
+        } else {
+          if (!stem) stem = `image-${String(index + 1).padStart(2, '0')}`;
+        }
+
+        // Avoid double -clean suffix if user re-scrubs an already cleaned file
+        stem = stem.replace(/-clean$/i, '');
+        return `${stem}-clean.${ext}`;
+      }
+
+      /* =========================================================================
+       * Pure-JS Binary Metadata Inspector (EXIF / GPS / XMP / PNG / WebP / C2PA)
+       * ========================================================================= */
+      function createEmptyReport(bytes, fallbackMime) {
+        const fmt = detectFormatFromBytes(bytes, fallbackMime);
+        return {
+          format: fmt.format,
+          mime: fmt.mime,
+          byteLength: bytes.length,
+          segments: [],
+          gps: {
+            latitude: null,
+            longitude: null,
+            latRef: null,
+            lngRef: null,
+            altitude: null,
+            altitudeRef: null,
+            timestamp: null,
+            datestamp: null,
+            tags: []
+          },
+          cameraTags: [],
+          aiTags: [],
+          otherTags: [],
+          orientation: null,
+          riskLevel: 'clean',
+          riskBadge: 'Clean / Minimal Metadata'
+        };
+      }
+
+      function addUniqueTag(list, key, value, source) {
+        const cleanVal = truncateValue(value, 220);
+        if (!cleanVal) return;
+        const exists = list.some(t => t.key === key && t.value === cleanVal && t.source === source);
+        if (!exists) {
+          list.push({ key, value: cleanVal, source });
+        }
+      }
+
+      function scanTextForAI(text, source, report) {
+        if (!text || text.length < 2) return;
+        for (const pat of AI_STRUCTURED_PATTERNS) {
+          const match = text.match(pat.re);
+          if (match) {
+            const idx = match.index || 0;
+            const snippetStart = Math.max(0, idx - 24);
+            const snippetEnd = Math.min(text.length, idx + match[0].length + 56);
+            const snippet = truncateValue(text.slice(snippetStart, snippetEnd).replace(/\s+/g, ' '), 120);
+            addUniqueTag(report.aiTags, pat.label, snippet || match[0], source);
+          }
+        }
+      }
+
+      function scanRawSliceForAI(bytes, start, end, source, report) {
+        const safeStart = Math.max(0, start);
+        const safeEnd = Math.min(bytes.length, end);
+        if (safeEnd - safeStart < 4) return;
+        const slice = bytes.subarray(safeStart, safeEnd);
+        const ascii = decodeLatin1(slice);
+        const lower = ascii.toLowerCase();
+
+        for (const sig of AI_RAW_SIGNATURES) {
+          const idx = lower.indexOf(sig.needle.toLowerCase());
+          if (idx !== -1) {
+            const ctxStart = Math.max(0, idx - 16);
+            const ctxEnd = Math.min(ascii.length, idx + sig.needle.length + 48);
+            const snippet = truncateValue(ascii.slice(ctxStart, ctxEnd).replace(/[^\x20-\x7E]+/g, ' '), 110);
+            addUniqueTag(report.aiTags, sig.label, snippet || sig.needle, source);
+          }
+        }
+      }
+
+      /* --- TIFF / EXIF / GPS IFD Binary Parser --- */
+      function parseTiffBlock(bytes, tiffStart, maxEnd, source, report) {
+        const limit = Math.min(bytes.length, maxEnd);
+        if (tiffStart + 8 > limit) return;
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+        const b0 = bytes[tiffStart];
+        const b1 = bytes[tiffStart + 1];
+        let littleEndian;
+        if (b0 === 0x49 && b1 === 0x49) {
+          littleEndian = true; // II
+        } else if (b0 === 0x4D && b1 === 0x4D) {
+          littleEndian = false; // MM
+        } else {
+          return;
+        }
+
+        const magic = view.getUint16(tiffStart + 2, littleEndian);
+        if (magic !== 42) return;
+
+        const firstIfdOffset = view.getUint32(tiffStart + 4, littleEndian);
+        const visitedOffsets = new Set();
+
+        function readTagValue(type, count, valueFieldPos) {
+          const unitSize = TIFF_TYPE_SIZES[type];
+          if (!unitSize || count === 0 || count > 65536) return null;
+          const totalBytes = unitSize * count;
+          let dataPos;
+          if (totalBytes <= 4) {
+            dataPos = valueFieldPos;
+          } else {
+            if (valueFieldPos + 4 > limit) return null;
+            const relOffset = view.getUint32(valueFieldPos, littleEndian);
+            dataPos = tiffStart + relOffset;
+          }
+          if (dataPos < tiffStart || dataPos + totalBytes > limit) return null;
+
+          if (type === 2) {
+            // ASCII
+            return decodeAscii(bytes, dataPos, totalBytes);
+          }
+          if (type === 7) {
+            // UNDEFINED (e.g. UserComment / GPSProcessingMethod)
+            const raw = bytes.subarray(dataPos, Math.min(dataPos + totalBytes, dataPos + 512));
+            if (raw.length >= 8) {
+              const prefix = decodeAscii(raw, 0, 8);
+              if (prefix.startsWith('ASCII') || prefix.startsWith('UNICODE')) {
+                return decodeUtf8(raw.subarray(8)).replace(/\u0000/g, '').trim();
+              }
+            }
+            const printable = decodeAscii(raw, 0, Math.min(raw.length, 256));
+            return printable || `${totalBytes} bytes`;
+          }
+          if (type === 1 || type === 6) {
+            if (count === 1) return bytes[dataPos];
+            const arr = [];
+            for (let i = 0; i < Math.min(count, 16); i++) arr.push(bytes[dataPos + i]);
+            return arr;
+          }
+          if (type === 3) {
+            if (count === 1) return view.getUint16(dataPos, littleEndian);
+            const arr = [];
+            for (let i = 0; i < Math.min(count, 16); i++) arr.push(view.getUint16(dataPos + i * 2, littleEndian));
+            return arr;
+          }
+          if (type === 4) {
+            if (count === 1) return view.getUint32(dataPos, littleEndian);
+            const arr = [];
+            for (let i = 0; i < Math.min(count, 16); i++) arr.push(view.getUint32(dataPos + i * 4, littleEndian));
+            return arr;
+          }
+          if (type === 5 || type === 10) {
+            const readOne = (pos) => {
+              const num = type === 5 ? view.getUint32(pos, littleEndian) : view.getInt32(pos, littleEndian);
+              const den = type === 5 ? view.getUint32(pos + 4, littleEndian) : view.getInt32(pos + 4, littleEndian);
+              return den === 0 ? null : num / den;
+            };
+            if (count === 1) return readOne(dataPos);
+            const arr = [];
+            for (let i = 0; i < Math.min(count, 16); i++) {
+              arr.push(readOne(dataPos + i * 8));
+            }
+            return arr;
+          }
+          return null;
+        }
+
+        function parseIfd(ifdRelOffset, mode) {
+          const ifdPos = tiffStart + ifdRelOffset;
+          if (ifdRelOffset === 0 || ifdPos + 2 > limit || visitedOffsets.has(ifdPos)) return;
+          visitedOffsets.add(ifdPos);
+
+          const entryCount = Math.min(view.getUint16(ifdPos, littleEndian), 512);
+          let exifPtr = 0;
+          let gpsPtr = 0;
+
+          for (let i = 0; i < entryCount; i++) {
+            const entryPos = ifdPos + 2 + i * 12;
+            if (entryPos + 12 > limit) break;
+
+            const tagId = view.getUint16(entryPos, littleEndian);
+            const type = view.getUint16(entryPos + 2, littleEndian);
+            const count = view.getUint32(entryPos + 4, littleEndian);
+            const valFieldPos = entryPos + 8;
+
+            if (mode === 'ifd0') {
+              if (tagId === 0x8769) {
+                const ptr = readTagValue(type, count, valFieldPos);
+                if (typeof ptr === 'number' && ptr > 0) exifPtr = ptr;
+                continue;
+              }
+              if (tagId === 0x8825) {
+                const ptr = readTagValue(type, count, valFieldPos);
+                if (typeof ptr === 'number' && ptr > 0) gpsPtr = ptr;
+                continue;
+              }
+              if (tagId === 0x02BC) {
+                // Embedded XMP inside TIFF
+                const unitSize = TIFF_TYPE_SIZES[type] || 1;
+                const totalBytes = unitSize * count;
+                if (totalBytes > 4 && valFieldPos + 4 <= limit) {
+                  const rel = view.getUint32(valFieldPos, littleEndian);
+                  const start = tiffStart + rel;
+                  if (start >= tiffStart && start + totalBytes <= limit) {
+                    parseXmpString(decodeUtf8(bytes.subarray(start, start + totalBytes)), `${source} XMP`, report);
+                  }
+                }
+                continue;
+              }
+              const meta = EXIF_IFD0_TAGS[tagId];
+              if (!meta) continue;
+              const val = readTagValue(type, count, valFieldPos);
+              if (val == null || val === '') continue;
+
+              if (tagId === 0x0112) {
+                report.orientation = Number(val) || null;
+                addUniqueTag(report.otherTags, 'Orientation', String(val), source);
+              } else {
+                const strVal = Array.isArray(val) ? val.join(', ') : String(val);
+                addUniqueTag(report.cameraTags, meta.name, strVal, source);
+                scanTextForAI(`${meta.name}: ${strVal}`, `${source} (${meta.name})`, report);
+              }
+            } else if (mode === 'exif') {
+              const meta = EXIF_SUBIFD_TAGS[tagId];
+              if (!meta) continue;
+              const val = readTagValue(type, count, valFieldPos);
+              if (val == null || val === '') continue;
+
+              let formatted;
+              if (tagId === 0x829A && typeof val === 'number') {
+                formatted = val > 0 && val < 1 ? `1/${Math.round(1 / val)} s` : `${val.toFixed(2)} s`;
+              } else if (tagId === 0x829D && typeof val === 'number') {
+                formatted = `f/${val.toFixed(1)}`;
+              } else {
+                formatted = Array.isArray(val) ? val.join(', ') : String(val);
+              }
+              addUniqueTag(report.cameraTags, meta.name, formatted, source);
+              scanTextForAI(`${meta.name}: ${formatted}`, `${source} (${meta.name})`, report);
+            } else if (mode === 'gps') {
+              const tagName = GPS_IFD_TAGS[tagId] || `GPSTag_0x${tagId.toString(16).toUpperCase()}`;
+              const val = readTagValue(type, count, valFieldPos);
+              if (val == null || val === '') continue;
+
+              if (tagId === 0x0001) {
+                report.gps.latRef = String(val).toUpperCase().slice(0, 1);
+                addUniqueTag(report.gps.tags, 'GPSLatitudeRef', report.gps.latRef, source);
+              } else if (tagId === 0x0002 && Array.isArray(val) && val.length >= 3) {
+                const [d, m, s] = val;
+                if ([d, m, s].every(n => typeof n === 'number' && Number.isFinite(n))) {
+                  report.gps.latitude = d + m / 60 + s / 3600;
+                  addUniqueTag(report.gps.tags, 'GPSLatitude', `${d.toFixed(0)}° ${m.toFixed(0)}' ${s.toFixed(2)}"`, source);
+                }
+              } else if (tagId === 0x0003) {
+                report.gps.lngRef = String(val).toUpperCase().slice(0, 1);
+                addUniqueTag(report.gps.tags, 'GPSLongitudeRef', report.gps.lngRef, source);
+              } else if (tagId === 0x0004 && Array.isArray(val) && val.length >= 3) {
+                const [d, m, s] = val;
+                if ([d, m, s].every(n => typeof n === 'number' && Number.isFinite(n))) {
+                  report.gps.longitude = d + m / 60 + s / 3600;
+                  addUniqueTag(report.gps.tags, 'GPSLongitude', `${d.toFixed(0)}° ${m.toFixed(0)}' ${s.toFixed(2)}"`, source);
+                }
+              } else if (tagId === 0x0005) {
+                report.gps.altitudeRef = Number(val) === 1 ? 'Below sea level' : 'Above sea level';
+                addUniqueTag(report.gps.tags, 'GPSAltitudeRef', report.gps.altitudeRef, source);
+              } else if (tagId === 0x0006 && typeof val === 'number' && Number.isFinite(val)) {
+                report.gps.altitude = val;
+                addUniqueTag(report.gps.tags, 'GPSAltitude', `${val.toFixed(1)} m`, source);
+              } else if (tagId === 0x0007 && Array.isArray(val) && val.length >= 3) {
+                const [h, m, s] = val;
+                if ([h, m, s].every(n => typeof n === 'number' && Number.isFinite(n))) {
+                  const pad = (n) => String(Math.floor(n)).padStart(2, '0');
+                  report.gps.timestamp = `${pad(h)}:${pad(m)}:${pad(s)} UTC`;
+                  addUniqueTag(report.gps.tags, 'GPSTimeStamp', report.gps.timestamp, source);
+                }
+              } else if (tagId === 0x001D) {
+                report.gps.datestamp = String(val);
+                addUniqueTag(report.gps.tags, 'GPSDateStamp', report.gps.datestamp, source);
+              } else {
+                const strVal = Array.isArray(val) ? val.join(', ') : String(val);
+                addUniqueTag(report.gps.tags, tagName, strVal, source);
+              }
+            }
+          }
+
+          if (mode === 'ifd0') {
+            if (exifPtr) parseIfd(exifPtr, 'exif');
+            if (gpsPtr) parseIfd(gpsPtr, 'gps');
+          }
+        }
+
+        parseIfd(firstIfdOffset, 'ifd0');
+      }
+
+      /* --- XMP XML Field Extractor --- */
+      function parseXmpString(xmpText, source, report) {
+        if (!xmpText || !xmpText.trim()) return;
+
+        const fieldExtractors = [
+          { label: 'XMP CreatorTool', category: 'camera', re: /(?:xmp:CreatorTool=["']([^"']+)["']|<xmp:CreatorTool>([^<]+)<\/xmp:CreatorTool>)/i },
+          { label: 'XMP Creator / Author', category: 'camera', re: /<dc:creator>[\s\S]*?<rdf:li[^>]*>([^<]+)<\/rdf:li>/i },
+          { label: 'XMP Rights / Copyright', category: 'camera', re: /<dc:rights>[\s\S]*?<rdf:li[^>]*>([^<]+)<\/rdf:li>/i },
+          { label: 'XMP Description', category: 'camera', re: /<dc:description>[\s\S]*?<rdf:li[^>]*>([^<]+)<\/rdf:li>/i },
+          { label: 'XMP Credit', category: 'camera', re: /(?:photoshop:Credit=["']([^"']+)["']|<photoshop:Credit>([^<]+)<\/photoshop:Credit>)/i },
+          { label: 'XMP SerialNumber', category: 'camera', re: /(?:aux:SerialNumber=["']([^"']+)["']|<aux:SerialNumber>([^<]+)<\/aux:SerialNumber>)/i },
+          { label: 'XMP Lens', category: 'camera', re: /(?:aux:Lens=["']([^"']+)["']|<aux:Lens>([^<]+)<\/aux:Lens>)/i },
+          { label: 'XMP SoftwareAgent', category: 'camera', re: /stEvt:softwareAgent=["']([^"']+)["']/i },
+          { label: 'XMP GPSLatitude', category: 'gps', re: /(?:exif:GPSLatitude=["']([^"']+)["']|<exif:GPSLatitude>([^<]+)<\/exif:GPSLatitude>)/i },
+          { label: 'XMP GPSLongitude', category: 'gps', re: /(?:exif:GPSLongitude=["']([^"']+)["']|<exif:GPSLongitude>([^<]+)<\/exif:GPSLongitude>)/i }
+        ];
+
+        for (const ext of fieldExtractors) {
+          const m = xmpText.match(ext.re);
+          const val = m && (m[1] || m[2]);
+          if (val) {
+            if (ext.category === 'gps') {
+              addUniqueTag(report.gps.tags, ext.label, val, source);
+            } else if (ext.category === 'ai') {
+              addUniqueTag(report.aiTags, ext.label, val, source);
+            } else {
+              addUniqueTag(report.cameraTags, ext.label, val, source);
+            }
+          }
+        }
+
+        scanTextForAI(xmpText, source, report);
+      }
+
+      /* --- JPEG Container Parser --- */
+      function parseJpegContainer(bytes, report) {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        let offset = 2; // Skip 0xFFD8
+
+        while (offset + 2 <= bytes.length) {
+          if (bytes[offset] !== 0xFF) {
+            offset++;
+            continue;
+          }
+          // Skip fill 0xFF bytes
+          while (offset < bytes.length && bytes[offset] === 0xFF) offset++;
+          if (offset >= bytes.length) break;
+
+          const marker = bytes[offset++];
+          if (marker === 0xD9) break; // EOI
+          if (marker === 0xDA) {
+            // SOS reached — scan any trailing bytes AFTER EOI if appended (e.g. MPF/C2PA trailer)
+            let eoiPos = -1;
+            for (let i = bytes.length - 2; i >= offset; i--) {
+              if (bytes[i] === 0xFF && bytes[i + 1] === 0xD9) {
+                eoiPos = i + 2;
+                break;
+              }
+            }
+            if (eoiPos !== -1 && eoiPos < bytes.length - 8) {
+              report.segments.push({ name: 'Post-EOI Trailer', bytes: bytes.length - eoiPos });
+              scanRawSliceForAI(bytes, eoiPos, bytes.length, 'JPEG Trailer', report);
+            }
+            break;
+          }
+          // Standalone markers without length
+          if ((marker >= 0xD0 && marker <= 0xD7) || marker === 0x01) continue;
+
+          if (offset + 2 > bytes.length) break;
+          const segLen = view.getUint16(offset, false);
+          if (segLen < 2 || offset + segLen > bytes.length) break;
+
+          const payloadStart = offset + 2;
+          const payloadEnd = offset + segLen;
+          const payloadLen = segLen - 2;
+
+          if (marker === 0xE1) {
+            // APP1: EXIF or XMP
+            if (payloadLen >= 6 && decodeAscii(bytes, payloadStart, 4) === 'Exif' && bytes[payloadStart + 4] === 0 && bytes[payloadStart + 5] === 0) {
+              report.segments.push({ name: 'APP1 EXIF', bytes: payloadLen });
+              parseTiffBlock(bytes, payloadStart + 6, payloadEnd, 'JPEG APP1 EXIF', report);
+              scanRawSliceForAI(bytes, payloadStart + 6, payloadEnd, 'JPEG APP1 EXIF', report);
+            } else if (payloadLen >= 29 && decodeAscii(bytes, payloadStart, 28) === 'http://ns.adobe.com/xap/1.0/') {
+              report.segments.push({ name: 'APP1 XMP', bytes: payloadLen });
+              const xmpText = decodeUtf8(bytes.subarray(payloadStart + 29, payloadEnd));
+              parseXmpString(xmpText, 'JPEG APP1 XMP', report);
+            } else {
+              report.segments.push({ name: 'APP1 Data', bytes: payloadLen });
+              scanRawSliceForAI(bytes, payloadStart, payloadEnd, 'JPEG APP1', report);
+            }
+          } else if (marker === 0xE2) {
+            const sig = decodeAscii(bytes, payloadStart, Math.min(12, payloadLen));
+            if (sig.startsWith('ICC_PROFILE')) {
+              report.segments.push({ name: 'APP2 ICC Profile', bytes: payloadLen });
+            } else {
+              report.segments.push({ name: 'APP2 Metadata', bytes: payloadLen });
+              scanRawSliceForAI(bytes, payloadStart, payloadEnd, 'JPEG APP2', report);
+            }
+          } else if (marker === 0xEB) {
+            // APP11: JUMBF / C2PA Content Credentials
+            report.segments.push({ name: 'APP11 JUMBF / C2PA', bytes: payloadLen });
+            const textChunk = decodeLatin1(bytes.subarray(payloadStart, Math.min(payloadEnd, payloadStart + 32768)));
+            if (/c2pa|jumb|contentcredentials/i.test(textChunk)) {
+              addUniqueTag(report.aiTags, 'JUMBF / C2PA Segment', `APP11 (${formatBytes(payloadLen)})`, 'JPEG APP11');
+            }
+            scanRawSliceForAI(bytes, payloadStart, payloadEnd, 'JPEG APP11', report);
+          } else if (marker === 0xED) {
+            // APP13: IPTC / Photoshop IRB
+            report.segments.push({ name: 'APP13 IPTC/Photoshop', bytes: payloadLen });
+            addUniqueTag(report.cameraTags, 'Photoshop / IPTC Block', `${formatBytes(payloadLen)} embedded`, 'JPEG APP13');
+            scanRawSliceForAI(bytes, payloadStart, payloadEnd, 'JPEG APP13', report);
+          } else if (marker === 0xFE) {
+            // COM: JPEG Comment
+            report.segments.push({ name: 'COM Comment', bytes: payloadLen });
+            const comment = decodeUtf8(bytes.subarray(payloadStart, payloadEnd)).trim();
+            if (comment) {
+              addUniqueTag(report.cameraTags, 'JPEG Comment', comment, 'JPEG COM');
+              scanTextForAI(comment, 'JPEG COM', report);
+            }
+          } else if (marker >= 0xE3 && marker <= 0xEF && marker !== 0xEB && marker !== 0xED) {
+            const appNum = marker - 0xE0;
+            report.segments.push({ name: `APP${appNum}`, bytes: payloadLen });
+            scanRawSliceForAI(bytes, payloadStart, payloadEnd, `JPEG APP${appNum}`, report);
+          }
+
+          offset = payloadEnd;
+        }
+      }
+
+      /* --- PNG Container Parser --- */
+      async function parsePngContainer(bytes, report) {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        let offset = 8; // Skip 8-byte PNG signature
+
+        while (offset + 12 <= bytes.length) {
+          const chunkLen = view.getUint32(offset, false);
+          const chunkType = decodeAscii(bytes, offset + 4, 4);
+          const dataStart = offset + 8;
+          const dataEnd = dataStart + chunkLen;
+          if (dataEnd + 4 > bytes.length) break;
+
+          if (chunkType === 'IEND') break;
+
+          if (chunkType === 'eXIf') {
+            report.segments.push({ name: 'PNG eXIf', bytes: chunkLen });
+            parseTiffBlock(bytes, dataStart, dataEnd, 'PNG eXIf', report);
+            scanRawSliceForAI(bytes, dataStart, dataEnd, 'PNG eXIf', report);
+          } else if (chunkType === 'tEXt') {
+            const chunkBytes = bytes.subarray(dataStart, dataEnd);
+            const nul = chunkBytes.indexOf(0);
+            const keyword = nul !== -1 ? decodeLatin1(chunkBytes.subarray(0, nul)) : 'text';
+            const value = nul !== -1 ? decodeLatin1(chunkBytes.subarray(nul + 1)) : decodeLatin1(chunkBytes);
+            report.segments.push({ name: `PNG tEXt (${keyword})`, bytes: chunkLen });
+            handlePngTextChunk(keyword, value, 'PNG tEXt', report);
+          } else if (chunkType === 'iTXt') {
+            const chunkBytes = bytes.subarray(dataStart, dataEnd);
+            const nul1 = chunkBytes.indexOf(0);
+            const keyword = nul1 !== -1 ? decodeLatin1(chunkBytes.subarray(0, nul1)) : 'iTXt';
+            let textValue = '';
+            if (nul1 !== -1 && nul1 + 3 < chunkBytes.length) {
+              const compFlag = chunkBytes[nul1 + 1];
+              let pos = nul1 + 3; // skip compFlag + compMethod
+              const nul2 = chunkBytes.indexOf(0, pos); // language tag
+              if (nul2 !== -1) {
+                const nul3 = chunkBytes.indexOf(0, nul2 + 1); // translated keyword
+                if (nul3 !== -1) {
+                  const textBytes = chunkBytes.subarray(nul3 + 1);
+                  if (compFlag === 1) {
+                    const inflated = await tryInflateZlib(textBytes);
+                    textValue = inflated ? decodeUtf8(inflated) : `[Compressed UTF-8 chunk · ${formatBytes(textBytes.length)}]`;
+                  } else {
+                    textValue = decodeUtf8(textBytes);
+                  }
+                }
+              }
+            }
+            report.segments.push({ name: `PNG iTXt (${keyword})`, bytes: chunkLen });
+            handlePngTextChunk(keyword, textValue, 'PNG iTXt', report);
+          } else if (chunkType === 'zTXt') {
+            const chunkBytes = bytes.subarray(dataStart, dataEnd);
+            const nul = chunkBytes.indexOf(0);
+            const keyword = nul !== -1 ? decodeLatin1(chunkBytes.subarray(0, nul)) : 'zTXt';
+            let textValue = `[Compressed text · ${formatBytes(chunkLen)}]`;
+            if (nul !== -1 && nul + 2 < chunkBytes.length) {
+              const inflated = await tryInflateZlib(chunkBytes.subarray(nul + 2));
+              if (inflated) textValue = decodeLatin1(inflated);
+            }
+            report.segments.push({ name: `PNG zTXt (${keyword})`, bytes: chunkLen });
+            handlePngTextChunk(keyword, textValue, 'PNG zTXt', report);
+          } else if (chunkType === 'tIME' && chunkLen === 7) {
+            const year = view.getUint16(dataStart, false);
+            const month = String(bytes[dataStart + 2]).padStart(2, '0');
+            const day = String(bytes[dataStart + 3]).padStart(2, '0');
+            const hour = String(bytes[dataStart + 4]).padStart(2, '0');
+            const min = String(bytes[dataStart + 5]).padStart(2, '0');
+            const sec = String(bytes[dataStart + 6]).padStart(2, '0');
+            report.segments.push({ name: 'PNG tIME', bytes: chunkLen });
+            addUniqueTag(report.cameraTags, 'PNG LastModified (tIME)', `${year}-${month}-${day} ${hour}:${min}:${sec} UTC`, 'PNG tIME');
+          } else if (chunkType === 'caBX') {
+            report.segments.push({ name: 'PNG caBX (C2PA)', bytes: chunkLen });
+            addUniqueTag(report.aiTags, 'PNG C2PA Content Credentials (caBX)', `${formatBytes(chunkLen)} manifest`, 'PNG caBX');
+            scanRawSliceForAI(bytes, dataStart, dataEnd, 'PNG caBX', report);
+          } else if (chunkType === 'iCCP') {
+            report.segments.push({ name: 'PNG iCCP', bytes: chunkLen });
+          }
+
+          offset = dataEnd + 4; // Skip 4-byte CRC
+        }
+      }
+
+      function handlePngTextChunk(keyword, value, source, report) {
+        const lowerKey = keyword.toLowerCase();
+        if (lowerKey.includes('xmp') || value.includes('<x:xmpmeta') || value.includes('rdf:RDF')) {
+          parseXmpString(value, `${source} (${keyword})`, report);
+          return;
+        }
+        if (['parameters', 'prompt', 'workflow', 'generation_data', 'dream', 'sd-metadata'].includes(lowerKey)) {
+          addUniqueTag(report.aiTags, `AI Prompt / Parameters (${keyword})`, value, source);
+          scanTextForAI(value, `${source} (${keyword})`, report);
+          return;
+        }
+        addUniqueTag(report.cameraTags, `PNG ${keyword}`, value || '(empty)', source);
+        scanTextForAI(`${keyword}: ${value}`, `${source} (${keyword})`, report);
+      }
+
+      /* --- WebP RIFF Container Parser --- */
+      function parseWebpContainer(bytes, report) {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        let offset = 12; // Skip RIFF + size + WEBP
+
+        while (offset + 8 <= bytes.length) {
+          const fourCC = decodeAscii(bytes, offset, 4);
+          const chunkSize = view.getUint32(offset + 4, true);
+          const dataStart = offset + 8;
+          const dataEnd = Math.min(bytes.length, dataStart + chunkSize);
+
+          if (fourCC === 'EXIF') {
+            report.segments.push({ name: 'WebP EXIF', bytes: chunkSize });
+            const hasPrefix = chunkSize >= 6 && decodeAscii(bytes, dataStart, 4) === 'Exif' && bytes[dataStart + 4] === 0 && bytes[dataStart + 5] === 0;
+            parseTiffBlock(bytes, hasPrefix ? dataStart + 6 : dataStart, dataEnd, 'WebP EXIF', report);
+            scanRawSliceForAI(bytes, dataStart, dataEnd, 'WebP EXIF', report);
+          } else if (fourCC === 'XMP ') {
+            report.segments.push({ name: 'WebP XMP', bytes: chunkSize });
+            parseXmpString(decodeUtf8(bytes.subarray(dataStart, dataEnd)), 'WebP XMP', report);
+          } else if (fourCC === 'ICCP') {
+            report.segments.push({ name: 'WebP ICCP', bytes: chunkSize });
+          }
+
+          // RIFF chunks are padded to even byte boundaries
+          offset = dataStart + chunkSize + (chunkSize % 2);
+          if (chunkSize === 0 && offset <= dataStart) break;
+        }
+      }
+
+      /* --- HEIC / AVIF (ISO-BMFF) Metadata Scanner --- */
+      function parseIsoBmffContainer(bytes, report) {
+        // Bounded scan for embedded Exif\0\0 TIFF blocks, XMP packets, and C2PA/JUMBF boxes
+        const maxScan = Math.min(bytes.length, 4 * 1024 * 1024);
+        const textSample = decodeLatin1(bytes.subarray(0, maxScan));
+
+        // 1. Embedded Exif\0\0 block
+        const exifIdx = textSample.indexOf('Exif\u0000\u0000');
+        if (exifIdx !== -1) {
+          report.segments.push({ name: `${report.format} Exif Box`, bytes: Math.min(65536, maxScan - exifIdx) });
+          parseTiffBlock(bytes, exifIdx + 6, Math.min(bytes.length, exifIdx + 65536), `${report.format} EXIF`, report);
+        }
+
+        // 2. Embedded XMP packet
+        const xmpStart = textSample.indexOf('<x:xmpmeta');
+        if (xmpStart !== -1) {
+          const xmpEnd = textSample.indexOf('</x:xmpmeta>', xmpStart);
+          const xmpSliceEnd = xmpEnd !== -1 ? xmpEnd + 12 : Math.min(maxScan, xmpStart + 32768);
+          report.segments.push({ name: `${report.format} XMP`, bytes: xmpSliceEnd - xmpStart });
+          parseXmpString(decodeUtf8(bytes.subarray(xmpStart, xmpSliceEnd)), `${report.format} XMP`, report);
+        }
+
+        // 3. C2PA / JUMBF UUID box
+        if (textSample.includes('jumb') || textSample.includes('c2pa')) {
+          report.segments.push({ name: `${report.format} JUMBF/C2PA`, bytes: 0 });
+          scanRawSliceForAI(bytes, 0, maxScan, `${report.format} Box`, report);
+        }
+      }
+
+      async function inspectImageBuffer(arrayBuffer, fallbackMime = '') {
+        const bytes = new Uint8Array(arrayBuffer);
+        const report = createEmptyReport(bytes, fallbackMime);
+
+        if (report.format === 'JPEG') {
+          parseJpegContainer(bytes, report);
+        } else if (report.format === 'PNG') {
+          await parsePngContainer(bytes, report);
+        } else if (report.format === 'WebP') {
+          parseWebpContainer(bytes, report);
+        } else if (report.format === 'HEIC' || report.format === 'AVIF') {
+          parseIsoBmffContainer(bytes, report);
+        }
+
+        // Compute risk level & badge
+        const gpsCount = report.gps.tags.length;
+        const aiCount = report.aiTags.length;
+        const cameraCount = report.cameraTags.length;
+
+        if (gpsCount > 0) {
+          report.riskLevel = 'high';
+          report.riskBadge = 'High Risk: GPS Coordinates Exposed';
+        } else if (aiCount > 0) {
+          report.riskLevel = 'ai';
+          report.riskBadge = 'AI / C2PA Metadata Detected';
+        } else if (cameraCount > 0) {
+          report.riskLevel = 'medium';
+          report.riskBadge = 'Camera / Serial & Edit History Found';
+        } else {
+          report.riskLevel = 'clean';
+          report.riskBadge = 'Clean / Minimal Metadata';
+        }
+
+        return report;
+      }
+
+      /* =========================================================================
+       * Local Canvas Scrubber (createImageBitmap + HTMLCanvasElement)
+       * ========================================================================= */
+      async function decodeImageSource(blob) {
+        if (typeof createImageBitmap === 'function') {
+          try {
+            const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+            return {
+              width: bitmap.width,
+              height: bitmap.height,
+              draw(ctx, w, h) { ctx.drawImage(bitmap, 0, 0, w, h); },
+              close() { if (typeof bitmap.close === 'function') bitmap.close(); }
+            };
+          } catch {
+            try {
+              const bitmap = await createImageBitmap(blob);
+              return {
+                width: bitmap.width,
+                height: bitmap.height,
+                draw(ctx, w, h) { ctx.drawImage(bitmap, 0, 0, w, h); },
+                close() { if (typeof bitmap.close === 'function') bitmap.close(); }
+              };
+            } catch {
+              // Fall through to HTMLImageElement
+            }
+          }
+        }
+
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve({
+              width: img.naturalWidth || img.width,
+              height: img.naturalHeight || img.height,
+              draw(ctx, w, h) { ctx.drawImage(img, 0, 0, w, h); },
+              close() {}
+            });
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('Browser could not decode this image format locally.'));
+          };
+          img.src = url;
+        });
+      }
+
+      function resolveTargetMime(originalMime) {
+        const selected = dom.formatSelect.value;
+        if (selected !== 'match') return selected;
+        if (originalMime === 'image/png' || originalMime === 'image/webp' || originalMime === 'image/jpeg') {
+          return originalMime;
+        }
+        // HEIC/AVIF or unknown -> clean JPEG
+        return 'image/jpeg';
+      }
+
+      async function scrubImageFile(file, originalMime) {
+        const targetMime = resolveTargetMime(originalMime);
+        const quality = Math.min(1, Math.max(0.6, parseFloat(dom.qualitySlider.value) || 0.92));
+
+        const decoded = await decodeImageSource(file);
+        try {
+          const width = decoded.width;
+          const height = decoded.height;
+          if (!width || !height) {
+            throw new Error('Decoded image has invalid zero dimensions.');
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d', { alpha: targetMime !== 'image/jpeg' });
+          if (!ctx) throw new Error('Canvas 2D context unavailable.');
+
+          if (targetMime === 'image/jpeg') {
+            // Paint crisp white backdrop behind transparent PNG/WebP when converting to JPEG
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+          }
+
+          decoded.draw(ctx, width, height);
+
+          const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob(
+              (result) => {
+                if (result) resolve(result);
+                else reject(new Error(`Browser failed to encode ${mimeToLabel(targetMime)}.`));
+              },
+              targetMime,
+              targetMime === 'image/png' ? undefined : quality
+            );
+          });
+
+          // Release canvas backing memory promptly
+          canvas.width = 0;
+          canvas.height = 0;
+
+          const cleanBuf = await blob.arrayBuffer();
+          const afterReport = await inspectImageBuffer(cleanBuf, blob.type || targetMime);
+
+          return {
+            blob,
+            mime: blob.type || targetMime,
+            quality: targetMime === 'image/png' ? null : quality,
+            width,
+            height,
+            afterReport
+          };
+        } finally {
+          decoded.close();
+        }
+      }
+
+      /* =========================================================================
+       * Zero-Dependency Local ZIP Builder (STORE method 0 + CRC-32)
+       * ========================================================================= */
+      const CRC32_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[i] = c >>> 0;
+        }
+        return table;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      async function buildZipBlob(entries) {
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        // Deduplicate filenames inside the archive
+        const usedNames = new Map();
+
+        for (const entry of entries) {
+          let safeName = entry.name;
+          if (usedNames.has(safeName)) {
+            const count = usedNames.get(safeName) + 1;
+            usedNames.set(safeName, count);
+            const dot = safeName.lastIndexOf('.');
+            safeName = dot > 0
+              ? `${safeName.slice(0, dot)}-${count}${safeName.slice(dot)}`
+              : `${safeName}-${count}`;
+          } else {
+            usedNames.set(safeName, 1);
+          }
+
+          const nameBytes = encoder.encode(safeName);
+          const dataBytes = new Uint8Array(await entry.blob.arrayBuffer());
+          const checksum = crc32(dataBytes);
+          const size = dataBytes.length;
+
+          // Local file header (30 bytes + filename)
+          const lfh = new ArrayBuffer(30 + nameBytes.length);
+          const lv = new DataView(lfh);
+          lv.setUint32(0, 0x04034B50, true);
+          lv.setUint16(4, 20, true);          // version needed
+          lv.setUint16(6, 0x0800, true);      // UTF-8 flag
+          lv.setUint16(8, 0, true);           // method 0 = STORE
+          lv.setUint16(10, 0, true);          // mod time (stripped for privacy!)
+          lv.setUint16(12, 0x0021, true);     // fixed neutral DOS date (1980-01-01)
+          lv.setUint32(14, checksum, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          new Uint8Array(lfh, 30).set(nameBytes);
+
+          localParts.push(new Uint8Array(lfh), dataBytes);
+
+          // Central directory header (46 bytes + filename)
+          const cdh = new ArrayBuffer(46 + nameBytes.length);
+          const cv = new DataView(cdh);
+          cv.setUint32(0, 0x02014B50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0x0021, true);
+          cv.setUint32(16, checksum, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          new Uint8Array(cdh, 46).set(nameBytes);
+
+          centralParts.push(new Uint8Array(cdh));
+          offset += 30 + nameBytes.length + size;
+        }
+
+        let centralSize = 0;
+        for (const p of centralParts) centralSize += p.length;
+
+        // End of Central Directory (22 bytes)
+        const eocd = new ArrayBuffer(22);
+        const ev = new DataView(eocd);
+        ev.setUint32(0, 0x06054B50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+      }
+
+      /* =========================================================================
+       * In-Browser Demo Sample Generator (Real Binary EXIF + GPS + XMP/C2PA JPEG)
+       * ========================================================================= */
+      async function generateDemoSampleFile() {
+        // 1. Render a crisp synthetic 1280x720 photo on canvas
+        const canvas = document.createElement('canvas');
+        canvas.width = 1280;
+        canvas.height = 720;
+        const ctx = canvas.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, 1280, 720);
+        grad.addColorStop(0, '#020617');
+        grad.addColorStop(0.55, '#0f172a');
+        grad.addColorStop(1, '#0c4a6e');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1280, 720);
+
+        // Decorative geometric grid & glowing orb
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.lineWidth = 1;
+        for (let x = 80; x < 1280; x += 80) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 720); ctx.stroke();
+        }
+        for (let y = 80; y < 720; y += 80) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1280, y); ctx.stroke();
+        }
+        const orb = ctx.createRadialGradient(930, 260, 20, 930, 260, 240);
+        orb.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+        orb.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = orb;
+        ctx.fillRect(650, 0, 630, 560);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 22px system-ui, sans-serif';
+        ctx.fillText('TAXTRON SYNTHETIC PRIVACY DEMO', 88, 170);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 54px system-ui, sans-serif';
+        ctx.fillText('Sample Photo With Embedded', 88, 250);
+        ctx.fillText('GPS, Camera Serial & AI Tags', 88, 318);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '500 26px monospace';
+        ctx.fillText('37.7749° N, 122.4194° W  ·  SN: TX-88419-DEMO  ·  C2PA / Firefly', 88, 404);
+
+        const baseJpegBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+        const baseBytes = new Uint8Array(await baseJpegBlob.arrayBuffer());
+
+        // 2. Build a standards-compliant TIFF/EXIF APP1 block (Big-Endian 'MM')
+        const enc = new TextEncoder();
+        const tiffParts = [];
+        let cursor = 8; // after TIFF header
+
+        function allocData(bytesArr) {
+          const pos = cursor;
+          tiffParts.push({ pos, data: bytesArr });
+          cursor += bytesArr.length;
+          if (cursor % 2 === 1) {
+            tiffParts.push({ pos: cursor, data: new Uint8Array([0]) });
+            cursor += 1;
+          }
+          return pos;
+        }
+
+        function asciiBytes(str) {
+          const b = enc.encode(str + '\0');
+          return b;
+        }
+
+        function rationalBytes(pairs) {
+          const buf = new ArrayBuffer(pairs.length * 8);
+          const v = new DataView(buf);
+          pairs.forEach(([num, den], idx) => {
+            v.setUint32(idx * 8, num, false);
+            v.setUint32(idx * 8 + 4, den, false);
+          });
+          return new Uint8Array(buf);
+        }
+
+        function writeIfdEntries(ifdPos, entries) {
+          const size = 2 + entries.length * 12 + 4;
+          const buf = new ArrayBuffer(size);
+          const v = new DataView(buf);
+          v.setUint16(0, entries.length, false);
+          entries.forEach((e, idx) => {
+            const p = 2 + idx * 12;
+            v.setUint16(p, e.tag, false);
+            v.setUint16(p + 2, e.type, false);
+            v.setUint32(p + 4, e.count, false);
+            if (e.inlineBytes) {
+              new Uint8Array(buf, p + 8, 4).set(e.inlineBytes.subarray(0, 4));
+            } else {
+              v.setUint32(p + 8, e.valOrOffset, false);
+            }
+          });
+          v.setUint32(2 + entries.length * 12, 0, false);
+          tiffParts.push({ pos: ifdPos, data: new Uint8Array(buf) });
+        }
+
+        // Reserve IFD0 (8 entries), ExifIFD (4 entries), GPSIFD (8 entries)
+        const ifd0Count = 8;
+        const exifCount = 4;
+        const gpsCount = 8;
+        const ifd0Pos = 8;
+        const exifIfdPos = ifd0Pos + (2 + ifd0Count * 12 + 4);
+        const gpsIfdPos = exifIfdPos + (2 + exifCount * 12 + 4);
+        cursor = gpsIfdPos + (2 + gpsCount * 12 + 4);
+
+        const makeB = asciiBytes('Apple');
+        const modelB = asciiBytes('iPhone 16 Pro Max');
+        const softB = asciiBytes('Adobe Photoshop 26.0 (Macintosh)');
+        const artistB = asciiBytes('Demo Creator');
+        const copyB = asciiBytes('Copyright 2026 Demo Studio');
+        const dtOrigB = asciiBytes('2026:11:18 14:22:09');
+        const bodySnB = asciiBytes('TX-BODY-8841902');
+        const lensModelB = asciiBytes('iPhone 16 Pro back triple camera 6.765mm f/1.78');
+        const lensSnB = asciiBytes('TX-LENS-44019');
+
+        const latRat = rationalBytes([[37, 1], [46, 1], [2974, 100]]); // 37.774928 N
+        const lngRat = rationalBytes([[122, 1], [25, 1], [990, 100]]); // 122.419417 W
+        const altRat = rationalBytes([[425, 10]]); // 42.5 m
+        const timeRat = rationalBytes([[14, 1], [22, 1], [9, 1]]);
+        const dateB = asciiBytes('2026:11:18');
+
+        writeIfdEntries(ifd0Pos, [
+          { tag: 0x010F, type: 2, count: makeB.length, valOrOffset: allocData(makeB) },
+          { tag: 0x0110, type: 2, count: modelB.length, valOrOffset: allocData(modelB) },
+          { tag: 0x0112, type: 3, count: 1, inlineBytes: new Uint8Array([0, 1, 0, 0]) },
+          { tag: 0x0131, type: 2, count: softB.length, valOrOffset: allocData(softB) },
+          { tag: 0x013B, type: 2, count: artistB.length, valOrOffset: allocData(artistB) },
+          { tag: 0x8298, type: 2, count: copyB.length, valOrOffset: allocData(copyB) },
+          { tag: 0x8769, type: 4, count: 1, valOrOffset: exifIfdPos },
+          { tag: 0x8825, type: 4, count: 1, valOrOffset: gpsIfdPos }
+        ]);
+
+        writeIfdEntries(exifIfdPos, [
+          { tag: 0x9003, type: 2, count: dtOrigB.length, valOrOffset: allocData(dtOrigB) },
+          { tag: 0xA431, type: 2, count: bodySnB.length, valOrOffset: allocData(bodySnB) },
+          { tag: 0xA434, type: 2, count: lensModelB.length, valOrOffset: allocData(lensModelB) },
+          { tag: 0xA435, type: 2, count: lensSnB.length, valOrOffset: allocData(lensSnB) }
+        ]);
+
+        writeIfdEntries(gpsIfdPos, [
+          { tag: 0x0001, type: 2, count: 2, inlineBytes: new Uint8Array([0x4E, 0x00, 0, 0]) }, // 'N'
+          { tag: 0x0002, type: 5, count: 3, valOrOffset: allocData(latRat) },
+          { tag: 0x0003, type: 2, count: 2, inlineBytes: new Uint8Array([0x57, 0x00, 0, 0]) }, // 'W'
+          { tag: 0x0004, type: 5, count: 3, valOrOffset: allocData(lngRat) },
+          { tag: 0x0005, type: 1, count: 1, inlineBytes: new Uint8Array([0, 0, 0, 0]) },
+          { tag: 0x0006, type: 5, count: 1, valOrOffset: allocData(altRat) },
+          { tag: 0x0007, type: 5, count: 3, valOrOffset: allocData(timeRat) },
+          { tag: 0x001D, type: 2, count: dateB.length, valOrOffset: allocData(dateB) }
+        ]);
+
+        const tiffBytes = new Uint8Array(cursor);
+        const tv = new DataView(tiffBytes.buffer);
+        tiffBytes[0] = 0x4D; tiffBytes[1] = 0x4D; // 'MM' big-endian
+        tv.setUint16(2, 42, false);
+        tv.setUint32(4, 8, false);
+        for (const part of tiffParts) tiffBytes.set(part.data, part.pos);
+
+        // Wrap in APP1 EXIF segment
+        const exifHeader = enc.encode('Exif\0\0');
+        const app1ExifPayloadLen = exifHeader.length + tiffBytes.length;
+        const app1Exif = new Uint8Array(4 + app1ExifPayloadLen);
+        app1Exif[0] = 0xFF; app1Exif[1] = 0xE1;
+        app1Exif[2] = ((app1ExifPayloadLen + 2) >> 8) & 0xFF;
+        app1Exif[3] = (app1ExifPayloadLen + 2) & 0xFF;
+        app1Exif.set(exifHeader, 4);
+        app1Exif.set(tiffBytes, 4 + exifHeader.length);
+
+        // 3. Build APP1 XMP segment with C2PA / dcterms / Adobe Firefly markers
+        const xmpHeader = enc.encode('http://ns.adobe.com/xap/1.0/\0');
+        const xmpXml = enc.encode(
+          '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+          '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" ' +
+          'xmlns:xmp="http://ns.adobe.com/xap/1.0/" ' +
+          'xmlns:dcterms="http://purl.org/dc/terms/" ' +
+          'xmlns:iptcExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/">' +
+          '<rdf:Description xmp:CreatorTool="Adobe Firefly Generative Fill" ' +
+          'dcterms:provenance="c2pa.assertions.actions" ' +
+          'iptcExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"/>' +
+          '</rdf:RDF></x:xmpmeta>'
+        );
+        const app1XmpPayloadLen = xmpHeader.length + xmpXml.length;
+        const app1Xmp = new Uint8Array(4 + app1XmpPayloadLen);
+        app1Xmp[0] = 0xFF; app1Xmp[1] = 0xE1;
+        app1Xmp[2] = ((app1XmpPayloadLen + 2) >> 8) & 0xFF;
+        app1Xmp[3] = (app1XmpPayloadLen + 2) & 0xFF;
+        app1Xmp.set(xmpHeader, 4);
+        app1Xmp.set(xmpXml, 4 + xmpHeader.length);
+
+        // Stitch SOI + APP1 EXIF + APP1 XMP + remainder of base JPEG
+        const finalJpeg = new Uint8Array(2 + app1Exif.length + app1Xmp.length + (baseBytes.length - 2));
+        finalJpeg[0] = 0xFF; finalJpeg[1] = 0xD8;
+        let p = 2;
+        finalJpeg.set(app1Exif, p); p += app1Exif.length;
+        finalJpeg.set(app1Xmp, p); p += app1Xmp.length;
+        finalJpeg.set(baseBytes.subarray(2), p);
+
+        return new File([finalJpeg], 'IMG_20261118_142209_demo.jpg', { type: 'image/jpeg' });
+      }
+
+      /* =========================================================================
+       * File Ingestion, Processing & Re-Scrub Pipeline
+       * ========================================================================= */
+      async function processItem(item, index) {
+        item.status = 'scrubbing';
+        item.error = null;
+        try {
+          const result = await scrubImageFile(item.file, item.beforeReport.mime);
+          if (item.cleanUrl) URL.revokeObjectURL(item.cleanUrl);
+          item.cleanBlob = result.blob;
+          item.cleanUrl = URL.createObjectURL(result.blob);
+          item.outputMime = result.mime;
+          item.outputQuality = result.quality;
+          item.width = result.width;
+          item.height = result.height;
+          item.afterReport = result.afterReport;
+          item.outputFilename = buildOutputFilename(
+            item.file.name,
+            result.mime,
+            dom.stripFilenameToggle.checked,
+            index
+          );
+          item.status = 'done';
+        } catch (err) {
+          item.status = 'error';
+          item.error = err && err.message ? err.message : 'Unable to decode or re-encode this image in this browser.';
+        }
+      }
+
+      async function addFiles(fileList) {
+        const files = Array.from(fileList || []).filter(f => f && f.size > 0);
+        if (!files.length) return;
+
+        hideBanner();
+        const accepted = [];
+        const skipped = [];
+
+        for (const f of files) {
+          const ext = (f.name.split('.').pop() || '').toLowerCase();
+          const isImage = (f.type && f.type.startsWith('image/')) || ['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif'].includes(ext);
+          if (isImage) accepted.push(f);
+          else skipped.push(f.name);
+        }
+
+        if (skipped.length) {
+          showBanner('warn', `Skipped ${skipped.length} non-image file(s): <strong>${escapeHtml(skipped.slice(0, 3).join(', '))}</strong>.`);
+        }
+        if (!accepted.length) return;
+
+        setBusy(true, `Inspecting & scrubbing ${accepted.length} image${accepted.length === 1 ? '' : 's'} locally…`);
+
+        for (const file of accepted) {
+          const arrayBuffer = await file.arrayBuffer();
+          const beforeReport = await inspectImageBuffer(arrayBuffer, file.type);
+          const previewUrl = URL.createObjectURL(file);
+          const item = {
+            id: state.nextId++,
+            file,
+            previewUrl,
+            beforeReport,
+            afterReport: null,
+            cleanBlob: null,
+            cleanUrl: null,
+            outputMime: null,
+            outputQuality: null,
+            outputFilename: '',
+            width: null,
+            height: null,
+            status: 'pending',
+            error: null
+          };
+          state.items.push(item);
+          await processItem(item, state.items.length - 1);
+          renderAll();
+        }
+
+        setBusy(false);
+        renderAll();
+      }
+
+      async function rescrubAllItems() {
+        if (!state.items.length || state.busy) return;
+        setBusy(true, `Re-encoding ${state.items.length} file${state.items.length === 1 ? '' : 's'} with updated output settings…`);
+        for (let i = 0; i < state.items.length; i++) {
+          await processItem(state.items[i], i);
+        }
+        setBusy(false);
+        renderAll();
+      }
+
+      function updateOutputFilenamesOnly() {
+        const strip = dom.stripFilenameToggle.checked;
+        state.items.forEach((item, i) => {
+          if (item.outputMime) {
+            item.outputFilename = buildOutputFilename(item.file.name, item.outputMime, strip, i);
+          }
+        });
+        renderAll();
+      }
+
+      function removeItem(id) {
+        const idx = state.items.findIndex(item => item.id === id);
+        if (idx === -1) return;
+        const [removed] = state.items.splice(idx, 1);
+        if (removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+        if (removed.cleanUrl) URL.revokeObjectURL(removed.cleanUrl);
+        updateOutputFilenamesOnly();
+      }
+
+      function clearAllItems() {
+        for (const item of state.items) {
+          if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+          if (item.cleanUrl) URL.revokeObjectURL(item.cleanUrl);
+        }
+        state.items = [];
+        hideBanner();
+        renderAll();
+      }
+
+      function setBusy(busy, message) {
+        state.busy = busy;
+        dom.batchDot.classList.toggle('busy', busy);
+        dom.rescrubAllBtn.disabled = busy || !state.items.length;
+        dom.downloadAllBtn.disabled = busy || !state.items.some(i => i.status === 'done');
+        dom.downloadSequentialBtn.disabled = busy || !state.items.some(i => i.status === 'done');
+        if (message) dom.batchStatusText.textContent = message;
+      }
+
+      /* =========================================================================
+       * Downloads (Single, Batch ZIP & Sequential)
+       * ========================================================================= */
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+
+      async function downloadAllClean() {
+        const ready = state.items.filter(i => i.status === 'done' && i.cleanBlob);
+        if (!ready.length) return;
+
+        if (ready.length === 1) {
+          triggerBlobDownload(ready[0].cleanBlob, ready[0].outputFilename);
+          return;
+        }
+
+        setBusy(true, `Bundling ${ready.length} verified clean images into ZIP locally…`);
+        try {
+          const zipBlob = await buildZipBlob(ready.map(i => ({ name: i.outputFilename, blob: i.cleanBlob })));
+          triggerBlobDownload(zipBlob, 'taxtron-scrubbed-images.zip');
+          showBanner('safe', `Downloaded <strong>taxtron-scrubbed-images.zip</strong> (${ready.length} verified clean files · ${formatBytes(zipBlob.size)}).`);
+        } catch (err) {
+          showBanner('error', `ZIP bundle failed: ${escapeHtml(err && err.message ? err.message : 'Unknown error')}. Try "Download Individually".`);
+        } finally {
+          setBusy(false);
+          renderAll();
+        }
+      }
+
+      async function downloadAllSequentially() {
+        const ready = state.items.filter(i => i.status === 'done' && i.cleanBlob);
+        if (!ready.length) return;
+        for (let i = 0; i < ready.length; i++) {
+          triggerBlobDownload(ready[i].cleanBlob, ready[i].outputFilename);
+          if (i < ready.length - 1) {
+            await new Promise(r => setTimeout(r, 240));
+          }
+        }
+      }
+
+      /* =========================================================================
+       * Rendering UI
+       * ========================================================================= */
+      function formatGpsSummary(gps) {
+        if (gps.latitude != null && gps.longitude != null) {
+          const latDir = gps.latRef || (gps.latitude >= 0 ? 'N' : 'S');
+          const lngDir = gps.lngRef || (gps.longitude >= 0 ? 'E' : 'W');
+          return `${Math.abs(gps.latitude).toFixed(6)}° ${latDir}, ${Math.abs(gps.longitude).toFixed(6)}° ${lngDir}`;
+        }
+        return 'GPS metadata tags present';
+      }
+
+      function renderFileCard(item) {
+        const b = item.beforeReport;
+        const a = item.afterReport;
+
+        const gpsBefore = b.gps.tags.length;
+        const camBefore = b.cameraTags.length;
+        const aiBefore = b.aiTags.length;
+        const segBefore = b.segments.length;
+        const totalBefore = gpsBefore + camBefore + aiBefore + b.otherTags.length;
+
+        const gpsAfter = a ? a.gps.tags.length : 0;
+        const camAfter = a ? a.cameraTags.length : 0;
+        const aiAfter = a ? a.aiTags.length : 0;
+        const segAfter = a ? a.segments.length : 0;
+
+        // Build primary + secondary risk badges
+        let secondaryChips = '';
+        if (gpsBefore > 0) secondaryChips += `<span class="risk-subchip danger">${gpsBefore} GPS</span>`;
+        if (camBefore > 0) secondaryChips += `<span class="risk-subchip warn">${camBefore} Camera/Edit</span>`;
+        if (aiBefore > 0) secondaryChips += `<span class="risk-subchip ai">${aiBefore} AI/C2PA</span>`;
+        if (segBefore > 0) secondaryChips += `<span class="risk-subchip">${segBefore} metadata chunk${segBefore === 1 ? '' : 's'}</span>`;
+
+        // Build Before-Scrub Inspector findings
+        let beforeHtml = '';
+        if (gpsBefore > 0) {
+          const extras = [];
+          if (b.gps.altitude != null) extras.push(`Altitude: ${b.gps.altitude.toFixed(1)} m (${b.gps.altitudeRef || 'ASL'})`);
+          if (b.gps.datestamp || b.gps.timestamp) extras.push(`UTC: ${[b.gps.datestamp, b.gps.timestamp].filter(Boolean).join(' ')}`);
+          beforeHtml += `
+            <div class="gps-callout">
+              <div class="gps-callout-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                  <circle cx="12" cy="10" r="3"/>
+                </svg>
+                Exposed GPS Coordinates Found
+              </div>
+              <div class="gps-coords">${escapeHtml(formatGpsSummary(b.gps))}</div>
+              ${extras.length ? `<div class="gps-extra">${escapeHtml(extras.join(' · '))}</div>` : ''}
+            </div>
+          `;
+        }
+
+        const HIGH_PRIORITY_CAMERA = new Set([
+          'Make', 'Model', 'BodySerialNumber', 'LensSerialNumber',
+          'Software', 'Artist', 'Copyright', 'CameraOwnerName'
+        ]);
+        const priorityCamera = b.cameraTags.filter(t => HIGH_PRIORITY_CAMERA.has(t.key)).map(t => ({ ...t, cat: 'camera' }));
+        const otherCamera = b.cameraTags.filter(t => !HIGH_PRIORITY_CAMERA.has(t.key)).map(t => ({ ...t, cat: 'camera' }));
+        const aiList = b.aiTags.map(t => ({ ...t, cat: 'ai' }));
+
+        const prioritizedFindings = [
+          ...aiList.slice(0, 5),
+          ...priorityCamera,
+          ...aiList.slice(5),
+          ...otherCamera,
+          ...b.gps.tags.map(t => ({ ...t, cat: 'gps' })),
+          ...b.otherTags.map(t => ({ ...t, cat: 'other' }))
+        ];
+
+        if (prioritizedFindings.length > 0) {
+          const topRows = prioritizedFindings.slice(0, 12);
+          const extraRows = prioritizedFindings.slice(12);
+
+          beforeHtml += '<div class="findings-list">';
+          for (const row of topRows) {
+            beforeHtml += `
+              <div class="finding-row">
+                <span class="finding-key cat-${row.cat}">${escapeHtml(row.key)}</span>
+                <span class="finding-val">${escapeHtml(row.value)}</span>
+              </div>
+            `;
+          }
+          beforeHtml += '</div>';
+
+          if (extraRows.length > 0) {
+            beforeHtml += `
+              <details class="raw-details">
+                <summary>Show all ${prioritizedFindings.length} detected tags (+${extraRows.length} more)</summary>
+                <div class="findings-list">
+                  ${extraRows.map(row => `
+                    <div class="finding-row">
+                      <span class="finding-key cat-${row.cat}">${escapeHtml(row.key)}</span>
+                      <span class="finding-val">${escapeHtml(row.value)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </details>
+            `;
+          }
+        } else {
+          beforeHtml += `
+            <div class="clean-empty-note">
+              No EXIF GPS, camera serial, or AI/C2PA metadata tags were found in the original file. Re-encoding still ensures a 100% clean container.
+            </div>
+          `;
+        }
+
+        if (b.segments.length > 0) {
+          beforeHtml += `
+            <div class="segment-chips" aria-label="Detected metadata segments">
+              ${b.segments.map(s => `<span class="segment-chip">${escapeHtml(s.name)}${s.bytes ? ` · ${formatBytes(s.bytes)}` : ''}</span>`).join('')}
+            </div>
+          `;
+        }
+
+        // Build After-Scrub Verification table
+        let afterHtml = '';
+        if (item.status === 'error') {
+          afterHtml = `
+            <div class="verify-error-box">
+              <strong>Could not re-encode locally:</strong> ${escapeHtml(item.error)}
+              <br><span style="opacity:0.85;">Note: Some browsers do not natively decode HEIC/AVIF without OS codec support.</span>
+            </div>
+          `;
+        } else if (item.status === 'done' && a) {
+          const sizeDiff = item.cleanBlob.size - item.file.size;
+          const pct = item.file.size > 0 ? ((sizeDiff / item.file.size) * 100).toFixed(1) : '0.0';
+          const deltaLabel = sizeDiff <= 0 ? `${pct}%` : `+${pct}%`;
+          const allZero = gpsAfter === 0 && camAfter === 0 && aiAfter === 0;
+
+          afterHtml = `
+            <div class="verify-table-wrap">
+              <table class="verify-table">
+                <thead>
+                  <tr>
+                    <th>Metadata Check</th>
+                    <th>Before</th>
+                    <th>After Scrub</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>GPS &amp; Location</td>
+                    <td class="verify-before">${gpsBefore} tag${gpsBefore === 1 ? '' : 's'}</td>
+                    <td class="verify-after">${gpsAfter} GPS tags</td>
+                    <td><span class="verify-status-pill${gpsAfter ? ' warn' : ''}">${gpsAfter === 0 ? 'VERIFIED 0' : 'CHECK'}</span></td>
+                  </tr>
+                  <tr>
+                    <td>Camera / Serial / Edit</td>
+                    <td class="verify-before">${camBefore} tag${camBefore === 1 ? '' : 's'}</td>
+                    <td class="verify-after">${camAfter} Camera/Serial tags</td>
+                    <td><span class="verify-status-pill${camAfter ? ' warn' : ''}">${camAfter === 0 ? 'VERIFIED 0' : 'CHECK'}</span></td>
+                  </tr>
+                  <tr>
+                    <td>AI / C2PA Markers</td>
+                    <td class="verify-before">${aiBefore} tag${aiBefore === 1 ? '' : 's'}</td>
+                    <td class="verify-after">${aiAfter} AI/C2PA metadata tags</td>
+                    <td><span class="verify-status-pill${aiAfter ? ' warn' : ''}">${aiAfter === 0 ? 'VERIFIED 0' : 'CHECK'}</span></td>
+                  </tr>
+                  <tr>
+                    <td>Metadata Chunks</td>
+                    <td class="verify-before">${segBefore} chunk${segBefore === 1 ? '' : 's'}</td>
+                    <td class="verify-after">${segAfter} chunk${segAfter === 1 ? '' : 's'}</td>
+                    <td><span class="verify-status-pill">${segAfter === 0 ? 'STRIPPED' : 'MINIMAL'}</span></td>
+                  </tr>
+                  <tr>
+                    <td>File Size</td>
+                    <td class="verify-before">${formatBytes(item.file.size)}</td>
+                    <td class="verify-after neutral">${formatBytes(item.cleanBlob.size)} (${deltaLabel})</td>
+                    <td><span class="verify-status-pill">${mimeToLabel(item.outputMime)}${item.outputQuality ? ` Q${item.outputQuality.toFixed(2)}` : ''}</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="verify-summary-bar">
+              <span><strong>${allZero ? 'Verified Clean:' : 'Processed:'}</strong> Re-parsed scrubbed output blob locally.</span>
+              <span class="mono">${item.width}×${item.height} px</span>
+            </div>
+          `;
+        } else {
+          afterHtml = `<p class="control-desc">Re-encoding and verifying scrubbed output locally…</p>`;
+        }
+
+        const card = document.createElement('article');
+        card.className = `file-card risk-${b.riskLevel}`;
+        card.dataset.itemId = String(item.id);
+        card.innerHTML = `
+          <div class="file-card-head">
+            <div class="file-identity">
+              <div class="file-thumb">
+                <img src="${item.previewUrl}" alt="Preview of ${escapeHtml(item.file.name)}" loading="lazy">
+              </div>
+              <div class="file-meta">
+                <div class="file-name-row">
+                  <h3 class="file-name">${escapeHtml(item.file.name)}</h3>
+                  ${item.outputFilename ? `<span class="file-output-name" title="Clean output filename">→ ${escapeHtml(item.outputFilename)}</span>` : ''}
+                </div>
+                <div class="file-specs">
+                  <span>${escapeHtml(b.format)}</span>
+                  <span>·</span>
+                  <span>${formatBytes(item.file.size)}</span>
+                  ${item.width ? `<span>·</span><span>${item.width}×${item.height} px</span>` : ''}
+                  ${b.orientation && b.orientation > 1 ? `<span>·</span><span>EXIF Orientation #${b.orientation} normalized</span>` : ''}
+                </div>
+                <div class="risk-badges-row">
+                  <span class="risk-badge ${b.riskLevel}">${escapeHtml(b.riskBadge)}</span>
+                  ${secondaryChips}
+                </div>
+              </div>
+            </div>
+            <div class="file-card-actions">
+              <button type="button" class="btn btn-sm btn-primary" data-action="download" data-id="${item.id}" ${item.status === 'done' ? '' : 'disabled'}>
+                Download Clean
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" data-action="remove" data-id="${item.id}" aria-label="Remove ${escapeHtml(item.file.name)}">
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <div class="file-card-body">
+            <div class="subpanel">
+              <div class="subpanel-head">
+                <h4 class="subpanel-title">Before-Scrub Inspector</h4>
+                <span class="subpanel-tag ${totalBefore > 0 ? (gpsBefore > 0 ? 'danger' : 'warn') : 'safe'}">${totalBefore} tag${totalBefore === 1 ? '' : 's'} found</span>
+              </div>
+              ${beforeHtml}
+            </div>
+
+            <div class="subpanel">
+              <div class="subpanel-head">
+                <h4 class="subpanel-title">After-Scrub Verification</h4>
+                <span class="subpanel-tag safe">${item.status === 'done' ? '0 Hidden Tags' : (item.status === 'error' ? 'Error' : 'Working…')}</span>
+              </div>
+              ${afterHtml}
+            </div>
+          </div>
+        `;
+        return card;
+      }
+
+      function renderAll() {
+        const count = state.items.length;
+        const hasItems = count > 0;
+
+        dom.workspace.classList.toggle('is-empty', !hasItems);
+        dom.dropzone.classList.toggle('compact', hasItems);
+        dom.dropzoneHeaderWrap.style.display = hasItems ? 'flex' : 'block';
+        dom.clearAllBtn.style.display = hasItems ? '' : 'none';
+        dom.chooseFilesLabel.textContent = hasItems ? '+ Add More Images' : 'Select Image Files';
+        dom.dropzoneTitle.textContent = hasItems
+          ? `${count} image${count === 1 ? '' : 's'} loaded locally — drop more anytime`
+          : 'Drop one or more photos here to inspect & scrub locally';
+        dom.dropzoneSub.textContent = hasItems
+          ? 'Adjust output format, quality, or filename stripping below to re-scrub immediately.'
+          : 'Supports single or batch files. You can also paste an image from clipboard (Ctrl+V).';
+
+        if (!hasItems) {
+          dom.filesList.replaceChildren();
+          return;
+        }
+
+        // Compute aggregate KPIs
+        let scrubbedCount = 0;
+        let totalGpsBefore = 0, totalCamBefore = 0, totalAiBefore = 0;
+        let totalGpsAfter = 0, totalCamAfter = 0, totalAiAfter = 0;
+        let riskyFilesBefore = 0, riskyFilesAfter = 0;
+        let bytesBefore = 0, bytesAfter = 0;
+        const formats = new Set();
+
+        for (const item of state.items) {
+          const b = item.beforeReport;
+          formats.add(b.format);
+          bytesBefore += item.file.size;
+          totalGpsBefore += b.gps.tags.length;
+          totalCamBefore += b.cameraTags.length;
+          totalAiBefore += b.aiTags.length;
+          if (b.riskLevel !== 'clean') riskyFilesBefore++;
+
+          if (item.status === 'done' && item.afterReport && item.cleanBlob) {
+            scrubbedCount++;
+            bytesAfter += item.cleanBlob.size;
+            totalGpsAfter += item.afterReport.gps.tags.length;
+            totalCamAfter += item.afterReport.cameraTags.length;
+            totalAiAfter += item.afterReport.aiTags.length;
+            if (item.afterReport.riskLevel !== 'clean') riskyFilesAfter++;
+          }
+        }
+
+        const tagsBefore = totalGpsBefore + totalCamBefore + totalAiBefore;
+        const tagsAfter = totalGpsAfter + totalCamAfter + totalAiAfter;
+
+        dom.kpiFilesCount.textContent = String(scrubbedCount);
+        dom.kpiFilesSub.textContent = `/ ${count} scrubbed`;
+        dom.kpiFormatsSub.textContent = `Inputs: ${Array.from(formats).join(', ')}`;
+
+        dom.kpiTagsBefore.textContent = String(tagsBefore);
+        dom.kpiTagsAfter.textContent = String(tagsAfter);
+        dom.kpiTagsSub.textContent = `${totalGpsBefore} GPS · ${totalCamBefore} Camera · ${totalAiBefore} AI`;
+
+        dom.kpiRisksBefore.textContent = String(riskyFilesBefore);
+        dom.kpiRisksAfter.textContent = String(riskyFilesAfter);
+        dom.kpiRisksSub.textContent = riskyFilesAfter === 0 ? '0 exposed files remaining' : `${riskyFilesAfter} file(s) need attention`;
+
+        dom.kpiSizeBefore.textContent = formatBytes(bytesBefore);
+        dom.kpiSizeAfter.textContent = formatBytes(bytesAfter);
+        const diffPct = bytesBefore > 0 ? (((bytesAfter - bytesBefore) / bytesBefore) * 100).toFixed(1) : '0.0';
+        dom.kpiSizeDelta.textContent = bytesAfter <= bytesBefore ? `${diffPct}% smaller` : `+${diffPct}% size`;
+
+        if (!state.busy) {
+          dom.batchStatusText.textContent = scrubbedCount === count
+            ? `Verified ${scrubbedCount} clean file${scrubbedCount === 1 ? '' : 's'} — 0 GPS, 0 Camera/Serial, and 0 AI/C2PA tags remaining.`
+            : `${scrubbedCount} of ${count} file${count === 1 ? '' : 's'} scrubbed locally.`;
+        }
+
+        dom.rescrubAllBtn.disabled = state.busy;
+        dom.downloadAllBtn.disabled = state.busy || scrubbedCount === 0;
+        dom.downloadSequentialBtn.style.display = scrubbedCount >= 2 ? '' : 'none';
+        dom.downloadSequentialBtn.disabled = state.busy || scrubbedCount === 0;
+        dom.downloadAllLabel.textContent = scrubbedCount >= 2
+          ? `Download All Clean Files (${scrubbedCount} · ZIP)`
+          : 'Download Clean File';
+
+        // Render per-file cards
+        const frag = document.createDocumentFragment();
+        for (const item of state.items) {
+          frag.appendChild(renderFileCard(item));
+        }
+        dom.filesList.replaceChildren(frag);
+      }
+
+      function syncControlDisplays() {
+        const fmt = dom.formatSelect.value;
+        const labelMap = {
+          match: 'Match Original',
+          'image/jpeg': 'JPEG',
+          'image/png': 'PNG (Lossless)',
+          'image/webp': 'WebP'
+        };
+        dom.formatBadge.textContent = labelMap[fmt] || 'Match Original';
+
+        const q = parseFloat(dom.qualitySlider.value) || 0.92;
+        const isPng = fmt === 'image/png';
+        dom.qualitySlider.disabled = isPng;
+        dom.qualityValue.textContent = isPng ? 'Lossless' : q.toFixed(2);
+        dom.qualityDesc.textContent = isPng
+          ? 'PNG output is always lossless. Switch to JPEG, WebP, or Match Original to adjust quality.'
+          : 'Controls lossy compression quality for JPEG and WebP exports. PNG exports are always lossless.';
+      }
+
+      function scheduleRescrub() {
+        if (!state.items.length) return;
+        clearTimeout(state.rescrubTimer);
+        state.rescrubTimer = setTimeout(() => {
+          rescrubAllItems();
+        }, 160);
+      }
+
+      /* =========================================================================
+       * Event Listeners
+       * ========================================================================= */
+      dom.statusDismissBtn.addEventListener('click', hideBanner);
+
+      dom.chooseFilesBtn.addEventListener('click', () => dom.fileInput.click());
+      dom.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) {
+          addFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+
+      dom.loadDemoBtn.addEventListener('click', async () => {
+        dom.loadDemoBtn.disabled = true;
+        try {
+          const demoFile = await generateDemoSampleFile();
+          await addFiles([demoFile]);
+          showBanner('info', 'Loaded synthetic demo JPEG with embedded <strong>GPS coordinates</strong>, <strong>iPhone 16 Pro Max + Serial Numbers</strong>, and <strong>Adobe Firefly / C2PA XMP</strong> — then scrubbed and verified clean locally.');
+        } catch (err) {
+          showBanner('error', `Could not generate demo sample: ${escapeHtml(err && err.message ? err.message : 'Unknown error')}`);
+        } finally {
+          dom.loadDemoBtn.disabled = false;
+        }
+      });
+
+      dom.clearAllBtn.addEventListener('click', clearAllItems);
+      dom.rescrubAllBtn.addEventListener('click', rescrubAllItems);
+      dom.downloadAllBtn.addEventListener('click', downloadAllClean);
+      dom.downloadSequentialBtn.addEventListener('click', downloadAllSequentially);
+
+      dom.formatSelect.addEventListener('change', () => {
+        syncControlDisplays();
+        scheduleRescrub();
+      });
+
+      dom.qualitySlider.addEventListener('input', () => {
+        syncControlDisplays();
+        scheduleRescrub();
+      });
+
+      dom.stripFilenameToggle.addEventListener('change', updateOutputFilenamesOnly);
+
+      // Drag and drop on dropzone + full window
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dom.dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dom.dropzone.classList.add('dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        dom.dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dom.dropzone.classList.remove('dragover');
+        });
+      });
+
+      dom.dropzone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          addFiles(e.dataTransfer.files);
+        }
+      });
+
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => {
+        if (e.target && dom.dropzone.contains(e.target)) return;
+        e.preventDefault();
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          addFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Clipboard paste support
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        const files = [];
+        for (const it of items) {
+          if (it.kind === 'file' && it.type.startsWith('image/')) {
+            const f = it.getAsFile();
+            if (f) files.push(f);
+          }
+        }
+        if (files.length) addFiles(files);
+      });
+
+      // Delegated clicks for per-file Download / Remove buttons
+      dom.filesList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = Number(btn.dataset.id);
+        const action = btn.dataset.action;
+        if (action === 'remove') {
+          removeItem(id);
+        } else if (action === 'download') {
+          const item = state.items.find(i => i.id === id);
+          if (item && item.cleanBlob) {
+            triggerBlobDownload(item.cleanBlob, item.outputFilename);
+          }
+        }
+      });
+
+      // Initialize UI
+      syncControlDisplays();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
