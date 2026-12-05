@@ -8,7 +8,6 @@
    ============================================================================ */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import { mountSriYantra } from "./sri-yantra-engine.js";
 import {
   getAuth,
   GoogleAuthProvider,
@@ -582,13 +581,6 @@ function initCardSpotlights() {
   });
 }
 
-mountSriYantra("#homeSriYantraBackdrop", {
-  preset: "hero",
-  maxTiltDeg: 5,
-  rotationDegPerSec: 0.08,
-  enableScroll: true,
-  enableTilt: true
-});
 initRevealAnimations();
 initFirebaseHome();
 initPerspectiveShowcase();
