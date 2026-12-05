@@ -1,0 +1,4301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+  <meta name="robots" content="index, follow">
+  <title>YouTube &amp; Reel Thumbnail Split-Test Previewer — 100% Local | Taxtron Tools</title>
+  <meta name="description" content="Preview and A/B/C split-test YouTube thumbnails and Shorts/Instagram Reels covers across Desktop Home Feed, Mobile App (390px), 9:16 Safe Zones, and Sidebar (168×94px). Instant client-side contrast, luminance, palette &amp; timestamp diagnostics. 100% local, zero uploads.">
+  <link rel="canonical" href="https://taxtron.in/tools/thumbnail-previewer.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Taxtron Tools">
+  <meta property="og:title" content="YouTube &amp; Reel Thumbnail Split-Test Previewer — 100% Local | Taxtron">
+  <meta property="og:description" content="Compare up to 3 thumbnail variants side-by-side in YouTube Dark &amp; Light Mode, Mobile 390px, Shorts/Reels 9:16 safe zones, and 168×94px sidebar with squint blur and instant canvas diagnostics. Zero uploads.">
+  <meta property="og:url" content="https://taxtron.in/tools/thumbnail-previewer.html">
+  <meta property="og:image" content="https://taxtron.in/%E2%88%AB.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="YouTube &amp; Reel Thumbnail Split-Test Previewer — Taxtron Tools">
+  <meta name="twitter:description" content="100% client-side A/B/C thumbnail split-tester for YouTube &amp; Reels with live competitor feed injection, squint blur, safe-zone overlays, and PNG poll export.">
+  <link rel="icon" type="image/png" href="/%E2%88%AB.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "YouTube & Reel Thumbnail Split-Test Previewer",
+    "url": "https://taxtron.in/tools/thumbnail-previewer.html",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Taxtron", "url": "https://taxtron.in" },
+    "description": "100% client-side YouTube & Reels thumbnail A/B/C previewer with desktop feed injection, mobile 390px truncation check, 9:16 safe zones, squint blur, and canvas contrast/palette diagnostics."
+  }
+  </script>
+  <style>
+    :root {
+      /* Taxtron Obsidian Design Tokens */
+      --bg: #09090b;
+      --surface: #121215;
+      --surface-2: #18181c;
+      --surface-3: #202026;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --muted: #71717a;
+
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --accent-border: rgba(56, 189, 248, 0.35);
+
+      --var-a: #38bdf8;
+      --var-b: #a78bfa;
+      --var-c: #fbbf24;
+
+      --safe: #22c55e;
+      --safe-soft: rgba(34, 197, 94, 0.11);
+      --safe-border: rgba(34, 197, 94, 0.30);
+
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.32);
+
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.12);
+      --danger-border: rgba(244, 63, 94, 0.34);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-yt: 'Roboto', 'Inter', Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: dark;
+      background: var(--bg);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      color: var(--accent-hover);
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ================= Header ================= */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: 60px;
+      padding: 0 20px;
+      background: rgba(9, 9, 11, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+    }
+
+    .header-inner {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+
+    .header-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .breadcrumb-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .breadcrumb-link:hover {
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 99px;
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      color: var(--safe);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .privacy-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--safe);
+      box-shadow: 0 0 8px var(--safe);
+    }
+
+    /* ================= Main Layout ================= */
+    main {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px 20px 72px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Hero */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 4px;
+    }
+
+    .hero-copy h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 2.8vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--text);
+    }
+
+    .hero-copy p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 14px;
+      max-width: 700px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #041019;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-soft {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-hover);
+    }
+
+    .btn-soft:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .btn-sm {
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    /* Panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* ================= Variant A/B/C Upload Deck ================= */
+    .variants-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .variant-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .variant-card.is-paste-target {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+
+    .variant-card.is-dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .variant-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .variant-id {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .variant-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #09090b;
+    }
+
+    .variant-badge.a { background: var(--var-a); }
+    .variant-badge.b { background: var(--var-b); }
+    .variant-badge.c { background: var(--var-c); }
+
+    .variant-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .paste-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .variant-card.is-paste-target .paste-chip {
+      color: var(--accent);
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+
+    .icon-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn.danger:hover {
+      color: var(--danger);
+      border-color: var(--danger-border);
+      background: var(--danger-soft);
+    }
+
+    /* Dropzone */
+    .variant-dropzone {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-sm);
+      border: 1.5px dashed var(--border-strong);
+      background: var(--surface);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .variant-dropzone:hover {
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .variant-dropzone.has-image {
+      border-style: solid;
+      border-color: var(--border);
+      background: #000;
+    }
+
+    .dropzone-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      gap: 6px;
+      color: var(--text-secondary);
+    }
+
+    .dropzone-empty svg {
+      color: var(--muted);
+    }
+
+    .dropzone-empty strong {
+      font-size: 12.5px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .dropzone-empty span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .dropzone-preview {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .dropzone-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 9, 11, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .variant-dropzone.has-image:hover .dropzone-overlay {
+      opacity: 1;
+    }
+
+    .dropzone-res-tag {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(9, 9, 11, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #f4f4f5;
+      pointer-events: none;
+    }
+
+    /* Title Input + Truncation Meter */
+    .title-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .title-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .title-input::placeholder {
+      color: var(--muted);
+    }
+
+    .title-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .char-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .char-status {
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .char-status.ok { color: var(--safe); }
+    .char-status.warn { color: var(--warn); }
+    .char-status.danger { color: var(--danger); }
+    .char-status.idle { color: var(--muted); }
+
+    .char-count {
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .char-bar {
+      height: 3px;
+      width: 100%;
+      border-radius: 99px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .char-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      transition: width 0.15s, background-color 0.15s;
+      background: var(--safe);
+    }
+
+    /* Inline Canvas Diagnostics */
+    .diag-box {
+      border-top: 1px solid var(--border);
+      padding-top: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11.5px;
+    }
+
+    .diag-empty {
+      color: var(--muted);
+      font-size: 11.5px;
+      text-align: center;
+      padding: 6px 0 2px;
+    }
+
+    .diag-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .diag-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .metric-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .metric-tag.ok {
+      color: var(--safe);
+      background: var(--safe-soft);
+      border-color: var(--safe-border);
+    }
+
+    .metric-tag.warn {
+      color: var(--warn);
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+    }
+
+    .metric-tag.danger {
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+    }
+
+    .palette-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px 2px 3px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .swatch-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .swatch-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      flex-shrink: 0;
+    }
+
+    .diag-note {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* ================= Shared Channel Metadata Bar ================= */
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .meta-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .meta-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .avatar-uploader {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar-uploader img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-uploader:hover::after {
+      content: '+';
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 9, 11, 0.65);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+    }
+
+    .meta-input, .meta-select {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .meta-input:focus, .meta-select:focus {
+      border-color: var(--accent);
+    }
+
+    .meta-input.sm {
+      width: 92px;
+      font-family: var(--font-mono);
+      text-align: center;
+    }
+
+    .meta-input.channel {
+      width: 165px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+
+    .toggle-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .toggle-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-hover);
+    }
+
+    .toggle-pill.warn-active {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: #fcd34d;
+    }
+
+    /* ================= Viewport Switcher & Environment Bar ================= */
+    .stage-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .mode-tab:hover:not(.active) {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .mode-tab.active {
+      background: var(--surface-3);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+
+    .env-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .segmented button {
+      height: 28px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    .segmented button.active {
+      background: var(--surface-3);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+
+    .slider-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      padding: 0 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .slider-control input[type="range"] {
+      width: 96px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+      min-width: 34px;
+      text-align: right;
+      cursor: pointer;
+    }
+
+    .context-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: rgba(9, 9, 11, 0.55);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .context-left, .context-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ================= YouTube Independent Preview Stage ================= */
+    .yt-stage {
+      --yt-bg: #0f0f0f;
+      --yt-surface: #272727;
+      --yt-chip-bg: rgba(255, 255, 255, 0.1);
+      --yt-chip-active-bg: #f1f1f1;
+      --yt-chip-active-text: #0f0f0f;
+      --yt-text: #f1f1f1;
+      --yt-muted: #aaaaaa;
+      --yt-border: rgba(255, 255, 255, 0.1);
+      --yt-thumb-bg: #1e1e1e;
+      --squint-blur: 0px;
+
+      background: var(--yt-bg);
+      color: var(--yt-text);
+      font-family: var(--font-yt);
+      padding: 24px 20px 32px;
+      min-height: 440px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .yt-stage[data-yt-theme="light"] {
+      --yt-bg: #ffffff;
+      --yt-surface: #f2f2f2;
+      --yt-chip-bg: rgba(0, 0, 0, 0.05);
+      --yt-chip-active-bg: #0f0f0f;
+      --yt-chip-active-text: #ffffff;
+      --yt-text: #0f0f0f;
+      --yt-muted: #606060;
+      --yt-border: rgba(0, 0, 0, 0.1);
+      --yt-thumb-bg: #e5e5e5;
+    }
+
+    /* Empty Stage Prompt */
+    .stage-empty {
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+      padding: 32px 16px;
+    }
+
+    .stage-empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--yt-surface);
+      display: grid;
+      place-items: center;
+      color: var(--yt-muted);
+    }
+
+    .stage-empty h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--yt-text);
+    }
+
+    .stage-empty p {
+      margin: 0;
+      max-width: 440px;
+      font-size: 13.5px;
+      color: var(--yt-muted);
+    }
+
+    /* Shared Thumbnail Frame + Blur + Overlays */
+    .yt-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--yt-thumb-bg);
+    }
+
+    .yt-thumb-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: blur(var(--squint-blur));
+      transform: scale(calc(1 + var(--squint-scale, 0)));
+      transition: filter 0.12s ease;
+    }
+
+    .yt-duration {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.84);
+      color: #ffffff;
+      font-family: var(--font-yt);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Timestamp Collision Inspector Overlay */
+    .ts-inspector-box {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 21%;
+      min-width: 58px;
+      height: 18%;
+      min-height: 24px;
+      border: 1.5px dashed #f43f5e;
+      background: rgba(244, 63, 94, 0.24);
+      border-radius: 6px;
+      z-index: 5;
+      pointer-events: none;
+      display: none;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 2px 4px;
+    }
+
+    .yt-stage.show-ts-inspector .ts-inspector-box {
+      display: flex;
+    }
+
+    .ts-inspector-label {
+      position: absolute;
+      top: -19px;
+      right: 0;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #f43f5e;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .ts-inspector-box.is-clear {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.18);
+    }
+
+    .ts-inspector-box.is-clear .ts-inspector-label {
+      background: #16a34a;
+    }
+
+    /* General Safe-Zone Overlay on 16:9 (Rule of Thirds + Lower-Third) */
+    .safezone-16x9 {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      display: none;
+    }
+
+    .yt-stage.show-safezone .safezone-16x9 {
+      display: block;
+    }
+
+    .safezone-16x9::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to right, transparent 33.2%, rgba(56, 189, 248, 0.35) 33.2%, rgba(56, 189, 248, 0.35) 33.5%, transparent 33.5%, transparent 66.5%, rgba(56, 189, 248, 0.35) 66.5%, rgba(56, 189, 248, 0.35) 66.8%, transparent 66.8%),
+        linear-gradient(to bottom, transparent 33.2%, rgba(56, 189, 248, 0.35) 33.2%, rgba(56, 189, 248, 0.35) 33.5%, transparent 33.5%, transparent 66.5%, rgba(56, 189, 248, 0.35) 66.5%, rgba(56, 189, 248, 0.35) 66.8%, transparent 66.8%);
+    }
+
+    .safezone-progress-strip {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 5px;
+      background: linear-gradient(to right, #ff0000 0%, #ff0000 35%, rgba(255, 255, 255, 0.3) 35%);
+    }
+
+    /* Variant Tag Overlay in Preview */
+    .yt-card-mine.highlight-mine {
+      position: relative;
+      outline: 2px solid var(--accent);
+      outline-offset: 6px;
+      border-radius: 12px;
+    }
+
+    .mine-pill {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 6;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #09090b;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .mine-pill.a { background: var(--var-a); }
+    .mine-pill.b { background: var(--var-b); }
+    .mine-pill.c { background: var(--var-c); }
+
+    /* Standard YouTube Video Card Meta */
+    .yt-card {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .yt-meta {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding-right: 4px;
+    }
+
+    .yt-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    .yt-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .yt-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .yt-title {
+      margin: 0 0 4px;
+      font-size: 15.5px;
+      font-weight: 500;
+      line-height: 1.38;
+      color: var(--yt-text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .yt-channel-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13.5px;
+      color: var(--yt-muted);
+      line-height: 1.35;
+    }
+
+    .yt-verified {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      color: var(--yt-muted);
+    }
+
+    .yt-stats {
+      font-size: 13.5px;
+      color: var(--yt-muted);
+      line-height: 1.35;
+    }
+
+    .yt-dots {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      color: var(--yt-text);
+      opacity: 0.7;
+      flex-shrink: 0;
+    }
+
+    /* Mode 1: Side-by-Side A/B/C Comparison */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      max-width: 1260px;
+      margin: 0 auto;
+    }
+
+    .compare-slot-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-family: var(--font-sans);
+    }
+
+    .compare-slot-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--yt-text);
+    }
+
+    .compare-slot-stat {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--yt-muted);
+    }
+
+    .compare-empty-slot {
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      border: 1.5px dashed var(--yt-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--yt-muted);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .compare-empty-slot:hover {
+      border-color: var(--accent);
+      color: var(--yt-text);
+    }
+
+    /* Mode 2: YouTube Home Feed (Desktop 16:9) */
+    .yt-feed-chrome {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .yt-chips {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .yt-chips::-webkit-scrollbar { display: none; }
+
+    .yt-chip {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--yt-chip-bg);
+      color: var(--yt-text);
+      font-size: 13.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .yt-chip.active {
+      background: var(--yt-chip-active-bg);
+      color: var(--yt-chip-active-text);
+    }
+
+    .yt-home-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px 18px;
+    }
+
+    .yt-home-grid.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px 16px;
+    }
+
+    .yt-home-grid.cols-4 .yt-title {
+      font-size: 14.5px;
+    }
+
+    .yt-home-grid.cols-4 .yt-channel-row,
+    .yt-home-grid.cols-4 .yt-stats {
+      font-size: 12.5px;
+    }
+
+    /* Mode 3: YouTube Mobile App Feed (390px Viewport) */
+    .mobile-stage-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    .mobile-device {
+      width: 390px;
+      max-width: 100%;
+      background: var(--yt-bg);
+      border: 1px solid var(--yt-border);
+      border-radius: 30px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .mobile-status-bar {
+      height: 30px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--yt-text);
+    }
+
+    .mobile-yt-topbar {
+      height: 44px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--yt-border);
+    }
+
+    .mobile-yt-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: var(--yt-text);
+    }
+
+    .yt-play-badge {
+      width: 26px;
+      height: 18px;
+      border-radius: 5px;
+      background: #ff0000;
+      display: grid;
+      place-items: center;
+    }
+
+    .mobile-feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-bottom: 18px;
+    }
+
+    .mobile-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mobile-card .yt-thumb-wrap {
+      border-radius: 0;
+    }
+
+    .mobile-card-meta {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 11px 12px 0;
+    }
+
+    .mobile-card-meta .yt-title {
+      font-size: 14.5px;
+      line-height: 1.32;
+      margin-bottom: 3px;
+    }
+
+    .mobile-card-meta .yt-stats {
+      font-size: 12px;
+    }
+
+    .mobile-trunc-note {
+      margin: 6px 12px 0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      background: rgba(245, 158, 11, 0.14);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .mobile-bottom-nav {
+      height: 50px;
+      border-top: 1px solid var(--yt-border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      text-align: center;
+      font-size: 10px;
+      color: var(--yt-muted);
+    }
+
+    .mobile-bottom-nav span.active {
+      color: var(--yt-text);
+      font-weight: 600;
+    }
+
+    /* Mode 4: Shorts / Instagram Reels Shelf (9:16 Vertical) */
+    .shorts-layout {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .shorts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 290px));
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .short-card-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .short-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #111;
+      border: 1px solid var(--yt-border);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .short-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: blur(var(--squint-blur));
+      transition: filter 0.12s ease;
+    }
+
+    /* Simulated Shorts / Reels UI Overlay (Bottom 20% + Right 15%) */
+    .reel-ui-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.32) 0%,
+        transparent 16%,
+        transparent 66%,
+        rgba(0, 0, 0, 0.78) 100%
+      );
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .reel-right-rail {
+      position: absolute;
+      right: 8px;
+      bottom: 68px;
+      width: 15%;
+      min-width: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      z-index: 4;
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    .reel-action-icon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .reel-action-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+    }
+
+    .reel-bottom-meta {
+      position: absolute;
+      left: 12px;
+      right: 58px;
+      bottom: 16px;
+      z-index: 4;
+      color: #fff;
+      pointer-events: none;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+    }
+
+    .reel-handle-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .reel-mini-av {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      background: #0ea5e9;
+      flex-shrink: 0;
+    }
+
+    .reel-mini-av img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .reel-sub-btn {
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #fff;
+      color: #0f0f0f;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-shadow: none;
+    }
+
+    .reel-caption {
+      font-size: 12px;
+      line-height: 1.32;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .reel-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.25);
+      z-index: 5;
+    }
+
+    .reel-progress::after {
+      content: '';
+      display: block;
+      width: 42%;
+      height: 100%;
+      background: #ff0000;
+    }
+
+    .reel-progress.ig::after {
+      background: #ffffff;
+    }
+
+    /* Dead-Zone Hatching Overlays (Bottom 20% + Right 15% + Top 10%) */
+    .reel-deadzones {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      display: none;
+    }
+
+    .yt-stage.show-safezone .reel-deadzones {
+      display: block;
+    }
+
+    .dz-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 20%;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(244, 63, 94, 0.28),
+        rgba(244, 63, 94, 0.28) 7px,
+        rgba(244, 63, 94, 0.12) 7px,
+        rgba(244, 63, 94, 0.12) 14px
+      );
+      border-top: 1.5px dashed #f43f5e;
+      display: flex;
+      align-items: flex-start;
+      padding: 4px 8px;
+    }
+
+    .dz-right {
+      position: absolute;
+      top: 10%;
+      right: 0;
+      bottom: 20%;
+      width: 15%;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(245, 158, 11, 0.3),
+        rgba(245, 158, 11, 0.3) 7px,
+        rgba(245, 158, 11, 0.12) 7px,
+        rgba(245, 158, 11, 0.12) 14px
+      );
+      border-left: 1.5px dashed #f59e0b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dz-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 10%;
+      background: rgba(56, 189, 248, 0.12);
+      border-bottom: 1px dashed rgba(56, 189, 248, 0.6);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 3px;
+    }
+
+    .dz-tag {
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(9, 9, 11, 0.85);
+      white-space: nowrap;
+    }
+
+    .dz-right .dz-tag {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      padding: 5px 2px;
+    }
+
+    /* Mode 5: Sidebar / Up-Next Compact View (168x94px) */
+    .sidebar-layout {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 402px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .sidebar-player-mock {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--yt-border);
+      background: var(--yt-surface);
+    }
+
+    .sidebar-player-screen {
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #18181b 0%, #09090b 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #71717a;
+      font-size: 13px;
+      position: relative;
+    }
+
+    .sidebar-player-bar {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 99px;
+    }
+
+    .sidebar-player-bar::after {
+      content: '';
+      display: block;
+      width: 38%;
+      height: 100%;
+      background: #ff0000;
+      border-radius: 99px;
+    }
+
+    .sidebar-player-info {
+      padding: 14px 16px;
+      background: var(--yt-bg);
+    }
+
+    .sidebar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .upnext-card {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+    }
+
+    .upnext-thumb {
+      width: 168px;
+      height: 94px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      aspect-ratio: auto;
+    }
+
+    .upnext-thumb .yt-duration {
+      right: 4px;
+      bottom: 4px;
+      font-size: 11px;
+      padding: 1px 4px;
+    }
+
+    .upnext-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .upnext-title {
+      margin: 0 0 4px;
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.32;
+      color: var(--yt-text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .upnext-sub {
+      font-size: 12px;
+      color: var(--yt-muted);
+      line-height: 1.35;
+    }
+
+    /* ================= Diagnostics Summary Table ================= */
+    .diag-table-wrap {
+      overflow-x: auto;
+    }
+
+    .diag-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .diag-table th,
+    .diag-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .diag-table th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .diag-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* ================= Collapsible SEO & CTR Checklist ================= */
+    .guide-details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .guide-summary {
+      list-style: none;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      transition: background-color 0.15s;
+    }
+
+    .guide-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .guide-summary:hover {
+      background: var(--surface-2);
+    }
+
+    .guide-chevron {
+      color: var(--text-secondary);
+      transition: transform 0.2s ease;
+    }
+
+    .guide-details[open] .guide-chevron {
+      transform: rotate(180deg);
+    }
+
+    .guide-body {
+      padding: 0 20px 22px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      padding-top: 18px;
+    }
+
+    .guide-col h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .guide-col p, .guide-col li {
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .guide-col ol, .guide-col ul {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .checklist {
+      list-style: none;
+      padding: 0 !important;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      transition: border-color 0.15s;
+    }
+
+    .checklist label:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .checklist input[type="checkbox"] {
+      margin-top: 2px;
+      accent-color: var(--safe);
+      cursor: pointer;
+    }
+
+    .checklist input[type="checkbox"]:checked + span {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 100;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Related Local Tools Strip */
+    .related-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .related-strip-copy h2 {
+      margin: 0 0 3px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .related-strip-copy p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .related-strip-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 22px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      background: var(--bg);
+    }
+
+    .site-footer a {
+      color: var(--text-secondary);
+    }
+
+    .site-footer a:hover {
+      color: var(--accent);
+    }
+
+    /* Responsive */
+    @media (max-width: 1060px) {
+      .variants-grid,
+      .compare-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .yt-home-grid,
+      .yt-home-grid.cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .sidebar-layout {
+        grid-template-columns: 1fr;
+      }
+      .shorts-grid {
+        grid-template-columns: repeat(2, minmax(0, 290px));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .variants-grid,
+      .compare-grid,
+      .yt-home-grid,
+      .yt-home-grid.cols-4,
+      .guide-body {
+        grid-template-columns: 1fr;
+      }
+      .shorts-grid {
+        grid-template-columns: minmax(0, 310px);
+      }
+      .header-sep { display: none; }
+      .privacy-badge span.hide-sm { display: none; }
+      main { padding: 16px 14px 56px; }
+      .yt-stage { padding: 16px 12px 24px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a class="brand" href="/">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>TAXTRON</span>
+        </a>
+        <span class="header-sep" aria-hidden="true"></span>
+        <a class="breadcrumb-link" href="/tools/index.html">← All Local Tools</a>
+      </div>
+      <div class="header-right">
+        <div class="privacy-badge" title="All image decoding, pixel analysis, and PNG export execute strictly in local browser memory.">
+          <span class="privacy-pulse" aria-hidden="true"></span>
+          <span>100% Local • Zero Uploads</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>YouTube &amp; Reel Thumbnail Split-Test Previewer</h1>
+        <p>Compare up to 3 thumbnail variants side-by-side inside live YouTube Dark &amp; Light feeds, 390px mobile cards, 9:16 Reels safe zones, and 168×94px sidebars — with instant local contrast &amp; collision diagnostics.</p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary" id="loadDemoBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Load Demo Thumbnails
+        </button>
+        <button type="button" class="btn btn-soft" id="exportSnapshotBtn" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export Snapshot PNG
+        </button>
+        <button type="button" class="btn btn-ghost" id="clearAllBtn" title="Clear all loaded variants">Reset</button>
+      </div>
+    </section>
+
+    <!-- A/B/C Variant Upload & Title Deck -->
+    <section class="panel" aria-label="Thumbnail Variants A, B, and C">
+      <div class="panel-header">
+        <span class="panel-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Variant Candidates (A / B / C)
+        </span>
+        <span style="font-size:12px; color:var(--text-secondary);">
+          Click a slot &amp; press <span class="kbd">Ctrl+V</span> to paste from clipboard, or drop JPG / PNG / WebP files
+        </span>
+      </div>
+      <div class="variants-grid" id="variantsGrid"></div>
+    </section>
+
+    <!-- Shared Channel Metadata Bar -->
+    <section class="meta-bar" aria-label="Shared channel metadata">
+      <div class="meta-group">
+        <label class="avatar-uploader" id="avatarUploader" title="Upload channel avatar (local only)">
+          <input type="file" id="avatarInput" class="sr-only" accept="image/png,image/jpeg,image/webp">
+          <span id="avatarPreview">TS</span>
+        </label>
+        <button type="button" class="icon-btn" id="avatarResetBtn" title="Reset to monogram avatar" style="display:none;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="meta-group">
+        <label class="meta-label" for="channelNameInput">Channel</label>
+        <input type="text" id="channelNameInput" class="meta-input channel" value="Taxtron Studio" maxlength="40" placeholder="Channel name">
+      </div>
+
+      <button type="button" class="toggle-pill active" id="verifiedToggle" aria-pressed="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        Verified
+      </button>
+
+      <div class="meta-group">
+        <label class="meta-label" for="viewsSelect">Views &amp; Time</label>
+        <select id="viewsSelect" class="meta-select">
+          <option value="142K views • 3 hours ago" selected>142K views • 3 hours ago</option>
+          <option value="1.4M views • 2 days ago">1.4M views • 2 days ago</option>
+          <option value="28K views • 45 minutes ago">28K views • 45 minutes ago</option>
+          <option value="6.8K views • 1 day ago">6.8K views • 1 day ago</option>
+          <option value="890K views • 1 week ago">890K views • 1 week ago</option>
+          <option value="3.2M views • 1 month ago">3.2M views • 1 month ago</option>
+        </select>
+      </div>
+
+      <div class="meta-group">
+        <label class="meta-label" for="durationInput">Duration</label>
+        <input type="text" id="durationInput" class="meta-input sm" value="12:48" maxlength="10" placeholder="12:48">
+      </div>
+    </section>
+
+    <!-- Real-Time Split-Test Viewport Stage -->
+    <section class="stage-shell" aria-label="Split-test preview stage">
+      <div class="stage-toolbar">
+        <div class="toolbar-row">
+          <!-- 5 Viewport Modes -->
+          <div class="mode-tabs" role="tablist" aria-label="Preview viewport mode">
+            <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-mode="compare">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><rect x="16" y="4" width="5" height="16" rx="1"/></svg>
+              Side-by-Side A/B/C
+            </button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="home">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              Home Feed (16:9)
+            </button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="mobile">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              Mobile App (390px)
+            </button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="shorts">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><polygon points="11 9 15 12 11 15 11 9"/></svg>
+              Shorts / Reels (9:16)
+            </button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="sidebar">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="14" y1="4" x2="14" y2="20"/></svg>
+              Sidebar (168×94)
+            </button>
+          </div>
+
+          <!-- Global Environment Toggles -->
+          <div class="env-controls">
+            <div class="segmented" role="group" aria-label="YouTube preview theme">
+              <button type="button" class="active" data-yt-theme-btn="dark" title="YouTube Dark Mode (#0f0f0f)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                Dark #0f0f0f
+              </button>
+              <button type="button" data-yt-theme-btn="light" title="YouTube Light Mode (#ffffff)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                Light #fff
+              </button>
+            </div>
+
+            <button type="button" class="toggle-pill" id="tsOverlayToggle" aria-pressed="false" title="Inspect bottom-right timestamp pill collision zone">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Timestamp Check
+            </button>
+
+            <button type="button" class="toggle-pill" id="safeZoneToggle" aria-pressed="false" title="Toggle Shorts/Reels UI dead-zones &amp; framing grid">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="17" y1="3" x2="17" y2="15"/></svg>
+              Safe Zones
+            </button>
+
+            <div class="slider-control" title="Squint / peripheral vision blur test (0px to 6px)">
+              <span>Squint</span>
+              <input type="range" id="blurSlider" min="0" max="6" step="0.5" value="0" aria-label="Blur squint test radius">
+              <span class="slider-val" id="blurValue" title="Click to reset blur to 0px">0.0px</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Mode Context Bar -->
+      <div class="context-bar" id="contextBar"></div>
+
+      <!-- Independent YouTube Preview Surface -->
+      <div class="yt-stage" id="ytStage" data-yt-theme="dark"></div>
+    </section>
+
+    <!-- Side-by-Side Automated Canvas Diagnostics Matrix -->
+    <section class="panel" id="diagnosticsPanel" style="display:none;" aria-label="Automated canvas diagnostics comparison">
+      <div class="panel-header">
+        <span class="panel-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          Automated Local Canvas Diagnostics
+        </span>
+        <span style="font-size:12px; color:var(--muted);">Rec. 709 luminance · RMS contrast · Perimeter bleed · Bottom-right edge density</span>
+      </div>
+      <div class="diag-table-wrap">
+        <table class="diag-table" id="diagTable"></table>
+      </div>
+    </section>
+
+    <!-- Collapsible SEO & CTR Checklist -->
+    <details class="guide-details">
+      <summary class="guide-summary">
+        <span>How to Use &amp; High-CTR Thumbnail Checklist</span>
+        <svg class="guide-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <div class="guide-body">
+        <div class="guide-col">
+          <h3>How to Run a 60-Second Split-Test</h3>
+          <ol>
+            <li><strong>Load 2–3 distinct concepts:</strong> Drop, browse, or paste (<span class="kbd">Ctrl+V</span>) different visual angles — e.g., high-contrast reaction vs. clean minimalist vs. documentary curiosity — or click <em>Load Demo Thumbnails</em>.</li>
+            <li><strong>Run the 3-second Squint Test:</strong> Drag the <em>Squint</em> blur slider to <code>3.0px–4.5px</code> in the Desktop Home Feed and hit <em>Shuffle Feed Position</em>. If your focal subject doesn't pop immediately among competitors, increase subject/background contrast.</li>
+            <li><strong>Verify Dark &amp; Light Mode Bleed:</strong> Flip between <code>Dark #0f0f0f</code> and <code>Light #fff</code>. Thumbnails with dark outer edges vanish in YouTube Dark Mode unless framed with rim lighting or subtle edge contrast; bright white borders dissolve in Light Mode.</li>
+            <li><strong>Check Mobile &amp; Sidebar Survival:</strong> Switch to <em>Mobile App (390px)</em> to confirm your title doesn't clip crucial hook words past 60 characters, then inspect <em>Sidebar (168×94px)</em> to confirm text stays readable at micro-scale.</li>
+            <li><strong>Inspect Dead Zones &amp; Export a Poll:</strong> Toggle <em>Timestamp Check</em> (bottom-right pill) and <em>Safe Zones</em> (bottom 20% / right 15% for Shorts &amp; Reels), then hit <em>Export Snapshot PNG</em> to share a clean A/B/C poll in Discord or WhatsApp.</li>
+          </ol>
+
+          <h3 style="margin-top:16px;">How Local Diagnostics Work</h3>
+          <p>Every metric runs locally on an offscreen HTML5 <code>&lt;canvas&gt;</code> — zero pixels leave your device. Average brightness uses ITU-R BT.709 relative luminance, contrast measures pixel RMS standard deviation, perimeter edge luminance detects Dark/Light mode border bleed, and gradient energy under the bottom-right timestamp box flags text/logo collisions.</p>
+        </div>
+
+        <div class="guide-col">
+          <h3>Pre-Publish CTR Checklist</h3>
+          <ul class="checklist">
+            <li><label><input type="checkbox"><span><strong>1280×720+ Crispness:</strong> Exported at 1280×720 or 1920×1080 (16:9) or 1080×1920 (9:16), under 2 MB.</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Mobile Title Hook (&le;60 chars):</strong> Core curiosity hook sits inside the first 55–60 characters before mobile ellipsis (<code>...</code>).</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Squint Test Passed (3.5px):</strong> Focal point, emotion, and figure-ground separation remain clear when blurred.</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Bottom-Right Corner Clear:</strong> No key words, faces, or icons hidden behind the duration badge (<code>12:48</code>).</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Shorts / Reels Safe Zones Clear:</strong> Text and focal subject stay above the bottom 20% caption bar and left of the right 15% action rail.</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Dark &amp; Light Mode Separation:</strong> Thumbnail edges don't melt into <code>#0f0f0f</code> or wash out into <code>#ffffff</code>.</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Micro-Scale Legibility (168×94px):</strong> 3–4 words max in thumbnail text; readable in Up-Next sidebar without zooming.</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Title &amp; Thumbnail Synergy:</strong> Thumbnail visually sparks the question instead of repeating the exact title text verbatim.</span></label></li>
+          </ul>
+        </div>
+      </div>
+    </details>
+
+    <!-- Related Local Creator Tools -->
+    <section class="related-strip" aria-label="Related Taxtron local creator tools">
+      <div class="related-strip-copy">
+        <h2>Finish your audio before you publish</h2>
+        <p>Remove awkward pauses with <strong>Dead-Air / Silence Trimmer</strong> and master to YouTube <code>-14 LUFS</code> with <strong>Loudness Normalizer</strong> — 100% local in your browser.</p>
+      </div>
+      <div class="related-strip-links">
+        <a class="btn btn-sm" href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a>
+        <a class="btn btn-sm" href="/tools/loudness-normalizer.html">Loudness Normalizer (-14 LUFS)</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Built by <a href="https://taxtron.in">Taxtron</a> · <a href="/tools/index.html">All Local Tools</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a> · <a href="/studio">Studio PC</a> · <a href="/edit">Web Lite</a> · <a href="/privacy">Privacy</a> · 100% Client-Side, Zero Uploads
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =====================================================================
+       State
+    ===================================================================== */
+    const SLOT_KEYS = ['A', 'B', 'C'];
+    const SLOT_COLORS = { A: '#38bdf8', B: '#a78bfa', C: '#fbbf24' };
+
+    const state = {
+      activePasteSlot: 'A',
+      mode: 'compare',          // compare | home | mobile | shorts | sidebar
+      ytTheme: 'dark',          // dark | light
+      showTsInspector: false,
+      showSafeZones: false,
+      blurPx: 0,
+      feedCols: 3,              // 3 | 4
+      feedVariantFilter: 'all', // all | A | B | C
+      highlightMine: true,
+      reelPlatform: 'shorts',   // shorts | reels
+      feedSeed: 1,
+      channel: {
+        name: 'Taxtron Studio',
+        verified: true,
+        viewsText: '142K views • 3 hours ago',
+        duration: '12:48',
+        avatarUrl: null,
+        avatarImg: null
+      },
+      variants: {
+        A: createEmptyVariant('A'),
+        B: createEmptyVariant('B'),
+        C: createEmptyVariant('C')
+      },
+      competitors: []
+    };
+
+    function createEmptyVariant(key) {
+      return {
+        key,
+        imageUrl: null,
+        isObjectUrl: false,
+        imgEl: null,
+        fileName: '',
+        fileSize: 0,
+        title: '',
+        diag: null
+      };
+    }
+
+    /* =====================================================================
+       DOM References
+    ===================================================================== */
+    const $variantsGrid = document.getElementById('variantsGrid');
+    const $ytStage = document.getElementById('ytStage');
+    const $contextBar = document.getElementById('contextBar');
+    const $diagPanel = document.getElementById('diagnosticsPanel');
+    const $diagTable = document.getElementById('diagTable');
+    const $exportBtn = document.getElementById('exportSnapshotBtn');
+    const $loadDemoBtn = document.getElementById('loadDemoBtn');
+    const $clearAllBtn = document.getElementById('clearAllBtn');
+    const $channelNameInput = document.getElementById('channelNameInput');
+    const $verifiedToggle = document.getElementById('verifiedToggle');
+    const $viewsSelect = document.getElementById('viewsSelect');
+    const $durationInput = document.getElementById('durationInput');
+    const $avatarInput = document.getElementById('avatarInput');
+    const $avatarPreview = document.getElementById('avatarPreview');
+    const $avatarResetBtn = document.getElementById('avatarResetBtn');
+    const $tsOverlayToggle = document.getElementById('tsOverlayToggle');
+    const $safeZoneToggle = document.getElementById('safeZoneToggle');
+    const $blurSlider = document.getElementById('blurSlider');
+    const $blurValue = document.getElementById('blurValue');
+    const $toast = document.getElementById('toast');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      $toast.textContent = msg;
+      $toast.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $toast.classList.remove('visible'), 2400);
+    }
+
+    /* =====================================================================
+       Utilities
+    ===================================================================== */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return 'Procedural';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(0) + ' KB';
+      return (bytes / 1048576).toFixed(2) + ' MB';
+    }
+
+    function getMonogram(name) {
+      const words = String(name || 'TX').trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return 'TX';
+      if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+      return (words[0][0] + words[1][0]).toUpperCase();
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+    }
+
+    function colorDist(c1, c2) {
+      const dr = c1[0] - c2[0];
+      const dg = c1[1] - c2[1];
+      const db = c1[2] - c2[2];
+      return Math.sqrt(dr * dr + dg * dg + db * db);
+    }
+
+    function getTitleMeta(title) {
+      const len = (title || '').length;
+      if (len === 0) return { len, cls: 'idle', label: 'Add title to test truncation' };
+      if (len <= 60) return { len, cls: 'ok', label: 'Safe on Mobile & Desktop' };
+      if (len <= 70) return { len, cls: 'warn', label: 'Truncates on Mobile (>60 chars)' };
+      return { len, cls: 'danger', label: 'Truncates on Desktop & Mobile (>70)' };
+    }
+
+    function getLoadedVariants() {
+      return SLOT_KEYS.map(k => state.variants[k]).filter(v => Boolean(v.imageUrl));
+    }
+
+    function detectAspectLabel(w, h) {
+      const r = w / h;
+      if (Math.abs(r - 16 / 9) < 0.06) return { label: '16:9', kind: 'landscape' };
+      if (Math.abs(r - 9 / 16) < 0.05) return { label: '9:16', kind: 'vertical' };
+      if (Math.abs(r - 4 / 3) < 0.06) return { label: '4:3', kind: 'other' };
+      if (Math.abs(r - 1) < 0.05) return { label: '1:1', kind: 'other' };
+      return { label: r.toFixed(2) + ':1', kind: r > 1 ? 'landscape' : 'vertical' };
+    }
+
+    /* =====================================================================
+       Client-Side Canvas Diagnostics (Luminance, RMS Contrast, Bleed,
+       Timestamp Collision, Dominant Palette)
+    ===================================================================== */
+    function analyzeThumbnailCanvas(img, fileSize) {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const aspect = detectAspectLabel(w, h);
+
+      // Retina / Resolution Crispness Check
+      let crispness = { status: 'ok', label: 'HD Ready' };
+      if (aspect.kind === 'vertical') {
+        if (w >= 1080 && h >= 1920) crispness = { status: 'ok', label: 'Full HD 9:16' };
+        else if (w >= 720 && h >= 1280) crispness = { status: 'ok', label: '720p Vertical' };
+        else crispness = { status: 'warn', label: 'Low-Res Vertical' };
+      } else {
+        if (w >= 1920 && h >= 1080) crispness = { status: 'ok', label: 'Retina 2× Crisp' };
+        else if (w >= 1280 && h >= 720) crispness = { status: 'ok', label: 'HD Standard' };
+        else crispness = { status: 'danger', label: 'Low-Res (<1280px)' };
+      }
+
+      // Downsample onto tiny canvas for fast deterministic pixel pass
+      const sw = 160;
+      const sh = Math.max(40, Math.round((h / w) * sw));
+      const canvas = document.createElement('canvas');
+      canvas.width = sw;
+      canvas.height = sh;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, sw, sh);
+      const { data } = ctx.getImageData(0, 0, sw, sh);
+
+      const totalPx = sw * sh;
+      const lums = new Float32Array(totalPx);
+      let sumLum = 0;
+      let edgeSum = 0;
+      let edgeCount = 0;
+
+      const edgeX = Math.max(2, Math.round(sw * 0.06));
+      const edgeY = Math.max(2, Math.round(sh * 0.06));
+
+      // Color quantization bins (4-bit per channel => 4096 bins)
+      const bins = new Map();
+
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          const i = y * sw + x;
+          const idx = i * 4;
+          const r = data[idx];
+          const g = data[idx + 1];
+          const b = data[idx + 2];
+
+          const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          lums[i] = lum;
+          sumLum += lum;
+
+          if (x < edgeX || x >= sw - edgeX || y < edgeY || y >= sh - edgeY) {
+            edgeSum += lum;
+            edgeCount++;
+          }
+
+          // Quantize to 16 levels per channel
+          const qr = r >> 4;
+          const qg = g >> 4;
+          const qb = b >> 4;
+          const key = (qr << 8) | (qg << 4) | qb;
+          let entry = bins.get(key);
+          if (!entry) {
+            entry = { count: 0, r: 0, g: 0, b: 0 };
+            bins.set(key, entry);
+          }
+          // Slightly boost saturated pixels so vivid accents surface accurately
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const satWeight = 1 + ((maxC - minC) / 255) * 0.45;
+          entry.count += satWeight;
+          entry.r += r * satWeight;
+          entry.g += g * satWeight;
+          entry.b += b * satWeight;
+        }
+      }
+
+      const avgLum = sumLum / totalPx;
+      const edgeLum = edgeCount ? edgeSum / edgeCount : avgLum;
+
+      let sqDiff = 0;
+      for (let i = 0; i < totalPx; i++) {
+        const d = lums[i] - avgLum;
+        sqDiff += d * d;
+      }
+      const rmsStd = Math.sqrt(sqDiff / totalPx);
+      const contrastScore = Math.min(100, Math.round(rmsStd * 235));
+      const brightnessPct = Math.round(avgLum * 100);
+      const edgePct = Math.round(edgeLum * 100);
+
+      // Dark / Light Mode Bleed Verdict
+      let modeFlag = { status: 'ok', short: 'Balanced', detail: 'Separates cleanly in both Dark (#0f0f0f) & Light (#fff) feeds.' };
+      if (brightnessPct < 22 || edgePct < 14) {
+        modeFlag = {
+          status: 'warn',
+          short: 'Dark Bleed Risk',
+          detail: `Dark edges (${edgePct}% lum) may blend into YouTube Dark Mode (#0f0f0f). Add rim glow or subtle border contrast.`
+        };
+      } else if (brightnessPct > 80 || edgePct > 85) {
+        modeFlag = {
+          status: 'warn',
+          short: 'Light Bleed Risk',
+          detail: `Bright edges (${edgePct}% lum) may wash out against YouTube Light Mode (#ffffff).`
+        };
+      } else if (contrastScore < 32) {
+        modeFlag = {
+          status: 'warn',
+          short: 'Low Contrast',
+          detail: `RMS contrast (${contrastScore}/100) is flat — increase subject/background luminance separation.`
+        };
+      }
+
+      // Timestamp Pill Collision Check (bottom-right x: 77%..98%, y: 78%..96%)
+      const tx0 = Math.floor(sw * 0.77);
+      const tx1 = Math.min(sw - 2, Math.floor(sw * 0.98));
+      const ty0 = Math.floor(sh * 0.78);
+      const ty1 = Math.min(sh - 2, Math.floor(sh * 0.96));
+      let gradSum = 0;
+      let tsCount = 0;
+      let tsLumSum = 0;
+      for (let y = ty0; y < ty1; y++) {
+        for (let x = tx0; x < tx1; x++) {
+          const i = y * sw + x;
+          const gx = Math.abs(lums[i + 1] - lums[i - 1]);
+          const gy = Math.abs(lums[i + sw] - lums[i - sw]);
+          gradSum += gx + gy;
+          tsLumSum += lums[i];
+          tsCount++;
+        }
+      }
+      const avgGrad = tsCount ? gradSum / tsCount : 0;
+      let tsVar = 0;
+      const tsMean = tsCount ? tsLumSum / tsCount : 0;
+      for (let y = ty0; y < ty1; y++) {
+        for (let x = tx0; x < tx1; x++) {
+          const d = lums[y * sw + x] - tsMean;
+          tsVar += d * d;
+        }
+      }
+      const tsStd = tsCount ? Math.sqrt(tsVar / tsCount) : 0;
+      const tsCollisionRisk = avgGrad > 0.145 || tsStd > 0.21;
+
+      // Dominant 4 Palette Swatches (distinct centroids)
+      const sortedBins = Array.from(bins.values())
+        .sort((a, b) => b.count - a.count)
+        .map(b => [b.r / b.count, b.g / b.count, b.b / b.count]);
+
+      const palette = [];
+      for (const rgb of sortedBins) {
+        if (palette.length >= 4) break;
+        if (palette.every(p => colorDist(p, rgb) > 52)) {
+          palette.push(rgb);
+        }
+      }
+      // Fallback fill if monochrome image
+      for (const rgb of sortedBins) {
+        if (palette.length >= 4) break;
+        if (palette.every(p => colorDist(p, rgb) > 20)) {
+          palette.push(rgb);
+        }
+      }
+      const swatches = palette.map(c => rgbToHex(c[0], c[1], c[2]));
+
+      // Check UI color clash (YouTube Red #ff0000 / Dark #0f0f0f / White #ffffff)
+      const ytRed = [255, 0, 0];
+      const hasRedClash = palette.some(c => colorDist(c, ytRed) < 95);
+      const uiNote = hasRedClash
+        ? 'Contains YT-red tone — high energy, check against red progress bar.'
+        : 'Distinct from YouTube UI red.';
+
+      return {
+        width: w,
+        height: h,
+        aspect: aspect.label,
+        aspectKind: aspect.kind,
+        fileSize,
+        crispness,
+        brightnessPct,
+        edgePct,
+        contrastScore,
+        modeFlag,
+        tsCollisionRisk,
+        swatches,
+        uiNote
+      };
+    }
+
+    /* =====================================================================
+       Procedural Demo Thumbnails (1280×720 or 1080×1920)
+    ===================================================================== */
+    function renderProceduralDemo(style, vertical = false) {
+      const w = vertical ? 720 : 1280;
+      const h = vertical ? 1280 : 720;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+
+      if (style === 'A') {
+        // High-Contrast Red/Yellow Viral Style
+        const grad = ctx.createRadialGradient(w * 0.65, h * 0.45, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
+        grad.addColorStop(0, '#ef4444');
+        grad.addColorStop(0.55, '#991b1b');
+        grad.addColorStop(1, '#1c0505');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Dynamic speed rays
+        ctx.save();
+        ctx.translate(w * 0.68, h * 0.5);
+        ctx.fillStyle = 'rgba(255, 220, 50, 0.08)';
+        for (let i = 0; i < 18; i++) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          const a1 = (i / 18) * Math.PI * 2;
+          const a2 = a1 + 0.14;
+          ctx.arc(0, 0, Math.max(w, h), a1, a2);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Stylized high-contrast subject silhouette with rim glow
+        const sx = vertical ? w * 0.5 : w * 0.72;
+        const sy = vertical ? h * 0.62 : h * 0.56;
+        const rad = vertical ? 150 : 170;
+
+        ctx.save();
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 42;
+        ctx.fillStyle = '#0f0f12';
+        ctx.beginPath();
+        ctx.arc(sx, sy - rad * 0.55, rad * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + rad * 0.75, rad * 0.95, rad * 0.85, 0, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#fde047';
+        ctx.stroke();
+        ctx.restore();
+
+        // Shock badge (auto-sized to text width so it never overflows)
+        ctx.save();
+        ctx.translate(vertical ? w * 0.1 : w * 0.07, vertical ? h * 0.14 : h * 0.13);
+        ctx.rotate(-0.04);
+        ctx.font = vertical ? '900 32px Inter, Arial, sans-serif' : '900 36px Inter, Arial, sans-serif';
+        const badgeText = 'STOP DOING THIS';
+        const badgeW = Math.ceil(ctx.measureText(badgeText).width + 36);
+        ctx.fillStyle = '#facc15';
+        roundRect(ctx, 0, 0, badgeW, 62, 12);
+        ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.fillText(badgeText, 18, 44);
+        ctx.restore();
+
+        // Huge Impact Headline
+        ctx.save();
+        const tx = vertical ? w * 0.09 : w * 0.07;
+        const ty = vertical ? h * 0.34 : h * 0.48;
+        ctx.font = vertical ? '900 104px Inter, Arial, sans-serif' : '900 132px Inter, Arial, sans-serif';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 18;
+        ctx.strokeStyle = '#09090b';
+        ctx.strokeText('2× CTR', tx, ty);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('2× CTR', tx, ty);
+
+        ctx.font = vertical ? '900 84px Inter, Arial, sans-serif' : '900 96px Inter, Arial, sans-serif';
+        ctx.strokeText('IN 10 MIN', tx, ty + (vertical ? 102 : 112));
+        ctx.fillStyle = '#facc15';
+        ctx.fillText('IN 10 MIN', tx, ty + (vertical ? 102 : 112));
+        ctx.restore();
+
+        // Curved glowing arrow
+        ctx.save();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.42, h * 0.72);
+        ctx.quadraticCurveTo(w * 0.54, h * 0.80, w * 0.62, h * 0.63);
+        ctx.stroke();
+        ctx.restore();
+      } else if (style === 'B') {
+        // Dark Minimalist Obsidian Tech Style (intentionally dark edges to demonstrate Dark Mode diagnostics!)
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#09090d');
+        grad.addColorStop(0.5, '#11131a');
+        grad.addColorStop(1, '#07080b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle tech grid
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.07)';
+        ctx.lineWidth = 1;
+        const step = 48;
+        for (let x = 0; x < w; x += step) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y < h; y += step) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Ambient cyan spotlight
+        const glow = ctx.createRadialGradient(w * 0.68, h * 0.5, 20, w * 0.68, h * 0.5, vertical ? 320 : 380);
+        glow.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+
+        // Glassmorphic Analytics Card
+        const cardW = vertical ? 560 : 500;
+        const cardH = vertical ? 340 : 360;
+        const cardX = vertical ? (w - cardW) / 2 : w * 0.53;
+        const cardY = vertical ? h * 0.44 : h * 0.25;
+
+        ctx.fillStyle = 'rgba(24, 24, 30, 0.92)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 2.5;
+        roundRect(ctx, cardX, cardY, cardW, cardH, 24);
+        ctx.fill();
+        ctx.stroke();
+
+        // Sparkline inside card
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 8;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        const pts = [[0.08, 0.78], [0.28, 0.72], [0.46, 0.60], [0.64, 0.36], [0.90, 0.16]];
+        pts.forEach(([px, py], idx) => {
+          const x = cardX + px * cardW;
+          const y = cardY + py * cardH;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(cardX + 0.90 * cardW, cardY + 0.16 * cardH, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Card metric text
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 22px "JetBrains Mono", monospace';
+        ctx.fillText('CLICK-THROUGH RATE', cardX + 34, cardY + 56);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '800 54px Inter, sans-serif';
+        ctx.fillText('11.8%', cardX + 34, cardY + 116);
+
+        // Minimal Typography on left/top
+        const lx = vertical ? 72 : 76;
+        const ly = vertical ? 240 : 280;
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.fillText('LOCAL STUDIO STUDY', lx, ly - 56);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = vertical ? '800 80px Inter, sans-serif' : '800 92px Inter, sans-serif';
+        ctx.fillText('3-Second', lx, ly + 26);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.fillText('Rule.', lx, ly + 124);
+
+        // Deliberate subtle detail near bottom-right to illustrate Timestamp Collision Inspector
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 24px "JetBrains Mono", monospace';
+        ctx.fillText('DATA v4.2', w - 190, h - 42);
+      } else {
+        // Bright Documentary Editorial Style (tests Light Mode edge behavior)
+        ctx.fillStyle = '#f5f1e6';
+        ctx.fillRect(0, 0, w, h);
+
+        // Topographic Contour Curves
+        ctx.strokeStyle = 'rgba(24, 24, 27, 0.08)';
+        ctx.lineWidth = 2;
+        for (let r = 80; r < Math.max(w, h); r += 65) {
+          ctx.beginPath();
+          ctx.ellipse(w * 0.76, h * 0.34, r * 1.35, r * 0.85, -0.25, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Bold Vermilion Accent Stripe
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(0, 0, vertical ? w : 24, vertical ? 24 : h);
+
+        // Angled Documentary Polaroid / Evidence Card
+        ctx.save();
+        ctx.translate(vertical ? w * 0.5 : w * 0.72, vertical ? h * 0.58 : h * 0.52);
+        ctx.rotate(0.06);
+        ctx.shadowColor = 'rgba(0,0,0,0.22)';
+        ctx.shadowBlur = 32;
+        ctx.shadowOffsetY = 14;
+        ctx.fillStyle = '#ffffff';
+        roundRect(ctx, -210, -180, 420, 360, 10);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        // Photo inner frame
+        const photoGrad = ctx.createLinearGradient(-185, -155, 185, 110);
+        photoGrad.addColorStop(0, '#1e3a5f');
+        photoGrad.addColorStop(0.5, '#0f766e');
+        photoGrad.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = photoGrad;
+        ctx.fillRect(-185, -155, 370, 255);
+
+        // Geometric mountains / lens graphic inside frame
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.beginPath();
+        ctx.moveTo(-185, 100);
+        ctx.lineTo(-70, -45);
+        ctx.lineTo(35, 45);
+        ctx.lineTo(110, -20);
+        ctx.lineTo(185, 100);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.arc(95, -80, 32, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#18181b';
+        ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.fillText('FIG 03 · EYE TRACKING', -180, 144);
+
+        // Red pushpin
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(0, -162, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Editorial Headline
+        const ex = vertical ? 64 : 84;
+        const ey = vertical ? 210 : 250;
+        ctx.fillStyle = '#dc2626';
+        ctx.font = '800 24px "JetBrains Mono", monospace';
+        ctx.fillText('VISUAL PSYCHOLOGY', ex, ey - 54);
+
+        ctx.fillStyle = '#111827';
+        ctx.font = vertical ? '900 82px Inter, sans-serif' : '900 96px Inter, sans-serif';
+        ctx.fillText('THE HIDDEN', ex, ey + 34);
+        ctx.fillText('FORMULA', ex, ey + 132);
+
+        // Highlight underline
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(ex, ey + 150, vertical ? 360 : 410, 14);
+
+        ctx.fillStyle = '#4b5563';
+        ctx.font = '600 28px Inter, sans-serif';
+        ctx.fillText('Why certain frames steal every click', ex, ey + 216);
+      }
+
+      return c.toDataURL('image/png');
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    /* =====================================================================
+       Procedural Competitor Video Cards (Zero external network deps)
+    ===================================================================== */
+    const COMPETITOR_SPECS = [
+      { title: 'M5 Pro Chip Deep Dive: 30 Days Later (Real Benchmarks)', channel: 'Circuit Lab', verified: true, views: '618K views • 1 day ago', duration: '18:24', avBg: '#2563eb', bg: ['#0b1120', '#1d4ed8'], accent: '#38bdf8', tag: 'M5 PRO', style: 'tech' },
+      { title: 'I Survived 100 Days on the Hardest Modpack Ever Made', channel: 'VortexPlay', verified: true, views: '2.1M views • 4 days ago', duration: '34:12', avBg: '#9333ea', bg: ['#2e1065', '#db2777'], accent: '#facc15', tag: 'DAY 100', style: 'gaming' },
+      { title: 'How One Tiny Bridge Design Flaw Halted Global Trade', channel: 'Atlas Dispatch', verified: true, views: '940K views • 6 days ago', duration: '21:05', avBg: '#b45309', bg: ['#fef3c7', '#d97706'], accent: '#111827', tag: 'THE FLAW', style: 'doc', lightText: false },
+      { title: 'Quiet Morning in Kyoto — Rain, Matcha & 35mm Film', channel: 'Hana Vlogs', verified: false, views: '84K views • 9 hours ago', duration: '11:37', avBg: '#e11d48', bg: ['#451a03', '#f97316'], accent: '#fef08a', tag: 'KYOTO 35MM', style: 'vlog' },
+      { title: '5-Minute Crispy Garlic Chili Ramen That Beats Takeout', channel: 'Wok Craft', verified: true, views: '1.3M views • 2 weeks ago', duration: '7:42', avBg: '#dc2626', bg: ['#450a0a', '#ea580c'], accent: '#fde047', tag: '5 MIN', style: 'food' },
+      { title: 'Why Minimalist UI Design Is Secretly Hard to Get Right', channel: 'Pixel Theory', verified: false, views: '195K views • 3 days ago', duration: '14:19', avBg: '#0f172a', bg: ['#f8fafc', '#cbd5e1'], accent: '#0f172a', tag: 'UI RULES', style: 'design', lightText: false },
+      { title: 'The Exact Audio Chain Used on Top 1% Podcasts (Under $300)', channel: 'SoundDesk', verified: true, views: '312K views • 5 days ago', duration: '16:50', avBg: '#059669', bg: ['#052e16', '#047857'], accent: '#34d399', tag: '-14 LUFS', style: 'podcast' },
+      { title: 'What Happens If You Fall Into a Supermassive Black Hole?', channel: 'Orbital Mind', verified: true, views: '4.7M views • 1 month ago', duration: '19:44', avBg: '#4f46e5', bg: ['#030712', '#312e81'], accent: '#c084fc', tag: 'HORIZON', style: 'space' },
+      { title: 'I Quit Caffeine for 60 Days — Here Is What Actually Changed', channel: 'Drew Active', verified: false, views: '428K views • 1 week ago', duration: '13:08', avBg: '#0284c7', bg: ['#083344', '#0e7490'], accent: '#a3e635', tag: '60 DAYS', style: 'fitness' },
+      { title: 'Index Funds vs Cash in 2026: The Math Nobody Shows You', channel: 'LedgerWise', verified: true, views: '510K views • 3 days ago', duration: '15:33', avBg: '#15803d', bg: ['#09090b', '#14532d'], accent: '#4ade80', tag: '+340%', style: 'finance' },
+      { title: 'Midnight Analog Synth Session — Live Modular Jam', channel: 'TapeLoop', verified: false, views: '62K views • 18 hours ago', duration: '26:15', avBg: '#be123c', bg: ['#18181b', '#881337'], accent: '#fb7185', tag: 'LIVE JAM', style: 'music' }
+    ];
+
+    function buildCompetitorThumb(spec) {
+      const c = document.createElement('canvas');
+      c.width = 480;
+      c.height = 270;
+      const ctx = c.getContext('2d');
+
+      const g = ctx.createLinearGradient(0, 0, 480, 270);
+      g.addColorStop(0, spec.bg[0]);
+      g.addColorStop(1, spec.bg[1]);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 480, 270);
+
+      // Decorative visual motif per niche
+      ctx.save();
+      if (spec.style === 'tech' || spec.style === 'finance') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 480; i += 32) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 270); ctx.stroke();
+        }
+        ctx.strokeStyle = spec.accent;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(40, 220); ctx.lineTo(150, 180); ctx.lineTo(250, 195); ctx.lineTo(360, 100); ctx.lineTo(440, 55);
+        ctx.stroke();
+      } else if (spec.style === 'gaming' || spec.style === 'fitness') {
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.beginPath(); ctx.moveTo(270, 0); ctx.lineTo(480, 0); ctx.lineTo(480, 270); ctx.lineTo(190, 270); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = spec.accent;
+        ctx.beginPath(); ctx.arc(365, 130, 58, 0, Math.PI * 2); ctx.fill();
+      } else if (spec.style === 'space' || spec.style === 'vlog') {
+        ctx.fillStyle = spec.accent;
+        ctx.globalAlpha = 0.28;
+        ctx.beginPath(); ctx.arc(355, 115, 72, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath(); ctx.arc(355, 115, 36, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(0,0,0,0.14)';
+        roundRect(ctx, 270, 40, 175, 190, 14);
+        ctx.fill();
+        ctx.fillStyle = spec.accent;
+        ctx.globalAlpha = 0.24;
+        ctx.beginPath(); ctx.arc(360, 135, 52, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Tag Typography
+      ctx.save();
+      ctx.font = '900 44px Inter, Arial, sans-serif';
+      const darkInk = spec.lightText === false;
+      if (!darkInk) {
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+        ctx.strokeText(spec.tag, 26, 155);
+      }
+      ctx.fillStyle = darkInk ? '#0f172a' : '#ffffff';
+      ctx.fillText(spec.tag, 26, 155);
+
+      ctx.fillStyle = spec.accent;
+      ctx.fillRect(26, 170, 110, 7);
+      ctx.restore();
+
+      return c.toDataURL('image/jpeg', 0.84);
+    }
+
+    function initCompetitors() {
+      state.competitors = COMPETITOR_SPECS.map((spec, idx) => ({
+        ...spec,
+        id: 'comp-' + idx,
+        thumb: buildCompetitorThumb(spec),
+        monogram: getMonogram(spec.channel)
+      }));
+    }
+
+    /* =====================================================================
+       Image Loading (100% Local — ObjectURL / DataURL)
+    ===================================================================== */
+    function loadVariantFromFile(slotKey, file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please select a JPG, PNG, or WebP image.');
+        return;
+      }
+      const objectUrl = URL.createObjectURL(file);
+      loadVariantFromUrl(slotKey, objectUrl, {
+        isObjectUrl: true,
+        fileName: file.name || `pasted-${slotKey.toLowerCase()}.png`,
+        fileSize: file.size || 0
+      });
+    }
+
+    function loadVariantFromUrl(slotKey, url, { isObjectUrl = false, fileName = '', fileSize = 0, title = null, selectSlot = true } = {}) {
+      const img = new Image();
+      img.onload = () => {
+        const v = state.variants[slotKey];
+        if (v.isObjectUrl && v.imageUrl) {
+          URL.revokeObjectURL(v.imageUrl);
+        }
+        v.imageUrl = url;
+        v.isObjectUrl = isObjectUrl;
+        v.imgEl = img;
+        v.fileName = fileName;
+        v.fileSize = fileSize;
+        if (title !== null) v.title = title;
+        v.diag = analyzeThumbnailCanvas(img, fileSize);
+        if (selectSlot) state.activePasteSlot = slotKey;
+        renderAll();
+      };
+      img.onerror = () => {
+        if (isObjectUrl) URL.revokeObjectURL(url);
+        showToast('Could not decode image file.');
+      };
+      img.src = url;
+    }
+
+    function clearVariant(slotKey) {
+      const v = state.variants[slotKey];
+      if (v.isObjectUrl && v.imageUrl) {
+        URL.revokeObjectURL(v.imageUrl);
+      }
+      state.variants[slotKey] = createEmptyVariant(slotKey);
+      renderAll();
+    }
+
+    function loadDemoThumbnails(vertical = false) {
+      const demoTitles = {
+        A: 'I Tested 500 YouTube Thumbnails — This 1 Rule Doubled My CTR',
+        B: 'Why 92% of Creators Lose Clicks Before Viewers Even Read the Video Title',
+        C: 'The Hidden Visual Psychology Behind Viral Thumbnails'
+      };
+      SLOT_KEYS.forEach(k => {
+        const dataUrl = renderProceduralDemo(k, vertical);
+        loadVariantFromUrl(k, dataUrl, {
+          isObjectUrl: false,
+          fileName: `demo-variant-${k.toLowerCase()}-${vertical ? '9x16' : '16x9'}.png`,
+          fileSize: 0,
+          title: demoTitles[k],
+          selectSlot: k === 'A'
+        });
+      });
+      if (vertical) {
+        $durationInput.value = '0:59';
+        state.channel.duration = '0:59';
+      }
+      showToast(vertical ? 'Loaded 3 vertical 9:16 demo covers!' : 'Loaded 3 procedural 16:9 demo thumbnails!');
+    }
+
+    /* =====================================================================
+       Render Variant A/B/C Control Deck
+    ===================================================================== */
+    function renderVariantDeck() {
+      $variantsGrid.innerHTML = SLOT_KEYS.map(key => {
+        const v = state.variants[key];
+        const lower = key.toLowerCase();
+        const isTarget = state.activePasteSlot === key;
+        const tm = getTitleMeta(v.title);
+        const pct = Math.min(100, Math.round((tm.len / 75) * 100));
+        const barColor = tm.cls === 'danger' ? 'var(--danger)' : tm.cls === 'warn' ? 'var(--warn)' : 'var(--safe)';
+
+        let diagHtml = `<div class="diag-empty">Upload or paste an image to run local pixel diagnostics</div>`;
+        if (v.diag) {
+          const d = v.diag;
+          const tsTag = d.tsCollisionRisk
+            ? `<span class="metric-tag danger" title="High edge/contrast density under bottom-right timestamp">⏱ Collision Risk</span>`
+            : `<span class="metric-tag ok" title="Bottom-right corner is clear for timestamp pill">⏱ Clear</span>`;
+
+          const swatchHtml = d.swatches.map(hex => `
+            <button type="button" class="swatch-btn" data-copy-hex="${hex}" title="Copy ${hex}">
+              <span class="swatch-dot" style="background:${hex};"></span>
+              <span>${hex}</span>
+            </button>
+          `).join('');
+
+          diagHtml = `
+            <div class="diag-pills">
+              <span class="metric-tag ${d.crispness.status}">${d.width}×${d.height} · ${d.aspect}</span>
+              <span class="metric-tag ${d.crispness.status}">${d.crispness.label}</span>
+              <span class="metric-tag">L:${d.brightnessPct}% · C:${d.contrastScore}</span>
+              <span class="metric-tag ${d.modeFlag.status}">${d.modeFlag.short}</span>
+              ${tsTag}
+            </div>
+            <div class="palette-row">
+              <div class="swatches">${swatchHtml}</div>
+            </div>
+            <div class="diag-note">${escapeHtml(d.modeFlag.detail)}</div>
+          `;
+        }
+
+        return `
+          <article class="variant-card ${isTarget ? 'is-paste-target' : ''}" data-slot="${key}">
+            <div class="variant-head">
+              <div class="variant-id">
+                <span class="variant-badge ${lower}">${key}</span>
+                <span>Variant ${key}</span>
+              </div>
+              <div class="variant-head-actions">
+                <button type="button" class="paste-chip" data-select-paste="${key}" title="Click to target Ctrl+V clipboard paste here">
+                  ${isTarget ? 'Ctrl+V Target' : 'Target Paste'}
+                </button>
+                <button type="button" class="icon-btn" data-clip-paste="${key}" title="Paste image from clipboard">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+                </button>
+                ${v.imageUrl ? `
+                  <button type="button" class="icon-btn danger" data-clear-slot="${key}" title="Remove Variant ${key}">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="variant-dropzone ${v.imageUrl ? 'has-image' : ''}" data-drop-slot="${key}" tabindex="0" role="button" aria-label="Upload image for Variant ${key}">
+              <input type="file" class="sr-only" data-file-slot="${key}" accept="image/png,image/jpeg,image/webp">
+              ${v.imageUrl ? `
+                <img class="dropzone-preview" src="${v.imageUrl}" alt="Variant ${key} thumbnail">
+                <span class="dropzone-res-tag">${v.diag ? `${v.diag.width}×${v.diag.height}` : ''} · ${formatBytes(v.fileSize)}</span>
+                <div class="dropzone-overlay">
+                  <span class="btn btn-sm">Replace Image</span>
+                </div>
+              ` : `
+                <div class="dropzone-empty">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <strong>Drop, Click, or Paste</strong>
+                  <span>JPG, PNG, WebP · 16:9 or 9:16</span>
+                </div>
+              `}
+            </div>
+
+            <div class="title-field">
+              <input
+                type="text"
+                class="title-input"
+                data-title-slot="${key}"
+                value="${escapeHtml(v.title)}"
+                maxlength="100"
+                placeholder="Enter video title for Variant ${key}..."
+                aria-label="Title for Variant ${key}"
+              >
+              <div class="char-bar"><div class="char-bar-fill" style="width:${pct}%; background:${barColor};"></div></div>
+              <div class="char-meta">
+                <span class="char-status ${tm.cls}">${tm.label}</span>
+                <span class="char-count">${tm.len} / 70</span>
+              </div>
+            </div>
+
+            <div class="diag-box">${diagHtml}</div>
+          </article>
+        `;
+      }).join('');
+
+      bindVariantDeckEvents();
+    }
+
+    function bindVariantDeckEvents() {
+      $variantsGrid.querySelectorAll('.variant-card').forEach(card => {
+        const key = card.dataset.slot;
+        const dropzone = card.querySelector(`[data-drop-slot="${key}"]`);
+        const fileInput = card.querySelector(`[data-file-slot="${key}"]`);
+        const titleInput = card.querySelector(`[data-title-slot="${key}"]`);
+
+        card.addEventListener('pointerdown', () => {
+          if (state.activePasteSlot !== key) {
+            state.activePasteSlot = key;
+            updatePasteTargetHighlights();
+          }
+        });
+
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+          }
+        });
+
+        fileInput.addEventListener('change', e => {
+          const f = e.target.files && e.target.files[0];
+          if (f) loadVariantFromFile(key, f);
+        });
+
+        // Drag & drop
+        ['dragenter', 'dragover'].forEach(ev => {
+          card.addEventListener(ev, e => {
+            e.preventDefault();
+            card.classList.add('is-dragover');
+          });
+        });
+        ['dragleave', 'drop'].forEach(ev => {
+          card.addEventListener(ev, e => {
+            e.preventDefault();
+            card.classList.remove('is-dragover');
+          });
+        });
+        card.addEventListener('drop', e => {
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) loadVariantFromFile(key, f);
+        });
+
+        // Title input (update preview + counter without re-rendering input focus)
+        titleInput.addEventListener('input', e => {
+          const val = e.target.value;
+          state.variants[key].title = val;
+          const tm = getTitleMeta(val);
+          const pct = Math.min(100, Math.round((tm.len / 75) * 100));
+          const barColor = tm.cls === 'danger' ? 'var(--danger)' : tm.cls === 'warn' ? 'var(--warn)' : 'var(--safe)';
+          const fill = card.querySelector('.char-bar-fill');
+          const status = card.querySelector('.char-status');
+          const count = card.querySelector('.char-count');
+          fill.style.width = pct + '%';
+          fill.style.background = barColor;
+          status.className = 'char-status ' + tm.cls;
+          status.textContent = tm.label;
+          count.textContent = `${tm.len} / 70`;
+          renderStage();
+          renderDiagnosticsTable();
+        });
+      });
+
+      $variantsGrid.querySelectorAll('[data-select-paste]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          state.activePasteSlot = btn.dataset.selectPaste;
+          updatePasteTargetHighlights();
+          showToast(`Ctrl+V clipboard paste targeted to Variant ${state.activePasteSlot}`);
+        });
+      });
+
+      $variantsGrid.querySelectorAll('[data-clip-paste]').forEach(btn => {
+        btn.addEventListener('click', async e => {
+          e.stopPropagation();
+          const key = btn.dataset.clipPaste;
+          state.activePasteSlot = key;
+          updatePasteTargetHighlights();
+          if (navigator.clipboard && navigator.clipboard.read) {
+            try {
+              const items = await navigator.clipboard.read();
+              for (const item of items) {
+                const imgType = item.types.find(t => t.startsWith('image/'));
+                if (imgType) {
+                  const blob = await item.getType(imgType);
+                  loadVariantFromFile(key, blob);
+                  showToast(`Pasted clipboard image into Variant ${key}`);
+                  return;
+                }
+              }
+              showToast('No image found in clipboard. Copy an image first or press Ctrl+V.');
+            } catch {
+              showToast(`Press Ctrl+V to paste directly into Variant ${key}.`);
+            }
+          } else {
+            showToast(`Press Ctrl+V to paste directly into Variant ${key}.`);
+          }
+        });
+      });
+
+      $variantsGrid.querySelectorAll('[data-clear-slot]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          clearVariant(btn.dataset.clearSlot);
+        });
+      });
+
+      $variantsGrid.querySelectorAll('[data-copy-hex]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const hex = btn.dataset.copyHex;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(hex).then(() => showToast(`Copied ${hex}`)).catch(() => {});
+          }
+        });
+      });
+    }
+
+    function updatePasteTargetHighlights() {
+      $variantsGrid.querySelectorAll('.variant-card').forEach(card => {
+        const isTarget = card.dataset.slot === state.activePasteSlot;
+        card.classList.toggle('is-paste-target', isTarget);
+        const chip = card.querySelector('.paste-chip');
+        if (chip) chip.textContent = isTarget ? 'Ctrl+V Target' : 'Target Paste';
+      });
+    }
+
+    /* =====================================================================
+       Preview Card HTML Builders
+    ===================================================================== */
+    const VERIFIED_SVG = `<svg class="yt-verified" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>`;
+    const DOTS_SVG = `<div class="yt-dots" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></div>`;
+
+    function renderAvatarHtml(isMine, comp) {
+      if (isMine) {
+        if (state.channel.avatarUrl) {
+          return `<div class="yt-avatar"><img src="${state.channel.avatarUrl}" alt=""></div>`;
+        }
+        return `<div class="yt-avatar" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);">${escapeHtml(getMonogram(state.channel.name))}</div>`;
+      }
+      return `<div class="yt-avatar" style="background:${comp.avBg};">${escapeHtml(comp.monogram)}</div>`;
+    }
+
+    function renderThumbOverlays(isMine, variant) {
+      const dur = escapeHtml(state.channel.duration || '12:48');
+      const isClear = variant && variant.diag ? !variant.diag.tsCollisionRisk : true;
+      const tsBox = isMine
+        ? `<div class="ts-inspector-box ${isClear ? 'is-clear' : ''}"><span class="ts-inspector-label">${isClear ? 'TS CLEAR' : 'TS COLLISION'}</span></div>`
+        : '';
+      const safe16x9 = isMine
+        ? `<div class="safezone-16x9"><div class="safezone-progress-strip"></div></div>`
+        : '';
+      return `
+        ${safe16x9}
+        ${tsBox}
+        <span class="yt-duration">${dur}</span>
+      `;
+    }
+
+    function renderStandardCard(item, { showBadge = false, compact = false } = {}) {
+      const isMine = item.isMine;
+      const v = item.variant;
+      const title = isMine
+        ? (v.title.trim() || `Untitled Video — Variant ${v.key}`)
+        : item.title;
+      const channel = isMine ? (state.channel.name.trim() || 'Taxtron Studio') : item.channel;
+      const verified = isMine ? state.channel.verified : item.verified;
+      const views = isMine ? state.channel.viewsText : item.views;
+      const duration = isMine ? (state.channel.duration || '12:48') : item.duration;
+      const imgSrc = isMine ? v.imageUrl : item.thumb;
+      const mineClass = isMine ? `yt-card-mine ${state.highlightMine && !compact ? 'highlight-mine' : ''}` : '';
+      const badgeHtml = isMine && showBadge
+        ? `<span class="mine-pill ${v.key.toLowerCase()}">Variant ${v.key}</span>`
+        : '';
+
+      if (compact) {
+        const isClear = isMine && v.diag ? !v.diag.tsCollisionRisk : true;
+        return `
+          <article class="upnext-card ${isMine && state.highlightMine ? 'yt-card-mine highlight-mine' : ''}">
+            <div class="yt-thumb-wrap upnext-thumb">
+              <img class="yt-thumb-img" src="${imgSrc}" alt="${escapeHtml(title)}">
+              ${badgeHtml}
+              ${isMine ? `<div class="ts-inspector-box ${isClear ? 'is-clear' : ''}"><span class="ts-inspector-label">${isClear ? 'CLEAR' : 'HIT'}</span></div>` : ''}
+              <span class="yt-duration">${escapeHtml(duration)}</span>
+            </div>
+            <div class="upnext-meta">
+              <h4 class="upnext-title">${escapeHtml(title)}</h4>
+              <div class="upnext-sub">${escapeHtml(channel)}${verified ? ' ✓' : ''}</div>
+              <div class="upnext-sub">${escapeHtml(views)}</div>
+            </div>
+            ${DOTS_SVG}
+          </article>
+        `;
+      }
+
+      return `
+        <article class="yt-card ${mineClass}">
+          <div class="yt-thumb-wrap">
+            <img class="yt-thumb-img" src="${imgSrc}" alt="${escapeHtml(title)}">
+            ${badgeHtml}
+            ${isMine ? renderThumbOverlays(true, v) : `<span class="yt-duration">${escapeHtml(duration)}</span>`}
+          </div>
+          <div class="yt-meta">
+            ${renderAvatarHtml(isMine, item)}
+            <div class="yt-text">
+              <h3 class="yt-title">${escapeHtml(title)}</h3>
+              <div class="yt-channel-row">
+                <span>${escapeHtml(channel)}</span>
+                ${verified ? VERIFIED_SVG : ''}
+              </div>
+              <div class="yt-stats">${escapeHtml(views)}</div>
+            </div>
+            ${DOTS_SVG}
+          </div>
+        </article>
+      `;
+    }
+
+    /* Deterministic pseudo-random shuffle seeded by state.feedSeed */
+    function seededShuffle(arr, seed) {
+      const copy = [...arr];
+      let s = (seed * 9301 + 49297) % 233280;
+      for (let i = copy.length - 1; i > 0; i--) {
+        s = (s * 9301 + 49297) % 233280;
+        const j = Math.floor((s / 233280) * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getActiveFeedVariants() {
+      const loaded = getLoadedVariants();
+      if (state.feedVariantFilter === 'all') return loaded;
+      const picked = loaded.find(v => v.key === state.feedVariantFilter);
+      return picked ? [picked] : loaded.slice(0, 1);
+    }
+
+    /* =====================================================================
+       Render Context Bar & Preview Stage (5 Viewport Modes)
+    ===================================================================== */
+    function renderContextBar() {
+      const loaded = getLoadedVariants();
+      const themeLabel = state.ytTheme === 'dark' ? 'YouTube Dark (#0f0f0f)' : 'YouTube Light (#ffffff)';
+
+      let rightControls = '';
+      if (state.mode === 'home' || state.mode === 'mobile' || state.mode === 'sidebar') {
+        const filterBtns = ['all', 'A', 'B', 'C'].map(f => {
+          const disabled = f !== 'all' && !state.variants[f].imageUrl;
+          const label = f === 'all' ? 'All Loaded' : `Var ${f}`;
+          return `<button type="button" class="${state.feedVariantFilter === f ? 'active' : ''}" data-feed-filter="${f}" ${disabled ? 'disabled style="opacity:0.4;"' : ''}>${label}</button>`;
+        }).join('');
+
+        rightControls = `
+          <div class="segmented" aria-label="Variants injected into feed">${filterBtns}</div>
+          ${state.mode === 'home' ? `
+            <div class="segmented" aria-label="Home feed columns">
+              <button type="button" class="${state.feedCols === 3 ? 'active' : ''}" data-feed-cols="3">3 Cols</button>
+              <button type="button" class="${state.feedCols === 4 ? 'active' : ''}" data-feed-cols="4">4 Cols</button>
+            </div>
+          ` : ''}
+          <button type="button" class="toggle-pill ${state.highlightMine ? 'active' : ''}" id="highlightMineBtn" style="height:30px; font-size:12px;">Highlight Mine</button>
+          <button type="button" class="btn btn-sm" id="shuffleFeedBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            Shuffle Feed Position
+          </button>
+        `;
+      } else if (state.mode === 'shorts') {
+        rightControls = `
+          <div class="segmented" aria-label="Vertical platform overlay">
+            <button type="button" class="${state.reelPlatform === 'shorts' ? 'active' : ''}" data-reel-plat="shorts">YouTube Shorts</button>
+            <button type="button" class="${state.reelPlatform === 'reels' ? 'active' : ''}" data-reel-plat="reels">Instagram Reels</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-soft" id="loadVerticalDemosBtn">Load 9:16 Demo Covers</button>
+        `;
+      } else {
+        rightControls = `
+          <span class="mono" style="font-size:11.5px; color:var(--muted);">Identical 1:1 scale · ${loaded.length}/3 slots loaded</span>
+        `;
+      }
+
+      $contextBar.innerHTML = `
+        <div class="context-left">
+          <span><strong>${themeLabel}</strong></span>
+          <span>•</span>
+          <span>Blur: <strong class="mono">${state.blurPx.toFixed(1)}px</strong></span>
+          ${state.showTsInspector ? '<span>• <strong style="color:var(--danger);">Timestamp Inspector ON</strong></span>' : ''}
+          ${state.showSafeZones ? '<span>• <strong style="color:var(--warn);">Safe Zones ON</strong></span>' : ''}
+        </div>
+        <div class="context-right">${rightControls}</div>
+      `;
+
+      // Wire context bar controls
+      $contextBar.querySelectorAll('[data-feed-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.feedVariantFilter = btn.dataset.feedFilter;
+          renderContextBar();
+          renderStage();
+        });
+      });
+      $contextBar.querySelectorAll('[data-feed-cols]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.feedCols = Number(btn.dataset.feedCols);
+          renderContextBar();
+          renderStage();
+        });
+      });
+      const $hl = document.getElementById('highlightMineBtn');
+      if ($hl) {
+        $hl.addEventListener('click', () => {
+          state.highlightMine = !state.highlightMine;
+          renderContextBar();
+          renderStage();
+        });
+      }
+      const $shuf = document.getElementById('shuffleFeedBtn');
+      if ($shuf) {
+        $shuf.addEventListener('click', () => {
+          state.feedSeed++;
+          renderStage();
+          showToast('Shuffled feed position & competitor mix');
+        });
+      }
+      $contextBar.querySelectorAll('[data-reel-plat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.reelPlatform = btn.dataset.reelPlat;
+          renderContextBar();
+          renderStage();
+        });
+      });
+      const $vDemo = document.getElementById('loadVerticalDemosBtn');
+      if ($vDemo) {
+        $vDemo.addEventListener('click', () => loadDemoThumbnails(true));
+      }
+    }
+
+    function renderStage() {
+      $ytStage.dataset.ytTheme = state.ytTheme;
+      $ytStage.classList.toggle('show-ts-inspector', state.showTsInspector);
+      $ytStage.classList.toggle('show-safezone', state.showSafeZones);
+      $ytStage.style.setProperty('--squint-blur', state.blurPx + 'px');
+      $ytStage.style.setProperty('--squint-scale', (state.blurPx * 0.008).toFixed(3));
+
+      const loaded = getLoadedVariants();
+      $exportBtn.disabled = loaded.length === 0;
+
+      if (loaded.length === 0) {
+        $ytStage.innerHTML = `
+          <div class="stage-empty">
+            <div class="stage-empty-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </div>
+            <h3>Drop, Paste, or Load Demo Thumbnails to Start Split-Testing</h3>
+            <p>Upload up to 3 candidate thumbnails above (or press Ctrl+V anywhere) to inspect them live in YouTube Dark/Light feeds, 390px mobile, 9:16 Reels safe zones, and 168×94px sidebars.</p>
+            <button type="button" class="btn btn-primary" id="emptyDemoBtn">Load Demo Thumbnails</button>
+          </div>
+        `;
+        const btn = document.getElementById('emptyDemoBtn');
+        if (btn) btn.addEventListener('click', () => loadDemoThumbnails(state.mode === 'shorts'));
+        return;
+      }
+
+      if (state.mode === 'compare') {
+        renderCompareMode();
+      } else if (state.mode === 'home') {
+        renderHomeFeedMode();
+      } else if (state.mode === 'mobile') {
+        renderMobileFeedMode();
+      } else if (state.mode === 'shorts') {
+        renderShortsMode();
+      } else if (state.mode === 'sidebar') {
+        renderSidebarMode();
+      }
+    }
+
+    /* Mode 1: Side-by-Side A/B/C Comparison Grid */
+    function renderCompareMode() {
+      const slotsHtml = SLOT_KEYS.map(key => {
+        const v = state.variants[key];
+        const lower = key.toLowerCase();
+        if (!v.imageUrl) {
+          return `
+            <div>
+              <div class="compare-slot-header">
+                <span class="compare-slot-label"><span class="variant-badge ${lower}">${key}</span> Variant ${key}</span>
+                <span class="compare-slot-stat">Empty slot</span>
+              </div>
+              <div class="compare-empty-slot" data-trigger-upload="${key}">
+                <span>+ Add Variant ${key}</span>
+                <span style="font-size:11px; opacity:0.7;">Click to upload</span>
+              </div>
+            </div>
+          `;
+        }
+        const statText = v.diag ? `${v.diag.width}×${v.diag.height} · C:${v.diag.contrastScore}` : '';
+        return `
+          <div>
+            <div class="compare-slot-header">
+              <span class="compare-slot-label"><span class="variant-badge ${lower}">${key}</span> Variant ${key}</span>
+              <span class="compare-slot-stat">${statText}</span>
+            </div>
+            ${renderStandardCard({ isMine: true, variant: v }, { showBadge: false })}
+          </div>
+        `;
+      }).join('');
+
+      $ytStage.innerHTML = `<div class="compare-grid">${slotsHtml}</div>`;
+      $ytStage.querySelectorAll('[data-trigger-upload]').forEach(el => {
+        el.addEventListener('click', () => {
+          const input = $variantsGrid.querySelector(`[data-file-slot="${el.dataset.triggerUpload}"]`);
+          if (input) input.click();
+        });
+      });
+    }
+
+    /* Mode 2: YouTube Home Feed (Desktop 16:9) */
+    function renderHomeFeedMode() {
+      const mine = getActiveFeedVariants().map(v => ({ isMine: true, variant: v }));
+      const totalSlots = state.feedCols === 4 ? 12 : 9;
+      const compsNeeded = Math.max(0, totalSlots - mine.length);
+      const shuffledComps = seededShuffle(state.competitors, state.feedSeed).slice(0, compsNeeded);
+      const combined = seededShuffle([...mine, ...shuffledComps], state.feedSeed + 7);
+
+      const chips = ['All', 'Filmmaking', 'Tech', 'Podcasts', 'Design', 'Documentary', 'Recently uploaded', 'Watched', 'New to you'];
+      $ytStage.innerHTML = `
+        <div class="yt-feed-chrome">
+          <div class="yt-chips" aria-hidden="true">
+            ${chips.map((c, i) => `<span class="yt-chip ${i === 0 ? 'active' : ''}">${c}</span>`).join('')}
+          </div>
+          <div class="yt-home-grid ${state.feedCols === 4 ? 'cols-4' : ''}">
+            ${combined.map(item => renderStandardCard(item, { showBadge: state.highlightMine })).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* Mode 3: YouTube Mobile App Feed (390px Viewport) */
+    function renderMobileFeedMode() {
+      const mine = getActiveFeedVariants().map(v => ({ isMine: true, variant: v }));
+      const comps = seededShuffle(state.competitors, state.feedSeed).slice(0, 4);
+      const combined = seededShuffle([...mine, ...comps], state.feedSeed + 19);
+
+      const cardsHtml = combined.map(item => {
+        const isMine = item.isMine;
+        const v = item.variant;
+        const title = isMine ? (v.title.trim() || `Untitled Video — Variant ${v.key}`) : item.title;
+        const channel = isMine ? (state.channel.name.trim() || 'Taxtron Studio') : item.channel;
+        const views = isMine ? state.channel.viewsText : item.views;
+        const duration = isMine ? (state.channel.duration || '12:48') : item.duration;
+        const imgSrc = isMine ? v.imageUrl : item.thumb;
+        const truncWarn = isMine && title.length > 60
+          ? `<div class="mobile-trunc-note">⚠ ${title.length} chars — mobile feed clips text after ~60 chars</div>`
+          : '';
+
+        return `
+          <article class="mobile-card">
+            <div class="yt-thumb-wrap">
+              <img class="yt-thumb-img" src="${imgSrc}" alt="${escapeHtml(title)}">
+              ${isMine && state.highlightMine ? `<span class="mine-pill ${v.key.toLowerCase()}">Variant ${v.key}</span>` : ''}
+              ${isMine ? renderThumbOverlays(true, v) : `<span class="yt-duration">${escapeHtml(duration)}</span>`}
+            </div>
+            <div class="mobile-card-meta">
+              ${renderAvatarHtml(isMine, item)}
+              <div class="yt-text">
+                <h3 class="yt-title">${escapeHtml(title)}</h3>
+                <div class="yt-stats">${escapeHtml(channel)} • ${escapeHtml(views)}</div>
+              </div>
+              ${DOTS_SVG}
+            </div>
+            ${truncWarn}
+          </article>
+        `;
+      }).join('');
+
+      $ytStage.innerHTML = `
+        <div class="mobile-stage-wrap">
+          <div class="mobile-device" aria-label="390px YouTube Mobile App Viewport">
+            <div class="mobile-status-bar">
+              <span>9:41</span>
+              <span>5G · 100%</span>
+            </div>
+            <div class="mobile-yt-topbar">
+              <div class="mobile-yt-logo">
+                <span class="yt-play-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="#fff"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </span>
+                <span>YouTube</span>
+              </div>
+              <div style="display:flex; gap:14px; color:var(--yt-text); opacity:0.85;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </div>
+            </div>
+            <div class="mobile-feed-list">${cardsHtml}</div>
+            <div class="mobile-bottom-nav">
+              <span class="active">Home</span>
+              <span>Shorts</span>
+              <span>Subscriptions</span>
+              <span>You</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* Mode 4: Shorts / Instagram Reels Shelf (9:16 Vertical) */
+    function renderShortsMode() {
+      const loaded = getLoadedVariants();
+      const isIG = state.reelPlatform === 'reels';
+      const handle = '@' + (state.channel.name || 'TaxtronStudio').replace(/\s+/g, '').toLowerCase();
+
+      const cardsHtml = loaded.map(v => {
+        const title = v.title.trim() || `Variant ${v.key} Vertical Cover`;
+        const isLandscape = v.diag && v.diag.width > v.diag.height;
+        const avatarInner = state.channel.avatarUrl
+          ? `<img src="${state.channel.avatarUrl}" alt="">`
+          : escapeHtml(getMonogram(state.channel.name));
+
+        return `
+          <div class="short-card-wrap">
+            <div class="compare-slot-header" style="margin-bottom:2px;">
+              <span class="compare-slot-label">
+                <span class="variant-badge ${v.key.toLowerCase()}">${v.key}</span>
+                Variant ${v.key}
+              </span>
+              <span class="compare-slot-stat">${isLandscape ? '16:9 center-cropped' : '9:16 native'}</span>
+            </div>
+            <div class="short-frame">
+              <img src="${v.imageUrl}" alt="${escapeHtml(title)}">
+              <div class="reel-ui-gradient"></div>
+
+              <div class="reel-right-rail" aria-hidden="true">
+                <div class="reel-action-icon">
+                  <div class="reel-action-circle">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="${isIG ? 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' : 'M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z'}"/></svg>
+                  </div>
+                  <span>48K</span>
+                </div>
+                <div class="reel-action-icon">
+                  <div class="reel-action-circle">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </div>
+                  <span>1.2K</span>
+                </div>
+                <div class="reel-action-icon">
+                  <div class="reel-action-circle">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                  </div>
+                  <span>Share</span>
+                </div>
+              </div>
+
+              <div class="reel-bottom-meta">
+                <div class="reel-handle-row">
+                  <span class="reel-mini-av">${avatarInner}</span>
+                  <span>${escapeHtml(handle)}</span>
+                  <span class="reel-sub-btn">${isIG ? 'Follow' : 'Subscribe'}</span>
+                </div>
+                <div class="reel-caption">${escapeHtml(title)}</div>
+              </div>
+
+              <div class="reel-progress ${isIG ? 'ig' : ''}"></div>
+
+              <div class="reel-deadzones">
+                <div class="dz-top"><span class="dz-tag">TOP 10% UI BAR</span></div>
+                <div class="dz-right"><span class="dz-tag">RIGHT 15% ACTIONS</span></div>
+                <div class="dz-bottom"><span class="dz-tag">BOTTOM 20% CAPTIONS &amp; PROGRESS BAR</span></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      $ytStage.innerHTML = `
+        <div class="shorts-layout">
+          <div class="shorts-grid">${cardsHtml}</div>
+        </div>
+      `;
+    }
+
+    /* Mode 5: Sidebar / Up-Next Compact View (168×94px) */
+    function renderSidebarMode() {
+      const mine = getActiveFeedVariants().map(v => ({ isMine: true, variant: v }));
+      const comps = seededShuffle(state.competitors, state.feedSeed).slice(0, 6);
+      const combined = seededShuffle([...mine, ...comps], state.feedSeed + 31);
+
+      $ytStage.innerHTML = `
+        <div class="sidebar-layout">
+          <div class="sidebar-player-mock">
+            <div class="sidebar-player-screen">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" opacity="0.5"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span>Active Watch Player (Context Frame)</span>
+              <span class="mono" style="font-size:11px;">Stress-testing 168×94px Up-Next readability →</span>
+              <div class="sidebar-player-bar"></div>
+            </div>
+            <div class="sidebar-player-info">
+              <div style="font-size:16px; font-weight:600; color:var(--yt-text); margin-bottom:4px;">Currently Watching: Creator Workflow Breakdown</div>
+              <div style="font-size:13px; color:var(--yt-muted);">Up-Next column on the right renders thumbnails at exact 168×94px scale.</div>
+            </div>
+          </div>
+
+          <aside class="sidebar-list" aria-label="Up Next 168 by 94 pixel sidebar">
+            ${combined.map(item => renderStandardCard(item, { showBadge: state.highlightMine, compact: true })).join('')}
+          </aside>
+        </div>
+      `;
+    }
+
+    /* =====================================================================
+       Render Diagnostics Comparison Matrix
+    ===================================================================== */
+    function renderDiagnosticsTable() {
+      const loaded = getLoadedVariants();
+      if (!loaded.length) {
+        $diagPanel.style.display = 'none';
+        return;
+      }
+      $diagPanel.style.display = '';
+
+      const rows = loaded.map(v => {
+        const d = v.diag;
+        const tm = getTitleMeta(v.title);
+        const swatches = d.swatches.map(hex => `<span class="swatch-dot" style="display:inline-block; background:${hex}; vertical-align:middle; margin-right:4px;" title="${hex}"></span>`).join('');
+        return `
+          <tr>
+            <td><span class="variant-badge ${v.key.toLowerCase()}" style="display:inline-grid; margin-right:6px;">${v.key}</span><strong>Variant ${v.key}</strong></td>
+            <td class="mono">${d.width}×${d.height} <span style="color:var(--muted);">(${d.aspect})</span></td>
+            <td><span class="metric-tag ${d.crispness.status}">${d.crispness.label}</span></td>
+            <td class="mono">${d.brightnessPct}% <span style="color:var(--muted);">(edge ${d.edgePct}%)</span></td>
+            <td class="mono"><strong>${d.contrastScore}</strong><span style="color:var(--muted);">/100</span></td>
+            <td><span class="metric-tag ${d.modeFlag.status}">${d.modeFlag.short}</span></td>
+            <td><span class="metric-tag ${d.tsCollisionRisk ? 'danger' : 'ok'}">${d.tsCollisionRisk ? 'Collision Risk' : 'Clear'}</span></td>
+            <td><span class="metric-tag ${tm.cls === 'idle' ? '' : tm.cls}">${tm.len} chars</span></td>
+            <td>${swatches}</td>
+          </tr>
+        `;
+      }).join('');
+
+      $diagTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>Variant</th>
+            <th>Resolution</th>
+            <th>Crispness</th>
+            <th>Luminance</th>
+            <th>RMS Contrast</th>
+            <th>Feed Bleed</th>
+            <th>Timestamp Zone</th>
+            <th>Title Length</th>
+            <th>Dominant Palette</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      `;
+    }
+
+    /* =====================================================================
+       Export Clean Side-by-Side Comparison Snapshot PNG (Zero Watermarks)
+    ===================================================================== */
+    function wrapCanvasLines(ctx, text, maxWidth, maxLines) {
+      const words = String(text || '').split(/\s+/);
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const test = current ? current + ' ' + word : word;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = word;
+          if (lines.length === maxLines) break;
+        } else {
+          current = test;
+        }
+      }
+      if (lines.length < maxLines && current) lines.push(current);
+      // Add ellipsis if overflowed
+      if (lines.length === maxLines) {
+        let last = lines[maxLines - 1];
+        const joined = lines.join(' ');
+        if (joined.length < text.trim().length) {
+          while (ctx.measureText(last + '…').width > maxWidth && last.length > 0) {
+            last = last.slice(0, -1);
+          }
+          lines[maxLines - 1] = last.trimEnd() + '…';
+        }
+      }
+      return lines;
+    }
+
+    function exportSnapshotPng() {
+      const loaded = getLoadedVariants();
+      if (!loaded.length) return;
+
+      const isDark = state.ytTheme === 'dark';
+      const bg = isDark ? '#0f0f0f' : '#ffffff';
+      const textMain = isDark ? '#f1f1f1' : '#0f0f0f';
+      const textMuted = isDark ? '#aaaaaa' : '#606060';
+      const borderCol = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)';
+
+      const count = loaded.length;
+      const isVerticalExport = state.mode === 'shorts';
+      const pad = 44;
+      const gap = 32;
+      const cardW = isVerticalExport ? 360 : (count === 1 ? 760 : count === 2 ? 640 : 540);
+      const thumbH = isVerticalExport ? 640 : Math.round(cardW * 9 / 16);
+      const headerH = 56;
+      const metaH = 118;
+      const totalW = pad * 2 + count * cardW + (count - 1) * gap;
+      const totalH = pad * 2 + headerH + thumbH + metaH;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = totalW;
+      canvas.height = totalH;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, totalW, totalH);
+
+      // Header bar (clean poll header, no watermarks)
+      ctx.fillStyle = textMain;
+      ctx.font = '700 22px Inter, Arial, sans-serif';
+      ctx.fillText(`Thumbnail Split-Test Comparison (${isDark ? 'YouTube Dark' : 'YouTube Light'})`, pad, pad + 26);
+
+      ctx.fillStyle = textMuted;
+      ctx.font = '500 15px Inter, Arial, sans-serif';
+      const subText = `${state.channel.name || 'Channel'}  •  ${loaded.map(v => 'Variant ' + v.key).join(' vs ')}`;
+      ctx.fillText(subText, pad, pad + 50);
+
+      // Draw each loaded variant card
+      loaded.forEach((v, idx) => {
+        const x = pad + idx * (cardW + gap);
+        const y = pad + headerH + 14;
+
+        // Thumbnail clipped with 14px rounded corners
+        ctx.save();
+        roundRect(ctx, x, y, cardW, thumbH, 14);
+        ctx.clip();
+
+        // Object-fit cover math
+        const img = v.imgEl;
+        const ir = img.naturalWidth / img.naturalHeight;
+        const tr = cardW / thumbH;
+        let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+        if (ir > tr) {
+          sw = img.naturalHeight * tr;
+          sx = (img.naturalWidth - sw) / 2;
+        } else {
+          sh = img.naturalWidth / tr;
+          sy = (img.naturalHeight - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, cardW, thumbH);
+        ctx.restore();
+
+        // Subtle frame border
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1;
+        roundRect(ctx, x, y, cardW, thumbH, 14);
+        ctx.stroke();
+
+        // Variant pill badge top-left
+        ctx.fillStyle = SLOT_COLORS[v.key];
+        roundRect(ctx, x + 14, y + 14, 96, 28, 99);
+        ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillText(`VARIANT ${v.key}`, x + 26, y + 33);
+
+        // Duration pill bottom-right (16:9 mode)
+        if (!isVerticalExport) {
+          const dur = state.channel.duration || '12:48';
+          ctx.font = '600 14px Roboto, Arial, sans-serif';
+          const dw = ctx.measureText(dur).width + 14;
+          ctx.fillStyle = 'rgba(0,0,0,0.84)';
+          roundRect(ctx, x + cardW - dw - 10, y + thumbH - 32, dw, 22, 5);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(dur, x + cardW - dw - 3, y + thumbH - 16);
+        }
+
+        // Metadata below thumbnail
+        const my = y + thumbH + 18;
+        // Avatar circle (custom uploaded image or crisp monogram)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x + 20, my + 20, 20, 0, Math.PI * 2);
+        ctx.closePath();
+        if (state.channel.avatarImg && state.channel.avatarImg.complete) {
+          ctx.clip();
+          const aImg = state.channel.avatarImg;
+          const ar = aImg.naturalWidth / aImg.naturalHeight;
+          let asx = 0, asy = 0, asw = aImg.naturalWidth, ash = aImg.naturalHeight;
+          if (ar > 1) { asw = ash; asx = (aImg.naturalWidth - asw) / 2; }
+          else { ash = asw; asy = (aImg.naturalHeight - ash) / 2; }
+          ctx.drawImage(aImg, asx, asy, asw, ash, x, my, 40, 40);
+        } else {
+          ctx.fillStyle = '#0ea5e9';
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 14px Inter, Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(getMonogram(state.channel.name), x + 20, my + 25);
+        }
+        ctx.restore();
+
+        // Title (2-line wrap)
+        const tx = x + 52;
+        const maxTw = cardW - 56;
+        ctx.fillStyle = textMain;
+        ctx.font = '600 18px Roboto, Inter, Arial, sans-serif';
+        const lines = wrapCanvasLines(ctx, v.title.trim() || `Untitled Video — Variant ${v.key}`, maxTw, 2);
+        lines.forEach((line, li) => {
+          ctx.fillText(line, tx, my + 18 + li * 24);
+        });
+
+        // Channel + Views + Diagnostic footer
+        const infoY = my + 18 + lines.length * 24 + 6;
+        ctx.fillStyle = textMuted;
+        ctx.font = '400 14px Roboto, Inter, Arial, sans-serif';
+        ctx.fillText(`${state.channel.name || 'Taxtron Studio'}${state.channel.verified ? ' ✓' : ''}  •  ${state.channel.viewsText}`, tx, infoY);
+
+        if (v.diag) {
+          ctx.font = '500 12px "JetBrains Mono", monospace';
+          ctx.fillText(`${v.diag.width}×${v.diag.height} · Lum ${v.diag.brightnessPct}% · Contrast ${v.diag.contrastScore}/100`, tx, infoY + 22);
+        }
+      });
+
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `thumbnail-split-test-${state.ytTheme}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported clean PNG snapshot!');
+      }, 'image/png');
+    }
+
+    /* =====================================================================
+       Global Event Listeners
+    ===================================================================== */
+    function renderAll() {
+      renderVariantDeck();
+      renderContextBar();
+      renderStage();
+      renderDiagnosticsTable();
+    }
+
+    // Mode tabs
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.mode-tab').forEach(t => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+        state.mode = tab.dataset.mode;
+        // Automatically enable safe zones when entering Shorts/Reels for immediate value
+        if (state.mode === 'shorts' && !state.showSafeZones) {
+          state.showSafeZones = true;
+          $safeZoneToggle.classList.add('warn-active');
+          $safeZoneToggle.setAttribute('aria-pressed', 'true');
+        }
+        renderContextBar();
+        renderStage();
+      });
+    });
+
+    // YouTube Dark / Light Theme Switcher
+    document.querySelectorAll('[data-yt-theme-btn]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-yt-theme-btn]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.ytTheme = btn.dataset.ytThemeBtn;
+        renderContextBar();
+        renderStage();
+      });
+    });
+
+    // Timestamp Collision Toggle
+    $tsOverlayToggle.addEventListener('click', () => {
+      state.showTsInspector = !state.showTsInspector;
+      $tsOverlayToggle.classList.toggle('active', state.showTsInspector);
+      $tsOverlayToggle.setAttribute('aria-pressed', String(state.showTsInspector));
+      renderContextBar();
+      renderStage();
+    });
+
+    // Safe Zones Toggle
+    $safeZoneToggle.addEventListener('click', () => {
+      state.showSafeZones = !state.showSafeZones;
+      $safeZoneToggle.classList.toggle('warn-active', state.showSafeZones);
+      $safeZoneToggle.setAttribute('aria-pressed', String(state.showSafeZones));
+      renderContextBar();
+      renderStage();
+    });
+
+    // Squint / Blur Slider
+    $blurSlider.addEventListener('input', e => {
+      state.blurPx = parseFloat(e.target.value) || 0;
+      $blurValue.textContent = state.blurPx.toFixed(1) + 'px';
+      renderContextBar();
+      $ytStage.style.setProperty('--squint-blur', state.blurPx + 'px');
+      $ytStage.style.setProperty('--squint-scale', (state.blurPx * 0.008).toFixed(3));
+    });
+    $blurValue.addEventListener('click', () => {
+      state.blurPx = 0;
+      $blurSlider.value = '0';
+      $blurValue.textContent = '0.0px';
+      renderContextBar();
+      $ytStage.style.setProperty('--squint-blur', '0px');
+      $ytStage.style.setProperty('--squint-scale', '0');
+    });
+
+    // Channel Metadata Controls
+    $channelNameInput.addEventListener('input', e => {
+      state.channel.name = e.target.value;
+      if (!state.channel.avatarUrl) {
+        $avatarPreview.textContent = getMonogram(state.channel.name);
+      }
+      renderStage();
+    });
+
+    $verifiedToggle.addEventListener('click', () => {
+      state.channel.verified = !state.channel.verified;
+      $verifiedToggle.classList.toggle('active', state.channel.verified);
+      $verifiedToggle.setAttribute('aria-pressed', String(state.channel.verified));
+      renderStage();
+    });
+
+    $viewsSelect.addEventListener('change', e => {
+      state.channel.viewsText = e.target.value;
+      renderStage();
+    });
+
+    $durationInput.addEventListener('input', e => {
+      state.channel.duration = e.target.value.trim() || '12:48';
+      renderStage();
+    });
+
+    $avatarInput.addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f || !f.type.startsWith('image/')) return;
+      if (state.channel.avatarUrl) URL.revokeObjectURL(state.channel.avatarUrl);
+      const url = URL.createObjectURL(f);
+      state.channel.avatarUrl = url;
+      const avImg = new Image();
+      avImg.onload = () => { state.channel.avatarImg = avImg; };
+      avImg.src = url;
+      $avatarPreview.innerHTML = `<img src="${state.channel.avatarUrl}" alt="Channel avatar">`;
+      $avatarResetBtn.style.display = 'grid';
+      renderStage();
+    });
+
+    $avatarResetBtn.addEventListener('click', () => {
+      if (state.channel.avatarUrl) URL.revokeObjectURL(state.channel.avatarUrl);
+      state.channel.avatarUrl = null;
+      state.channel.avatarImg = null;
+      $avatarInput.value = '';
+      $avatarPreview.textContent = getMonogram(state.channel.name);
+      $avatarResetBtn.style.display = 'none';
+      renderStage();
+    });
+
+    // Top Hero Buttons
+    $loadDemoBtn.addEventListener('click', () => loadDemoThumbnails(state.mode === 'shorts'));
+    $exportBtn.addEventListener('click', exportSnapshotPng);
+    $clearAllBtn.addEventListener('click', () => {
+      SLOT_KEYS.forEach(k => {
+        const v = state.variants[k];
+        if (v.isObjectUrl && v.imageUrl) URL.revokeObjectURL(v.imageUrl);
+        state.variants[k] = createEmptyVariant(k);
+      });
+      state.blurPx = 0;
+      $blurSlider.value = '0';
+      $blurValue.textContent = '0.0px';
+      renderAll();
+      showToast('Cleared all variants');
+    });
+
+    // Global Clipboard Paste (Ctrl+V) for Images
+    document.addEventListener('paste', e => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          if (file) {
+            const target = state.activePasteSlot || 'A';
+            loadVariantFromFile(target, file);
+            showToast(`Pasted image from clipboard into Variant ${target}`);
+          }
+          return;
+        }
+      }
+    });
+
+    // Clean up Object URLs on page unload
+    window.addEventListener('beforeunload', () => {
+      SLOT_KEYS.forEach(k => {
+        const v = state.variants[k];
+        if (v.isObjectUrl && v.imageUrl) URL.revokeObjectURL(v.imageUrl);
+      });
+      if (state.channel.avatarUrl) URL.revokeObjectURL(state.channel.avatarUrl);
+    });
+
+    // Boot
+    initCompetitors();
+    renderAll();
+  })();
+  </script>
+</body>
+</html>
