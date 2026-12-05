@@ -50,6 +50,7 @@
     lastFrameTs: 0,
     rafId: null,
     timelineZoom: 1,
+    magneticSilenceSnap: true,
     selectedItem: { type: null, index: -1 },
     isAiRunning: false,
     listenGeneration: 0,
@@ -168,6 +169,7 @@
     overlaysCountBadge: document.getElementById("overlaysCountBadge"),
     assetsCountBadge: document.getElementById("assetsCountBadge"),
     addCutBtn: document.getElementById("addCutBtn"),
+    inspectorSplitCutBtn: document.getElementById("inspectorSplitCutBtn"),
     cutsInspectorList: document.getElementById("cutsInspectorList"),
     captionStyleSelect: document.getElementById("captionStyleSelect"),
     captionYRange: document.getElementById("captionYRange"),
@@ -225,6 +227,8 @@
     brollAssetsList: document.getElementById("brollAssetsList"),
 
     timelineSummary: document.getElementById("timelineSummary"),
+    splitCutBtn: document.getElementById("splitCutBtn"),
+    magneticSilenceSnapToggle: document.getElementById("magneticSilenceSnapToggle"),
     timelineZoom: document.getElementById("timelineZoom"),
     timelineScroll: document.getElementById("timelineScroll"),
     timelineLanes: document.getElementById("timelineLanes"),
@@ -2023,11 +2027,11 @@
           <div class="field-grid">
             <div class="field-row">
               <label>In (sec)</label>
-              <input type="number" step="0.1" min="0" max="${clipMax}" class="studio-input mono" value="${cut.startSec}" data-cut-field="startSec" data-cut-idx="${i}" />
+              <input type="number" step="0.05" min="0" max="${clipMax}" class="studio-input mono" value="${cut.startSec}" data-cut-field="startSec" data-cut-idx="${i}" />
             </div>
             <div class="field-row">
               <label>Out (sec)</label>
-              <input type="number" step="0.1" min="0.1" max="${clipMax}" class="studio-input mono" value="${cut.endSec}" data-cut-field="endSec" data-cut-idx="${i}" />
+              <input type="number" step="0.05" min="0.1" max="${clipMax}" class="studio-input mono" value="${cut.endSec}" data-cut-field="endSec" data-cut-idx="${i}" />
             </div>
           </div>
           <label class="toggle-inline">
@@ -2202,7 +2206,48 @@
     return (viewportW / total) * state.timelineZoom;
   }
 
-  function renderTimeline() {
+  function updateSplitButtonState() {
+    const hasCuts = Boolean(state.edl && Array.isArray(state.edl.cuts) && state.edl.cuts.length > 0);
+    const splitCheck = hasCuts && typeof EDL.canSplitCutAtPlayhead === "function"
+      ? EDL.canSplitCutAtPlayhead(state.edl, state.currentTime, state.clipsMap)
+      : { ok: false };
+    const canSplit = Boolean(splitCheck && splitCheck.ok);
+
+    [dom.splitCutBtn, dom.inspectorSplitCutBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.disabled = !hasCuts;
+      btn.classList.toggle("can-split", canSplit);
+    });
+  }
+
+  function performSplitCutAtPlayhead() {
+    if (!state.edl || !Array.isArray(state.edl.cuts) || state.edl.cuts.length === 0) {
+      showToast("Upload clips or load a sample reel before splitting.", "error");
+      return;
+    }
+    if (typeof EDL.splitCutAtPlayhead !== "function") return;
+    if (state.isPlaying) stopPlayback();
+
+    const res = EDL.splitCutAtPlayhead(state.edl, state.currentTime, state.clipsMap, {
+      snapStepSec: EDL.TRIM_SNAP_STEP_SEC || 0.05,
+      magneticSilenceSnap: state.magneticSilenceSnap,
+      silenceGaps: state.listenAnalysis?.silenceGaps,
+      audioOffsets: state.lastAudioExtraction?.audioOffsets
+    });
+
+    if (!res || !res.ok) {
+      showToast((res && res.reason) || "Move playhead inside a cut to split.", "error");
+      return;
+    }
+
+    state.selectedItem = { type: "cut", index: res.newCutIndex };
+    setEdl(res.edl, true, { turnType: "manual_edit" });
+    seekTo(res.splitEditedSec);
+    const snapTag = res.snappedToSilence ? " (⚡ Silence Snap)" : " (0.05s snap)";
+    showToast(`Split Cut ${res.cutIndex + 1} at ${res.splitSourceSec.toFixed(2)}s${snapTag}`);
+  }
+
+  function renderTimeline(trimUiState) {
     if (!state.edl || state.edl.totalDuration <= 0) {
       dom.timelineSummary.textContent = "0 cuts • 0.00s total";
       dom.timelineRuler.innerHTML = "";
@@ -2211,6 +2256,7 @@
       dom.trackOverlays.innerHTML = "";
       dom.timelineLanes.style.width = "100%";
       updatePlayheadUI();
+      updateSplitButtonState();
       return;
     }
 
@@ -2219,7 +2265,16 @@
     const lanesW = Math.max(dom.timelineScroll.clientWidth, Math.ceil(total * pps) + 32);
     dom.timelineLanes.style.width = lanesW + "px";
 
-    dom.timelineSummary.textContent = `${state.edl.cuts.length} cuts • ${state.edl.captions.length} captions • ${state.edl.overlays.length} FX • ${total.toFixed(2)}s`;
+    if (trimUiState && Number.isInteger(trimUiState.cutIndex)) {
+      const tCut = state.edl.cuts[trimUiState.cutIndex];
+      const edgeLabel = trimUiState.edge === "left" ? "In" : "Out";
+      const valSec = tCut ? (trimUiState.edge === "left" ? tCut.startSec : tCut.endSec) : 0;
+      const durSec = tCut ? tCut.duration : 0;
+      const snapLabel = trimUiState.snappedToSilence ? "⚡ Silence Snap" : "0.05s grid";
+      dom.timelineSummary.textContent = `✂ Cut ${trimUiState.cutIndex + 1} ${edgeLabel}: ${valSec.toFixed(2)}s • Dur ${durSec.toFixed(2)}s (${snapLabel})`;
+    } else {
+      dom.timelineSummary.textContent = `${state.edl.cuts.length} cuts • ${state.edl.captions.length} captions • ${state.edl.overlays.length} FX • ${total.toFixed(2)}s`;
+    }
 
     // Ruler ticks
     const tickStep = pps >= 70 ? 1 : pps >= 30 ? 2 : 5;
@@ -2230,7 +2285,10 @@
     }
     dom.timelineRuler.innerHTML = ticksHtml;
 
-    // V1 Cuts track
+    const globalSilence = state.listenAnalysis?.silenceGaps || null;
+    const audioOffsets = state.lastAudioExtraction?.audioOffsets || null;
+
+    // V1 Cuts track (with left/right drag-trim handles & detected silence markers)
     dom.trackCuts.innerHTML = state.edl.cuts
       .map((cut, i) => {
         const left = cut.editedStart * pps;
@@ -2238,12 +2296,32 @@
         const clip = state.clipsMap.get(cut.clipId);
         const label = clip ? clip.fileName : cut.clipId;
         const sel = state.selectedItem.type === "cut" && state.selectedItem.index === i;
-        return `<div class="tl-block tl-cut ${cut.zoomPunch ? "zoom-punch" : ""} ${sel ? "selected" : ""}"
+        const isTrimming = trimUiState && trimUiState.cutIndex === i;
+        const isSnappedSilence = Boolean(isTrimming && trimUiState.snappedToSilence);
+
+        let silenceHtml = "";
+        if (typeof EDL.collectClipSilenceGaps === "function" && cut.endSec > cut.startSec + 0.05) {
+          const clipGaps = EDL.collectClipSilenceGaps(cut.clipId, state.clipsMap, globalSilence, audioOffsets);
+          const span = cut.endSec - cut.startSec;
+          for (const g of clipGaps) {
+            const gs = Math.max(cut.startSec, g.startSec);
+            const ge = Math.min(cut.endSec, g.endSec);
+            if (ge - gs < 0.05) continue;
+            const leftPct = ((gs - cut.startSec) / span) * 100;
+            const widthPct = Math.max(1.5, ((ge - gs) / span) * 100);
+            silenceHtml += `<span class="tl-silence-gap" style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%" title="Detected silence ${gs.toFixed(2)}s–${ge.toFixed(2)}s"></span>`;
+          }
+        }
+
+        return `<div class="tl-block tl-cut ${cut.zoomPunch ? "zoom-punch" : ""} ${sel ? "selected" : ""} ${isTrimming ? "trimming" : ""} ${isSnappedSilence ? "snapped-silence" : ""}"
           style="left:${left}px;width:${width}px"
           data-tl-select="cut:${i}"
           data-tl-time="${cut.editedStart}"
-          title="${escapeHtml(label)} (${cut.startSec.toFixed(1)}s–${cut.endSec.toFixed(1)}s)${cut.userLocked ? " [User-Locked]" : ""}">
-          ${cut.userLocked ? "🔒 " : ""}${cut.zoomPunch ? "⚡ " : ""}${escapeHtml(label)}
+          title="${escapeHtml(label)} (${cut.startSec.toFixed(2)}s–${cut.endSec.toFixed(2)}s)${cut.userLocked ? " [User-Locked]" : ""} • Drag edges to trim">
+          <span class="tl-trim-handle tl-trim-left" data-trim-handle="left" data-cut-idx="${i}" title="Drag to trim In point (0.05s / Silence Snap)"></span>
+          ${silenceHtml}
+          <span class="tl-cut-label">${cut.userLocked ? "🔒 " : ""}${cut.zoomPunch ? "⚡ " : ""}${escapeHtml(label)}</span>
+          <span class="tl-trim-handle tl-trim-right" data-trim-handle="right" data-cut-idx="${i}" title="Drag to trim Out point (0.05s / Silence Snap)"></span>
         </div>`;
       })
       .join("");
@@ -2282,16 +2360,19 @@
       .join("");
 
     updatePlayheadUI();
+    updateSplitButtonState();
   }
 
   function updatePlayheadUI() {
     if (!state.edl || state.edl.totalDuration <= 0) {
       dom.playhead.style.transform = "translateX(0px)";
+      updateSplitButtonState();
       return;
     }
     const pps = getTimelinePixelsPerSec();
     const x = Math.max(0, state.currentTime * pps);
     dom.playhead.style.transform = `translateX(${x}px)`;
+    updateSplitButtonState();
   }
 
   function switchInspectorTab(tabName) {
@@ -3278,7 +3359,24 @@
       runCaptionOptionsCrossCheck();
     });
 
-    // Add Cut
+    // Add Cut & Split Cut at Playhead (S)
+    if (dom.splitCutBtn) {
+      dom.splitCutBtn.addEventListener("click", performSplitCutAtPlayhead);
+    }
+    if (dom.inspectorSplitCutBtn) {
+      dom.inspectorSplitCutBtn.addEventListener("click", performSplitCutAtPlayhead);
+    }
+    if (dom.magneticSilenceSnapToggle) {
+      state.magneticSilenceSnap = Boolean(dom.magneticSilenceSnapToggle.checked);
+      dom.magneticSilenceSnapToggle.addEventListener("change", () => {
+        state.magneticSilenceSnap = Boolean(dom.magneticSilenceSnapToggle.checked);
+        showToast(
+          state.magneticSilenceSnap
+            ? "Magnetic Silence Snap enabled for cut trim & split."
+            : "Magnetic Silence Snap disabled (0.05s grid snap active)."
+        );
+      });
+    }
     dom.addCutBtn.addEventListener("click", () => {
       if (!state.clips.length) {
         showToast("Upload a clip first.", "error");
@@ -3652,7 +3750,112 @@
       isScrubbing = false;
     });
 
+    let suppressTimelineClickUntil = 0;
+
+    if (dom.trackCuts) {
+      dom.trackCuts.addEventListener("pointerdown", (e) => {
+        const handle = e.target.closest("[data-trim-handle]");
+        if (!handle || !state.edl || !Array.isArray(state.edl.cuts)) return;
+        const cutIndex = Number(handle.dataset.cutIdx);
+        const edge = handle.dataset.trimHandle;
+        const targetCut = state.edl.cuts[cutIndex];
+        if (!targetCut || (edge !== "left" && edge !== "right")) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        if (state.isPlaying) stopPlayback();
+
+        const drag = {
+          cutIndex,
+          edge,
+          startClientX: e.clientX,
+          pps: Math.max(4, getTimelinePixelsPerSec()),
+          baseEdl: EDL.serializeEdlForApi(state.edl),
+          initialStartSec: targetCut.startSec,
+          initialEndSec: targetCut.endSec,
+          speed: Math.max(0.65, Number(targetCut.speed) || 1.0),
+          lastTrimResult: null
+        };
+
+        state.selectedItem = { type: "cut", index: cutIndex };
+
+        const onPointerMove = (moveEv) => {
+          const deltaPx = moveEv.clientX - drag.startClientX;
+          const deltaSourceSec = (deltaPx / drag.pps) * drag.speed;
+          const candidateSourceSec =
+            drag.edge === "left"
+              ? drag.initialStartSec + deltaSourceSec
+              : drag.initialEndSec + deltaSourceSec;
+
+          const res = EDL.trimCutEdge(
+            drag.baseEdl,
+            drag.cutIndex,
+            drag.edge,
+            candidateSourceSec,
+            state.clipsMap,
+            {
+              snapStepSec: EDL.TRIM_SNAP_STEP_SEC || 0.05,
+              magneticSilenceSnap: state.magneticSilenceSnap,
+              silenceGaps: state.listenAnalysis?.silenceGaps,
+              audioOffsets: state.lastAudioExtraction?.audioOffsets
+            }
+          );
+          if (!res || !res.ok) return;
+
+          drag.lastTrimResult = res;
+          state.edl = res.edl;
+          const trimmedCut = res.edl.cuts[drag.cutIndex];
+          if (trimmedCut) {
+            state.currentTime =
+              drag.edge === "left"
+                ? trimmedCut.editedStart
+                : Math.max(trimmedCut.editedStart, trimmedCut.editedEnd - 0.04);
+          }
+          syncActiveVideoForTime(state.currentTime, false);
+          renderTimeline({
+            cutIndex: drag.cutIndex,
+            edge: drag.edge,
+            snappedToSilence: res.snappedToSilence
+          });
+          renderPreviewFrame();
+        };
+
+        const cleanupListeners = () => {
+          window.removeEventListener("pointermove", onPointerMove);
+          window.removeEventListener("pointerup", onPointerUp);
+          window.removeEventListener("pointercancel", onPointerUp);
+        };
+
+        const onPointerUp = () => {
+          cleanupListeners();
+          suppressTimelineClickUntil = performance.now() + 140;
+
+          const res = drag.lastTrimResult;
+          const trimmedCut = res && res.edl && res.edl.cuts ? res.edl.cuts[drag.cutIndex] : null;
+          const changed =
+            trimmedCut &&
+            (Math.abs(trimmedCut.startSec - drag.initialStartSec) > 0.001 ||
+              Math.abs(trimmedCut.endSec - drag.initialEndSec) > 0.001);
+
+          if (changed && res) {
+            setEdl(EDL.serializeEdlForApi(res.edl), true, { turnType: "manual_edit" });
+            if (res.snappedToSilence) {
+              showToast(`Cut ${drag.cutIndex + 1} ${drag.edge === "left" ? "In" : "Out"} snapped to silence at ${res.sourceTime.toFixed(2)}s ⚡`, "gold");
+            }
+          } else {
+            setEdl(drag.baseEdl, false, { turnType: "timeline_update", notifyFixes: false });
+          }
+        };
+
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+        window.addEventListener("pointercancel", onPointerUp);
+      });
+    }
+
     dom.timelineLanes.addEventListener("click", (e) => {
+      if (performance.now() < suppressTimelineClickUntil) return;
+      if (e.target.closest("[data-trim-handle]")) return;
       const block = e.target.closest("[data-tl-select]");
       if (!block) return;
       const [type, idxStr] = block.dataset.tlSelect.split(":");
@@ -3841,12 +4044,15 @@
         return;
       }
       const tag = (e.target && e.target.tagName) || "";
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(tag) || (e.target && e.target.isContentEditable)) return;
 
       if (e.code === "Space") {
         e.preventDefault();
         if (state.isPlaying) stopPlayback();
         else startPlayback();
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        performSplitCutAtPlayhead();
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) {

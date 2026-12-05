@@ -9,6 +9,8 @@
   const MAX_RAW_DURATION_SEC = 300;
   const MAX_BASE64_LEN = 4_200_000; // Safely under backend's 4,500,000 char guard
   const MIN_CUT_SEC = 0.4;
+  const TRIM_SNAP_STEP_SEC = 0.05;
+  const SILENCE_MAGNETIC_TOLERANCE_SEC = 0.15;
   const CUT_SNAP_TOLERANCE_SEC = 0.08;
   const AUDIO_OVERLAP_MIN_SEC = 0.15;
   const AUDIO_OVERLAP_MAX_SEC = 0.35;
@@ -2706,6 +2708,319 @@
   }
 
   /* --------------------------------------------------------------------------
+     Interactive Cut Trim & Frame-Accurate Split Helpers (RQ-06)
+     -------------------------------------------------------------------------- */
+  function snapToGrid(sec, stepSec) {
+    const step = Math.max(0.01, Number(stepSec) || TRIM_SNAP_STEP_SEC);
+    return round3(Math.round((Number(sec) || 0) / step) * step);
+  }
+
+  function resolveClipAudioOffset(clipId, audioOffsets) {
+    if (!clipId || !audioOffsets) return 0;
+    if (audioOffsets instanceof Map) {
+      return Math.max(0, Number(audioOffsets.get(clipId)) || 0);
+    }
+    if (typeof audioOffsets === "object" && Object.prototype.hasOwnProperty.call(audioOffsets, clipId)) {
+      return Math.max(0, Number(audioOffsets[clipId]) || 0);
+    }
+    return 0;
+  }
+
+  function collectClipSilenceGaps(clipId, clipsMap, silenceGaps, audioOffsets) {
+    const map = clipsMap instanceof Map ? clipsMap : new Map();
+    const clip = map.get(clipId) || null;
+    const clipDur = clip ? Math.max(0.1, Number(clip.durationSec) || 5) : Infinity;
+    const offset = resolveClipAudioOffset(clipId, audioOffsets);
+    const gaps = [];
+
+    const pushGap = (sRaw, eRaw, fromGlobal) => {
+      const s0 = Number(sRaw);
+      const e0 = Number(eRaw);
+      if (!Number.isFinite(s0) || !Number.isFinite(e0)) return;
+      const s = round3(clamp(fromGlobal ? s0 - offset : s0, 0, clipDur));
+      const e = round3(clamp(fromGlobal ? e0 - offset : e0, 0, clipDur));
+      if (e - s < 0.05) return;
+      const duplicate = gaps.some((ex) => Math.abs(ex.startSec - s) <= 0.03 && Math.abs(ex.endSec - e) <= 0.03);
+      if (!duplicate) {
+        gaps.push({ startSec: s, endSec: e, durationSec: round3(e - s) });
+      }
+    };
+
+    if (clip && Array.isArray(clip.silenceGaps)) {
+      for (const g of clip.silenceGaps) {
+        if (g) pushGap(g.startSec, g.endSec, false);
+      }
+    }
+
+    if (Array.isArray(silenceGaps)) {
+      for (const g of silenceGaps) {
+        if (!g) continue;
+        if (g.clipId && g.clipId !== clipId) continue;
+        if (!g.clipId && Number.isFinite(clipDur)) {
+          const s0 = Number(g.startSec);
+          const e0 = Number(g.endSec);
+          if (!Number.isFinite(s0) || !Number.isFinite(e0)) continue;
+          if (e0 <= offset || s0 >= offset + clipDur) continue;
+        }
+        pushGap(g.startSec, g.endSec, true);
+      }
+    }
+
+    gaps.sort((a, b) => a.startSec - b.startSec);
+    return gaps;
+  }
+
+  function collectClipSilenceBoundaries(clipId, clipsMap, silenceGaps, audioOffsets) {
+    const gaps = collectClipSilenceGaps(clipId, clipsMap, silenceGaps, audioOffsets);
+    const boundaries = [];
+    for (const g of gaps) {
+      boundaries.push({ time: g.startSec, edge: "start", gapStartSec: g.startSec, gapEndSec: g.endSec });
+      boundaries.push({ time: g.endSec, edge: "end", gapStartSec: g.startSec, gapEndSec: g.endSec });
+    }
+    boundaries.sort((a, b) => a.time - b.time);
+    const deduped = [];
+    for (const b of boundaries) {
+      const prev = deduped[deduped.length - 1];
+      if (!prev || Math.abs(prev.time - b.time) > 0.02) {
+        deduped.push(b);
+      }
+    }
+    return deduped;
+  }
+
+  function snapSourceTimeWithSilence(targetSec, minBound, maxBound, silenceBoundaries, options) {
+    const opts = options && typeof options === "object" ? options : {};
+    const lo = Math.min(minBound, maxBound);
+    const hi = Math.max(minBound, maxBound);
+    const clamped = clamp(Number(targetSec) || 0, lo, hi);
+    const snapStep = Math.max(0.01, Number(opts.snapStepSec) || TRIM_SNAP_STEP_SEC);
+    const magnetic = opts.magneticSilenceSnap !== false;
+    const silenceTol = clamp(
+      Number(opts.silenceToleranceSec) || SILENCE_MAGNETIC_TOLERANCE_SEC,
+      0.02,
+      0.4
+    );
+
+    if (magnetic && Array.isArray(silenceBoundaries) && silenceBoundaries.length > 0) {
+      let bestBoundary = null;
+      let bestDist = silenceTol + 1e-6;
+      for (const b of silenceBoundaries) {
+        if (!b || !Number.isFinite(Number(b.time))) continue;
+        const bt = Number(b.time);
+        if (bt < lo - 0.001 || bt > hi + 0.001) continue;
+        const dist = Math.abs(bt - clamped);
+        if (dist <= silenceTol + 1e-9 && dist < bestDist) {
+          bestDist = dist;
+          bestBoundary = b;
+        }
+      }
+      if (bestBoundary) {
+        return {
+          time: round3(clamp(bestBoundary.time, lo, hi)),
+          snappedToSilence: true,
+          silenceBoundary: bestBoundary
+        };
+      }
+    }
+
+    const snapped = round3(clamp(snapToGrid(clamped, snapStep), lo, hi));
+    return {
+      time: snapped,
+      snappedToSilence: false,
+      silenceBoundary: null
+    };
+  }
+
+  function trimCutEdge(rawEdl, cutIndex, edge, rawTargetSourceSec, clipsMap, options) {
+    const src = rawEdl && typeof rawEdl === "object" ? rawEdl : null;
+    const cuts = src && Array.isArray(src.cuts) ? src.cuts : [];
+    const idx = Number(cutIndex);
+    if (!src || !Number.isInteger(idx) || idx < 0 || idx >= cuts.length) {
+      return { ok: false, reason: "Invalid cut selection." };
+    }
+    if (edge !== "left" && edge !== "right") {
+      return { ok: false, reason: "Invalid trim edge." };
+    }
+
+    const map = clipsMap instanceof Map ? clipsMap : new Map();
+    const opts = options && typeof options === "object" ? options : {};
+    const cut = cuts[idx];
+    const clip = map.get(cut.clipId);
+    const clipDur = clip ? Math.max(0.1, Number(clip.durationSec) || cut.endSec) : Math.max(0.1, Number(cut.endSec) || 5);
+    const minCut = Math.min(MIN_CUT_SEC, clipDur);
+
+    const curIn = round3(clamp(Number(cut.startSec) || 0, 0, Math.max(0, clipDur - minCut)));
+    const curOut = round3(clamp(Number(cut.endSec) || clipDur, curIn + minCut, clipDur));
+
+    const minBound = edge === "left" ? 0 : round3(Math.min(clipDur, curIn + minCut));
+    const maxBound = edge === "left" ? round3(Math.max(0, curOut - minCut)) : round3(clipDur);
+
+    const boundaries = collectClipSilenceBoundaries(cut.clipId, map, opts.silenceGaps, opts.audioOffsets);
+    const snapped = snapSourceTimeWithSilence(rawTargetSourceSec, minBound, maxBound, boundaries, opts);
+
+    const nextIn = edge === "left" ? snapped.time : curIn;
+    const nextOut = edge === "right" ? snapped.time : curOut;
+    const changed = Math.abs(nextIn - curIn) > 0.001 || Math.abs(nextOut - curOut) > 0.001;
+
+    const nextCuts = cuts.map((c, ci) => {
+      if (ci !== idx) return { ...c };
+      return {
+        ...c,
+        startSec: nextIn,
+        endSec: nextOut,
+        inSec: nextIn,
+        outSec: nextOut,
+        start: nextIn,
+        end: nextOut,
+        userLocked: true
+      };
+    });
+
+    const normalized = normalizeEdl({ ...serializeEdlForApi(src), cuts: nextCuts }, map, {
+      ensureFullCoverage: false
+    });
+
+    return {
+      ok: true,
+      edl: normalized,
+      cutIndex: idx,
+      edge,
+      sourceTime: snapped.time,
+      snappedToSilence: snapped.snappedToSilence,
+      silenceBoundary: snapped.silenceBoundary,
+      changed
+    };
+  }
+
+  function resolveCutSplitContext(rawEdl, playheadSec, clipsMap) {
+    const src = rawEdl && typeof rawEdl === "object" ? rawEdl : null;
+    const cuts = src && Array.isArray(src.cuts) ? src.cuts : [];
+    if (!src || cuts.length === 0) {
+      return { ok: false, reason: "Add clips to your timeline before splitting." };
+    }
+
+    const map = clipsMap instanceof Map ? clipsMap : new Map();
+    const t = clamp(Number(playheadSec) || 0, 0, Math.max(0, Number(src.totalDuration) || 0));
+
+    let chosenIdx = -1;
+    for (let i = 0; i < cuts.length; i++) {
+      const c = cuts[i];
+      const isLast = i === cuts.length - 1;
+      if (t >= c.editedStart - 0.0005 && (t < c.editedEnd || isLast)) {
+        chosenIdx = i;
+        break;
+      }
+    }
+    if (chosenIdx < 0) chosenIdx = 0;
+
+    const cut = cuts[chosenIdx];
+    const clip = map.get(cut.clipId);
+    const clipDur = clip ? Math.max(0.1, Number(clip.durationSec) || cut.endSec) : Math.max(0.1, Number(cut.endSec) || 5);
+    const minCut = Math.min(MIN_CUT_SEC, clipDur);
+    const sourceSpan = Math.max(0, cut.endSec - cut.startSec);
+
+    if (sourceSpan < minCut * 2 - 0.001) {
+      return {
+        ok: false,
+        cutIndex: chosenIdx,
+        reason: `Cut ${chosenIdx + 1} is too short to split (minimum ${(minCut * 2).toFixed(2)}s required).`
+      };
+    }
+
+    const cutDur = Math.max(0.001, Number(cut.duration) || sourceSpan);
+    const localTime = clamp(t - cut.editedStart, 0, cutDur);
+    const localProgress = clamp(localTime / cutDur, 0, 1);
+    const rawSplitSource = cut.startSec + localProgress * sourceSpan;
+
+    const minSplit = round3(cut.startSec + minCut);
+    const maxSplit = round3(cut.endSec - minCut);
+
+    if (rawSplitSource < minSplit - 0.06 || rawSplitSource > maxSplit + 0.06) {
+      return {
+        ok: false,
+        cutIndex: chosenIdx,
+        reason: `Move playhead inside Cut ${chosenIdx + 1} (at least ${minCut.toFixed(2)}s from cut edges) to split.`
+      };
+    }
+
+    return {
+      ok: true,
+      cutIndex: chosenIdx,
+      cut,
+      rawSplitSource,
+      minSplit,
+      maxSplit,
+      minCut
+    };
+  }
+
+  function canSplitCutAtPlayhead(rawEdl, playheadSec, clipsMap) {
+    return resolveCutSplitContext(rawEdl, playheadSec, clipsMap);
+  }
+
+  function splitCutAtPlayhead(rawEdl, playheadSec, clipsMap, options) {
+    const ctx = resolveCutSplitContext(rawEdl, playheadSec, clipsMap);
+    if (!ctx.ok) return ctx;
+
+    const map = clipsMap instanceof Map ? clipsMap : new Map();
+    const opts = options && typeof options === "object" ? options : {};
+    const { cutIndex, cut, rawSplitSource, minSplit, maxSplit } = ctx;
+
+    const boundaries = collectClipSilenceBoundaries(cut.clipId, map, opts.silenceGaps, opts.audioOffsets);
+    const snapped = snapSourceTimeWithSilence(rawSplitSource, minSplit, maxSplit, boundaries, opts);
+    const splitSourceSec = snapped.time;
+
+    const firstCut = {
+      ...cut,
+      startSec: round3(cut.startSec),
+      endSec: splitSourceSec,
+      inSec: round3(cut.startSec),
+      outSec: splitSourceSec,
+      start: round3(cut.startSec),
+      end: splitSourceSec,
+      userLocked: true
+    };
+    const secondCut = {
+      ...cut,
+      startSec: splitSourceSec,
+      endSec: round3(cut.endSec),
+      inSec: splitSourceSec,
+      outSec: round3(cut.endSec),
+      start: splitSourceSec,
+      end: round3(cut.endSec),
+      zoomPunch: false,
+      transition: "cut",
+      userLocked: true
+    };
+    delete secondCut.audioOverlap;
+
+    const serialized = serializeEdlForApi(rawEdl);
+    const nextCuts = [];
+    for (let i = 0; i < serialized.cuts.length; i++) {
+      if (i === cutIndex) {
+        nextCuts.push(firstCut, secondCut);
+      } else {
+        nextCuts.push(serialized.cuts[i]);
+      }
+    }
+
+    const normalized = normalizeEdl({ ...serialized, cuts: nextCuts }, map, {
+      ensureFullCoverage: false
+    });
+
+    return {
+      ok: true,
+      edl: normalized,
+      cutIndex,
+      newCutIndex: cutIndex + 1,
+      splitSourceSec,
+      splitEditedSec: normalized.cuts[cutIndex] ? normalized.cuts[cutIndex].editedEnd : round3(playheadSec),
+      snappedToSilence: snapped.snappedToSilence,
+      silenceBoundary: snapped.silenceBoundary
+    };
+  }
+
+  /* --------------------------------------------------------------------------
      Undo / Redo History Stack
      -------------------------------------------------------------------------- */
 
@@ -2754,6 +3069,8 @@
     MAX_CLIPS,
     MAX_RAW_DURATION_SEC,
     MIN_CUT_SEC,
+    TRIM_SNAP_STEP_SEC,
+    SILENCE_MAGNETIC_TOLERANCE_SEC,
     CUT_SNAP_TOLERANCE_SEC,
     AUDIO_OVERLAP_MIN_SEC,
     AUDIO_OVERLAP_MAX_SEC,
@@ -2762,6 +3079,7 @@
     PRESET_PROMPTS,
     clamp,
     round3,
+    snapToGrid,
     formatTimecode,
     formatShortTime,
     normalizeEdl,
@@ -2775,6 +3093,12 @@
     getActiveOverlays,
     serializeEdlForApi,
     mergeUserLockedItems,
+    collectClipSilenceGaps,
+    collectClipSilenceBoundaries,
+    snapSourceTimeWithSilence,
+    trimCutEdge,
+    canSplitCutAtPlayhead,
+    splitCutAtPlayhead,
     detectSpeechSegments,
     analyzeMonoPcmSignals,
     extractConcatenatedAudioWav,

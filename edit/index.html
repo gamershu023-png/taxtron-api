@@ -458,7 +458,10 @@
         <div id="tab-cuts" class="inspector-pane active">
           <div class="pane-toolbar">
             <span class="pane-hint">Stitched sequentially</span>
-            <button type="button" id="addCutBtn" class="btn-chip">+ Add Cut</button>
+            <div class="cut-toolbar-actions">
+              <button type="button" id="inspectorSplitCutBtn" class="btn-chip timeline-split-btn" title="Split active cut at playhead (S)" disabled>✂ Split (S)</button>
+              <button type="button" id="addCutBtn" class="btn-chip">+ Add Cut</button>
+            </div>
           </div>
           <div id="cutsInspectorList" class="inspector-list">
             <div class="empty-hint">Upload clips to inspect and trim cuts.</div>
@@ -763,6 +766,13 @@
             <a href="/contact">Contact</a>
           </nav>
           <div class="timeline-header-right">
+            <button type="button" id="splitCutBtn" class="btn-chip timeline-split-btn" title="Split active cut at playhead (S)" disabled>
+              ✂ Split Cut at Playhead (S)
+            </button>
+            <label class="mini-toggle timeline-snap-toggle" title="Magnetic snap to detected silence gap boundaries when trimming or splitting">
+              <input type="checkbox" id="magneticSilenceSnapToggle" checked />
+              <span>Silence Snap</span>
+            </label>
             <span class="zoom-label">Zoom</span>
             <input id="timelineZoom" type="range" min="1" max="4" step="0.25" value="1" class="mini-slider" aria-label="Timeline zoom" />
           </div>
