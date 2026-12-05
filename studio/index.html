@@ -2406,7 +2406,7 @@
     /* RESPONSIVE */
     @media (max-width: 1024px) {
       .hero {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         padding-top: 44px;
       }
       .perspective-stage {
@@ -2443,10 +2443,10 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .ultra-spotlight {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
       .tiers-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
@@ -2493,12 +2493,19 @@
       .studio-main {
         padding: 0 16px 60px;
       }
+      .hero-eyebrow {
+        max-width: 100%;
+        white-space: normal;
+        line-height: 1.4;
+      }
       .hero-ctas {
         flex-direction: column;
         align-items: stretch;
       }
       .hero-ctas .btn {
         width: 100%;
+        white-space: normal;
+        text-align: center;
       }
       .hero-trust-grid {
         grid-template-columns: 1fr;
@@ -2528,7 +2535,7 @@
         transform: rotateX(4deg) rotateY(0deg) rotateZ(0deg) scale(1);
       }
       .studio-3d-body {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         padding: 10px;
       }
       .studio-panel.media-panel,
@@ -2536,7 +2543,7 @@
         display: none;
       }
       .proxy-ingest-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
       .float-glass-pill {
         position: static;
