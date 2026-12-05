@@ -517,7 +517,7 @@ footer a:hover {
   <section class="section">
     <div class="section-head">
       <h2>Available now</h2>
-      <span class="count" id="currentCount">1 tool</span>
+      <span class="count" id="currentCount">2 tools</span>
     </div>
     <div class="grid" id="currentGrid"></div>
   </section>
@@ -551,6 +551,17 @@ const BUILTIN_LOCAL_TOOLS = [
     iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h2"/><path d="M6 8v8"/><path d="M10 5v14"/><path d="M14 10v4" stroke="#f43f5e"/><path d="M18 7v10"/><path d="M22 12h-2"/></svg>',
     status: "current",
     order: -100
+  },
+  {
+    id: "loudness-normalizer",
+    title: "Loudness & Podcast Normalizer (-14 LUFS)",
+    description: "Measure ITU-R BS.1770-4 LUFS & 4× True Peak and normalize audio or video tracks to YouTube (-14), Apple Podcasts (-16), Audiobooks (-19), or EBU R128 (-23) with -1.0 dBTP brickwall limiting and 16-bit WAV export.",
+    category: "Audio / Podcast",
+    url: "/tools/loudness-normalizer.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+    status: "current",
+    order: -90
   }
 ];
 
@@ -710,7 +721,13 @@ try {
     }
 
     allTools.current = mergedCurrent;
-    allTools.future = remoteTools.filter(t => t.status === "future");
+    const liveTitles = new Set(mergedCurrent.map(t => String(t.title || "").trim().toLowerCase()));
+    allTools.future = remoteTools.filter(t => {
+      if (t.status !== "future") return false;
+      const key = normalizePathKey(t.url);
+      const titleKey = String(t.title || "").trim().toLowerCase();
+      return (!key || !seenKeys.has(key)) && (!titleKey || !liveTitles.has(titleKey));
+    });
     filterTools();
   }, () => {
     // Keep built-in local tools rendered seamlessly if Firestore is unreachable

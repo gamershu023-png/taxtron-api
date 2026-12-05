@@ -1,0 +1,3473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020617">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="Normalize podcasts, YouTube videos, voiceovers, and audio tracks to -14 LUFS, -16 LUFS, -19 LUFS, or -23 LUFS locally in your browser. ITU-R BS.1770-4 K-weighted loudness meter, 4x True Peak (-1.0 dBTP) brickwall limiter, A/B preview, 0 bytes uploaded.">
+  <link rel="canonical" href="https://taxtron.in/tools/loudness-normalizer.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Taxtron Tools">
+  <meta property="og:title" content="Loudness &amp; Podcast Normalizer (-14 LUFS) — 100% Local | Taxtron Tools">
+  <meta property="og:description" content="Analyze and normalize audio or video tracks to YouTube (-14 LUFS), Apple Podcasts (-16 LUFS), Audiobooks (-19 LUFS), or Broadcast EBU R128 (-23 LUFS) with zero file uploads.">
+  <meta property="og:url" content="https://taxtron.in/tools/loudness-normalizer.html">
+  <meta property="og:image" content="https://taxtron.in/%E2%88%AB.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Loudness &amp; Podcast Normalizer (-14 LUFS) — Taxtron Tools">
+  <meta name="twitter:description" content="100% client-side ITU-R BS.1770-4 LUFS loudness analyzer, voice leveler, -1.0 dBTP brickwall limiter, and instant 16-bit WAV export.">
+  <title>Loudness &amp; Podcast Normalizer (-14 LUFS) — Local ITU-R BS.1770 Audio Normalizer | Taxtron Tools</title>
+  <link rel="icon" type="image/png" href="/%E2%88%AB.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Taxtron /tools Obsidian + Electric Cyan Safety-First Design Tokens */
+      --bg: #020617;
+      --bg-deep: #060b12;
+      --surface: #0f172a;
+      --surface-elevated: #1e293b;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --accent-border: rgba(56, 189, 248, 0.35);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --safe: #22c55e;
+      --safe-soft: rgba(34, 197, 94, 0.10);
+      --safe-border: rgba(34, 197, 94, 0.28);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.32);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.12);
+      --danger-border: rgba(244, 63, 94, 0.35);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: dark;
+      background-color: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      color: var(--accent-hover);
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 64px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(2, 6, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .site-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .site-nav a {
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+
+    .site-nav a:hover,
+    .site-nav a[aria-current="page"] {
+      color: var(--accent);
+    }
+
+    .site-nav a[aria-current="page"] {
+      font-weight: 700;
+    }
+
+    /* Main Container */
+    main {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Breadcrumb & Page Title */
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .breadcrumb a {
+      color: var(--muted);
+      transition: color 0.15s ease;
+    }
+
+    .breadcrumb a:hover {
+      color: var(--accent);
+    }
+
+    .page-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .page-head h1 {
+      margin: 0 0 6px;
+      font-size: clamp(24px, 3.2vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--text);
+    }
+
+    .page-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 700px;
+    }
+
+    .spec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 99px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Safety & Privacy Strip */
+    .safety-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--safe-border);
+      border-radius: var(--radius-md);
+    }
+
+    .safety-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .safety-badge-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      color: var(--safe);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .safety-dot {
+      color: var(--safe);
+      font-weight: 700;
+    }
+
+    .safety-note {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Alert / Error / Warning Banner */
+    .status-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .status-banner.visible {
+      display: flex;
+    }
+
+    .status-banner.error {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #fecdd3;
+    }
+
+    .status-banner.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: #fde68a;
+    }
+
+    .status-banner.info {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: #e0f2fe;
+    }
+
+    .status-banner strong {
+      color: var(--text);
+    }
+
+    .status-banner-body {
+      flex: 1;
+    }
+
+    .status-dismiss {
+      background: transparent;
+      border: none;
+      color: inherit;
+      opacity: 0.75;
+      cursor: pointer;
+      padding: 2px 6px;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .status-dismiss:hover {
+      opacity: 1;
+    }
+
+    /* Surface Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      position: relative;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: rgba(2, 6, 23, 0.55);
+      padding: 28px 20px;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .dropzone.compact {
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .dropzone-icon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 12px;
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .dropzone.compact .dropzone-icon {
+      margin: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+    }
+
+    .dropzone-file-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .dropzone-title {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .dropzone.compact .dropzone-title {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .dropzone-sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .dropzone-actions {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .dropzone.compact .dropzone-actions {
+      margin-top: 0;
+      justify-content: flex-end;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #273549;
+      border-color: #475569;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #020617;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-elevated);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 11px;
+      font-size: 12.5px;
+    }
+
+    /* Workspace Layout */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .workspace.is-empty {
+      display: none;
+    }
+
+    /* Before -> After Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .metric-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .metric-pill.safe {
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      color: var(--safe);
+    }
+
+    .metric-pill.accent {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+    }
+
+    .metric-pill.warn {
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+    }
+
+    .metric-pair {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      letter-spacing: -0.02em;
+    }
+
+    .metric-before {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .metric-arrow {
+      font-size: 13px;
+      color: #475569;
+    }
+
+    .metric-after {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .metric-after.accent {
+      color: var(--accent);
+    }
+
+    .metric-after.safe {
+      color: var(--safe);
+    }
+
+    .metric-after.warn {
+      color: var(--warn);
+    }
+
+    .metric-unit {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .metric-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Platform Target Preset Cards */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .preset-card {
+      text-align: left;
+      padding: 13px 14px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .preset-card:hover {
+      border-color: var(--border-strong);
+      background: rgba(30, 41, 59, 0.55);
+    }
+
+    .preset-card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .preset-card.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.10);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .preset-spec {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .preset-peak {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .preset-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .preset-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Controls Grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 16px;
+      background: rgba(2, 6, 23, 0.45);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .control-top label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 2px 8px;
+    }
+
+    .control-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--surface-elevated);
+      border-radius: 99px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #020617;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      background: var(--accent-hover);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #020617;
+      cursor: pointer;
+    }
+
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+
+    .range-bounds {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    /* Toggle Switch for Voice Leveler / De-Boom */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .switch-track {
+      width: 46px;
+      height: 26px;
+      border-radius: 99px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      position: relative;
+    }
+
+    .switch-track::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(20px);
+      background: var(--accent);
+    }
+
+    .switch input:focus-visible + .switch-track {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .dsp-chain-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .dsp-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dsp-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    /* Waveform Section */
+    .waveform-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .swatch-after {
+      background: var(--accent);
+    }
+
+    .swatch-before {
+      background: rgba(148, 163, 184, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.8);
+    }
+
+    .swatch-ceiling {
+      width: 14px;
+      height: 0;
+      border-top: 1.5px dashed rgba(34, 197, 94, 0.78);
+      border-radius: 0;
+    }
+
+    .waveform-stage {
+      position: relative;
+      width: 100%;
+      height: 224px;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: crosshair;
+      user-select: none;
+    }
+
+    .waveform-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .waveform-tooltip {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      transform: translateX(-50%);
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      z-index: 5;
+    }
+
+    .waveform-tooltip.visible {
+      opacity: 1;
+    }
+
+    .render-badge {
+      position: absolute;
+      right: 12px;
+      top: 10px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      z-index: 4;
+    }
+
+    .render-badge.visible {
+      display: inline-flex;
+    }
+
+    .waveform-hint {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: var(--text);
+    }
+
+    /* Playback & Export Bar */
+    .transport-bar {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .transport-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      gap: 3px;
+    }
+
+    .segmented button {
+      height: 32px;
+      padding: 0 13px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .segmented button:hover:not(.active) {
+      color: var(--text);
+    }
+
+    .segmented button.active {
+      background: var(--surface-elevated);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+
+    .segmented button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .time-readout {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text);
+      padding: 0 10px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      min-width: 132px;
+      justify-content: center;
+    }
+
+    .time-readout span {
+      color: var(--muted);
+      margin: 0 4px;
+    }
+
+    .transport-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .export-size {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Subtle CTA Handoff Card */
+    .studio-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .studio-card-text h2 {
+      margin: 0 0 3px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .studio-card-text p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .studio-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      background: var(--bg);
+    }
+
+    .site-footer a {
+      color: var(--muted);
+    }
+
+    .site-footer a:hover {
+      color: var(--accent);
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .preset-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .site-header {
+        padding: 0 14px;
+      }
+      .site-nav {
+        gap: 14px;
+      }
+      .site-nav a {
+        font-size: 12.5px;
+      }
+      main {
+        padding: 20px 14px 48px;
+      }
+      .panel {
+        padding: 16px;
+      }
+      .preset-grid {
+        grid-template-columns: 1fr;
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .waveform-stage {
+        height: 184px;
+      }
+      .transport-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .transport-left,
+      .transport-right {
+        justify-content: space-between;
+      }
+      .metric-after {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>TAXTRON</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="/studio">Studio PC</a>
+        <a href="/edit">Web Lite</a>
+        <a href="/docs">Docs</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+        <a href="/updates">Updates</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="breadcrumb">
+      <a href="/tools">← All Tools</a>
+      <span aria-hidden="true">/</span>
+      <span>Loudness &amp; Podcast Normalizer (-14 LUFS)</span>
+    </div>
+
+    <section class="page-head">
+      <div>
+        <h1>Loudness &amp; Podcast Normalizer</h1>
+        <p>Measure and normalize podcasts, YouTube audio, voiceovers, and video soundtracks to exact ITU-R BS.1770-4 LUFS targets with -1.0 dBTP brickwall peak protection — 100% locally in your browser.</p>
+      </div>
+      <span class="spec-pill">ITU-R BS.1770-4 · 4× True Peak</span>
+    </section>
+
+    <section class="safety-strip" aria-label="Safety and privacy guarantee">
+      <div class="safety-primary">
+        <span class="safety-badge-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <span>100% Local <span class="safety-dot">·</span> Zero File Upload <span class="safety-dot">·</span> No Login Needed</span>
+      </div>
+      <span class="safety-note">Decoded, K-weighted, limited, and exported entirely in local Web Audio memory.</span>
+    </section>
+
+    <div id="statusBanner" class="status-banner" role="alert" aria-live="polite">
+      <div class="status-banner-body" id="statusBannerText"></div>
+      <button type="button" class="status-dismiss" id="statusDismissBtn" aria-label="Dismiss message">&times;</button>
+    </div>
+
+    <!-- Input Panel -->
+    <section class="panel" aria-label="Audio or video file input">
+      <div id="dropzone" class="dropzone" tabindex="0" role="region" aria-label="Drop audio or video file here">
+        <input
+          id="fileInput"
+          class="sr-only"
+          type="file"
+          accept="audio/*,video/mp4,video/webm,.wav,.mp3,.m4a,.ogg,.flac,.mp4,.webm"
+        >
+        <div class="dropzone-file-meta" id="dropzoneMeta" style="display:none;">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"/>
+              <circle cx="6" cy="18" r="3"/>
+              <circle cx="18" cy="16" r="3"/>
+            </svg>
+          </div>
+          <div style="min-width:0;">
+            <p class="dropzone-title" id="loadedFileName">No file loaded</p>
+            <p class="dropzone-sub" id="loadedFileDetails">Drop another file here to replace</p>
+          </div>
+        </div>
+
+        <div id="dropzoneEmpty">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <p class="dropzone-title">Drop an audio or video file to analyze &amp; normalize</p>
+          <p class="dropzone-sub">Supports WAV, MP3, M4A, OGG, FLAC, MP4, and WEBM (audio extracted locally via Web Audio API)</p>
+        </div>
+
+        <div class="dropzone-actions">
+          <button type="button" class="btn btn-primary" id="chooseFileBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            <span id="chooseFileBtnLabel">Choose File</span>
+          </button>
+          <button type="button" class="btn" id="loadSampleBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+            Load Sample Podcast Clip
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Normalizer Workspace -->
+    <div id="workspace" class="workspace is-empty">
+      <!-- Before -> After Verification Metrics -->
+      <section class="metrics-grid" aria-label="Before and after loudness verification">
+        <div class="metric-card">
+          <div class="metric-top-row">
+            <span class="metric-label">Integrated Loudness</span>
+            <span class="metric-pill safe" id="pillLufs">Verified</span>
+          </div>
+          <div class="metric-pair">
+            <span class="metric-before" id="beforeLufs">—</span>
+            <span class="metric-arrow" aria-hidden="true">→</span>
+            <span class="metric-after accent" id="afterLufs">—</span>
+            <span class="metric-unit">LUFS</span>
+          </div>
+          <span class="metric-sub" id="subLufs">Waiting for audio…</span>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top-row">
+            <span class="metric-label">True Peak (4×)</span>
+            <span class="metric-pill safe" id="pillPeak">-1.0 dBTP</span>
+          </div>
+          <div class="metric-pair">
+            <span class="metric-before" id="beforePeak">—</span>
+            <span class="metric-arrow" aria-hidden="true">→</span>
+            <span class="metric-after safe" id="afterPeak">—</span>
+            <span class="metric-unit">dBTP</span>
+          </div>
+          <span class="metric-sub" id="subPeak">Oversampled brickwall safe</span>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top-row">
+            <span class="metric-label">Loudness Range</span>
+            <span class="metric-pill accent" id="pillLra">LRA</span>
+          </div>
+          <div class="metric-pair">
+            <span class="metric-before" id="beforeLra">—</span>
+            <span class="metric-arrow" aria-hidden="true">→</span>
+            <span class="metric-after" id="afterLra">—</span>
+            <span class="metric-unit">LU</span>
+          </div>
+          <span class="metric-sub" id="subLra">Dynamic consistency</span>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top-row">
+            <span class="metric-label">Duration &amp; DSP</span>
+            <span class="metric-pill accent" id="pillDsp">Two-Pass</span>
+          </div>
+          <div class="metric-pair">
+            <span class="metric-after" id="metricDuration">0:00.00</span>
+          </div>
+          <span class="metric-sub" id="subDuration">—</span>
+        </div>
+      </section>
+
+      <!-- Dual-Layer Waveform + A/B Transport Panel -->
+      <section class="panel" aria-label="Before and after waveform visualization and playback">
+        <div class="panel-header">
+          <h2 class="panel-title">Before vs. After Waveform</h2>
+          <div class="waveform-legend" aria-label="Waveform legend">
+            <span class="legend-item"><span class="swatch swatch-before"></span>Original</span>
+            <span class="legend-item"><span class="swatch swatch-after"></span>Normalized (<span id="legendTarget">-14.0 LUFS</span>)</span>
+            <span class="legend-item"><span class="swatch swatch-ceiling"></span>-1.0 dBTP Ceiling</span>
+          </div>
+        </div>
+
+        <div class="waveform-stage" id="waveformStage" role="slider" tabindex="0" aria-label="Audio timeline scrubber" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <canvas id="waveformCanvas"></canvas>
+          <div id="renderBadge" class="render-badge" aria-live="polite">Rendering Pass 2…</div>
+          <div id="waveformTooltip" class="waveform-tooltip" aria-hidden="true"></div>
+        </div>
+
+        <div class="waveform-hint">
+          <span>Click anywhere to seek. Toggle <strong>Original</strong> / <strong>Normalized</strong> mid-playback for instant gapless A/B comparison.</span>
+          <span>Shortcuts: <kbd class="kbd">Space</kbd> Play/Pause · <kbd class="kbd">A</kbd> A/B Toggle</span>
+        </div>
+
+        <div class="transport-bar">
+          <div class="transport-left">
+            <button type="button" class="btn btn-primary" id="playPauseBtn" style="min-width:108px;">
+              <svg id="playIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"/>
+              </svg>
+              <svg id="pauseIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="display:none;" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16"/>
+                <rect x="14" y="4" width="4" height="16"/>
+              </svg>
+              <span id="playPauseLabel">Play</span>
+            </button>
+
+            <button type="button" class="btn" id="stopBtn" title="Stop and return to start">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="2"/>
+              </svg>
+              Stop
+            </button>
+
+            <div class="segmented" role="group" aria-label="A/B playback source">
+              <button type="button" id="modeOriginalBtn" aria-pressed="false">Original</button>
+              <button type="button" id="modeNormalizedBtn" class="active" aria-pressed="true">Normalized</button>
+            </div>
+
+            <div class="time-readout" aria-live="off">
+              <strong id="timeCurrent">0:00.00</strong>
+              <span>/</span>
+              <span id="timeTotal">0:00.00</span>
+            </div>
+          </div>
+
+          <div class="transport-right">
+            <span class="export-size" id="exportSizeText">16-bit PCM WAV</span>
+            <button type="button" class="btn btn-primary" id="exportWavBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="exportBtnLabel">Export -14LUFS WAV</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Target Presets & DSP Processing Panel -->
+      <section class="panel" aria-label="Loudness target presets and voice processing controls">
+        <div class="panel-header">
+          <h2 class="panel-title">Platform Target Presets &amp; Vocal Mastering</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="resetControlsBtn">Reset to -14 LUFS</button>
+        </div>
+
+        <div class="preset-grid" role="group" aria-label="Platform loudness presets">
+          <button type="button" class="preset-card active" data-preset="youtube" aria-pressed="true">
+            <span class="preset-spec">-14.0 LUFS <span class="preset-peak">-1.0 dBTP</span></span>
+            <span class="preset-name">YouTube, Spotify &amp; Shorts</span>
+            <span class="preset-desc">Default streaming loudness standard</span>
+          </button>
+
+          <button type="button" class="preset-card" data-preset="podcast" aria-pressed="false">
+            <span class="preset-spec">-16.0 LUFS <span class="preset-peak">-1.0 dBTP</span></span>
+            <span class="preset-name">Apple Podcasts &amp; Stereo Voice</span>
+            <span class="preset-desc">Ideal for stereo spoken word shows</span>
+          </button>
+
+          <button type="button" class="preset-card" data-preset="mono" aria-pressed="false">
+            <span class="preset-spec">-19.0 LUFS <span class="preset-peak">-1.0 dBTP</span></span>
+            <span class="preset-name">Mono Voiceover &amp; Audiobooks</span>
+            <span class="preset-desc">ACX / Audible &amp; mono narration level</span>
+          </button>
+
+          <button type="button" class="preset-card" data-preset="broadcast" aria-pressed="false">
+            <span class="preset-spec">-23.0 LUFS <span class="preset-peak">-1.0 dBTP</span></span>
+            <span class="preset-name">Broadcast TV / EBU R128</span>
+            <span class="preset-desc">European &amp; ATSC broadcast spec</span>
+          </button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-item">
+            <div class="control-top">
+              <label for="targetLufsSlider">Custom Target Loudness</label>
+              <output class="control-val" id="targetLufsValue" for="targetLufsSlider">-14.0 LUFS</output>
+            </div>
+            <input type="range" id="targetLufsSlider" min="-24" max="-9" step="0.5" value="-14">
+            <div class="range-bounds"><span>-24.0 LUFS (broadcast)</span><span>-9.0 LUFS (master loud)</span></div>
+            <p class="control-desc">Two-pass OfflineAudioContext render with automatic loudness verification and -1.0 dBTP lookahead brickwall peak ceiling.</p>
+          </div>
+
+          <div class="control-item">
+            <div class="toggle-row">
+              <div>
+                <div class="control-top" style="margin-bottom:4px;">
+                  <label for="voiceLevelerToggle">Voice Leveler / De-Boom</label>
+                </div>
+                <p class="control-desc">Cleans low-end mic rumble and tames uneven speaking volume before final loudness makeup and true-peak limiting.</p>
+              </div>
+              <label class="switch" aria-label="Toggle Voice Leveler and De-Boom">
+                <input type="checkbox" id="voiceLevelerToggle">
+                <span class="switch-track"></span>
+              </label>
+            </div>
+            <div class="dsp-chain-pills" aria-label="Active signal chain">
+              <span class="dsp-chip" id="chipHp">80 Hz HPF</span>
+              <span class="dsp-chip" id="chipComp">3:1 Vocal Comp</span>
+              <span class="dsp-chip active" id="chipGain">LUFS Makeup</span>
+              <span class="dsp-chip active" id="chipLimiter">-1.0 dBTP Limiter</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Subtle Workflow Handoff Banner -->
+    <section class="studio-card" aria-label="Related Taxtron creator tools">
+      <div class="studio-card-text">
+        <h2>Trim dead air first, or finish full video timelines locally</h2>
+        <p>Cut awkward pauses before loudness mastering with <strong>Dead-Air / Silence Trimmer</strong>, or edit multi-track MP4 projects in <strong>Taxtron Studio PC</strong>.</p>
+      </div>
+      <div class="studio-links">
+        <a class="btn btn-sm" href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a>
+        <a class="btn btn-sm btn-primary" href="/studio">Taxtron Studio PC</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Taxtron Local Tools · <a href="/tools">All Tools</a> · <a href="/tools/silence-trimmer.html">Silence Trimmer</a> · <a href="/studio">Studio PC</a> · <a href="/edit">Web Lite</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+       * Constants, Platform Presets & Safety Guards
+       * ========================================================================= */
+      const TRUE_PEAK_CEILING_DB = -1.0;
+      const LIMITER_SAFETY_MARGIN_DB = 0.03; // Safeguard against 16-bit PCM quantization overshoot
+
+      const PRESETS = Object.freeze({
+        youtube:   { targetLufs: -14.0, ceilingDb: -1.0, label: 'YouTube, Spotify & Shorts' },
+        podcast:   { targetLufs: -16.0, ceilingDb: -1.0, label: 'Apple Podcasts & Stereo Voice' },
+        mono:      { targetLufs: -19.0, ceilingDb: -1.0, label: 'Mono Voiceover & Audiobooks' },
+        broadcast: { targetLufs: -23.0, ceilingDb: -1.0, label: 'Broadcast TV / EBU R128' }
+      });
+
+      const DEFAULTS = Object.freeze({
+        presetKey: 'youtube',
+        targetLufs: -14.0,
+        ceilingDb: TRUE_PEAK_CEILING_DB,
+        voiceLeveler: false
+      });
+
+      const PEAK_BUCKET_COUNT = 2000;
+      const SOFT_FILE_SIZE_BYTES = 150 * 1024 * 1024;
+      const HARD_FILE_SIZE_BYTES = 450 * 1024 * 1024;
+      const MAX_DECODED_BYTES = 600 * 1024 * 1024;
+      const MAX_WAV_DATA_BYTES = 0xFFFFFFFF - 36;
+
+      /* =========================================================================
+       * Precomputed 4x Polyphase Windowed-Sinc FIR (12 taps x 3 fractional phases)
+       * For ITU-R BS.1770-4 Oversampled True Peak (dBTP) Detection
+       * ========================================================================= */
+      const FIR_TAPS = 12;
+      const FIR_HALF = 5; // taps cover n-5 .. n+6 around fractional offset (0.25, 0.50, 0.75)
+      const POLYPHASE_4X = (() => {
+        const phases = [0.25, 0.50, 0.75];
+        return phases.map((frac) => {
+          const coeffs = new Float64Array(FIR_TAPS);
+          let sum = 0;
+          for (let k = 0; k < FIR_TAPS; k++) {
+            const tapIndex = k - FIR_HALF; // -5 .. +6
+            const x = tapIndex - frac;
+            const sinc = Math.abs(x) < 1e-12 ? 1.0 : Math.sin(Math.PI * x) / (Math.PI * x);
+            // Smooth Blackman-Harris-like raised cosine window for >75 dB stopband attenuation
+            const u = (k + 0.5) / FIR_TAPS;
+            const win = 0.42 - 0.5 * Math.cos(2 * Math.PI * u) + 0.08 * Math.cos(4 * Math.PI * u);
+            coeffs[k] = sinc * win;
+            sum += coeffs[k];
+          }
+          // Normalize phase DC gain to exact unity
+          for (let k = 0; k < FIR_TAPS; k++) {
+            coeffs[k] /= sum;
+          }
+          return coeffs;
+        });
+      })();
+
+      /* =========================================================================
+       * DOM References
+       * ========================================================================= */
+      const el = {
+        statusBanner:       document.getElementById('statusBanner'),
+        statusBannerText:   document.getElementById('statusBannerText'),
+        statusDismissBtn:   document.getElementById('statusDismissBtn'),
+        dropzone:           document.getElementById('dropzone'),
+        dropzoneEmpty:      document.getElementById('dropzoneEmpty'),
+        dropzoneMeta:       document.getElementById('dropzoneMeta'),
+        loadedFileName:     document.getElementById('loadedFileName'),
+        loadedFileDetails:  document.getElementById('loadedFileDetails'),
+        fileInput:          document.getElementById('fileInput'),
+        chooseFileBtn:      document.getElementById('chooseFileBtn'),
+        chooseFileBtnLabel: document.getElementById('chooseFileBtnLabel'),
+        loadSampleBtn:      document.getElementById('loadSampleBtn'),
+        workspace:          document.getElementById('workspace'),
+
+        pillLufs:           document.getElementById('pillLufs'),
+        beforeLufs:         document.getElementById('beforeLufs'),
+        afterLufs:          document.getElementById('afterLufs'),
+        subLufs:            document.getElementById('subLufs'),
+
+        pillPeak:           document.getElementById('pillPeak'),
+        beforePeak:         document.getElementById('beforePeak'),
+        afterPeak:          document.getElementById('afterPeak'),
+        subPeak:            document.getElementById('subPeak'),
+
+        pillLra:            document.getElementById('pillLra'),
+        beforeLra:          document.getElementById('beforeLra'),
+        afterLra:           document.getElementById('afterLra'),
+        subLra:             document.getElementById('subLra'),
+
+        pillDsp:            document.getElementById('pillDsp'),
+        metricDuration:     document.getElementById('metricDuration'),
+        subDuration:        document.getElementById('subDuration'),
+
+        legendTarget:       document.getElementById('legendTarget'),
+        waveformStage:      document.getElementById('waveformStage'),
+        waveformCanvas:     document.getElementById('waveformCanvas'),
+        waveformTooltip:    document.getElementById('waveformTooltip'),
+        renderBadge:        document.getElementById('renderBadge'),
+
+        playPauseBtn:       document.getElementById('playPauseBtn'),
+        playIcon:           document.getElementById('playIcon'),
+        pauseIcon:          document.getElementById('pauseIcon'),
+        playPauseLabel:     document.getElementById('playPauseLabel'),
+        stopBtn:            document.getElementById('stopBtn'),
+        modeOriginalBtn:    document.getElementById('modeOriginalBtn'),
+        modeNormalizedBtn:  document.getElementById('modeNormalizedBtn'),
+        timeCurrent:        document.getElementById('timeCurrent'),
+        timeTotal:          document.getElementById('timeTotal'),
+        exportSizeText:     document.getElementById('exportSizeText'),
+        exportWavBtn:       document.getElementById('exportWavBtn'),
+        exportBtnLabel:     document.getElementById('exportBtnLabel'),
+
+        targetLufsSlider:   document.getElementById('targetLufsSlider'),
+        targetLufsValue:    document.getElementById('targetLufsValue'),
+        voiceLevelerToggle: document.getElementById('voiceLevelerToggle'),
+        resetControlsBtn:   document.getElementById('resetControlsBtn'),
+        chipHp:             document.getElementById('chipHp'),
+        chipComp:           document.getElementById('chipComp'),
+        presetButtons:      Array.from(document.querySelectorAll('.preset-card[data-preset]'))
+      };
+
+      /* =========================================================================
+       * Application State
+       * ========================================================================= */
+      const state = {
+        audioCtx: null,
+        loadGeneration: 0,
+        renderGeneration: 0,
+        renderDebounceId: null,
+        isLoading: false,
+        isRendering: false,
+
+        sourceName: '',
+        sourceSizeBytes: 0,
+        originalBuffer: null,
+        normalizedBuffer: null,
+
+        beforeMetrics: null, // { integratedLufs, truePeakDb, lra, duration, isSilent }
+        afterMetrics: null,
+        appliedGainDb: 0,
+        maxLimiterReductionDb: 0,
+
+        origPeaks: null,     // { min: Float32Array, max: Float32Array, rms: Float32Array }
+        normPeaks: null,
+
+        params: { ...DEFAULTS },
+
+        mode: 'normalized',  // 'original' | 'normalized'
+        isPlaying: false,
+        activeSource: null,
+        playStartCtxTime: 0,
+        playOffsetSec: 0,
+        rafId: null,
+        hoverRatio: null
+      };
+
+      /* =========================================================================
+       * Formatting & Utility Helpers
+       * ========================================================================= */
+      function formatTime(seconds) {
+        const s = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+        const mins = Math.floor(s / 60);
+        const rem = s - mins * 60;
+        const secStr = rem < 10 ? '0' + rem.toFixed(2) : rem.toFixed(2);
+        return `${mins}:${secStr}`;
+      }
+
+      function formatRulerTime(seconds) {
+        const s = Math.max(0, seconds);
+        const mins = Math.floor(s / 60);
+        const secs = Math.floor(s % 60);
+        return `${mins}:${secs < 10 ? '0' + secs : secs}`;
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        let i = 0;
+        let val = bytes;
+        while (val >= 1024 && i < units.length - 1) {
+          val /= 1024;
+          i++;
+        }
+        return `${val >= 100 || i === 0 ? val.toFixed(0) : val.toFixed(2)} ${units[i]}`;
+      }
+
+      function formatDb(val, digits = 1) {
+        if (!Number.isFinite(val) || val <= -119) return '-∞';
+        return val.toFixed(digits);
+      }
+
+      function formatSignedDb(val, digits = 1) {
+        if (!Number.isFinite(val)) return '0.0 dB';
+        const sign = val >= 0 ? '+' : '';
+        return `${sign}${val.toFixed(digits)} dB`;
+      }
+
+      function formatLufsFilenameTag(targetLufs) {
+        const absVal = Math.abs(targetLufs);
+        const numStr = Math.abs(absVal - Math.round(absVal)) < 1e-6
+          ? String(Math.round(absVal))
+          : absVal.toFixed(1);
+        return `-${numStr}LUFS`;
+      }
+
+      function sanitizeBaseName(filename) {
+        const stripped = (filename || 'audio').replace(/\.[^/.]+$/, '');
+        const clean = stripped.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+        return clean || 'audio';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showBanner(type, htmlMessage) {
+        el.statusBanner.className = `status-banner visible ${type}`;
+        el.statusBannerText.innerHTML = htmlMessage;
+      }
+
+      function clearBanner() {
+        el.statusBanner.className = 'status-banner';
+        el.statusBannerText.textContent = '';
+      }
+
+      function getOfflineAudioContextClass() {
+        return window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      }
+
+      async function ensureAudioContext() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          throw new Error('This browser does not support the Web Audio API.');
+        }
+        if (!state.audioCtx) {
+          state.audioCtx = new AudioCtx();
+        }
+        if (state.audioCtx.state === 'suspended') {
+          await state.audioCtx.resume();
+        }
+        return state.audioCtx;
+      }
+
+      /* =========================================================================
+       * ITU-R BS.1770-4 K-Weighting Filter Design (Sample-Rate Independent)
+       * Stage 1: High-shelf (+4 dB @ 1681.97 Hz, Q = 0.707175)
+       * Stage 2: High-pass (38.13 Hz, Q = 0.500327)
+       * ========================================================================= */
+      function computeBS1770BiquadCoeffs(sampleRate) {
+        // Stage 1: Acoustic head-effects high-shelf (+4.0 dB @ 1681.9745 Hz)
+        const f0Shelf = 1681.974450955533;
+        const gainShelfDb = 3.999843853973347;
+        const qShelf = 0.7071752369554196;
+        const k1 = Math.tan((Math.PI * f0Shelf) / sampleRate);
+        const vh = Math.pow(10, gainShelfDb / 20);
+        const vb = Math.pow(vh, 0.4996667741545416);
+        const a01 = 1 + k1 / qShelf + k1 * k1;
+        const b1 = [
+          (vh + (vb * k1) / qShelf + k1 * k1) / a01,
+          (2 * (k1 * k1 - vh)) / a01,
+          (vh - (vb * k1) / qShelf + k1 * k1) / a01
+        ];
+        const a1 = [
+          1,
+          (2 * (k1 * k1 - 1)) / a01,
+          (1 - k1 / qShelf + k1 * k1) / a01
+        ];
+
+        // Stage 2: RLB high-pass weighting (38.1355 Hz)
+        const f0Hp = 38.13547087602444;
+        const qHp = 0.5003270373238773;
+        const k2 = Math.tan((Math.PI * f0Hp) / sampleRate);
+        const a02 = 1 + k2 / qHp + k2 * k2;
+        const b2 = [1, -2, 1];
+        const a2 = [
+          1,
+          (2 * (k2 * k2 - 1)) / a02,
+          (1 - k2 / qHp + k2 * k2) / a02
+        ];
+
+        return { b1, a1, b2, a2 };
+      }
+
+      async function renderKWeightedBuffer(audioBuffer) {
+        const OfflineCtx = getOfflineAudioContextClass();
+        const numCh = audioBuffer.numberOfChannels;
+        const length = audioBuffer.length;
+        const sampleRate = audioBuffer.sampleRate;
+
+        const offline = new OfflineCtx(numCh, length, sampleRate);
+        const src = offline.createBufferSource();
+        src.buffer = audioBuffer;
+
+        // Use exact BS.1770-4 bilinear biquad IIR nodes when supported & sampleRate > 4 kHz,
+        // with fallback to native BiquadFilterNode high-shelf + high-pass
+        if (typeof offline.createIIRFilter === 'function' && sampleRate > 4000) {
+          const { b1, a1, b2, a2 } = computeBS1770BiquadCoeffs(sampleRate);
+          const stage1 = offline.createIIRFilter(b1, a1);
+          const stage2 = offline.createIIRFilter(b2, a2);
+          src.connect(stage1);
+          stage1.connect(stage2);
+          stage2.connect(offline.destination);
+        } else {
+          const stage1 = offline.createBiquadFilter();
+          stage1.type = 'highshelf';
+          stage1.frequency.value = 1681.97;
+          stage1.gain.value = 4.0;
+
+          const stage2 = offline.createBiquadFilter();
+          stage2.type = 'highpass';
+          stage2.frequency.value = 38.13;
+          stage2.Q.value = -3.01;
+
+          src.connect(stage1);
+          stage1.connect(stage2);
+          stage2.connect(offline.destination);
+        }
+
+        src.start(0);
+        return offline.startRendering();
+      }
+
+      /* =========================================================================
+       * 4x Oversampled True Peak Detector (dBTP)
+       * Uses exact 12-tap polyphase FIR interpolation around peak candidates
+       * ========================================================================= */
+      function measureTruePeakLinear(audioBuffer) {
+        const numCh = audioBuffer.numberOfChannels;
+        const length = audioBuffer.length;
+        let maxPeak = 0;
+
+        for (let c = 0; c < numCh; c++) {
+          const data = audioBuffer.getChannelData(c);
+
+          // Pass A: fast sample peak scan
+          let chSamplePeak = 0;
+          for (let i = 0; i < length; i++) {
+            const v = Math.abs(data[i]);
+            if (v > chSamplePeak) chSamplePeak = v;
+          }
+          if (chSamplePeak > maxPeak) maxPeak = chSamplePeak;
+          if (chSamplePeak < 1e-9) continue;
+
+          // Pass B: 4x polyphase FIR interpolation only where inter-sample peak could beat maxPeak
+          // Since L1 norm of each 12-tap phase is < 1.75, threshold at 0.52 * maxPeak is mathematically safe
+          const candidateThresh = maxPeak * 0.52;
+          for (let i = 0; i < length; i++) {
+            if (Math.abs(data[i]) < candidateThresh) continue;
+
+            for (let p = 0; p < 3; p++) {
+              const coeffs = POLYPHASE_4X[p];
+              let acc = 0;
+              const base = i - FIR_HALF;
+              for (let k = 0; k < FIR_TAPS; k++) {
+                const idx = base + k;
+                if (idx >= 0 && idx < length) {
+                  acc += data[idx] * coeffs[k];
+                }
+              }
+              const absAcc = Math.abs(acc);
+              if (absAcc > maxPeak) maxPeak = absAcc;
+            }
+          }
+        }
+
+        return maxPeak;
+      }
+
+      /* =========================================================================
+       * ITU-R BS.1770-4 Integrated LUFS + EBU Tech 3342 LRA + True Peak Analyzer
+       * ========================================================================= */
+      function getChannelWeights(numChannels) {
+        if (numChannels === 1) return [1.0];
+        if (numChannels === 2) return [1.0, 1.0];
+        if (numChannels === 4) return [1.0, 1.0, 1.4125375446, 1.4125375446];
+        if (numChannels === 6) return [1.0, 1.0, 1.0, 0.0, 1.4125375446, 1.4125375446];
+        const w = new Array(numChannels).fill(1.0);
+        if (numChannels > 3) w[3] = 0.0; // LFE excluded
+        return w;
+      }
+
+      function computePercentile(sortedArr, pct) {
+        if (sortedArr.length === 0) return 0;
+        if (sortedArr.length === 1) return sortedArr[0];
+        const idx = (pct / 100) * (sortedArr.length - 1);
+        const lo = Math.floor(idx);
+        const hi = Math.ceil(idx);
+        if (lo === hi) return sortedArr[lo];
+        return sortedArr[lo] + (sortedArr[hi] - sortedArr[lo]) * (idx - lo);
+      }
+
+      async function analyzeLoudness(audioBuffer) {
+        const kWeighted = await renderKWeightedBuffer(audioBuffer);
+        const numCh = kWeighted.numberOfChannels;
+        const sampleRate = kWeighted.sampleRate;
+        const length = kWeighted.length;
+        const weights = getChannelWeights(numCh);
+
+        const channels = [];
+        for (let c = 0; c < numCh; c++) {
+          channels.push(kWeighted.getChannelData(c));
+        }
+
+        // True peak measured on the original (non-K-weighted) buffer
+        const truePeakLin = measureTruePeakLinear(audioBuffer);
+        const truePeakDb = truePeakLin > 1e-9 ? 20 * Math.log10(truePeakLin) : -Infinity;
+
+        // 100 ms sub-blocks -> 400 ms overlapping BS.1770 blocks (75% overlap) & 3s LRA windows
+        const stepSamples = Math.max(1, Math.round(0.100 * sampleRate));
+        const subCount = Math.floor(length / stepSamples);
+
+        let blockWeightedMeans = [];
+        let blockLufs = [];
+        let subWeightedEnergy = null;
+
+        if (subCount >= 4) {
+          subWeightedEnergy = new Float64Array(subCount);
+          for (let s = 0; s < subCount; s++) {
+            const start = s * stepSamples;
+            const end = start + stepSamples;
+            let weightedEnergy = 0;
+            for (let c = 0; c < numCh; c++) {
+              const w = weights[c];
+              if (w === 0) continue;
+              const data = channels[c];
+              let sumSq = 0;
+              for (let i = start; i < end; i++) {
+                const v = data[i];
+                sumSq += v * v;
+              }
+              weightedEnergy += w * sumSq;
+            }
+            subWeightedEnergy[s] = weightedEnergy;
+          }
+
+          const blockLen = 4 * stepSamples;
+          const numBlocks = subCount - 3;
+          blockWeightedMeans = new Float64Array(numBlocks);
+          blockLufs = new Float64Array(numBlocks);
+
+          for (let j = 0; j < numBlocks; j++) {
+            const z = (
+              subWeightedEnergy[j] +
+              subWeightedEnergy[j + 1] +
+              subWeightedEnergy[j + 2] +
+              subWeightedEnergy[j + 3]
+            ) / blockLen;
+            blockWeightedMeans[j] = z;
+            blockLufs[j] = z > 1e-18 ? -0.691 + 10 * Math.log10(z) : -Infinity;
+          }
+        } else {
+          // Very short clip (< 400 ms): evaluate as a single full-clip block
+          let weightedMean = 0;
+          for (let c = 0; c < numCh; c++) {
+            const w = weights[c];
+            if (w === 0) continue;
+            const data = channels[c];
+            let sumSq = 0;
+            for (let i = 0; i < length; i++) {
+              const v = data[i];
+              sumSq += v * v;
+            }
+            weightedMean += w * (sumSq / Math.max(1, length));
+          }
+          blockWeightedMeans = new Float64Array([weightedMean]);
+          blockLufs = new Float64Array([weightedMean > 1e-18 ? -0.691 + 10 * Math.log10(weightedMean) : -Infinity]);
+        }
+
+        // Gate 1: Absolute threshold (-70.0 LKFS)
+        let absSum = 0;
+        let absCount = 0;
+        for (let j = 0; j < blockLufs.length; j++) {
+          if (blockLufs[j] > -70.0) {
+            absSum += blockWeightedMeans[j];
+            absCount++;
+          }
+        }
+
+        let integratedLufs = -Infinity;
+        let isSilent = false;
+
+        if (absCount === 0 || absSum <= 0) {
+          isSilent = true;
+        } else {
+          const absMean = absSum / absCount;
+          const relativeGate = -0.691 + 10 * Math.log10(absMean) - 10.0;
+
+          // Gate 2: Relative threshold (-10.0 LU below absolute-gated loudness)
+          let relSum = 0;
+          let relCount = 0;
+          for (let j = 0; j < blockLufs.length; j++) {
+            if (blockLufs[j] > -70.0 && blockLufs[j] > relativeGate) {
+              relSum += blockWeightedMeans[j];
+              relCount++;
+            }
+          }
+
+          if (relCount > 0 && relSum > 0) {
+            integratedLufs = -0.691 + 10 * Math.log10(relSum / relCount);
+          } else {
+            integratedLufs = -0.691 + 10 * Math.log10(absMean);
+          }
+        }
+
+        // EBU Tech 3342 Loudness Range (LRA): 3-second short-term sliding blocks
+        let lra = 0;
+        if (!isSilent) {
+          const stLufs = [];
+          const stMeans = [];
+          if (subWeightedEnergy && subCount >= 30) {
+            const stLen = 30 * stepSamples;
+            let running = 0;
+            for (let k = 0; k < 30; k++) running += subWeightedEnergy[k];
+            for (let j = 0; j <= subCount - 30; j++) {
+              if (j > 0) {
+                running += subWeightedEnergy[j + 29] - subWeightedEnergy[j - 1];
+              }
+              const z = Math.max(0, running) / stLen;
+              const l = z > 1e-18 ? -0.691 + 10 * Math.log10(z) : -Infinity;
+              if (l > -70.0) {
+                stLufs.push(l);
+                stMeans.push(z);
+              }
+            }
+          } else {
+            // Short clip fallback (< 3s): use 400ms gated blocks for dynamic spread
+            for (let j = 0; j < blockLufs.length; j++) {
+              if (blockLufs[j] > -70.0) {
+                stLufs.push(blockLufs[j]);
+                stMeans.push(blockWeightedMeans[j]);
+              }
+            }
+          }
+
+          if (stLufs.length >= 2) {
+            let meanZ = 0;
+            for (let i = 0; i < stMeans.length; i++) meanZ += stMeans[i];
+            meanZ /= stMeans.length;
+            const lraGate = -0.691 + 10 * Math.log10(meanZ) - 20.0;
+            const passed = stLufs.filter((v) => v > lraGate).sort((a, b) => a - b);
+            if (passed.length >= 2) {
+              lra = Math.max(0, computePercentile(passed, 95) - computePercentile(passed, 10));
+            }
+          }
+        }
+
+        return {
+          integratedLufs,
+          truePeakDb,
+          truePeakLin,
+          lra,
+          duration: audioBuffer.duration,
+          isSilent
+        };
+      }
+
+      /* =========================================================================
+       * Lookahead Stereo-Linked Brickwall True-Peak Limiter (-1.0 dBTP)
+       * Smooth 3ms anti-causal attack, 4ms peak plateau, 65ms smooth release
+       * ========================================================================= */
+      function applyBrickwallTruePeakLimiter(audioBuffer, ceilingDb) {
+        const numCh = audioBuffer.numberOfChannels;
+        const length = audioBuffer.length;
+        const sampleRate = audioBuffer.sampleRate;
+        const ceilingLin = Math.pow(10, (ceilingDb - LIMITER_SAFETY_MARGIN_DB) / 20);
+
+        const channels = [];
+        for (let c = 0; c < numCh; c++) {
+          channels.push(audioBuffer.getChannelData(c));
+        }
+
+        // Compute per-sample stereo-linked 4x oversampled peak envelope
+        const env = new Float32Array(length);
+        let maxEnv = 0;
+        const candidateThresh = ceilingLin * 0.52;
+
+        for (let i = 0; i < length; i++) {
+          let peak = 0;
+          for (let c = 0; c < numCh; c++) {
+            const v = Math.abs(channels[c][i]);
+            if (v > peak) peak = v;
+          }
+          if (peak >= candidateThresh) {
+            for (let c = 0; c < numCh; c++) {
+              const data = channels[c];
+              if (Math.abs(data[i]) < candidateThresh) continue;
+              const base = i - FIR_HALF;
+              for (let p = 0; p < 3; p++) {
+                const coeffs = POLYPHASE_4X[p];
+                let acc = 0;
+                for (let k = 0; k < FIR_TAPS; k++) {
+                  const idx = base + k;
+                  if (idx >= 0 && idx < length) {
+                    acc += data[idx] * coeffs[k];
+                  }
+                }
+                const absAcc = Math.abs(acc);
+                if (absAcc > peak) peak = absAcc;
+              }
+            }
+          }
+          env[i] = peak;
+          if (peak > maxEnv) maxEnv = peak;
+        }
+
+        // Completely transparent if signal never exceeds ceiling
+        if (maxEnv <= ceilingLin) {
+          return { maxReductionDb: 0, limited: false };
+        }
+
+        // 1. Raw instantaneous required gain
+        const reqGain = new Float32Array(length);
+        for (let i = 0; i < length; i++) {
+          reqGain[i] = env[i] > ceilingLin ? ceilingLin / env[i] : 1.0;
+        }
+
+        // 2. Centered sliding-window minimum (4ms plateau covers full 12-tap FIR span)
+        const halfWin = Math.max(8, Math.round(0.002 * sampleRate));
+        const winSize = halfWin * 2 + 1;
+        const minGain = new Float32Array(length);
+        const deque = new Int32Array(length);
+        let head = 0;
+        let tail = 0;
+
+        // Pre-fill right side of window
+        const initEnd = Math.min(length - 1, halfWin);
+        for (let i = 0; i <= initEnd; i++) {
+          const val = reqGain[i];
+          while (tail > head && reqGain[deque[tail - 1]] >= val) tail--;
+          deque[tail++] = i;
+        }
+
+        for (let i = 0; i < length; i++) {
+          const right = i + halfWin;
+          if (right < length && right > initEnd) {
+            const val = reqGain[right];
+            while (tail > head && reqGain[deque[tail - 1]] >= val) tail--;
+            deque[tail++] = right;
+          }
+          const left = i - halfWin;
+          while (head < tail && deque[head] < left) head++;
+          minGain[i] = reqGain[deque[head]];
+        }
+
+        // 3. Forward smooth exponential release (65 ms)
+        const releaseCoeff = 1 - Math.exp(-1 / Math.max(1, 0.065 * sampleRate));
+        const relGain = new Float32Array(length);
+        let g = 1.0;
+        for (let i = 0; i < length; i++) {
+          const target = minGain[i];
+          if (target < g) {
+            g = target;
+          } else {
+            g += releaseCoeff * (target - g);
+          }
+          relGain[i] = g;
+        }
+
+        // 4. Backward smooth exponential lookahead attack (3 ms) -> zero-overshoot, zero-click
+        const attackCoeff = 1 - Math.exp(-1 / Math.max(1, 0.003 * sampleRate));
+        let minAppliedGain = 1.0;
+        g = 1.0;
+        for (let i = length - 1; i >= 0; i--) {
+          const target = relGain[i];
+          if (target < g) {
+            g = target;
+          } else {
+            g += attackCoeff * (target - g);
+          }
+          const finalG = g < target ? g : target;
+          if (finalG < minAppliedGain) minAppliedGain = finalG;
+
+          for (let c = 0; c < numCh; c++) {
+            channels[c][i] *= finalG;
+          }
+        }
+
+        // 5. Final micro-verification safety pass in case overlapping steep envelopes overshoot by 0.02 dB
+        const verifyPeak = measureTruePeakLinear(audioBuffer);
+        if (verifyPeak > ceilingLin) {
+          const trim = ceilingLin / verifyPeak;
+          minAppliedGain *= trim;
+          for (let c = 0; c < numCh; c++) {
+            const data = channels[c];
+            for (let i = 0; i < length; i++) {
+              data[i] *= trim;
+            }
+          }
+        }
+
+        const maxReductionDb = minAppliedGain < 1 ? Math.abs(20 * Math.log10(minAppliedGain)) : 0;
+        return { maxReductionDb, limited: maxReductionDb > 0.05 };
+      }
+
+      /* =========================================================================
+       * Two-Pass Offline Render Engine (Voice Leveler + Makeup + Brickwall Limiter)
+       * ========================================================================= */
+      async function renderConditionedBuffer(sourceBuffer, inputLufs) {
+        const OfflineCtx = getOfflineAudioContextClass();
+        const offline = new OfflineCtx(
+          sourceBuffer.numberOfChannels,
+          sourceBuffer.length,
+          sourceBuffer.sampleRate
+        );
+
+        const src = offline.createBufferSource();
+        src.buffer = sourceBuffer;
+
+        // 1. 80 Hz High-Pass Rumble / De-Boom Filter (Butterworth Q = 0 dB in Web Audio)
+        const hpf = offline.createBiquadFilter();
+        hpf.type = 'highpass';
+        hpf.frequency.value = 80;
+        hpf.Q.value = 0;
+
+        // 2. Pre-level into vocal compressor sweet spot (~ -18 LUFS nominal)
+        const preGain = offline.createGain();
+        const preGainDb = Number.isFinite(inputLufs)
+          ? Math.max(-18, Math.min(24, -18 - inputLufs))
+          : 0;
+        preGain.gain.value = Math.pow(10, preGainDb / 20);
+
+        // 3. Gentle 3:1 Vocal DynamicsCompressorNode
+        const comp = offline.createDynamicsCompressor();
+        comp.threshold.value = -20;
+        comp.knee.value = 12;
+        comp.ratio.value = 3;
+        comp.attack.value = 0.008;
+        comp.release.value = 0.16;
+
+        src.connect(hpf);
+        hpf.connect(preGain);
+        preGain.connect(comp);
+        comp.connect(offline.destination);
+
+        src.start(0);
+        return offline.startRendering();
+      }
+
+      async function renderGainedBuffer(sourceBuffer, gainDb) {
+        const OfflineCtx = getOfflineAudioContextClass();
+        const offline = new OfflineCtx(
+          sourceBuffer.numberOfChannels,
+          sourceBuffer.length,
+          sourceBuffer.sampleRate
+        );
+
+        const src = offline.createBufferSource();
+        src.buffer = sourceBuffer;
+
+        const gainNode = offline.createGain();
+        gainNode.gain.value = Math.pow(10, gainDb / 20);
+
+        src.connect(gainNode);
+        gainNode.connect(offline.destination);
+
+        src.start(0);
+        return offline.startRendering();
+      }
+
+      async function runNormalizationPipeline(gen) {
+        const src = state.originalBuffer;
+        const before = state.beforeMetrics;
+        if (!src || !before) return;
+
+        if (before.isSilent) {
+          state.normalizedBuffer = src;
+          state.afterMetrics = { ...before };
+          state.appliedGainDb = 0;
+          state.maxLimiterReductionDb = 0;
+          state.normPeaks = state.origPeaks;
+          updateMetricsUI();
+          drawWaveform();
+          return;
+        }
+
+        setRenderingState(true, 'Pass 2: Rendering & Verifying…');
+
+        try {
+          const { targetLufs, ceilingDb, voiceLeveler } = state.params;
+
+          // Step A: Optional Voice Leveler / De-Boom conditioning
+          let workingBuffer = src;
+          let workingLufs = before.integratedLufs;
+
+          if (voiceLeveler) {
+            setRenderingState(true, 'Applying 80 Hz HPF + 3:1 Leveler…');
+            workingBuffer = await renderConditionedBuffer(src, before.integratedLufs);
+            if (gen !== state.renderGeneration) return;
+            const condMetrics = await analyzeLoudness(workingBuffer);
+            if (gen !== state.renderGeneration) return;
+            if (!condMetrics.isSilent) {
+              workingLufs = condMetrics.integratedLufs;
+            }
+          }
+
+          // Step B: Makeup gain + Lookahead -1.0 dBTP Brickwall True-Peak Limiter
+          // With 1 automatic precision convergence pass if heavy peak limiting pulls LUFS down
+          let makeupDb = Math.max(-36, Math.min(36, targetLufs - workingLufs));
+          let rendered = null;
+          let limiterInfo = { maxReductionDb: 0, limited: false };
+          let measured = null;
+
+          for (let attempt = 0; attempt < 2; attempt++) {
+            setRenderingState(true, attempt === 0 ? 'Pass 2: Normalizing & Limiting…' : 'Fine-tuning exact LUFS…');
+            rendered = await renderGainedBuffer(workingBuffer, makeupDb);
+            if (gen !== state.renderGeneration) return;
+
+            limiterInfo = applyBrickwallTruePeakLimiter(rendered, ceilingDb);
+            measured = await analyzeLoudness(rendered);
+            if (gen !== state.renderGeneration) return;
+
+            const err = targetLufs - measured.integratedLufs;
+            if (!Number.isFinite(err) || Math.abs(err) <= 0.12 || attempt === 1) {
+              break;
+            }
+            // Gently nudge makeup gain to compensate for brickwall transient attenuation
+            const nudge = Math.max(-6, Math.min(8, err * 1.05));
+            makeupDb = Math.max(-36, Math.min(40, makeupDb + nudge));
+          }
+
+          if (gen !== state.renderGeneration) return;
+
+          state.normalizedBuffer = rendered;
+          state.afterMetrics = measured;
+          state.appliedGainDb = measured.integratedLufs - before.integratedLufs;
+          state.maxLimiterReductionDb = limiterInfo.maxReductionDb;
+          state.normPeaks = computeWaveformPeaks(rendered);
+
+          updateMetricsUI();
+          updateExportInfo();
+          drawWaveform();
+
+          // If user was actively playing Normalized audio, seamlessly hot-swap to new buffer
+          if (state.isPlaying && state.mode === 'normalized') {
+            const pos = getCurrentPlayOffsetSec();
+            startPlayback(pos);
+          }
+        } catch (err) {
+          if (gen !== state.renderGeneration) return;
+          showBanner('error', `<strong>Normalization failed:</strong> ${escapeHtml(err && err.message ? err.message : 'Web Audio offline render error')}`);
+        } finally {
+          if (gen === state.renderGeneration) {
+            setRenderingState(false);
+          }
+        }
+      }
+
+      function scheduleNormalization(immediate = false) {
+        if (!state.originalBuffer) return;
+        if (state.renderDebounceId !== null) {
+          clearTimeout(state.renderDebounceId);
+          state.renderDebounceId = null;
+        }
+        const gen = ++state.renderGeneration;
+        if (immediate) {
+          runNormalizationPipeline(gen);
+        } else {
+          setRenderingState(true, 'Updating target…');
+          state.renderDebounceId = setTimeout(() => {
+            state.renderDebounceId = null;
+            runNormalizationPipeline(gen);
+          }, 140);
+        }
+      }
+
+      /* =========================================================================
+       * Waveform Peak Precomputation (Dual-Layer Original vs. Normalized)
+       * ========================================================================= */
+      function computeWaveformPeaks(buffer) {
+        const totalSamples = buffer.length;
+        const numCh = buffer.numberOfChannels;
+        const channels = [];
+        for (let c = 0; c < numCh; c++) channels.push(buffer.getChannelData(c));
+
+        const buckets = Math.min(PEAK_BUCKET_COUNT, Math.max(1, totalSamples));
+        const minArr = new Float32Array(buckets);
+        const maxArr = new Float32Array(buckets);
+        const rmsArr = new Float32Array(buckets);
+        const samplesPerBucket = totalSamples / buckets;
+
+        for (let b = 0; b < buckets; b++) {
+          const start = Math.floor(b * samplesPerBucket);
+          const end = Math.min(totalSamples, Math.max(start + 1, Math.floor((b + 1) * samplesPerBucket)));
+          const span = end - start;
+          const stride = span > 2048 ? Math.floor(span / 1024) : 1;
+
+          let minVal = 0;
+          let maxVal = 0;
+          let sumSq = 0;
+          let count = 0;
+
+          for (let i = start; i < end; i += stride) {
+            let mixed = 0;
+            let peakAbs = 0;
+            let peakSigned = 0;
+            for (let c = 0; c < numCh; c++) {
+              const v = channels[c][i];
+              mixed += v;
+              if (Math.abs(v) > peakAbs) {
+                peakAbs = Math.abs(v);
+                peakSigned = v;
+              }
+            }
+            mixed /= numCh;
+            if (peakSigned < minVal) minVal = peakSigned;
+            if (peakSigned > maxVal) maxVal = peakSigned;
+            sumSq += mixed * mixed;
+            count++;
+          }
+
+          minArr[b] = minVal;
+          maxArr[b] = maxVal;
+          rmsArr[b] = count > 0 ? Math.sqrt(sumSq / count) : 0;
+        }
+
+        return { min: minArr, max: maxArr, rms: rmsArr };
+      }
+
+      /* =========================================================================
+       * Dual-Layer Canvas Waveform Renderer (Before vs. After)
+       * ========================================================================= */
+      function drawWaveform() {
+        const canvas = el.waveformCanvas;
+        const stage = el.waveformStage;
+        if (!canvas || !stage) return;
+
+        const rect = stage.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const W = rect.width;
+        const H = rect.height;
+        const rulerH = 24;
+        const waveH = H - rulerH;
+        const midY = waveH / 2;
+        const ampScale = (waveH / 2) * 0.90;
+
+        // Deep obsidian canvas background
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, W, H);
+
+        // Horizontal center & ±6 dBFS reference gridlines
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.75)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, midY);
+        ctx.lineTo(W, midY);
+        ctx.moveTo(0, midY - 0.5 * ampScale);
+        ctx.lineTo(W, midY - 0.5 * ampScale);
+        ctx.moveTo(0, midY + 0.5 * ampScale);
+        ctx.lineTo(W, midY + 0.5 * ampScale);
+        ctx.stroke();
+
+        if (!state.originalBuffer || !state.origPeaks) {
+          ctx.restore();
+          return;
+        }
+
+        const totalDuration = state.originalBuffer.duration;
+        const pixelCols = Math.max(1, Math.floor(W));
+        const isOrigActive = state.mode === 'original';
+
+        function drawLayer(peaks, peakColor, rmsColor) {
+          if (!peaks) return;
+          const buckets = peaks.max.length;
+          for (let px = 0; px < pixelCols; px++) {
+            const bStart = Math.floor((px / pixelCols) * buckets);
+            const bEnd = Math.min(buckets, Math.max(bStart + 1, Math.floor(((px + 1) / pixelCols) * buckets)));
+
+            let colMin = 0;
+            let colMax = 0;
+            let colRms = 0;
+            for (let b = bStart; b < bEnd; b++) {
+              if (peaks.min[b] < colMin) colMin = peaks.min[b];
+              if (peaks.max[b] > colMax) colMax = peaks.max[b];
+              if (peaks.rms[b] > colRms) colRms = peaks.rms[b];
+            }
+
+            const yTop = midY - Math.min(1, colMax) * ampScale;
+            const yBot = midY - Math.max(-1, colMin) * ampScale;
+            const barH = Math.max(1, yBot - yTop);
+
+            ctx.fillStyle = peakColor;
+            ctx.fillRect(px, yTop, 1, barH);
+
+            const rmsH = Math.max(1, Math.min(1, colRms) * ampScale * 2);
+            ctx.fillStyle = rmsColor;
+            ctx.fillRect(px, midY - rmsH / 2, 1, rmsH);
+          }
+        }
+
+        // Draw back comparison layer first, then active foreground layer
+        if (isOrigActive) {
+          drawLayer(state.normPeaks, 'rgba(56, 189, 248, 0.22)', 'rgba(56, 189, 248, 0.34)');
+          drawLayer(state.origPeaks, 'rgba(203, 213, 225, 0.58)', 'rgba(241, 245, 249, 0.88)');
+        } else {
+          drawLayer(state.origPeaks, 'rgba(148, 163, 184, 0.30)', 'rgba(148, 163, 184, 0.48)');
+          drawLayer(state.normPeaks, 'rgba(56, 189, 248, 0.45)', '#38bdf8');
+        }
+
+        // -1.0 dBTP True Peak Ceiling Guides
+        const ceilLin = Math.pow(10, state.params.ceilingDb / 20);
+        const ceilOffset = ceilLin * ampScale;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(34, 197, 94, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, midY - ceilOffset);
+        ctx.lineTo(W, midY - ceilOffset);
+        ctx.moveTo(0, midY + ceilOffset);
+        ctx.lineTo(W, midY + ceilOffset);
+        ctx.stroke();
+        ctx.restore();
+
+        // Bottom Time Ruler
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, waveH, W, rulerH);
+        ctx.strokeStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(0, waveH + 0.5);
+        ctx.lineTo(W, waveH + 0.5);
+        ctx.stroke();
+
+        const idealTickCount = Math.max(4, Math.floor(W / 95));
+        const rawStep = totalDuration / idealTickCount;
+        const niceSteps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+        let stepSec = niceSteps[niceSteps.length - 1];
+        for (const s of niceSteps) {
+          if (s >= rawStep) {
+            stepSec = s;
+            break;
+          }
+        }
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+
+        for (let t = 0; t <= totalDuration + 0.001; t += stepSec) {
+          const x = (t / totalDuration) * W;
+          if (x > W - 36 && t > 0) continue;
+          ctx.strokeStyle = '#334155';
+          ctx.beginPath();
+          ctx.moveTo(Math.round(x) + 0.5, waveH);
+          ctx.lineTo(Math.round(x) + 0.5, waveH + 6);
+          ctx.stroke();
+          ctx.fillText(formatRulerTime(t), x + 4, waveH + rulerH / 2 + 1);
+        }
+
+        // Hover crosshair
+        if (state.hoverRatio !== null) {
+          const hx = Math.round(state.hoverRatio * W) + 0.5;
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, 0);
+          ctx.lineTo(hx, waveH);
+          ctx.stroke();
+        }
+
+        // Live Playhead
+        const currentSec = getCurrentPlayOffsetSec();
+        const playX = Math.max(0, Math.min(W, (currentSec / totalDuration) * W));
+
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.moveTo(playX, 0);
+        ctx.lineTo(playX, waveH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(playX - 5, 0);
+        ctx.lineTo(playX + 5, 0);
+        ctx.lineTo(playX, 7);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /* =========================================================================
+       * Sample Podcast Voiceover Generator (Quiet -24.5 LUFS + Low Rumble + Dynamics)
+       * ========================================================================= */
+      async function generateSamplePodcastClip() {
+        const ctx = await ensureAudioContext();
+        const sampleRate = ctx.sampleRate || 48000;
+        const durationSec = 10.6;
+        const totalSamples = Math.floor(sampleRate * durationSec);
+        const buffer = ctx.createBuffer(2, totalSamples, sampleRate);
+        const chL = buffer.getChannelData(0);
+        const chR = buffer.getChannelData(1);
+
+        let seed = 0x2F9A6B13;
+        function randSigned() {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return (seed / 0x7FFFFFFF) - 1;
+        }
+
+        // Subtle room tone + realistic 52 Hz desk/HVAC low-end rumble (great for testing De-Boom!)
+        let lpL = 0;
+        let lpR = 0;
+        const twoPi = Math.PI * 2;
+        for (let i = 0; i < totalSamples; i++) {
+          const t = i / sampleRate;
+          lpL = lpL * 0.90 + randSigned() * 0.10;
+          lpR = lpR * 0.90 + randSigned() * 0.10;
+          const rumble = 0.014 * Math.sin(twoPi * 54 * t) + 0.008 * Math.sin(twoPi * 36 * t + 0.7);
+          chL[i] = lpL * 0.0009 + rumble;
+          chR[i] = lpR * 0.0009 + rumble * 0.96;
+        }
+
+        // Varied vocal loudness phrases (intentionally quiet raw mic level ~ -24 to -25 LUFS)
+        const phrases = [
+          {
+            start: 0.40,
+            level: 0.14,
+            syllables: [
+              { dur: 0.24, f0: 126, f1: 520, f2: 1460, gap: 0.04 },
+              { dur: 0.30, f0: 142, f1: 680, f2: 1180, gap: 0.06 },
+              { dur: 0.22, f0: 136, f1: 420, f2: 1920, gap: 0.05 },
+              { dur: 0.34, f0: 118, f1: 590, f2: 1290, gap: 0.00 }
+            ]
+          },
+          {
+            start: 2.05,
+            level: 0.24, // Louder emphasis phrase -> realistic dynamic range
+            syllables: [
+              { dur: 0.28, f0: 144, f1: 490, f2: 1750, gap: 0.04 },
+              { dur: 0.22, f0: 156, f1: 390, f2: 2040, gap: 0.05 },
+              { dur: 0.34, f0: 148, f1: 710, f2: 1120, gap: 0.07 },
+              { dur: 0.26, f0: 130, f1: 550, f2: 1510, gap: 0.00 }
+            ]
+          },
+          {
+            start: 3.90,
+            level: 0.11, // Softer trailing thought
+            syllables: [
+              { dur: 0.22, f0: 134, f1: 610, f2: 1400, gap: 0.05 },
+              { dur: 0.36, f0: 146, f1: 460, f2: 1840, gap: 0.06 },
+              { dur: 0.28, f0: 128, f1: 700, f2: 1100, gap: 0.04 },
+              { dur: 0.24, f0: 120, f1: 500, f2: 1380, gap: 0.00 }
+            ]
+          },
+          {
+            start: 5.75,
+            level: 0.27, // Energetic transient peak
+            syllables: [
+              { dur: 0.26, f0: 148, f1: 560, f2: 1620, gap: 0.04 },
+              { dur: 0.24, f0: 158, f1: 430, f2: 1960, gap: 0.06 },
+              { dur: 0.32, f0: 140, f1: 670, f2: 1210, gap: 0.05 },
+              { dur: 0.30, f0: 124, f1: 510, f2: 1440, gap: 0.00 }
+            ]
+          },
+          {
+            start: 7.75,
+            level: 0.16,
+            syllables: [
+              { dur: 0.26, f0: 138, f1: 590, f2: 1600, gap: 0.05 },
+              { dur: 0.28, f0: 132, f1: 690, f2: 1160, gap: 0.05 },
+              { dur: 0.44, f0: 114, f1: 470, f2: 1320, gap: 0.00 }
+            ]
+          }
+        ];
+
+        const maxHarmonics = 14;
+        function formantWeight(freq, f1, f2) {
+          const g1 = Math.exp(-0.5 * Math.pow((freq - f1) / 115, 2));
+          const g2 = 0.72 * Math.exp(-0.5 * Math.pow((freq - f2) / 170, 2));
+          const g3 = 0.32 * Math.exp(-0.5 * Math.pow((freq - 2650) / 260, 2));
+          return 0.14 + g1 + g2 + g3;
+        }
+
+        for (const phrase of phrases) {
+          let cursorSec = phrase.start;
+          for (const syl of phrase.syllables) {
+            const startIdx = Math.floor(cursorSec * sampleRate);
+            const len = Math.floor(syl.dur * sampleRate);
+            const endIdx = Math.min(totalSamples, startIdx + len);
+
+            const hWeights = new Float32Array(maxHarmonics + 1);
+            let weightNorm = 0;
+            for (let h = 1; h <= maxHarmonics; h++) {
+              const w = formantWeight(syl.f0 * h, syl.f1, syl.f2) / Math.pow(h, 0.95);
+              hWeights[h] = w;
+              weightNorm += w;
+            }
+            const invNorm = weightNorm > 0 ? 1 / weightNorm : 1;
+
+            let phase = 0;
+            const attackSamples = Math.max(1, Math.floor(0.020 * sampleRate));
+            const releaseSamples = Math.max(1, Math.floor(0.050 * sampleRate));
+
+            for (let i = startIdx; i < endIdx; i++) {
+              const local = i - startIdx;
+              const u = local / len;
+              const instF0 = syl.f0 * (1 + 0.05 * Math.sin(Math.PI * u) - 0.04 * u);
+              phase += (twoPi * instF0) / sampleRate;
+              if (phase > twoPi) phase -= twoPi;
+
+              let env = 1;
+              if (local < attackSamples) {
+                env = 0.5 * (1 - Math.cos((Math.PI * local) / attackSamples));
+              } else if (local > len - releaseSamples) {
+                env = 0.5 * (1 - Math.cos((Math.PI * Math.max(0, len - local)) / releaseSamples));
+              }
+
+              let voice = 0;
+              for (let h = 1; h <= maxHarmonics; h++) {
+                voice += Math.sin(phase * h) * hWeights[h];
+              }
+              const s = Math.tanh(voice * invNorm * 2.3 * env * phrase.level * 1.4) * 0.78;
+              chL[i] += s;
+              chR[i] += s * 0.975;
+            }
+
+            cursorSec += syl.dur + syl.gap;
+          }
+        }
+
+        return buffer;
+      }
+
+      /* =========================================================================
+       * 16-bit PCM RIFF/WAVE Binary Encoder
+       * ========================================================================= */
+      function encodeWav16BitPCM(audioBuffer) {
+        const numChannels = audioBuffer.numberOfChannels;
+        const sampleRate = Math.round(audioBuffer.sampleRate);
+        const numFrames = audioBuffer.length;
+        const bitsPerSample = 16;
+        const bytesPerSample = bitsPerSample / 8;
+        const blockAlign = numChannels * bytesPerSample;
+        const byteRate = sampleRate * blockAlign;
+        const dataSize = numFrames * blockAlign;
+
+        if (dataSize > MAX_WAV_DATA_BYTES) {
+          throw new Error('Normalized audio exceeds the 4 GB WAV container limit. Export shorter segments or use Taxtron Studio PC.');
+        }
+
+        const arrayBuffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(arrayBuffer);
+
+        function writeAscii(offset, str) {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        }
+
+        writeAscii(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeAscii(8, 'WAVE');
+
+        writeAscii(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitsPerSample, true);
+
+        writeAscii(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        const channels = [];
+        for (let c = 0; c < numChannels; c++) {
+          channels.push(audioBuffer.getChannelData(c));
+        }
+
+        let offset = 44;
+        for (let i = 0; i < numFrames; i++) {
+          for (let c = 0; c < numChannels; c++) {
+            let sample = channels[c][i];
+            if (!Number.isFinite(sample)) sample = 0;
+            if (sample > 1) sample = 1;
+            else if (sample < -1) sample = -1;
+            const pcm = sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7FFF);
+            view.setInt16(offset, Math.max(-32768, Math.min(32767, pcm)), true);
+            offset += 2;
+          }
+        }
+
+        return new Blob([arrayBuffer], { type: 'audio/wav' });
+      }
+
+      /* =========================================================================
+       * Gapless A/B Playback Engine
+       * ========================================================================= */
+      function getActiveDurationSec() {
+        return state.originalBuffer ? state.originalBuffer.duration : 0;
+      }
+
+      function getCurrentPlayOffsetSec() {
+        if (!state.isPlaying || !state.audioCtx) return state.playOffsetSec;
+        const elapsed = state.audioCtx.currentTime - state.playStartCtxTime;
+        return Math.min(getActiveDurationSec(), Math.max(0, state.playOffsetSec + elapsed));
+      }
+
+      function stopActiveSource(resetOffsetToZero) {
+        if (state.activeSource) {
+          const src = state.activeSource;
+          state.activeSource = null;
+          src.onended = null;
+          try { src.stop(); } catch (_) {}
+          try { src.disconnect(); } catch (_) {}
+        }
+
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+
+        if (resetOffsetToZero) {
+          state.playOffsetSec = 0;
+        } else if (state.isPlaying && state.audioCtx) {
+          const elapsed = state.audioCtx.currentTime - state.playStartCtxTime;
+          state.playOffsetSec = Math.min(getActiveDurationSec(), Math.max(0, state.playOffsetSec + elapsed));
+        }
+
+        state.isPlaying = false;
+        updateTransportUI();
+        drawWaveform();
+      }
+
+      async function startPlayback(offsetSec) {
+        if (!state.originalBuffer) return;
+
+        stopActiveSource(false);
+
+        const bufferToPlay = state.mode === 'original'
+          ? state.originalBuffer
+          : (state.normalizedBuffer || state.originalBuffer);
+
+        if (!bufferToPlay) return;
+
+        let ctx;
+        try {
+          ctx = await ensureAudioContext();
+        } catch (err) {
+          showBanner('error', `<strong>Audio playback unavailable:</strong> ${escapeHtml(err.message)}`);
+          return;
+        }
+
+        const duration = bufferToPlay.duration;
+        let startAt = Number.isFinite(offsetSec) ? offsetSec : state.playOffsetSec;
+        if (startAt >= duration - 0.015 || startAt < 0) {
+          startAt = 0;
+        }
+
+        const source = ctx.createBufferSource();
+        source.buffer = bufferToPlay;
+        source.connect(ctx.destination);
+
+        state.activeSource = source;
+        state.playOffsetSec = startAt;
+        state.playStartCtxTime = ctx.currentTime;
+        state.isPlaying = true;
+
+        source.onended = () => {
+          if (state.activeSource !== source) return;
+          state.activeSource = null;
+          state.isPlaying = false;
+          state.playOffsetSec = 0;
+          if (state.rafId !== null) {
+            cancelAnimationFrame(state.rafId);
+            state.rafId = null;
+          }
+          updateTransportUI();
+          drawWaveform();
+        };
+
+        source.start(0, startAt);
+        updateTransportUI();
+        tickPlaybackFrame();
+      }
+
+      function tickPlaybackFrame() {
+        if (!state.isPlaying) return;
+        updateTimeReadout();
+        drawWaveform();
+        state.rafId = requestAnimationFrame(tickPlaybackFrame);
+      }
+
+      function togglePlayPause() {
+        if (!state.originalBuffer) return;
+        if (state.isPlaying) {
+          stopActiveSource(false);
+        } else {
+          startPlayback(state.playOffsetSec);
+        }
+      }
+
+      function switchPlaybackMode(newMode) {
+        if (newMode === state.mode) return;
+        const wasPlaying = state.isPlaying;
+        const currentPos = getCurrentPlayOffsetSec();
+
+        stopActiveSource(false);
+        state.mode = newMode;
+        state.playOffsetSec = currentPos;
+        updateTransportUI();
+        drawWaveform();
+
+        if (wasPlaying) {
+          startPlayback(currentPos);
+        }
+      }
+
+      /* =========================================================================
+       * UI Sync Helpers
+       * ========================================================================= */
+      function setRenderingState(isRendering, label) {
+        state.isRendering = isRendering;
+        el.renderBadge.textContent = label || 'Rendering…';
+        el.renderBadge.classList.toggle('visible', isRendering);
+        el.exportWavBtn.disabled = isRendering || !state.normalizedBuffer;
+      }
+
+      function updateMetricsUI() {
+        const buf = state.originalBuffer;
+        const before = state.beforeMetrics;
+        const after = state.afterMetrics;
+        if (!buf || !before) return;
+
+        // 1. Integrated Loudness (LUFS)
+        el.beforeLufs.textContent = before.isSilent ? '-∞' : formatDb(before.integratedLufs, 1);
+        if (after) {
+          el.afterLufs.textContent = after.isSilent ? '-∞' : formatDb(after.integratedLufs, 1);
+          if (before.isSilent) {
+            el.pillLufs.className = 'metric-pill warn';
+            el.pillLufs.textContent = 'Silent';
+            el.subLufs.textContent = 'Track is below -70 LKFS gate';
+          } else {
+            const err = Math.abs(after.integratedLufs - state.params.targetLufs);
+            el.pillLufs.className = err <= 0.35 ? 'metric-pill safe' : 'metric-pill accent';
+            el.pillLufs.textContent = err <= 0.35 ? 'On Target' : 'Peak Limited';
+            el.subLufs.textContent = `Delta: ${formatSignedDb(state.appliedGainDb, 1)} · Target ${state.params.targetLufs.toFixed(1)}`;
+          }
+        } else {
+          el.afterLufs.textContent = '…';
+          el.pillLufs.className = 'metric-pill accent';
+          el.pillLufs.textContent = 'Measuring';
+          el.subLufs.textContent = `Target: ${state.params.targetLufs.toFixed(1)} LUFS`;
+        }
+
+        // 2. True Peak (dBTP)
+        el.beforePeak.textContent = formatDb(before.truePeakDb, 1);
+        if (after) {
+          el.afterPeak.textContent = formatDb(after.truePeakDb, 1);
+          const safePeak = !Number.isFinite(after.truePeakDb) || after.truePeakDb <= state.params.ceilingDb + 0.05;
+          el.afterPeak.className = `metric-after ${safePeak ? 'safe' : 'warn'}`;
+          el.pillPeak.className = `metric-pill ${safePeak ? 'safe' : 'warn'}`;
+          el.pillPeak.textContent = safePeak ? 'Ceiling Safe' : 'Near 0 dBTP';
+
+          if (state.maxLimiterReductionDb > 0.05) {
+            el.subPeak.textContent = `Brickwall limited (-${state.maxLimiterReductionDb.toFixed(1)} dB max GR)`;
+          } else {
+            el.subPeak.textContent = before.truePeakDb > 0
+              ? 'Input clipped (>0 dBTP) · Now clean'
+              : 'Transparent gain · 0 dB limiting';
+          }
+        } else {
+          el.afterPeak.textContent = '…';
+          el.subPeak.textContent = before.truePeakDb > 0 ? 'Input clips above 0.0 dBTP' : 'Checking true peak ceiling…';
+        }
+
+        // 3. Loudness Range (LRA)
+        el.beforeLra.textContent = before.isSilent ? '0.0' : before.lra.toFixed(1);
+        if (after) {
+          el.afterLra.textContent = after.isSilent ? '0.0' : after.lra.toFixed(1);
+          el.subLra.textContent = state.params.voiceLeveler
+            ? '80 Hz HPF + 3:1 vocal leveler active'
+            : 'Original dynamics preserved';
+        } else {
+          el.afterLra.textContent = '…';
+          el.subLra.textContent = 'Computing 3s short-term spread…';
+        }
+
+        // 4. Duration & Audio Format
+        el.metricDuration.textContent = formatTime(buf.duration);
+        const chStr = buf.numberOfChannels === 1 ? 'Mono' : buf.numberOfChannels === 2 ? 'Stereo' : `${buf.numberOfChannels}ch`;
+        el.subDuration.textContent = `${(buf.sampleRate / 1000).toFixed(1)} kHz · ${chStr}`;
+        el.pillDsp.textContent = state.params.voiceLeveler ? 'Leveler ON' : 'Pure Gain';
+
+        el.legendTarget.textContent = `${state.params.targetLufs.toFixed(1)} LUFS`;
+      }
+
+      function updateExportInfo() {
+        const buf = state.normalizedBuffer || state.originalBuffer;
+        const tag = formatLufsFilenameTag(state.params.targetLufs);
+        el.exportBtnLabel.textContent = `Export ${tag} WAV`;
+
+        if (!buf) {
+          el.exportWavBtn.disabled = true;
+          el.exportSizeText.textContent = '16-bit PCM WAV';
+          return;
+        }
+        const wavBytes = 44 + buf.length * buf.numberOfChannels * 2;
+        el.exportSizeText.textContent = `16-bit WAV · ${formatBytes(wavBytes)}`;
+        el.exportWavBtn.disabled = state.isRendering || !state.normalizedBuffer;
+      }
+
+      function updateTimeReadout() {
+        const current = getCurrentPlayOffsetSec();
+        const total = getActiveDurationSec();
+        el.timeCurrent.textContent = formatTime(current);
+        el.timeTotal.textContent = formatTime(total);
+        const pct = total > 0 ? Math.round((current / total) * 100) : 0;
+        el.waveformStage.setAttribute('aria-valuenow', String(pct));
+      }
+
+      function updateTransportUI() {
+        const playing = state.isPlaying;
+        el.playIcon.style.display = playing ? 'none' : '';
+        el.pauseIcon.style.display = playing ? '' : 'none';
+        el.playPauseLabel.textContent = playing ? 'Pause' : 'Play';
+
+        const isOrig = state.mode === 'original';
+        el.modeOriginalBtn.classList.toggle('active', isOrig);
+        el.modeOriginalBtn.setAttribute('aria-pressed', String(isOrig));
+        el.modeNormalizedBtn.classList.toggle('active', !isOrig);
+        el.modeNormalizedBtn.setAttribute('aria-pressed', String(!isOrig));
+
+        updateTimeReadout();
+      }
+
+      function syncControlInputs() {
+        el.targetLufsSlider.value = String(state.params.targetLufs);
+        el.targetLufsValue.textContent = `${state.params.targetLufs.toFixed(1)} LUFS`;
+        el.voiceLevelerToggle.checked = state.params.voiceLeveler;
+
+        el.chipHp.classList.toggle('active', state.params.voiceLeveler);
+        el.chipComp.classList.toggle('active', state.params.voiceLeveler);
+
+        // Highlight matching platform preset card if target matches exactly
+        let matchedKey = null;
+        for (const [key, preset] of Object.entries(PRESETS)) {
+          if (Math.abs(preset.targetLufs - state.params.targetLufs) < 0.01) {
+            matchedKey = key;
+            break;
+          }
+        }
+        state.params.presetKey = matchedKey;
+
+        el.presetButtons.forEach((btn) => {
+          const isActive = btn.dataset.preset === matchedKey;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+
+        el.legendTarget.textContent = `${state.params.targetLufs.toFixed(1)} LUFS`;
+        updateExportInfo();
+      }
+
+      function setLoadingUI(isLoading, message) {
+        state.isLoading = isLoading;
+        el.chooseFileBtn.disabled = isLoading;
+        el.loadSampleBtn.disabled = isLoading;
+        if (isLoading && message) {
+          showBanner('info', message);
+        }
+      }
+
+      /* =========================================================================
+       * File & Sample Loading Flow
+       * ========================================================================= */
+      async function applyLoadedBuffer(buffer, name, sizeBytes, loadGen) {
+        stopActiveSource(true);
+
+        const decodedBytes = buffer.length * buffer.numberOfChannels * 4;
+        if (decodedBytes > MAX_DECODED_BYTES) {
+          showBanner(
+            'error',
+            `<strong>Audio is too long for safe browser RAM (${formatBytes(decodedBytes)} decoded PCM):</strong> Split files over ~35 minutes or process directly in <a href="/studio">Taxtron Studio PC</a>.`
+          );
+          return;
+        }
+
+        if (buffer.length === 0 || buffer.duration <= 0) {
+          showBanner('error', '<strong>Empty audio track:</strong> The decoded file contains zero audio samples.');
+          return;
+        }
+
+        state.originalBuffer = buffer;
+        state.normalizedBuffer = null;
+        state.afterMetrics = null;
+        state.normPeaks = null;
+        state.sourceName = name;
+        state.sourceSizeBytes = sizeBytes;
+        state.mode = 'normalized';
+        state.playOffsetSec = 0;
+
+        // Compact dropzone file summary
+        el.dropzone.classList.add('compact');
+        el.dropzoneEmpty.style.display = 'none';
+        el.dropzoneMeta.style.display = 'flex';
+        el.loadedFileName.textContent = name;
+        const sizeLabel = sizeBytes > 0 ? `${formatBytes(sizeBytes)} · ` : 'Generated locally · ';
+        el.loadedFileDetails.textContent = `${sizeLabel}${formatTime(buffer.duration)} · ${(buffer.sampleRate / 1000).toFixed(1)} kHz · ${buffer.numberOfChannels === 1 ? 'Mono' : buffer.numberOfChannels + ' ch'} — drop another file here to replace`;
+        el.chooseFileBtnLabel.textContent = 'Replace File';
+
+        // Reveal workspace & compute Pass 1 (Before) metrics immediately
+        state.origPeaks = computeWaveformPeaks(buffer);
+        el.workspace.classList.remove('is-empty');
+        updateTransportUI();
+        requestAnimationFrame(drawWaveform);
+
+        setRenderingState(true, 'Pass 1: Measuring ITU-R BS.1770 LUFS…');
+        const before = await analyzeLoudness(buffer);
+        if (loadGen !== state.loadGeneration) return;
+
+        state.beforeMetrics = before;
+        updateMetricsUI();
+        updateExportInfo();
+
+        if (before.isSilent) {
+          setRenderingState(false);
+          showBanner('warn', '<strong>Audio appears silent:</strong> No 400 ms block exceeded the -70 LKFS ITU-R BS.1770 absolute gate.');
+          return;
+        }
+
+        // Trigger Pass 2: Offline Normalize + Brickwall Limit + Verify
+        scheduleNormalization(true);
+      }
+
+      async function handleFileSelection(file) {
+        if (!file) return;
+        clearBanner();
+
+        if (file.size === 0) {
+          showBanner('error', '<strong>Empty file:</strong> Selected file is 0 bytes and cannot be decoded.');
+          return;
+        }
+
+        if (file.size > HARD_FILE_SIZE_BYTES) {
+          showBanner(
+            'error',
+            `<strong>File too large for local Web Audio decoding (${formatBytes(file.size)}):</strong> Browser RAM caps raw PCM decoding over ${formatBytes(HARD_FILE_SIZE_BYTES)}. Extract the audio track first or use <a href="/studio">Taxtron Studio PC</a>.`
+          );
+          return;
+        }
+
+        const gen = ++state.loadGeneration;
+        const msg = file.size > SOFT_FILE_SIZE_BYTES
+          ? `Large file (${formatBytes(file.size)}) — decoding locally in browser memory…`
+          : `Decoding <strong>${escapeHtml(file.name)}</strong> locally via Web Audio API…`;
+        setLoadingUI(true, msg);
+
+        try {
+          const ctx = await ensureAudioContext();
+          const arrayBuffer = await file.arrayBuffer();
+          if (gen !== state.loadGeneration) return;
+
+          const decoded = await ctx.decodeAudioData(arrayBuffer);
+          if (gen !== state.loadGeneration) return;
+
+          clearBanner();
+          if (file.size > SOFT_FILE_SIZE_BYTES) {
+            showBanner('warn', `<strong>Large file loaded (${formatBytes(file.size)}):</strong> Two-pass K-weighted rendering and WAV export run completely locally and may briefly pause the tab.`);
+          }
+          await applyLoadedBuffer(decoded, file.name, file.size, gen);
+        } catch (err) {
+          if (gen !== state.loadGeneration) return;
+          const isMemory = err && (err.name === 'RangeError' || /memory|allocation/i.test(err.message || ''));
+          if (isMemory) {
+            showBanner('error', '<strong>Out of browser memory while decoding:</strong> Try a shorter clip or open <a href="/studio">Taxtron Studio PC</a>.');
+          } else {
+            showBanner(
+              'error',
+              `<strong>Could not decode "${escapeHtml(file.name)}":</strong> The file may be corrupted, lack an audio stream, or use an unsupported codec. Supported formats: WAV, MP3, M4A, OGG, FLAC, MP4, and WEBM.`
+            );
+          }
+        } finally {
+          if (gen === state.loadGeneration) {
+            setLoadingUI(false);
+          }
+        }
+      }
+
+      async function handleLoadSample() {
+        clearBanner();
+        const gen = ++state.loadGeneration;
+        setLoadingUI(true, 'Synthesizing quiet sample podcast voiceover locally…');
+        try {
+          const sampleBuffer = await generateSamplePodcastClip();
+          if (gen !== state.loadGeneration) return;
+          clearBanner();
+          await applyLoadedBuffer(sampleBuffer, 'sample-podcast-raw.wav', 0, gen);
+        } catch (err) {
+          if (gen !== state.loadGeneration) return;
+          showBanner('error', `<strong>Could not generate sample audio:</strong> ${escapeHtml(err && err.message ? err.message : 'Web Audio error')}`);
+        } finally {
+          if (gen === state.loadGeneration) {
+            setLoadingUI(false);
+          }
+        }
+      }
+
+      /* =========================================================================
+       * Export 16-bit PCM WAV Download (<filename>-14LUFS.wav)
+       * ========================================================================= */
+      function handleExportWav() {
+        if (!state.normalizedBuffer || state.isRendering) return;
+        try {
+          const wavBlob = encodeWav16BitPCM(state.normalizedBuffer);
+          const url = URL.createObjectURL(wavBlob);
+          const link = document.createElement('a');
+          link.href = url;
+          const lufsTag = formatLufsFilenameTag(state.params.targetLufs);
+          link.download = `${sanitizeBaseName(state.sourceName)}${lufsTag}.wav`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        } catch (err) {
+          showBanner('error', `<strong>WAV export failed:</strong> ${escapeHtml(err && err.message ? err.message : 'Unable to encode WAV file.')}`);
+        }
+      }
+
+      /* =========================================================================
+       * Event Bindings
+       * ========================================================================= */
+      el.statusDismissBtn.addEventListener('click', clearBanner);
+
+      el.chooseFileBtn.addEventListener('click', () => {
+        el.fileInput.value = '';
+        el.fileInput.click();
+      });
+
+      el.fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleFileSelection(file);
+      });
+
+      el.loadSampleBtn.addEventListener('click', handleLoadSample);
+
+      // Drag and drop support
+      let dragDepth = 0;
+      el.dropzone.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragDepth++;
+        el.dropzone.classList.add('dragover');
+      });
+
+      el.dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      });
+
+      el.dropzone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) el.dropzone.classList.remove('dragover');
+      });
+
+      el.dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        el.dropzone.classList.remove('dragover');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFileSelection(file);
+      });
+
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => {
+        if (!el.dropzone.contains(e.target)) {
+          e.preventDefault();
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) handleFileSelection(file);
+        }
+      });
+
+      // Transport & Export
+      el.playPauseBtn.addEventListener('click', togglePlayPause);
+      el.stopBtn.addEventListener('click', () => stopActiveSource(true));
+      el.modeOriginalBtn.addEventListener('click', () => switchPlaybackMode('original'));
+      el.modeNormalizedBtn.addEventListener('click', () => switchPlaybackMode('normalized'));
+      el.exportWavBtn.addEventListener('click', handleExportWav);
+
+      // Platform Target Presets
+      el.presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = PRESETS[btn.dataset.preset];
+          if (!preset) return;
+          state.params.targetLufs = preset.targetLufs;
+          state.params.ceilingDb = preset.ceilingDb;
+          syncControlInputs();
+          scheduleNormalization(true);
+        });
+      });
+
+      // Custom LUFS Slider
+      el.targetLufsSlider.addEventListener('input', () => {
+        state.params.targetLufs = Number(el.targetLufsSlider.value);
+        syncControlInputs();
+        scheduleNormalization(false);
+      });
+
+      // Voice Leveler / De-Boom Toggle
+      el.voiceLevelerToggle.addEventListener('change', () => {
+        state.params.voiceLeveler = el.voiceLevelerToggle.checked;
+        syncControlInputs();
+        scheduleNormalization(true);
+      });
+
+      // Reset Defaults
+      el.resetControlsBtn.addEventListener('click', () => {
+        state.params = { ...DEFAULTS };
+        syncControlInputs();
+        scheduleNormalization(true);
+      });
+
+      // Interactive Waveform Hover Tooltip & Click-to-Seek
+      el.waveformStage.addEventListener('mousemove', (e) => {
+        if (!state.originalBuffer || !state.origPeaks) return;
+        const rect = el.waveformStage.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        state.hoverRatio = ratio;
+
+        const sec = ratio * state.originalBuffer.duration;
+        const idx = Math.min(state.origPeaks.max.length - 1, Math.floor(ratio * state.origPeaks.max.length));
+
+        const origAmp = Math.max(Math.abs(state.origPeaks.max[idx]), Math.abs(state.origPeaks.min[idx]));
+        const origDb = origAmp > 1e-6 ? 20 * Math.log10(origAmp) : -120;
+        const origStr = origDb <= -99 ? '-∞ dB' : `${origDb.toFixed(1)} dB`;
+
+        let normStr = '…';
+        if (state.normPeaks) {
+          const nIdx = Math.min(state.normPeaks.max.length - 1, Math.floor(ratio * state.normPeaks.max.length));
+          const normAmp = Math.max(Math.abs(state.normPeaks.max[nIdx]), Math.abs(state.normPeaks.min[nIdx]));
+          const normDb = normAmp > 1e-6 ? 20 * Math.log10(normAmp) : -120;
+          normStr = normDb <= -99 ? '-∞ dB' : `${normDb.toFixed(1)} dB`;
+        }
+
+        el.waveformTooltip.textContent = `${formatTime(sec)} · Orig ${origStr} → Norm ${normStr}`;
+        const px = ratio * rect.width;
+        const clampedPx = Math.max(110, Math.min(rect.width - 110, px));
+        el.waveformTooltip.style.left = `${clampedPx}px`;
+        el.waveformTooltip.classList.add('visible');
+        drawWaveform();
+      });
+
+      el.waveformStage.addEventListener('mouseleave', () => {
+        state.hoverRatio = null;
+        el.waveformTooltip.classList.remove('visible');
+        drawWaveform();
+      });
+
+      el.waveformStage.addEventListener('click', (e) => {
+        if (!state.originalBuffer) return;
+        const rect = el.waveformStage.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const targetOffset = ratio * state.originalBuffer.duration;
+
+        if (state.isPlaying) {
+          startPlayback(targetOffset);
+        } else {
+          state.playOffsetSec = targetOffset;
+          updateTimeReadout();
+          drawWaveform();
+        }
+      });
+
+      // Keyboard Shortcuts (Space: Play/Pause, A: A/B Toggle, Left/Right on waveform)
+      window.addEventListener('keydown', (e) => {
+        if (!state.originalBuffer) return;
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') {
+          return;
+        }
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlayPause();
+        } else if (e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          switchPlaybackMode(state.mode === 'original' ? 'normalized' : 'original');
+        }
+      });
+
+      el.waveformStage.addEventListener('keydown', (e) => {
+        if (!state.originalBuffer) return;
+        const total = getActiveDurationSec();
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const delta = e.key === 'ArrowRight' ? 1 : -1;
+          const next = Math.max(0, Math.min(total, getCurrentPlayOffsetSec() + delta));
+          if (state.isPlaying) {
+            startPlayback(next);
+          } else {
+            state.playOffsetSec = next;
+            updateTimeReadout();
+            drawWaveform();
+          }
+        }
+      });
+
+      // Responsive canvas redraw on resize
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => drawWaveform());
+        ro.observe(el.waveformStage);
+      } else {
+        window.addEventListener('resize', drawWaveform);
+      }
+
+      // Clean up audio context on unload
+      window.addEventListener('beforeunload', () => {
+        stopActiveSource(false);
+        if (state.audioCtx && state.audioCtx.state !== 'closed') {
+          state.audioCtx.close().catch(() => {});
+        }
+      });
+
+      syncControlInputs();
+    })();
+  </script>
+</body>
+</html>
