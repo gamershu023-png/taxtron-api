@@ -1,0 +1,149 @@
+{
+  "schemaVersion": "1.0.0",
+  "format": "taxtron-template",
+  "id": "reels-viral-hook-916-unified",
+  "name": "Reels / Shorts Viral Hook (Unified Cross-Platform)",
+  "author": "Taxtron Studio",
+  "createdAt": "2026-12-06T20:45:00+05:30",
+  "description": "Portable 1-click dark-mode (#020617 / #38bdf8) template that imports cleanly into BOTH taxtron.in/edit and Taxtron Studio PC with zero code changes and zero local path leakage.",
+  "aspectRatio": "9:16",
+  "aesthetic": {
+    "surface": "#020617",
+    "accent": "#38bdf8",
+    "secondary": "#38d6c4",
+    "highlight": "#facc15"
+  },
+  "webEditPack": {
+    "id": "reels-viral-hook-916-unified",
+    "name": "Reels / Shorts Viral Hook",
+    "category": "2d",
+    "aspectRatio": "9:16",
+    "tags": ["reels", "shorts", "viral", "hook", "hormozi", "beat-sync", "9:16"],
+    "palette": {
+      "primary": "#38bdf8",
+      "secondary": "#facc15",
+      "surface": "#020617",
+      "text": "#f8fafc"
+    },
+    "captionStyle": {
+      "theme": "gold_bold",
+      "yPct": 74,
+      "scale": 1.08,
+      "depth3d": false,
+      "uppercase": true
+    },
+    "motionPreset": {
+      "preferredOverlays": ["headline_wall", "callout_2d", "number_counter"],
+      "zoomPolicy": "rhythmic",
+      "cubicBezier": [0.16, 1, 0.3, 1],
+      "exitBezier": [0.4, 0, 0.2, 1],
+      "transitionStyle": "whip_pan",
+      "showBrandCorner": false,
+      "cornerLabel": "VIRAL HOOK",
+      "defaultOverlayTitle": "STOP SCROLLING",
+      "defaultOverlaySubtitle": "3s Visual Hook • Beat-Synced",
+      "allowFullscreen": false
+    },
+    "colorGrade": "punchy_brand",
+    "vignette": false,
+    "beatSync": true,
+    "pacingRule": {
+      "avgCutSec": 1.9,
+      "introHookSec": 2.8,
+      "cutStyle": "3s Triple Hook + Beat-Snapped Pattern Interrupts"
+    },
+    "musicMood": {
+      "mood": "viral_hype",
+      "bpmMin": 122,
+      "bpmMax": 134,
+      "targetBpm": 128,
+      "proceduralPreset": "viral_hype",
+      "energy": "high"
+    },
+    "brollHooks": [
+      "fast kinetic neon studio workspace close up",
+      "smartphone analytics growth chart dark screen"
+    ],
+    "captionHooks": ["STOP SCROLLING", "HERE IS WHY", "WATCH THIS"],
+    "source": "custom-json-import",
+    "status": "active",
+    "visibility": "private"
+  },
+  "studioPcPreset": {
+    "projectTitle": "Viral Hook Reel (9:16)",
+    "aspectRatio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 60,
+    "splitLayout": "none",
+    "colorGrade": "punchy_brand",
+    "colorAdjust": {
+      "brightness": 0.01,
+      "contrast": 1.06,
+      "saturation": 1.12
+    },
+    "musicDuckingDb": -14,
+    "targetLufs": -14,
+    "enableLoudnorm": true,
+    "enableSidechainDucking": true,
+    "burnCaptions": true,
+    "targetEncoder": "auto",
+    "creditCost": 0,
+    "captionStyle": {
+      "fontName": "Impact",
+      "fontSize": 74,
+      "primaryColor": "#FFFFFF",
+      "highlightColor": "#FACC15",
+      "outlineColor": "#020617",
+      "yPct": 74,
+      "uppercase": true,
+      "bold": true,
+      "animMode": "pop",
+      "borderStyle": 1
+    },
+    "tracks": {
+      "V1": { "muted": false, "locked": false, "label": "A-Cam Hook (Magnetic)" },
+      "V2": { "muted": false, "locked": false, "label": "B-Roll Cutaways" },
+      "V3": { "muted": false, "locked": false, "label": "Hook Banner / PNG" },
+      "V4": { "muted": false, "locked": false, "label": "Overlay 4" },
+      "V5": { "muted": false, "locked": false, "label": "GFX 5" },
+      "V6": { "muted": false, "locked": false, "label": "Brand Watermark" },
+      "A1": { "muted": false, "locked": false, "gainDb": 1.0, "role": "dialogue", "label": "Primary Dialogue" },
+      "A2": { "muted": false, "locked": false, "gainDb": 0, "role": "dialogue", "label": "Voiceover" },
+      "A3": { "muted": false, "locked": false, "gainDb": -9, "role": "music", "label": "Beat Track (128 BPM)" },
+      "A4": { "muted": false, "locked": false, "gainDb": -12, "role": "music", "label": "Riser / Pad" },
+      "A5": { "muted": false, "locked": false, "gainDb": -3, "role": "sfx", "label": "Whoosh / Pop SFX" },
+      "A6": { "muted": false, "locked": false, "gainDb": -4, "role": "sfx", "label": "Hit / Drop SFX" }
+    },
+    "slotRules": {
+      "V1": {
+        "hookWindowSec": 3.0,
+        "hookZoomPunch": true,
+        "alternatingZoomPunch": true,
+        "zoomScale": 1.12,
+        "targetAvgCutSec": 1.9,
+        "transition": "whip_pan"
+      },
+      "V2": {
+        "defaultScale": 0.92,
+        "posX": 0,
+        "posY": -260,
+        "opacity": 1.0
+      }
+    },
+    "starterCaptions": [
+      {
+        "startSec": 0.0,
+        "endSec": 1.4,
+        "text": "STOP SCROLLING RIGHT NOW",
+        "words": [
+          { "text": "STOP", "startSec": 0.0, "endSec": 0.35, "highlight": true },
+          { "text": "SCROLLING", "startSec": 0.35, "endSec": 0.75, "highlight": false },
+          { "text": "RIGHT", "startSec": 0.75, "endSec": 1.05, "highlight": false },
+          { "text": "NOW", "startSec": 1.05, "endSec": 1.4, "highlight": true }
+        ],
+        "userLocked": false
+      }
+    ]
+  }
+}
