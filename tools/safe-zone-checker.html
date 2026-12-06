@@ -1,0 +1,4064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+  <meta name="robots" content="index, follow">
+  <title>Social Safe-Zone Overlay Checker (Reels, Shorts &amp; TikTok) — 100% Local | Taxtron Tools</title>
+  <meta name="description" content="Check Instagram Reels, YouTube Shorts, and TikTok 2026 safe zones on vertical 9:16 videos and images locally in your browser. Interactive Danger Zones, Realistic Mock UI, draggable subtitle collision checker, and 1080×1920 PNG proof &amp; transparent editor overlay exports. Zero uploads.">
+  <link rel="canonical" href="https://taxtron.in/tools/safe-zone-checker.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Taxtron Tools">
+  <meta property="og:title" content="Social Safe-Zone Overlay Checker — 2026 Reels, Shorts &amp; TikTok | Taxtron Tools">
+  <meta property="og:description" content="Verify 1080×1920 safe zones for Instagram Reels, YouTube Shorts, TikTok, and Universal Cross-Post with live video playback, Realistic Mock UI, draggable subtitle collision detection, and transparent editor PNG exports. 100% client-side.">
+  <meta property="og:url" content="https://taxtron.in/tools/safe-zone-checker.html">
+  <meta property="og:image" content="https://taxtron.in/%E2%88%AB.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Social Safe-Zone Overlay Checker — Taxtron Tools">
+  <meta name="twitter:description" content="100% client-side 2026 safe-zone overlay checker for Reels, Shorts &amp; TikTok with video scrub, mock UI preview, draggable caption checker, and 1080×1920 PNG export.">
+  <link rel="icon" href="data:,">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Social Safe-Zone Overlay Checker",
+    "url": "https://taxtron.in/tools/safe-zone-checker.html",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Taxtron", "url": "https://taxtron.in" },
+    "description": "100% client-side 2026 safe-zone overlay checker for Instagram Reels, YouTube Shorts, TikTok, and Universal Cross-Post with video playback, mock UI mode, draggable caption collision testing, and 1080x1920 PNG exports."
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #020617;
+      --surface-2: #0b1120;
+      --surface-3: #131c31;
+      --border: #1e293b;
+      --border-strong: #334155;
+
+      --text: #f8fafc;
+      --text-secondary: #94a3b8;
+      --muted: #64748b;
+
+      --indigo: #6366f1;
+      --indigo-soft: rgba(99, 102, 241, 0.14);
+      --indigo-border: rgba(99, 102, 241, 0.42);
+
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --purple-border: rgba(168, 85, 247, 0.42);
+
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.12);
+      --cyan-border: rgba(34, 211, 238, 0.38);
+
+      --safe: #10b981;
+      --safe-soft: rgba(16, 185, 129, 0.12);
+      --safe-border: rgba(16, 185, 129, 0.36);
+
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.38);
+
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.42);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: dark;
+      background: var(--bg);
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    a:hover {
+      color: #67e8f9;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ================= Header (Matches thumbnail-previewer.html) ================= */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: 60px;
+      padding: 0 20px;
+      background: rgba(9, 9, 11, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+    }
+
+    .header-inner {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .brand:hover {
+      color: var(--text);
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
+    }
+
+    .header-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .breadcrumb-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .breadcrumb-link:hover {
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 99px;
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      color: var(--safe);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .privacy-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--safe);
+      box-shadow: 0 0 8px var(--safe);
+      flex-shrink: 0;
+    }
+
+    /* ================= Main Container ================= */
+    main {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 22px 20px 64px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    /* Hero */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .hero-copy {
+      min-width: 0;
+      flex: 1 1 360px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .hero-eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--indigo), var(--purple));
+    }
+
+    .hero-copy h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 2.8vw, 31px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--text);
+    }
+
+    .hero-copy p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 14px;
+      max-width: 720px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s, box-shadow 0.15s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: #475569;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--indigo), var(--purple));
+      border-color: rgba(168, 85, 247, 0.65);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #4f46e5, #9333ea);
+      border-color: var(--purple);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.38);
+    }
+
+    .btn-cyan {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+
+    .btn-cyan:hover:not(:disabled) {
+      background: rgba(34, 211, 238, 0.2);
+      border-color: var(--cyan);
+      color: #a5f3fc;
+    }
+
+    .btn-indigo {
+      background: var(--indigo-soft);
+      border-color: var(--indigo-border);
+      color: #c7d2fe;
+    }
+
+    .btn-indigo:hover:not(:disabled) {
+      background: rgba(99, 102, 241, 0.24);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+
+    .btn-sm {
+      height: 31px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* Alert Banner */
+    .status-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .status-banner.visible {
+      display: flex;
+    }
+
+    .status-banner.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: #fde68a;
+    }
+
+    .status-banner.error {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #fecaca;
+    }
+
+    .status-banner.info {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: #cffafe;
+    }
+
+    .status-banner strong {
+      color: var(--text);
+    }
+
+    .status-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .status-dismiss {
+      background: transparent;
+      border: none;
+      color: inherit;
+      opacity: 0.75;
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+      padding: 2px 6px;
+      flex-shrink: 0;
+    }
+
+    .status-dismiss:hover {
+      opacity: 1;
+    }
+
+    /* ================= Workbench 2-Column Layout ================= */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .panel-title svg {
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+
+    /* ================= Left Column: Preview Stage ================= */
+    .stage-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .media-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .meta-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .badge.ok {
+      background: var(--safe-soft);
+      border-color: var(--safe-border);
+      color: var(--safe);
+    }
+
+    .badge.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .badge.cyan {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+
+    .badge.indigo {
+      background: var(--indigo-soft);
+      border-color: var(--indigo-border);
+      color: #a5b4fc;
+    }
+
+    .badge.danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #fca5a5;
+    }
+
+    .fit-toggle {
+      display: inline-flex;
+      padding: 2px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    .fit-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .fit-toggle button.active {
+      background: var(--surface-3);
+      color: var(--cyan);
+    }
+
+    /* Phone Stage Frame */
+    .stage-center {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: min(100%, 368px);
+      aspect-ratio: 9 / 16;
+      border-radius: 22px;
+      background: #050507;
+      border: 2px solid var(--border-strong);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(99, 102, 241, 0.12);
+      overflow: hidden;
+      user-select: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .phone-frame.is-dragover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px var(--cyan-soft), 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .stage-backdrop-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 24px 24px;
+      pointer-events: none;
+    }
+
+    #mediaCanvas,
+    #videoPlayer,
+    #overlayCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #mediaCanvas {
+      z-index: 1;
+    }
+
+    #videoPlayer {
+      z-index: 2;
+      background: #050507;
+      object-fit: contain;
+      display: none;
+    }
+
+    #videoPlayer.fit-cover {
+      object-fit: cover;
+    }
+
+    #overlayCanvas {
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Empty State Overlay inside Phone Stage */
+    .stage-empty-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 18px;
+      background: rgba(9, 9, 11, 0.52);
+      backdrop-filter: blur(2px);
+      gap: 10px;
+    }
+
+    .stage-empty-overlay.hidden {
+      display: none;
+    }
+
+    .empty-card {
+      background: rgba(2, 6, 23, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 18px 16px;
+      max-width: 280px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .empty-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--indigo-soft), var(--purple-soft));
+      border: 1px solid var(--indigo-border);
+      color: var(--cyan);
+      display: grid;
+      place-items: center;
+    }
+
+    .empty-card h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .empty-card p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .empty-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 100%;
+      margin-top: 2px;
+    }
+
+    /* Draggable & Resizable Test Subtitle Box */
+    .sub-box {
+      position: absolute;
+      z-index: 6;
+      border: 2px solid var(--safe);
+      background: rgba(2, 6, 23, 0.72);
+      border-radius: 8px;
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      text-align: center;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(16, 185, 129, 0.25);
+      transition: border-color 0.12s, box-shadow 0.12s, background-color 0.12s;
+    }
+
+    .sub-box:active {
+      cursor: grabbing;
+    }
+
+    .sub-box.is-hidden {
+      display: none;
+    }
+
+    .sub-box.is-overlap {
+      border-color: var(--danger);
+      background: rgba(69, 10, 10, 0.78);
+      box-shadow: 0 4px 20px rgba(239, 68, 68, 0.35), 0 0 0 1px rgba(239, 68, 68, 0.45);
+    }
+
+    .sub-box-hud {
+      position: absolute;
+      bottom: calc(100% + 5px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      background: rgba(2, 6, 23, 0.94);
+      border: 1px solid var(--safe);
+      color: var(--safe);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    .sub-box.is-overlap .sub-box-hud {
+      border-color: var(--danger);
+      color: #fca5a5;
+      background: rgba(69, 10, 10, 0.95);
+    }
+
+    .sub-box.hud-inside .sub-box-hud {
+      bottom: auto;
+      top: 4px;
+    }
+
+    .sub-box-text {
+      color: #ffffff;
+      font-weight: 800;
+      font-size: clamp(11px, 2.2vw, 15px);
+      line-height: 1.22;
+      letter-spacing: -0.01em;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      word-break: break-word;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .sub-box-coords {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+      background: rgba(9, 9, 11, 0.88);
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .sub-box.coords-inside .sub-box-coords {
+      top: auto;
+      bottom: 3px;
+    }
+
+    .sub-handle {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text);
+      border: 2px solid var(--safe);
+      z-index: 8;
+      touch-action: none;
+    }
+
+    .sub-box.is-overlap .sub-handle {
+      border-color: var(--danger);
+    }
+
+    .sub-handle.nw { top: -7px; left: -7px; cursor: nwse-resize; }
+    .sub-handle.ne { top: -7px; right: -7px; cursor: nesw-resize; }
+    .sub-handle.sw { bottom: -7px; left: -7px; cursor: nesw-resize; }
+    .sub-handle.se { bottom: -7px; right: -7px; cursor: nwse-resize; }
+
+    /* Video Controls Bar */
+    .video-controls {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .video-controls.visible {
+      display: flex;
+    }
+
+    .video-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .video-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .video-btn:hover {
+      background: var(--surface-3);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+
+    .video-btn.is-primary {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #fff;
+    }
+
+    .video-btn.is-primary:hover {
+      background: #4f46e5;
+    }
+
+    .video-scrubber {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .timecode-readout {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .timecode-readout span {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Compact Dropzone Footer under Stage */
+    .stage-drop-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-strong);
+      background: rgba(9, 9, 11, 0.6);
+      font-size: 12px;
+      color: var(--text-secondary);
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .stage-drop-bar.is-dragover {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    .drop-bar-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1 1 160px;
+    }
+
+    .drop-bar-name {
+      color: var(--text);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .drop-bar-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .drop-bar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* ================= Right Column: Inspector & Controls ================= */
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* Platform Preset Grid */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .preset-btn {
+      text-align: left;
+      padding: 12px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+      min-width: 0;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .preset-btn.active {
+      border-color: var(--indigo);
+      background: linear-gradient(160deg, rgba(99, 102, 241, 0.16), rgba(168, 85, 247, 0.08));
+      box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.35);
+    }
+
+    .preset-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .preset-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .preset-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .preset-btn.active .preset-tag {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: var(--cyan-border);
+    }
+
+    .preset-margins {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .preset-safe {
+      font-size: 11.5px;
+      color: var(--safe);
+      font-weight: 600;
+    }
+
+    /* Margin Readout Strip */
+    .margin-strip {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .margin-cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .margin-cell-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .margin-cell-val {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .margin-cell.safe-cell {
+      border-color: var(--safe-border);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .margin-cell.safe-cell .margin-cell-val {
+      color: var(--safe);
+    }
+
+    /* Overlay Mode Segmented Switch */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      gap: 4px;
+    }
+
+    .segmented button {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .segmented button:hover:not(.active) {
+      color: var(--text);
+    }
+
+    .segmented button.active {
+      background: var(--surface-3);
+      color: var(--text);
+      border-color: var(--indigo-border);
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.18);
+    }
+
+    /* Control Rows & Sliders */
+    .control-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .control-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-top label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .val-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 2px 7px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--surface-3);
+      border-radius: 99px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid var(--bg);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid var(--bg);
+      cursor: pointer;
+    }
+
+    /* Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .switch-copy strong {
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .switch-copy span {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 99px;
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .switch-track::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      transition: transform 0.15s, background-color 0.15s;
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+    }
+
+    .switch input:checked + .switch-track::before {
+      transform: translateX(18px);
+      background: var(--cyan);
+    }
+
+    .switch input:focus-visible + .switch-track {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    /* Optional Crop Guides Checkboxes */
+    .crop-guides-wrap {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sub-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .crop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .crop-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+      min-width: 0;
+    }
+
+    .crop-check:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .crop-check input {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .crop-check-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .crop-check-text strong {
+      font-size: 12px;
+      color: var(--text);
+      line-height: 1.2;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .crop-check-text span {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .crop-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Subtitle Box Inspector Panel */
+    .subtitle-status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .collision-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      color: var(--safe);
+    }
+
+    .collision-pill.overlap {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #fca5a5;
+    }
+
+    .collision-pill.off {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--muted);
+    }
+
+    .subtitle-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .text-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .text-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px var(--cyan-soft);
+    }
+
+    .coords-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .coord-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .coord-box span {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .coord-box strong {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .subtitle-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Exports Panel */
+    .export-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .export-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      justify-content: space-between;
+    }
+
+    .export-card h3 {
+      margin: 0 0 4px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .export-card p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Reference Table Details */
+    .ref-details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .ref-summary {
+      list-style: none;
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      transition: background-color 0.15s;
+    }
+
+    .ref-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .ref-summary:hover {
+      background: var(--surface-2);
+    }
+
+    .ref-chevron {
+      color: var(--text-secondary);
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+
+    .ref-details[open] .ref-chevron {
+      transform: rotate(180deg);
+    }
+
+    .ref-body {
+      padding: 0 18px 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .spec-table th,
+    .spec-table td {
+      padding: 9px 11px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .spec-table th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .spec-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* More Free Creator Tools Cross-Link Bar */
+    .related-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .related-strip-copy h2 {
+      margin: 0 0 3px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .related-strip-copy p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .related-strip-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Footer (Matches thumbnail-previewer.html) */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 22px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      background: var(--bg);
+    }
+
+    .site-footer a {
+      color: var(--text-secondary);
+    }
+
+    .site-footer a:hover {
+      color: var(--cyan);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 100;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-3);
+      border: 1px solid var(--indigo-border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: calc(100vw - 36px);
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ================= Responsive Breakpoints ================= */
+    @media (max-width: 1040px) {
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+      .phone-frame {
+        width: min(100%, 360px);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .site-header {
+        padding: 0 12px;
+      }
+      .header-sep {
+        display: none;
+      }
+      .breadcrumb-link {
+        padding: 4px 7px;
+        font-size: 12px;
+      }
+      .privacy-badge {
+        padding: 4px 8px;
+        font-size: 10.5px;
+      }
+      .hide-xs {
+        display: none;
+      }
+      main {
+        padding: 16px 12px 48px;
+        gap: 14px;
+      }
+      .panel {
+        padding: 13px;
+      }
+      .preset-grid,
+      .control-grid-2,
+      .crop-grid,
+      .export-grid {
+        grid-template-columns: 1fr;
+      }
+      .margin-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .margin-cell.safe-cell {
+        grid-column: 1 / -1;
+      }
+      .coords-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .phone-frame {
+        width: min(100%, 336px);
+        border-radius: 18px;
+      }
+      .hero-actions {
+        width: 100%;
+      }
+      .hero-actions .btn {
+        flex: 1 1 auto;
+      }
+      .video-controls-row {
+        flex-wrap: wrap;
+      }
+      .video-scrubber {
+        order: 3;
+        flex: 1 0 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a class="brand" href="/">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>TAXTRON</span>
+        </a>
+        <span class="header-sep" aria-hidden="true"></span>
+        <a class="breadcrumb-link" href="/tools/index.html">← All Local Tools</a>
+      </div>
+      <div class="header-right">
+        <div class="privacy-badge" title="All video playback, canvas overlays, and PNG exports execute strictly in local browser memory.">
+          <span class="privacy-pulse" aria-hidden="true"></span>
+          <span>100% Local<span class="hide-xs"> • Zero Uploads</span></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="hero-eyebrow">
+          <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+          <span>2026 Vertical Video Specs · 1080 × 1920 Canvas</span>
+        </div>
+        <h1>Social Safe-Zone Overlay Checker</h1>
+        <p>Check 2026 Instagram Reels, YouTube Shorts, TikTok, and Universal Cross-Post UI dead zones on your 9:16 images or videos — with realistic mock UI, draggable subtitle collision detection, and 1080×1920 editor PNG exports.</p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary" id="loadSampleBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Load Sample 9:16 Frame
+        </button>
+        <button type="button" class="btn btn-cyan" id="heroUploadBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Load Image / Video
+        </button>
+        <button type="button" class="btn btn-ghost" id="resetMediaBtn" title="Clear loaded media and reset overlays">Reset</button>
+      </div>
+    </section>
+
+    <!-- Status / Aspect Ratio Warning Banner -->
+    <div id="statusBanner" class="status-banner" role="alert" aria-live="polite">
+      <div class="status-banner-left">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div id="statusBannerText"></div>
+      </div>
+      <button type="button" class="status-dismiss" id="statusDismissBtn" aria-label="Dismiss notification">&times;</button>
+    </div>
+
+    <input type="file" id="fileInput" class="sr-only" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm">
+
+    <!-- Main 2-Column Workbench -->
+    <div class="workbench">
+      <!-- Left Column: Live 9:16 Stage & Media Player -->
+      <section class="panel stage-panel" aria-label="9:16 preview stage">
+        <div class="media-meta-bar">
+          <div class="meta-badges">
+            <span class="badge indigo" id="mediaTypeBadge">NO MEDIA</span>
+            <span class="badge" id="resolutionBadge">1080 × 1920</span>
+            <span class="badge ok" id="aspectBadge">9:16 GUIDE</span>
+          </div>
+          <div class="fit-toggle" role="group" aria-label="Media fit mode" title="How non-9:16 media fits the 1080×1920 frame">
+            <button type="button" id="fitContainBtn" class="active" aria-pressed="true">Fit</button>
+            <button type="button" id="fitCoverBtn" aria-pressed="false">Fill</button>
+          </div>
+        </div>
+
+        <div class="stage-center">
+          <div class="phone-frame" id="phoneFrame" aria-label="9:16 safe-zone preview canvas">
+            <div class="stage-backdrop-grid" aria-hidden="true"></div>
+            <canvas id="mediaCanvas" width="1080" height="1920"></canvas>
+            <video id="videoPlayer" playsinline preload="metadata"></video>
+            <canvas id="overlayCanvas" width="1080" height="1920"></canvas>
+
+            <!-- Draggable & Resizable Test Subtitle Box -->
+            <div class="sub-box" id="subBox" role="region" aria-label="Draggable test subtitle box">
+              <div class="sub-box-hud" id="subBoxHud">SAFE</div>
+              <div class="sub-box-text" id="subBoxText">WAIT FOR THE REVEAL...</div>
+              <div class="sub-box-coords" id="subBoxCoords">X:140 Y:780</div>
+              <div class="sub-handle nw" data-handle="nw" aria-label="Resize top-left"></div>
+              <div class="sub-handle ne" data-handle="ne" aria-label="Resize top-right"></div>
+              <div class="sub-handle sw" data-handle="sw" aria-label="Resize bottom-left"></div>
+              <div class="sub-handle se" data-handle="se" aria-label="Resize bottom-right"></div>
+            </div>
+
+            <!-- Empty State Prompt -->
+            <div class="stage-empty-overlay" id="stageEmptyOverlay">
+              <div class="empty-card">
+                <div class="empty-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                </div>
+                <h2>Drop a 9:16 Image or Video</h2>
+                <p>PNG, JPG, WEBP, MP4, MOV, or WEBM — 100% local in your browser. Or test immediately with a synthetic 1080×1920 frame.</p>
+                <div class="empty-actions">
+                  <button type="button" class="btn btn-primary btn-sm btn-block" id="emptySampleBtn">Load Sample 9:16 Frame</button>
+                  <button type="button" class="btn btn-sm btn-block" id="emptyUploadBtn">Choose Local File</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Video Transport Bar (visible when video loaded) -->
+        <div class="video-controls" id="videoControls" aria-label="Video playback controls">
+          <div class="video-controls-row">
+            <button type="button" class="video-btn is-primary" id="playPauseBtn" aria-label="Play or pause video" title="Play / Pause (Space)">
+              <svg id="playIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <svg id="pauseIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="display:none;" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            </button>
+            <input type="range" class="video-scrubber" id="videoScrubber" min="0" max="1000" step="1" value="0" aria-label="Video timeline scrubber">
+            <div class="timecode-readout" id="timecodeReadout">00:00.0 <span>/ 00:00.0</span></div>
+            <button type="button" class="video-btn" id="muteBtn" aria-label="Toggle mute" title="Mute / Unmute">
+              <svg id="volOnIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <svg id="volOffIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact Dropzone / Replace Bar -->
+        <div class="stage-drop-bar" id="stageDropBar">
+          <div class="drop-bar-info">
+            <span class="drop-bar-name" id="loadedFileName">No file loaded — drag &amp; drop onto preview</span>
+            <span class="drop-bar-sub" id="loadedFileMeta">Supports PNG, JPG, WEBP, MP4, MOV, WEBM · Paste image with Ctrl+V</span>
+          </div>
+          <div class="drop-bar-actions">
+            <button type="button" class="btn btn-sm" id="barUploadBtn">Browse File</button>
+            <button type="button" class="btn btn-sm btn-indigo" id="barSampleBtn">Sample 9:16</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Presets, Display Options, Subtitle Box & Exports -->
+      <div class="controls-stack">
+        <!-- 1. Platform Safe-Zone Presets -->
+        <section class="panel" aria-label="2026 platform safe-zone presets">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+              2026 Safe-Zone Presets (1080 × 1920)
+            </h2>
+            <span class="badge cyan" id="activePresetBadge">Instagram Reels</span>
+          </div>
+
+          <div class="preset-grid" role="radiogroup" aria-label="Platform safe-zone preset">
+            <button type="button" class="preset-btn active" data-preset="reels" aria-checked="true" role="radio">
+              <div class="preset-top">
+                <span class="preset-name">Instagram Reels</span>
+                <span class="preset-tag">2026</span>
+              </div>
+              <div class="preset-margins">T 270 · B 670 · L 65 · R 230</div>
+              <div class="preset-safe">Safe Box: 785 × 980px (Bottom 40% rail)</div>
+            </button>
+
+            <button type="button" class="preset-btn" data-preset="shorts" aria-checked="false" role="radio">
+              <div class="preset-top">
+                <span class="preset-name">YouTube Shorts</span>
+                <span class="preset-tag">2026</span>
+              </div>
+              <div class="preset-margins">T 380 · B 380 · L 60 · R 120</div>
+              <div class="preset-safe">Safe Box: 900 × 1160px</div>
+            </button>
+
+            <button type="button" class="preset-btn" data-preset="tiktok" aria-checked="false" role="radio">
+              <div class="preset-top">
+                <span class="preset-name">TikTok</span>
+                <span class="preset-tag">2026</span>
+              </div>
+              <div class="preset-margins">T 250 · B 480 · L 60 · R 180</div>
+              <div class="preset-safe">Safe Box: 840 × 1190px</div>
+            </button>
+
+            <button type="button" class="preset-btn" data-preset="universal" aria-checked="false" role="radio">
+              <div class="preset-top">
+                <span class="preset-name">Universal Cross-Post</span>
+                <span class="preset-tag">ALL-IN-ONE</span>
+              </div>
+              <div class="preset-margins">T 380 · B 670 · L 65 · R 230</div>
+              <div class="preset-safe">Guaranteed Safe: 785 × 870px</div>
+            </button>
+          </div>
+
+          <div class="margin-strip" aria-label="Active preset margin readout">
+            <div class="margin-cell">
+              <span class="margin-cell-label">Top</span>
+              <span class="margin-cell-val" id="readoutTop">270px</span>
+            </div>
+            <div class="margin-cell">
+              <span class="margin-cell-label">Bottom</span>
+              <span class="margin-cell-val" id="readoutBottom">670px</span>
+            </div>
+            <div class="margin-cell">
+              <span class="margin-cell-label">Left</span>
+              <span class="margin-cell-val" id="readoutLeft">65px</span>
+            </div>
+            <div class="margin-cell">
+              <span class="margin-cell-label">Right</span>
+              <span class="margin-cell-val" id="readoutRight">230px</span>
+            </div>
+            <div class="margin-cell safe-cell">
+              <span class="margin-cell-label">Safe Area</span>
+              <span class="margin-cell-val" id="readoutSafe">785×980</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Overlay Display & Crop Guides -->
+        <section class="panel" aria-label="Overlay display mode and guides">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              Overlay Mode &amp; Guides
+            </h2>
+          </div>
+
+          <div class="segmented" role="tablist" aria-label="Overlay visualization mode">
+            <button type="button" id="modeDangerBtn" class="active" role="tab" aria-selected="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" stroke-dasharray="3 2"/></svg>
+              Danger Zones
+            </button>
+            <button type="button" id="modeMockBtn" role="tab" aria-selected="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="15" r="1"/><line x1="9" y1="18" x2="13" y2="18"/></svg>
+              Realistic Mock UI
+            </button>
+          </div>
+
+          <div class="control-grid-2">
+            <div class="control-box">
+              <div class="control-top">
+                <label for="opacitySlider">Mask Opacity</label>
+                <output class="val-pill" id="opacityValue" for="opacitySlider">32%</output>
+              </div>
+              <input type="range" id="opacitySlider" min="15" max="85" step="1" value="32">
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;color:var(--muted);">
+                <span>15%</span><span>50%</span><span>85%</span>
+              </div>
+            </div>
+
+            <div class="control-box" style="justify-content:center;">
+              <div class="switch-row">
+                <div class="switch-copy">
+                  <strong>Rule-of-Thirds Grid</strong>
+                  <span>3×3 framing lines &amp; power points</span>
+                </div>
+                <label class="switch" aria-label="Toggle Rule-of-Thirds grid">
+                  <input type="checkbox" id="thirdsToggle">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="crop-guides-wrap">
+            <span class="sub-label">Optional Crop Guides (Centered on 1080 × 1920)</span>
+            <div class="crop-grid">
+              <label class="crop-check">
+                <input type="checkbox" id="crop34Toggle">
+                <span class="crop-check-text">
+                  <strong><span class="crop-swatch" style="background:#22d3ee;"></span>3:4 IG Grid</strong>
+                  <span>1080 × 1440</span>
+                </span>
+              </label>
+
+              <label class="crop-check">
+                <input type="checkbox" id="crop45Toggle">
+                <span class="crop-check-text">
+                  <strong><span class="crop-swatch" style="background:#a855f7;"></span>4:5 Feed</strong>
+                  <span>1080 × 1350</span>
+                </span>
+              </label>
+
+              <label class="crop-check">
+                <input type="checkbox" id="crop11Toggle">
+                <span class="crop-check-text">
+                  <strong><span class="crop-swatch" style="background:#6366f1;"></span>1:1 Square</strong>
+                  <span>1080 × 1080</span>
+                </span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Draggable Test Subtitle Box -->
+        <section class="panel" aria-label="Draggable test subtitle box">
+          <div class="subtitle-status-row">
+            <h2 class="panel-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="6" y1="15" x2="14" y2="15"/></svg>
+              Draggable Test Subtitle Box
+            </h2>
+            <span class="collision-pill" id="collisionStatusPill">SAFE</span>
+          </div>
+
+          <div class="subtitle-controls">
+            <div class="switch-row">
+              <div class="switch-copy">
+                <strong>Show Interactive Caption Box</strong>
+                <span>Drag body to move · Drag corner dots to resize on preview</span>
+              </div>
+              <label class="switch" aria-label="Toggle draggable test subtitle box">
+                <input type="checkbox" id="subtitleToggle" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div>
+              <label for="subtitleTextInput" class="sr-only">Test subtitle text</label>
+              <input type="text" id="subtitleTextInput" class="text-input" value="WAIT FOR THE REVEAL..." maxlength="80" placeholder="Type caption text to test placement...">
+            </div>
+
+            <div class="coords-grid" aria-label="Subtitle box coordinates in 1080 by 1920 pixels">
+              <div class="coord-box">
+                <span>X (px)</span>
+                <strong id="coordX">140</strong>
+              </div>
+              <div class="coord-box">
+                <span>Y (px)</span>
+                <strong id="coordY">780</strong>
+              </div>
+              <div class="coord-box">
+                <span>Width</span>
+                <strong id="coordW">640</strong>
+              </div>
+              <div class="coord-box">
+                <span>Height</span>
+                <strong id="coordH">190</strong>
+              </div>
+            </div>
+
+            <div class="subtitle-btn-row">
+              <button type="button" class="btn btn-sm btn-cyan" id="centerSubBtn">Center in Safe Box</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="testOverlapBtn">Preview Lower-Third</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Client-Side 1080x1920 Canvas Exports -->
+        <section class="panel" aria-label="Client-side PNG exports">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Client-Side Canvas Exports (1080 × 1920)
+            </h2>
+            <span class="badge">PNG · Lossless</span>
+          </div>
+
+          <div class="export-grid">
+            <div class="export-card">
+              <div>
+                <h3>Annotated Proof PNG</h3>
+                <p>Composites the current image or video frame + active overlay &amp; caption test box into a 1080×1920 review image.</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-block" id="exportProofBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export Annotated Proof PNG
+              </button>
+            </div>
+
+            <div class="export-card">
+              <div>
+                <h3>Transparent Editor Overlay PNG</h3>
+                <p>Exports a transparent 1080×1920 guide layer for Premiere Pro, CapCut, or DaVinci Resolve timelines.</p>
+              </div>
+              <button type="button" class="btn btn-cyan btn-block" id="exportOverlayBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                Download Transparent Editor PNG
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Collapsible 2026 Safe-Zone Coordinate Spec Sheet -->
+    <details class="ref-details">
+      <summary class="ref-summary">
+        <span>2026 Vertical Video Safe-Zone Pixel Reference (1080 × 1920)</span>
+        <svg class="ref-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <div class="ref-body">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Platform / Guide</th>
+                <th>Top Margin</th>
+                <th>Bottom Margin</th>
+                <th>Left Margin</th>
+                <th>Right Margin</th>
+                <th>Guaranteed Safe Box</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Instagram Reels</strong></td>
+                <td class="mono">270 px</td>
+                <td class="mono">670 px</td>
+                <td class="mono">65 px</td>
+                <td class="mono">230 px (Bottom 40% rail)</td>
+                <td class="mono" style="color:var(--safe);">785 × 980 px</td>
+              </tr>
+              <tr>
+                <td><strong>YouTube Shorts</strong></td>
+                <td class="mono">380 px</td>
+                <td class="mono">380 px</td>
+                <td class="mono">60 px</td>
+                <td class="mono">120 px</td>
+                <td class="mono" style="color:var(--safe);">900 × 1160 px</td>
+              </tr>
+              <tr>
+                <td><strong>TikTok</strong></td>
+                <td class="mono">250 px</td>
+                <td class="mono">480 px</td>
+                <td class="mono">60 px</td>
+                <td class="mono">180 px</td>
+                <td class="mono" style="color:var(--safe);">840 × 1190 px</td>
+              </tr>
+              <tr>
+                <td><strong>Universal Cross-Post (All-in-One)</strong></td>
+                <td class="mono">380 px</td>
+                <td class="mono">670 px</td>
+                <td class="mono">65 px</td>
+                <td class="mono">230 px</td>
+                <td class="mono" style="color:var(--cyan);">785 × 870 px</td>
+              </tr>
+              <tr>
+                <td><strong>3:4 IG Grid Crop</strong></td>
+                <td class="mono">240 px</td>
+                <td class="mono">240 px</td>
+                <td class="mono">0 px</td>
+                <td class="mono">0 px</td>
+                <td class="mono">1080 × 1440 px</td>
+              </tr>
+              <tr>
+                <td><strong>4:5 Feed Crop</strong></td>
+                <td class="mono">285 px</td>
+                <td class="mono">285 px</td>
+                <td class="mono">0 px</td>
+                <td class="mono">0 px</td>
+                <td class="mono">1080 × 1350 px</td>
+              </tr>
+              <tr>
+                <td><strong>1:1 Square Crop</strong></td>
+                <td class="mono">420 px</td>
+                <td class="mono">420 px</td>
+                <td class="mono">0 px</td>
+                <td class="mono">0 px</td>
+                <td class="mono">1080 × 1080 px</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <!-- More Free Creator Tools Cross-Link Bar -->
+    <section class="related-strip" aria-label="More Free Creator Tools">
+      <div class="related-strip-copy">
+        <h2>More Free Creator Tools</h2>
+        <p>Trim dead air, master loudness to <code>-14 LUFS</code>, or split-test thumbnails — 100% local in your browser with zero uploads.</p>
+      </div>
+      <div class="related-strip-links">
+        <a class="btn btn-sm" href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a>
+        <a class="btn btn-sm" href="/tools/loudness-normalizer.html">Loudness Normalizer (-14 LUFS)</a>
+        <a class="btn btn-sm" href="/tools/thumbnail-previewer.html">Thumbnail Split-Test Previewer</a>
+        <a class="btn btn-sm" href="/tools/metadata-scrubber.html">EXIF &amp; AI-Metadata Scrubber</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Built by <a href="https://taxtron.in">Taxtron</a> · <a href="/tools/index.html">All Local Tools</a> · <a href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/tools/thumbnail-previewer.html">Thumbnail Previewer</a> · <a href="/tools/metadata-scrubber.html">Metadata Scrubber</a> · <a href="/studio">Studio PC</a> · <a href="/edit">Web Lite</a> · <a href="/privacy">Privacy</a> · 100% Client-Side, Zero Uploads
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+     * 2026 Safe-Zone Coordinate Presets (Normalized to 1080 x 1920)
+     * ========================================================================= */
+    const CANVAS_W = 1080;
+    const CANVAS_H = 1920;
+
+    const PRESETS = Object.freeze({
+      reels: {
+        id: 'reels',
+        name: 'Instagram Reels',
+        shortName: 'IG Reels',
+        top: 270,
+        bottom: 670,
+        left: 65,
+        right: 230,
+        rightNote: 'Bottom 40% Action Rail'
+      },
+      shorts: {
+        id: 'shorts',
+        name: 'YouTube Shorts',
+        shortName: 'YT Shorts',
+        top: 380,
+        bottom: 380,
+        left: 60,
+        right: 120,
+        rightNote: 'Shorts Action Stack'
+      },
+      tiktok: {
+        id: 'tiktok',
+        name: 'TikTok',
+        shortName: 'TikTok',
+        top: 250,
+        bottom: 480,
+        left: 60,
+        right: 180,
+        rightNote: 'TikTok Action Rail'
+      },
+      universal: {
+        id: 'universal',
+        name: 'Universal Cross-Post',
+        shortName: 'Universal',
+        top: 380,
+        bottom: 670,
+        left: 65,
+        right: 230,
+        rightNote: 'Worst-Case Action Rail'
+      }
+    });
+
+    const CROP_GUIDES = Object.freeze({
+      crop34: { label: '3:4 IG GRID · 1080×1440', w: 1080, h: 1440, color: '#22d3ee' },
+      crop45: { label: '4:5 FEED · 1080×1350',    w: 1080, h: 1350, color: '#a855f7' },
+      crop11: { label: '1:1 SQUARE · 1080×1080',  w: 1080, h: 1080, color: '#6366f1' }
+    });
+
+    /* =========================================================================
+     * Application State
+     * ========================================================================= */
+    const state = {
+      presetKey: 'reels',
+      overlayMode: 'danger', // 'danger' | 'mock'
+      opacityPct: 32,        // 15..85
+      showThirds: false,
+      crops: {
+        crop34: false,
+        crop45: false,
+        crop11: false
+      },
+      fitMode: 'contain',    // 'contain' | 'cover'
+
+      mediaType: 'none',     // 'none' | 'sample' | 'image' | 'video'
+      mediaName: '',
+      mediaWidth: CANVAS_W,
+      mediaHeight: CANVAS_H,
+      objectUrl: null,
+      imageEl: null,
+      sampleCanvas: null,
+
+      // Draggable / resizable test subtitle box in 1080x1920 pixel space
+      sub: {
+        visible: true,
+        text: 'WAIT FOR THE REVEAL...',
+        x: 135,
+        y: 780,
+        w: 640,
+        h: 190
+      },
+
+      isScrubbing: false,
+      videoRafId: null
+    };
+
+    /* =========================================================================
+     * DOM References
+     * ========================================================================= */
+    const el = {
+      statusBanner:       document.getElementById('statusBanner'),
+      statusBannerText:   document.getElementById('statusBannerText'),
+      statusDismissBtn:   document.getElementById('statusDismissBtn'),
+      fileInput:          document.getElementById('fileInput'),
+
+      loadSampleBtn:      document.getElementById('loadSampleBtn'),
+      heroUploadBtn:      document.getElementById('heroUploadBtn'),
+      resetMediaBtn:      document.getElementById('resetMediaBtn'),
+      emptySampleBtn:     document.getElementById('emptySampleBtn'),
+      emptyUploadBtn:     document.getElementById('emptyUploadBtn'),
+      barUploadBtn:       document.getElementById('barUploadBtn'),
+      barSampleBtn:       document.getElementById('barSampleBtn'),
+
+      mediaTypeBadge:     document.getElementById('mediaTypeBadge'),
+      resolutionBadge:    document.getElementById('resolutionBadge'),
+      aspectBadge:        document.getElementById('aspectBadge'),
+      fitContainBtn:      document.getElementById('fitContainBtn'),
+      fitCoverBtn:        document.getElementById('fitCoverBtn'),
+
+      phoneFrame:         document.getElementById('phoneFrame'),
+      mediaCanvas:        document.getElementById('mediaCanvas'),
+      videoPlayer:        document.getElementById('videoPlayer'),
+      overlayCanvas:      document.getElementById('overlayCanvas'),
+      stageEmptyOverlay:  document.getElementById('stageEmptyOverlay'),
+      stageDropBar:       document.getElementById('stageDropBar'),
+      loadedFileName:     document.getElementById('loadedFileName'),
+      loadedFileMeta:     document.getElementById('loadedFileMeta'),
+
+      videoControls:      document.getElementById('videoControls'),
+      playPauseBtn:       document.getElementById('playPauseBtn'),
+      playIcon:           document.getElementById('playIcon'),
+      pauseIcon:          document.getElementById('pauseIcon'),
+      videoScrubber:      document.getElementById('videoScrubber'),
+      timecodeReadout:    document.getElementById('timecodeReadout'),
+      muteBtn:            document.getElementById('muteBtn'),
+      volOnIcon:          document.getElementById('volOnIcon'),
+      volOffIcon:         document.getElementById('volOffIcon'),
+
+      presetButtons:      Array.from(document.querySelectorAll('.preset-btn[data-preset]')),
+      activePresetBadge:  document.getElementById('activePresetBadge'),
+      readoutTop:         document.getElementById('readoutTop'),
+      readoutBottom:      document.getElementById('readoutBottom'),
+      readoutLeft:        document.getElementById('readoutLeft'),
+      readoutRight:       document.getElementById('readoutRight'),
+      readoutSafe:        document.getElementById('readoutSafe'),
+
+      modeDangerBtn:      document.getElementById('modeDangerBtn'),
+      modeMockBtn:        document.getElementById('modeMockBtn'),
+      opacitySlider:      document.getElementById('opacitySlider'),
+      opacityValue:       document.getElementById('opacityValue'),
+      thirdsToggle:       document.getElementById('thirdsToggle'),
+      crop34Toggle:       document.getElementById('crop34Toggle'),
+      crop45Toggle:       document.getElementById('crop45Toggle'),
+      crop11Toggle:       document.getElementById('crop11Toggle'),
+
+      subBox:             document.getElementById('subBox'),
+      subBoxHud:          document.getElementById('subBoxHud'),
+      subBoxText:         document.getElementById('subBoxText'),
+      subBoxCoords:       document.getElementById('subBoxCoords'),
+      subtitleToggle:     document.getElementById('subtitleToggle'),
+      subtitleTextInput:  document.getElementById('subtitleTextInput'),
+      collisionStatusPill:document.getElementById('collisionStatusPill'),
+      coordX:             document.getElementById('coordX'),
+      coordY:             document.getElementById('coordY'),
+      coordW:             document.getElementById('coordW'),
+      coordH:             document.getElementById('coordH'),
+      centerSubBtn:       document.getElementById('centerSubBtn'),
+      testOverlapBtn:     document.getElementById('testOverlapBtn'),
+
+      exportProofBtn:     document.getElementById('exportProofBtn'),
+      exportOverlayBtn:   document.getElementById('exportOverlayBtn'),
+      toast:              document.getElementById('toast')
+    };
+
+    const mediaCtx = el.mediaCanvas.getContext('2d');
+    const overlayCtx = el.overlayCanvas.getContext('2d');
+
+    /* =========================================================================
+     * Utilities
+     * ========================================================================= */
+    let toastTimer = null;
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove('visible'), 2500);
+    }
+
+    function showBanner(type, htmlMsg) {
+      el.statusBanner.className = `status-banner visible ${type}`;
+      el.statusBannerText.innerHTML = htmlMsg;
+    }
+
+    function clearBanner() {
+      el.statusBanner.className = 'status-banner';
+      el.statusBannerText.textContent = '';
+    }
+
+    function getActivePreset() {
+      return PRESETS[state.presetKey];
+    }
+
+    function getSafeRect(preset = getActivePreset()) {
+      return {
+        x: preset.left,
+        y: preset.top,
+        w: CANVAS_W - preset.left - preset.right,
+        h: CANVAS_H - preset.top - preset.bottom
+      };
+    }
+
+    function formatTimecode(seconds) {
+      const s = Number.isFinite(seconds) && seconds >= 0 ? seconds : 0;
+      const mins = Math.floor(s / 60);
+      const rem = s - mins * 60;
+      const wholeSec = Math.floor(rem);
+      const tenths = Math.floor((rem - wholeSec) * 10);
+      return `${String(mins).padStart(2, '0')}:${String(wholeSec).padStart(2, '0')}.${tenths}`;
+    }
+
+    function formatAspectRatio(w, h) {
+      if (!w || !h) return { label: '9:16', is916: true };
+      const ratio = w / h;
+      const target916 = 9 / 16;
+      if (Math.abs(ratio - target916) <= 0.025) return { label: '9:16', is916: true };
+      if (Math.abs(ratio - 16 / 9) <= 0.04) return { label: '16:9', is916: false };
+      if (Math.abs(ratio - 4 / 5) <= 0.03) return { label: '4:5', is916: false };
+      if (Math.abs(ratio - 3 / 4) <= 0.03) return { label: '3:4', is916: false };
+      if (Math.abs(ratio - 1) <= 0.03) return { label: '1:1', is916: false };
+      if (Math.abs(ratio - 2 / 3) <= 0.03) return { label: '2:3', is916: false };
+      // Simplify integer ratio if clean
+      const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+      const d = gcd(Math.round(w), Math.round(h));
+      const rw = Math.round(w / d);
+      const rh = Math.round(h / d);
+      if (rw <= 21 && rh <= 21) return { label: `${rw}:${rh}`, is916: false };
+      return { label: `${ratio.toFixed(2)}:1`, is916: false };
+    }
+
+    function computeDrawRect(srcW, srcH, dstW, dstH, fitMode) {
+      if (!srcW || !srcH) return { dx: 0, dy: 0, dw: dstW, dh: dstH };
+      const srcRatio = srcW / srcH;
+      const dstRatio = dstW / dstH;
+      let dw, dh;
+      if (fitMode === 'cover') {
+        if (srcRatio > dstRatio) {
+          dh = dstH;
+          dw = dh * srcRatio;
+        } else {
+          dw = dstW;
+          dh = dw / srcRatio;
+        }
+      } else {
+        if (srcRatio > dstRatio) {
+          dw = dstW;
+          dh = dw / srcRatio;
+        } else {
+          dh = dstH;
+          dw = dh * srcRatio;
+        }
+      }
+      return {
+        dx: (dstW - dw) / 2,
+        dy: (dstH - dh) / 2,
+        dw,
+        dh
+      };
+    }
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    /* =========================================================================
+     * Synthetic 1080x1920 Creator Sample Frame Generator
+     * Includes top hook text, studio focal subject, lower-third subtitle,
+     * and bottom-right corner badge so collisions are immediately testable.
+     * ========================================================================= */
+    function generateSampleFrameCanvas() {
+      const c = document.createElement('canvas');
+      c.width = CANVAS_W;
+      c.height = CANVAS_H;
+      const ctx = c.getContext('2d');
+
+      // Deep studio gradient background
+      const bgGrad = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H);
+      bgGrad.addColorStop(0, '#0f172a');
+      bgGrad.addColorStop(0.45, '#1e1b4b');
+      bgGrad.addColorStop(0.82, '#09090b');
+      bgGrad.addColorStop(1, '#020617');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      // Ambient studio rim lights (indigo, purple, cyan bokeh)
+      const glow1 = ctx.createRadialGradient(220, 560, 20, 220, 560, 480);
+      glow1.addColorStop(0, 'rgba(99, 102, 241, 0.42)');
+      glow1.addColorStop(1, 'rgba(99, 102, 241, 0)');
+      ctx.fillStyle = glow1;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      const glow2 = ctx.createRadialGradient(860, 880, 20, 860, 880, 460);
+      glow2.addColorStop(0, 'rgba(168, 85, 247, 0.36)');
+      glow2.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.fillStyle = glow2;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      const glow3 = ctx.createRadialGradient(540, 1280, 30, 540, 1280, 520);
+      glow3.addColorStop(0, 'rgba(34, 211, 238, 0.22)');
+      glow3.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = glow3;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      // Subtle architectural studio wall lines
+      ctx.save();
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.045)';
+      ctx.lineWidth = 2;
+      for (let x = 90; x < CANVAS_W; x += 90) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, CANVAS_H);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Stylized Creator Silhouette + Studio Condenser Mic in Center Safe Zone
+      ctx.save();
+      // Shoulders / torso
+      const bodyGrad = ctx.createLinearGradient(540, 880, 540, 1650);
+      bodyGrad.addColorStop(0, '#1e293b');
+      bodyGrad.addColorStop(1, '#020617');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(210, 1620);
+      ctx.quadraticCurveTo(240, 1090, 540, 1080);
+      ctx.quadraticCurveTo(840, 1090, 870, 1620);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+      ctx.stroke();
+
+      // Head silhouette with rim glow
+      ctx.beginPath();
+      ctx.arc(540, 860, 148, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.72)';
+      ctx.stroke();
+
+      // Headphones band
+      ctx.beginPath();
+      ctx.arc(540, 852, 164, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.lineWidth = 16;
+      ctx.strokeStyle = '#6366f1';
+      ctx.stroke();
+
+      // Studio podcast microphone foreground
+      ctx.fillStyle = '#020617';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 4;
+      drawRoundedRectPath(ctx, 495, 1020, 90, 165, 45);
+      ctx.fill();
+      ctx.stroke();
+      // Mic grille lines
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+      ctx.lineWidth = 3;
+      for (let my = 1052; my <= 1122; my += 14) {
+        ctx.beginPath();
+        ctx.moveTo(512, my);
+        ctx.lineTo(568, my);
+        ctx.stroke();
+      }
+      // Boom arm
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(540, 1185);
+      ctx.lineTo(540, 1250);
+      ctx.lineTo(290, 1420);
+      ctx.stroke();
+
+      // Live recording studio badge inside safe area
+      drawRoundedRectPath(ctx, 376, 610, 328, 54, 27);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(412, 637, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#ef4444';
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 24px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SAMPLE 9:16 STUDIO', 435, 638);
+      ctx.restore();
+
+      // 1) Top Hook Text (intentionally positioned near top boundary ~250-395px to test YT Shorts vs Reels/TikTok!)
+      ctx.save();
+      drawRoundedRectPath(ctx, 110, 235, 860, 170, 24);
+      ctx.fillStyle = 'rgba(9, 9, 11, 0.84)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#6366f1';
+      ctx.stroke();
+
+      ctx.fillStyle = '#22d3ee';
+      ctx.font = '800 28px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('3 EDITING MISTAKES KILLING RETENTION', 540, 286);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 54px system-ui, -apple-system, sans-serif';
+      ctx.fillText('STOP HIDING CAPTIONS!', 540, 352);
+      ctx.restore();
+
+      // 2) Lower-Third Subtitle (placed at y=1320..1465 — safe on YT Shorts/TikTok, collides with IG Reels 670px bottom zone!)
+      ctx.save();
+      drawRoundedRectPath(ctx, 90, 1320, 740, 146, 20);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#a855f7';
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '900 46px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('“Watch where the UI', 460, 1368);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('covers this lower-third”', 460, 1424);
+      ctx.restore();
+
+      // 3) Bottom-Right Corner Badge (placed at x=835..1040, y=1510..1620 — deliberately tests right-rail / bottom collision!)
+      ctx.save();
+      drawRoundedRectPath(ctx, 828, 1510, 212, 92, 18);
+      ctx.fillStyle = 'rgba(99, 102, 241, 0.92)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#22d3ee';
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 26px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('CORNER', 934, 1542);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = '700 22px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText('BADGE #14', 934, 1576);
+      ctx.restore();
+
+      return c;
+    }
+
+    /* =========================================================================
+     * Media Rendering & Aspect Diagnostics
+     * ========================================================================= */
+    function renderMediaCanvas() {
+      mediaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      if (state.mediaType === 'sample' && state.sampleCanvas) {
+        mediaCtx.drawImage(state.sampleCanvas, 0, 0, CANVAS_W, CANVAS_H);
+      } else if (state.mediaType === 'image' && state.imageEl) {
+        mediaCtx.fillStyle = '#050507';
+        mediaCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        const r = computeDrawRect(
+          state.imageEl.naturalWidth || state.imageEl.width,
+          state.imageEl.naturalHeight || state.imageEl.height,
+          CANVAS_W,
+          CANVAS_H,
+          state.fitMode
+        );
+        mediaCtx.drawImage(state.imageEl, r.dx, r.dy, r.dw, r.dh);
+      }
+    }
+
+    function updateMediaBadges() {
+      if (state.mediaType === 'none') {
+        el.mediaTypeBadge.textContent = 'NO MEDIA';
+        el.mediaTypeBadge.className = 'badge indigo';
+        el.resolutionBadge.textContent = '1080 × 1920';
+        el.aspectBadge.textContent = '9:16 GUIDE';
+        el.aspectBadge.className = 'badge ok';
+        clearBanner();
+        return;
+      }
+
+      const typeLabels = { sample: 'SAMPLE', image: 'IMAGE', video: 'VIDEO' };
+      el.mediaTypeBadge.textContent = typeLabels[state.mediaType] || 'MEDIA';
+      el.mediaTypeBadge.className = 'badge cyan';
+      el.resolutionBadge.textContent = `${state.mediaWidth} × ${state.mediaHeight}`;
+
+      const ar = formatAspectRatio(state.mediaWidth, state.mediaHeight);
+      if (ar.is916) {
+        el.aspectBadge.textContent = `${ar.label} OK`;
+        el.aspectBadge.className = 'badge ok';
+        clearBanner();
+      } else {
+        el.aspectBadge.textContent = `${ar.label} · NOT 9:16`;
+        el.aspectBadge.className = 'badge warn';
+        showBanner(
+          'warn',
+          `<strong>Aspect Ratio Warning (${ar.label}):</strong> Loaded media is <strong>${state.mediaWidth}×${state.mediaHeight}</strong> instead of vertical <strong>9:16</strong> (1080×1920). Use the <strong>Fit / Fill</strong> toggle above the preview to check letterboxed vs. center-cropped safe zones.`
+        );
+      }
+    }
+
+    function cleanupObjectUrl() {
+      if (state.objectUrl) {
+        URL.revokeObjectURL(state.objectUrl);
+        state.objectUrl = null;
+      }
+    }
+
+    function stopVideoLoop() {
+      if (state.videoRafId) {
+        cancelAnimationFrame(state.videoRafId);
+        state.videoRafId = null;
+      }
+    }
+
+    function syncVideoUI() {
+      const v = el.videoPlayer;
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      const cur = Number.isFinite(v.currentTime) ? v.currentTime : 0;
+      el.timecodeReadout.innerHTML = `${formatTimecode(cur)} <span>/ ${formatTimecode(dur)}</span>`;
+      if (!state.isScrubbing && dur > 0) {
+        el.videoScrubber.value = String(Math.round((cur / dur) * 1000));
+      }
+      const playing = !v.paused && !v.ended;
+      el.playIcon.style.display = playing ? 'none' : '';
+      el.pauseIcon.style.display = playing ? '' : 'none';
+      el.volOnIcon.style.display = v.muted ? 'none' : '';
+      el.volOffIcon.style.display = v.muted ? '' : 'none';
+    }
+
+    function startVideoLoop() {
+      stopVideoLoop();
+      function tick() {
+        syncVideoUI();
+        if (!el.videoPlayer.paused && !el.videoPlayer.ended) {
+          state.videoRafId = requestAnimationFrame(tick);
+        }
+      }
+      state.videoRafId = requestAnimationFrame(tick);
+    }
+
+    function loadSampleFrame() {
+      stopVideoLoop();
+      el.videoPlayer.pause();
+      el.videoPlayer.removeAttribute('src');
+      el.videoPlayer.load();
+      el.videoPlayer.style.display = 'none';
+      el.videoControls.classList.remove('visible');
+      cleanupObjectUrl();
+
+      if (!state.sampleCanvas) {
+        state.sampleCanvas = generateSampleFrameCanvas();
+      }
+      state.mediaType = 'sample';
+      state.mediaName = 'taxtron-sample-creator-1080x1920.png';
+      state.mediaWidth = CANVAS_W;
+      state.mediaHeight = CANVAS_H;
+      state.imageEl = null;
+
+      el.stageEmptyOverlay.classList.add('hidden');
+      el.loadedFileName.textContent = state.mediaName;
+      el.loadedFileMeta.textContent = 'Synthetic 1080×1920 frame · Top hook, lower-third & corner badge';
+      renderMediaCanvas();
+      updateMediaBadges();
+      renderOverlay();
+      showToast('Loaded synthetic 1080×1920 creator sample frame');
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      const name = file.name || 'media';
+      const lower = name.toLowerCase();
+      const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(lower);
+      const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(lower);
+
+      if (!isImage && !isVideo) {
+        showBanner('error', `<strong>Unsupported format:</strong> "${escapeHtml(name)}". Please load a PNG, JPG, WEBP image or MP4, MOV, WEBM video.`);
+        return;
+      }
+
+      stopVideoLoop();
+      el.videoPlayer.pause();
+      cleanupObjectUrl();
+      const url = URL.createObjectURL(file);
+      state.objectUrl = url;
+
+      if (isImage) {
+        el.videoPlayer.removeAttribute('src');
+        el.videoPlayer.load();
+        el.videoPlayer.style.display = 'none';
+        el.videoControls.classList.remove('visible');
+
+        const img = new Image();
+        img.onload = () => {
+          state.mediaType = 'image';
+          state.mediaName = name;
+          state.mediaWidth = img.naturalWidth || img.width;
+          state.mediaHeight = img.naturalHeight || img.height;
+          state.imageEl = img;
+
+          el.stageEmptyOverlay.classList.add('hidden');
+          el.loadedFileName.textContent = name;
+          el.loadedFileMeta.textContent = `Local Image · ${state.mediaWidth}×${state.mediaHeight} · ${formatBytes(file.size)}`;
+          renderMediaCanvas();
+          updateMediaBadges();
+          renderOverlay();
+          showToast(`Loaded image: ${name}`);
+        };
+        img.onerror = () => {
+          cleanupObjectUrl();
+          showBanner('error', `<strong>Could not decode image:</strong> "${escapeHtml(name)}". Try a standard PNG, JPG, or WEBP file.`);
+        };
+        img.src = url;
+      } else {
+        state.imageEl = null;
+        mediaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        const v = el.videoPlayer;
+        v.muted = false;
+        v.loop = true;
+        v.src = url;
+        v.style.display = 'block';
+        v.classList.toggle('fit-cover', state.fitMode === 'cover');
+
+        const onMeta = () => {
+          v.removeEventListener('loadedmetadata', onMeta);
+          v.removeEventListener('error', onErr);
+          state.mediaType = 'video';
+          state.mediaName = name;
+          state.mediaWidth = v.videoWidth || CANVAS_W;
+          state.mediaHeight = v.videoHeight || CANVAS_H;
+
+          el.stageEmptyOverlay.classList.add('hidden');
+          el.videoControls.classList.add('visible');
+          el.loadedFileName.textContent = name;
+          el.loadedFileMeta.textContent = `Local Video · ${state.mediaWidth}×${state.mediaHeight} · ${formatTimecode(v.duration)} · ${formatBytes(file.size)}`;
+          el.videoScrubber.value = '0';
+          syncVideoUI();
+          updateMediaBadges();
+          renderOverlay();
+          showToast(`Loaded video: ${name}`);
+        };
+        const onErr = () => {
+          v.removeEventListener('loadedmetadata', onMeta);
+          v.removeEventListener('error', onErr);
+          v.style.display = 'none';
+          el.videoControls.classList.remove('visible');
+          cleanupObjectUrl();
+          showBanner('error', `<strong>Video codec unsupported by browser:</strong> "${escapeHtml(name)}". Ensure the video uses H.264/MP4, VP9/WEBM, or browser-compatible MOV.`);
+        };
+        v.addEventListener('loadedmetadata', onMeta);
+        v.addEventListener('error', onErr);
+        v.load();
+      }
+    }
+
+    function resetMedia() {
+      stopVideoLoop();
+      el.videoPlayer.pause();
+      el.videoPlayer.removeAttribute('src');
+      el.videoPlayer.load();
+      el.videoPlayer.style.display = 'none';
+      el.videoControls.classList.remove('visible');
+      cleanupObjectUrl();
+
+      state.mediaType = 'none';
+      state.mediaName = '';
+      state.mediaWidth = CANVAS_W;
+      state.mediaHeight = CANVAS_H;
+      state.imageEl = null;
+      mediaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      el.stageEmptyOverlay.classList.remove('hidden');
+      el.loadedFileName.textContent = 'No file loaded — drag & drop onto preview';
+      el.loadedFileMeta.textContent = 'Supports PNG, JPG, WEBP, MP4, MOV, WEBM · Paste image with Ctrl+V';
+      el.fileInput.value = '';
+      updateMediaBadges();
+      renderOverlay();
+      showToast('Stage reset');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1048576) return `${(bytes / 1024).toFixed(0)} KB`;
+      return `${(bytes / 1048576).toFixed(1)} MB`;
+    }
+
+    /* =========================================================================
+     * Canvas Overlay Drawing Engine (1080 x 1920)
+     * Shared 1:1 between live HUD canvas, Annotated Proof PNG, and
+     * Transparent Editor Overlay PNG!
+     * ========================================================================= */
+    function drawOverlayToContext(ctx, options = {}) {
+      const {
+        preset = getActivePreset(),
+        mode = state.overlayMode,
+        opacityPct = state.opacityPct,
+        showThirds = state.showThirds,
+        crops = state.crops,
+        includeSubtitleBox = false
+      } = options;
+
+      const alpha = Math.max(0.15, Math.min(0.85, opacityPct / 100));
+      const safe = getSafeRect(preset);
+
+      ctx.save();
+
+      if (mode === 'danger') {
+        drawDangerZones(ctx, preset, safe, alpha);
+      } else {
+        drawRealisticMockUI(ctx, preset, safe, alpha);
+      }
+
+      if (showThirds) {
+        drawRuleOfThirds(ctx);
+      }
+
+      drawCropGuides(ctx, crops);
+
+      if (includeSubtitleBox && state.sub.visible) {
+        drawSubtitleBoxOnCanvas(ctx, safe);
+      }
+
+      ctx.restore();
+    }
+
+    function drawDangerZones(ctx, preset, safe, alpha) {
+      const { top, bottom, left, right } = preset;
+      const bottomY = CANVAS_H - bottom;
+      const rightX = CANVAS_W - right;
+      const midH = CANVAS_H - top - bottom;
+
+      // Non-overlapping dead-zone masks (rgba(239,68,68,alpha) -> default 0.32)
+      ctx.fillStyle = `rgba(239, 68, 68, ${alpha.toFixed(3)})`;
+      // Top band (full width)
+      ctx.fillRect(0, 0, CANVAS_W, top);
+      // Bottom band (full width)
+      ctx.fillRect(0, bottomY, CANVAS_W, bottom);
+      // Left band (between top & bottom)
+      ctx.fillRect(0, top, left, midH);
+      // Right band (between top & bottom)
+      ctx.fillRect(rightX, top, right, midH);
+
+      // Subtle diagonal hazard stripes clipped to dead-zone regions
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, CANVAS_W, top);
+      ctx.rect(0, bottomY, CANVAS_W, bottom);
+      ctx.rect(0, top, left, midH);
+      ctx.rect(rightX, top, right, midH);
+      ctx.clip();
+
+      ctx.strokeStyle = `rgba(239, 68, 68, ${Math.min(0.42, alpha * 0.65).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      const step = 36;
+      for (let i = -CANVAS_H; i < CANVAS_W + CANVAS_H; i += step) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i - CANVAS_H, CANVAS_H);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Highlight Instagram / Universal bottom-40% action rail zone
+      if (preset.id === 'reels' || preset.id === 'universal') {
+        const railTopY = Math.round(CANVAS_H * 0.60); // 1152px (bottom 40% starts here)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.72)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.moveTo(rightX, railTopY);
+        ctx.lineTo(CANVAS_W, railTopY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawPillLabel(ctx, rightX + right / 2, railTopY - 26, 'BOTTOM 40% RAIL', 'rgba(2, 6, 23, 0.92)', '#fdba74', 20, 'rgba(251, 146, 60, 0.65)');
+        ctx.restore();
+      }
+
+      // Emerald (#10b981) dashed guaranteed safe box
+      ctx.save();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([18, 12]);
+      ctx.strokeRect(safe.x, safe.y, safe.w, safe.h);
+      ctx.setLineDash([]);
+
+      // Corner ticks on safe box for visual precision
+      const tick = 26;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      // TL
+      ctx.moveTo(safe.x, safe.y + tick); ctx.lineTo(safe.x, safe.y); ctx.lineTo(safe.x + tick, safe.y);
+      // TR
+      ctx.moveTo(safe.x + safe.w - tick, safe.y); ctx.lineTo(safe.x + safe.w, safe.y); ctx.lineTo(safe.x + safe.w, safe.y + tick);
+      // BL
+      ctx.moveTo(safe.x, safe.y + safe.h - tick); ctx.lineTo(safe.x, safe.y + safe.h); ctx.lineTo(safe.x + tick, safe.y + safe.h);
+      // BR
+      ctx.moveTo(safe.x + safe.w - tick, safe.y + safe.h); ctx.lineTo(safe.x + safe.w, safe.y + safe.h); ctx.lineTo(safe.x + safe.w, safe.y + safe.h - tick);
+      ctx.stroke();
+      ctx.restore();
+
+      // Exact pixel margin labels
+      drawPillLabel(ctx, CANVAS_W / 2, top / 2, `TOP DANGER · ${top}px`, 'rgba(127, 29, 29, 0.88)', '#fecaca', 24);
+      drawPillLabel(ctx, CANVAS_W / 2, bottomY + bottom / 2, `BOTTOM DANGER · ${bottom}px`, 'rgba(127, 29, 29, 0.88)', '#fecaca', 24);
+
+      // Left margin vertical label
+      ctx.save();
+      ctx.translate(left / 2, safe.y + safe.h / 2);
+      ctx.rotate(-Math.PI / 2);
+      drawPillLabel(ctx, 0, 0, `LEFT ${left}px`, 'rgba(127, 29, 29, 0.88)', '#fecaca', 20);
+      ctx.restore();
+
+      // Right margin vertical label
+      ctx.save();
+      ctx.translate(rightX + right / 2, safe.y + Math.min(safe.h * 0.45, 420));
+      ctx.rotate(-Math.PI / 2);
+      drawPillLabel(ctx, 0, 0, `RIGHT ${right}px · ACTION RAIL`, 'rgba(127, 29, 29, 0.88)', '#fecaca', 21);
+      ctx.restore();
+
+      // Safe box bottom-inside badge (avoids top hook text & top crop guide labels)
+      drawPillLabel(
+        ctx,
+        safe.x + safe.w / 2,
+        safe.y + safe.h - 38,
+        `${preset.shortName.toUpperCase()} SAFE · ${safe.w} × ${safe.h}px`,
+        'rgba(6, 78, 59, 0.92)',
+        '#6ee7b7',
+        23,
+        '#10b981'
+      );
+    }
+
+    function drawPillLabel(ctx, cx, cy, text, bg, fg, fontSize = 22, borderColor = null) {
+      ctx.save();
+      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
+      const metrics = ctx.measureText(text);
+      const padX = 16;
+      const padY = 9;
+      const w = metrics.width + padX * 2;
+      const h = fontSize + padY * 2;
+      drawRoundedRectPath(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, cx, cy + 1);
+      ctx.restore();
+    }
+
+    /* =========================================================================
+     * Realistic Mock UI Renderer (iOS Status Bar + Platform Action Rail +
+     * Bottom @username, Caption Lines & Audio Ticker)
+     * ========================================================================= */
+    function drawRealisticMockUI(ctx, preset, safe, alpha) {
+      // Scale alpha cleanly so 15%–85% slider adjusts mock UI prominence while remaining realistic
+      const uiAlpha = Math.max(0.28, Math.min(0.96, 0.22 + alpha * 0.88));
+
+      ctx.save();
+      ctx.globalAlpha = uiAlpha;
+
+      // Top & bottom subtle readability scrims like real mobile apps
+      const topScrim = ctx.createLinearGradient(0, 0, 0, preset.top + 60);
+      topScrim.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+      topScrim.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = topScrim;
+      ctx.fillRect(0, 0, CANVAS_W, preset.top + 60);
+
+      const botScrim = ctx.createLinearGradient(0, CANVAS_H - preset.bottom - 80, 0, CANVAS_H);
+      botScrim.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      botScrim.addColorStop(0.45, 'rgba(0, 0, 0, 0.56)');
+      botScrim.addColorStop(1, 'rgba(0, 0, 0, 0.88)');
+      ctx.fillStyle = botScrim;
+      ctx.fillRect(0, CANVAS_H - preset.bottom - 80, CANVAS_W, preset.bottom + 80);
+
+      // ---- 1. iOS Status Bar & Dynamic Island ----
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 32px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('9:41', 64, 62);
+
+      // Dynamic Island pill
+      drawRoundedRectPath(ctx, CANVAS_W / 2 - 124, 34, 248, 56, 28);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.86)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Signal bars + Wi-Fi + Battery icon
+      ctx.fillStyle = '#ffffff';
+      const sigX = 838;
+      for (let i = 0; i < 4; i++) {
+        const bh = 10 + i * 5;
+        ctx.fillRect(sigX + i * 11, 74 - bh, 7, bh);
+      }
+      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText('5G', 892, 63);
+      // Battery outline
+      drawRoundedRectPath(ctx, 944, 47, 62, 30, 7);
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      drawRoundedRectPath(ctx, 950, 53, 46, 18, 3);
+      ctx.fill();
+      ctx.fillRect(1010, 56, 5, 12);
+
+      // ---- 2. Platform Top App Header ----
+      ctx.fillStyle = '#ffffff';
+      if (preset.id === 'reels') {
+        ctx.font = '800 44px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Reels', 58, 168);
+        // Camera icon top right
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4.5;
+        drawRoundedRectPath(ctx, 962, 144, 54, 42, 10);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(989, 165, 11, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (preset.id === 'shorts') {
+        ctx.font = '800 44px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Shorts', 58, 168);
+        // Search + menu dots top right
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.arc(902, 164, 15, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(913, 175);
+        ctx.lineTo(926, 188);
+        ctx.stroke();
+        for (let d = 0; d < 3; d++) {
+          ctx.beginPath();
+          ctx.arc(992, 150 + d * 15, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Shorts category chips row (explains why YT Shorts top is 380px)
+        const chips = ['Subscriptions', 'Live', 'Trends', 'Shopping'];
+        let cx = 58;
+        ctx.font = '600 24px system-ui, -apple-system, sans-serif';
+        for (const label of chips) {
+          const w = ctx.measureText(label).width + 44;
+          drawRoundedRectPath(ctx, cx, 232, w, 58, 29);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'left';
+          ctx.fillText(label, cx + 22, 262);
+          cx += w + 16;
+        }
+      } else if (preset.id === 'tiktok') {
+        ctx.font = '700 34px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+        ctx.fillText('Following', CANVAS_W / 2 - 115, 166);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('For You', CANVAS_W / 2 + 95, 166);
+        ctx.fillRect(CANVAS_W / 2 + 45, 192, 100, 5);
+        // Search top right
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.arc(984, 162, 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(996, 174);
+        ctx.lineTo(1010, 188);
+        ctx.stroke();
+      } else {
+        // Universal Cross-Post header
+        ctx.font = '800 36px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Reels · Shorts · TikTok', 58, 166);
+        drawPillLabel(ctx, 540, 262, 'COMBINED TOP UI ENVELOPE (380px)', 'rgba(15, 23, 42, 0.78)', '#e2e8f0', 22, 'rgba(255,255,255,0.28)');
+      }
+
+      // ---- 3. Right-Side Engagement Action Rail ----
+      const railX = preset.id === 'shorts' ? 992 : 972;
+      const railItems = preset.id === 'shorts'
+        ? [
+            { icon: 'heart',   label: '84K' },
+            { icon: 'comment', label: '1.2K' },
+            { icon: 'share',   label: '6.1K' },
+            { icon: 'remix',   label: 'Remix' },
+            { icon: 'disc',    label: '' }
+          ]
+        : [
+            { icon: 'heart',   label: '124K' },
+            { icon: 'comment', label: '1,482' },
+            { icon: 'share',   label: '9.4K' },
+            { icon: 'save',    label: 'Save' },
+            { icon: 'disc',    label: '' }
+          ];
+
+      const startRailY = preset.id === 'shorts' ? 1050 : (preset.id === 'tiktok' ? 1020 : 1095);
+      const railSpacing = 148;
+
+      railItems.forEach((item, idx) => {
+        const y = startRailY + idx * railSpacing;
+        if (item.icon === 'disc') {
+          drawAudioDiscIcon(ctx, railX, y);
+        } else {
+          // Frosted circle behind icon
+          ctx.beginPath();
+          ctx.arc(railX, y, 42, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          drawActionGlyph(ctx, item.icon, railX, y);
+
+          if (item.label) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(item.label, railX, y + 64);
+          }
+        }
+      });
+
+      // ---- 4. Bottom-Left Creator Metadata, Caption Lines & Audio Ticker ----
+      const metaLeft = 56;
+      const metaBaseY = preset.id === 'shorts' ? 1600 : (preset.id === 'tiktok' ? 1545 : 1465);
+
+      // Creator Avatar Circle
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(metaLeft + 34, metaBaseY, 34, 0, Math.PI * 2);
+      const avGrad = ctx.createLinearGradient(metaLeft, metaBaseY - 34, metaLeft + 68, metaBaseY + 34);
+      avGrad.addColorStop(0, '#6366f1');
+      avGrad.addColorStop(1, '#22d3ee');
+      ctx.fillStyle = avGrad;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 24px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TX', metaLeft + 34, metaBaseY + 1);
+      ctx.restore();
+
+      // @username
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 32px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('@taxtron_studio', metaLeft + 86, metaBaseY);
+
+      // Follow / Subscribe Pill
+      const ctaText = preset.id === 'shorts' ? 'Subscribe' : 'Follow';
+      const ctaX = metaLeft + 365;
+      drawRoundedRectPath(ctx, ctaX, metaBaseY - 24, 152, 48, 24);
+      if (preset.id === 'shorts') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.fillStyle = '#09090b';
+      } else {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+      }
+      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ctaText, ctaX + 76, metaBaseY + 1);
+
+      // Caption lines
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '500 28px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Keep hooks & subtitles clear of UI overlays so', metaLeft, metaBaseY + 72);
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.86)';
+      ctx.fillText('viewers never miss a word #reels #shorts ...more', metaLeft, metaBaseY + 112);
+
+      // Audio ticker pill
+      drawRoundedRectPath(ctx, metaLeft, metaBaseY + 148, 560, 52, 26);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 23px system-ui, -apple-system, sans-serif';
+      ctx.fillText('♫  Original audio · taxtron_studio (2026)', metaLeft + 24, metaBaseY + 175);
+
+      // Bottom app navigation bar + iOS home indicator
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.fillRect(0, CANVAS_H - 134, CANVAS_W, 134);
+      // Progress scrub line above nav bar
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.fillRect(0, CANVAS_H - 138, CANVAS_W, 4);
+      ctx.fillStyle = preset.id === 'shorts' ? '#ef4444' : '#ffffff';
+      ctx.fillRect(0, CANVAS_H - 138, CANVAS_W * 0.42, 4);
+
+      // Bottom tab icons (5 simplified app tabs)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      const tabs = ['Home', 'Search', '+', 'Reels', 'Profile'];
+      tabs.forEach((t, i) => {
+        const tx = 110 + i * 215;
+        ctx.fillText(t, tx, CANVAS_H - 76);
+      });
+
+      // iOS Home indicator pill
+      drawRoundedRectPath(ctx, CANVAS_W / 2 - 170, CANVAS_H - 30, 340, 10, 5);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fill();
+
+      ctx.restore();
+
+      // Subtle emerald dashed safe-zone outline even in Mock UI mode so creators see exact boundary
+      ctx.save();
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.78)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([14, 10]);
+      ctx.strokeRect(safe.x, safe.y, safe.w, safe.h);
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    function drawActionGlyph(ctx, type, cx, cy) {
+      ctx.save();
+      ctx.strokeStyle = '#ffffff';
+      ctx.fillStyle = '#ffffff';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (type === 'heart') {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + 16);
+        ctx.bezierCurveTo(cx - 26, cy, cx - 26, cy - 22, cx - 10, cy - 22);
+        ctx.bezierCurveTo(cx - 2, cy - 22, cx, cy - 13, cx, cy - 11);
+        ctx.bezierCurveTo(cx, cy - 13, cx + 2, cy - 22, cx + 10, cy - 22);
+        ctx.bezierCurveTo(cx + 26, cy - 22, cx + 26, cy, cx, cy + 16);
+        ctx.fill();
+      } else if (type === 'comment') {
+        ctx.beginPath();
+        ctx.arc(cx, cy - 2, 18, 0.15 * Math.PI, 1.85 * Math.PI);
+        ctx.lineTo(cx + 20, cy + 18);
+        ctx.lineTo(cx + 6, cy + 14);
+        ctx.closePath();
+        ctx.stroke();
+      } else if (type === 'share') {
+        ctx.beginPath();
+        ctx.moveTo(cx - 18, cy - 4);
+        ctx.lineTo(cx + 18, cy - 18);
+        ctx.lineTo(cx + 4, cy + 18);
+        ctx.lineTo(cx - 3, cy + 2);
+        ctx.closePath();
+        ctx.stroke();
+      } else if (type === 'save') {
+        ctx.beginPath();
+        ctx.moveTo(cx - 14, cy - 18);
+        ctx.lineTo(cx + 14, cy - 18);
+        ctx.lineTo(cx + 14, cy + 18);
+        ctx.lineTo(cx, cy + 7);
+        ctx.lineTo(cx - 14, cy + 18);
+        ctx.closePath();
+        ctx.stroke();
+      } else if (type === 'remix') {
+        // Double loop arrows
+        ctx.beginPath();
+        ctx.arc(cx, cy, 15, 0.2 * Math.PI, 1.15 * Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 15, 1.2 * Math.PI, 0.15 * Math.PI);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawAudioDiscIcon(ctx, cx, cy) {
+      ctx.save();
+      drawRoundedRectPath(ctx, cx - 34, cy - 34, 68, 68, 16);
+      const grad = ctx.createLinearGradient(cx - 34, cy - 34, cx + 34, cy + 34);
+      grad.addColorStop(0, '#6366f1');
+      grad.addColorStop(0.5, '#a855f7');
+      grad.addColorStop(1, '#22d3ee');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      ctx.fillStyle = '#09090b';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRuleOfThirds(ctx) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.36)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      const xs = [CANVAS_W / 3, (CANVAS_W * 2) / 3];
+      const ys = [CANVAS_H / 3, (CANVAS_H * 2) / 3];
+
+      xs.forEach((x) => {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, CANVAS_H);
+        ctx.stroke();
+      });
+      ys.forEach((y) => {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(CANVAS_W, y);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Intersection power points
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.85)';
+      xs.forEach((x) => {
+        ys.forEach((y) => {
+          ctx.beginPath();
+          ctx.arc(x, y, 7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+      ctx.restore();
+    }
+
+    function drawCropGuides(ctx, crops) {
+      const keys = ['crop34', 'crop45', 'crop11'];
+      keys.forEach((key, idx) => {
+        if (!crops[key]) return;
+        const g = CROP_GUIDES[key];
+        const x = (CANVAS_W - g.w) / 2;
+        const y = (CANVAS_H - g.h) / 2;
+
+        ctx.save();
+        ctx.strokeStyle = g.color;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([14, 10]);
+        ctx.strokeRect(x + 2, y + 2, g.w - 4, g.h - 4);
+        ctx.setLineDash([]);
+
+        // Label badge on top line (staggered horizontally so multiple enabled guides never overlap)
+        const labelX = 240 + idx * 300;
+        drawPillLabel(ctx, labelX, y, g.label, 'rgba(2, 6, 23, 0.92)', g.color, 19, g.color);
+        ctx.restore();
+      });
+    }
+
+    function drawSubtitleBoxOnCanvas(ctx, safe) {
+      const box = state.sub;
+      const collision = checkSubtitleCollision(box, safe);
+      const borderCol = collision.isSafe ? '#10b981' : '#ef4444';
+      const fillCol = collision.isSafe ? 'rgba(2, 6, 23, 0.78)' : 'rgba(69, 10, 10, 0.82)';
+
+      ctx.save();
+      drawRoundedRectPath(ctx, box.x, box.y, box.w, box.h, 16);
+      ctx.fillStyle = fillCol;
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = borderCol;
+      ctx.stroke();
+
+      // Draw wrapped subtitle text
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 42px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const lines = wrapCanvasText(ctx, box.text || 'TEST SUBTITLE', box.w - 44);
+      const lineH = 52;
+      const startY = box.y + box.h / 2 - ((lines.length - 1) * lineH) / 2;
+      lines.forEach((ln, i) => {
+        ctx.fillText(ln, box.x + box.w / 2, startY + i * lineH);
+      });
+
+      // Status pill above box
+      const hudText = collision.isSafe
+        ? `SAFE · X:${Math.round(box.x)} Y:${Math.round(box.y)}`
+        : `OVERLAP WARNING (${collision.edges.join(', ')}) · X:${Math.round(box.x)} Y:${Math.round(box.y)}`;
+      const pillY = box.y > 60 ? box.y - 28 : box.y + box.h + 28;
+      drawPillLabel(
+        ctx,
+        Math.max(220, Math.min(CANVAS_W - 220, box.x + box.w / 2)),
+        pillY,
+        hudText,
+        collision.isSafe ? 'rgba(6, 78, 59, 0.94)' : 'rgba(127, 29, 29, 0.95)',
+        collision.isSafe ? '#6ee7b7' : '#fecaca',
+        20,
+        borderCol
+      );
+      ctx.restore();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const words = String(text).split(/\s+/).filter(Boolean);
+      if (!words.length) return [''];
+      const lines = [];
+      let current = words[0];
+      for (let i = 1; i < words.length; i++) {
+        const test = current + ' ' + words[i];
+        if (ctx.measureText(test).width <= maxWidth) {
+          current = test;
+        } else {
+          lines.push(current);
+          current = words[i];
+        }
+      }
+      lines.push(current);
+      return lines.slice(0, 4);
+    }
+
+    function renderOverlay() {
+      overlayCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      drawOverlayToContext(overlayCtx, {
+        preset: getActivePreset(),
+        mode: state.overlayMode,
+        opacityPct: state.opacityPct,
+        showThirds: state.showThirds,
+        crops: state.crops,
+        includeSubtitleBox: false // DOM element renders interactive box on live stage
+      });
+      syncSubtitleBoxUI();
+    }
+
+    /* =========================================================================
+     * Draggable & Resizable Test Subtitle Box + Live Collision Detection
+     * ========================================================================= */
+    function checkSubtitleCollision(box = state.sub, safe = getSafeRect()) {
+      const edges = [];
+      if (box.y < safe.y) edges.push('Top');
+      if (box.y + box.h > safe.y + safe.h) edges.push('Bottom');
+      if (box.x < safe.x) edges.push('Left');
+      if (box.x + box.w > safe.x + safe.w) edges.push('Right');
+      return {
+        isSafe: edges.length === 0,
+        edges
+      };
+    }
+
+    function clampSubtitleBox() {
+      const minW = 180;
+      const minH = 90;
+      state.sub.w = Math.max(minW, Math.min(CANVAS_W, Math.round(state.sub.w)));
+      state.sub.h = Math.max(minH, Math.min(CANVAS_H, Math.round(state.sub.h)));
+      state.sub.x = Math.max(0, Math.min(CANVAS_W - state.sub.w, Math.round(state.sub.x)));
+      state.sub.y = Math.max(0, Math.min(CANVAS_H - state.sub.h, Math.round(state.sub.y)));
+    }
+
+    function syncSubtitleBoxUI() {
+      clampSubtitleBox();
+      const box = state.sub;
+      const safe = getSafeRect();
+      const collision = checkSubtitleCollision(box, safe);
+
+      el.subBox.classList.toggle('is-hidden', !box.visible);
+      el.subBox.classList.toggle('is-overlap', !collision.isSafe);
+      el.subBox.classList.toggle('hud-inside', box.y < 70);
+      el.subBox.classList.toggle('coords-inside', box.y + box.h > CANVAS_H - 65);
+
+      el.subBox.style.left = `${(box.x / CANVAS_W) * 100}%`;
+      el.subBox.style.top = `${(box.y / CANVAS_H) * 100}%`;
+      el.subBox.style.width = `${(box.w / CANVAS_W) * 100}%`;
+      el.subBox.style.height = `${(box.h / CANVAS_H) * 100}%`;
+
+      el.subBoxText.textContent = box.text || 'TEST SUBTITLE';
+      el.subBoxHud.textContent = collision.isSafe ? 'SAFE' : `OVERLAP WARNING`;
+      el.subBoxCoords.textContent = `X:${box.x} Y:${box.y}`;
+
+      el.coordX.textContent = `${box.x}px`;
+      el.coordY.textContent = `${box.y}px`;
+      el.coordW.textContent = `${box.w}px`;
+      el.coordH.textContent = `${box.h}px`;
+
+      if (!box.visible) {
+        el.collisionStatusPill.textContent = 'HIDDEN';
+        el.collisionStatusPill.className = 'collision-pill off';
+      } else if (collision.isSafe) {
+        el.collisionStatusPill.textContent = 'SAFE';
+        el.collisionStatusPill.className = 'collision-pill';
+      } else {
+        el.collisionStatusPill.textContent = `OVERLAP WARNING · ${collision.edges.join(', ')}`;
+        el.collisionStatusPill.className = 'collision-pill overlap';
+      }
+    }
+
+    function centerSubtitleInSafeBox() {
+      const safe = getSafeRect();
+      state.sub.w = Math.min(state.sub.w, safe.w - 40);
+      state.sub.h = Math.min(state.sub.h, safe.h - 40);
+      state.sub.x = Math.round(safe.x + (safe.w - state.sub.w) / 2);
+      state.sub.y = Math.round(safe.y + (safe.h - state.sub.h) / 2);
+      state.sub.visible = true;
+      el.subtitleToggle.checked = true;
+      syncSubtitleBoxUI();
+    }
+
+    function setupSubtitleDragging() {
+      let dragState = null;
+
+      el.subBox.addEventListener('pointerdown', (e) => {
+        const handle = e.target.closest('.sub-handle');
+        const mode = handle ? handle.dataset.handle : 'move';
+        const frameRect = el.phoneFrame.getBoundingClientRect();
+        if (!frameRect.width || !frameRect.height) return;
+
+        e.preventDefault();
+        el.subBox.setPointerCapture(e.pointerId);
+
+        dragState = {
+          pointerId: e.pointerId,
+          mode,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          scaleX: CANVAS_W / frameRect.width,
+          scaleY: CANVAS_H / frameRect.height,
+          origX: state.sub.x,
+          origY: state.sub.y,
+          origW: state.sub.w,
+          origH: state.sub.h
+        };
+      });
+
+      el.subBox.addEventListener('pointermove', (e) => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const dx = (e.clientX - dragState.startClientX) * dragState.scaleX;
+        const dy = (e.clientY - dragState.startClientY) * dragState.scaleY;
+        const minW = 180;
+        const minH = 90;
+
+        if (dragState.mode === 'move') {
+          state.sub.x = dragState.origX + dx;
+          state.sub.y = dragState.origY + dy;
+        } else {
+          let x = dragState.origX;
+          let y = dragState.origY;
+          let w = dragState.origW;
+          let h = dragState.origH;
+
+          if (dragState.mode.includes('e')) {
+            w = Math.max(minW, Math.min(CANVAS_W - x, dragState.origW + dx));
+          }
+          if (dragState.mode.includes('s')) {
+            h = Math.max(minH, Math.min(CANVAS_H - y, dragState.origH + dy));
+          }
+          if (dragState.mode.includes('w')) {
+            const maxLeftShift = dragState.origW - minW;
+            const shift = Math.max(-dragState.origX, Math.min(maxLeftShift, dx));
+            x = dragState.origX + shift;
+            w = dragState.origW - shift;
+          }
+          if (dragState.mode.includes('n')) {
+            const maxTopShift = dragState.origH - minH;
+            const shift = Math.max(-dragState.origY, Math.min(maxTopShift, dy));
+            y = dragState.origY + shift;
+            h = dragState.origH - shift;
+          }
+
+          state.sub.x = x;
+          state.sub.y = y;
+          state.sub.w = w;
+          state.sub.h = h;
+        }
+
+        syncSubtitleBoxUI();
+      });
+
+      const endDrag = (e) => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        if (el.subBox.hasPointerCapture(e.pointerId)) {
+          el.subBox.releasePointerCapture(e.pointerId);
+        }
+        dragState = null;
+      };
+      el.subBox.addEventListener('pointerup', endDrag);
+      el.subBox.addEventListener('pointercancel', endDrag);
+    }
+
+    /* =========================================================================
+     * Client-Side 1080x1920 PNG Exports
+     * ========================================================================= */
+    function downloadCanvasPng(canvas, filename) {
+      if (canvas.toBlob) {
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }, 'image/png');
+      } else {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+    }
+
+    function exportAnnotatedProofPng() {
+      const out = document.createElement('canvas');
+      out.width = CANVAS_W;
+      out.height = CANVAS_H;
+      const ctx = out.getContext('2d');
+
+      // Base obsidian backdrop
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      if (state.mediaType === 'sample' && state.sampleCanvas) {
+        ctx.drawImage(state.sampleCanvas, 0, 0, CANVAS_W, CANVAS_H);
+      } else if (state.mediaType === 'image' && state.imageEl) {
+        const r = computeDrawRect(
+          state.imageEl.naturalWidth || state.imageEl.width,
+          state.imageEl.naturalHeight || state.imageEl.height,
+          CANVAS_W,
+          CANVAS_H,
+          state.fitMode
+        );
+        ctx.drawImage(state.imageEl, r.dx, r.dy, r.dw, r.dh);
+      } else if (state.mediaType === 'video' && el.videoPlayer.readyState >= 2) {
+        const r = computeDrawRect(
+          el.videoPlayer.videoWidth || CANVAS_W,
+          el.videoPlayer.videoHeight || CANVAS_H,
+          CANVAS_W,
+          CANVAS_H,
+          state.fitMode
+        );
+        ctx.drawImage(el.videoPlayer, r.dx, r.dy, r.dw, r.dh);
+      } else {
+        // Subtle technical grid if exporting without media loaded
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+        ctx.lineWidth = 2;
+        for (let x = 0; x <= CANVAS_W; x += 60) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CANVAS_H); ctx.stroke();
+        }
+        for (let y = 0; y <= CANVAS_H; y += 60) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CANVAS_W, y); ctx.stroke();
+        }
+      }
+
+      // Composite active overlay + crop guides + thirds + test subtitle box
+      drawOverlayToContext(ctx, {
+        preset: getActivePreset(),
+        mode: state.overlayMode,
+        opacityPct: state.opacityPct,
+        showThirds: state.showThirds,
+        crops: state.crops,
+        includeSubtitleBox: state.sub.visible
+      });
+
+      downloadCanvasPng(out, 'taxtron-safe-zone-proof.png');
+      showToast('Downloaded taxtron-safe-zone-proof.png (1080×1920)');
+    }
+
+    function exportTransparentEditorPng() {
+      const out = document.createElement('canvas');
+      out.width = CANVAS_W;
+      out.height = CANVAS_H;
+      const ctx = out.getContext('2d');
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+      // Draw transparent editor guide overlay (no background, no test subtitle box)
+      drawOverlayToContext(ctx, {
+        preset: getActivePreset(),
+        mode: state.overlayMode,
+        opacityPct: state.opacityPct,
+        showThirds: state.showThirds,
+        crops: state.crops,
+        includeSubtitleBox: false
+      });
+
+      const preset = getActivePreset();
+      const modeTag = state.overlayMode === 'mock' ? 'mock-ui' : 'danger-zones';
+      const filename = `taxtron-safe-zone-overlay-${preset.id}-${modeTag}-1080x1920.png`;
+      downloadCanvasPng(out, filename);
+      showToast(`Downloaded transparent overlay PNG (${preset.shortName})`);
+    }
+
+    /* =========================================================================
+     * Preset & Controls State Wiring
+     * ========================================================================= */
+    function selectPreset(key) {
+      if (!PRESETS[key]) return;
+      state.presetKey = key;
+      const preset = PRESETS[key];
+      const safe = getSafeRect(preset);
+
+      el.presetButtons.forEach((btn) => {
+        const active = btn.dataset.preset === key;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-checked', String(active));
+      });
+
+      el.activePresetBadge.textContent = preset.name;
+      el.readoutTop.textContent = `${preset.top}px`;
+      el.readoutBottom.textContent = `${preset.bottom}px`;
+      el.readoutLeft.textContent = `${preset.left}px`;
+      el.readoutRight.textContent = `${preset.right}px`;
+      el.readoutSafe.textContent = `${safe.w}×${safe.h}`;
+
+      renderOverlay();
+    }
+
+    function setOverlayMode(mode) {
+      state.overlayMode = mode;
+      const isDanger = mode === 'danger';
+      el.modeDangerBtn.classList.toggle('active', isDanger);
+      el.modeDangerBtn.setAttribute('aria-selected', String(isDanger));
+      el.modeMockBtn.classList.toggle('active', !isDanger);
+      el.modeMockBtn.setAttribute('aria-selected', String(!isDanger));
+      renderOverlay();
+    }
+
+    function setFitMode(fit) {
+      state.fitMode = fit;
+      const isContain = fit === 'contain';
+      el.fitContainBtn.classList.toggle('active', isContain);
+      el.fitContainBtn.setAttribute('aria-pressed', String(isContain));
+      el.fitCoverBtn.classList.toggle('active', !isContain);
+      el.fitCoverBtn.setAttribute('aria-pressed', String(!isContain));
+      el.videoPlayer.classList.toggle('fit-cover', !isContain);
+      renderMediaCanvas();
+    }
+
+    /* =========================================================================
+     * Event Listeners
+     * ========================================================================= */
+    function bindEvents() {
+      // File pickers & Sample triggers
+      const openFilePicker = () => el.fileInput.click();
+      el.heroUploadBtn.addEventListener('click', openFilePicker);
+      el.emptyUploadBtn.addEventListener('click', openFilePicker);
+      el.barUploadBtn.addEventListener('click', openFilePicker);
+
+      el.loadSampleBtn.addEventListener('click', loadSampleFrame);
+      el.emptySampleBtn.addEventListener('click', loadSampleFrame);
+      el.barSampleBtn.addEventListener('click', loadSampleFrame);
+      el.resetMediaBtn.addEventListener('click', resetMedia);
+      el.statusDismissBtn.addEventListener('click', clearBanner);
+
+      el.fileInput.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) handleFile(f);
+        e.target.value = '';
+      });
+
+      // Drag-and-drop on stage and drop bar
+      const dropTargets = [el.phoneFrame, el.stageDropBar];
+      dropTargets.forEach((target) => {
+        target.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          target.classList.add('is-dragover');
+        });
+        target.addEventListener('dragleave', (e) => {
+          if (!target.contains(e.relatedTarget)) {
+            target.classList.remove('is-dragover');
+          }
+        });
+        target.addEventListener('drop', (e) => {
+          e.preventDefault();
+          target.classList.remove('is-dragover');
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) handleFile(f);
+        });
+      });
+
+      // Clipboard paste for quick image testing
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              handleFile(file);
+              break;
+            }
+          }
+        }
+      });
+
+      // Fit / Fill toggle
+      el.fitContainBtn.addEventListener('click', () => setFitMode('contain'));
+      el.fitCoverBtn.addEventListener('click', () => setFitMode('cover'));
+
+      // Video Controls
+      const togglePlay = () => {
+        if (state.mediaType !== 'video') return;
+        if (el.videoPlayer.paused || el.videoPlayer.ended) {
+          el.videoPlayer.play().then(startVideoLoop).catch(() => {});
+        } else {
+          el.videoPlayer.pause();
+          stopVideoLoop();
+          syncVideoUI();
+        }
+      };
+
+      el.playPauseBtn.addEventListener('click', togglePlay);
+      el.videoPlayer.addEventListener('play', startVideoLoop);
+      el.videoPlayer.addEventListener('pause', () => { stopVideoLoop(); syncVideoUI(); });
+      el.videoPlayer.addEventListener('timeupdate', syncVideoUI);
+      el.videoPlayer.addEventListener('ended', syncVideoUI);
+
+      el.videoScrubber.addEventListener('pointerdown', () => { state.isScrubbing = true; });
+      el.videoScrubber.addEventListener('pointerup', () => { state.isScrubbing = false; });
+      el.videoScrubber.addEventListener('input', () => {
+        const dur = el.videoPlayer.duration;
+        if (Number.isFinite(dur) && dur > 0) {
+          el.videoPlayer.currentTime = (Number(el.videoScrubber.value) / 1000) * dur;
+          syncVideoUI();
+        }
+      });
+
+      el.muteBtn.addEventListener('click', () => {
+        el.videoPlayer.muted = !el.videoPlayer.muted;
+        syncVideoUI();
+      });
+
+      // Spacebar play/pause when video loaded and not typing in an input
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && state.mediaType === 'video') {
+          const tag = document.activeElement && document.activeElement.tagName;
+          if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'BUTTON') {
+            e.preventDefault();
+            togglePlay();
+          }
+        }
+      });
+
+      // Preset Buttons
+      el.presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => selectPreset(btn.dataset.preset));
+      });
+
+      // Overlay Mode
+      el.modeDangerBtn.addEventListener('click', () => setOverlayMode('danger'));
+      el.modeMockBtn.addEventListener('click', () => setOverlayMode('mock'));
+
+      // Opacity Slider
+      el.opacitySlider.addEventListener('input', () => {
+        state.opacityPct = Number(el.opacitySlider.value);
+        el.opacityValue.textContent = `${state.opacityPct}%`;
+        renderOverlay();
+      });
+
+      // Rule of Thirds
+      el.thirdsToggle.addEventListener('change', () => {
+        state.showThirds = el.thirdsToggle.checked;
+        renderOverlay();
+      });
+
+      // Crop Guides
+      el.crop34Toggle.addEventListener('change', () => {
+        state.crops.crop34 = el.crop34Toggle.checked;
+        renderOverlay();
+      });
+      el.crop45Toggle.addEventListener('change', () => {
+        state.crops.crop45 = el.crop45Toggle.checked;
+        renderOverlay();
+      });
+      el.crop11Toggle.addEventListener('change', () => {
+        state.crops.crop11 = el.crop11Toggle.checked;
+        renderOverlay();
+      });
+
+      // Draggable Test Subtitle Box Controls
+      el.subtitleToggle.addEventListener('change', () => {
+        state.sub.visible = el.subtitleToggle.checked;
+        syncSubtitleBoxUI();
+      });
+      el.subtitleTextInput.addEventListener('input', () => {
+        state.sub.text = el.subtitleTextInput.value;
+        syncSubtitleBoxUI();
+      });
+      el.centerSubBtn.addEventListener('click', centerSubtitleInSafeBox);
+      el.testOverlapBtn.addEventListener('click', () => {
+        state.sub.visible = true;
+        el.subtitleToggle.checked = true;
+        state.sub.x = 180;
+        state.sub.y = 1350;
+        state.sub.w = 720;
+        state.sub.h = 180;
+        syncSubtitleBoxUI();
+      });
+
+      // Exports
+      el.exportProofBtn.addEventListener('click', exportAnnotatedProofPng);
+      el.exportOverlayBtn.addEventListener('click', exportTransparentEditorPng);
+
+      setupSubtitleDragging();
+    }
+
+    /* =========================================================================
+     * Init
+     * ========================================================================= */
+    bindEvents();
+    selectPreset('reels');
+    setOverlayMode('danger');
+    updateMediaBadges();
+  })();
+  </script>
+</body>
+</html>
