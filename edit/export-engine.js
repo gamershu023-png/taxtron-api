@@ -633,7 +633,16 @@
           ? clipsMap.get(mapped.cut.clipId) || clipsMap.values().next().value || null
           : clipsMap.values().next().value || null;
         const activeVid = activeClip ? clonedVideos.get(activeClip.clipId) || null : null;
-        const zoomScale = mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, mapped.localProgress) : 1.0;
+        const localTime = mapped
+          ? Number.isFinite(Number(mapped.localTime))
+            ? Number(mapped.localTime)
+            : mapped.localProgress * Math.max(0.2, Number(mapped.cut?.duration) || 1)
+          : 0;
+        const transFx = typeof global.TaxtronMotion.getTransitionTransform === "function"
+          ? global.TaxtronMotion.getTransitionTransform(mapped)
+          : { zoomMultiplier: 1.0, panXPct: 0 };
+        const zoomScale =
+          (mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, localTime) : 1.0) * (transFx.zoomMultiplier || 1.0);
 
         // 1. Always seek safely & draw active video frame FIRST
         await global.TaxtronMotion.drawFrameSafely(ctx, {
@@ -642,12 +651,16 @@
           canvasW: width,
           canvasH: height,
           zoomScale,
+          panXPct: transFx.panXPct || 0,
           clip: activeClip,
           fallbackCtx: {
             clipsMap,
             getVideoElement: (id) => clonedVideos.get(id)
           }
         });
+        if (typeof global.TaxtronMotion.applyCutTransitionFx === "function") {
+          global.TaxtronMotion.applyCutTransitionFx(ctx, mapped, width, height);
+        }
 
         // 2. Composite translucent 2D/3D motion graphics cleanly on top
         if (showOverlays) {

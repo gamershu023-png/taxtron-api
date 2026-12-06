@@ -175,7 +175,7 @@
 
   let globalLastFrameCanvas = null;
 
-  function drawCoverMedia(ctx, media, mediaW, mediaH, canvasW, canvasH, scale) {
+  function drawCoverMedia(ctx, media, mediaW, mediaH, canvasW, canvasH, scale, panXPct = 0) {
     if (!media || !mediaW || !mediaH) return false;
     const canvasRatio = canvasW / canvasH;
     const mediaRatio = mediaW / mediaH;
@@ -193,7 +193,9 @@
     drawW *= scale;
     drawH *= scale;
 
-    const dx = (canvasW - drawW) / 2;
+    const maxShiftX = Math.max(0, (drawW - canvasW) / 2);
+    const shiftX = clamp((Number(panXPct) || 0) * canvasW, -maxShiftX, maxShiftX);
+    const dx = (canvasW - drawW) / 2 - shiftX;
     const dy = (canvasH - drawH) / 2;
 
     ctx.save();
@@ -233,7 +235,7 @@
    * Never drops to a blank dark frame while footage exists: falls back to the clip's last
    * decoded frame, nearest valid clip frame, clip thumbnail, or last rendered good frame.
    */
-  function drawVideoFrame(ctx, sourceEl, canvasW, canvasH, zoomScale, clip, sourceTime, fallbackCtx) {
+  function drawVideoFrame(ctx, sourceEl, canvasW, canvasH, zoomScale, clip, sourceTime, fallbackCtx, panXPct = 0) {
     const scale = Math.max(1.0, Number(zoomScale) || 1.0);
     let drewVideo = false;
 
@@ -241,7 +243,7 @@
       drawDemoScene(ctx, clip, sourceTime, canvasW, canvasH, scale);
       drewVideo = true;
     } else if (sourceEl && sourceEl.readyState >= 2 && sourceEl.videoWidth > 0 && sourceEl.videoHeight > 0) {
-      drewVideo = drawCoverMedia(ctx, sourceEl, sourceEl.videoWidth, sourceEl.videoHeight, canvasW, canvasH, scale);
+      drewVideo = drawCoverMedia(ctx, sourceEl, sourceEl.videoWidth, sourceEl.videoHeight, canvasW, canvasH, scale, panXPct);
       if (drewVideo) {
         if (clip) {
           clip._lastFrameCanvas = cacheFrameSnapshot(clip._lastFrameCanvas, sourceEl);
@@ -259,7 +261,8 @@
         clip._lastFrameCanvas.height,
         canvasW,
         canvasH,
-        scale
+        scale,
+        panXPct
       );
     }
 
@@ -272,7 +275,8 @@
         globalLastFrameCanvas.height,
         canvasW,
         canvasH,
-        scale
+        scale,
+        panXPct
       );
     }
 
@@ -282,7 +286,7 @@
         const candVid =
           typeof fallbackCtx.getVideoElement === "function" ? fallbackCtx.getVideoElement(candidate.clipId) : null;
         if (candVid && candVid.readyState >= 2 && candVid.videoWidth > 0 && candVid.videoHeight > 0) {
-          drewVideo = drawCoverMedia(ctx, candVid, candVid.videoWidth, candVid.videoHeight, canvasW, canvasH, scale);
+          drewVideo = drawCoverMedia(ctx, candVid, candVid.videoWidth, candVid.videoHeight, canvasW, canvasH, scale, panXPct);
           if (drewVideo) {
             globalLastFrameCanvas = cacheFrameSnapshot(globalLastFrameCanvas, candVid);
             break;
@@ -1534,40 +1538,88 @@
     }
   }
 
+  function getCutLocalTimeSec(mapped) {
+    if (!mapped || !mapped.cut) return 0;
+    if (Number.isFinite(Number(mapped.localTime))) {
+      return Math.max(0, Number(mapped.localTime));
+    }
+    const cutDur = Math.max(0.2, Number(mapped.cut.duration) || Number(mapped.cutDuration) || 1);
+    return Math.max(0, (Number(mapped.localProgress) || 0) * cutDur);
+  }
+
+  /**
+   * Shared 0.24s cut transition transform & alpha parameters aligned with Modal FFmpeg xfade:
+   *   dissolve -> xfade dissolve (0.24s)
+   *   whip_pan -> xfade smoothleft (0.24s)
+   *   zoom_in  -> xfade zoomin (0.24s, 1.0 -> 1.12 cubic range)
+   */
+  function getTransitionTransform(mapped) {
+    const transDur = (global.TaxtronEDL && global.TaxtronEDL.TRANSITION_DURATION_SEC) || 0.24;
+    if (!mapped || !mapped.cut) {
+      return { active: false, transition: "cut", progress: 1, eased: 1, zoomMultiplier: 1.0, panXPct: 0, overlayAlpha: 0 };
+    }
+    const transition = String(mapped.cut.transition || "cut");
+    if (transition === "cut" || mapped.cutIndex === 0) {
+      return { active: false, transition, progress: 1, eased: 1, zoomMultiplier: 1.0, panXPct: 0, overlayAlpha: 0 };
+    }
+    const elapsedInCut = getCutLocalTimeSec(mapped);
+    if (elapsedInCut > transDur) {
+      return { active: false, transition, progress: 1, eased: 1, zoomMultiplier: 1.0, panXPct: 0, overlayAlpha: 0 };
+    }
+
+    const progress = clamp(elapsedInCut / transDur, 0, 1);
+    const eased = easeOutCubic(progress);
+    let zoomMultiplier = 1.0;
+    let panXPct = 0;
+    let overlayAlpha = 0;
+
+    if (transition === "zoom_in") {
+      zoomMultiplier = 1.0 + (1 - eased) * 0.12;
+    } else if (transition === "whip_pan") {
+      panXPct = (1 - eased) * 0.08;
+      zoomMultiplier = 1.0 + Math.abs(panXPct);
+      overlayAlpha = (1 - eased) * 0.35;
+    } else if (transition === "dissolve") {
+      overlayAlpha = (1 - eased) * 0.55;
+    } else if (transition === "glitch") {
+      overlayAlpha = (1 - eased) * 0.42;
+    } else if (transition === "shake") {
+      overlayAlpha = (1 - eased) * 0.26;
+    }
+
+    return {
+      active: true,
+      transition,
+      progress,
+      eased,
+      zoomMultiplier,
+      panXPct,
+      overlayAlpha
+    };
+  }
+
   function applyCutTransitionFx(ctx, mapped, canvasW, canvasH) {
-    if (!mapped || !mapped.cut) return;
-    const trans = String(mapped.cut.transition || "cut");
-    if (trans === "cut" || mapped.cutIndex === 0) return;
-
-    const cutDur = Math.max(0.2, Number(mapped.cut.duration) || 1);
-    const elapsedInCut = mapped.localProgress * cutDur;
-    const transDur = 0.24;
-    if (elapsedInCut > transDur) return;
-
-    const t = clamp(elapsedInCut / transDur, 0, 1);
-    const eased = cubicBezier(0.22, 1, 0.36, 1, t);
+    const fx = getTransitionTransform(mapped);
+    if (!fx.active) return;
 
     ctx.save();
-    if (trans === "dissolve") {
-      ctx.fillStyle = `rgba(6, 10, 20, ${(1 - eased) * 0.55})`;
+    if (fx.transition === "dissolve") {
+      ctx.fillStyle = `rgba(6, 10, 20, ${fx.overlayAlpha})`;
       ctx.fillRect(0, 0, canvasW, canvasH);
-    } else if (trans === "whip_pan") {
-      const blurAlpha = (1 - eased) * 0.35;
+    } else if (fx.transition === "whip_pan") {
       const grad = ctx.createLinearGradient(0, 0, canvasW, 0);
-      grad.addColorStop(0, `rgba(56, 214, 196, ${blurAlpha})`);
-      grad.addColorStop(0.5, `rgba(255, 255, 255, ${blurAlpha * 0.65})`);
+      grad.addColorStop(0, `rgba(56, 214, 196, ${fx.overlayAlpha})`);
+      grad.addColorStop(0.5, `rgba(255, 255, 255, ${fx.overlayAlpha * 0.65})`);
       grad.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvasW, canvasH);
-    } else if (trans === "glitch") {
-      const bandAlpha = (1 - eased) * 0.42;
-      ctx.fillStyle = `rgba(56, 214, 196, ${bandAlpha})`;
+    } else if (fx.transition === "glitch") {
+      ctx.fillStyle = `rgba(56, 214, 196, ${fx.overlayAlpha})`;
       ctx.fillRect(0, canvasH * 0.28, canvasW, canvasH * 0.05);
-      ctx.fillStyle = `rgba(245, 165, 36, ${bandAlpha})`;
+      ctx.fillStyle = `rgba(245, 165, 36, ${fx.overlayAlpha})`;
       ctx.fillRect(0, canvasH * 0.62, canvasW, canvasH * 0.04);
-    } else if (trans === "shake") {
-      const pulseAlpha = (1 - eased) * 0.26;
-      ctx.strokeStyle = `rgba(255, 255, 255, ${pulseAlpha})`;
+    } else if (fx.transition === "shake") {
+      ctx.strokeStyle = `rgba(255, 255, 255, ${fx.overlayAlpha})`;
       ctx.lineWidth = Math.max(3, Math.round(canvasW * 0.01));
       ctx.strokeRect(4, 4, canvasW - 8, canvasH - 8);
     }
@@ -1604,12 +1656,10 @@
     }
 
     const activeClipId = clip ? clip.clipId : mapped.cut.clipId;
-    let zoomScale = mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, mapped.localProgress) : 1.0;
-    if (mapped && mapped.cut && mapped.cut.transition === "zoom_in" && mapped.cutIndex > 0) {
-      const cutDur = Math.max(0.2, Number(mapped.cut.duration) || 1);
-      const p = clamp((mapped.localProgress * cutDur) / 0.24, 0, 1);
-      zoomScale *= 1 + (1 - cubicBezier(0.22, 1, 0.36, 1, p)) * 0.16;
-    }
+    const localTime = getCutLocalTimeSec(mapped);
+    const transFx = getTransitionTransform(mapped);
+    const zoomScale =
+      (mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, localTime) : 1.0) * transFx.zoomMultiplier;
     const sourceTime = mapped ? mapped.sourceTime : 0;
     const videoEl = typeof getVideoElement === "function" ? getVideoElement(activeClipId) : null;
 
@@ -1617,7 +1667,7 @@
     drawVideoFrame(ctx, videoEl, canvasW, canvasH, zoomScale, clip, sourceTime, {
       clipsMap,
       getVideoElement
-    });
+    }, transFx.panXPct);
 
     // Step 1b: Subtle LUT color grade + vignette, multi-layer B-roll/logos & cubic-bezier cut transition accents
     if (edl && ((edl.colorGrade && edl.colorGrade !== "none") || edl.vignette)) {
@@ -1746,6 +1796,7 @@
       canvasW,
       canvasH,
       zoomScale = 1.0,
+      panXPct = 0,
       clip = null,
       fallbackCtx = null,
       timeoutMs = 420
@@ -1761,7 +1812,7 @@
       }
     }
 
-    drawVideoFrame(ctx, videoEl, canvasW, canvasH, zoomScale, clip, safeTime, fallbackCtx);
+    drawVideoFrame(ctx, videoEl, canvasW, canvasH, zoomScale, clip, safeTime, fallbackCtx, panXPct);
     return safeTime;
   }
 
@@ -2010,7 +2061,10 @@
         const mapped = global.TaxtronEDL.mapEditedTimeToSource(edl, t, clipsMap);
         const clip = mapped && clipsMap instanceof Map ? clipsMap.get(mapped.cut.clipId) || null : null;
         const videoEl = clip && typeof getVideoElement === "function" ? getVideoElement(clip.clipId) : null;
-        const zoomScale = mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, mapped.localProgress) : 1.0;
+        const localTime = getCutLocalTimeSec(mapped);
+        const transFx = getTransitionTransform(mapped);
+        const zoomScale =
+          (mapped ? global.TaxtronEDL.getZoomScale(mapped.cut, localTime) : 1.0) * transFx.zoomMultiplier;
         const activeOverlays = showOverlays ? global.TaxtronEDL.getActiveOverlays(edl, t) : [];
 
         if (qaCtx) {
@@ -2020,6 +2074,7 @@
             canvasW: qaW,
             canvasH: qaH,
             zoomScale,
+            panXPct: transFx.panXPct,
             clip,
             fallbackCtx: { clipsMap, getVideoElement },
             timeoutMs: 360
@@ -2118,6 +2173,8 @@
     waitForSafeVideoFrame,
     drawFrameSafely,
     drawVideoFrame,
+    getTransitionTransform,
+    applyCutTransitionFx,
     drawKineticCaptions,
     drawMotionOverlay,
     drawBrandCornerTag,

@@ -17,6 +17,19 @@
   const TARGET_INTEGRATED_LUFS = -14;
   const TRUE_PEAK_DBTP = -1.5;
   const LRA_LU = 11;
+  const ZOOM_PUNCH_BASE_SCALE = 1.0;
+  const ZOOM_PUNCH_MAX_SCALE = 1.12;
+  const ZOOM_PUNCH_DELTA = 0.12;
+  const ZOOM_PUNCH_RAMP_SEC = 0.45;
+  const TRANSITION_DURATION_SEC = 0.24;
+  const XFADE_TRANSITION_MAP = Object.freeze({
+    cut: "fade",
+    dissolve: "dissolve",
+    whip_pan: "smoothleft",
+    zoom_in: "zoomin",
+    glitch: "pixelize",
+    shake: "hlslice"
+  });
   const VALID_OVERLAY_TYPES = [
     "number_counter",
     "headline_wall",
@@ -1099,13 +1112,17 @@
   }
 
   /**
-   * Viral 1.0x -> 1.18x smooth cubic ease-out zoom punch curve.
+   * Shared cubic ease-out zoom punch curve (1.0 -> 1.12 over 0.45s).
+   * Matches Modal FFmpeg zoompan expression:
+   *   z = 1 + 0.12 * (1 - pow(1 - min(1, (on / fps) / 0.45), 3))
    */
-  function getZoomScale(cut, localProgress) {
-    if (!cut || !cut.zoomPunch) return 1.0;
-    const p = clamp(localProgress || 0, 0, 1);
+  function getZoomScale(cut, localTimeSec) {
+    const enabled = typeof cut === "boolean" ? cut : Boolean(cut && cut.zoomPunch);
+    if (!enabled) return ZOOM_PUNCH_BASE_SCALE;
+    const t = Math.max(0, Number(localTimeSec) || 0);
+    const p = clamp(t / ZOOM_PUNCH_RAMP_SEC, 0, 1);
     const eased = 1 - Math.pow(1 - p, 3);
-    return 1.0 + 0.18 * eased;
+    return ZOOM_PUNCH_BASE_SCALE + ZOOM_PUNCH_DELTA * eased;
   }
 
   function getActiveCaption(edl, editedTime) {
@@ -3075,6 +3092,11 @@
     AUDIO_OVERLAP_MIN_SEC,
     AUDIO_OVERLAP_MAX_SEC,
     TARGET_INTEGRATED_LUFS,
+    ZOOM_PUNCH_BASE_SCALE,
+    ZOOM_PUNCH_MAX_SCALE,
+    ZOOM_PUNCH_RAMP_SEC,
+    TRANSITION_DURATION_SEC,
+    XFADE_TRANSITION_MAP,
     VALID_OVERLAY_TYPES,
     PRESET_PROMPTS,
     clamp,

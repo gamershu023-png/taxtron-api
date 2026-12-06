@@ -704,6 +704,108 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     return True
 
 
+ZOOM_PUNCH_BASE_SCALE = 1.0
+ZOOM_PUNCH_MAX_SCALE = 1.12
+ZOOM_PUNCH_DELTA = 0.12
+ZOOM_PUNCH_RAMP_SEC = 0.45
+XFADE_DURATION_SEC = 0.24
+XFADE_TRANSITION_MAP = {
+    "dissolve": "dissolve",
+    "whip_pan": "smoothleft",
+    "zoom_in": "zoomin",
+    "glitch": "pixelize",
+    "shake": "hlslice",
+    "cut": "fade",
+}
+
+
+def get_zoom_scale(cut_or_flag: Any, local_time_sec: float) -> float:
+    """Shared cubic ease-out zoom punch curve (1.0 -> 1.12 over 0.45s), matching TaxtronEDL.getZoomScale."""
+    if isinstance(cut_or_flag, dict):
+        enabled = bool(cut_or_flag.get("zoomPunch", False))
+    else:
+        enabled = bool(cut_or_flag)
+    if not enabled:
+        return ZOOM_PUNCH_BASE_SCALE
+    t = max(0.0, float(local_time_sec or 0.0))
+    p = max(0.0, min(1.0, t / ZOOM_PUNCH_RAMP_SEC))
+    eased = 1.0 - ((1.0 - p) ** 3)
+    return ZOOM_PUNCH_BASE_SCALE + ZOOM_PUNCH_DELTA * eased
+
+
+def build_zoompan_vf_parts(
+    width: int,
+    height: int,
+    fps: int,
+    speed: float = 1.0,
+    zoom_punch: bool = True,
+) -> list[str]:
+    """Build deterministic FFmpeg filter stages matching Canvas 2D cover crop and cubic zoompan (1.0 -> 1.12 over 0.45s)."""
+    safe_fps = max(1, int(fps))
+    safe_speed = max(0.65, min(1.75, float(speed or 1.0)))
+    if zoom_punch:
+        pre_w = int(round(width * 1.14))
+        pre_h = int(round(height * 1.14))
+        pre_w += pre_w % 2
+        pre_h += pre_h % 2
+        zoom_expr = (
+            f"{ZOOM_PUNCH_BASE_SCALE:g}+{ZOOM_PUNCH_DELTA:g}*"
+            f"(1-pow(1-min(1,(on/{safe_fps})/{ZOOM_PUNCH_RAMP_SEC:.2f}),3))"
+        )
+        return [
+            f"scale={pre_w}:{pre_h}:force_original_aspect_ratio=increase",
+            f"crop={pre_w}:{pre_h}",
+            f"setpts=PTS/{safe_speed:.4f}",
+            f"fps={safe_fps}",
+            "setsar=1",
+            (
+                f"zoompan=z='{zoom_expr}':"
+                f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+                f"d=1:s={width}x{height}:fps={safe_fps}"
+            ),
+        ]
+    return [
+        f"scale={width}:{height}:force_original_aspect_ratio=increase",
+        f"crop={width}:{height}",
+        f"setpts=PTS/{safe_speed:.4f}",
+        f"fps={safe_fps}",
+        "setsar=1",
+    ]
+
+
+def build_xfade_filter_complex(
+    cuts: list[dict[str, Any]],
+    seg_durations: list[float],
+    xfade_dur: float = XFADE_DURATION_SEC,
+) -> tuple[list[str], str, str]:
+    """Build deterministic 0.24s xfade + acrossfade filtergraph parts aligned with Canvas 2D transitions."""
+    fc_parts: list[str] = []
+    v_prev = "[0:v]"
+    a_prev = "[0:a]"
+    running = float(seg_durations[0])
+
+    for i in range(1, len(seg_durations)):
+        raw_trans = str(cuts[i].get("transition") or "cut")
+        t_name = XFADE_TRANSITION_MAP.get(raw_trans, "fade")
+        d = (
+            0.04
+            if raw_trans == "cut"
+            else min(float(xfade_dur), running * 0.35, float(seg_durations[i]) * 0.35)
+        )
+        offset = max(0.05, running - d)
+        v_out = f"[v{i}]"
+        a_out = f"[a{i}]"
+        fc_parts.append(
+            f"{v_prev}[{i}:v]xfade=transition={t_name}:duration={d:.3f}:offset={offset:.3f}{v_out}"
+        )
+        fc_parts.append(f"{a_prev}[{i}:a]acrossfade=d={d:.3f}{a_out}")
+        v_prev = v_out
+        a_prev = a_out
+        running = offset + float(seg_durations[i])
+
+    return fc_parts, v_prev, a_prev
+
+
 def _concat_cuts_ffmpeg(
     cuts: list[dict[str, Any]],
     clip_paths: dict[str, Path],
@@ -717,7 +819,7 @@ def _concat_cuts_ffmpeg(
     vignette: bool = False,
     motion_blur: bool = False,
 ) -> None:
-    """Trim, scale/crop, apply dynamic zoom/pan emphasis on key cuts, speed-ramp, LUT color-grade, and stitch 60fps segments."""
+    """Trim, scale/crop, apply cubic zoompan (1.0 -> 1.12 over 0.45s), speed-ramp, LUT color-grade, and stitch 60fps segments."""
     grade_vf = _get_color_grade_filter(color_grade, vignette=vignette, motion_blur=motion_blur)
     segment_files: list[Path] = []
     seg_durations: list[float] = []
@@ -727,31 +829,14 @@ def _concat_cuts_ffmpeg(
         in_sec = float(cut["inSec"])
         dur_sec = max(0.25, float(cut["outSec"]) - in_sec)
         speed = max(0.65, min(1.75, float(cut.get("speed") or 1.0)))
-        zoom_punch = bool(cut.get("zoomPunch", False)) or (idx == 0 and dur_sec >= 1.2)
+        zoom_punch = (
+            bool(cut["zoomPunch"])
+            if "zoomPunch" in cut and cut["zoomPunch"] is not None
+            else (idx == 0 and dur_sec >= 1.2)
+        )
         seg_out = work_dir / f"seg_{idx:03d}.mp4"
 
-        if zoom_punch:
-            # Smooth 60fps dynamic zoom-in + subtle horizontal drift emphasis on hook/climax cuts
-            pre_w = int(round(width * 1.14))
-            pre_h = int(round(height * 1.14))
-            # Ensure even dimensions for YUV420P
-            pre_w += pre_w % 2
-            pre_h += pre_h % 2
-            vf_parts = [
-                f"scale={pre_w}:{pre_h}:force_original_aspect_ratio=increase",
-                f"crop={pre_w}:{pre_h}",
-                f"setpts=PTS/{speed:.4f}",
-                f"fps={fps}",
-                f"scale=w='trunc(iw*(1+0.09*min(1,t/0.45))/2)*2':h=-2:eval=frame",
-                f"crop={width}:{height}:'max(0,min(iw-{width},(iw-{width})/2+round(10*sin(t*1.1))))':'max(0,min(ih-{height},(ih-{height})/2))'",
-            ]
-        else:
-            vf_parts = [
-                f"scale={width}:{height}:force_original_aspect_ratio=increase",
-                f"crop={width}:{height}",
-                f"setpts=PTS/{speed:.4f}",
-                f"fps={fps}",
-            ]
+        vf_parts = build_zoompan_vf_parts(width, height, fps, speed=speed, zoom_punch=zoom_punch)
         if grade_vf:
             vf_parts.append(grade_vf)
         vf_parts.append("format=yuv420p")
@@ -833,35 +918,11 @@ def _concat_cuts_ffmpeg(
 
     if has_xfade and len(segment_files) <= 10:
         try:
-            trans_map = {
-                "dissolve": "fade",
-                "whip_pan": "smoothleft",
-                "zoom_in": "zoomin",
-                "glitch": "pixelize",
-                "shake": "hlslice",
-                "cut": "fade",
-            }
             inputs = []
             for sf in segment_files:
                 inputs.extend(["-i", str(sf)])
 
-            xfade_dur = 0.22
-            fc_parts = []
-            v_prev = "[0:v]"
-            a_prev = "[0:a]"
-            running = seg_durations[0]
-
-            for i in range(1, len(segment_files)):
-                t_name = trans_map.get(str(cuts[i].get("transition") or "cut"), "fade")
-                d = 0.04 if str(cuts[i].get("transition") or "cut") == "cut" else min(xfade_dur, running * 0.35, seg_durations[i] * 0.35)
-                offset = max(0.05, running - d)
-                v_out = f"[v{i}]"
-                a_out = f"[a{i}]"
-                fc_parts.append(f"{v_prev}[{i}:v]xfade=transition={t_name}:duration={d:.3f}:offset={offset:.3f}{v_out}")
-                fc_parts.append(f"{a_prev}[{i}:a]acrossfade=d={d:.3f}{a_out}")
-                v_prev = v_out
-                a_prev = a_out
-                running = offset + seg_durations[i]
+            fc_parts, v_prev, a_prev = build_xfade_filter_complex(cuts, seg_durations, XFADE_DURATION_SEC)
 
             subprocess.run(
                 [
