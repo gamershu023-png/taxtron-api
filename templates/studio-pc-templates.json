@@ -1,0 +1,315 @@
+{
+  "schemaVersion": "1.0.0",
+  "platform": "taxtron-studio-pc",
+  "compatibleEdlStore": "desktop/edl-store.js",
+  "compatibleRustRenderer": "src-tauri/src/lib.rs#render_timeline_edl",
+  "aesthetic": {
+    "surface": "#020617",
+    "accent": "#38bdf8",
+    "secondary": "#38d6c4",
+    "highlight": "#facc15"
+  },
+  "templates": [
+    {
+      "schemaVersion": "1.0.0",
+      "id": "pc-reels-viral-hook-916",
+      "name": "Reels / Shorts Viral Hook (9:16 · 60fps)",
+      "category": "reels-shorts",
+      "description": "Zero-credit local GPU template for high-retention 9:16 Reels/Shorts: 3s 1.12x zoom-punch hook on V1, B-roll pop-ins on V2, Hormozi-style bold .ASS captions, and -14 LUFS + -14 dB sidechain ducking.",
+      "tags": ["reels", "shorts", "9:16", "hormozi", "beat-sync", "nvenc"],
+      "targetEncoder": "auto (h264_nvenc | h264_amf | h264_qsv | libx264)",
+      "creditCost": 0,
+      "edlPreset": {
+        "projectTitle": "Viral Hook Reel (9:16)",
+        "aspectRatio": "9:16",
+        "width": 1080,
+        "height": 1920,
+        "fps": 60,
+        "colorGrade": "punchy_brand",
+        "colorAdjust": {
+          "brightness": 0.01,
+          "contrast": 1.06,
+          "saturation": 1.12
+        },
+        "musicDuckingDb": -14,
+        "targetLufs": -14,
+        "enableLoudnorm": true,
+        "enableSidechainDucking": true,
+        "burnCaptions": true,
+        "captionStyle": {
+          "fontName": "Impact",
+          "fontSize": 74,
+          "primaryColor": "#FFFFFF",
+          "highlightColor": "#FACC15",
+          "outlineColor": "#020617",
+          "yPct": 74,
+          "uppercase": true,
+          "bold": true
+        },
+        "tracks": {
+          "V1": { "muted": false, "locked": false, "label": "A-Cam Hook (Magnetic)" },
+          "V2": { "muted": false, "locked": false, "label": "B-Roll Cutaways" },
+          "V3": { "muted": false, "locked": false, "label": "Hook Banner / PNG" },
+          "V4": { "muted": false, "locked": false, "label": "Overlay 4" },
+          "V5": { "muted": false, "locked": false, "label": "GFX 5" },
+          "V6": { "muted": false, "locked": false, "label": "Brand Watermark" },
+          "A1": { "muted": false, "locked": false, "gainDb": 1.0, "role": "dialogue", "label": "Primary Dialogue" },
+          "A2": { "muted": false, "locked": false, "gainDb": 0, "role": "dialogue", "label": "Voiceover" },
+          "A3": { "muted": false, "locked": false, "gainDb": -9, "role": "music", "label": "Beat Track (128 BPM)" },
+          "A4": { "muted": false, "locked": false, "gainDb": -12, "role": "music", "label": "Riser / Pad" },
+          "A5": { "muted": false, "locked": false, "gainDb": -3, "role": "sfx", "label": "Whoosh / Pop SFX" },
+          "A6": { "muted": false, "locked": false, "gainDb": -4, "role": "sfx", "label": "Hit / Drop SFX" }
+        }
+      },
+      "slotRules": {
+        "V1": {
+          "defaultScale": 1.0,
+          "posX": 0,
+          "posY": 0,
+          "opacity": 1.0,
+          "hookWindowSec": 3.0,
+          "hookZoomPunch": true,
+          "alternatingZoomPunch": true,
+          "targetAvgCutSec": 1.9,
+          "transition": "cut"
+        },
+        "V2": {
+          "defaultScale": 0.92,
+          "posX": 0,
+          "posY": -260,
+          "opacity": 1.0,
+          "purpose": "Top-frame B-roll card or cutaway overlay during pattern interrupts"
+        },
+        "V6": {
+          "defaultScale": 0.18,
+          "posX": 360,
+          "posY": -780,
+          "opacity": 0.85,
+          "purpose": "Top-right creator/brand watermark PNG"
+        }
+      },
+      "starterCaptions": [
+        {
+          "startSec": 0.0,
+          "endSec": 1.4,
+          "text": "STOP SCROLLING RIGHT NOW",
+          "words": [
+            { "text": "STOP", "startSec": 0.0, "endSec": 0.35, "highlight": true },
+            { "text": "SCROLLING", "startSec": 0.35, "endSec": 0.75, "highlight": false },
+            { "text": "RIGHT", "startSec": 0.75, "endSec": 1.05, "highlight": false },
+            { "text": "NOW", "startSec": 1.05, "endSec": 1.4, "highlight": true }
+          ],
+          "userLocked": false
+        },
+        {
+          "startSec": 1.45,
+          "endSec": 2.9,
+          "text": "THIS CHANGES EVERYTHING",
+          "words": [
+            { "text": "THIS", "startSec": 1.45, "endSec": 1.85, "highlight": false },
+            { "text": "CHANGES", "startSec": 1.85, "endSec": 2.35, "highlight": true },
+            { "text": "EVERYTHING", "startSec": 2.35, "endSec": 2.9, "highlight": true }
+          ],
+          "userLocked": false
+        }
+      ]
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "pc-yt-doc-explainer-169",
+      "name": "YouTube Documentary / Explainer (16:9 · 60fps)",
+      "category": "youtube-documentary",
+      "description": "Zero-credit 16:9 cinema-grade explainer timeline: Cinema Teal LUT, V2 archival B-roll plates, lower-third chapter captions, and A2 voiceover sidechain ducking on A3/A4 music beds.",
+      "tags": ["youtube", "16:9", "documentary", "explainer", "voiceover", "cinema-teal"],
+      "targetEncoder": "auto (h264_nvenc | h264_amf | h264_qsv | libx264)",
+      "creditCost": 0,
+      "edlPreset": {
+        "projectTitle": "YouTube Documentary Cut (16:9)",
+        "aspectRatio": "16:9",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "colorGrade": "cinema_teal",
+        "colorAdjust": {
+          "brightness": -0.01,
+          "contrast": 1.05,
+          "saturation": 0.96
+        },
+        "musicDuckingDb": -16,
+        "targetLufs": -14,
+        "enableLoudnorm": true,
+        "enableSidechainDucking": true,
+        "burnCaptions": true,
+        "captionStyle": {
+          "fontName": "Segoe UI",
+          "fontSize": 52,
+          "primaryColor": "#EEF5FC",
+          "highlightColor": "#38BDF8",
+          "outlineColor": "#020617",
+          "yPct": 85,
+          "uppercase": false,
+          "bold": true
+        },
+        "tracks": {
+          "V1": { "muted": false, "locked": false, "label": "Host / Primary Story" },
+          "V2": { "muted": false, "locked": false, "label": "Archival B-Roll / Stills" },
+          "V3": { "muted": false, "locked": false, "label": "Chapter Lower-Thirds" },
+          "V4": { "muted": false, "locked": false, "label": "Evidence / Screenshots" },
+          "V5": { "muted": false, "locked": false, "label": "Subtle Grain / FX" },
+          "V6": { "muted": false, "locked": false, "label": "Channel Bug" },
+          "A1": { "muted": false, "locked": false, "gainDb": 0, "role": "dialogue", "label": "Host Lav Mic" },
+          "A2": { "muted": false, "locked": false, "gainDb": 1.5, "role": "dialogue", "label": "Narration VO" },
+          "A3": { "muted": false, "locked": false, "gainDb": -11, "role": "music", "label": "Cinematic Score" },
+          "A4": { "muted": false, "locked": false, "gainDb": -14, "role": "music", "label": "Room Tone / Ambience" },
+          "A5": { "muted": false, "locked": false, "gainDb": -5, "role": "sfx", "label": "Paper / Click SFX" },
+          "A6": { "muted": false, "locked": false, "gainDb": -6, "role": "sfx", "label": "Sub Bass Swells" }
+        }
+      },
+      "slotRules": {
+        "V1": {
+          "defaultScale": 1.0,
+          "posX": 0,
+          "posY": 0,
+          "opacity": 1.0,
+          "hookWindowSec": 3.5,
+          "hookZoomPunch": true,
+          "alternatingZoomPunch": false,
+          "targetAvgCutSec": 3.8,
+          "transition": "dissolve"
+        },
+        "V2": {
+          "defaultScale": 1.08,
+          "posX": 0,
+          "posY": 0,
+          "opacity": 1.0,
+          "kenBurnsHint": "zoom_in",
+          "purpose": "Full-frame B-roll or archival photo plate with gentle 1.0 -> 1.08 Ken Burns push"
+        },
+        "V3": {
+          "defaultScale": 0.48,
+          "posX": -440,
+          "posY": 340,
+          "opacity": 0.96,
+          "purpose": "Bottom-left Chapter Lower-Third PNG card"
+        },
+        "V6": {
+          "defaultScale": 0.12,
+          "posX": 780,
+          "posY": -430,
+          "opacity": 0.8,
+          "purpose": "Top-right channel logo watermark"
+        }
+      },
+      "starterCaptions": [
+        {
+          "startSec": 0.2,
+          "endSec": 3.0,
+          "text": "Chapter 01: How the system actually works",
+          "words": [
+            { "text": "Chapter", "startSec": 0.2, "endSec": 0.7, "highlight": true },
+            { "text": "01:", "startSec": 0.7, "endSec": 1.0, "highlight": true },
+            { "text": "How", "startSec": 1.0, "endSec": 1.3, "highlight": false },
+            { "text": "the", "startSec": 1.3, "endSec": 1.5, "highlight": false },
+            { "text": "system", "startSec": 1.5, "endSec": 2.0, "highlight": false },
+            { "text": "actually", "startSec": 2.0, "endSec": 2.5, "highlight": false },
+            { "text": "works", "startSec": 2.5, "endSec": 3.0, "highlight": true }
+          ],
+          "userLocked": false
+        }
+      ]
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "pc-podcast-split-clip-916",
+      "name": "Podcast Dual-Frame Split-Screen (9:16 · 60fps)",
+      "category": "podcast-split",
+      "description": "Zero-credit 9:16 stacked dual-speaker layout: Host Cam on V1 (top half), Guest Cam on V2 (bottom half), active-speaker 1.12x zoomPunch, center-seam #38bdf8 word-highlighted .ASS captions.",
+      "tags": ["podcast", "split-screen", "dual-frame", "9:16", "interview", "reaction"],
+      "targetEncoder": "auto (h264_nvenc | h264_amf | h264_qsv | libx264)",
+      "creditCost": 0,
+      "edlPreset": {
+        "projectTitle": "Podcast Split-Screen Clip (9:16)",
+        "aspectRatio": "9:16",
+        "width": 1080,
+        "height": 1920,
+        "fps": 60,
+        "colorGrade": "none",
+        "colorAdjust": {
+          "brightness": 0.01,
+          "contrast": 1.05,
+          "saturation": 1.06
+        },
+        "musicDuckingDb": -18,
+        "targetLufs": -14,
+        "enableLoudnorm": true,
+        "enableSidechainDucking": true,
+        "burnCaptions": true,
+        "captionStyle": {
+          "fontName": "Arial",
+          "fontSize": 66,
+          "primaryColor": "#FFFFFF",
+          "highlightColor": "#38BDF8",
+          "outlineColor": "#020617",
+          "yPct": 51,
+          "uppercase": true,
+          "bold": true
+        },
+        "tracks": {
+          "V1": { "muted": false, "locked": false, "label": "Host Cam (Top Half)" },
+          "V2": { "muted": false, "locked": false, "label": "Guest Cam (Bottom Half)" },
+          "V3": { "muted": false, "locked": false, "label": "Center Divider / Badge" },
+          "V4": { "muted": false, "locked": false, "label": "Topic Card" },
+          "V5": { "muted": false, "locked": false, "label": "Reaction Cutaway" },
+          "V6": { "muted": false, "locked": false, "label": "Show Logo" },
+          "A1": { "muted": false, "locked": false, "gainDb": 0, "role": "dialogue", "label": "Host Mic (Active Zoom Src)" },
+          "A2": { "muted": false, "locked": false, "gainDb": 0, "role": "dialogue", "label": "Guest Mic (Active Zoom Src)" },
+          "A3": { "muted": false, "locked": false, "gainDb": -14, "role": "music", "label": "Lo-Fi Podcast Bed" },
+          "A4": { "muted": false, "locked": false, "gainDb": -16, "role": "music", "label": "Studio Ambience" },
+          "A5": { "muted": false, "locked": false, "gainDb": -4, "role": "sfx", "label": "Pop / Punch SFX" },
+          "A6": { "muted": false, "locked": false, "gainDb": -4, "role": "sfx", "label": "Stinger SFX" }
+        }
+      },
+      "slotRules": {
+        "V1": {
+          "defaultScale": 1.0,
+          "posX": 0,
+          "posY": -480,
+          "opacity": 1.0,
+          "hookWindowSec": 2.5,
+          "hookZoomPunch": true,
+          "activeSpeakerZoomScale": 1.12,
+          "purpose": "Top 1080x960 frame (Host Camera)"
+        },
+        "V2": {
+          "defaultScale": 1.0,
+          "posX": 0,
+          "posY": 480,
+          "opacity": 1.0,
+          "activeSpeakerZoomScale": 1.12,
+          "purpose": "Bottom 1080x960 frame (Guest Camera or Gameplay/B-Roll)"
+        },
+        "V6": {
+          "defaultScale": 0.16,
+          "posX": 0,
+          "posY": -840,
+          "opacity": 0.9,
+          "purpose": "Top-center podcast show watermark"
+        }
+      },
+      "starterCaptions": [
+        {
+          "startSec": 0.0,
+          "endSec": 2.2,
+          "text": "NOBODY TALKS ABOUT THIS",
+          "words": [
+            { "text": "NOBODY", "startSec": 0.0, "endSec": 0.55, "highlight": true },
+            { "text": "TALKS", "startSec": 0.55, "endSec": 1.05, "highlight": false },
+            { "text": "ABOUT", "startSec": 1.05, "endSec": 1.55, "highlight": false },
+            { "text": "THIS", "startSec": 1.55, "endSec": 2.2, "highlight": true }
+          ],
+          "userLocked": false
+        }
+      ]
+    }
+  ]
+}

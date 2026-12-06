@@ -1,0 +1,236 @@
+{
+  "schemaVersion": "1.0.0",
+  "platform": "taxtron-web-edit",
+  "aesthetic": {
+    "surface": "#020617",
+    "accent": "#38bdf8",
+    "secondary": "#38d6c4",
+    "highlight": "#facc15"
+  },
+  "templates": [
+    {
+      "id": "reels-viral-hook-916",
+      "name": "Reels / Shorts Viral Hook",
+      "category": "2d",
+      "aspectRatio": "9:16",
+      "description": "High-retention 9:16 short-form template with a 3-second visual hook punch-in, Hormozi-style kinetic captions, and beat-paced cuts.",
+      "tags": [
+        "reels",
+        "shorts",
+        "viral",
+        "hook",
+        "hormozi",
+        "beat-sync",
+        "9:16"
+      ],
+      "palette": {
+        "primary": "#38bdf8",
+        "secondary": "#facc15",
+        "surface": "#020617",
+        "text": "#f8fafc"
+      },
+      "captionStyle": {
+        "theme": "gold_bold",
+        "yPct": 74,
+        "scale": 1.08,
+        "depth3d": false,
+        "uppercase": true
+      },
+      "motionPreset": {
+        "preferredOverlays": [
+          "headline_wall",
+          "callout_2d",
+          "number_counter"
+        ],
+        "zoomPolicy": "rhythmic",
+        "cubicBezier": [0.16, 1, 0.3, 1],
+        "exitBezier": [0.4, 0, 0.2, 1],
+        "transitionStyle": "whip_pan",
+        "showBrandCorner": false,
+        "cornerLabel": "VIRAL HOOK",
+        "defaultOverlayTitle": "STOP SCROLLING",
+        "defaultOverlaySubtitle": "3-Second Hook • Beat-Synced Cut",
+        "allowFullscreen": false
+      },
+      "colorGrade": "punchy_brand",
+      "vignette": false,
+      "beatSync": true,
+      "pacingRule": {
+        "avgCutSec": 1.9,
+        "cutStyle": "3s Visual Hook + Beat-Snapped Pattern Interrupts",
+        "introHookSec": 2.8
+      },
+      "musicMood": {
+        "mood": "viral_hype",
+        "bpmMin": 122,
+        "bpmMax": 134,
+        "targetBpm": 128,
+        "proceduralPreset": "viral_hype",
+        "energy": "high"
+      },
+      "brollHooks": [
+        "fast kinetic neon studio workspace close up",
+        "smartphone analytics growth chart screen",
+        "creator editing timeline high contrast dark"
+      ],
+      "captionHooks": [
+        "STOP SCROLLING",
+        "HERE IS WHY",
+        "WATCH THIS"
+      ],
+      "source": "curated-starter",
+      "status": "active",
+      "visibility": "public",
+      "prompt": "Produce a high-retention 9:16 Reels/Shorts viral hook cut. Trim all opening dead air so speech starts within 0.2s, apply an immediate 1.12x zoomPunch and a compact headline_wall hook banner across 0.0-2.8s, keep cuts snappy (~1.9s average) with beat-synced whip_pan transitions and alternating zoom punches, render uppercase gold_bold Hormozi-style 2-3 word kinetic captions at yPct 74 with power-word highlights across 100% of the timeline, and duck viral_hype 128 BPM music to -14 dB under speech."
+    },
+    {
+      "id": "yt-doc-explainer-169",
+      "name": "YouTube Documentary Explainer",
+      "category": "vlog",
+      "aspectRatio": "16:9",
+      "description": "Widescreen 16:9 documentary & explainer cut with sleek chapter lower-thirds, smooth Ken Burns B-roll cues, and broadcast voiceover ducking.",
+      "tags": [
+        "youtube",
+        "documentary",
+        "explainer",
+        "ken-burns",
+        "chapters",
+        "voiceover",
+        "16:9"
+      ],
+      "palette": {
+        "primary": "#38bdf8",
+        "secondary": "#38d6c4",
+        "surface": "#020617",
+        "text": "#eef4fc"
+      },
+      "captionStyle": {
+        "theme": "brand_clean",
+        "yPct": 84,
+        "scale": 0.92,
+        "depth3d": false,
+        "uppercase": false
+      },
+      "motionPreset": {
+        "preferredOverlays": [
+          "callout_2d",
+          "glass_card",
+          "number_counter"
+        ],
+        "zoomPolicy": "conversational",
+        "cubicBezier": [0.22, 1, 0.36, 1],
+        "exitBezier": [0.4, 0, 0.2, 1],
+        "transitionStyle": "dissolve",
+        "showBrandCorner": true,
+        "cornerLabel": "CHAPTER 01",
+        "defaultOverlayTitle": "CHAPTER 01 · THE BREAKDOWN",
+        "defaultOverlaySubtitle": "Documentary Explainer • Taxtron Studio",
+        "allowFullscreen": false
+      },
+      "colorGrade": "cinema_teal",
+      "vignette": true,
+      "beatSync": false,
+      "pacingRule": {
+        "avgCutSec": 3.8,
+        "cutStyle": "Measured Documentary J/L Overlaps + Chapter Lower-Thirds",
+        "introHookSec": 3.2
+      },
+      "musicMood": {
+        "mood": "cinematic_pulse",
+        "bpmMin": 90,
+        "bpmMax": 106,
+        "targetBpm": 98,
+        "proceduralPreset": "cinematic_pulse",
+        "energy": "medium"
+      },
+      "brollHooks": [
+        "cinematic dark server room technology depth of field",
+        "archival newspaper timeline document macro",
+        "aerial city night skyline teal lighting"
+      ],
+      "captionHooks": [
+        "CHAPTER 01",
+        "THE REAL REASON",
+        "KEY TAKEAWAY"
+      ],
+      "source": "curated-starter",
+      "status": "active",
+      "visibility": "public",
+      "prompt": "Edit this as a polished 16:9 YouTube documentary and explainer video. Apply cinema_teal grading with subtle vignette, smooth 0.24s dissolve transitions and conversational J/L audio overlaps, insert clean chapter lower-third callout_2d markers at topic shifts plus a compact 3-bullet glass_card summary at the climax, trigger smooth Ken Burns zoom_in B-roll cutaways on concrete nouns, place crisp brand_clean subtitles near yPct 84, and keep cinematic_pulse underscore ducked cleanly at -16 dB under voiceover."
+    },
+    {
+      "id": "podcast-split-clip-916",
+      "name": "Podcast Split-Screen Clip",
+      "category": "2d",
+      "aspectRatio": "9:16",
+      "description": "Vertical 9:16 dual-frame podcast & reaction layout with active-speaker emphasis zoom and center-seam word-highlighted subtitles.",
+      "tags": [
+        "podcast",
+        "split-screen",
+        "interview",
+        "reaction",
+        "active-speaker",
+        "subtitles",
+        "9:16"
+      ],
+      "palette": {
+        "primary": "#38bdf8",
+        "secondary": "#38d6c4",
+        "surface": "#020617",
+        "text": "#f8fafc"
+      },
+      "captionStyle": {
+        "theme": "kinetic_pop",
+        "yPct": 52,
+        "scale": 1.0,
+        "depth3d": false,
+        "uppercase": true
+      },
+      "motionPreset": {
+        "preferredOverlays": [
+          "callout_2d",
+          "brand_pr_badge",
+          "headline_wall"
+        ],
+        "zoomPolicy": "emphasis",
+        "cubicBezier": [0.22, 1, 0.36, 1],
+        "exitBezier": [0.4, 0, 0.2, 1],
+        "transitionStyle": "cut",
+        "showBrandCorner": true,
+        "cornerLabel": "PODCAST CLIP",
+        "defaultOverlayTitle": "HOST vs GUEST",
+        "defaultOverlaySubtitle": "Active Speaker • Dual-Frame Stack",
+        "allowFullscreen": false
+      },
+      "colorGrade": "clean_studio",
+      "vignette": false,
+      "beatSync": false,
+      "pacingRule": {
+        "avgCutSec": 2.6,
+        "cutStyle": "Hard Dialogue Cuts + Active-Speaker Emphasis Zoom",
+        "introHookSec": 2.5
+      },
+      "musicMood": {
+        "mood": "lofi_chill",
+        "bpmMin": 96,
+        "bpmMax": 110,
+        "targetBpm": 104,
+        "proceduralPreset": "lofi_chill",
+        "energy": "low"
+      },
+      "brollHooks": [
+        "podcast studio microphone neon dark desk",
+        "two speakers interview warm studio lighting"
+      ],
+      "captionHooks": [
+        "WAIT A SECOND",
+        "UNPOPULAR OPINION",
+        "HERE IS THE TRUTH"
+      ],
+      "source": "curated-starter",
+      "status": "active",
+      "visibility": "public",
+      "prompt": "Format this as a viral 9:16 podcast clip with tight dialogue cleanup, hard cuts between speaker turns, active-speaker 1.12x zoomPunch emphasis on peak statements, clean_studio color grading, crisp uppercase kinetic_pop word-highlighted subtitles anchored cleanly near the center seam (yPct 52) so neither top nor bottom speaker's face is blocked, minimal callout_2d speaker tags, and low-energy lofi_chill music ducked gently at -18 dB."
+    }
+  ]
+}
