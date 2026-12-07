@@ -9,8 +9,10 @@
   const MAX_RAW_DURATION_SEC = 300;
   const MAX_BASE64_LEN = 4_200_000; // Safely under backend's 4,500,000 char guard
   const MIN_CUT_SEC = 0.4;
+  const MIN_BROLL_SEC = 0.4;
   const TRIM_SNAP_STEP_SEC = 0.05;
   const SILENCE_MAGNETIC_TOLERANCE_SEC = 0.15;
+  const BROLL_SNAP_TOLERANCE_SEC = 0.15;
   const CUT_SNAP_TOLERANCE_SEC = 0.08;
   const AUDIO_OVERLAP_MIN_SEC = 0.15;
   const AUDIO_OVERLAP_MAX_SEC = 0.35;
@@ -678,32 +680,41 @@
       ? String(src.colorGrade).toLowerCase()
       : "none";
 
+    const maxBrollDur = totalDuration > 0 ? totalDuration : 0.5;
+    const minBrollDur = Math.min(MIN_BROLL_SEC, Math.max(0.1, maxBrollDur));
     const cleanBrollAssets = Array.isArray(src.brollAssets)
       ? src.brollAssets
           .filter((b) => b && b.url)
           .slice(0, 12)
-          .map((b, i) => ({
-            id: String(b.id || `broll_${i + 1}`),
-            url: String(b.url),
-            storagePath: String(b.storagePath || ""),
-            prompt: String(b.prompt || "Image / B-Roll").slice(0, 120),
-            source: String(b.source || ""),
-            layerMode: b.layerMode === "overlay" ? "overlay" : "fullscreen",
-            xPct: round3(clamp(Number(b.xPct) || 50, 5, 95)),
-            yPct: round3(clamp(Number(b.yPct) || 50, 5, 95)),
-            scale: round3(clamp(Number(b.scale) || (b.layerMode === "overlay" ? 0.34 : 1.0), 0.12, 1.0)),
-            blendMode: ["normal", "screen", "multiply", "overlay"].includes(String(b.blendMode || ""))
-              ? String(b.blendMode)
-              : "normal",
-            borderRadius: Math.round(clamp(Number(b.borderRadius) || 0, 0, 48)),
-            shadow: Boolean(b.shadow),
-            startSec: round3(clamp(Number(b.startSec) || 0, 0, Math.max(0, totalDuration - 0.5))),
-            endSec: round3(clamp(Number(b.endSec) || Math.min(totalDuration, (Number(b.startSec) || 0) + 2.8), 0.5, Math.max(0.5, totalDuration))),
-            kenBurns: ["zoom_in", "zoom_out", "pan_left", "pan_right", "parallax_float", "none"].includes(String(b.kenBurns))
-              ? String(b.kenBurns)
-              : "zoom_in",
-            opacity: clamp(Number(b.opacity) || 1, 0.15, 1)
-          }))
+          .map((b, i) => {
+            const bStart = round3(clamp(Number(b.startSec) || 0, 0, Math.max(0, maxBrollDur - minBrollDur)));
+            const defaultEnd = Math.min(maxBrollDur, bStart + 2.8);
+            const rawEnd = Number.isFinite(Number(b.endSec)) && Number(b.endSec) > 0 ? Number(b.endSec) : defaultEnd;
+            const bEnd = round3(clamp(rawEnd, Math.min(maxBrollDur, bStart + minBrollDur), maxBrollDur));
+            return {
+              id: String(b.id || `broll_${i + 1}`),
+              url: String(b.url),
+              storagePath: String(b.storagePath || ""),
+              prompt: String(b.prompt || "Image / B-Roll").slice(0, 120),
+              source: String(b.source || ""),
+              layerMode: b.layerMode === "overlay" ? "overlay" : "fullscreen",
+              xPct: round3(clamp(Number(b.xPct) || 50, 5, 95)),
+              yPct: round3(clamp(Number(b.yPct) || 50, 5, 95)),
+              scale: round3(clamp(Number(b.scale) || (b.layerMode === "overlay" ? 0.34 : 1.0), 0.12, 1.0)),
+              blendMode: ["normal", "screen", "multiply", "overlay"].includes(String(b.blendMode || ""))
+                ? String(b.blendMode)
+                : "normal",
+              borderRadius: Math.round(clamp(Number(b.borderRadius) || 0, 0, 48)),
+              shadow: Boolean(b.shadow),
+              userLocked: Boolean(b.userLocked),
+              startSec: bStart,
+              endSec: bEnd,
+              kenBurns: ["zoom_in", "zoom_out", "pan_left", "pan_right", "parallax_float", "none"].includes(String(b.kenBurns))
+                ? String(b.kenBurns)
+                : "zoom_in",
+              opacity: clamp(Number(b.opacity) || 1, 0.15, 1)
+            };
+          })
       : [];
 
     const normalizedDuckDb = clamp(Number(src.musicDuckingDb) || -14, -24, -4);
@@ -1158,7 +1169,7 @@
       musicDuckingDb: Number(edl.musicDuckingDb) || -14,
       musicTrack: edl.musicTrack || null,
       voiceoverTrack: edl.voiceoverTrack || null,
-      brollAssets: Array.isArray(edl.brollAssets) ? edl.brollAssets : [],
+      brollAssets: Array.isArray(edl.brollAssets) ? edl.brollAssets.map((b) => ({ ...b })) : [],
       brandCornerTag: edl.brandCornerTag || "",
       cuts: (edl.cuts || []).map((c) => ({
         clipId: c.clipId,
@@ -1309,6 +1320,15 @@
       merged.overlays = [...unlockedCandidateOverlays, ...preservedOverlays].sort(
         (a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0)
       );
+    }
+
+    const prevBrolls = Array.isArray(previousEdl.brollAssets) ? previousEdl.brollAssets : [];
+    const lockedBrolls = prevBrolls.filter((b) => Boolean(b && b.userLocked));
+    if (lockedBrolls.length > 0) {
+      const candBrolls = Array.isArray(merged.brollAssets) ? merged.brollAssets : [];
+      const lockedIds = new Set(lockedBrolls.map((b) => b.id).filter(Boolean));
+      const unlockedCandBrolls = candBrolls.filter((b) => b && !lockedIds.has(b.id));
+      merged.brollAssets = [...lockedBrolls.map((b) => ({ ...b, userLocked: true })), ...unlockedCandBrolls].slice(0, 12);
     }
 
     return merged;
@@ -3038,6 +3058,300 @@
   }
 
   /* --------------------------------------------------------------------------
+     Interactive B-Roll & Logo Overlay Timeline Lane Helpers (RQ-08)
+     -------------------------------------------------------------------------- */
+  function hasAudioOffsetEntries(audioOffsets) {
+    if (!audioOffsets) return false;
+    if (audioOffsets instanceof Map) return audioOffsets.size > 0;
+    return typeof audioOffsets === "object" && Object.keys(audioOffsets).length > 0;
+  }
+
+  function collectBrollEntityWindows(rawEdl, listenAnalysis, options) {
+    const src = rawEdl && typeof rawEdl === "object" ? rawEdl : null;
+    const total = Math.max(0, Number(src && src.totalDuration) || 0);
+    const triggers = listenAnalysis && Array.isArray(listenAnalysis.entityTriggers)
+      ? listenAnalysis.entityTriggers
+      : [];
+    if (!src || total <= 0 || triggers.length === 0) return [];
+
+    const opts = options && typeof options === "object" ? options : {};
+    const cuts = Array.isArray(src.cuts) ? src.cuts : [];
+    const offsets = opts.audioOffsets || null;
+    const useOffsets = hasAudioOffsetEntries(offsets) && cuts.length > 0;
+    const windows = [];
+
+    const pushWindow = (s, e, trig) => {
+      const ws = round3(clamp(s, 0, total));
+      const we = round3(clamp(e, 0, total));
+      if (we - ws < 0.15) return;
+      const dup = windows.some((w) => Math.abs(w.startSec - ws) <= 0.03 && Math.abs(w.endSec - we) <= 0.03);
+      if (!dup) {
+        windows.push({
+          startSec: ws,
+          endSec: we,
+          text: String(trig.text || "Entity").trim().slice(0, 60),
+          category: String(trig.category || "entity"),
+          suggestedOverlay: String(trig.suggestedOverlay || "callout_2d")
+        });
+      }
+    };
+
+    for (const trig of triggers) {
+      if (!trig || !Number.isFinite(Number(trig.startSec))) continue;
+      const gStart = Math.max(0, Number(trig.startSec));
+      const gEnd = Number.isFinite(Number(trig.endSec)) && Number(trig.endSec) > gStart + 0.1
+        ? Number(trig.endSec)
+        : gStart + 1.8;
+
+      if (useOffsets) {
+        for (const cut of cuts) {
+          if (!cut) continue;
+          const offset = resolveClipAudioOffset(cut.clipId, offsets);
+          const cutAudioStart = offset + (Number(cut.startSec) || 0);
+          const cutAudioEnd = offset + (Number(cut.endSec) || 0);
+          if (gEnd <= cutAudioStart + 0.02 || gStart >= cutAudioEnd - 0.02) continue;
+
+          const speed = clamp(Number(cut.speed) || 1.0, 0.65, 1.75);
+          const localStart = Math.max(Number(cut.startSec) || 0, gStart - offset);
+          const localEnd = Math.min(Number(cut.endSec) || 0, gEnd - offset);
+          const edStart = (Number(cut.editedStart) || 0) + (localStart - (Number(cut.startSec) || 0)) / speed;
+          const edEnd = (Number(cut.editedStart) || 0) + (localEnd - (Number(cut.startSec) || 0)) / speed;
+          pushWindow(edStart, edEnd, trig);
+        }
+      } else {
+        pushWindow(gStart, gEnd, trig);
+      }
+    }
+
+    windows.sort((a, b) => a.startSec - b.startSec);
+    return windows;
+  }
+
+  function collectBrollSnapTargets(rawEdl, listenAnalysis, options) {
+    const src = rawEdl && typeof rawEdl === "object" ? rawEdl : null;
+    const total = Math.max(0, Number(src && src.totalDuration) || 0);
+    const cuts = src && Array.isArray(src.cuts) ? src.cuts : [];
+    const cutSeams = [];
+    const targets = [];
+
+    if (total > 0) {
+      const addSeam = (time, label, cutIndex) => {
+        const t = round3(clamp(time, 0, total));
+        if (!cutSeams.some((s) => Math.abs(s.time - t) <= 0.02)) {
+          cutSeams.push({ time: t, kind: "cut_seam", label, cutIndex });
+        }
+        targets.push({ time: t, kind: "cut_seam", label, priority: 2 });
+      };
+
+      addSeam(0, "Timeline start", 0);
+      for (let i = 0; i < cuts.length; i++) {
+        const cut = cuts[i];
+        if (!cut) continue;
+        addSeam(Number(cut.editedStart) || 0, `Cut ${i + 1} start`, i);
+        addSeam(Number(cut.editedEnd) || 0, `Cut ${i + 1} seam`, i);
+      }
+      addSeam(total, "Timeline end", Math.max(0, cuts.length - 1));
+    }
+
+    const entityWindows = collectBrollEntityWindows(src, listenAnalysis, options);
+    for (const win of entityWindows) {
+      targets.push({
+        time: win.startSec,
+        kind: "entity_start",
+        label: `Entity: ${win.text}`,
+        text: win.text,
+        priority: 1
+      });
+      targets.push({
+        time: win.endSec,
+        kind: "entity_end",
+        label: `Entity end: ${win.text}`,
+        text: win.text,
+        priority: 1
+      });
+    }
+
+    targets.sort((a, b) => a.time - b.time || b.priority - a.priority);
+    const deduped = [];
+    for (const t of targets) {
+      const existing = deduped.find((d) => Math.abs(d.time - t.time) <= 0.02);
+      if (!existing) {
+        deduped.push(t);
+      } else if (t.priority > existing.priority) {
+        existing.time = t.time;
+        existing.kind = t.kind;
+        existing.label = t.label;
+        existing.priority = t.priority;
+      }
+    }
+
+    return { targets: deduped, cutSeams, entityWindows };
+  }
+
+  function snapBrollTime(targetSec, minBound, maxBound, snapTargets, options) {
+    const opts = options && typeof options === "object" ? options : {};
+    const lo = Math.min(minBound, maxBound);
+    const hi = Math.max(minBound, maxBound);
+    const clamped = clamp(Number(targetSec) || 0, lo, hi);
+    const snapStep = Math.max(0.01, Number(opts.snapStepSec) || TRIM_SNAP_STEP_SEC);
+    const magnetic = opts.magneticSnap !== false;
+    const tol = clamp(
+      Number(opts.snapToleranceSec) || BROLL_SNAP_TOLERANCE_SEC,
+      0.02,
+      0.4
+    );
+
+    if (magnetic && Array.isArray(snapTargets) && snapTargets.length > 0) {
+      let best = null;
+      let bestDist = tol + 1e-6;
+      for (const t of snapTargets) {
+        if (!t || !Number.isFinite(Number(t.time))) continue;
+        const tt = Number(t.time);
+        if (tt < lo - 0.001 || tt > hi + 0.001) continue;
+        const dist = Math.abs(tt - clamped);
+        if (dist <= tol + 1e-9 && (dist < bestDist - 0.005 || (Math.abs(dist - bestDist) <= 0.005 && best && (t.priority || 0) > (best.priority || 0)))) {
+          bestDist = dist;
+          best = t;
+        }
+      }
+      if (best) {
+        return {
+          time: round3(clamp(best.time, lo, hi)),
+          snapped: true,
+          snapKind: best.kind || "cut_seam",
+          snapLabel: best.label || "Snap",
+          dist: bestDist
+        };
+      }
+    }
+
+    const snapped = round3(clamp(snapToGrid(clamped, snapStep), lo, hi));
+    return {
+      time: snapped,
+      snapped: false,
+      snapKind: "grid",
+      snapLabel: `${snapStep.toFixed(2)}s grid`,
+      dist: Math.abs(snapped - clamped)
+    };
+  }
+
+  function updateBrollAssetTiming(rawEdl, assetIndex, mode, params, clipsMap, options) {
+    const src = rawEdl && typeof rawEdl === "object" ? rawEdl : null;
+    const brolls = src && Array.isArray(src.brollAssets) ? src.brollAssets : [];
+    const idx = Number(assetIndex);
+    if (!src || !Number.isInteger(idx) || idx < 0 || idx >= brolls.length) {
+      return { ok: false, reason: "Invalid B-roll or logo overlay selection." };
+    }
+    if (!["trim_left", "trim_right", "move", "set"].includes(mode)) {
+      return { ok: false, reason: "Invalid B-roll timing edit mode." };
+    }
+
+    const map = clipsMap instanceof Map ? clipsMap : new Map();
+    const opts = options && typeof options === "object" ? options : {};
+    const total = Math.max(0, Number(src.totalDuration) || 0);
+    if (total <= 0.05) {
+      return { ok: false, reason: "Timeline has no duration to adjust B-roll timing." };
+    }
+
+    const minBroll = Math.min(MIN_BROLL_SEC, Math.max(0.1, total));
+    const item = brolls[idx];
+    const curStart = round3(clamp(Number(item.startSec) || 0, 0, Math.max(0, total - minBroll)));
+    const curEnd = round3(clamp(Number(item.endSec) || Math.min(total, curStart + 2.8), Math.min(total, curStart + minBroll), total));
+    const p = params && typeof params === "object" ? params : {};
+
+    const { targets } = collectBrollSnapTargets(src, opts.listenAnalysis || null, {
+      audioOffsets: opts.audioOffsets || null
+    });
+
+    let nextStart = curStart;
+    let nextEnd = curEnd;
+    let snapped = false;
+    let snapKind = "grid";
+    let snapLabel = "0.05s grid";
+    let snapTime = null;
+
+    if (mode === "trim_left") {
+      const rawStart = Number.isFinite(Number(p.startSec)) ? Number(p.startSec) : Number(p.targetSec);
+      const maxStart = round3(Math.max(0, curEnd - minBroll));
+      const res = snapBrollTime(rawStart, 0, maxStart, targets, opts);
+      nextStart = res.time;
+      nextEnd = curEnd;
+      snapped = res.snapped;
+      snapKind = res.snapKind;
+      snapLabel = res.snapLabel;
+      snapTime = snapped ? nextStart : null;
+    } else if (mode === "trim_right") {
+      const rawEnd = Number.isFinite(Number(p.endSec)) ? Number(p.endSec) : Number(p.targetSec);
+      const minEnd = round3(Math.min(total, curStart + minBroll));
+      const res = snapBrollTime(rawEnd, minEnd, total, targets, opts);
+      nextStart = curStart;
+      nextEnd = res.time;
+      snapped = res.snapped;
+      snapKind = res.snapKind;
+      snapLabel = res.snapLabel;
+      snapTime = snapped ? nextEnd : null;
+    } else if (mode === "move") {
+      const dur = round3(clamp(curEnd - curStart, minBroll, total));
+      const maxStart = round3(Math.max(0, total - dur));
+      const rawStart = clamp(Number(p.startSec) || 0, 0, maxStart);
+      const rawEnd = clamp(rawStart + dur, dur, total);
+
+      const startRes = snapBrollTime(rawStart, 0, maxStart, targets, opts);
+      const endRes = snapBrollTime(rawEnd, dur, total, targets, opts);
+
+      if (startRes.snapped && (!endRes.snapped || startRes.dist <= endRes.dist)) {
+        nextStart = startRes.time;
+        snapped = true;
+        snapKind = startRes.snapKind;
+        snapLabel = startRes.snapLabel;
+        snapTime = nextStart;
+      } else if (endRes.snapped) {
+        nextStart = round3(clamp(endRes.time - dur, 0, maxStart));
+        snapped = true;
+        snapKind = endRes.snapKind;
+        snapLabel = endRes.snapLabel;
+        snapTime = endRes.time;
+      } else {
+        nextStart = startRes.time;
+      }
+      nextEnd = round3(clamp(nextStart + dur, Math.min(total, nextStart + minBroll), total));
+    } else {
+      nextStart = round3(clamp(Number.isFinite(Number(p.startSec)) ? Number(p.startSec) : curStart, 0, Math.max(0, total - minBroll)));
+      nextEnd = round3(clamp(Number.isFinite(Number(p.endSec)) ? Number(p.endSec) : curEnd, Math.min(total, nextStart + minBroll), total));
+    }
+
+    const changed = Math.abs(nextStart - curStart) > 0.001 || Math.abs(nextEnd - curEnd) > 0.001;
+    const nextBrolls = brolls.map((b, bi) => {
+      if (bi !== idx) return { ...b };
+      return {
+        ...b,
+        startSec: nextStart,
+        endSec: nextEnd,
+        userLocked: true
+      };
+    });
+
+    const normalized = normalizeEdl({ ...serializeEdlForApi(src), brollAssets: nextBrolls }, map, {
+      ensureFullCoverage: false
+    });
+    const updated = normalized.brollAssets[idx] || { startSec: nextStart, endSec: nextEnd };
+
+    return {
+      ok: true,
+      edl: normalized,
+      assetIndex: idx,
+      mode,
+      startSec: updated.startSec,
+      endSec: updated.endSec,
+      snapped,
+      snapKind,
+      snapLabel,
+      snapTime,
+      changed
+    };
+  }
+
+  /* --------------------------------------------------------------------------
      Undo / Redo History Stack
      -------------------------------------------------------------------------- */
 
@@ -3086,8 +3400,10 @@
     MAX_CLIPS,
     MAX_RAW_DURATION_SEC,
     MIN_CUT_SEC,
+    MIN_BROLL_SEC,
     TRIM_SNAP_STEP_SEC,
     SILENCE_MAGNETIC_TOLERANCE_SEC,
+    BROLL_SNAP_TOLERANCE_SEC,
     CUT_SNAP_TOLERANCE_SEC,
     AUDIO_OVERLAP_MIN_SEC,
     AUDIO_OVERLAP_MAX_SEC,
@@ -3121,6 +3437,10 @@
     trimCutEdge,
     canSplitCutAtPlayhead,
     splitCutAtPlayhead,
+    collectBrollEntityWindows,
+    collectBrollSnapTargets,
+    snapBrollTime,
+    updateBrollAssetTiming,
     detectSpeechSegments,
     analyzeMonoPcmSignals,
     extractConcatenatedAudioWav,

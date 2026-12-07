@@ -234,6 +234,7 @@
     timelineLanes: document.getElementById("timelineLanes"),
     timelineRuler: document.getElementById("timelineRuler"),
     trackCuts: document.getElementById("trackCuts"),
+    trackBroll: document.getElementById("trackBroll"),
     trackCaptions: document.getElementById("trackCaptions"),
     trackOverlays: document.getElementById("trackOverlays"),
     playhead: document.getElementById("playhead"),
@@ -2252,6 +2253,7 @@
       dom.timelineSummary.textContent = "0 cuts • 0.00s total";
       dom.timelineRuler.innerHTML = "";
       dom.trackCuts.innerHTML = "";
+      if (dom.trackBroll) dom.trackBroll.innerHTML = "";
       dom.trackCaptions.innerHTML = "";
       dom.trackOverlays.innerHTML = "";
       dom.timelineLanes.style.width = "100%";
@@ -2265,6 +2267,7 @@
     const lanesW = Math.max(dom.timelineScroll.clientWidth, Math.ceil(total * pps) + 32);
     dom.timelineLanes.style.width = lanesW + "px";
 
+    const brolls = Array.isArray(state.edl.brollAssets) ? state.edl.brollAssets : [];
     if (trimUiState && Number.isInteger(trimUiState.cutIndex)) {
       const tCut = state.edl.cuts[trimUiState.cutIndex];
       const edgeLabel = trimUiState.edge === "left" ? "In" : "Out";
@@ -2272,8 +2275,21 @@
       const durSec = tCut ? tCut.duration : 0;
       const snapLabel = trimUiState.snappedToSilence ? "⚡ Silence Snap" : "0.05s grid";
       dom.timelineSummary.textContent = `✂ Cut ${trimUiState.cutIndex + 1} ${edgeLabel}: ${valSec.toFixed(2)}s • Dur ${durSec.toFixed(2)}s (${snapLabel})`;
+    } else if (trimUiState && Number.isInteger(trimUiState.brollIndex)) {
+      const tBroll = brolls[trimUiState.brollIndex];
+      const actionLabel =
+        trimUiState.mode === "trim_left"
+          ? "In"
+          : trimUiState.mode === "trim_right"
+          ? "Out"
+          : "Move";
+      const startTxt = tBroll ? Number(tBroll.startSec).toFixed(2) : "0.00";
+      const endTxt = tBroll ? Number(tBroll.endSec).toFixed(2) : "0.00";
+      const durTxt = tBroll ? Math.max(0, Number(tBroll.endSec) - Number(tBroll.startSec)).toFixed(2) : "0.00";
+      const snapLabel = trimUiState.snapped ? `⚡ ${trimUiState.snapLabel || "Snap"}` : "0.05s grid";
+      dom.timelineSummary.textContent = `🎬 Layer ${trimUiState.brollIndex + 1} ${actionLabel}: ${startTxt}s–${endTxt}s • Dur ${durTxt}s (${snapLabel})`;
     } else {
-      dom.timelineSummary.textContent = `${state.edl.cuts.length} cuts • ${state.edl.captions.length} captions • ${state.edl.overlays.length} FX • ${total.toFixed(2)}s`;
+      dom.timelineSummary.textContent = `${state.edl.cuts.length} cuts • ${brolls.length} B-roll • ${state.edl.captions.length} captions • ${state.edl.overlays.length} FX • ${total.toFixed(2)}s`;
     }
 
     // Ruler ticks
@@ -2325,6 +2341,73 @@
         </div>`;
       })
       .join("");
+
+    // V2 B-Roll & Logo Overlay lane (with cut-seam ticks, Agent 1 entity windows & drag/resize handles)
+    if (dom.trackBroll) {
+      const snapInfo =
+        typeof EDL.collectBrollSnapTargets === "function"
+          ? EDL.collectBrollSnapTargets(state.edl, state.listenAnalysis || null, { audioOffsets })
+          : { cutSeams: [], entityWindows: [] };
+
+      let seamGuidesHtml = "";
+      for (const seam of snapInfo.cutSeams || []) {
+        if (seam.time <= 0.01 || seam.time >= total - 0.01) continue;
+        const gx = seam.time * pps;
+        seamGuidesHtml += `<span class="tl-seam-guide" style="left:${gx}px" title="${escapeHtml(seam.label)} (${seam.time.toFixed(2)}s)"></span>`;
+      }
+
+      let entityWindowsHtml = "";
+      for (const win of snapInfo.entityWindows || []) {
+        const wLeft = win.startSec * pps;
+        const wWidth = Math.max(8, (win.endSec - win.startSec) * pps);
+        const isActiveSnap = Boolean(
+          trimUiState &&
+            Number.isInteger(trimUiState.brollIndex) &&
+            trimUiState.snapped &&
+            Number.isFinite(trimUiState.snapTime) &&
+            (Math.abs(trimUiState.snapTime - win.startSec) <= 0.03 || Math.abs(trimUiState.snapTime - win.endSec) <= 0.03)
+        );
+        entityWindowsHtml += `<span class="tl-entity-window ${isActiveSnap ? "active" : ""}" style="left:${wLeft}px;width:${wWidth}px" title="Agent 1 Entity Trigger: ${escapeHtml(win.text)} (${win.startSec.toFixed(2)}s–${win.endSec.toFixed(2)}s)"></span>`;
+      }
+
+      let activeSnapGuideHtml = "";
+      if (
+        trimUiState &&
+        Number.isInteger(trimUiState.brollIndex) &&
+        trimUiState.snapped &&
+        Number.isFinite(trimUiState.snapTime)
+      ) {
+        activeSnapGuideHtml = `<span class="tl-snap-guide" style="left:${trimUiState.snapTime * pps}px"></span>`;
+      }
+
+      const brollBlocksHtml = brolls
+        .map((b, i) => {
+          const left = (Number(b.startSec) || 0) * pps;
+          const dur = Math.max(0.1, (Number(b.endSec) || 0) - (Number(b.startSec) || 0));
+          const width = Math.max(24, dur * pps - 2);
+          const isOverlay = b.layerMode === "overlay";
+          const sel = state.selectedItem.type === "broll" && state.selectedItem.index === i;
+          const isDragging = trimUiState && trimUiState.brollIndex === i;
+          const isSnapped = Boolean(isDragging && trimUiState.snapped);
+          const icon = isOverlay ? "🖼" : "🎬";
+          const name = b.prompt || (isOverlay ? "Logo / Overlay" : "B-Roll");
+          const seekTarget = Math.min(Math.max(0, total - 0.05), (Number(b.startSec) || 0) + Math.min(0.1, dur * 0.25));
+
+          return `<div class="tl-block tl-broll ${isOverlay ? "is-overlay" : "is-fullscreen"} ${sel ? "selected" : ""} ${isDragging ? "dragging" : ""} ${isSnapped ? "snapped-target" : ""}"
+            style="left:${left}px;width:${width}px"
+            data-tl-select="broll:${i}"
+            data-broll-idx="${i}"
+            data-tl-time="${seekTarget.toFixed(3)}"
+            title="${escapeHtml(name)} (${Number(b.startSec).toFixed(2)}s–${Number(b.endSec).toFixed(2)}s)${b.userLocked ? " [User-Locked]" : ""} • Drag block to move, drag edges to resize">
+            <span class="tl-trim-handle tl-trim-left" data-broll-handle="left" data-broll-idx="${i}" title="Resize start (snaps to cut seams &amp; entity triggers)"></span>
+            <span class="tl-broll-label">${b.userLocked ? "🔒 " : ""}${icon} ${escapeHtml(name)}</span>
+            <span class="tl-trim-handle tl-trim-right" data-broll-handle="right" data-broll-idx="${i}" title="Resize end (snaps to cut seams &amp; entity triggers)"></span>
+          </div>`;
+        })
+        .join("");
+
+      dom.trackBroll.innerHTML = `${seamGuidesHtml}${entityWindowsHtml}${brollBlocksHtml}${activeSnapGuideHtml}`;
+    }
 
     // T1 Captions track
     dom.trackCaptions.innerHTML = state.edl.captions
@@ -3853,15 +3936,135 @@
       });
     }
 
+    if (dom.trackBroll) {
+      dom.trackBroll.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        if (!state.edl || !Array.isArray(state.edl.brollAssets) || typeof EDL.updateBrollAssetTiming !== "function") return;
+
+        const handle = e.target.closest("[data-broll-handle]");
+        const block = e.target.closest("[data-broll-idx]");
+        if (!block) return;
+
+        const assetIndex = Number(handle ? handle.dataset.brollIdx : block.dataset.brollIdx);
+        const targetBroll = state.edl.brollAssets[assetIndex];
+        if (!targetBroll) return;
+
+        const mode = handle
+          ? handle.dataset.brollHandle === "left"
+            ? "trim_left"
+            : "trim_right"
+          : "move";
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const drag = {
+          assetIndex,
+          mode,
+          startClientX: e.clientX,
+          pps: Math.max(4, getTimelinePixelsPerSec()),
+          baseEdl: EDL.serializeEdlForApi(state.edl),
+          initialStartSec: Number(targetBroll.startSec) || 0,
+          initialEndSec: Number(targetBroll.endSec) || 0,
+          moved: false,
+          lastResult: null
+        };
+
+        const onPointerMove = (moveEv) => {
+          const deltaPx = moveEv.clientX - drag.startClientX;
+          if (!drag.moved && Math.abs(deltaPx) < 3) return;
+          if (!drag.moved) {
+            drag.moved = true;
+            if (state.isPlaying) stopPlayback();
+            state.selectedItem = { type: "broll", index: drag.assetIndex };
+          }
+
+          const deltaSec = deltaPx / drag.pps;
+          const params =
+            drag.mode === "trim_left"
+              ? { startSec: drag.initialStartSec + deltaSec }
+              : drag.mode === "trim_right"
+              ? { endSec: drag.initialEndSec + deltaSec }
+              : { startSec: drag.initialStartSec + deltaSec };
+
+          const res = EDL.updateBrollAssetTiming(
+            drag.baseEdl,
+            drag.assetIndex,
+            drag.mode,
+            params,
+            state.clipsMap,
+            {
+              snapStepSec: EDL.TRIM_SNAP_STEP_SEC || 0.05,
+              magneticSnap: state.magneticSilenceSnap,
+              listenAnalysis: state.listenAnalysis,
+              audioOffsets: state.lastAudioExtraction?.audioOffsets
+            }
+          );
+          if (!res || !res.ok) return;
+
+          drag.lastResult = res;
+          state.edl = res.edl;
+          state.currentTime =
+            drag.mode === "trim_right"
+              ? Math.max(res.startSec, res.endSec - 0.04)
+              : Math.min(Math.max(0, res.edl.totalDuration - 0.02), res.startSec + 0.04);
+
+          syncActiveVideoForTime(state.currentTime, false);
+          renderTimeline({
+            brollIndex: drag.assetIndex,
+            mode: drag.mode,
+            snapped: res.snapped,
+            snapKind: res.snapKind,
+            snapLabel: res.snapLabel,
+            snapTime: res.snapTime
+          });
+          renderPreviewFrame();
+        };
+
+        const cleanupListeners = () => {
+          window.removeEventListener("pointermove", onPointerMove);
+          window.removeEventListener("pointerup", onPointerUp);
+          window.removeEventListener("pointercancel", onPointerUp);
+        };
+
+        const onPointerUp = () => {
+          cleanupListeners();
+          if (!drag.moved) return;
+
+          suppressTimelineClickUntil = performance.now() + 140;
+          const res = drag.lastResult;
+          const updated = res && res.edl && res.edl.brollAssets ? res.edl.brollAssets[drag.assetIndex] : null;
+          const changed =
+            updated &&
+            (Math.abs(updated.startSec - drag.initialStartSec) > 0.001 ||
+              Math.abs(updated.endSec - drag.initialEndSec) > 0.001);
+
+          if (changed && res) {
+            setEdl(EDL.serializeEdlForApi(res.edl), true, { turnType: "manual_edit" });
+            if (res.snapped) {
+              showToast(`B-Roll ${drag.assetIndex + 1} snapped to ${res.snapLabel} ⚡`, "gold");
+            }
+          } else {
+            setEdl(drag.baseEdl, false, { turnType: "timeline_update", notifyFixes: false });
+          }
+        };
+
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+        window.addEventListener("pointercancel", onPointerUp);
+      });
+    }
+
     dom.timelineLanes.addEventListener("click", (e) => {
       if (performance.now() < suppressTimelineClickUntil) return;
-      if (e.target.closest("[data-trim-handle]")) return;
+      if (e.target.closest("[data-trim-handle], [data-broll-handle]")) return;
       const block = e.target.closest("[data-tl-select]");
       if (!block) return;
       const [type, idxStr] = block.dataset.tlSelect.split(":");
       state.selectedItem = { type, index: Number(idxStr) };
       setActiveSheet("inspect");
       if (type === "cut") switchInspectorTab("cuts");
+      else if (type === "broll") switchInspectorTab("assets");
       else if (type === "caption") switchInspectorTab("captions");
       else if (type === "overlay") switchInspectorTab("overlays");
       renderAllViews();
@@ -4205,14 +4408,15 @@
       } else {
         dom.brollAssetsList.innerHTML = brolls
           .map((b, idx) => {
+            const sel = state.selectedItem.type === "broll" && state.selectedItem.index === idx;
             const modeTag =
               b.layerMode === "overlay"
                 ? `LOGO/PIP ${Math.round(Number(b.xPct) || 50)}%,${Math.round(Number(b.yPct) || 50)}%`
                 : escapeHtml(b.kenBurns || "zoom_in");
-            return `<div class="broll-item">
+            return `<div class="broll-item ${sel ? "selected" : ""}" data-select-broll="${idx}">
               <img class="broll-thumb" src="${escapeHtml(b.url)}" alt="${escapeHtml(b.prompt || "B-Roll")}" />
               <div class="broll-info">
-                <strong>${escapeHtml(b.prompt || "Image / B-Roll")}</strong>
+                <strong>${b.userLocked ? "🔒 " : ""}${escapeHtml(b.prompt || "Image / B-Roll")}</strong>
                 <span>${Number(b.startSec).toFixed(1)}s–${Number(b.endSec).toFixed(1)}s • ${modeTag}</span>
               </div>
               <button type="button" class="btn-chip danger" data-del-broll="${idx}">×</button>
@@ -4917,10 +5121,30 @@
     if (dom.brollAssetsList) {
       dom.brollAssetsList.addEventListener("click", (e) => {
         const del = e.target.closest("[data-del-broll]");
-        if (!del || !state.edl) return;
-        const next = EDL.serializeEdlForApi(state.edl);
-        next.brollAssets = (next.brollAssets || []).filter((_, i) => i !== Number(del.dataset.delBroll));
-        setEdl(next, true, { turnType: "manual_edit" });
+        if (del) {
+          if (!state.edl) return;
+          const delIdx = Number(del.dataset.delBroll);
+          if (state.selectedItem.type === "broll") {
+            if (state.selectedItem.index === delIdx) {
+              state.selectedItem = { type: null, index: -1 };
+            } else if (state.selectedItem.index > delIdx) {
+              state.selectedItem = { type: "broll", index: state.selectedItem.index - 1 };
+            }
+          }
+          const next = EDL.serializeEdlForApi(state.edl);
+          next.brollAssets = (next.brollAssets || []).filter((_, i) => i !== delIdx);
+          setEdl(next, true, { turnType: "manual_edit" });
+          return;
+        }
+        const selCard = e.target.closest("[data-select-broll]");
+        if (!selCard || !state.edl || !Array.isArray(state.edl.brollAssets)) return;
+        const idx = Number(selCard.dataset.selectBroll);
+        const item = state.edl.brollAssets[idx];
+        if (!item) return;
+        state.selectedItem = { type: "broll", index: idx };
+        renderAiAssetsPanel();
+        renderTimeline();
+        seekTo(Math.min(Math.max(0, state.edl.totalDuration - 0.05), (Number(item.startSec) || 0) + 0.05));
       });
     }
   }

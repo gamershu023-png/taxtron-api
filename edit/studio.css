@@ -31,7 +31,7 @@
   --mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --topbar-h: 56px;
-  --timeline-h: 196px;
+  --timeline-h: 224px;
   --left-w: 332px;
   --right-w: 336px;
   --r: 12px;
@@ -1353,7 +1353,7 @@ body::before {
   background: #0b1222;
   border-right: 1px solid var(--border);
   display: grid;
-  grid-template-rows: 26px 46px 42px 42px;
+  grid-template-rows: 24px 42px 38px 36px 36px;
 }
 .ruler-corner {
   display: flex;
@@ -1380,6 +1380,7 @@ body::before {
   border-radius: 50%;
 }
 .dot-v1 { background: #38bdf8; }
+.dot-broll { background: #a855f7; }
 .dot-t1 { background: var(--accent); }
 .dot-fx { background: var(--gold); }
 
@@ -1395,7 +1396,7 @@ body::before {
   min-width: 100%;
   height: 100%;
   display: grid;
-  grid-template-rows: 26px 46px 42px 42px;
+  grid-template-rows: 24px 42px 38px 36px 36px;
 }
 
 .timeline-ruler {
@@ -1517,11 +1518,13 @@ body::before {
   transition: background 0.12s, transform 0.12s;
 }
 .tl-trim-handle:hover,
-.tl-cut.trimming .tl-trim-handle {
+.tl-cut.trimming .tl-trim-handle,
+.tl-broll.dragging .tl-trim-handle {
   background: rgba(56, 214, 196, 0.45);
 }
 .tl-trim-handle:hover::after,
-.tl-cut.trimming .tl-trim-handle::after {
+.tl-cut.trimming .tl-trim-handle::after,
+.tl-broll.dragging .tl-trim-handle::after {
   background: #ffffff;
   transform: scaleY(1.15);
 }
@@ -1536,6 +1539,75 @@ body::before {
   border-top-right-radius: 6px;
   border-bottom-right-radius: 6px;
   border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+.tl-broll {
+  padding: 3px 10px;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(99, 102, 241, 0.22));
+  border-color: rgba(168, 85, 247, 0.62);
+  color: #f3e8ff;
+  font-size: 10.5px;
+  cursor: grab;
+  z-index: 3;
+}
+.tl-broll.is-overlay {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.24), rgba(168, 85, 247, 0.24));
+  border-color: rgba(244, 114, 182, 0.65);
+  color: #fce7f3;
+}
+.tl-broll.selected {
+  z-index: 5;
+}
+.tl-broll.dragging {
+  cursor: grabbing;
+  border-color: #ffffff;
+  filter: brightness(1.22);
+  z-index: 7;
+}
+.tl-broll.snapped-target {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px rgba(245, 165, 36, 0.6), 0 0 10px rgba(245, 165, 36, 0.32);
+}
+.tl-broll-label {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tl-entity-window {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  background: rgba(245, 165, 36, 0.12);
+  border-left: 1px dashed rgba(245, 165, 36, 0.52);
+  border-right: 1px dashed rgba(245, 165, 36, 0.52);
+  pointer-events: none;
+  z-index: 1;
+}
+.tl-entity-window.active {
+  background: rgba(245, 165, 36, 0.26);
+  border-left-color: var(--gold);
+  border-right-color: var(--gold);
+}
+.tl-seam-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(56, 189, 248, 0.28);
+  pointer-events: none;
+  z-index: 1;
+}
+.tl-snap-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(245, 165, 36, 0.8);
+  pointer-events: none;
+  z-index: 8;
 }
 .tl-caption {
   background: rgba(56, 214, 196, 0.18);
@@ -2045,7 +2117,7 @@ body::before {
 
 @media (max-width: 1024px) and (min-width: 768px) {
   :root {
-    --timeline-h: 152px;
+    --timeline-h: 184px;
   }
   .desktop-only {
     display: none !important;
@@ -2129,10 +2201,10 @@ body::before {
     font-size: 10.5px;
   }
   .track-labels {
-    grid-template-rows: 22px 34px 30px 30px;
+    grid-template-rows: 22px 32px 30px 28px 28px;
   }
   .timeline-lanes {
-    grid-template-rows: 22px 34px 30px 30px;
+    grid-template-rows: 22px 32px 30px 28px 28px;
   }
   .timeline-body {
     grid-template-columns: 92px minmax(0, 1fr);
@@ -3029,6 +3101,15 @@ body::before {
   border: 1px solid var(--border);
   border-radius: 9px;
   padding: 6px;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+.broll-item:hover {
+  border-color: rgba(168, 85, 247, 0.55);
+}
+.broll-item.selected {
+  border-color: #c084fc;
+  background: rgba(168, 85, 247, 0.12);
 }
 .broll-thumb {
   width: 44px;

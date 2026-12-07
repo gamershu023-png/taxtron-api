@@ -769,9 +769,9 @@
             <button type="button" id="splitCutBtn" class="btn-chip timeline-split-btn" title="Split active cut at playhead (S)" disabled>
               ✂ Split Cut at Playhead (S)
             </button>
-            <label class="mini-toggle timeline-snap-toggle" title="Magnetic snap to detected silence gap boundaries when trimming or splitting">
+            <label class="mini-toggle timeline-snap-toggle" title="Magnetic snap to silence gaps, cut seams &amp; Agent 1 entity triggers">
               <input type="checkbox" id="magneticSilenceSnapToggle" checked />
-              <span>Silence Snap</span>
+              <span>Magnetic Snap</span>
             </label>
             <span class="zoom-label">Zoom</span>
             <input id="timelineZoom" type="range" min="1" max="4" step="0.25" value="1" class="mini-slider" aria-label="Timeline zoom" />
@@ -782,6 +782,7 @@
           <div class="track-labels">
             <div class="ruler-corner">TIME</div>
             <div class="track-label"><span class="track-dot dot-v1"></span>V1 Cuts</div>
+            <div class="track-label"><span class="track-dot dot-broll"></span>V2 B-Roll</div>
             <div class="track-label"><span class="track-dot dot-t1"></span>T1 Captions</div>
             <div class="track-label"><span class="track-dot dot-fx"></span>FX Motion</div>
           </div>
@@ -790,6 +791,7 @@
             <div class="timeline-lanes" id="timelineLanes">
               <div class="timeline-ruler" id="timelineRuler"></div>
               <div class="timeline-track" id="trackCuts"></div>
+              <div class="timeline-track" id="trackBroll"></div>
               <div class="timeline-track" id="trackCaptions"></div>
               <div class="timeline-track" id="trackOverlays"></div>
               <div class="playhead" id="playhead">
