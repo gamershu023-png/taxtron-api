@@ -52,3 +52,15 @@
 
 ### Bugs Fixed
 - None — 0 verified bugs, crashes, or regressions found across Phases 1–4.
+
+
+## 2026-12-07 22:00 IST — Full-Stack Self-Healing Audit (`gamershu023-png/taxtron-api`)
+
+### Scope Checked
+- **Phase 1 (Website UI & Navigation):** 44 HTML pages (33 inline `<script>` / `<script type="module">` blocks + 33 repo `.js`/`.mjs` files syntax-checked via `node --check`, 0 errors), all relative `href`/`src`/`poster` & URL-encoded `/%E2%88%AB.png` asset paths (0 broken links), DOM ID consistency across `desktop/index.html` and `edit/index.html` (including newly landed RQ-08 V2 B-Roll lane in `edit/` and `/gtaraipur/` build), and responsive CSS/overflow verification.
+- **Phase 2 (Serverless Backend & Auth):** All 16 `api/` & `api/_lib/` JS modules passed `node --check`; verified CORS (`setCors`), `OPTIONS` preflight, `try/catch` error handling, `AbortController`/`AbortSignal.timeout` guards on external AI/TTS/payment/webhook calls (`api/export-payment.js`, `api/generate-audio.js`, `api/sarvam.js`, `api/cloud-render.js`, `api/broll.js`, `api/listen-analyze.js`, `api/_lib/ai-router.js`), atomic credit reservation & auto-refund logic (`api/_lib/wallet.js`, `api/auto-edit.js`), `firestore.rules`, and `studio/auth/index.html` `127.0.0.1` loopback `port`/`state` preservation + form POST fallback.
+- **Phase 3 (Desktop NLE & Rust Backend):** `desktop/app.js`, `desktop/edl-store.js`, `desktop/firebase-wallet.js`, `desktop/tauri-bridge.js` (`node --check` 0 errors; all 123 referenced DOM IDs matched against 139 IDs in `desktop/index.html`; all 7 `invokeCommand` IPC calls matched against 8 registered `#[tauri::command]` handlers in `src-tauri/src/lib.rs`), preview monitor safeguards (`crossOrigin = "anonymous"`, WebGL2 + Canvas 2D fallback, media mounting, playhead bounds), `src-tauri/capabilities/default.json`, GPU/FFmpeg encoder fallback (`h264_nvenc` -> `h264_amf` -> `h264_qsv` -> `libx264`), `cargo check` & `cargo clippy` (0 errors, 0 warnings).
+- **Phase 4 (Headless Chrome CDP Smoke Test):** Verified 15 routes (`/`, `/studio/`, `/desktop/`, `/edit/`, `/profile.html`, `/docs/`, `/tools/`, `/tools/silence-trimmer.html`, `/tools/loudness-normalizer.html`, `/tools/metadata-scrubber.html`, `/tools/thumbnail-previewer.html`, `/tools/safe-zone-checker.html`, `/books/`, `/studio/auth/?port=45678&state=teststate12345`, `/gtaraipur/`) across `1366x768`, `1920x1080`, `768x1024`, and `390x844` (40 route/viewport checks + interactive checks on `/desktop/` 5-page tab switcher, `/edit/` RQ-08 `#trackBroll` V2 lane & 0px timeline clipping, and `/studio/auth/` loopback target): 0 `pageerror`, 0 `console.error`, 0 local 404s, 0 horizontal overflow or clipped UI.
+
+### Bugs Fixed
+- None — 0 verified bugs, crashes, or regressions found across Phases 1–4.
