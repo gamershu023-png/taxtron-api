@@ -11,7 +11,10 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Taxtron Smart Search</title>
+    <title>Belvoid · Taxtron Smart Search</title>
+    <link rel="canonical" href="https://belvoid.com/search" />
+    <meta property="og:url" content="https://belvoid.com/search" />
+    <meta property="og:site_name" content="Belvoid" />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -212,13 +215,13 @@
 
     <!-- Logo -->
     <div class="logo-container">
-        <a href="https://taxtron.in/"><img src="https://taxtron.in/logo1526tx.gif" alt="Taxtron Logo"></a>
+        <a href="https://belvoid.com/"><img src="https://belvoid.com/logo1526tx.gif" alt="Belvoid Logo"></a>
     </div>
 
     <!-- Search Area -->
     <div class="search-wrapper">
         <i class="fas fa-search search-icon"></i>
-        <input type="text" id="searchInput" class="search-box" placeholder="Search Taxtron pages, AI, Music, Universe..." autocomplete="off">
+        <input type="text" id="searchInput" class="search-box" placeholder="Search Belvoid &amp; Taxtron pages, AI, Music, Universe..." autocomplete="off">
     </div>
 
     <!-- Results Area -->
@@ -227,26 +230,29 @@
     </div>
 
     <script>
-        // Taxtron Site Data (Enriched with Titles, Descriptions, and Keywords for 'Smart' searching)
+        // Belvoid · Taxtron Site Data (Enriched with Titles, Descriptions, and Keywords for 'Smart' searching)
         const siteData = [
-            { url: "https://taxtron.in/", title: "Taxtron Home", desc: "Welcome to Taxtron — a digital tools and AI platform for everyone.", type: "Main", keywords: ["index", "home", "homepage", "start", "tools", "platform"] },
-            { url: "https://taxtron.in/ai", title: "Taxtron AI", desc: "Experience the power of Taxtron AI — your general-purpose digital assistant.", type: "AI", keywords: ["artificial intelligence", "bot", "chat", "smart", "machine learning", "assistant", "tools"] },
-            { url: "https://taxtron.in/login.html", title: "User Login", desc: "Access your Taxtron account securely.", type: "Auth", keywords: ["sign in", "auth", "account", "login"] },
-            { url: "https://taxtron.in/login2.html", title: "Alternative Login", desc: "Secondary portal access for Taxtron users.", type: "Auth", keywords: ["sign in", "auth", "account", "backup login"] },
-            { url: "https://taxtron.in/universe", title: "Taxtron Universe", desc: "Discover the interconnected Taxtron ecosystem and platforms.", type: "Explore", keywords: ["ecosystem", "world", "services", "all"] },
-            { url: "https://taxtron.in/aboutus", title: "About Us", desc: "Learn about Taxtron's mission, vision, and team.", type: "Company", keywords: ["company", "team", "who we are", "history"] },
-            { url: "https://taxtron.in/notifications", title: "Notifications", desc: "View your recent alerts, updates, and messages.", type: "User", keywords: ["alerts", "updates", "messages", "inbox"] },
-            { url: "https://taxtron.in/contact", title: "Contact Us", desc: "Get in touch with Taxtron support and administration.", type: "Company", keywords: ["support", "help", "email", "phone", "reach out"] },
-            { url: "https://taxtron.in/privacy", title: "Privacy Policy", desc: "Read our terms regarding data security and user privacy.", type: "Legal", keywords: ["terms", "conditions", "data", "security", "gdpr"] },
-            { url: "https://taxtron.in/profile.html", title: "User Profile", desc: "Manage your personal Taxtron profile and settings.", type: "User", keywords: ["settings", "account", "personal", "dashboard"] },
-            { url: "https://taxtron.in/why-Taxtron", title: "Why Taxtron?", desc: "Find out what makes Taxtron the right choice for creators, developers, students, and professionals.", type: "Info", keywords: ["benefits", "features", "advantages", "reasons"] },
+            { url: "https://belvoid.com/", title: "Belvoid Home (Home of Taxtron)", desc: "Welcome to Belvoid (belvoid.com) — parent platform and home of Taxtron Studio PC, AI tools, and published works.", type: "Main", keywords: ["index", "home", "homepage", "start", "tools", "platform", "belvoid", "taxtron"] },
+            { url: "https://belvoid.com/studio", title: "Taxtron Studio PC by Belvoid", desc: "Flagship Windows desktop AI video studio with 0-credit 4K GPU exports.", type: "Main", keywords: ["studio", "desktop", "video", "ffmpeg", "belvoid", "taxtron"] },
+            { url: "https://belvoid.com/edit", title: "Taxtron Web Lite Preview", desc: "Fast browser AI reel preview under Belvoid.", type: "Main", keywords: ["edit", "web lite", "video", "preview"] },
+            { url: "https://belvoid.com/books", title: "Belvoid · Taxtron Books", desc: "Shiva Stotrams of Adi Shankaracharya — Volume 1 by Raghav Shukla.", type: "Books", keywords: ["books", "shiva stotrams", "raghav shukla", "belvoid", "taxtron"] },
+            { url: "https://belvoid.com/ai", title: "Belvoid · Taxtron AI", desc: "Experience the power of Taxtron AI by Belvoid — your general-purpose digital assistant.", type: "AI", keywords: ["artificial intelligence", "bot", "chat", "smart", "machine learning", "assistant", "tools"] },
+            { url: "https://belvoid.com/login.html", title: "User Login", desc: "Access your Belvoid & Taxtron account securely.", type: "Auth", keywords: ["sign in", "auth", "account", "login"] },
+            { url: "https://belvoid.com/login2.html", title: "Alternative Login", desc: "Secondary portal access for Belvoid & Taxtron users.", type: "Auth", keywords: ["sign in", "auth", "account", "backup login"] },
+            { url: "https://belvoid.com/universe", title: "Belvoid · Taxtron Universe", desc: "Discover the interconnected Belvoid & Taxtron ecosystem and platforms.", type: "Explore", keywords: ["ecosystem", "world", "services", "all"] },
+            { url: "https://belvoid.com/aboutus", title: "About Us", desc: "Learn about Belvoid (belvoid.com), founder Raghav Shukla, and the Taxtron (taxtron.in) sub-brand.", type: "Company", keywords: ["company", "team", "who we are", "history", "belvoid"] },
+            { url: "https://belvoid.com/notifications", title: "Notifications", desc: "View your recent alerts, updates, and messages.", type: "User", keywords: ["alerts", "updates", "messages", "inbox"] },
+            { url: "https://belvoid.com/contact", title: "Contact Us", desc: "Get in touch with Belvoid & Taxtron support (support@belvoid.com).", type: "Company", keywords: ["support", "help", "email", "phone", "reach out"] },
+            { url: "https://belvoid.com/privacy", title: "Privacy Policy", desc: "Read our terms regarding data security and user privacy on Belvoid & Taxtron.", type: "Legal", keywords: ["terms", "conditions", "data", "security", "gdpr"] },
+            { url: "https://belvoid.com/profile.html", title: "User Profile", desc: "Manage your personal Belvoid & Taxtron Creator Console and settings.", type: "User", keywords: ["settings", "account", "personal", "dashboard"] },
+            { url: "https://belvoid.com/why-Taxtron", title: "Why Taxtron by Belvoid?", desc: "Find out what makes Taxtron by Belvoid the right choice for creators, developers, students, and professionals.", type: "Info", keywords: ["benefits", "features", "advantages", "reasons"] },
             { url: "https://content.taxtron.in", title: "Taxtron Content Delivery", desc: "Access media, blogs, and central content repositories.", type: "Subdomain", keywords: ["blog", "media", "articles", "news", "cdn"] },
-            { url: "https://music.taxtron.in", title: "Taxtron Music", desc: "Explore the official audio and music platform of Taxtron.", type: "Subdomain", keywords: ["audio", "songs", "tracks", "streaming", "listen"] },
+            { url: "https://music.taxtron.in", title: "Taxtron Music", desc: "Explore the official audio and music platform of Taxtron by Belvoid.", type: "Subdomain", keywords: ["audio", "songs", "tracks", "streaming", "listen"] },
             { url: "https://music.taxtron.in/2026/03/our-releases-eternal-shankar-music.html", title: "Eternal Shankar - Music Releases", desc: "Latest March 2026 releases featuring Eternal Shankar Music.", type: "Release", keywords: ["song", "album", "eternal shankar", "new release", "2026"] },
-            { url: "https://legendaryplayz.weebly.com", title: "Legendary Playz (Partner)", desc: "Taxtron's official partner site / external project.", type: "External", keywords: ["gaming", "playz", "partner", "weebly", "affiliate"] },
-            { url: "https://taxtron.in/terms", title: "Terms Of Service", desc: "Know Terms Of Service of Taxtron.in and it's subdomains ", type: "Company", keywords: ["Terms Of Service", "Service", "Formal Info"] },
-            { url: "https://taxtron.in/brand-identity-disclaimer", title: "Disclaimer", desc: "Know Disclaimer [ brand identity of Taxtron.in and it's subdomains ", type: "Company", keywords: ["Brand Identity Disclaimer", "Disclaimer", "Formal Info"] },
-            { url: "https://taxtron.in/tools", title: "All AI and non-AI tools search page", desc: "Search All and latest AI and non-AI pages ", type: "Main", keywords: ["AI and non-AI pages and tools", "Search", "Latest"] }
+            { url: "https://legendaryplayz.weebly.com", title: "Legendary Playz (Partner)", desc: "Belvoid & Taxtron's legacy partner site / external project.", type: "External", keywords: ["gaming", "playz", "partner", "weebly", "affiliate"] },
+            { url: "https://belvoid.com/terms", title: "Terms Of Service", desc: "Know Terms Of Service of Belvoid (belvoid.com) and Taxtron (taxtron.in).", type: "Company", keywords: ["Terms Of Service", "Service", "Formal Info"] },
+            { url: "https://belvoid.com/brand-identity-disclaimer", title: "Disclaimer", desc: "Brand identity disclaimer for Belvoid (belvoid.com) and Taxtron (taxtron.in).", type: "Company", keywords: ["Brand Identity Disclaimer", "Disclaimer", "Formal Info"] },
+            { url: "https://belvoid.com/tools", title: "Belvoid · Taxtron Tools", desc: "Search all local-first AI and creator utility tools.", type: "Main", keywords: ["AI and non-AI pages and tools", "Search", "Latest"] }
         ];
 
         const searchInput = document.getElementById('searchInput');

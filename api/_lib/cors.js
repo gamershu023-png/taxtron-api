@@ -1,14 +1,17 @@
 /**
- * Shared CORS helper for Taxtron API serverless endpoints.
+ * Shared CORS helper for Belvoid · Taxtron API serverless endpoints.
  * Lives in `api/_lib/` (underscore prefix -> NOT counted as a Vercel serverless function).
  *
  * Explicitly allows:
+ *   - https://belvoid.com (and subdomains)
  *   - https://taxtron.in (and subdomains)
  *   - http://tauri.localhost (Tauri v2 Windows WebView2)
  *   - tauri://localhost (Tauri macOS/Linux WebView)
  */
 
 export const ALLOWED_ORIGINS = Object.freeze([
+  "https://belvoid.com",
+  "https://www.belvoid.com",
   "https://taxtron.in",
   "https://www.taxtron.in",
   "http://tauri.localhost",
@@ -17,6 +20,7 @@ export const ALLOWED_ORIGINS = Object.freeze([
 ]);
 
 const ALLOWED_ORIGIN_PATTERNS = [
+  /^https:\/\/([a-z0-9-]+\.)?belvoid\.com$/i,
   /^https:\/\/([a-z0-9-]+\.)?taxtron\.in$/i,
   /^https:\/\/[a-z0-9-]+\.vercel\.app$/i,
   /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i

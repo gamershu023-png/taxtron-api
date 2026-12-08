@@ -78,7 +78,7 @@
    * Create a Razorpay order via backend, open Razorpay Checkout modal, verify signature,
    * and atomically credit `users/{uid}/wallet/main` for Unified Cloud Wallet packs
    * (`starter_200`, `creator_550`, `studio_pro_1800`, `agency_5200`).
-   * Requires Google Sign-In so credits sync across taxtron.in and Taxtron Studio PC.
+   * Requires Google Sign-In so credits sync across belvoid.com, taxtron.in, and Taxtron Studio PC.
    */
   async function purchaseExportCredits(tier, projectTitle, onStatus) {
     const fb = global.TaxtronFirebase;
@@ -133,7 +133,7 @@
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency || "INR",
-        name: "Taxtron Studio — Unified Cloud Wallet",
+        name: "Belvoid · Taxtron Studio — Unified Cloud Wallet",
         description: orderData.label || "Prepaid Cloud AI Director Credits",
         image: `${global.location.origin}/∫.png`,
         order_id: orderData.orderId,

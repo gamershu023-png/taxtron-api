@@ -1,5 +1,5 @@
 /* ============================================================================
-   Taxtron.in — Home Page Controller
+   Belvoid (belvoid.com) — Home of Taxtron (taxtron.in) — Home Page Controller
    - Interactive Sri Yantra sacred geometry centerpiece
    - IntersectionObserver staggered card reveal (honors prefers-reduced-motion)
    - Firebase v10.12.5 Google Auth + Firestore live user credits sync
@@ -160,7 +160,7 @@ function initFirebaseHome() {
     const renderCreditBadge = () => {
       if (!authCredits) return;
       authCredits.textContent = `${walletBalance} cr`;
-      const parts = [`${walletBalance} Taxtron Studio AI credits (synced via wallet)`];
+      const parts = [`${walletBalance} Belvoid · Taxtron Studio AI credits (synced via wallet)`];
       if (legacyHdCredits > 0) {
         parts.push(`${legacyHdCredits} Web HD export credit${legacyHdCredits === 1 ? "" : "s"}`);
       }

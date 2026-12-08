@@ -1,5 +1,5 @@
 /* ============================================================================
-   Taxtron Docs (/docs) — Client-Side Search, Mobile Drawer, GPU Tabs & Scroll-Spy
+   Belvoid · Taxtron Docs (/docs) — Client-Side Search, Mobile Drawer, GPU Tabs & Scroll-Spy
    ============================================================================ */
 
 (function () {

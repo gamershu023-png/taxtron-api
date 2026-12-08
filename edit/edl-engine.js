@@ -1,5 +1,5 @@
 /* ============================================================================
-   Taxtron AI Video Studio — EDL Engine & Audio Extraction Pipeline
+   Belvoid · Taxtron AI Video Studio — EDL Engine & Audio Extraction Pipeline
    ============================================================================ */
 
 (function (global) {

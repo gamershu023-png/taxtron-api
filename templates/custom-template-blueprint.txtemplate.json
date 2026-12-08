@@ -3,9 +3,9 @@
   "format": "taxtron-template",
   "id": "reels-viral-hook-916-unified",
   "name": "Reels / Shorts Viral Hook (Unified Cross-Platform)",
-  "author": "Taxtron Studio",
+  "author": "Belvoid · Taxtron Studio",
   "createdAt": "2026-12-06T20:45:00+05:30",
-  "description": "Portable 1-click dark-mode (#020617 / #38bdf8) template that imports cleanly into BOTH taxtron.in/edit and Taxtron Studio PC with zero code changes and zero local path leakage.",
+  "description": "Portable 1-click dark-mode (#020617 / #38bdf8) template that imports cleanly into BOTH belvoid.com/edit (taxtron.in/edit) and Taxtron Studio PC with zero code changes and zero local path leakage.",
   "aspectRatio": "9:16",
   "aesthetic": {
     "surface": "#020617",

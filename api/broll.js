@@ -172,7 +172,7 @@ async function searchWikimedia(query) {
       `&gsrsearch=${encodeURIComponent(query + " filetype:bitmap")}&gsrlimit=8&prop=imageinfo` +
       `&iiprop=url|size|mime&iiurlwidth=1280&format=json&origin=*`;
     const res = await fetchWithTimeout(url, {
-      headers: { "User-Agent": "TaxtronAIStudio/1.0 (https://taxtron.in/edit)" }
+      headers: { "User-Agent": "TaxtronAIStudio/1.0 (https://belvoid.com/edit)" }
     }, 8000);
     if (!res.ok) return null;
     const data = await res.json().catch(() => ({}));

@@ -1,5 +1,5 @@
 /* ============================================================================
-   Taxtron — Auto-Expiring V1.0 Scheduled Upgrade & Payment Notice
+   Belvoid (belvoid.com) · Taxtron — Auto-Expiring V1.0 Scheduled Upgrade & Payment Notice
    Displays strictly before 2026-12-23T11:11:00+05:30 (Dec 23, 2026 11:11 AM IST).
    Self-contained, zero external dependencies, Shadow-DOM isolated, session-persisted.
    ============================================================================ */
@@ -11,7 +11,7 @@
   var STORAGE_KEY = "taxtron_v1_notice_dismissed_20261223";
   var HOST_ID = "taxtron-v1-maintenance-notice";
   var NOTICE_COPY =
-    "Scheduled Upgrade Notice: Taxtron (especially Taxtron AI Video Studio at /edit) is under active V1.0 development until December 23, 2026 at 11:11 AM IST. Features may change during this window\u2014please proceed with any payments at your own risk.";
+    "Scheduled Upgrade Notice: Belvoid & Taxtron (especially Taxtron AI Video Studio at /edit) is under active V1.0 development until December 23, 2026 at 11:11 AM IST. Features may change during this window\u2014please proceed with any payments at your own risk.";
 
   function isExpired() {
     return !Number.isFinite(EXPIRES_AT_MS) || Date.now() >= EXPIRES_AT_MS;

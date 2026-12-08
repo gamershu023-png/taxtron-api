@@ -1321,13 +1321,13 @@
   }
 
   /**
-   * Subtle Taxtron watermark for Free 720p Preview exports.
+   * Subtle Belvoid · Taxtron watermark for Free 720p Preview exports.
    * Omitted entirely on 1080p HD watermark-free exports.
    */
   function drawWatermark(ctx, w, h) {
     const minDim = Math.min(w, h);
     const fontSize = Math.round(minDim * 0.025);
-    const label = "Taxtron AI • taxtron.in/edit";
+    const label = "Taxtron by Belvoid • belvoid.com/edit";
 
     ctx.save();
     ctx.font = `700 ${fontSize}px "Inter", sans-serif`;

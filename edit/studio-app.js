@@ -2773,7 +2773,7 @@
     if (!item) return;
     const title = item.projectTitle || "Taxtron AI Reel";
     const fileName = item.fileName || "taxtron-reel.mp4";
-    const shareText = `Check out "${title}" edited with Taxtron AI Video Studio (https://taxtron.in/edit)`;
+    const shareText = `Check out "${title}" edited with Taxtron AI Video Studio by Belvoid (https://belvoid.com/edit)`;
 
     try {
       if (navigator.share && item.blob instanceof Blob) {

@@ -1,5 +1,5 @@
 /* ============================================================================
-   Taxtron.in — Mathematical Sri Yantra Sacred Geometry Engine
+   Belvoid (belvoid.com) · Taxtron — Mathematical Sri Yantra Sacred Geometry Engine
    ----------------------------------------------------------------------------
    High-precision procedural SVG sacred geometry centerpiece:
    - Central Bindu point with soft breathing aura

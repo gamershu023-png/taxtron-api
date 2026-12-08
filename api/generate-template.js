@@ -212,7 +212,7 @@ const TEMPLATE_SCHEMA = {
   ]
 };
 
-const SYSTEM_INSTRUCTION = `You are the Taxtron Template Architect for Taxtron AI Video Studio (taxtron.in/edit).
+const SYSTEM_INSTRUCTION = `You are the Taxtron Template Architect for Taxtron AI Video Studio by Belvoid (belvoid.com/edit).
 Given a topic, niche, or visual style request, design a studio-grade, production-ready short-form video template JSON.
 
 STRICT COMPOSITOR & SAFETY RULES:
@@ -226,7 +226,7 @@ STRICT COMPOSITOR & SAFETY RULES:
 8. Express only lightweight declarative Layer 3 parameters (cubicBezier, colorGrade, vignette, musicMood, brollHooks, captionHooks) — zero heavy per-frame 3D or AI video-generation overhead.
 9. Return strictly valid JSON conforming to the response schema.`;
 
-const AGENT3_SYSTEM_INSTRUCTION = `You are Agent 3 (Dynamic Style-Pack Synthesizer) for Taxtron AI Video Studio (taxtron.in/edit).
+const AGENT3_SYSTEM_INSTRUCTION = `You are Agent 3 (Dynamic Style-Pack Synthesizer) for Taxtron AI Video Studio by Belvoid (belvoid.com/edit).
 Agent 2 found no existing Layer 3 Style Pack above confidence threshold for this clip's audio/topic signals.
 Synthesize a fresh, cohesive, compact (< 15 KB) declarative Layer 3 Style Pack JSON tailored to the detected topic, speaking cadence (WPM), script/language, tone, and entity triggers.
 
