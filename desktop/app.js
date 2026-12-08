@@ -3,8 +3,13 @@ import {
   VIDEO_TRACKS,
   AUDIO_TRACKS,
   MAX_UNDO_STEPS,
+  ASPECT_PRESETS,
   nextId
 } from "./edl-store.js";
+import { resolveClipProps, clipTimelineDuration, allKeyTimes, setKeyframe, clipLocalTime } from "./keyframes.js";
+import { transitionVisual, drawMotionGraphics } from "./transitions-mg.js";
+import { drawCaptions } from "./captions-engine.js";
+import { installBelvoidStudio } from "./belvoid-studio.js";
 import {
   isTauriRuntime,
   getDesktopInfo,
@@ -22,7 +27,8 @@ import {
   revealInExplorer,
   listenDragDrop,
   pickLocalPackPath,
-  loadLocalEditorPack
+  loadLocalEditorPack,
+  APP_VERSION
 } from "./tauri-bridge.js";
 import { FirebaseWalletClient, AI_API_BASE } from "./firebase-wallet.js";
 import {
@@ -54,7 +60,7 @@ const state = {
   uiMode: readInitialUiMode(),
   activePage: "edit",
   activeDock: "pool",
-  activeTool: "select", // "select" | "blade"
+  activeTool: "select", // "select" | "blade" | "slip"
   selectedTier: "essential", // "essential" | "pro" | "ultra"
   selectedItemId: null,
   selectedMediaId: null,
@@ -153,15 +159,25 @@ function classifyMediaKind(fileName) {
 }
 
 function getAspectDimensions(aspectRatio, resHeight = 1080) {
+  // `resHeight` is the delivery class (720 / 1080 / 2160) = the frame's SHORT side.
   const h = Number(resHeight) || 1080;
+  const even = (n) => Math.round(n / 2) * 2;
   if (aspectRatio === "16:9") {
-    return { width: Math.round((h * 16) / 9 / 2) * 2, height: h };
+    return { width: even((h * 16) / 9), height: h };
   }
   if (aspectRatio === "1:1") {
     return { width: h, height: h };
   }
+  if (aspectRatio === "4:5") {
+    return { width: h, height: even((h * 5) / 4) };
+  }
   // 9:16 vertical Reels/Shorts (1080x1920 when res=1080)
-  return { width: h, height: Math.round((h * 16) / 9 / 2) * 2 };
+  return { width: h, height: even((h * 16) / 9) };
+}
+
+function aspectRatioNumber(aspectRatio) {
+  const [a, b] = String(aspectRatio || "9:16").split(":").map(Number);
+  return a > 0 && b > 0 ? a / b : 9 / 16;
 }
 
 // ============================================================================
@@ -224,6 +240,12 @@ function buildCssColorFilter(grade, adj) {
     default:
       break;
   }
+  bMul *= Math.pow(2, Math.max(-2, Math.min(2, Number(adj?.exposure) || 0)));
+  const temp = Math.max(-1, Math.min(1, Number(adj?.temperature) || 0));
+  if (temp > 0.01) extra += ` sepia(${(temp * 0.35).toFixed(3)})`;
+  else if (temp < -0.01) extra += ` hue-rotate(${(temp * 14).toFixed(1)}deg)`;
+  const tint = Math.max(-1, Math.min(1, Number(adj?.tint) || 0));
+  if (Math.abs(tint) > 0.01) extra += ` hue-rotate(${(tint * 10).toFixed(1)}deg)`;
   return `brightness(${bMul.toFixed(3)}) contrast(${cMul.toFixed(3)}) saturate(${sMul.toFixed(3)})${extra}`;
 }
 
@@ -278,13 +300,20 @@ class ProgramViewerRenderer {
         in vec2 aUv;
         uniform vec2 uScale;
         uniform vec2 uOffset;
+        uniform float uRot;
+        uniform float uAspect;
         out vec2 vUv;
         out vec2 vScreenUv;
         void main() {
-          vec2 pos = aPos * uScale + uOffset;
+          vec2 p = aPos * uScale;
+          p.x *= uAspect;
+          float c = cos(uRot);
+          float s = sin(uRot);
+          p = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+          p.x /= uAspect;
           vUv = aUv;
           vScreenUv = aPos * 0.5 + 0.5;
-          gl_Position = vec4(pos, 0.0, 1.0);
+          gl_Position = vec4(p + uOffset, 0.0, 1.0);
         }`;
 
       const fsSrc = `#version 300 es
@@ -299,11 +328,37 @@ class ProgramViewerRenderer {
         uniform float uOpacity;
         uniform float uBgRemoval;
         uniform float uFaceMask;
+        uniform float uExposure;
+        uniform float uTemp;
+        uniform float uTint;
+        uniform float uVignette;
+        uniform float uSharpen;
+        uniform vec2 uTexel;
+        uniform vec2 uViewport;
+        uniform float uSplit;
+        uniform vec4 uCrop; // l, r, t, b
         out vec4 fragColor;
 
         void main() {
+          vec3 matteCol = vec3(0.03, 0.04, 0.07);
+          if (vUv.x < uCrop.x || vUv.x > 1.0 - uCrop.y || vUv.y < uCrop.z || vUv.y > 1.0 - uCrop.w) {
+            fragColor = vec4(matteCol, 1.0);
+            return;
+          }
           vec4 c = texture(uTex, vUv);
           vec3 col = c.rgb;
+          vec2 screenUv = gl_FragCoord.xy / max(uViewport, vec2(1.0));
+          bool before = uSplit > 0.0 && screenUv.x < uSplit;
+          if (before) {
+            col = mix(matteCol, clamp(col, 0.0, 1.0), clamp(uOpacity, 0.0, 1.0));
+            fragColor = vec4(col, 1.0);
+            return;
+          }
+          if (uSharpen > 0.001) {
+            vec3 blur = (texture(uTex, vUv + vec2(uTexel.x, 0.0)).rgb + texture(uTex, vUv - vec2(uTexel.x, 0.0)).rgb +
+                         texture(uTex, vUv + vec2(0.0, uTexel.y)).rgb + texture(uTex, vUv - vec2(0.0, uTexel.y)).rgb) * 0.25;
+            col = col + (col - blur) * uSharpen * 1.5;
+          }
           if (uGrade == 1) { // cinema_teal
             col.b += 0.04;
             col.r *= 1.04;
@@ -322,10 +377,20 @@ class ProgramViewerRenderer {
             col = (col - 0.5) * 1.06 + 0.5;
             col *= vec3(0.99, 0.98, 0.94);
           }
+          col *= pow(2.0, uExposure);
           col += uBrightness;
           col = (col - 0.5) * uContrast + 0.5;
           float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
           col = mix(vec3(luma), col, uSaturation);
+          col.r += uTemp * 0.08;
+          col.b -= uTemp * 0.08;
+          col.g -= uTint * 0.06;
+          col.r += uTint * 0.03;
+          col.b += uTint * 0.03;
+          if (uVignette > 0.001) {
+            float vd = length((screenUv - 0.5) * vec2(1.0, 1.0));
+            col *= 1.0 - smoothstep(0.25, 0.85, vd) * uVignette * 0.85;
+          }
 
           // Non-destructive AI Background Isolation studio backdrop preview
           if (uBgRemoval > 0.5) {
@@ -344,8 +409,7 @@ class ProgramViewerRenderer {
             col *= vig;
           }
 
-          vec3 matte = vec3(0.03, 0.04, 0.07);
-          col = mix(matte, clamp(col, 0.0, 1.0), clamp(uOpacity, 0.0, 1.0));
+          col = mix(matteCol, clamp(col, 0.0, 1.0), clamp(uOpacity, 0.0, 1.0));
           fragColor = vec4(col, 1.0);
         }`;
 
@@ -404,7 +468,18 @@ class ProgramViewerRenderer {
         uGrade: gl.getUniformLocation(prog, "uGrade"),
         uOpacity: gl.getUniformLocation(prog, "uOpacity"),
         uBgRemoval: gl.getUniformLocation(prog, "uBgRemoval"),
-        uFaceMask: gl.getUniformLocation(prog, "uFaceMask")
+        uFaceMask: gl.getUniformLocation(prog, "uFaceMask"),
+        uRot: gl.getUniformLocation(prog, "uRot"),
+        uAspect: gl.getUniformLocation(prog, "uAspect"),
+        uExposure: gl.getUniformLocation(prog, "uExposure"),
+        uTemp: gl.getUniformLocation(prog, "uTemp"),
+        uTint: gl.getUniformLocation(prog, "uTint"),
+        uVignette: gl.getUniformLocation(prog, "uVignette"),
+        uSharpen: gl.getUniformLocation(prog, "uSharpen"),
+        uTexel: gl.getUniformLocation(prog, "uTexel"),
+        uViewport: gl.getUniformLocation(prog, "uViewport"),
+        uSplit: gl.getUniformLocation(prog, "uSplit"),
+        uCrop: gl.getUniformLocation(prog, "uCrop")
       };
       this.setActiveCanvasMode(false, "WebGL2");
     } catch {
@@ -426,7 +501,7 @@ class ProgramViewerRenderer {
 
     const availW = Math.max(120, stage.clientWidth - 16);
     const availH = Math.max(100, stage.clientHeight - 16);
-    const targetRatio = aspectRatio === "16:9" ? 16 / 9 : aspectRatio === "1:1" ? 1 : 9 / 16;
+    const targetRatio = aspectRatioNumber(aspectRatio);
 
     let displayW = availW;
     let displayH = displayW / targetRatio;
@@ -439,7 +514,7 @@ class ProgramViewerRenderer {
     wrap.style.height = `${Math.max(80, Math.floor(displayH))}px`;
 
     const internalW = aspectRatio === "16:9" ? 960 : 540;
-    const internalH = aspectRatio === "16:9" ? 540 : aspectRatio === "1:1" ? 540 : 960;
+    const internalH = Math.round(internalW / targetRatio);
     if (this.glCanvas.width !== internalW || this.glCanvas.height !== internalH) {
       this.glCanvas.width = internalW;
       this.glCanvas.height = internalH;
@@ -464,7 +539,7 @@ class ProgramViewerRenderer {
     return map[name] ?? 0;
   }
 
-  computeCoverTransform(sourceEl, canvasW, canvasH, clip) {
+  computeCoverTransform(sourceEl, canvasW, canvasH, clip, props = null, tv = null) {
     const { nw, nh } = getNaturalMediaDims(sourceEl);
     const srcRatio = nw > 0 && nh > 0 ? nw / nh : canvasW / canvasH;
     const dstRatio = canvasW / canvasH;
@@ -476,24 +551,31 @@ class ProgramViewerRenderer {
     } else if (srcRatio < dstRatio) {
       baseScaleY = dstRatio / srcRatio;
     }
-    const userScale = Math.max(0.25, Number(clip?.scale) || 1.0);
+    const p = props || resolveClipProps(clip || {}, state.playheadSec);
+    const userScale = Math.max(0.05, Number(p.scale) || 1.0);
     const punchMul = clip?.zoomPunch ? 1.12 : 1.0;
-    const totalScale = userScale * punchMul;
-    const offsetX = ((Number(clip?.posX) || 0) / Math.max(1, canvasW)) * 2;
-    const offsetY = -((Number(clip?.posY) || 0) / Math.max(1, canvasH)) * 2;
+    const totalScale = userScale * punchMul * (tv?.scaleMul || 1);
+    // posX/posY are authored in project reference pixels (edl.width wide)
+    const refToCanvas = canvasW / Math.max(1, Number(store.edl.width) || canvasW);
+    const pxX = (Number(p.posX) || 0) * refToCanvas + (tv?.offsetXFrac || 0) * canvasW;
+    const pxY = (Number(p.posY) || 0) * refToCanvas;
+    const offsetX = (pxX / Math.max(1, canvasW)) * 2;
+    const offsetY = -(pxY / Math.max(1, canvasH)) * 2;
     return {
+      props: p,
+      rotationRad: ((Number(p.rotation) || 0) * Math.PI) / 180,
       scaleX: baseScaleX * totalScale,
       scaleY: baseScaleY * totalScale,
       offsetX,
       offsetY,
       drawW: canvasW * baseScaleX * totalScale,
       drawH: canvasH * baseScaleY * totalScale,
-      drawX: (canvasW - canvasW * baseScaleX * totalScale) / 2 + (Number(clip?.posX) || 0),
-      drawY: (canvasH - canvasH * baseScaleY * totalScale) / 2 + (Number(clip?.posY) || 0)
+      drawX: (canvasW - canvasW * baseScaleX * totalScale) / 2 + pxX,
+      drawY: (canvasH - canvasH * baseScaleY * totalScale) / 2 + pxY
     };
   }
 
-  drawPrimaryOn2d(sourceEl, primaryClip, edl, w, h, hasDrawable) {
+  drawPrimaryOn2d(sourceEl, primaryClip, edl, w, h, hasDrawable, tv = null) {
     if (!this.ctx2d) return;
     const ctx = this.ctx2d;
     ctx.save();
@@ -502,14 +584,35 @@ class ProgramViewerRenderer {
     ctx.fillRect(0, 0, w, h);
 
     if (hasDrawable && sourceEl) {
-      const tf = this.computeCoverTransform(sourceEl, w, h, primaryClip);
-      const opacity = Number.isFinite(Number(primaryClip?.opacity))
-        ? Math.max(0.05, Math.min(1, Number(primaryClip.opacity)))
-        : 1;
+      const tf = this.computeCoverTransform(sourceEl, w, h, primaryClip, null, tv);
+      const pr = tf.props;
+      const opacity = Math.max(0, Math.min(1, (Number.isFinite(Number(pr.opacity)) ? Number(pr.opacity) : 1) * (tv?.alpha ?? 1)));
       ctx.globalAlpha = opacity;
       ctx.filter = buildCssColorFilter(edl.colorGrade, edl.colorAdjust);
-      ctx.drawImage(sourceEl, tf.drawX, tf.drawY, tf.drawW, tf.drawH);
+      const { nw, nh } = getNaturalMediaDims(sourceEl);
+      const cl = pr.cropL || 0;
+      const cr = pr.cropR || 0;
+      const ct = pr.cropT || 0;
+      const cb = pr.cropB || 0;
+      ctx.translate(tf.drawX + tf.drawW / 2, tf.drawY + tf.drawH / 2);
+      ctx.rotate(tf.rotationRad);
+      ctx.drawImage(
+        sourceEl,
+        nw * cl, nh * ct, Math.max(1, nw * (1 - cl - cr)), Math.max(1, nh * (1 - ct - cb)),
+        -tf.drawW / 2 + tf.drawW * cl, -tf.drawH / 2 + tf.drawH * ct,
+        tf.drawW * (1 - cl - cr), tf.drawH * (1 - ct - cb)
+      );
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.filter = "none";
+      ctx.globalAlpha = 1;
+      const vig = Math.max(0, Math.min(1, Number(edl.colorAdjust?.vignette) || 0));
+      if (vig > 0.01) {
+        const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
+        vg.addColorStop(0, "rgba(0,0,0,0)");
+        vg.addColorStop(1, `rgba(0,0,0,${(vig * 0.8).toFixed(3)})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+      }
 
       if (primaryClip?.bgRemoval) {
         const grad = ctx.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.24, w * 0.5, h * 0.48, Math.max(w, h) * 0.58);
@@ -537,6 +640,15 @@ class ProgramViewerRenderer {
     const primaryAsset = primaryClip ? state.mediaPool.get(primaryClip.mediaId) : null;
     const sourceEl = primaryClip ? state.mediaElements.get(primaryClip.mediaId) : null;
     const hasDrawable = isMediaDrawable(sourceEl);
+    let tv = null;
+    if (primaryClip) {
+      const v1Sorted = edl.videoClips
+        .filter((c) => c.track === primaryClip.track)
+        .sort((a, b) => (a.timelineStartSec || 0) - (b.timelineStartSec || 0));
+      const idx = v1Sorted.findIndex((c) => c.id === primaryClip.id);
+      tv = transitionVisual(primaryClip, idx >= 0 ? v1Sorted[idx + 1] : null, playheadSec, clipTimelineDuration(primaryClip));
+    }
+    const splitPos = state.splitView ? Math.max(0.02, Math.min(0.98, state.splitPos || 0.5)) : 0;
 
     let drewWithGl = false;
     const canTryGl = Boolean(this.gl && !this.glContextLost && !primaryAsset?.force2d);
@@ -552,10 +664,22 @@ class ProgramViewerRenderer {
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         try {
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceEl);
-          const tf = this.computeCoverTransform(sourceEl, w, h, primaryClip);
-          const opacity = Number.isFinite(Number(primaryClip?.opacity))
-            ? Math.max(0.05, Math.min(1, Number(primaryClip.opacity)))
-            : 1;
+          const tf = this.computeCoverTransform(sourceEl, w, h, primaryClip, null, tv);
+          const pr = tf.props;
+          const opacity = Math.max(0, Math.min(1, (Number.isFinite(Number(pr.opacity)) ? Number(pr.opacity) : 1) * (tv?.alpha ?? 1)));
+          const adj = edl.colorAdjust || {};
+          const { nw, nh } = getNaturalMediaDims(sourceEl);
+          gl.uniform1f(this.uniforms.uRot, -tf.rotationRad);
+          gl.uniform1f(this.uniforms.uAspect, w / Math.max(1, h));
+          gl.uniform1f(this.uniforms.uExposure, Number(adj.exposure) || 0);
+          gl.uniform1f(this.uniforms.uTemp, Number(adj.temperature) || 0);
+          gl.uniform1f(this.uniforms.uTint, Number(adj.tint) || 0);
+          gl.uniform1f(this.uniforms.uVignette, Number(adj.vignette) || 0);
+          gl.uniform1f(this.uniforms.uSharpen, Number(adj.sharpen) || 0);
+          gl.uniform2f(this.uniforms.uTexel, 1 / Math.max(1, nw), 1 / Math.max(1, nh));
+          gl.uniform2f(this.uniforms.uViewport, w, h);
+          gl.uniform1f(this.uniforms.uSplit, splitPos);
+          gl.uniform4f(this.uniforms.uCrop, pr.cropL || 0, pr.cropR || 0, pr.cropT || 0, pr.cropB || 0);
           gl.uniform2f(this.uniforms.uScale, tf.scaleX, tf.scaleY);
           gl.uniform2f(this.uniforms.uOffset, tf.offsetX, tf.offsetY);
           gl.uniform1f(this.uniforms.uBrightness, Number(edl.colorAdjust?.brightness) || 0);
@@ -597,7 +721,7 @@ class ProgramViewerRenderer {
 
     if (!drewWithGl) {
       this.setActiveCanvasMode(true, this.gl ? "Canvas 2D (Safe)" : "Canvas 2D");
-      this.drawPrimaryOn2d(sourceEl, primaryClip, edl, w, h, hasDrawable);
+      this.drawPrimaryOn2d(sourceEl, primaryClip, edl, w, h, hasDrawable, tv);
     }
 
     // 2D Overlay Layer: upper tracks (V2-V6), .ass captions, safe-area guides, diagnostics slate
@@ -631,15 +755,17 @@ class ProgramViewerRenderer {
       ctx.restore();
     }
 
-    // Draw V2-V6 overlay clips preserving source aspect ratio
+    // Draw V2-V6 overlay clips (fit inside scale box, keyframes, rotation, crop, fades) — matches export
+    const refToCanvas = w / Math.max(1, Number(edl.width) || w);
     for (let i = 1; i < activeClips.length; i++) {
       const ov = activeClips[i];
       const ovEl = state.mediaElements.get(ov.mediaId);
       if (!isMediaDrawable(ovEl)) continue;
+      const pr = resolveClipProps(ov, playheadSec);
       const { nw, nh } = getNaturalMediaDims(ovEl);
-      const scale = Math.max(0.1, Number(ov.scale) || 1);
-      const maxBoxW = w * scale * 0.65;
-      const maxBoxH = h * scale * 0.65;
+      const scale = Math.max(0.05, Number(pr.scale) || 1);
+      const maxBoxW = w * scale;
+      const maxBoxH = h * scale;
       const ar = nw > 0 && nh > 0 ? nw / nh : maxBoxW / maxBoxH;
       let drawW = maxBoxW;
       let drawH = drawW / ar;
@@ -647,69 +773,37 @@ class ProgramViewerRenderer {
         drawH = maxBoxH;
         drawW = drawH * ar;
       }
-      const dx = (w - drawW) / 2 + (Number(ov.posX) || 0) * 0.5;
-      const dy = (h - drawH) / 2 + (Number(ov.posY) || 0) * 0.5;
+      const cx = w / 2 + (Number(pr.posX) || 0) * refToCanvas;
+      const cy = h / 2 + (Number(pr.posY) || 0) * refToCanvas;
+      const dur = clipTimelineDuration(ov);
+      const local = playheadSec - (ov.timelineStartSec || 0);
+      let fade = 1;
+      const fi = Math.min(Number(ov.fadeInSec) || 0, dur / 2);
+      const fo = Math.min(Number(ov.fadeOutSec) || 0, dur / 2);
+      if (fi > 0.01 && local < fi) fade *= Math.max(0, local / fi);
+      if (fo > 0.01 && local > dur - fo) fade *= Math.max(0, (dur - local) / fo);
+      const cl = pr.cropL || 0;
+      const cr = pr.cropR || 0;
+      const ct = pr.cropT || 0;
+      const cb = pr.cropB || 0;
       ctx.save();
-      ctx.globalAlpha = Number.isFinite(Number(ov.opacity))
-        ? Math.max(0.05, Math.min(1, Number(ov.opacity)))
-        : 1;
-      ctx.drawImage(ovEl, dx, dy, drawW, drawH);
+      ctx.globalAlpha = Math.max(0, Math.min(1, (Number.isFinite(Number(pr.opacity)) ? Number(pr.opacity) : 1) * fade));
+      ctx.translate(cx, cy);
+      ctx.rotate(((Number(pr.rotation) || 0) * Math.PI) / 180);
+      ctx.drawImage(
+        ovEl,
+        nw * cl, nh * ct, Math.max(1, nw * (1 - cl - cr)), Math.max(1, nh * (1 - ct - cb)),
+        -drawW / 2 + drawW * cl, -drawH / 2 + drawH * ct,
+        drawW * (1 - cl - cr), drawH * (1 - ct - cb)
+      );
       ctx.restore();
     }
 
-    // Draw active .ass caption preview (with per-word highlight parity)
-    if (edl.burnCaptions && Array.isArray(edl.captions)) {
-      const activeCap = edl.captions.find(
-        (c) => playheadSec >= Number(c.startSec) && playheadSec <= Number(c.endSec)
-      );
-      if (activeCap) {
-        const st = edl.captionStyle || {};
-        const fontPx = Math.max(16, Math.round((Number(st.fontSize) || 64) * (w / 1080)));
-        const yPct = Math.max(18, Math.min(90, Number(st.yPct) || 78));
-        const yPos = Math.round((yPct / 100) * h);
-        const words = Array.isArray(activeCap.words) && activeCap.words.length
-          ? activeCap.words
-          : null;
-        const rawText = activeCap.text || (words ? words.map((x) => x.text).join(" ") : "");
-        const displayText = st.uppercase ? rawText.toUpperCase() : rawText;
+    // Motion graphics (intros, callouts, lower-thirds, progress bars)
+    drawMotionGraphics(ctx, edl, playheadSec, w, h, store.getTotalDuration());
 
-        ctx.save();
-        ctx.font = `${st.bold !== false ? "800" : "600"} ${fontPx}px "${st.fontName || "Arial"}", sans-serif`;
-        ctx.textBaseline = "middle";
-        ctx.lineJoin = "round";
-        ctx.lineWidth = Math.max(3, Math.round(fontPx * 0.14));
-        ctx.strokeStyle = st.outlineColor || "#0b1426";
-
-        if (words && words.some((word) => word.highlight)) {
-          const tokens = words.map((word) => ({
-            text: st.uppercase ? String(word.text || "").toUpperCase() : String(word.text || ""),
-            highlight: Boolean(word.highlight)
-          }));
-          const spaceW = ctx.measureText(" ").width;
-          const totalW =
-            tokens.reduce((sum, tk) => sum + ctx.measureText(tk.text).width, 0) +
-            Math.max(0, tokens.length - 1) * spaceW;
-          const maxW = w - 40;
-          const fitScale = totalW > maxW ? maxW / totalW : 1;
-          ctx.translate(w / 2, yPos);
-          ctx.scale(fitScale, fitScale);
-          ctx.textAlign = "left";
-          let curX = -totalW / 2;
-          for (const tk of tokens) {
-            ctx.strokeText(tk.text, curX, 0);
-            ctx.fillStyle = tk.highlight ? (st.highlightColor || "#38d6c4") : (st.primaryColor || "#ffffff");
-            ctx.fillText(tk.text, curX, 0);
-            curX += ctx.measureText(tk.text).width + spaceW;
-          }
-        } else {
-          ctx.textAlign = "center";
-          ctx.strokeText(displayText, w / 2, yPos, w - 44);
-          ctx.fillStyle = st.primaryColor || "#ffffff";
-          ctx.fillText(displayText, w / 2, yPos, w - 44);
-        }
-        ctx.restore();
-      }
-    }
+    // Kinetic captions (classic / pop / lower-third / typewriter) — mirrors the .ass export
+    drawCaptions(ctx, edl, playheadSec, w, h);
 
     // Active AI visual effect badge indicator (subtle non-blocking HUD corner)
     if (primaryClip && (primaryClip.bgRemoval || primaryClip.faceMask)) {
@@ -746,11 +840,15 @@ class ProgramViewerRenderer {
       ctx.strokeStyle = "rgba(245, 165, 36, 0.45)";
       ctx.strokeRect(w * 0.1, h * 0.1, w * 0.8, h * 0.8);
 
-      // 9:16 Reels bottom/right HUD danger markers
+      // Platform UI danger zones (Shorts/Reels/TikTok captions + action rail; feed crop for 4:5)
       if (edl.aspectRatio === "9:16") {
         ctx.fillStyle = "rgba(248, 113, 113, 0.08)";
         ctx.fillRect(0, h * 0.84, w, h * 0.16);
         ctx.fillRect(w * 0.86, h * 0.42, w * 0.14, h * 0.42);
+        ctx.fillRect(0, 0, w, h * 0.07);
+      } else if (edl.aspectRatio === "4:5") {
+        ctx.fillStyle = "rgba(248, 113, 113, 0.07)";
+        ctx.fillRect(0, h * 0.9, w, h * 0.1);
       }
 
       // Center crosshair
@@ -762,6 +860,27 @@ class ProgramViewerRenderer {
       ctx.moveTo(w / 2, h / 2 - 8);
       ctx.lineTo(w / 2, h / 2 + 8);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // Before / After split-view divider
+    if (splitPos > 0) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w * splitPos, 0);
+      ctx.lineTo(w * splitPos, h);
+      ctx.stroke();
+      ctx.font = "700 11px Inter, sans-serif";
+      ctx.fillStyle = "rgba(9,14,24,0.75)";
+      ctx.fillRect(w * splitPos - 62, 10, 56, 18);
+      ctx.fillRect(w * splitPos + 6, 10, 50, 18);
+      ctx.fillStyle = "#fff";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "center";
+      ctx.fillText("BEFORE", w * splitPos - 34, 19);
+      ctx.fillText("AFTER", w * splitPos + 31, 19);
       ctx.restore();
     }
   }
@@ -1004,6 +1123,16 @@ function hotSwapProxyVideoElement(asset, proxyUrl) {
   }
 }
 
+/** Remove every media asset and its decoder element (new project / open project). */
+function clearMediaPool() {
+  for (const el of state.mediaElements.values()) disposeMediaElement(el);
+  state.mediaElements.clear();
+  state.mediaPool.clear();
+  state.selectedMediaId = null;
+  state.selectedItemId = null;
+  renderMediaViews();
+}
+
 function addClipAndPreview(asset, targetTrack = null) {
   const newId = store.addMediaToTimeline(asset, targetTrack);
   state.selectedItemId = newId;
@@ -1095,12 +1224,12 @@ function updateOnboardingAndJourneyUi(statusOverride = null) {
   }
 }
 
-async function ingestMediaEntries(entries) {
+async function ingestMediaEntries(entries, { autoPlace = true } = {}) {
   if (!Array.isArray(entries) || !entries.length) return [];
   const addedAssets = [];
 
   for (const entry of entries) {
-    const id = nextId("media");
+    const id = entry.restoreId || nextId("media");
     const kind = classifyMediaKind(entry.name);
     const asset = {
       id,
@@ -1210,7 +1339,9 @@ async function ingestMediaEntries(entries) {
     }
 
     // Auto-append first imported video/image clip onto timeline if timeline is empty
-    if (store.edl.videoClips.length === 0 && (kind === "video" || kind === "image")) {
+    if (!autoPlace) {
+      // Restored from a .belvoid project: clips already reference this media id
+    } else if (store.edl.videoClips.length === 0 && (kind === "video" || kind === "image")) {
       addClipAndPreview(asset, "V1");
     } else if (store.edl.audioClips.length === 0 && kind === "audio") {
       addClipAndPreview(asset, "A3");
@@ -1297,7 +1428,7 @@ async function loadSampleProjectAndGuide() {
     if (added.length > 0) {
       store.commit(
         (edl) => {
-          edl.projectTitle = "Taxtron Sample AI Cut";
+          edl.projectTitle = "Belvoid Sample AI Cut";
           const titleInput = $("projectTitleInput");
           if (titleInput) titleInput.value = edl.projectTitle;
           const v1 = edl.videoClips.find((c) => c.track === "V1");
@@ -1621,7 +1752,8 @@ function renderTimeline() {
 
   // Track order: Captions, V6..V1, A1..A6 (DaVinci Resolve stacking: video builds upward from V1, audio downward from A1)
   const orderedRows = [
-    { key: "CAP", type: "cap", label: "ASS Cap" },
+    { key: "GFX", type: "gfx", label: "GFX" },
+    { key: "CAP", type: "cap", label: "Text" },
     ...[...VIDEO_TRACKS].reverse().map((k) => ({ key: k, type: "v", label: k })),
     ...AUDIO_TRACKS.map((k) => ({ key: k, type: "a", label: k }))
   ];
@@ -1645,15 +1777,21 @@ function renderTimeline() {
         trkMeta
           ? `<div style="display:flex;gap:3px;">
                <button type="button" class="track-mini-btn${trkMeta.muted ? " on" : ""}" data-mute="${row.key}" title="Mute ${row.key}">M</button>
+               <button type="button" class="track-mini-btn solo${trkMeta.solo ? " on" : ""}" data-solo="${row.key}" title="Solo ${row.key}">S</button>
                <button type="button" class="track-mini-btn${trkMeta.locked ? " on" : ""}" data-lock="${row.key}" title="Lock ${row.key}">L</button>
              </div>`
-          : `<span style="font-size:9.5px;color:var(--gold);">.ASS</span>`
+          : `<span style="font-size:9.5px;color:var(--gold);">${row.type === "gfx" ? "MG" : "CAP"}</span>`
       }
     `;
     hdr.addEventListener("click", (e) => {
       const mKey = e.target?.dataset?.mute;
       const lKey = e.target?.dataset?.lock;
-      if (mKey) {
+      const sKey = e.target?.dataset?.solo;
+      if (sKey) {
+        store.commit((d) => {
+          d.tracks[sKey].solo = !d.tracks[sKey].solo;
+        }, { reason: "track-solo" });
+      } else if (mKey) {
         store.commit((d) => {
           d.tracks[mKey].muted = !d.tracks[mKey].muted;
         }, { reason: "track-mute", trackManualAction: "audioEdits" });
@@ -1696,7 +1834,25 @@ function renderTimeline() {
       });
     }
 
-    if (row.type === "cap") {
+    if (row.type === "gfx") {
+      for (const mg of edl.motionGraphics || []) {
+        const left = Math.max(0, Number(mg.startSec) || 0) * state.pxPerSec;
+        const dur = Math.max(0.2, (Number(mg.endSec) || 1) - (Number(mg.startSec) || 0));
+        const el = document.createElement("div");
+        el.className = `timeline-clip gfx${state.selectedItemId === mg.id ? " selected" : ""}`;
+        el.style.left = `${left}px`;
+        el.style.width = `${Math.max(24, dur * state.pxPerSec)}px`;
+        el.innerHTML = `<span class="clip-label">${escapeHtml(mg.type === "progress" ? "Progress Bar" : mg.text || mg.type)}</span><div class="clip-trim-handle right" data-trim="right"></div>`;
+        el.addEventListener("mousedown", (ev) => {
+          ev.stopPropagation();
+          state.selectedItemId = mg.id;
+          renderTimeline();
+          renderInspector();
+          beginSpanDrag(ev, mg, "motionGraphics", ev.target?.dataset?.trim === "right" ? "right" : "move");
+        });
+        lane.appendChild(el);
+      }
+    } else if (row.type === "cap") {
       for (const cap of edl.captions) {
         const left = Math.max(0, Number(cap.startSec) || 0) * state.pxPerSec;
         const dur = Math.max(0.2, (Number(cap.endSec) || 1) - (Number(cap.startSec) || 0));
@@ -1711,6 +1867,7 @@ function renderTimeline() {
           state.selectedItemId = cap.id;
           renderTimeline();
           renderInspector();
+          beginSpanDrag(ev, cap, "captions", "move");
         });
         lane.appendChild(el);
       }
@@ -1726,11 +1883,25 @@ function renderTimeline() {
       }
     }
 
+    // Pending dead-air detections (red hatch) awaiting "Remove" confirmation
+    if (state.silencePreview && (row.type === "v" || row.type === "a")) {
+      for (const r of state.silencePreview.ranges || []) {
+        if (r.track !== row.key) continue;
+        const mark = document.createElement("div");
+        mark.className = "silence-mark";
+        mark.style.left = `${r.tlStart * state.pxPerSec}px`;
+        mark.style.width = `${Math.max(2, (r.tlEnd - r.tlStart) * state.pxPerSec)}px`;
+        mark.title = `Silence ${(r.tlEnd - r.tlStart).toFixed(2)}s`;
+        lane.appendChild(mark);
+      }
+    }
+
     container.appendChild(lane);
   }
 
   updatePlayheadUi();
   updateHistoryButtons();
+  document.dispatchEvent(new CustomEvent("belvoid:timeline-rendered"));
 
   // Center V1/A1 tracks in view on first layout so main clips are immediately visible on 1366x768 laptops
   if (!state.timelineInitialScrolled) {
@@ -1745,6 +1916,87 @@ function renderTimeline() {
   }
 }
 
+/**
+ * Magnetic snapping for clip moves: snaps either edge to the playhead, timeline start,
+ * and other clip / caption / graphic edges within 8px.
+ */
+function snapTimelineSec(startSec, durSec, selfId) {
+  const tol = 8 / Math.max(1, state.pxPerSec);
+  const edges = [0, state.playheadSec];
+  const pushClip = (c) => {
+    if (c.id === selfId) return;
+    const t0 = Number(c.timelineStartSec) || 0;
+    edges.push(t0, t0 + clipTimelineDuration(c));
+  };
+  store.edl.videoClips.forEach(pushClip);
+  store.edl.audioClips.forEach(pushClip);
+  for (const c of [...store.edl.captions, ...(store.edl.motionGraphics || [])]) {
+    if (c.id !== selfId) edges.push(Number(c.startSec) || 0, Number(c.endSec) || 0);
+  }
+  let best = startSec;
+  let bestDist = tol;
+  for (const e of edges) {
+    const dStart = Math.abs(startSec - e);
+    if (dStart < bestDist) {
+      bestDist = dStart;
+      best = e;
+    }
+    const dEnd = Math.abs(startSec + durSec - e);
+    if (dEnd < bestDist) {
+      bestDist = dEnd;
+      best = e - durSec;
+    }
+  }
+  return Math.max(0, best);
+}
+
+/** Drag a time-span item (caption cue or motion graphic): move, or trim its right edge. */
+function beginSpanDrag(ev, item, listKey, mode) {
+  const startX = ev.clientX;
+  const s0 = Number(item.startSec) || 0;
+  const e0 = Number(item.endSec) || s0 + 1;
+  const words0 = Array.isArray(item.words) ? item.words.map((w) => ({ ...w })) : null;
+  let moved = false;
+  let snapped = false;
+  const onMove = (mv) => {
+    const dx = (mv.clientX - startX) / state.pxPerSec;
+    if (Math.abs(dx) < 0.03) return;
+    if (!snapped) {
+      store.snapshotForUndo();
+      snapped = true;
+    }
+    moved = true;
+    const live = (store.edl[listKey] || []).find((x) => x.id === item.id);
+    if (!live) return;
+    if (mode === "right") {
+      live.endSec = Math.round(Math.max(s0 + 0.2, e0 + dx) * 1000) / 1000;
+    } else {
+      let ns = Math.max(0, s0 + dx);
+      if (store.edl.snapping && !mv.shiftKey) ns = snapTimelineSec(ns, e0 - s0, item.id);
+      const delta = ns - s0;
+      live.startSec = Math.round(ns * 1000) / 1000;
+      live.endSec = Math.round((e0 + delta) * 1000) / 1000;
+      if (words0 && Array.isArray(live.words)) {
+        live.words.forEach((w, i) => {
+          if (words0[i]) {
+            w.startSec = Math.round(((Number(words0[i].startSec) || s0) + delta) * 1000) / 1000;
+            w.endSec = Math.round(((Number(words0[i].endSec) || e0) + delta) * 1000) / 1000;
+          }
+        });
+      }
+    }
+    renderTimeline();
+    renderPreviewNow();
+  };
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (moved) store.commit(() => {}, { reason: "span-drag", skipUndo: true, trackManualAction: "captionEdits" });
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
+
 function buildClipElement(clip, isAudio) {
   const speed = Math.max(0.25, Number(clip.speed) || 1);
   const dur = Math.max(0.15, (clip.endSec - clip.startSec) / speed);
@@ -1755,9 +2007,27 @@ function buildClipElement(clip, isAudio) {
   el.className = `timeline-clip${isAudio ? " audio" : ""}${state.selectedItemId === clip.id ? " selected" : ""}${state.activeTool === "blade" ? " blade-cursor" : ""}`;
   el.style.left = `${left}px`;
   el.style.width = `${width}px`;
+  const fadeInPx = Math.min(width / 2, (Number(clip.fadeInSec) || 0) * state.pxPerSec);
+  const fadeOutPx = Math.min(width / 2, (Number(clip.fadeOutSec) || 0) * state.pxPerSec);
+  const kfDots = !isAudio
+    ? allKeyTimes(clip)
+        .filter((t) => t <= dur + 0.001)
+        .map((t) => `<span class="kf-dot" style="left:${Math.round(t * state.pxPerSec) - 4}px" title="Keyframe @ ${t.toFixed(2)}s"></span>`)
+        .join("")
+    : "";
+  const transBadge =
+    !isAudio && clip.transition && clip.transition !== "cut"
+      ? `<span class="trans-badge" title="${escapeHtml(clip.transition)} ${Number(clip.transitionDur || 0.5).toFixed(2)}s">⧉ ${escapeHtml(clip.transition)}</span>`
+      : "";
   el.innerHTML = `
     <canvas class="clip-waveform" width="${Math.min(600, Math.max(40, Math.round(width)))}" height="32"></canvas>
-    <span class="clip-label">${escapeHtml(clip.name)}${clip.speed !== 1 ? ` (${clip.speed.toFixed(2)}x)` : ""}${clip.zoomPunch ? " ⚡" : ""}</span>
+    <span class="clip-label">${escapeHtml(clip.name)}${clip.speed !== 1 ? ` (${clip.speed.toFixed(2)}x${clip.preservePitch === false ? " ♪" : ""})` : ""}${clip.zoomPunch ? " ⚡" : ""}</span>
+    ${transBadge}
+    ${fadeInPx > 1 ? `<svg class="fade-ramp in" style="width:${fadeInPx}px" viewBox="0 0 10 10" preserveAspectRatio="none"><polygon points="0,10 10,0 0,0"/></svg>` : ""}
+    ${fadeOutPx > 1 ? `<svg class="fade-ramp out" style="width:${fadeOutPx}px" viewBox="0 0 10 10" preserveAspectRatio="none"><polygon points="0,0 10,0 10,10"/></svg>` : ""}
+    <div class="fade-handle in" data-fade="in" style="left:${Math.max(0, fadeInPx - 5)}px" title="Drag: fade in"></div>
+    <div class="fade-handle out" data-fade="out" style="right:${Math.max(0, fadeOutPx - 5)}px" title="Drag: fade out"></div>
+    ${kfDots}
     <div class="clip-trim-handle left" data-trim="left"></div>
     <div class="clip-trim-handle right" data-trim="right"></div>
   `;
@@ -1795,10 +2065,21 @@ function buildClipElement(clip, isAudio) {
     if (trkLocked) return;
 
     const trimSide = ev.target?.dataset?.trim;
+    const fadeSide = ev.target?.dataset?.fade;
+    const isSlip = !trimSide && !fadeSide && (ev.altKey || state.activeTool === "slip");
     const startX = ev.clientX;
     const origStart = clip.startSec;
     const origEnd = clip.endSec;
     const origTlStart = clip.timelineStartSec || 0;
+    const origFadeIn = Number(clip.fadeInSec) || 0;
+    const origFadeOut = Number(clip.fadeOutSec) || 0;
+    const origTlDur = (origEnd - origStart) / speed;
+    const rippleFollowers = (store.edl.rippleEdit && clip.track !== "V1"
+      ? (isAudio ? store.edl.audioClips : store.edl.videoClips).filter(
+          (c) => c.track === clip.track && c.id !== clip.id && (c.timelineStartSec || 0) >= origTlStart + origTlDur - 0.001
+        )
+      : []
+    ).map((c) => ({ c, t0: c.timelineStartSec || 0 }));
     let moved = false;
 
     const onMove = (moveEv) => {
@@ -1809,7 +2090,19 @@ function buildClipElement(clip, isAudio) {
       const liveClip = targetList.find((c) => c.id === clip.id);
       if (!liveClip) return;
 
-      if (trimSide === "left") {
+      if (fadeSide === "in") {
+        liveClip.fadeInSec = Math.round(Math.max(0, Math.min(origTlDur / 2, origFadeIn + dxSec)) * 100) / 100;
+      } else if (fadeSide === "out") {
+        liveClip.fadeOutSec = Math.round(Math.max(0, Math.min(origTlDur / 2, origFadeOut - dxSec)) * 100) / 100;
+      } else if (isSlip) {
+        const media = state.mediaPool.get(liveClip.mediaId);
+        const maxDur = media && media.kind !== "image" ? media.durationSec : origEnd + 3600;
+        const len = origEnd - origStart;
+        const nextStart = Math.max(0, Math.min(maxDur - len, origStart + dxSec * speed));
+        liveClip.startSec = Math.round(nextStart * 1000) / 1000;
+        liveClip.endSec = Math.round((nextStart + len) * 1000) / 1000;
+        showToast(`Slip: in ${liveClip.startSec.toFixed(2)}s · out ${liveClip.endSec.toFixed(2)}s`);
+      } else if (trimSide === "left") {
         const nextStart = Math.max(0, Math.min(origEnd - 0.25, origStart + dxSec * speed));
         liveClip.startSec = Math.round(nextStart * 1000) / 1000;
         if (liveClip.track !== "V1") {
@@ -1820,8 +2113,13 @@ function buildClipElement(clip, isAudio) {
         const maxDur = media ? media.durationSec : 300;
         const nextEnd = Math.max(origStart + 0.25, Math.min(maxDur, origEnd + dxSec * speed));
         liveClip.endSec = Math.round(nextEnd * 1000) / 1000;
+        // Ripple trim: following clips on this track move with the new out point
+        const deltaTl = (liveClip.endSec - origEnd) / speed;
+        for (const f of rippleFollowers) f.c.timelineStartSec = Math.max(0, Math.round((f.t0 + deltaTl) * 1000) / 1000);
       } else {
-        liveClip.timelineStartSec = Math.max(0, Math.round((origTlStart + dxSec) * 1000) / 1000);
+        let nextT = Math.max(0, origTlStart + dxSec);
+        if (store.edl.snapping && !moveEv.shiftKey) nextT = snapTimelineSec(nextT, origTlDur, clip.id);
+        liveClip.timelineStartSec = Math.round(nextT * 1000) / 1000;
       }
 
       if (liveClip.track === "V1") store.compactMagneticV1();
@@ -1860,6 +2158,8 @@ function findSelectedItem() {
   if (a) return { kind: "audio", item: a };
   const cap = store.edl.captions.find((c) => c.id === state.selectedItemId);
   if (cap) return { kind: "caption", item: cap };
+  const mg = (store.edl.motionGraphics || []).find((c) => c.id === state.selectedItemId);
+  if (mg) return { kind: "graphic", item: mg };
   return null;
 }
 
@@ -1874,6 +2174,10 @@ function renderInspector() {
 
   if (!sel) {
     titleEl.textContent = "Inspector (Global .ASS)";
+    clipBox.style.display = "none";
+    capBox.style.display = "none";
+  } else if (sel.kind === "graphic") {
+    titleEl.textContent = `Inspector — Motion Graphic (${sel.item.type})`;
     clipBox.style.display = "none";
     capBox.style.display = "none";
   } else if (sel.kind === "caption") {
@@ -1925,6 +2229,8 @@ function renderInspector() {
   $("capPrimaryColor").value = st.primaryColor;
   $("capHighlightColor").value = st.highlightColor;
   $("capUppercase").checked = Boolean(st.uppercase);
+
+  document.dispatchEvent(new CustomEvent("belvoid:inspector", { detail: sel }));
 }
 
 function renderColorAndAudioPage() {
@@ -2044,13 +2350,44 @@ function dbToLinearGain(db) {
   return Math.max(0, Math.min(1, Math.pow(10, clamped / 20)));
 }
 
+function isTrackAudible(trackKey) {
+  const tracks = store.edl.tracks || {};
+  if (tracks[trackKey]?.muted) return false;
+  const group = trackKey.startsWith("V") ? VIDEO_TRACKS : AUDIO_TRACKS;
+  const anySolo = group.some((t) => tracks[t]?.solo);
+  return !anySolo || Boolean(tracks[trackKey]?.solo);
+}
+
+/** Fade-in/out gain multiplier (0..1) for a clip at timeline `sec`. */
+function clipFadeGain(clip, sec) {
+  const dur = clipTimelineDuration(clip);
+  const local = sec - (clip.timelineStartSec || 0);
+  let g = 1;
+  const fi = Math.min(Number(clip.fadeInSec) || 0, dur / 2);
+  const fo = Math.min(Number(clip.fadeOutSec) || 0, dur / 2);
+  if (fi > 0.01 && local < fi) g *= Math.max(0, local / fi);
+  if (fo > 0.01 && local > dur - fo) g *= Math.max(0, (dur - local) / fo);
+  return g;
+}
+
+/** Source-level peak (0..1) of a clip at timeline `sec`, from extracted waveform peaks. */
+function clipPeakAt(clip, sec) {
+  const media = state.mediaPool.get(clip.mediaId);
+  const peaks = (media && media.peaks && media.peaks.length ? media.peaks : clip.peaks) || [];
+  const mediaDur = Number(media?.durationSec) || 0;
+  if (!peaks.length || mediaDur <= 0) return 0;
+  const srcSec = clip.startSec + (sec - (clip.timelineStartSec || 0)) * Math.max(0.25, clip.speed || 1);
+  const idx = Math.floor((srcSec / mediaDur) * peaks.length);
+  return Math.max(0, Math.min(1, Number(peaks[Math.max(0, Math.min(peaks.length - 1, idx))]) || 0));
+}
+
 function getActiveVideoClipsAt(sec) {
   const edl = store.edl;
   const total = store.getTotalDuration();
   const lookupSec = total > 0 && sec >= total ? Math.max(0, total - 0.001) : Math.max(0, sec);
   const active = [];
   for (const clip of edl.videoClips) {
-    if (edl.tracks[clip.track]?.muted) continue;
+    if (!isTrackAudible(clip.track)) continue;
     const speed = Math.max(0.25, Number(clip.speed) || 1);
     const dur = Math.max(0.05, (clip.endSec - clip.startSec) / speed);
     const t0 = clip.timelineStartSec || 0;
@@ -2071,7 +2408,7 @@ function getActiveAudioClipsAt(sec) {
   const edl = store.edl;
   const active = [];
   for (const clip of edl.audioClips) {
-    if (clip.mute || edl.tracks[clip.track]?.muted) continue;
+    if (clip.mute || !isTrackAudible(clip.track)) continue;
     const speed = Math.max(0.25, Number(clip.speed) || 1);
     const dur = Math.max(0.05, (clip.endSec - clip.startSec) / speed);
     const t0 = clip.timelineStartSec || 0;
@@ -2107,9 +2444,10 @@ function syncMediaPlaybackAt(sec, isPlaying) {
         // Ignore seek before metadata ready
       }
     }
-    const trkGain = store.edl.tracks.A1?.gainDb || 0;
-    el.volume = dbToLinearGain((clip.gainDb || 0) + trkGain);
-    el.muted = Boolean(clip.muteAudio || store.edl.tracks.A1?.muted || state.shuttleSpeed <= 0);
+    const trkGain = clip.track === "V1" ? store.edl.tracks.A1?.gainDb || 0 : -6;
+    el.volume = Math.max(0, Math.min(1, dbToLinearGain((clip.gainDb || 0) + trkGain) * clipFadeGain(clip, sec)));
+    el.muted = Boolean(clip.muteAudio || (clip.track === "V1" && !isTrackAudible("A1")) || state.shuttleSpeed <= 0);
+    if ("preservesPitch" in el) el.preservesPitch = clip.preservePitch !== false;
     if (isPlaying && state.shuttleSpeed > 0) {
       el.playbackRate = Math.min(4, Math.max(0.25, speed * state.shuttleSpeed));
       if (el.paused) el.play().catch(() => {});
@@ -2132,12 +2470,20 @@ function syncMediaPlaybackAt(sec, isPlaying) {
       }
     }
     const trkCfg = store.edl.tracks[aclip.track] || {};
-    const duckBonus =
-      store.edl.enableSidechainDucking && (trkCfg.role === "music" || aclip.role === "music") && activeVideo.length > 0
-        ? Math.min(0, (store.edl.musicDuckingDb || -14) * 0.45)
-        : 0;
-    el.volume = dbToLinearGain((aclip.gainDb || 0) + (trkCfg.gainDb || 0) + duckBonus);
-    el.muted = Boolean(aclip.mute || trkCfg.muted || state.shuttleSpeed <= 0);
+    // Auto-ducking: lower music only while dialogue/voiceover is actually speaking (peak-gated)
+    const isMusic = trkCfg.role === "music" || aclip.role === "music";
+    let voiceActive = false;
+    if (isMusic && store.edl.enableSidechainDucking) {
+      const dialogue = [
+        ...activeVideo.filter((c) => c.track === "V1" && !c.muteAudio && isTrackAudible("A1")),
+        ...activeAudio.filter((c) => (store.edl.tracks[c.track]?.role || c.role) === "dialogue")
+      ];
+      voiceActive = dialogue.some((c) => clipPeakAt(c, sec) > 0.06);
+    }
+    const duckBonus = voiceActive ? Math.min(0, Number(store.edl.musicDuckingDb) || -14) : 0;
+    el.volume = Math.max(0, Math.min(1, dbToLinearGain((aclip.gainDb || 0) + (trkCfg.gainDb || 0) + duckBonus) * clipFadeGain(aclip, sec)));
+    el.muted = Boolean(aclip.mute || !isTrackAudible(aclip.track) || state.shuttleSpeed <= 0);
+    if ("preservesPitch" in el) el.preservesPitch = aclip.preservePitch !== false;
     if (isPlaying && state.shuttleSpeed > 0) {
       el.playbackRate = Math.min(4, Math.max(0.25, speed * state.shuttleSpeed));
       if (el.paused) el.play().catch(() => {});
@@ -2756,7 +3102,7 @@ async function runAiTool(toolId) {
     if (toolId === "voiceover") {
       const scriptText =
         ($("copilotPromptInput")?.value || $("aiCutPromptInput")?.value || "").trim() ||
-        "Welcome to Taxtron AI Video Studio.";
+        "Welcome to Belvoid Studio (Taxtron Engine).";
       state.isAiRunning = true;
       if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "Generating Voiceover...";
       let audioBlob = null;
@@ -2949,28 +3295,36 @@ async function runAiTool(toolId) {
 // ============================================================================
 // Deliver: Zero-Credit Bundled Local FFmpeg Render
 // ============================================================================
-async function startLocalDeliverRender() {
-  if (state.isRendering) return;
+/**
+ * Local FFmpeg render. `opts` (from the Export modal) override the Deliver page fields:
+ * { outputPath, resHeight, fps, bitrateKbps, codec, burnCaptions }. Resolves to the outcome or null.
+ */
+async function startLocalDeliverRender(opts = {}) {
+  if (state.isRendering) return null;
   if (!store.edl.videoClips.length) {
     showToast("Add at least one video clip to the timeline before rendering.", "error");
-    return;
+    return null;
   }
+  if (opts.resHeight) $("deliverResolution").value = String(opts.resHeight);
+  if (opts.fps) $("deliverFps").value = String(opts.fps);
+  if (typeof opts.burnCaptions === "boolean") $("deliverBurnCaptions").checked = opts.burnCaptions;
+  if (opts.bitrateKbps !== undefined && $("deliverBitrate")) $("deliverBitrate").value = String(opts.bitrateKbps);
 
-  let outputPath = $("deliverOutputPath").value.trim();
+  let outputPath = String(opts.outputPath || $("deliverOutputPath").value || "").trim();
   if (!outputPath) {
-    const safeTitle = (store.edl.projectTitle || "Taxtron_Export").replace(/[^a-zA-Z0-9_-]+/g, "_");
+    const safeTitle = (store.edl.projectTitle || "Belvoid_Export").replace(/[^a-zA-Z0-9_-]+/g, "_");
     outputPath = await pickExportOutputPath(`${safeTitle}_${$("deliverResolution").value}p.mp4`);
-    if (!outputPath) return;
-    $("deliverOutputPath").value = outputPath;
+    if (!outputPath) return null;
   }
+  $("deliverOutputPath").value = outputPath;
 
   if (!isTauriRuntime()) {
     appendLog(
       "deliverConsoleLog",
       "Browser Preview Mode: Launch the Windows desktop app to invoke the bundled local FFmpeg sidecar (0 credits)."
     );
-    showToast("Run inside Taxtron Desktop app to execute local FFmpeg render.", "error");
-    return;
+    showToast("Run inside the Belvoid Studio desktop app to execute local FFmpeg render.", "error");
+    return null;
   }
 
   const resH = Number($("deliverResolution").value) || 1080;
@@ -2981,10 +3335,13 @@ async function startLocalDeliverRender() {
     d.burnCaptions = $("deliverBurnCaptions").checked;
   }, { skipUndo: true });
 
+  const bitrateKbps = Number($("deliverBitrate")?.value) || 0;
   const renderPayload = store.toRustRenderPayload({
     width: dims.width,
     height: dims.height,
-    fps
+    fps,
+    videoBitrateKbps: bitrateKbps,
+    videoCodec: opts.codec || ""
   });
 
   state.isRendering = true;
@@ -2995,7 +3352,7 @@ async function startLocalDeliverRender() {
   $("deliverProgressMeta").textContent = "Starting local FFmpeg...";
   appendLog(
     "deliverConsoleLog",
-    `Starting 0-credit local render -> ${outputPath} (${dims.width}×${dims.height} @ ${fps}fps, loudnorm=${renderPayload.enableLoudnorm}, sidechainDucking=${renderPayload.enableSidechainDucking})`
+    `Starting 0-credit local render -> ${outputPath} (${dims.width}×${dims.height} @ ${fps}fps, ${bitrateKbps ? `${bitrateKbps} kbps` : "CRF"}, loudnorm=${renderPayload.enableLoudnorm}, sidechainDucking=${renderPayload.enableSidechainDucking})`
   );
 
   try {
@@ -3008,10 +3365,12 @@ async function startLocalDeliverRender() {
     if ($("revealExportBtn")) $("revealExportBtn").style.display = "";
     appendLog("deliverConsoleLog", `Render complete! ${JSON.stringify(outcome)}`);
     showToast(`Local export complete (${outcome.encoder}, 0 credits)!`);
+    return outcome;
   } catch (err) {
     if ($("deliverProgressMeta")) $("deliverProgressMeta").textContent = "Failed / Canceled";
     appendLog("deliverConsoleLog", `Render error: ${err}`);
     showToast(`Local render failed: ${err}`, "error");
+    throw err;
   } finally {
     state.isRendering = false;
     if ($("startLocalRenderBtn")) $("startLocalRenderBtn").disabled = false;
@@ -3048,9 +3407,11 @@ function switchPage(pageKey) {
 
 function setActiveTool(tool) {
   state.activeTool = tool;
-  $("toolSelectBtn").classList.toggle("btn-active", tool === "select");
-  $("toolBladeBtn").classList.toggle("btn-active", tool === "blade");
+  $("toolSelectBtn")?.classList.toggle("btn-active", tool === "select");
+  $("toolBladeBtn")?.classList.toggle("btn-active", tool === "blade");
+  $("toolSlipBtn")?.classList.toggle("btn-active", tool === "slip");
   renderTimeline();
+  document.dispatchEvent(new CustomEvent("belvoid:tool", { detail: tool }));
 }
 
 function wireEvents() {
@@ -3071,7 +3432,7 @@ function wireEvents() {
   // Project Title & Aspect Ratio
   $("projectTitleInput").addEventListener("change", (e) => {
     store.commit((d) => {
-      d.projectTitle = e.target.value.trim() || "Untitled Taxtron Cut";
+      d.projectTitle = e.target.value.trim() || "Untitled Belvoid Cut";
     }, { reason: "title" });
   });
 
@@ -3209,7 +3570,8 @@ function wireEvents() {
   // Context-Aware Inspector Controls
   $("inspectorDeleteBtn").addEventListener("click", () => {
     if (!state.selectedItemId) return;
-    store.deleteItem(state.selectedItemId);
+    if (store.edl.rippleEdit) store.rippleDeleteItem(state.selectedItemId);
+    else store.deleteItem(state.selectedItemId);
     state.selectedItemId = null;
     renderInspector();
   });
@@ -3223,7 +3585,13 @@ function wireEvents() {
         const list = sel.kind === "audio" ? d.audioClips : d.videoClips;
         const c = list.find((x) => x.id === sel.item.id);
         if (c) {
-          c[prop] = val;
+          // Auto-key: once a property is animated, edits write a keyframe at the playhead
+          if (sel.kind === "video" && Array.isArray(c.keyframes?.[prop]) && c.keyframes[prop].length >= 1) {
+            setKeyframe(c, prop, Math.max(0, clipLocalTime(c, state.playheadSec)), val, "linear");
+            if (c.keyframes[prop].length === 1) c[prop] = val;
+          } else {
+            c[prop] = val;
+          }
           c.userLocked = true;
         }
       }, { reason: "inspector", trackManualAction: manualAction });
@@ -3477,14 +3845,14 @@ function wireEvents() {
   // Deliver page controls
   $("chooseOutputPathBtn")?.addEventListener("click", async () => {
     try {
-      const safeTitle = (store.edl.projectTitle || "Taxtron_Export").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      const safeTitle = (store.edl.projectTitle || "Belvoid_Export").replace(/[^a-zA-Z0-9_-]+/g, "_");
       const chosen = await pickExportOutputPath(`${safeTitle}_${$("deliverResolution")?.value || "1080"}p.mp4`);
       if (chosen && $("deliverOutputPath")) $("deliverOutputPath").value = chosen;
     } catch (err) {
       showToast(`Could not open save dialog: ${err?.message || err}`, "error");
     }
   });
-  $("startLocalRenderBtn")?.addEventListener("click", startLocalDeliverRender);
+  $("startLocalRenderBtn")?.addEventListener("click", () => startLocalDeliverRender().catch(() => {}));
   $("cancelLocalRenderBtn")?.addEventListener("click", async () => {
     try {
       const killed = await cancelLocalRender();
@@ -3515,57 +3883,7 @@ function wireEvents() {
     }
   });
 
-  // Keyboard shortcuts (J/K/L playback, B blade cut, V select, Ctrl+Z / Ctrl+Shift+Z Undo/Redo, Space, Delete)
-  window.addEventListener("keydown", (e) => {
-    const tag = (e.target?.tagName || "").toLowerCase();
-    if (tag === "input" || tag === "textarea" || tag === "select") return;
-
-    const key = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && key === "z") {
-      e.preventDefault();
-      if (e.shiftKey) store.redo();
-      else store.undo();
-      return;
-    }
-    if ((e.ctrlKey || e.metaKey) && key === "y") {
-      e.preventDefault();
-      store.redo();
-      return;
-    }
-    if ((e.ctrlKey || e.metaKey) && key === "b") {
-      e.preventDefault();
-      $("splitAtPlayheadBtn").click();
-      return;
-    }
-
-    if (key === "j") {
-      e.preventDefault();
-      shuttleJ();
-    } else if (key === "k") {
-      e.preventDefault();
-      shuttleK();
-    } else if (key === "l") {
-      e.preventDefault();
-      shuttleL();
-    } else if (e.code === "Space") {
-      e.preventDefault();
-      togglePlayPause();
-    } else if (key === "b") {
-      e.preventDefault();
-      setActiveTool("blade");
-      showToast("Blade Cut Tool (B) active — click any clip to split.");
-    } else if (key === "v") {
-      e.preventDefault();
-      setActiveTool("select");
-    } else if (key === "delete" || key === "backspace") {
-      if (state.selectedItemId) {
-        e.preventDefault();
-        store.deleteItem(state.selectedItemId);
-        state.selectedItemId = null;
-        renderInspector();
-      }
-    }
-  });
+  // Keyboard shortcuts & Ctrl+K command palette are owned by `shortcuts.js` / `command-palette.js`.
 
   window.addEventListener("resize", () => {
     viewerRenderer?.resizeForAspect(store.edl.aspectRatio);
@@ -3574,7 +3892,7 @@ function wireEvents() {
 }
 
 // ============================================================================
-// Bootstrap Desktop Workstation v1.1.0
+// Bootstrap Belvoid Studio Desktop Workstation
 // ============================================================================
 async function bootstrap() {
   viewerRenderer = new ProgramViewerRenderer(
@@ -3672,7 +3990,7 @@ async function bootstrap() {
     $("mediaHwLabel").textContent = `${info.encoder || "libx264"} (auto-detected)`;
     if (info.proxyDir) $("proxyDirLabel").textContent = info.proxyDir;
   } catch (err) {
-    $("runtimeBadge").textContent = "Offline NLE v1.1.1";
+    $("runtimeBadge").textContent = `Offline NLE v${APP_VERSION}`;
     appendLog("deliverConsoleLog", `Desktop info note: ${err}`);
   }
 
@@ -3759,6 +4077,56 @@ async function bootstrap() {
       switchPage
     };
   }
+
+  // Belvoid Studio modules: shell, command palette, shortcuts, pro tools, projects, export, updates
+  installBelvoidStudio({
+    store,
+    state,
+    walletClient,
+    $,
+    escapeHtml,
+    showToast,
+    appendLog,
+    formatTimecode,
+    fetchWithTimeout,
+    getAspectDimensions,
+    isTauriRuntime,
+    getViewer: () => viewerRenderer,
+    renderTimeline,
+    renderInspector,
+    renderPreviewNow,
+    renderMediaViews,
+    renderColorAndAudioPage,
+    updatePlayheadUi,
+    updateOnboardingAndJourneyUi,
+    findSelectedItem,
+    getActiveVideoClipsAt,
+    getActiveAudioClipsAt,
+    clipPeakAt,
+    isTrackAudible,
+    togglePlayPause,
+    shuttleJ,
+    shuttleK,
+    shuttleL,
+    setActiveTool,
+    switchPage,
+    applyUiMode,
+    importLocalMedia,
+    ingestMediaEntries,
+    clearMediaPool,
+    addClipAndPreview,
+    startLocalDeliverRender,
+    runAiTool,
+    loadSampleProjectAndGuide,
+    splitAtPlayhead: () => $("splitAtPlayheadBtn")?.click(),
+    setAspect: (ar) => {
+      const sel = $("aspectSelect");
+      if (sel) {
+        sel.value = ar;
+        sel.dispatchEvent(new Event("change"));
+      }
+    }
+  });
 }
 
 function getActivePack() {

@@ -1,5 +1,5 @@
 /* ============================================================================
-   Belvoid · Taxtron AI Video Studio — EDL Engine & Audio Extraction Pipeline
+   Belvoid Studio · Taxtron Engine — EDL Engine & Audio Extraction Pipeline
    ============================================================================ */
 
 (function (global) {
@@ -1584,8 +1584,8 @@
           warnings.push("Sign in with Google to use 1080p HD credits.");
         } else if (credits <= 0) {
           checks.exportFormat.ok = false;
-          checks.exportFormat.detail = "0-Credit 1080p/4K local exports available in Studio PC";
-          warnings.push("Download Taxtron Studio PC (v1.1.0) for unlimited 0-credit local 1080p/4K GPU exports.");
+          checks.exportFormat.detail = "0-Credit 1080p/4K local exports available in Belvoid Studio";
+          warnings.push("Download Belvoid Studio (v2.0.0) for unlimited 0-credit local 1080p/4K GPU exports.");
         } else {
           checks.exportFormat.detail = `MP4 H.264/AAC 48kHz (${expectedDims.width}×${expectedDims.height}) • ${credits} credit${credits === 1 ? "" : "s"} ready`;
         }
