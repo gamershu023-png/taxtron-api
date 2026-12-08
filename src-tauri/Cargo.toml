@@ -1,8 +1,8 @@
 [package]
 name = "taxtron-studio-desktop"
-version = "1.1.1"
-description = "Taxtron AI Video Studio — Standalone Offline-Capable NLE Workstation with Bundled FFmpeg Sidecar"
-authors = ["Taxtron AI"]
+version = "2.0.0"
+description = "Belvoid Studio (Taxtron Engine) — offline-capable desktop NLE workstation with bundled FFmpeg sidecar"
+authors = ["Belvoid", "Taxtron AI"]
 edition = "2021"
 
 [lib]
