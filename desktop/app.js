@@ -16,7 +16,11 @@ import {
   cancelLocalRender,
   convertLocalFileSrc,
   listenEvent,
-  extractBrowserPeaksFallback
+  extractBrowserPeaksFallback,
+  createSampleProjectClip,
+  saveTempAudioAsset,
+  revealInExplorer,
+  listenDragDrop
 } from "./tauri-bridge.js";
 import { FirebaseWalletClient, AI_API_BASE } from "./firebase-wallet.js";
 
@@ -36,6 +40,12 @@ const state = {
   shuttleSpeed: 0, // 0 paused, +1/+2/+4 forward, -1/-2/-4 reverse
   isRendering: false,
   isAiRunning: false,
+  isImporting: false,
+  onboardingDismissed: false,
+  hasRunAiCut: false,
+  hasExportedMp4: false,
+  lastExportPath: "",
+  lastApiRecovery: null,
   desktopInfo: null,
   mediaPool: new Map(), // id -> media asset
   mediaElements: new Map(), // id -> HTMLVideoElement | HTMLImageElement | HTMLAudioElement
@@ -52,6 +62,25 @@ const TIER_META = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+function escapeHtml(raw) {
+  return String(raw ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 45_000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // ============================================================================
 // Toast & Formatting Utilities
@@ -175,7 +204,7 @@ class ProgramViewerRenderer {
     this.glCanvas = glCanvas;
     this.fallback2dCanvas = fallback2dCanvas;
     this.overlayCanvas = overlayCanvas;
-    this.overlayCtx = overlayCanvas.getContext("2d");
+    this.overlayCtx = overlayCanvas ? overlayCanvas.getContext("2d") : null;
     this.ctx2d = fallback2dCanvas ? fallback2dCanvas.getContext("2d") : null;
     this.gl = null;
     this.program = null;
@@ -545,6 +574,7 @@ class ProgramViewerRenderer {
 
     // 2D Overlay Layer: upper tracks (V2-V6), .ass captions, safe-area guides, diagnostics slate
     const ctx = this.overlayCtx;
+    if (!ctx) return;
     ctx.clearRect(0, 0, w, h);
 
     if (!hasDrawable) {
@@ -985,126 +1015,314 @@ function readBrowserMediaMetadata(url, kind) {
   });
 }
 
+function updateOnboardingAndJourneyUi(statusOverride = null) {
+  const hasMedia = state.mediaPool.size > 0;
+  const hasTimelineClips = store.edl.videoClips.length > 0;
+  const hasCaptions = store.edl.captions.length > 0;
+
+  const onboardingEl = $("firstRunOnboarding");
+  if (onboardingEl) {
+    const shouldHide = state.onboardingDismissed || hasMedia || hasTimelineClips;
+    onboardingEl.classList.toggle("hidden", shouldHide);
+  }
+
+  const sImport = $("journeyStepImport");
+  const sAiCut = $("journeyStepAiCut");
+  const sCap = $("journeyStepCaptions");
+  const sExport = $("journeyStepExport");
+  const sText = $("journeyStatusText");
+
+  if (sImport) {
+    sImport.classList.toggle("done", hasTimelineClips);
+    sImport.classList.toggle("active", !hasTimelineClips);
+  }
+  if (sAiCut) {
+    sAiCut.classList.toggle("done", state.hasRunAiCut);
+    sAiCut.classList.toggle("active", hasTimelineClips && !state.hasRunAiCut);
+  }
+  if (sCap) {
+    sCap.classList.toggle("done", hasCaptions);
+    sCap.classList.toggle("active", hasTimelineClips && state.hasRunAiCut && !hasCaptions);
+  }
+  if (sExport) {
+    sExport.classList.toggle("done", state.hasExportedMp4);
+    sExport.classList.toggle("active", hasTimelineClips && hasCaptions && !state.hasExportedMp4);
+  }
+  if (sText) {
+    if (statusOverride) {
+      sText.textContent = statusOverride;
+    } else if (state.hasExportedMp4) {
+      sText.textContent = "Export complete! Click Open Output Folder on Deliver tab.";
+    } else if (state.isRendering) {
+      sText.textContent = "Rendering local MP4 via FFmpeg...";
+    } else if (state.isAiRunning) {
+      sText.textContent = "Running AI Cut / transcription...";
+    } else if (hasTimelineClips && hasCaptions) {
+      sText.textContent = "Preview .ASS captions & open 5. Deliver to export MP4 (0 cr)";
+    } else if (hasTimelineClips) {
+      sText.textContent = "Clip ready on V1 — run 01 AI Cut or 02 Captions next";
+    } else {
+      sText.textContent = "Ready — import a clip or load the sample reel";
+    }
+  }
+}
+
+async function ingestMediaEntries(entries) {
+  if (!Array.isArray(entries) || !entries.length) return [];
+  const addedAssets = [];
+
+  for (const entry of entries) {
+    const id = nextId("media");
+    const kind = classifyMediaKind(entry.name);
+    const asset = {
+      id,
+      name: entry.name,
+      kind,
+      sourcePath: entry.path,
+      proxyPath: "",
+      playbackUrl: entry.isNativePath ? convertLocalFileSrc(entry.path) : entry.objectUrl,
+      audioPath: "",
+      audioBase64: null,
+      durationSec: entry.durationSec || (kind === "image" ? 5 : 10),
+      durationProbed: Boolean(entry.durationProbed || kind === "image"),
+      width: entry.width || 1080,
+      height: entry.height || 1920,
+      hasAudio: entry.hasAudio !== undefined ? Boolean(entry.hasAudio) : kind !== "image",
+      peaks: Array.isArray(entry.peaks) ? entry.peaks : [],
+      proxyStatus: entry.isNativePath && kind === "video" ? "generating" : "ready",
+      encoder: "",
+      force2d: false,
+      loadError: ""
+    };
+
+    state.mediaPool.set(id, asset);
+    state.selectedMediaId = id;
+    state.mediaElements.set(id, createMediaElement(asset));
+    addedAssets.push(asset);
+    renderMediaViews();
+    appendLog("mediaIngestLog", `Imported ${entry.name} (${kind}) — 0 credits`);
+
+    if (entry.isNativePath && isTauriRuntime()) {
+      // 1) Video -> zero-credit 720p proxy inside %LOCALAPPDATA%\TaxtronStudio\proxies
+      if (kind === "video") {
+        generateProxy(entry.path)
+          .then((proxyRes) => {
+            if (!state.mediaPool.has(id)) return;
+            asset.proxyPath = proxyRes.proxyPath;
+            const nextProxyUrl = convertLocalFileSrc(proxyRes.proxyPath);
+            if (proxyRes.durationSec > 0) {
+              asset.durationSec = proxyRes.durationSec;
+              asset.durationProbed = true;
+            }
+            asset.width = proxyRes.width || asset.width;
+            asset.height = proxyRes.height || asset.height;
+            asset.hasAudio = Boolean(proxyRes.hasAudio);
+            asset.encoder = proxyRes.encoder;
+            asset.proxyStatus = proxyRes.cached ? "cached" : "ready";
+            syncMediaMetadataIntoTimeline(asset);
+            hotSwapProxyVideoElement(asset, nextProxyUrl);
+            renderMediaViews();
+            appendLog(
+              "mediaIngestLog",
+              `Proxy ready (${proxyRes.encoder}${proxyRes.cached ? ", cached" : ""}): ${proxyRes.proxyPath}`
+            );
+          })
+          .catch((err) => {
+            if (!state.mediaPool.has(id)) return;
+            asset.proxyStatus = "source-direct";
+            renderMediaViews();
+            appendLog("mediaIngestLog", `Proxy warning (using original file): ${err}`);
+          });
+      }
+
+      // 2) Video/Audio -> lightweight 16kHz mono MP3 + JSON peak array
+      if (kind === "video" || kind === "audio") {
+        extractAudioAndPeaks(entry.path)
+          .then((audioRes) => {
+            if (!state.mediaPool.has(id)) return;
+            asset.audioPath = audioRes.audioPath;
+            asset.audioBase64 = audioRes.audioBase64 || null;
+            asset.hasAudio = Boolean(audioRes.hasAudio);
+            if (audioRes.durationSec > 0) {
+              asset.durationSec = audioRes.durationSec;
+              asset.durationProbed = true;
+            }
+            asset.peaks = Array.isArray(audioRes.peaks) ? audioRes.peaks : [];
+            syncMediaMetadataIntoTimeline(asset);
+            renderMediaViews();
+            renderTimeline();
+            renderAiCutPage();
+            appendLog(
+              "mediaIngestLog",
+              `Extracted 16kHz MP3 + ${asset.peaks.length} waveform peaks for ${entry.name}`
+            );
+          })
+          .catch((err) => {
+            appendLog("mediaIngestLog", `Audio/peaks warning: ${err}`);
+          });
+      }
+    } else if (entry.file) {
+      // Browser preview fallback
+      const meta = await readBrowserMediaMetadata(asset.playbackUrl, kind);
+      asset.durationSec = meta.durationSec;
+      asset.durationProbed = true;
+      asset.width = meta.width;
+      asset.height = meta.height;
+      asset.hasAudio = meta.hasAudio;
+      if (kind === "audio" || kind === "video") {
+        const pk = await extractBrowserPeaksFallback(entry.file);
+        asset.peaks = pk.peaks;
+      }
+      syncMediaMetadataIntoTimeline(asset);
+      renderMediaViews();
+      renderTimeline();
+      renderAiCutPage();
+    }
+
+    // Auto-append first imported video/image clip onto timeline if timeline is empty
+    if (store.edl.videoClips.length === 0 && (kind === "video" || kind === "image")) {
+      addClipAndPreview(asset, "V1");
+    } else if (store.edl.audioClips.length === 0 && kind === "audio") {
+      addClipAndPreview(asset, "A3");
+    }
+  }
+
+  updateOnboardingAndJourneyUi();
+  return addedAssets;
+}
+
 async function importLocalMedia() {
+  if (state.isImporting) return;
+  state.isImporting = true;
   try {
     const picked = await pickLocalMediaFiles();
     if (!picked.length) return;
-
-    for (const entry of picked) {
-      const id = nextId("media");
-      const kind = classifyMediaKind(entry.name);
-      const asset = {
-        id,
-        name: entry.name,
-        kind,
-        sourcePath: entry.path,
-        proxyPath: "",
-        playbackUrl: entry.isNativePath ? convertLocalFileSrc(entry.path) : entry.objectUrl,
-        audioPath: "",
-        audioBase64: null,
-        durationSec: kind === "image" ? 5 : 10,
-        durationProbed: kind === "image",
-        width: 1080,
-        height: 1920,
-        hasAudio: kind !== "image",
-        peaks: [],
-        proxyStatus: entry.isNativePath && kind === "video" ? "generating" : "ready",
-        encoder: "",
-        force2d: false,
-        loadError: ""
-      };
-
-      state.mediaPool.set(id, asset);
-      state.selectedMediaId = id;
-      state.mediaElements.set(id, createMediaElement(asset));
-      renderMediaViews();
-      appendLog("mediaIngestLog", `Imported ${entry.name} (${kind}) — 0 credits`);
-
-      if (entry.isNativePath && isTauriRuntime()) {
-        // 1) Video -> zero-credit 720p proxy inside %LOCALAPPDATA%\TaxtronStudio\proxies
-        if (kind === "video") {
-          generateProxy(entry.path)
-            .then((proxyRes) => {
-              asset.proxyPath = proxyRes.proxyPath;
-              const nextProxyUrl = convertLocalFileSrc(proxyRes.proxyPath);
-              if (proxyRes.durationSec > 0) {
-                asset.durationSec = proxyRes.durationSec;
-                asset.durationProbed = true;
-              }
-              asset.width = proxyRes.width || asset.width;
-              asset.height = proxyRes.height || asset.height;
-              asset.hasAudio = Boolean(proxyRes.hasAudio);
-              asset.encoder = proxyRes.encoder;
-              asset.proxyStatus = proxyRes.cached ? "cached" : "ready";
-              syncMediaMetadataIntoTimeline(asset);
-              hotSwapProxyVideoElement(asset, nextProxyUrl);
-              renderMediaViews();
-              appendLog(
-                "mediaIngestLog",
-                `Proxy ready (${proxyRes.encoder}${proxyRes.cached ? ", cached" : ""}): ${proxyRes.proxyPath}`
-              );
-            })
-            .catch((err) => {
-              asset.proxyStatus = "source-direct";
-              renderMediaViews();
-              appendLog("mediaIngestLog", `Proxy warning (using original file): ${err}`);
-            });
-        }
-
-        // 2) Video/Audio -> lightweight 16kHz mono MP3 + JSON peak array
-        if (kind === "video" || kind === "audio") {
-          extractAudioAndPeaks(entry.path)
-            .then((audioRes) => {
-              asset.audioPath = audioRes.audioPath;
-              asset.audioBase64 = audioRes.audioBase64 || null;
-              asset.hasAudio = Boolean(audioRes.hasAudio);
-              if (audioRes.durationSec > 0) {
-                asset.durationSec = audioRes.durationSec;
-                asset.durationProbed = true;
-              }
-              asset.peaks = Array.isArray(audioRes.peaks) ? audioRes.peaks : [];
-              syncMediaMetadataIntoTimeline(asset);
-              renderMediaViews();
-              renderTimeline();
-              renderAiCutPage();
-              appendLog(
-                "mediaIngestLog",
-                `Extracted 16kHz MP3 + ${asset.peaks.length} waveform peaks for ${entry.name}`
-              );
-            })
-            .catch((err) => {
-              appendLog("mediaIngestLog", `Audio/peaks warning: ${err}`);
-            });
-        }
-      } else if (entry.file) {
-        // Browser preview fallback
-        const meta = await readBrowserMediaMetadata(asset.playbackUrl, kind);
-        asset.durationSec = meta.durationSec;
-        asset.durationProbed = true;
-        asset.width = meta.width;
-        asset.height = meta.height;
-        asset.hasAudio = meta.hasAudio;
-        if (kind === "audio" || kind === "video") {
-          const pk = await extractBrowserPeaksFallback(entry.file);
-          asset.peaks = pk.peaks;
-        }
-        syncMediaMetadataIntoTimeline(asset);
-        renderMediaViews();
-        renderTimeline();
-        renderAiCutPage();
-      }
-
-      // Auto-append first imported video/image clip onto timeline if timeline is empty
-      if (store.edl.videoClips.length === 0 && (kind === "video" || kind === "image")) {
-        addClipAndPreview(asset, "V1");
-      } else if (store.edl.audioClips.length === 0 && kind === "audio") {
-        addClipAndPreview(asset, "A3");
-      }
-    }
-
+    await ingestMediaEntries(picked);
     showToast(`Imported ${picked.length} local media file(s) (0 credits).`);
   } catch (err) {
     showToast(`Media import error: ${err?.message || err}`, "error");
+  } finally {
+    state.isImporting = false;
+  }
+}
+
+async function loadSampleProjectAndGuide() {
+  if (state.isImporting) return;
+  state.isImporting = true;
+  const sampleBtn = $("onboardingSampleBtn");
+  if (sampleBtn) {
+    sampleBtn.disabled = true;
+    sampleBtn.textContent = "Generating Sample Reel...";
+  }
+  updateOnboardingAndJourneyUi("Generating 5s sample reel (0 credits)...");
+  try {
+    let added = [];
+    if (isTauriRuntime()) {
+      const samplePath = await createSampleProjectClip();
+      added = await ingestMediaEntries([
+        {
+          isNativePath: true,
+          path: samplePath,
+          name: "Taxtron_Sample_Reel.mp4"
+        }
+      ]);
+    } else {
+      // Browser preview fallback: render a clean PNG frame + audio chime sample
+      const c = document.createElement("canvas");
+      c.width = 540;
+      c.height = 960;
+      const ctx = c.getContext("2d");
+      if (ctx) {
+        const g = ctx.createLinearGradient(0, 0, 540, 960);
+        g.addColorStop(0, "#0b1426");
+        g.addColorStop(0.5, "#133b4d");
+        g.addColorStop(1, "#38d6c4");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 540, 960);
+        ctx.fillStyle = "#eef4fc";
+        ctx.font = "800 34px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("TAXTRON STUDIO", 270, 420);
+        ctx.font = "600 20px Inter, sans-serif";
+        ctx.fillStyle = "#f5a524";
+        ctx.fillText("SAMPLE AI CUT REEL", 270, 462);
+      }
+      const blob = await new Promise((resolve) => c.toBlob(resolve, "image/png"));
+      const url = blob ? URL.createObjectURL(blob) : "";
+      added = await ingestMediaEntries([
+        {
+          isNativePath: false,
+          path: "Taxtron_Sample_Reel.png",
+          name: "Taxtron_Sample_Reel.png",
+          objectUrl: url,
+          durationSec: 5,
+          durationProbed: true,
+          width: 540,
+          height: 960,
+          hasAudio: false
+        }
+      ]);
+    }
+
+    if (added.length > 0) {
+      store.commit(
+        (edl) => {
+          edl.projectTitle = "Taxtron Sample AI Cut";
+          const titleInput = $("projectTitleInput");
+          if (titleInput) titleInput.value = edl.projectTitle;
+          const v1 = edl.videoClips.find((c) => c.track === "V1");
+          if (v1) {
+            v1.zoomPunch = true;
+            v1.scale = 1.08;
+          }
+          edl.burnCaptions = true;
+          edl.captions = [
+            {
+              id: nextId("cap"),
+              startSec: 0.2,
+              endSec: 2.3,
+              text: "ZERO CREDIT LOCAL CUT",
+              words: [
+                { text: "ZERO", startSec: 0.2, endSec: 0.9, highlight: false },
+                { text: "CREDIT", startSec: 0.9, endSec: 1.5, highlight: false },
+                { text: "LOCAL", startSec: 1.5, endSec: 1.9, highlight: false },
+                { text: "CUT", startSec: 1.9, endSec: 2.3, highlight: true }
+              ],
+              userLocked: false
+            },
+            {
+              id: nextId("cap"),
+              startSec: 2.4,
+              endSec: 4.8,
+              text: "EXPORT MP4 READY NOW",
+              words: [
+                { text: "EXPORT", startSec: 2.4, endSec: 3.1, highlight: false },
+                { text: "MP4", startSec: 3.1, endSec: 3.7, highlight: true },
+                { text: "READY", startSec: 3.7, endSec: 4.2, highlight: false },
+                { text: "NOW", startSec: 4.2, endSec: 4.8, highlight: false }
+              ],
+              userLocked: false
+            }
+          ];
+        },
+        { reason: "sample-project" }
+      );
+      state.hasRunAiCut = true;
+      state.playheadSec = 0.5;
+      updatePlayheadUi();
+      renderPreviewNow();
+      updateOnboardingAndJourneyUi("Sample AI Cut + .ASS captions ready — press Play or open 5. Deliver!");
+      showToast("Sample AI Cut loaded with .ASS kinetic captions! Press Play or open 5. Deliver.");
+    }
+  } catch (err) {
+    showToast(`Sample project error: ${err?.message || err}`, "error");
+    updateOnboardingAndJourneyUi();
+  } finally {
+    state.isImporting = false;
+    if (sampleBtn) {
+      sampleBtn.disabled = false;
+      sampleBtn.textContent = "Load Sample Clip & Try AI Cut";
+    }
   }
 }
 
@@ -1154,6 +1372,7 @@ function syncMediaMetadataIntoTimeline(asset) {
 function drawWaveformPeaks(canvas, peaks, color = "#38d6c4") {
   if (!canvas || !Array.isArray(peaks) || !peaks.length) return;
   const ctx = canvas.getContext("2d");
+  if (!ctx) return;
   const w = canvas.width;
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
@@ -1176,14 +1395,19 @@ function drawWaveformPeaks(canvas, peaks, color = "#38d6c4") {
 // ============================================================================
 function renderMediaViews() {
   const assets = [...state.mediaPool.values()];
-  $("poolCountLabel").textContent = `${assets.length} local asset${assets.length === 1 ? "" : "s"}`;
+  const countLabel = $("poolCountLabel");
+  if (countLabel) {
+    countLabel.textContent = `${assets.length} local asset${assets.length === 1 ? "" : "s"}`;
+  }
 
   // Edit Page Top-Left Media Pool
   const listEl = $("editMediaPoolList");
   if (listEl) {
     if (!assets.length) {
       listEl.innerHTML =
-        '<div style="padding:18px 10px;text-align:center;color:var(--text-dim);border:1px dashed var(--border);border-radius:8px;">Click <strong>+ Import</strong> to open MP4, MOV, MP3, WAV, or PNG files locally (0 credits).</div>';
+        '<div style="padding:16px 10px;text-align:center;color:var(--text-dim);border:1px dashed var(--border);border-radius:8px;display:flex;flex-direction:column;gap:8px;align-items:center;"><span>Click <strong>+ Import</strong> to open MP4, MOV, MP3, WAV, or PNG files locally (0 credits).</span><button type="button" class="btn btn-xs btn-gold" data-load-sample>Load Sample Clip (0 cr)</button></div>';
+      const sampleBtn = listEl.querySelector("[data-load-sample]");
+      if (sampleBtn) sampleBtn.addEventListener("click", loadSampleProjectAndGuide);
     } else {
       listEl.innerHTML = "";
       for (const item of assets) {
@@ -1195,11 +1419,15 @@ function renderMediaViews() {
           ev.dataTransfer?.setData("text/taxtron-media-id", item.id);
           ev.dataTransfer?.setData("text/plain", item.id);
         });
+        const safeName = escapeHtml(item.name);
+        const safeSub = escapeHtml(
+          item.proxyStatus === "generating" ? "Proxy..." : item.encoder || item.proxyStatus
+        );
         card.innerHTML = `
-          <div class="media-thumb">${item.kind === "image" ? `<img src="${item.playbackUrl}" alt="" />` : item.kind.toUpperCase()}</div>
+          <div class="media-thumb">${item.kind === "image" ? `<img src="${escapeHtml(item.playbackUrl)}" alt="" />` : escapeHtml(item.kind.toUpperCase())}</div>
           <div class="media-meta">
-            <div class="media-name" title="${item.name}">${item.name}</div>
-            <div class="media-sub">${item.durationSec.toFixed(1)}s · ${item.proxyStatus === "generating" ? "Proxy..." : item.encoder || item.proxyStatus}</div>
+            <div class="media-name" title="${safeName}">${safeName}</div>
+            <div class="media-sub">${item.durationSec.toFixed(1)}s · ${safeSub}</div>
           </div>
           <button type="button" class="btn btn-xs">+ TL</button>
         `;
@@ -1224,19 +1452,22 @@ function renderMediaViews() {
     gridEl.innerHTML = "";
     if (!assets.length) {
       gridEl.innerHTML =
-        '<div style="grid-column:1/-1;padding:36px;text-align:center;color:var(--text-dim);border:1px dashed var(--border);border-radius:10px;">No local media imported yet. Click <strong>+ Open Local Files</strong> to load MP4, MOV, MP3, WAV, or PNG files offline (0 credits).</div>';
+        '<div style="grid-column:1/-1;padding:32px;text-align:center;color:var(--text-dim);border:1px dashed var(--border);border-radius:10px;display:flex;flex-direction:column;gap:10px;align-items:center;"><span>No local media imported yet. Click <strong>+ Open Local Files</strong> to load MP4, MOV, MP3, WAV, or PNG files offline (0 credits).</span><button type="button" class="btn btn-gold" data-load-sample>Load Built-In Sample Clip &amp; Try AI Cut</button></div>';
+      const sampleBtn = gridEl.querySelector("[data-load-sample]");
+      if (sampleBtn) sampleBtn.addEventListener("click", loadSampleProjectAndGuide);
     }
     for (const item of assets) {
       const tile = document.createElement("div");
       tile.className = "media-tile";
+      const safeName = escapeHtml(item.name);
       tile.innerHTML = `
         <div class="media-tile-preview">
-          ${item.kind === "image" ? `<img src="${item.playbackUrl}" style="width:100%;height:100%;object-fit:cover;" alt="" />` : `<canvas width="240" height="90"></canvas>`}
-          <span class="badge badge-teal" style="position:absolute;top:6px;left:6px;">${item.kind.toUpperCase()}</span>
+          ${item.kind === "image" ? `<img src="${escapeHtml(item.playbackUrl)}" style="width:100%;height:100%;object-fit:cover;" alt="" />` : `<canvas width="240" height="90"></canvas>`}
+          <span class="badge badge-teal" style="position:absolute;top:6px;left:6px;">${escapeHtml(item.kind.toUpperCase())}</span>
           <span class="badge" style="position:absolute;bottom:6px;right:6px;">${item.durationSec.toFixed(1)}s</span>
         </div>
-        <div class="media-name" title="${item.name}">${item.name}</div>
-        <div class="media-sub">${item.width}×${item.height} · Proxy: ${item.proxyStatus}</div>
+        <div class="media-name" title="${safeName}">${safeName}</div>
+        <div class="media-sub">${item.width}×${item.height} · Proxy: ${escapeHtml(item.proxyStatus)}</div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           ${
             item.kind === "audio"
@@ -1280,9 +1511,9 @@ function renderSelectedMediaDetail() {
   detail.innerHTML = `
     <h4>Selected Asset</h4>
     <div style="font-size:11.5px;color:var(--text-muted);line-height:1.6;">
-      <div><strong>Name:</strong> <span style="color:var(--text);">${item.name}</span></div>
-      <div><strong>Source:</strong> <span style="font-family:var(--font-mono);word-break:break-all;">${item.sourcePath}</span></div>
-      <div><strong>720p Proxy:</strong> <span style="font-family:var(--font-mono);color:var(--accent);word-break:break-all;">${item.proxyPath || item.proxyStatus}</span></div>
+      <div><strong>Name:</strong> <span style="color:var(--text);">${escapeHtml(item.name)}</span></div>
+      <div><strong>Source:</strong> <span style="font-family:var(--font-mono);word-break:break-all;">${escapeHtml(item.sourcePath)}</span></div>
+      <div><strong>720p Proxy:</strong> <span style="font-family:var(--font-mono);color:var(--accent);word-break:break-all;">${escapeHtml(item.proxyPath || item.proxyStatus)}</span></div>
       <div><strong>Dimensions / Dur:</strong> ${item.width}×${item.height} · ${item.durationSec.toFixed(2)}s</div>
       <div><strong>Waveform Peaks:</strong> ${item.peaks.length} buckets (${item.hasAudio ? "16kHz MP3 ready" : "Silent"})</div>
     </div>
@@ -1294,6 +1525,7 @@ function renderRuler(canvas, totalSec, pxPerSec) {
   const width = Math.max(canvas.parentElement?.clientWidth || 800, Math.ceil((totalSec + 10) * pxPerSec));
   canvas.width = width;
   const ctx = canvas.getContext("2d");
+  if (!ctx) return;
   const h = canvas.height;
   ctx.clearRect(0, 0, width, h);
   ctx.fillStyle = "#101624";
@@ -1323,6 +1555,7 @@ function renderViewerRuler() {
   const h = canvas.height;
   const total = Math.max(1, store.getTotalDuration());
   const ctx = canvas.getContext("2d");
+  if (!ctx) return;
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = "#0b0f18";
   ctx.fillRect(0, 0, w, h);
@@ -1438,7 +1671,7 @@ function renderTimeline() {
         el.className = `timeline-clip caption${state.selectedItemId === cap.id ? " selected" : ""}`;
         el.style.left = `${left}px`;
         el.style.width = `${width}px`;
-        el.innerHTML = `<span class="clip-label">${cap.text || "Caption"}</span>`;
+        el.innerHTML = `<span class="clip-label">${escapeHtml(cap.text || "Caption")}</span>`;
         el.addEventListener("mousedown", (ev) => {
           ev.stopPropagation();
           state.selectedItemId = cap.id;
@@ -1490,7 +1723,7 @@ function buildClipElement(clip, isAudio) {
   el.style.width = `${width}px`;
   el.innerHTML = `
     <canvas class="clip-waveform" width="${Math.min(600, Math.max(40, Math.round(width)))}" height="32"></canvas>
-    <span class="clip-label">${clip.name}${clip.speed !== 1 ? ` (${clip.speed.toFixed(2)}x)` : ""}${clip.zoomPunch ? " ⚡" : ""}</span>
+    <span class="clip-label">${escapeHtml(clip.name)}${clip.speed !== 1 ? ` (${clip.speed.toFixed(2)}x)` : ""}${clip.zoomPunch ? " ⚡" : ""}</span>
     <div class="clip-trim-handle left" data-trim="left"></div>
     <div class="clip-trim-handle right" data-trim="right"></div>
   `;
@@ -1739,7 +1972,7 @@ function renderAiCutPage() {
         .map(
           (c, i) =>
             `<div style="padding:6px 8px;background:var(--bg-panel-alt);border:1px solid var(--border);border-radius:6px;display:flex;justify-content:space-between;">
-              <span><strong>Cut ${i + 1}:</strong> ${c.name} [${c.startSec.toFixed(2)}s &rarr; ${c.endSec.toFixed(2)}s]</span>
+              <span><strong>Cut ${i + 1}:</strong> ${escapeHtml(c.name)} [${c.startSec.toFixed(2)}s &rarr; ${c.endSec.toFixed(2)}s]</span>
               <span style="font-family:var(--font-mono);color:var(--accent);">${c.speed}x${c.zoomPunch ? " · Zoom Punch" : ""}</span>
             </div>`
         )
@@ -1792,7 +2025,11 @@ function getActiveVideoClipsAt(sec) {
     }
   }
   // Sort bottom-to-top (V1 first, then V2..V6)
-  active.sort((a, b) => Number(a.track.slice(1)) - Number(b.track.slice(1)));
+  active.sort(
+    (a, b) =>
+      (Number(String(a.track || "V1").slice(1)) || 1) -
+      (Number(String(b.track || "V1").slice(1)) || 1)
+  );
   return active;
 }
 
@@ -1949,29 +2186,99 @@ function setSelectedTier(tier) {
   $("aiCutTierBadge").textContent = TIER_META[tier].label;
 }
 
+function showApiRecovery(title, message) {
+  state.lastApiRecovery = { title, message };
+  for (const [boxId, titleId, msgId] of [
+    ["copilotApiRecovery", "copilotApiRecoveryTitle", "copilotApiRecoveryMsg"],
+    ["aiCutApiRecovery", "aiCutApiRecoveryTitle", "aiCutApiRecoveryMsg"]
+  ]) {
+    const box = $(boxId);
+    const tEl = $(titleId);
+    const mEl = $(msgId);
+    if (box) box.style.display = "flex";
+    if (tEl) tEl.textContent = title;
+    if (mEl) mEl.textContent = message;
+  }
+}
+
+function clearApiRecovery() {
+  state.lastApiRecovery = null;
+  for (const boxId of ["copilotApiRecovery", "aiCutApiRecovery"]) {
+    const box = $(boxId);
+    if (box) box.style.display = "none";
+  }
+}
+
+function showAuthRecovery(title, message) {
+  for (const [boxId, titleId, msgId] of [
+    ["copilotAuthRecovery", "copilotAuthRecoveryTitle", "copilotAuthRecoveryMsg"],
+    ["aiCutAuthRecovery", "aiCutAuthRecoveryTitle", "aiCutAuthRecoveryMsg"]
+  ]) {
+    const box = $(boxId);
+    const tEl = $(titleId);
+    const mEl = $(msgId);
+    if (box) box.style.display = "flex";
+    if (tEl) tEl.textContent = title;
+    if (mEl) mEl.textContent = message;
+  }
+}
+
+function clearAuthRecovery() {
+  for (const boxId of ["copilotAuthRecovery", "aiCutAuthRecovery"]) {
+    const box = $(boxId);
+    if (box) box.style.display = "none";
+  }
+}
+
+async function blobToBase64(blob) {
+  const buf = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
 async function runCloudAiAutoEdit(promptOverride = null) {
   if (state.isAiRunning) return;
   const videoAssets = [...state.mediaPool.values()].filter((m) => m.kind === "video");
   if (!videoAssets.length) {
-    showToast("Import at least one local video clip before running Cloud AI Auto-Edit.", "error");
+    showToast("Import at least one local video clip (or load the sample reel) before running Cloud AI Auto-Edit.", "error");
     return;
   }
 
   const tier = state.selectedTier;
-  const token = await walletClient.getBearerToken();
+  let token = await walletClient.getBearerToken(false);
   if (!token && (tier === "pro" || tier === "ultra")) {
+    showAuthRecovery(
+      "Sign In Required",
+      `Sign in with Google to run ${TIER_META[tier].label}, or switch to Essential / Local Peak Cut (0 cr).`
+    );
     showToast(`Sign in with Firebase Auth first to run ${TIER_META[tier].label}.`, "error");
     return;
   }
 
+  if (navigator.onLine === false) {
+    showApiRecovery(
+      "Offline — Timeline Preserved",
+      "You appear to be offline. Your clips, edits, and prompt are safe; reconnect to run Cloud AI or use Local Peak Cut (0 cr)."
+    );
+    showToast("Offline: reconnect for Cloud AI or use Local Peak Cut (0 cr).", "error");
+    return;
+  }
+
+  clearApiRecovery();
   state.isAiRunning = true;
-  $("copilotRunAiBtn").disabled = true;
-  $("aiCutRunBtn").disabled = true;
-  $("aiCutStatusBadge").textContent = `Running ${TIER_META[tier].label}...`;
+  if ($("copilotRunAiBtn")) $("copilotRunAiBtn").disabled = true;
+  if ($("aiCutRunBtn")) $("aiCutRunBtn").disabled = true;
+  if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = `Running ${TIER_META[tier].label}...`;
+  updateOnboardingAndJourneyUi(`Running Cloud AI (${TIER_META[tier].label})...`);
 
   try {
     const promptText =
-      (promptOverride !== null ? promptOverride : $("copilotPromptInput").value || $("aiCutPromptInput").value || "").trim();
+      (promptOverride !== null ? promptOverride : $("copilotPromptInput")?.value || $("aiCutPromptInput")?.value || "").trim();
 
     let offset = 0;
     const clipsManifest = videoAssets.map((m) => {
@@ -2005,28 +2312,53 @@ async function runCloudAiAutoEdit(promptOverride = null) {
       ...(tier === "ultra" ? { editDeltaSummary, styleProfile: walletClient.wallet.styleProfile } : {})
     };
 
-    const headers = {
-      "Content-Type": "application/json",
-      "X-Taxtron-Tier": tier,
-      "X-Taxtron-Run-Id": runId
+    const callAutoEdit = async (bearer) => {
+      const headers = {
+        "Content-Type": "application/json",
+        "X-Taxtron-Tier": tier,
+        "X-Taxtron-Run-Id": runId
+      };
+      if (bearer) {
+        headers.Authorization = `Bearer ${bearer}`;
+      }
+      return fetchWithTimeout(
+        `${AI_API_BASE}/auto-edit`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload)
+        },
+        68_000
+      );
     };
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
+
+    let res = await callAutoEdit(token);
+
+    // If Firebase ID token expired mid-session, force-refresh once and retry seamlessly
+    if (res.status === 401 && walletClient.user) {
+      const refreshed = await walletClient.getBearerToken(true);
+      if (refreshed) {
+        token = refreshed;
+        res = await callAutoEdit(token);
+      }
     }
 
-    const res = await fetch(`${AI_API_BASE}/auto-edit`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload)
-    });
     const data = await res.json().catch(() => ({}));
 
+    if (res.status === 401) {
+      const msg = "Your sign-in token expired. Please click Sign In again — your timeline clips and prompt are preserved.";
+      walletClient.setAuthError(msg);
+      showApiRecovery("Session Expired (401)", msg);
+      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "Session Expired — Sign In";
+      showToast(msg, "error");
+      return;
+    }
+
     if (res.status === 402) {
-      showToast(
-        `Insufficient credits for ${tier}: needs ${data.required ?? TIER_META[tier].cost} cr, balance is ${data.balance ?? 0} cr.`,
-        "error"
-      );
-      $("aiCutStatusBadge").textContent = "HTTP 402 — Top Up Required";
+      const msg = `Insufficient credits for ${tier}: needs ${data.required ?? TIER_META[tier].cost} cr, balance is ${data.balance ?? 0} cr. Your timeline is preserved.`;
+      showApiRecovery("Insufficient Credits (402)", `${msg} You can still edit & export locally at 0 credits.`);
+      showToast(msg, "error");
+      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "HTTP 402 — Top Up Required";
       return;
     }
 
@@ -2040,25 +2372,45 @@ async function runCloudAiAutoEdit(promptOverride = null) {
 
     if (data.edl) {
       store.applyAiDirectorEdl(data.edl, state.mediaPool);
+      const captionText = (data.edl.captions || [])
+        .map((c) => c.text || (Array.isArray(c.words) ? c.words.map((w) => w.text).join(" ") : ""))
+        .join(" ");
+      if (/[\u0900-\u097F]/.test(captionText)) {
+        store.commit((d) => {
+          d.captionStyle.fontName = "Noto Sans Devanagari";
+        }, { reason: "devanagari-font", skipUndo: true });
+      }
       state.lastAiRunId = runId;
+      state.hasRunAiCut = true;
       state.playheadSec = 0;
-      if (data.transcript) {
-        state.lastTranscript = String(data.transcript);
-        if ($("aiTranscriptBox")) $("aiTranscriptBox").textContent = state.lastTranscript;
+      const resolvedTranscript = data.transcript ? String(data.transcript) : captionText;
+      if (resolvedTranscript) {
+        state.lastTranscript = resolvedTranscript;
+        if ($("aiTranscriptBox")) $("aiTranscriptBox").textContent = resolvedTranscript;
       }
       renderPreviewNow();
       showToast(
         `AI Cut applied (${data.model || tier})${data.usedCreatorDna ? " + Creator DNA synced" : ""}!`
       );
-      $("aiCutStatusBadge").textContent = `Done (${data.model || tier})`;
+      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = `Done (${data.model || tier})`;
     }
   } catch (err) {
-    showToast(`Cloud AI error: ${err?.message || err}`, "error");
-    $("aiCutStatusBadge").textContent = "Error";
+    const isTimeout = err?.name === "AbortError";
+    const isNetwork = isTimeout || err?.name === "TypeError" || navigator.onLine === false;
+    const humanMsg = isTimeout
+      ? "Cloud AI timed out after 68s. Your clips and prompt are preserved; any unexecuted server credits are automatically refunded."
+      : isNetwork
+      ? "Network connection dropped during Cloud AI Auto-Edit. Your timeline state is preserved and unexecuted credits are refunded."
+      : `Cloud AI error: ${err?.message || err}. Your timeline edits are preserved.`;
+    showApiRecovery(isTimeout ? "Request Timed Out" : isNetwork ? "Network Interrupted" : "Cloud AI Notice", humanMsg);
+    showToast(humanMsg, "error");
+    if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = isTimeout ? "Timed Out" : "Error";
+    walletClient.refreshWallet().catch(() => {});
   } finally {
     state.isAiRunning = false;
-    $("copilotRunAiBtn").disabled = false;
-    $("aiCutRunBtn").disabled = false;
+    if ($("copilotRunAiBtn")) $("copilotRunAiBtn").disabled = false;
+    if ($("aiCutRunBtn")) $("aiCutRunBtn").disabled = false;
+    updateOnboardingAndJourneyUi();
   }
 }
 
@@ -2169,8 +2521,12 @@ async function runAiTool(toolId) {
   try {
     if (toolId === "cut") {
       if (!hasAnyVideo) {
-        showToast("Import a video clip first to run AI Cut & Auto-Reframe.", "error");
+        showToast("Import a video clip first (or click Load Sample Clip) to run AI Cut.", "error");
         return;
+      }
+      if (store.edl.videoClips.length === 0) {
+        const firstAsset = [...state.mediaPool.values()].find((m) => m.kind === "video" || m.kind === "image");
+        if (firstAsset) addClipAndPreview(firstAsset, "V1");
       }
       // If signed in & online with video asset, invoke Cloud AI Director; otherwise smart local peak cut
       const token = await walletClient.getBearerToken();
@@ -2194,8 +2550,10 @@ async function runAiTool(toolId) {
         },
         { reason: "ai-tool-cut", trackManualAction: "cutsTrimmed" }
       );
+      state.hasRunAiCut = true;
       state.playheadSec = 0;
       renderPreviewNow();
+      updateOnboardingAndJourneyUi("Local AI Cut applied — preview .ASS captions or export MP4.");
       showToast("AI Cut & Auto-Reframe applied (dead-air trim + 1.12x hook punch).");
       return;
     }
@@ -2207,38 +2565,62 @@ async function runAiTool(toolId) {
         return;
       }
       state.isAiRunning = true;
-      $("aiCutStatusBadge").textContent = "Running STT...";
+      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "Running STT...";
       let transcriptText = "";
       let phrases = [];
+      let sttWarning = "";
 
       if (mediaWithAudio?.audioBase64 && navigator.onLine !== false) {
         try {
-          const token = await walletClient.getBearerToken();
-          const res = await fetch(`${AI_API_BASE}/listen-analyze`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              ...(token ? { Authorization: `Bearer ${token}` } : {})
-            },
-            body: JSON.stringify({
-              audioBase64: mediaWithAudio.audioBase64,
-              audioMimeType: "audio/mpeg",
-              clipsManifest: [
-                {
-                  clipId: mediaWithAudio.id,
-                  fileName: mediaWithAudio.name,
-                  durationSec: mediaWithAudio.durationSec || 10
-                }
-              ]
-            })
-          });
+          let token = await walletClient.getBearerToken();
+          const callStt = (bearer) =>
+            fetchWithTimeout(
+              `${AI_API_BASE}/listen-analyze`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  ...(bearer ? { Authorization: `Bearer ${bearer}` } : {})
+                },
+                body: JSON.stringify({
+                  audioBase64: mediaWithAudio.audioBase64,
+                  audioMimeType: "audio/mpeg",
+                  clipsManifest: [
+                    {
+                      clipId: mediaWithAudio.id,
+                      fileName: mediaWithAudio.name,
+                      durationSec: mediaWithAudio.durationSec || 10
+                    }
+                  ]
+                })
+              },
+              35_000
+            );
+
+          let res = await callStt(token);
+          if (res.status === 401 && walletClient.user) {
+            const refreshed = await walletClient.getBearerToken(true);
+            if (refreshed) {
+              token = refreshed;
+              res = await callStt(token);
+            }
+          }
           const data = await res.json().catch(() => ({}));
-          if (res.ok && data.transcript) {
+          if (res.status === 401) {
+            sttWarning = "Sign-in token expired; timeline preserved with local 16kHz audio index.";
+            walletClient.setAuthError("Your session expired during transcription. Click Sign In to reconnect.");
+          } else if (!res.ok) {
+            sttWarning = data.error || `Cloud STT returned HTTP ${res.status}; using local 16kHz audio index.`;
+          } else if (data.transcript) {
             transcriptText = String(data.transcript);
             phrases = Array.isArray(data.phrases) ? data.phrases : [];
           }
         } catch (sttErr) {
-          appendLog("mediaIngestLog", `[STT] Cloud notice (using local segment index): ${sttErr?.message || sttErr}`);
+          sttWarning =
+            sttErr?.name === "AbortError"
+              ? "Cloud transcription timed out — timeline preserved with local 16kHz audio index."
+              : "Network drop during cloud transcription — timeline preserved with local 16kHz audio index.";
+          appendLog("mediaIngestLog", `[STT] ${sttWarning} (${sttErr?.message || sttErr})`);
         }
       }
 
@@ -2279,9 +2661,13 @@ async function runAiTool(toolId) {
           }
         }, { reason: "ai-tool-stt", trackManualAction: "captionEdits" });
       }
-      $("aiCutStatusBadge").textContent = "STT Ready";
+      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = sttWarning ? "STT Fallback" : "STT Ready";
       renderPreviewNow();
-      showToast(phrases.length ? `STT complete: ${phrases.length} timed caption phrases synced!` : "STT transcript indexed.");
+      if (sttWarning) {
+        showToast(sttWarning, "error");
+      } else {
+        showToast(phrases.length ? `STT complete: ${phrases.length} timed caption phrases synced!` : "STT transcript indexed.");
+      }
       return;
     }
 
@@ -2335,27 +2721,33 @@ async function runAiTool(toolId) {
         ($("copilotPromptInput")?.value || $("aiCutPromptInput")?.value || "").trim() ||
         "Welcome to Taxtron AI Video Studio.";
       state.isAiRunning = true;
-      $("aiCutStatusBadge").textContent = "Generating Voiceover...";
+      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "Generating Voiceover...";
       let audioBlob = null;
+      let audioB64 = "";
       let mimeType = "audio/wav";
       let voLabel = "AI_Voiceover_A2.wav";
 
       if (navigator.onLine !== false) {
         try {
           const isDevanagari = /[\u0900-\u097F]/.test(scriptText);
-          const res = await fetch(`${AI_API_BASE}/generate-audio`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              mode: isDevanagari ? "tts_sarvam" : "tts_edge",
-              text: scriptText.slice(0, 480),
-              languageCode: isDevanagari ? "hi-IN" : "en-IN"
-            })
-          });
+          const res = await fetchWithTimeout(
+            `${AI_API_BASE}/generate-audio`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                mode: isDevanagari ? "tts_sarvam" : "tts_edge",
+                text: scriptText.slice(0, 480),
+                languageCode: isDevanagari ? "hi-IN" : "en-IN"
+              })
+            },
+            25_000
+          );
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.audioBase64) {
             mimeType = data.mimeType || "audio/mpeg";
-            audioBlob = base64ToBlob(data.audioBase64, mimeType);
+            audioB64 = String(data.audioBase64);
+            audioBlob = base64ToBlob(audioB64, mimeType);
             voLabel = isDevanagari ? "Sarvam_Voiceover.wav" : "AI_Voiceover.mp3";
           }
         } catch (voErr) {
@@ -2365,6 +2757,16 @@ async function runAiTool(toolId) {
 
       if (!audioBlob) {
         audioBlob = buildSynthesizedVoiceoverWavBlob(Math.max(2.0, Math.min(6.0, scriptText.length * 0.06)));
+        audioB64 = await blobToBase64(audioBlob);
+      }
+
+      let diskAudioPath = voLabel;
+      if (isTauriRuntime() && audioB64) {
+        try {
+          diskAudioPath = await saveTempAudioAsset(voLabel, audioB64);
+        } catch (saveErr) {
+          appendLog("mediaIngestLog", `[Voiceover] Disk cache note: ${saveErr}`);
+        }
       }
 
       const objectUrl = URL.createObjectURL(audioBlob);
@@ -2373,10 +2775,10 @@ async function runAiTool(toolId) {
         id: voId,
         name: voLabel,
         kind: "audio",
-        sourcePath: voLabel,
+        sourcePath: diskAudioPath,
         proxyPath: "",
         playbackUrl: objectUrl,
-        audioPath: "",
+        audioPath: diskAudioPath,
         audioBase64: null,
         durationSec: 2.6,
         durationProbed: false,
@@ -2394,7 +2796,7 @@ async function runAiTool(toolId) {
       store.addMediaToTimeline(voAsset, "A2");
       renderMediaViews();
       renderPreviewNow();
-      $("aiCutStatusBadge").textContent = "Voiceover Added";
+      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "Voiceover Added";
       showToast(`AI Voiceover placed on A2 (${voLabel}) — video preview preserved.`);
       return;
     }
@@ -2561,19 +2963,23 @@ async function startLocalDeliverRender() {
 
   try {
     const outcome = await renderTimelineEdl(renderPayload, outputPath);
-    $("deliverProgressFill").style.width = "100%";
-    $("deliverProgressPct").textContent = "100.0%";
-    $("deliverProgressMeta").textContent = `Complete (${outcome.encoder})`;
+    state.hasExportedMp4 = true;
+    state.lastExportPath = outcome.outputPath || outputPath;
+    if ($("deliverProgressFill")) $("deliverProgressFill").style.width = "100%";
+    if ($("deliverProgressPct")) $("deliverProgressPct").textContent = "100.0%";
+    if ($("deliverProgressMeta")) $("deliverProgressMeta").textContent = `Complete (${outcome.encoder})`;
+    if ($("revealExportBtn")) $("revealExportBtn").style.display = "";
     appendLog("deliverConsoleLog", `Render complete! ${JSON.stringify(outcome)}`);
     showToast(`Local export complete (${outcome.encoder}, 0 credits)!`);
   } catch (err) {
-    $("deliverProgressMeta").textContent = "Failed / Canceled";
+    if ($("deliverProgressMeta")) $("deliverProgressMeta").textContent = "Failed / Canceled";
     appendLog("deliverConsoleLog", `Render error: ${err}`);
     showToast(`Local render failed: ${err}`, "error");
   } finally {
     state.isRendering = false;
-    $("startLocalRenderBtn").disabled = false;
-    $("cancelLocalRenderBtn").disabled = true;
+    if ($("startLocalRenderBtn")) $("startLocalRenderBtn").disabled = false;
+    if ($("cancelLocalRenderBtn")) $("cancelLocalRenderBtn").disabled = true;
+    updateOnboardingAndJourneyUi();
   }
 }
 
@@ -2947,25 +3353,89 @@ function wireEvents() {
       }
     }
   };
-  $("authActionBtn").addEventListener("click", handleAuthClick);
-  $("copilotSignInBtn").addEventListener("click", handleAuthClick);
-  $("aiCutSignInBtn").addEventListener("click", handleAuthClick);
+  $("authActionBtn")?.addEventListener("click", handleAuthClick);
+  $("copilotSignInBtn")?.addEventListener("click", handleAuthClick);
+  $("aiCutSignInBtn")?.addEventListener("click", handleAuthClick);
   if ($("copilotSwitchAccountBtn")) $("copilotSwitchAccountBtn").addEventListener("click", handleSwitchAccount);
   if ($("aiCutSwitchAccountBtn")) $("aiCutSwitchAccountBtn").addEventListener("click", handleSwitchAccount);
+  document.querySelectorAll("[data-auth-retry]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      walletClient.clearAuthError();
+      handleAuthClick();
+    });
+  });
+  document.querySelectorAll("[data-auth-offline]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      walletClient.cancelSignIn().catch(() => {});
+      walletClient.clearAuthError();
+      clearAuthRecovery();
+      showToast("Offline NLE Mode active — local import, AI Peak Cut, .ASS captions & MP4 export work at 0 credits.");
+    });
+  });
+
+  // Onboarding & Recovery Banner Controls
+  $("onboardingImportBtn")?.addEventListener("click", importLocalMedia);
+  $("onboardingSampleBtn")?.addEventListener("click", loadSampleProjectAndGuide);
+  $("dismissOnboardingBtn")?.addEventListener("click", () => {
+    state.onboardingDismissed = true;
+    updateOnboardingAndJourneyUi();
+  });
+
+  document.querySelectorAll("[data-ai-retry]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      clearApiRecovery();
+      runCloudAiAutoEdit();
+    });
+  });
+  document.querySelectorAll("[data-ai-local-cut]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      clearApiRecovery();
+      runAiTool("cut");
+    });
+  });
+  document.querySelectorAll("[data-ai-recovery-dismiss]").forEach((btn) => {
+    btn.addEventListener("click", clearApiRecovery);
+  });
 
   // Deliver page controls
-  $("chooseOutputPathBtn").addEventListener("click", async () => {
-    const safeTitle = (store.edl.projectTitle || "Taxtron_Export").replace(/[^a-zA-Z0-9_-]+/g, "_");
-    const chosen = await pickExportOutputPath(`${safeTitle}_${$("deliverResolution").value}p.mp4`);
-    if (chosen) $("deliverOutputPath").value = chosen;
+  $("chooseOutputPathBtn")?.addEventListener("click", async () => {
+    try {
+      const safeTitle = (store.edl.projectTitle || "Taxtron_Export").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      const chosen = await pickExportOutputPath(`${safeTitle}_${$("deliverResolution")?.value || "1080"}p.mp4`);
+      if (chosen && $("deliverOutputPath")) $("deliverOutputPath").value = chosen;
+    } catch (err) {
+      showToast(`Could not open save dialog: ${err?.message || err}`, "error");
+    }
   });
-  $("startLocalRenderBtn").addEventListener("click", startLocalDeliverRender);
-  $("cancelLocalRenderBtn").addEventListener("click", async () => {
-    const killed = await cancelLocalRender();
-    appendLog("deliverConsoleLog", killed ? "Active local FFmpeg render canceled." : "No active render.");
+  $("startLocalRenderBtn")?.addEventListener("click", startLocalDeliverRender);
+  $("cancelLocalRenderBtn")?.addEventListener("click", async () => {
+    try {
+      const killed = await cancelLocalRender();
+      appendLog("deliverConsoleLog", killed ? "Active local FFmpeg render canceled." : "No active render.");
+    } catch (err) {
+      showToast(`Cancel render error: ${err?.message || err}`, "error");
+    }
   });
-  $("clearRenderLogBtn").addEventListener("click", () => {
-    $("deliverConsoleLog").textContent = "Console cleared.";
+  $("revealExportBtn")?.addEventListener("click", async () => {
+    if (!state.lastExportPath) return;
+    try {
+      await revealInExplorer(state.lastExportPath);
+    } catch (err) {
+      showToast(`Could not open folder: ${err?.message || err}`, "error");
+    }
+  });
+  $("clearRenderLogBtn")?.addEventListener("click", () => {
+    if ($("deliverConsoleLog")) $("deliverConsoleLog").textContent = "Console cleared.";
+  });
+
+  // Prevent accidental WebView2 file navigation if a user drags a file outside timeline lanes
+  window.addEventListener("dragover", (e) => {
+    e.preventDefault();
+  });
+  window.addEventListener("drop", (e) => {
+    if (!e.target?.closest?.(".track-lane")) {
+      e.preventDefault();
+    }
   });
 
   // Keyboard shortcuts (J/K/L playback, B blade cut, V select, Ctrl+Z / Ctrl+Shift+Z Undo/Redo, Space, Delete)
@@ -3062,44 +3532,58 @@ async function bootstrap() {
     renderAiCutPage();
     syncAiToolButtonStates();
     updatePlayheadUi();
+    updateOnboardingAndJourneyUi();
     renderPreviewNow();
   });
 
   walletClient.subscribe((snap) => {
     const balText = snap.wallet.balance !== null ? `${snap.wallet.balance} cr` : "-- cr";
-    $("copilotWalletBalance").textContent = balText;
-    $("aiCutWalletBalance").textContent = balText;
+    if ($("copilotWalletBalance")) $("copilotWalletBalance").textContent = balText;
+    if ($("aiCutWalletBalance")) $("aiCutWalletBalance").textContent = balText;
 
     const showSwitch = Boolean(snap.user && !snap.signInPending);
     if ($("copilotSwitchAccountBtn")) $("copilotSwitchAccountBtn").style.display = showSwitch ? "" : "none";
     if ($("aiCutSwitchAccountBtn")) $("aiCutSwitchAccountBtn").style.display = showSwitch ? "" : "none";
 
     if (snap.user) {
-      $("topWalletBadge").textContent = `Wallet: ${balText}`;
-      $("authActionBtn").textContent = "Sign Out";
-      $("authActionBtn").title = `Signed in as ${snap.user.email || snap.user.displayName}`;
-      $("copilotSignInBtn").textContent = "Sign Out";
-      $("aiCutSignInBtn").textContent = "Sign Out";
-      $("copilotAuthStatus").textContent = snap.user.email || snap.user.displayName;
-      $("aiCutUltraStatus").textContent = snap.wallet.ultraUnlocked ? "Ultra Unlocked" : "Standard";
+      if ($("topWalletBadge")) $("topWalletBadge").textContent = `Wallet: ${balText}`;
+      if ($("authActionBtn")) {
+        $("authActionBtn").textContent = "Sign Out";
+        $("authActionBtn").title = `Signed in as ${snap.user.email || snap.user.displayName}`;
+      }
+      if ($("copilotSignInBtn")) $("copilotSignInBtn").textContent = "Sign Out";
+      if ($("aiCutSignInBtn")) $("aiCutSignInBtn").textContent = "Sign Out";
+      if ($("copilotAuthStatus")) $("copilotAuthStatus").textContent = snap.user.email || snap.user.displayName;
+      if ($("aiCutUltraStatus")) $("aiCutUltraStatus").textContent = snap.wallet.ultraUnlocked ? "Ultra Unlocked" : "Standard";
+      clearAuthRecovery();
     } else if (snap.signInPending) {
-      $("topWalletBadge").textContent = "Sign-In Pending...";
-      $("authActionBtn").textContent = "Cancel Sign-In";
-      $("authActionBtn").title = "Complete Google Sign-In in your browser, or click to cancel";
-      $("copilotSignInBtn").textContent = "Cancel";
-      $("aiCutSignInBtn").textContent = "Cancel";
-      $("copilotAuthStatus").textContent = "Check Browser";
-      $("aiCutUltraStatus").textContent = "Standard";
+      if ($("topWalletBadge")) $("topWalletBadge").textContent = "Sign-In Pending...";
+      if ($("authActionBtn")) {
+        $("authActionBtn").textContent = "Cancel Sign-In";
+        $("authActionBtn").title = "Complete Google Sign-In in your browser, or click to cancel";
+      }
+      if ($("copilotSignInBtn")) $("copilotSignInBtn").textContent = "Cancel";
+      if ($("aiCutSignInBtn")) $("aiCutSignInBtn").textContent = "Cancel";
+      if ($("copilotAuthStatus")) $("copilotAuthStatus").textContent = "Check Browser";
+      if ($("aiCutUltraStatus")) $("aiCutUltraStatus").textContent = "Standard";
+      clearAuthRecovery();
     } else {
-      $("topWalletBadge").textContent = snap.offline ? "Offline NLE Mode" : "Wallet: Sign In";
-      $("authActionBtn").textContent = "Sign In (Cloud AI)";
-      $("authActionBtn").title = "Sign in with Google via system browser";
-      $("copilotSignInBtn").textContent = "Sign In";
-      $("aiCutSignInBtn").textContent = "Sign In";
-      $("copilotAuthStatus").textContent = snap.offline ? "Offline Mode" : "Signed Out";
-      $("aiCutUltraStatus").textContent = "Standard";
+      if ($("topWalletBadge")) $("topWalletBadge").textContent = snap.offline ? "Offline NLE Mode" : "Wallet: Sign In";
+      if ($("authActionBtn")) {
+        $("authActionBtn").textContent = "Sign In (Cloud AI)";
+        $("authActionBtn").title = "Sign in with Google via system browser";
+      }
+      if ($("copilotSignInBtn")) $("copilotSignInBtn").textContent = "Sign In";
+      if ($("aiCutSignInBtn")) $("aiCutSignInBtn").textContent = "Sign In";
+      if ($("copilotAuthStatus")) $("copilotAuthStatus").textContent = snap.offline ? "Offline Mode" : "Signed Out";
+      if ($("aiCutUltraStatus")) $("aiCutUltraStatus").textContent = "Standard";
+      if (snap.lastAuthError) {
+        showAuthRecovery("Sign-In Recovery", snap.lastAuthError);
+      } else {
+        clearAuthRecovery();
+      }
     }
-    $("aiCutDnaJson").textContent = JSON.stringify(snap.wallet.styleProfile || {}, null, 2);
+    if ($("aiCutDnaJson")) $("aiCutDnaJson").textContent = JSON.stringify(snap.wallet.styleProfile || {}, null, 2);
   });
 
   // Connect Tauri v2 Desktop Runtime & FFmpeg progress listener
@@ -3115,25 +3599,52 @@ async function bootstrap() {
     appendLog("deliverConsoleLog", `Desktop info note: ${err}`);
   }
 
-  await listenEvent("ffmpeg-progress", (payload) => {
-    if (payload && typeof payload === "object") {
-      if (payload.stage === "proxy") {
-        appendLog("mediaIngestLog", payload.line || JSON.stringify(payload));
-      } else {
-        const pct = Math.max(0, Math.min(100, Number(payload.percent) || 0));
-        $("deliverProgressFill").style.width = `${pct}%`;
-        $("deliverProgressPct").textContent = `${pct.toFixed(1)}%`;
-        $("deliverProgressMeta").textContent = `${payload.speed || ""} · ${payload.fps ? `${payload.fps} fps` : ""}`.trim() || "Encoding...";
-        if (payload.line) appendLog("deliverConsoleLog", payload.line);
+  try {
+    await listenEvent("ffmpeg-progress", (payload) => {
+      if (payload && typeof payload === "object") {
+        if (payload.stage === "proxy") {
+          appendLog("mediaIngestLog", payload.line || JSON.stringify(payload));
+        } else {
+          const pct = Math.max(0, Math.min(100, Number(payload.percent) || 0));
+          if ($("deliverProgressFill")) $("deliverProgressFill").style.width = `${pct}%`;
+          if ($("deliverProgressPct")) $("deliverProgressPct").textContent = `${pct.toFixed(1)}%`;
+          if ($("deliverProgressMeta")) {
+            $("deliverProgressMeta").textContent =
+              `${payload.speed || ""} · ${payload.fps ? `${payload.fps} fps` : ""}`.trim() || "Encoding...";
+          }
+          if (payload.line) appendLog("deliverConsoleLog", payload.line);
+        }
+      } else if (payload) {
+        appendLog("deliverConsoleLog", String(payload));
       }
-    } else if (payload) {
-      appendLog("deliverConsoleLog", String(payload));
-    }
-  });
+    });
 
-  await listenEvent("ffmpeg-terminated", (payload) => {
-    appendLog("deliverConsoleLog", `[ffmpeg-terminated] ${JSON.stringify(payload)}`);
-  });
+    await listenEvent("ffmpeg-terminated", (payload) => {
+      appendLog("deliverConsoleLog", `[ffmpeg-terminated] ${JSON.stringify(payload)}`);
+    });
+
+    await listenDragDrop(async (payload) => {
+      const paths = Array.isArray(payload?.paths) ? payload.paths : Array.isArray(payload) ? payload : [];
+      const validPaths = paths
+        .map((p) => String(p || "").trim())
+        .filter((p) => /\.(mp4|mov|mkv|webm|mp3|wav|m4a|aac|ogg|png|jpe?g|webp)$/i.test(p));
+      if (!validPaths.length) return;
+      try {
+        await ingestMediaEntries(
+          validPaths.map((p) => ({
+            isNativePath: true,
+            path: p,
+            name: p.split(/[\\/]/).pop() || "media"
+          }))
+        );
+        showToast(`Imported ${validPaths.length} dropped media file(s) (0 credits).`);
+      } catch (dropErr) {
+        showToast(`Drag-drop import error: ${dropErr?.message || dropErr}`, "error");
+      }
+    });
+  } catch (listenErr) {
+    appendLog("deliverConsoleLog", `Runtime event listener note: ${listenErr}`);
+  }
 
   // Initialize Firebase wallet lazily (non-blocking for instant offline boot)
   walletClient.init().catch(() => {});
@@ -3144,6 +3655,7 @@ async function bootstrap() {
   renderColorAndAudioPage();
   renderAiCutPage();
   syncAiToolButtonStates();
+  updateOnboardingAndJourneyUi();
   requestAnimationFrame(animationTick);
 
   // Expose lightweight runtime diagnostics for automated QA and DevTools debugging
@@ -3155,10 +3667,27 @@ async function bootstrap() {
       addClipAndPreview,
       createMediaElement,
       runAiTool,
+      loadSampleProjectAndGuide,
       renderPreviewNow,
       switchPage
     };
   }
 }
 
-bootstrap();
+if (typeof window !== "undefined") {
+  window.addEventListener("unhandledrejection", (ev) => {
+    const msg = ev?.reason?.message || String(ev?.reason || "Unexpected async error");
+    console.error("[StudioPC] Unhandled rejection:", ev?.reason);
+    appendLog("deliverConsoleLog", `[Unhandled Rejection] ${msg}`);
+  });
+  window.addEventListener("error", (ev) => {
+    const msg = ev?.error?.message || ev?.message || "Unexpected UI error";
+    console.error("[StudioPC] Window error:", ev?.error || ev);
+    appendLog("deliverConsoleLog", `[UI Error] ${msg}`);
+  });
+}
+
+bootstrap().catch((err) => {
+  console.error("[StudioPC] Bootstrap failed:", err);
+  showToast(`Startup error: ${err?.message || err}`, "error");
+});

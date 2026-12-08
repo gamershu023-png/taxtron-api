@@ -167,6 +167,29 @@ export async function cancelDesktopGoogleAuth() {
   return invokeCommand("cancel_desktop_google_auth");
 }
 
+export async function createSampleProjectClip() {
+  if (!isTauriRuntime()) {
+    throw new Error("Sample MP4 generator requires Tauri desktop runtime.");
+  }
+  return invokeCommand("create_sample_project_clip");
+}
+
+export async function saveTempAudioAsset(fileName, audioBase64) {
+  if (!isTauriRuntime()) return "";
+  return invokeCommand("save_temp_audio_asset", { fileName, audioBase64 });
+}
+
+export async function revealInExplorer(path) {
+  if (!isTauriRuntime()) return;
+  return invokeCommand("reveal_in_explorer", { path });
+}
+
+export async function listenDragDrop(handler) {
+  const t = getTauriGlobal();
+  if (!t?.event?.listen) return () => {};
+  return t.event.listen("tauri://drag-drop", (ev) => handler(ev.payload));
+}
+
 /**
  * Browser-preview fallback waveform peak extractor using Web Audio API.
  */

@@ -392,7 +392,7 @@
       setStatus("Signed in! Sending session securely to Taxtron Studio PC...");
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
       try {
         const res = await fetch(callbackUrl, {
           method: "POST",
@@ -402,6 +402,21 @@
           body: JSON.stringify(payload)
         });
         clearTimeout(timeoutId);
+        if (res.status === 403 || res.status === 400) {
+          const errBody = await res.json().catch(() => ({}));
+          clearHandoffParams();
+          pendingFallbackPayload = null;
+          pendingFallbackUrl = "";
+          continueBtn.disabled = false;
+          continueBtn.textContent = "Retry Google Sign-In";
+          setStatus(
+            res.status === 403
+              ? "This desktop sign-in session expired or was superseded. Click Sign In inside Taxtron Studio PC to start a fresh session."
+              : `Desktop rejected auth payload: ${errBody.error || `HTTP ${res.status}`}. Please click Sign In in Taxtron Studio PC.`,
+            "err"
+          );
+          return;
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         clearHandoffParams();
         pendingFallbackPayload = null;
@@ -416,7 +431,7 @@
       } catch {
         clearTimeout(timeoutId);
         // Fallback: top-level HTML form POST bypasses CORS & Private Network Access blockers
-        setStatus("Completing secure handoff to Taxtron Studio PC...");
+        setStatus("Completing secure handoff to Taxtron Studio PC (if this page fails to connect, return to Studio PC and click Sign In again)...");
         clearHandoffParams();
         continueBtn.disabled = false;
         continueBtn.textContent = "Complete Handoff to Studio PC";

@@ -57,6 +57,7 @@ export class FirebaseWalletClient {
     this.sdk = null;
     this.user = null;
     this.signInPending = false;
+    this.lastAuthError = "";
     this.wallet = createEmptyWallet();
     this.unsubWallet = null;
     this._walletUid = null;
@@ -93,6 +94,7 @@ export class FirebaseWalletClient {
       ready: this.ready,
       offline: this.offline,
       signInPending: this.signInPending,
+      lastAuthError: this.lastAuthError,
       user: this.user
         ? {
             uid: this.user.uid,
@@ -316,11 +318,41 @@ export class FirebaseWalletClient {
     }
   }
 
+  clearAuthError() {
+    if (this.lastAuthError) {
+      this.lastAuthError = "";
+      this.emit();
+    }
+  }
+
+  setAuthError(message) {
+    this.lastAuthError = String(message || "").trim();
+    this.emit();
+  }
+
+  async refreshWallet() {
+    const uid = this.user?.uid || null;
+    if (!uid || !this.db || !this.sdk?.fsMod?.getDoc) return;
+    try {
+      const { doc, getDoc } = this.sdk.fsMod;
+      const snap = await getDoc(doc(this.db, "users", uid, "wallet", "main"));
+      if (this._walletUid !== uid) return;
+      if (snap.exists()) {
+        this._applyWalletDocData(snap.data());
+      } else {
+        this._applyWalletDocData(null);
+      }
+    } catch (err) {
+      console.warn("[FirebaseWallet] Wallet refresh warning:", err?.message || err);
+    }
+  }
+
   async cancelSignIn() {
     this._signInGeneration += 1;
     this._clearAuthTimeout();
     const wasPending = this.signInPending;
     this.signInPending = false;
+    this.lastAuthError = "";
     this.emit();
     if (isTauriRuntime()) {
       try {
@@ -376,6 +408,7 @@ export class FirebaseWalletClient {
 
     const prevUid = this.user?.uid || null;
     this.user = userCred.user;
+    this.lastAuthError = "";
     if (prevUid !== this.user?.uid) {
       this.wallet = createEmptyWallet();
     }
@@ -387,7 +420,10 @@ export class FirebaseWalletClient {
   async signIn({ preferRedirect = false } = {}) {
     if (!this.ready) await this.init();
     if (!this.auth || !this.sdk) {
-      throw new Error("Offline mode: connect to the internet to sign in to Taxtron Cloud AI.");
+      const msg = "Offline mode: connect to the internet to sign in to Taxtron Cloud AI (local editing & export still work offline).";
+      this.lastAuthError = msg;
+      this.emit();
+      throw new Error(msg);
     }
     if (this.signInPending) {
       return null;
@@ -396,6 +432,7 @@ export class FirebaseWalletClient {
     const { signInWithPopup, signInWithRedirect } = this.sdk.authMod;
     const myGen = ++this._signInGeneration;
     this.signInPending = true;
+    this.lastAuthError = "";
     this.emit();
 
     try {
@@ -408,6 +445,9 @@ export class FirebaseWalletClient {
           const msg = String(desktopErr?.message || desktopErr || "");
           const missingCommand = /command\s+start_desktop_google_auth\s+not\s+found/i.test(msg);
           if (!missingCommand) {
+            if (!/canceled|superseded/i.test(msg)) {
+              this.lastAuthError = msg;
+            }
             throw desktopErr;
           }
           // Legacy Tauri binary fallback: avoid signInWithPopup and use redirect cleanly
@@ -426,6 +466,7 @@ export class FirebaseWalletClient {
         const cred = await signInWithPopup(this.auth, this.googleProvider);
         const prevUid = this.user?.uid || null;
         this.user = cred.user;
+        this.lastAuthError = "";
         if (prevUid !== this.user?.uid) {
           this.wallet = createEmptyWallet();
         }
@@ -436,6 +477,10 @@ export class FirebaseWalletClient {
         if (popupErr && POPUP_FALLBACK_CODES.has(popupErr.code)) {
           await signInWithRedirect(this.auth, this.googleProvider);
           return null;
+        }
+        const msg = popupErr?.message || String(popupErr || "Sign-in failed.");
+        if (!/popup-closed-by-user|cancelled-popup-request/i.test(msg)) {
+          this.lastAuthError = msg;
         }
         throw popupErr;
       }
@@ -468,12 +513,20 @@ export class FirebaseWalletClient {
     return this.signIn();
   }
 
-  async getBearerToken() {
+  async getBearerToken(forceRefresh = false) {
     if (!this.user || typeof this.user.getIdToken !== "function") return "";
     try {
-      return await this.user.getIdToken();
+      return await this.user.getIdToken(Boolean(forceRefresh));
     } catch (err) {
+      const code = err?.code || "";
       console.warn("[FirebaseWallet] Failed to refresh ID token:", err?.message || err);
+      if (
+        code === "auth/user-token-expired" ||
+        code === "auth/invalid-user-token" ||
+        code === "auth/user-disabled"
+      ) {
+        this.setAuthError("Your sign-in session expired. Click Sign In to reconnect your account.");
+      }
       return "";
     }
   }

@@ -114,6 +114,15 @@
               </div>
             </div>
 
+            <div class="recovery-banner" id="aiCutAuthRecovery" style="display:none;" role="alert">
+              <div class="recovery-title" id="aiCutAuthRecoveryTitle">Sign-In Notice</div>
+              <div class="recovery-msg" id="aiCutAuthRecoveryMsg"></div>
+              <div class="recovery-actions">
+                <button type="button" class="btn btn-xs btn-primary" data-auth-retry>Retry Sign In</button>
+                <button type="button" class="btn btn-xs" data-auth-offline>Continue Offline (0 cr)</button>
+              </div>
+            </div>
+
             <div class="inspector-section" style="margin-bottom:0;">
               <h4>8 AI Studio Tools</h4>
               <div class="ai-tools-mini-grid" id="aiCutToolsGrid">
@@ -149,6 +158,16 @@
             </div>
 
             <button type="button" class="btn btn-primary" id="aiCutRunBtn">Run Cloud AI Auto-Edit (taxtron.in/api/auto-edit)</button>
+
+            <div class="recovery-banner" id="aiCutApiRecovery" style="display:none;" role="alert">
+              <div class="recovery-title" id="aiCutApiRecoveryTitle">Cloud AI Recovery</div>
+              <div class="recovery-msg" id="aiCutApiRecoveryMsg"></div>
+              <div class="recovery-actions">
+                <button type="button" class="btn btn-xs btn-primary" data-ai-retry>Retry Cloud AI</button>
+                <button type="button" class="btn btn-xs" data-ai-local-cut>Run Local Peak Cut (0 cr)</button>
+                <button type="button" class="btn btn-xs" data-ai-recovery-dismiss>Dismiss</button>
+              </div>
+            </div>
 
             <div class="inspector-section">
               <h4>Manual Edit-Delta Summary (Ultra DNA Sync)</h4>
@@ -229,6 +248,15 @@
                 </div>
               </div>
 
+              <div class="recovery-banner" id="copilotAuthRecovery" style="display:none;" role="alert">
+                <div class="recovery-title" id="copilotAuthRecoveryTitle">Sign-In Notice</div>
+                <div class="recovery-msg" id="copilotAuthRecoveryMsg"></div>
+                <div class="recovery-actions">
+                  <button type="button" class="btn btn-xs btn-primary" data-auth-retry>Retry Sign In</button>
+                  <button type="button" class="btn btn-xs" data-auth-offline>Offline Mode</button>
+                </div>
+              </div>
+
               <div class="inspector-section" style="margin-bottom:0;padding:7px;">
                 <h4 style="margin-bottom:6px;">8 AI Tools (Live Preview Sync)</h4>
                 <div class="ai-tools-mini-grid" id="copilotAiToolsGrid">
@@ -269,6 +297,16 @@
                 Auto-Edit via Taxtron Cloud AI
               </button>
 
+              <div class="recovery-banner" id="copilotApiRecovery" style="display:none;" role="alert">
+                <div class="recovery-title" id="copilotApiRecoveryTitle">Cloud AI Recovery</div>
+                <div class="recovery-msg" id="copilotApiRecoveryMsg"></div>
+                <div class="recovery-actions">
+                  <button type="button" class="btn btn-xs btn-primary" data-ai-retry>Retry Cloud AI</button>
+                  <button type="button" class="btn btn-xs" data-ai-local-cut>Local Cut (0 cr)</button>
+                  <button type="button" class="btn btn-xs" data-ai-recovery-dismiss>Dismiss</button>
+                </div>
+              </div>
+
               <div class="delta-box" id="copilotDeltaSummary">
                 <strong>Post-AI Manual Edit Delta:</strong> No AI baseline yet. Manual edits after an AI run automatically sync to <code>styleProfile</code> on Ultra runs.
               </div>
@@ -296,6 +334,38 @@
               <canvas id="program2dCanvas" width="540" height="960" style="display:none;"></canvas>
               <canvas id="programOverlayCanvas" width="540" height="960"></canvas>
             </div>
+
+            <!-- Zero-Friction First-Run Onboarding Card (auto-hides once media is loaded) -->
+            <div class="onboarding-overlay" id="firstRunOnboarding" role="region" aria-label="First-Run Quick Start">
+              <div class="onboarding-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <span class="badge badge-teal">First Cut Quick Start • 0 Credits Local</span>
+                  <button type="button" class="btn btn-xs" id="dismissOnboardingBtn" title="Hide guide">Hide</button>
+                </div>
+                <h3>Create Your First AI Cut in 4 Steps</h3>
+                <ol class="onboarding-steps">
+                  <li><strong>Import or Sample:</strong> Open an MP4/MOV/PNG clip or load the built-in 5s sample reel.</li>
+                  <li><strong>Run AI Cut:</strong> Trim dead air, apply 1.12x hook zoom, and generate kinetic captions.</li>
+                  <li><strong>Preview .ASS:</strong> Scrub and customize caption font, highlight color, and safe guides.</li>
+                  <li><strong>Export MP4:</strong> Render locally at 0 credits using bundled FFmpeg.</li>
+                </ol>
+                <div class="onboarding-actions">
+                  <button type="button" class="btn btn-primary" id="onboardingImportBtn">+ Import Local Video</button>
+                  <button type="button" class="btn btn-gold" id="onboardingSampleBtn">Load Sample Clip &amp; Try AI Cut</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="journey-bar" id="journeyBar" aria-label="Project Stage Progress">
+            <span class="journey-step active" id="journeyStepImport">1. Import Media</span>
+            <span class="journey-sep">&rarr;</span>
+            <span class="journey-step" id="journeyStepAiCut">2. AI Cut</span>
+            <span class="journey-sep">&rarr;</span>
+            <span class="journey-step" id="journeyStepCaptions">3. .ASS Captions</span>
+            <span class="journey-sep">&rarr;</span>
+            <span class="journey-step" id="journeyStepExport">4. Export MP4</span>
+            <span class="journey-status" id="journeyStatusText">Ready — import a clip or load the sample reel</span>
           </div>
 
           <div class="viewer-ruler-bar" id="viewerRulerBar" title="Click or scrub timecode">
@@ -568,9 +638,10 @@
               </div>
             </div>
 
-            <div style="display:flex;gap:8px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" id="startLocalRenderBtn" style="flex:1;">Start Local Render (0 Credits)</button>
               <button type="button" class="btn btn-danger" id="cancelLocalRenderBtn" disabled>Cancel</button>
+              <button type="button" class="btn" id="revealExportBtn" style="display:none;">Open Output Folder</button>
             </div>
 
             <div class="inspector-section">

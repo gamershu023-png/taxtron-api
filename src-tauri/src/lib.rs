@@ -4,7 +4,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -13,11 +13,36 @@ use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
 /// Managed runtime state holding the active FFmpeg sidecar process (for cancellation)
-/// and the cached hardware H.264 encoder detection result.
+/// and the cached hardware H.264 / HEVC encoder detection results.
 #[derive(Default)]
 pub struct RenderState {
     active_child: Mutex<Option<CommandChild>>,
+    cancel_requested: Arc<AtomicBool>,
     detected_encoder: Mutex<Option<String>>,
+    supported_encoders: Mutex<Option<Vec<String>>>,
+}
+
+/// RAII guard that removes temporary render/staging files when dropped unless disarmed.
+struct TempFileGuard {
+    path: Option<PathBuf>,
+}
+
+impl TempFileGuard {
+    fn new(path: PathBuf) -> Self {
+        Self { path: Some(path) }
+    }
+
+    fn disarm(&mut self) {
+        self.path = None;
+    }
+}
+
+impl Drop for TempFileGuard {
+    fn drop(&mut self) {
+        if let Some(p) = self.path.take() {
+            let _ = fs::remove_file(p);
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -108,6 +133,8 @@ struct TimelineEdl {
     #[serde(default = "default_fps")]
     fps: u32,
     #[serde(default)]
+    video_codec: String,
+    #[serde(default)]
     color_grade: String,
     #[serde(default)]
     color_adjust: ColorAdjust,
@@ -174,6 +201,7 @@ struct VideoClipItem {
     #[serde(default)]
     mute_audio: bool,
     #[serde(default)]
+    #[allow(dead_code)]
     has_audio: Option<bool>,
     #[serde(default)]
     bg_removal: bool,
@@ -312,28 +340,56 @@ fn default_y_pct() -> f64 {
 }
 
 fn taxtron_storage_dir(subdir: &str) -> Result<PathBuf, String> {
-    let base = if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+    let mut candidates = Vec::new();
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
         let trimmed = local_app_data.trim();
         if !trimmed.is_empty() {
-            PathBuf::from(trimmed).join("TaxtronStudio")
-        } else {
-            std::env::temp_dir().join("TaxtronStudio")
+            candidates.push(PathBuf::from(trimmed).join("TaxtronStudio"));
         }
-    } else if let Ok(xdg) = std::env::var("XDG_CACHE_HOME") {
-        PathBuf::from(xdg).join("TaxtronStudio")
-    } else if let Ok(home) = std::env::var("HOME") {
-        PathBuf::from(home)
-            .join(".local")
-            .join("share")
-            .join("TaxtronStudio")
-    } else {
-        std::env::temp_dir().join("TaxtronStudio")
-    };
+    }
+    if let Ok(xdg) = std::env::var("XDG_CACHE_HOME") {
+        let trimmed = xdg.trim();
+        if !trimmed.is_empty() {
+            candidates.push(PathBuf::from(trimmed).join("TaxtronStudio"));
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        let trimmed = home.trim();
+        if !trimmed.is_empty() {
+            candidates.push(
+                PathBuf::from(trimmed)
+                    .join(".local")
+                    .join("share")
+                    .join("TaxtronStudio"),
+            );
+        }
+    }
+    candidates.push(std::env::temp_dir().join("TaxtronStudio"));
 
-    let target = base.join(subdir);
-    fs::create_dir_all(&target)
-        .map_err(|e| format!("Failed to create Taxtron storage dir {}: {e}", target.display()))?;
-    Ok(target)
+    let mut last_err = String::new();
+    for base in candidates {
+        let target = base.join(subdir);
+        match fs::create_dir_all(&target) {
+            Ok(()) => return Ok(target),
+            Err(e) => {
+                last_err = format!("{} ({e})", target.display());
+            }
+        }
+    }
+
+    Err(format!(
+        "Failed to create Taxtron storage directory ({subdir}): {last_err}"
+    ))
+}
+
+fn is_image_path(path: &Path) -> bool {
+    matches!(
+        path.extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.to_ascii_lowercase())
+            .as_deref(),
+        Some("png" | "jpg" | "jpeg" | "webp" | "bmp")
+    )
 }
 
 fn fnv1a_hex(input: &str) -> String {
@@ -419,7 +475,7 @@ fn parse_dimensions_from_video_line(line: &str) -> Option<(u32, u32)> {
                 && h_str.chars().all(|c| c.is_ascii_digit())
             {
                 if let (Ok(w), Ok(h)) = (w_str.parse::<u32>(), h_str.parse::<u32>()) {
-                    if (64..=16384).contains(&w) && (64..=16384).contains(&h) {
+                    if (16..=16384).contains(&w) && (16..=16384).contains(&h) {
                         return Some((w, h));
                     }
                 }
@@ -429,11 +485,35 @@ fn parse_dimensions_from_video_line(line: &str) -> Option<(u32, u32)> {
     None
 }
 
+fn find_fallback_ffmpeg_path() -> Option<PathBuf> {
+    let exe_dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let candidates = [
+        exe_dir.join("ffmpeg.exe"),
+        exe_dir.join("ffmpeg-x86_64-pc-windows-msvc.exe"),
+        exe_dir.join("binaries").join("ffmpeg-x86_64-pc-windows-msvc.exe"),
+        exe_dir.join("binaries").join("ffmpeg.exe"),
+        exe_dir.join("ffmpeg"),
+    ];
+    candidates.into_iter().find(|p| p.is_file())
+}
+
+fn ffmpeg_command(app: &AppHandle) -> Result<tauri_plugin_shell::process::Command, String> {
+    match app.shell().sidecar("ffmpeg") {
+        Ok(cmd) => Ok(cmd),
+        Err(sidecar_err) => {
+            if let Some(fallback_path) = find_fallback_ffmpeg_path() {
+                Ok(app.shell().command(fallback_path))
+            } else {
+                Err(format!(
+                    "Failed to locate bundled FFmpeg sidecar ({sidecar_err}). Reinstall Taxtron Studio PC or verify ffmpeg.exe is alongside the executable."
+                ))
+            }
+        }
+    }
+}
+
 async fn run_ffmpeg_output(app: &AppHandle, args: &[String]) -> Result<(Option<i32>, Vec<u8>, String), String> {
-    let output = app
-        .shell()
-        .sidecar("ffmpeg")
-        .map_err(|e| format!("Failed to locate bundled FFmpeg sidecar: {e}"))?
+    let output = ffmpeg_command(app)?
         .args(args)
         .output()
         .await
@@ -477,41 +557,62 @@ async fn probe_media_via_ffmpeg(app: &AppHandle, input_path: &str) -> MediaProbe
     probe
 }
 
-/// Auto-detect an actually working hardware H.264 encoder on this machine
-/// (`h264_nvenc` -> `h264_amf` -> `h264_qsv` -> `libx264` fallback).
-async fn detect_hw_h264_encoder(app: &AppHandle, state: &State<'_, RenderState>) -> String {
-    if let Ok(guard) = state.detected_encoder.lock() {
-        if let Some(enc) = guard.as_ref() {
-            return enc.clone();
+/// Probe all hardware encoders (`h264_nvenc`, `hevc_nvenc`, `h264_amf`, `h264_qsv`) with
+/// realistic deliver flags so unsupported GPU/driver combinations fail fast and fall back to `libx264`.
+async fn detect_supported_encoders(app: &AppHandle, state: &RenderState) -> Vec<String> {
+    if let Ok(guard) = state.supported_encoders.lock() {
+        if let Some(list) = guard.as_ref() {
+            return list.clone();
         }
     }
 
-    let candidates = ["h264_nvenc", "h264_amf", "h264_qsv"];
-    let mut chosen = "libx264".to_string();
+    let candidates = ["h264_nvenc", "h264_amf", "h264_qsv", "hevc_nvenc"];
+    let mut supported = Vec::new();
 
     for enc in candidates {
-        let probe_args = vec![
+        let mut probe_args = vec![
             "-hide_banner".to_string(),
             "-loglevel".to_string(),
             "error".to_string(),
             "-f".to_string(),
             "lavfi".to_string(),
             "-i".to_string(),
-            "color=c=black:s=128x128:d=0.05".to_string(),
+            "color=c=black:s=256x256:d=0.08:r=30".to_string(),
             "-frames:v".to_string(),
-            "1".to_string(),
-            "-c:v".to_string(),
-            enc.to_string(),
-            "-f".to_string(),
-            "null".to_string(),
-            "-".to_string(),
+            "2".to_string(),
+            "-pix_fmt".to_string(),
+            "yuv420p".to_string(),
         ];
+        probe_args.extend(encoder_args_for_deliver(enc));
+        probe_args.extend(["-f".to_string(), "null".to_string(), "-".to_string()]);
 
         if let Ok((Some(0), _, _)) = run_ffmpeg_output(app, &probe_args).await {
-            chosen = enc.to_string();
-            break;
+            supported.push(enc.to_string());
         }
     }
+    supported.push("libx264".to_string());
+
+    if let Ok(mut guard) = state.supported_encoders.lock() {
+        *guard = Some(supported.clone());
+    }
+    supported
+}
+
+/// Auto-detect an actually working hardware H.264 encoder on this machine
+/// (`h264_nvenc` -> `h264_amf` -> `h264_qsv` -> `libx264` fallback).
+async fn detect_hw_h264_encoder(app: &AppHandle, state: &RenderState) -> String {
+    if let Ok(guard) = state.detected_encoder.lock() {
+        if let Some(enc) = guard.as_ref() {
+            return enc.clone();
+        }
+    }
+
+    let supported = detect_supported_encoders(app, state).await;
+    let chosen = supported
+        .iter()
+        .find(|e| matches!(e.as_str(), "h264_nvenc" | "h264_amf" | "h264_qsv"))
+        .cloned()
+        .unwrap_or_else(|| "libx264".to_string());
 
     if let Ok(mut guard) = state.detected_encoder.lock() {
         *guard = Some(chosen.clone());
@@ -519,11 +620,39 @@ async fn detect_hw_h264_encoder(app: &AppHandle, state: &State<'_, RenderState>)
     chosen
 }
 
+fn mark_hw_encoder_failed(state: &RenderState, failed_enc: &str) {
+    if failed_enc == "libx264" {
+        return;
+    }
+    if let Ok(mut guard) = state.supported_encoders.lock() {
+        if let Some(list) = guard.as_mut() {
+            list.retain(|e| e != failed_enc);
+        }
+    }
+    if let Ok(mut guard) = state.detected_encoder.lock() {
+        if guard.as_deref() == Some(failed_enc) {
+            *guard = Some("libx264".to_string());
+        }
+    }
+}
+
 fn encoder_args_for_proxy(encoder: &str) -> Vec<String> {
     match encoder {
         "h264_nvenc" => vec![
             "-c:v".into(),
             "h264_nvenc".into(),
+            "-preset".into(),
+            "p1".into(),
+            "-rc".into(),
+            "vbr".into(),
+            "-cq".into(),
+            "28".into(),
+            "-b:v".into(),
+            "0".into(),
+        ],
+        "hevc_nvenc" => vec![
+            "-c:v".into(),
+            "hevc_nvenc".into(),
             "-preset".into(),
             "p1".into(),
             "-rc".into(),
@@ -580,6 +709,20 @@ fn encoder_args_for_deliver(encoder: &str) -> Vec<String> {
             "-b:v".into(),
             "0".into(),
         ],
+        "hevc_nvenc" => vec![
+            "-c:v".into(),
+            "hevc_nvenc".into(),
+            "-preset".into(),
+            "p4".into(),
+            "-rc".into(),
+            "vbr".into(),
+            "-cq".into(),
+            "21".into(),
+            "-b:v".into(),
+            "0".into(),
+            "-tag:v".into(),
+            "hvc1".into(),
+        ],
         "h264_amf" => vec![
             "-c:v".into(),
             "h264_amf".into(),
@@ -613,14 +756,17 @@ fn encoder_args_for_deliver(encoder: &str) -> Vec<String> {
 
 fn hex_to_ass_color(hex: &str, fallback: &str) -> String {
     let cleaned = hex.trim().trim_start_matches('#');
+    let fb_cleaned = fallback.trim().trim_start_matches('#');
     let src = if cleaned.len() == 6 && cleaned.chars().all(|c| c.is_ascii_hexdigit()) {
         cleaned
+    } else if fb_cleaned.len() == 6 && fb_cleaned.chars().all(|c| c.is_ascii_hexdigit()) {
+        fb_cleaned
     } else {
-        fallback.trim_start_matches('#')
+        "FFFFFF"
     };
-    let r = &src[0..2];
-    let g = &src[2..4];
-    let b = &src[4..6];
+    let r = src.get(0..2).unwrap_or("FF");
+    let g = src.get(2..4).unwrap_or("FF");
+    let b = src.get(4..6).unwrap_or("FF");
     format!("&H00{}{}{}", b.to_uppercase(), g.to_uppercase(), r.to_uppercase())
 }
 
@@ -703,7 +849,21 @@ fn build_ass_subtitles(edl: &TimelineEdl, width: u32, height: u32) -> String {
 
 fn escape_ffmpeg_filter_path(path: &Path) -> String {
     let raw = path.to_string_lossy().replace('\\', "/");
-    raw.replace(':', "\\:").replace('\'', "\\'")
+    let mut out = String::with_capacity(raw.len() + 16);
+    for ch in raw.chars() {
+        match ch {
+            ':' => out.push_str("\\\\:"),
+            '\'' => out.push_str("\\\\\\'"),
+            '[' => out.push_str("\\["),
+            ']' => out.push_str("\\]"),
+            ',' => out.push_str("\\,"),
+            ';' => out.push_str("\\;"),
+            '=' => out.push_str("\\="),
+            ' ' => out.push_str("\\ "),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 fn build_atempo_chain(speed: f64) -> String {
@@ -795,11 +955,9 @@ async fn render_video(
         }
     }
 
-    let sidecar_cmd = app
-        .shell()
-        .sidecar("ffmpeg")
-        .map_err(|e| format!("Failed to locate bundled FFmpeg sidecar: {e}"))?
-        .args(&args);
+    state.cancel_requested.store(false, Ordering::SeqCst);
+
+    let sidecar_cmd = ffmpeg_command(&app)?.args(&args);
 
     let (mut rx, child) = sidecar_cmd
         .spawn()
@@ -906,6 +1064,8 @@ async fn generate_proxy(
     let key = file_cache_key(&src_path);
     let proxy_path = proxy_dir.join(format!("{stem}_{key}_720p.mp4"));
     let proxy_str = proxy_path.to_string_lossy().to_string();
+    let proxy_tmp_path = proxy_dir.join(format!("{stem}_{key}_720p.tmp.mp4"));
+    let proxy_tmp_str = proxy_tmp_path.to_string_lossy().to_string();
 
     let probe = probe_media_via_ffmpeg(&app, &input_path).await;
     let detected = detect_hw_h264_encoder(&app, &state).await;
@@ -927,6 +1087,8 @@ async fn generate_proxy(
             }
         }
     }
+
+    let mut tmp_guard = TempFileGuard::new(proxy_tmp_path.clone());
 
     let scale_filter =
         "scale='if(gte(iw,ih),-2,min(720,iw))':'if(gte(iw,ih),min(720,ih),-2)',scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p";
@@ -956,7 +1118,7 @@ async fn generate_proxy(
         args.extend([
             "-movflags".to_string(),
             "+faststart".to_string(),
-            proxy_str.clone(),
+            proxy_tmp_str.clone(),
         ]);
         args
     };
@@ -977,7 +1139,21 @@ async fn generate_proxy(
 
     let (code, _, stderr) = run_ffmpeg_output(&app, &build_proxy_args(&active_encoder)).await?;
     if code != Some(0) && active_encoder != "libx264" {
+        let failed_enc = active_encoder.clone();
+        mark_hw_encoder_failed(state.inner(), &failed_enc);
         active_encoder = "libx264".to_string();
+        let _ = app.emit(
+            "ffmpeg-progress",
+            FfmpegProgressPayload {
+                stage: "proxy".to_string(),
+                percent: 20.0,
+                out_time_sec: 0.0,
+                total_duration_sec: probe.duration_sec,
+                speed: "".to_string(),
+                fps: "".to_string(),
+                line: format!("Hardware encoder {failed_enc} unavailable for proxy; falling back to libx264..."),
+            },
+        );
         let (fb_code, _, fb_stderr) =
             run_ffmpeg_output(&app, &build_proxy_args(&active_encoder)).await?;
         if fb_code != Some(0) {
@@ -993,7 +1169,16 @@ async fn generate_proxy(
         ));
     }
 
-    let file_size_bytes = fs::metadata(&proxy_path).map(|m| m.len()).unwrap_or(0);
+    if proxy_path.exists() {
+        let _ = fs::remove_file(&proxy_path);
+    }
+    fs::rename(&proxy_tmp_path, &proxy_path)
+        .map_err(|e| format!("Failed to finalize 720p proxy file {}: {e}", proxy_path.display()))?;
+    tmp_guard.disarm();
+
+    let file_size_bytes = fs::metadata(&proxy_path)
+        .map_err(|e| format!("Failed to inspect generated proxy {}: {e}", proxy_path.display()))?
+        .len();
     let _ = app.emit(
         "ffmpeg-progress",
         FfmpegProgressPayload {
@@ -1056,8 +1241,11 @@ async fn extract_audio_and_peaks(
     let key = file_cache_key(&src_path);
     let mp3_path = audio_dir.join(format!("{stem}_{key}_16k.mp3"));
     let mp3_str = mp3_path.to_string_lossy().to_string();
+    let mp3_tmp_path = audio_dir.join(format!("{stem}_{key}_16k.tmp.mp3"));
+    let mp3_tmp_str = mp3_tmp_path.to_string_lossy().to_string();
 
     if !mp3_path.exists() || fs::metadata(&mp3_path).map(|m| m.len()).unwrap_or(0) < 256 {
+        let mut mp3_tmp_guard = TempFileGuard::new(mp3_tmp_path.clone());
         let mp3_args = vec![
             "-y".to_string(),
             "-hide_banner".to_string(),
@@ -1072,7 +1260,7 @@ async fn extract_audio_and_peaks(
             "libmp3lame".to_string(),
             "-b:a".to_string(),
             "32k".to_string(),
-            mp3_str.clone(),
+            mp3_tmp_str,
         ];
         let (code, _, stderr) = run_ffmpeg_output(&app, &mp3_args).await?;
         if code != Some(0) {
@@ -1081,6 +1269,12 @@ async fn extract_audio_and_peaks(
                 stderr.lines().rev().take(6).collect::<Vec<_>>().join(" | ")
             ));
         }
+        if mp3_path.exists() {
+            let _ = fs::remove_file(&mp3_path);
+        }
+        fs::rename(&mp3_tmp_path, &mp3_path)
+            .map_err(|e| format!("Failed to finalize 16kHz MP3 {}: {e}", mp3_path.display()))?;
+        mp3_tmp_guard.disarm();
     }
 
     // Extract 8kHz mono s16le PCM to compute crisp timeline waveform peaks
@@ -1098,7 +1292,16 @@ async fn extract_audio_and_peaks(
         "s16le".to_string(),
         "pipe:1".to_string(),
     ];
-    let (_, pcm_bytes, _) = run_ffmpeg_output(&app, &pcm_args).await?;
+    let (pcm_code, pcm_bytes, pcm_stderr) = run_ffmpeg_output(&app, &pcm_args).await?;
+    if pcm_code != Some(0) && pcm_bytes.is_empty() {
+        let _ = app.emit(
+            "ffmpeg-progress",
+            format!(
+                "[taxtron-desktop] Waveform peak extraction warning: {}",
+                pcm_stderr.lines().next().unwrap_or("PCM decode returned non-zero status")
+            ),
+        );
+    }
 
     let sample_count = pcm_bytes.len() / 2;
     let computed_dur = if probe.duration_sec > 0.0 {
@@ -1198,6 +1401,20 @@ async fn render_timeline_edl(
             return Err("Another local FFmpeg render is already running. Cancel it first.".to_string());
         }
     }
+    state.cancel_requested.store(false, Ordering::SeqCst);
+
+    let out_path_buf = PathBuf::from(output_path.trim());
+    if let Some(parent) = out_path_buf.parent() {
+        if !parent.as_os_str().is_empty() && !parent.exists() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("Failed to create output folder {}: {e}", parent.display()))?;
+        }
+    }
+    let out_canonical = out_path_buf
+        .parent()
+        .and_then(|p| fs::canonicalize(p).ok())
+        .zip(out_path_buf.file_name().map(|f| f.to_os_string()))
+        .map(|(dir, name)| dir.join(name));
 
     let out_w = (edl.width.clamp(320, 3840) / 2) * 2;
     let out_h = (edl.height.clamp(320, 3840) / 2) * 2;
@@ -1210,8 +1427,14 @@ async fn render_timeline_edl(
 
     for vc in &video_clips {
         let p = vc.source_path.trim().to_string();
-        if !Path::new(&p).exists() {
+        let src_p = Path::new(&p);
+        if !src_p.exists() {
             return Err(format!("Video clip source file missing on disk: {p}"));
+        }
+        if let (Some(ref out_c), Ok(in_c)) = (&out_canonical, fs::canonicalize(src_p)) {
+            if &in_c == out_c {
+                return Err("Output path cannot overwrite one of the input media files. Choose a different filename.".to_string());
+            }
         }
         if !input_index_map.contains_key(&p) {
             let idx = input_paths.len();
@@ -1230,8 +1453,14 @@ async fn render_timeline_edl(
 
     for ac in &audio_clips {
         let p = ac.source_path.trim().to_string();
-        if !Path::new(&p).exists() {
+        let src_p = Path::new(&p);
+        if !src_p.exists() {
             return Err(format!("Audio clip source file missing on disk: {p}"));
+        }
+        if let (Some(ref out_c), Ok(in_c)) = (&out_canonical, fs::canonicalize(src_p)) {
+            if &in_c == out_c {
+                return Err("Output path cannot overwrite one of the input audio files. Choose a different filename.".to_string());
+            }
         }
         if !input_index_map.contains_key(&p) {
             let idx = input_paths.len();
@@ -1254,16 +1483,18 @@ async fn render_timeline_edl(
     if v1_clips.is_empty() {
         // Promote lowest track to base if user placed clips only on V2+
         overlay_clips.sort_by_key(|c| track_order(&c.track));
-        let min_track = track_order(&overlay_clips[0].track);
-        let mut remaining = Vec::new();
-        for c in overlay_clips {
-            if track_order(&c.track) == min_track {
-                v1_clips.push(c);
-            } else {
-                remaining.push(c);
+        if let Some(first_ov) = overlay_clips.first() {
+            let min_track = track_order(&first_ov.track);
+            let mut remaining = Vec::new();
+            for c in overlay_clips {
+                if track_order(&c.track) == min_track {
+                    v1_clips.push(c);
+                } else {
+                    remaining.push(c);
+                }
             }
+            overlay_clips = remaining;
         }
-        overlay_clips = remaining;
     }
 
     v1_clips.sort_by(|a, b| {
@@ -1283,10 +1514,14 @@ async fn render_timeline_edl(
     let mut running_timeline_sec = 0.0_f64;
 
     for (idx, clip) in v1_clips.iter().enumerate() {
-        let in_idx = input_index_map[clip.source_path.trim()];
+        let src_key = clip.source_path.trim();
+        let in_idx = input_index_map
+            .get(src_key)
+            .copied()
+            .ok_or_else(|| format!("Internal EDL error: missing input index for {src_key}"))?;
         let speed = clip.speed.clamp(0.25, 4.0);
         let clip_dur = ((clip.end_sec - clip.start_sec).max(0.05)) / speed;
-        let clip_tl_start = clip.timeline_start_sec.unwrap_or(running_timeline_sec);
+        let v1_seg_start = running_timeline_sec;
         let v_label = format!("v1_seg_{idx}");
 
         let zoom_scale = if clip.zoom_punch {
@@ -1310,23 +1545,27 @@ async fn render_timeline_edl(
             extra_fx.push_str(",eq=contrast=1.06:saturation=1.04");
         }
 
+        let img_loop_prefix = if is_image_path(Path::new(src_key)) {
+            format!("loop=loop=-1:size=1:start=0,setpts=N/({fps}*TB),")
+        } else {
+            String::new()
+        };
+
         filter_parts.push(format!(
-            "[{in_idx}:v]trim=start={:.3}:end={:.3},setpts=(PTS-STARTPTS)/{:.4},fps={fps},scale={scaled_w}:{scaled_h}:force_original_aspect_ratio=increase,crop={out_w}:{out_h}:{crop_x}:{crop_y},setsar=1{extra_fx},format=rgba[{v_label}]",
+            "[{in_idx}:v]{img_loop_prefix}trim=start={:.3}:end={:.3},setpts=(PTS-STARTPTS)/{:.4},fps={fps},scale={scaled_w}:{scaled_h}:force_original_aspect_ratio=increase,crop={out_w}:{out_h}:{crop_x}:{crop_y},setsar=1{extra_fx},format=rgba[{v_label}]",
             clip.start_sec.max(0.0),
             clip.end_sec.max(clip.start_sec + 0.05),
             speed
         ));
         v1_labels.push(format!("[{v_label}]"));
 
-        let source_has_audio = clip.has_audio.unwrap_or_else(|| {
-            probe_map
-                .get(clip.source_path.trim())
-                .map(|p| p.has_audio)
-                .unwrap_or(false)
-        });
-        if source_has_audio && !clip.mute_audio {
+        let probed_has_audio = probe_map
+            .get(src_key)
+            .map(|p| p.has_audio)
+            .unwrap_or(false);
+        if probed_has_audio && !clip.mute_audio {
             let a_label = format!("v1_aud_{idx}");
-            let delay_ms = (clip_tl_start.max(0.0) * 1000.0).round() as u64;
+            let delay_ms = (v1_seg_start.max(0.0) * 1000.0).round() as u64;
             let atempo = build_atempo_chain(speed);
             let mut chain = vec![
                 format!(
@@ -1350,7 +1589,7 @@ async fn render_timeline_edl(
             voice_audio_labels.push(format!("[{a_label}]"));
         }
 
-        running_timeline_sec = (clip_tl_start + clip_dur).max(running_timeline_sec + clip_dur);
+        running_timeline_sec += clip_dur;
     }
 
     let total_duration_sec = running_timeline_sec.max(0.5);
@@ -1370,7 +1609,11 @@ async fn render_timeline_edl(
     // Composite V2-V6 overlay tracks sequentially on top of [v_base]
     let mut current_v = "v_base".to_string();
     for (idx, ov) in overlay_clips.iter().enumerate() {
-        let in_idx = input_index_map[ov.source_path.trim()];
+        let src_key = ov.source_path.trim();
+        let in_idx = input_index_map
+            .get(src_key)
+            .copied()
+            .ok_or_else(|| format!("Internal EDL error: missing input index for {src_key}"))?;
         let speed = ov.speed.clamp(0.25, 4.0);
         let dur = ((ov.end_sec - ov.start_sec).max(0.05)) / speed;
         let t0 = ov.timeline_start_sec.unwrap_or(0.0).max(0.0);
@@ -1383,9 +1626,14 @@ async fn render_timeline_edl(
 
         let pos_x = ((out_w as f64 - ov_w as f64) / 2.0 + ov.pos_x).round() as i32;
         let pos_y = ((out_h as f64 - ov_h as f64) / 2.0 + ov.pos_y).round() as i32;
+        let img_loop_prefix = if is_image_path(Path::new(src_key)) {
+            format!("loop=loop=-1:size=1:start=0,setpts=N/({fps}*TB),")
+        } else {
+            String::new()
+        };
 
         filter_parts.push(format!(
-            "[{in_idx}:v]trim=start={:.3}:end={:.3},setpts=(PTS-STARTPTS)/{:.4}+{:.3}/TB,scale={ov_w}:{ov_h}:force_original_aspect_ratio=decrease,format=rgba,colorchannelmixer=aa={alpha:.3}[{ov_label}]",
+            "[{in_idx}:v]{img_loop_prefix}trim=start={:.3}:end={:.3},setpts=(PTS-STARTPTS)/{:.4}+{:.3}/TB,scale={ov_w}:{ov_h}:force_original_aspect_ratio=decrease,format=rgba,colorchannelmixer=aa={alpha:.3}[{ov_label}]",
             ov.start_sec.max(0.0),
             ov.end_sec.max(ov.start_sec + 0.05),
             speed,
@@ -1403,24 +1651,31 @@ async fn render_timeline_edl(
         current_v = "v_graded".to_string();
     }
 
-    // Generate & burn in .ass subtitles when captions exist
+    // Generate & burn in .ass subtitles when captions exist (auto-cleaned via TempFileGuard)
     let mut ass_path_out: Option<String> = None;
+    let mut _ass_cleanup_guard: Option<TempFileGuard> = None;
     if edl.burn_captions && !edl.captions.is_empty() {
         let render_dir = taxtron_storage_dir("renders")?;
+        let now_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
         let job_hash = fnv1a_hex(&format!(
-            "{}|{}|{}",
+            "{}|{}|{}|{}",
             edl.project_title,
             output_path,
-            edl.captions.len()
+            edl.captions.len(),
+            now_ms
         ));
         let ass_file = render_dir.join(format!("captions_{job_hash}.ass"));
         let ass_content = build_ass_subtitles(&edl, out_w, out_h);
         fs::write(&ass_file, ass_content)
             .map_err(|e| format!("Failed to write .ass subtitle file: {e}"))?;
         let escaped = escape_ffmpeg_filter_path(&ass_file);
-        filter_parts.push(format!("[{current_v}]ass='{escaped}'[v_subbed]"));
+        filter_parts.push(format!("[{current_v}]ass=filename={escaped}[v_subbed]"));
         current_v = "v_subbed".to_string();
         ass_path_out = Some(ass_file.to_string_lossy().to_string());
+        _ass_cleanup_guard = Some(TempFileGuard::new(ass_file));
     }
 
     filter_parts.push(format!("[{current_v}]format=yuv420p[vout]"));
@@ -1428,11 +1683,15 @@ async fn render_timeline_edl(
     // Compile A1-A6 audio tracks (dialogue vs music vs SFX)
     audio_clips.sort_by_key(|c| track_order(&c.track));
     for (idx, ac) in audio_clips.iter().enumerate() {
-        let in_idx = input_index_map[ac.source_path.trim()];
+        let src_key = ac.source_path.trim();
+        let in_idx = input_index_map
+            .get(src_key)
+            .copied()
+            .ok_or_else(|| format!("Internal EDL error: missing input index for {src_key}"))?;
         let has_aud = probe_map
-            .get(ac.source_path.trim())
+            .get(src_key)
             .map(|p| p.has_audio)
-            .unwrap_or(true);
+            .unwrap_or(false);
         if !has_aud {
             continue;
         }
@@ -1561,7 +1820,15 @@ async fn render_timeline_edl(
     }
 
     let filter_complex = filter_parts.join(";");
+    let supported_encoders = detect_supported_encoders(&app, state.inner()).await;
     let detected = detect_hw_h264_encoder(&app, &state).await;
+    let want_hevc = edl.video_codec.trim().eq_ignore_ascii_case("hevc")
+        && supported_encoders.iter().any(|e| e == "hevc_nvenc");
+    let preferred_encoder = if want_hevc {
+        "hevc_nvenc".to_string()
+    } else {
+        detected.clone()
+    };
 
     let build_render_args = |enc: &str| -> Vec<String> {
         let mut args = vec!["-y".to_string(), "-hide_banner".to_string(), "-nostats".to_string()];
@@ -1606,11 +1873,7 @@ async fn render_timeline_edl(
         args: &[String],
         total_duration_sec: f64,
     ) -> Result<Option<i32>, String> {
-        let sidecar_cmd = app
-            .shell()
-            .sidecar("ffmpeg")
-            .map_err(|e| format!("Failed to locate bundled FFmpeg sidecar: {e}"))?
-            .args(args);
+        let sidecar_cmd = ffmpeg_command(app)?.args(args);
 
         let (mut rx, child) = sidecar_cmd
             .spawn()
@@ -1723,7 +1986,7 @@ async fn render_timeline_edl(
         }
     }
 
-    let mut used_encoder = detected.clone();
+    let mut used_encoder = preferred_encoder.clone();
     let initial_args = build_render_args(&used_encoder);
     let result = match execute_streaming_edl_ffmpeg(
         &app,
@@ -1735,8 +1998,15 @@ async fn render_timeline_edl(
     .await
     {
         Ok(code) => Ok(code),
+        Err(_first_err) if state.cancel_requested.load(Ordering::SeqCst) => {
+            let _ = fs::remove_file(&output_path);
+            Err("Render canceled by user.".to_string())
+        }
         Err(first_err) if used_encoder != "libx264" => {
+            let failed_enc = used_encoder.clone();
+            mark_hw_encoder_failed(state.inner(), &failed_enc);
             used_encoder = "libx264".to_string();
+            let _ = fs::remove_file(&output_path);
             let _ = app.emit(
                 "ffmpeg-progress",
                 FfmpegProgressPayload {
@@ -1746,11 +2016,11 @@ async fn render_timeline_edl(
                     total_duration_sec,
                     speed: "".to_string(),
                     fps: "".to_string(),
-                    line: format!("Hardware encoder {detected} failed ({first_err}); retrying with libx264..."),
+                    line: format!("Hardware encoder {failed_enc} unavailable ({first_err}); falling back to libx264..."),
                 },
             );
             let fallback_args = build_render_args(&used_encoder);
-            execute_streaming_edl_ffmpeg(
+            match execute_streaming_edl_ffmpeg(
                 &app,
                 state.inner(),
                 &used_encoder,
@@ -1758,8 +2028,18 @@ async fn render_timeline_edl(
                 total_duration_sec,
             )
             .await
+            {
+                Ok(code) => Ok(code),
+                Err(fb_err) => {
+                    let _ = fs::remove_file(&output_path);
+                    Err(fb_err)
+                }
+            }
         }
-        Err(err) => Err(err),
+        Err(err) => {
+            let _ = fs::remove_file(&output_path);
+            Err(err)
+        }
     }?;
 
     Ok(EdlRenderOutcome {
@@ -1776,6 +2056,7 @@ async fn render_timeline_edl(
 /// Kill the active FFmpeg sidecar process cleanly if one is running.
 #[tauri::command]
 fn cancel_render(app: AppHandle, state: State<'_, RenderState>) -> Result<bool, String> {
+    state.cancel_requested.store(true, Ordering::SeqCst);
     let maybe_child = {
         let mut guard = state
             .active_child
@@ -1793,6 +2074,144 @@ fn cancel_render(app: AppHandle, state: State<'_, RenderState>) -> Result<bool, 
     } else {
         Ok(false)
     }
+}
+
+/// Generate (and cache) a real 5-second vertical sample clip in `%LOCALAPPDATA%\TaxtronStudio\samples`
+/// using the bundled FFmpeg sidecar so brand-new users can test AI Cut, .ASS captions, and MP4 export immediately.
+#[tauri::command]
+async fn create_sample_project_clip(app: AppHandle) -> Result<String, String> {
+    let sample_dir = taxtron_storage_dir("samples")?;
+    let sample_path = sample_dir.join("taxtron_sample_reel_v1.mp4");
+    if sample_path.exists() && fs::metadata(&sample_path).map(|m| m.len()).unwrap_or(0) > 10_240 {
+        return Ok(sample_path.to_string_lossy().to_string());
+    }
+
+    let tmp_path = sample_dir.join("taxtron_sample_reel_v1.tmp.mp4");
+    let mut tmp_guard = TempFileGuard::new(tmp_path.clone());
+    let tmp_str = tmp_path.to_string_lossy().to_string();
+
+    let args = vec![
+        "-y".to_string(),
+        "-hide_banner".to_string(),
+        "-loglevel".to_string(),
+        "error".to_string(),
+        "-f".to_string(),
+        "lavfi".to_string(),
+        "-i".to_string(),
+        "gradients=s=540x960:r=30:d=5:speed=0.04:c0=0x0B1426:c1=0x133B4D:c2=0x38D6C4:c3=0xF5A524".to_string(),
+        "-f".to_string(),
+        "lavfi".to_string(),
+        "-i".to_string(),
+        "sine=frequency=261.63:sample_rate=48000:duration=5".to_string(),
+        "-c:v".to_string(),
+        "libx264".to_string(),
+        "-preset".to_string(),
+        "ultrafast".to_string(),
+        "-pix_fmt".to_string(),
+        "yuv420p".to_string(),
+        "-c:a".to_string(),
+        "aac".to_string(),
+        "-b:a".to_string(),
+        "128k".to_string(),
+        "-movflags".to_string(),
+        "+faststart".to_string(),
+        tmp_str,
+    ];
+
+    let (code, _, stderr) = run_ffmpeg_output(&app, &args).await?;
+    if code != Some(0) {
+        return Err(format!(
+            "Failed to generate sample clip: {}",
+            stderr.lines().rev().take(4).collect::<Vec<_>>().join(" | ")
+        ));
+    }
+
+    if sample_path.exists() {
+        let _ = fs::remove_file(&sample_path);
+    }
+    fs::rename(&tmp_path, &sample_path)
+        .map_err(|e| format!("Failed to save sample clip {}: {e}", sample_path.display()))?;
+    tmp_guard.disarm();
+
+    Ok(sample_path.to_string_lossy().to_string())
+}
+
+fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
+    let clean: Vec<u8> = input
+        .bytes()
+        .filter(|b| !b.is_ascii_whitespace())
+        .collect();
+    if !clean.len().is_multiple_of(4) {
+        return Err("Invalid base64 payload length.".to_string());
+    }
+    let val = |c: u8| -> Result<u8, String> {
+        match c {
+            b'A'..=b'Z' => Ok(c - b'A'),
+            b'a'..=b'z' => Ok(c - b'a' + 26),
+            b'0'..=b'9' => Ok(c - b'0' + 52),
+            b'+' => Ok(62),
+            b'/' => Ok(63),
+            _ => Err("Invalid character in base64 payload.".to_string()),
+        }
+    };
+    let mut out = Vec::with_capacity((clean.len() / 4) * 3);
+    for chunk in clean.as_chunks::<4>().0 {
+        let a = val(chunk[0])?;
+        let b = val(chunk[1])?;
+        out.push((a << 2) | (b >> 4));
+        if chunk[2] != b'=' {
+            let c = val(chunk[2])?;
+            out.push((b << 4) | (c >> 2));
+            if chunk[3] != b'=' {
+                let d = val(chunk[3])?;
+                out.push((c << 6) | d);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Persist a generated TTS / voiceover audio clip to `%LOCALAPPDATA%\TaxtronStudio\audio`
+/// so local FFmpeg timeline renders can include it cleanly.
+#[tauri::command]
+fn save_temp_audio_asset(file_name: String, audio_base64: String) -> Result<String, String> {
+    let audio_dir = taxtron_storage_dir("audio")?;
+    let raw_bytes = base64_decode(&audio_base64)?;
+    if raw_bytes.is_empty() {
+        return Err("Audio payload cannot be empty.".to_string());
+    }
+    let ext = Path::new(&file_name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .filter(|e| matches!(e.as_str(), "wav" | "mp3" | "m4a" | "ogg"))
+        .unwrap_or_else(|| "wav".to_string());
+    let stem = sanitize_stem(Path::new(&file_name));
+    let hash = fnv1a_hex(&format!(
+        "{}|{}|{}",
+        stem,
+        raw_bytes.len(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
+    let target = audio_dir.join(format!("{stem}_{hash}.{ext}"));
+    fs::write(&target, &raw_bytes)
+        .map_err(|e| format!("Failed to write audio asset {}: {e}", target.display()))?;
+    Ok(target.to_string_lossy().to_string())
+}
+
+/// Reveal an exported video or media file in Windows Explorer / OS file manager.
+#[tauri::command]
+fn reveal_in_explorer(app: AppHandle, path: String) -> Result<(), String> {
+    let p = PathBuf::from(path.trim());
+    if !p.exists() {
+        return Err(format!("File does not exist: {}", p.display()));
+    }
+    app.opener()
+        .reveal_item_in_dir(&p)
+        .map_err(|e| format!("Failed to reveal file in folder: {e}"))
 }
 
 /// Shared generation counter to cleanly cancel stale pending browser auth listeners.
@@ -1959,12 +2378,16 @@ fn write_http_response(
     let _ = stream.flush();
 }
 
-fn html_success_page(account_label: &str) -> String {
-    let safe_label = account_label
+fn html_escape(input: &str) -> String {
+    input
         .replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
-        .replace('"', "&quot;");
+        .replace('"', "&quot;")
+}
+
+fn html_success_page(account_label: &str) -> String {
+    let safe_label = html_escape(account_label);
     format!(
         r#"<!DOCTYPE html>
 <html lang="en">
@@ -1992,12 +2415,50 @@ fn html_success_page(account_label: &str) -> String {
     )
 }
 
+fn html_notice_page(title: &str, message: &str, is_error: bool) -> String {
+    let safe_title = html_escape(title);
+    let safe_message = html_escape(message);
+    let border_col = if is_error {
+        "rgba(248,113,113,.45)"
+    } else {
+        "rgba(245,165,36,.45)"
+    };
+    let badge_col = if is_error { "#f87171" } else { "#f5a524" };
+    format!(
+        r#"<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taxtron Studio PC — {safe_title}</title>
+  <style>
+    body {{ margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:#060911; color:#eef4fc; font-family:Inter,system-ui,sans-serif; }}
+    .card {{ max-width:440px; width:100%; padding:28px; border-radius:18px; background:rgba(12,19,34,.94); border:1px solid {border_col}; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.55); }}
+    .badge {{ display:inline-block; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; color:{badge_col}; background:rgba(255,255,255,.06); border:1px solid {border_col}; margin-bottom:12px; }}
+    h1 {{ margin:0 0 10px; font-size:21px; }}
+    p {{ margin:0; font-size:14px; color:#9db2ce; line-height:1.55; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">TAXTRON STUDIO PC</span>
+    <h1>{safe_title}</h1>
+    <p>{safe_message}</p>
+  </div>
+</body>
+</html>"#
+    )
+}
+
 fn handle_loopback_auth_connection(
     mut stream: TcpStream,
     expected_state: &str,
 ) -> Option<Result<DesktopAuthCallbackResult, String>> {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
-    let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
+    // Accepted sockets on Windows can inherit non-blocking mode from the listener;
+    // switch back to blocking with explicit timeouts so slow browser writes never drop on WouldBlock.
+    let _ = stream.set_nonblocking(false);
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(4)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(4)));
 
     let mut raw = Vec::with_capacity(4096);
     let mut buf = [0u8; 2048];
@@ -2126,40 +2587,54 @@ fn handle_loopback_auth_connection(
     };
 
     if incoming.state.trim() != expected_state {
-        write_http_response(
-            &mut stream,
-            "403 Forbidden",
-            if is_json {
-                "application/json"
-            } else {
-                "text/plain; charset=utf-8"
-            },
-            &cors_origin,
-            if is_json {
-                r#"{"ok":false,"error":"State mismatch"}"#
-            } else {
-                "Invalid or expired sign-in state. Please retry from Taxtron Studio PC."
-            },
-        );
+        if is_json {
+            write_http_response(
+                &mut stream,
+                "403 Forbidden",
+                "application/json",
+                &cors_origin,
+                r#"{"ok":false,"error":"State mismatch"}"#,
+            );
+        } else {
+            let html = html_notice_page(
+                "Sign-In Session Expired",
+                "This sign-in link has expired or was replaced by a newer request. Return to Taxtron Studio PC and click Sign In again.",
+                true,
+            );
+            write_http_response(
+                &mut stream,
+                "403 Forbidden",
+                "text/html; charset=utf-8",
+                &cors_origin,
+                &html,
+            );
+        }
         return None;
     }
 
     if let Some(err_msg) = non_empty_opt(incoming.error) {
-        write_http_response(
-            &mut stream,
-            "200 OK",
-            if is_json {
-                "application/json"
-            } else {
-                "text/plain; charset=utf-8"
-            },
-            &cors_origin,
-            if is_json {
-                r#"{"ok":false}"#
-            } else {
-                "Sign-in canceled. You can close this browser tab."
-            },
-        );
+        if is_json {
+            write_http_response(
+                &mut stream,
+                "200 OK",
+                "application/json",
+                &cors_origin,
+                r#"{"ok":false}"#,
+            );
+        } else {
+            let html = html_notice_page(
+                "Sign-In Canceled",
+                "Sign-in was canceled. You can close this tab and return to Taxtron Studio PC.",
+                false,
+            );
+            write_http_response(
+                &mut stream,
+                "200 OK",
+                "text/html; charset=utf-8",
+                &cors_origin,
+                &html,
+            );
+        }
         return Some(Err(err_msg));
     }
 
@@ -2173,21 +2648,28 @@ fn handle_loopback_auth_connection(
     };
 
     if result.id_token.is_none() && result.access_token.is_none() && result.custom_token.is_none() {
-        write_http_response(
-            &mut stream,
-            "400 Bad Request",
-            if is_json {
-                "application/json"
-            } else {
-                "text/plain; charset=utf-8"
-            },
-            &cors_origin,
-            if is_json {
-                r#"{"ok":false,"error":"Missing auth token"}"#
-            } else {
-                "Missing authentication token. Please retry Sign In."
-            },
-        );
+        if is_json {
+            write_http_response(
+                &mut stream,
+                "400 Bad Request",
+                "application/json",
+                &cors_origin,
+                r#"{"ok":false,"error":"Missing auth token"}"#,
+            );
+        } else {
+            let html = html_notice_page(
+                "Missing Auth Token",
+                "No Google authentication token was received. Return to Taxtron Studio PC and click Sign In to retry.",
+                true,
+            );
+            write_http_response(
+                &mut stream,
+                "400 Bad Request",
+                "text/html; charset=utf-8",
+                &cors_origin,
+                &html,
+            );
+        }
         return None;
     }
 
@@ -2218,6 +2700,24 @@ fn handle_loopback_auth_connection(
     Some(Ok(result))
 }
 
+fn bind_loopback_listener_with_retry() -> Result<TcpListener, String> {
+    let mut last_err = String::new();
+    for attempt in 0..3 {
+        match TcpListener::bind("127.0.0.1:0") {
+            Ok(listener) => return Ok(listener),
+            Err(e) => {
+                last_err = e.to_string();
+                if attempt < 2 {
+                    std::thread::sleep(Duration::from_millis(80));
+                }
+            }
+        }
+    }
+    Err(format!(
+        "Could not bind local sign-in loopback listener on 127.0.0.1 ({last_err}). Check Windows Firewall/antivirus rules or continue in Offline NLE mode."
+    ))
+}
+
 /// Open the user's real system browser to `https://taxtron.in/studio/auth` with an ephemeral
 /// `127.0.0.1` loopback listener, eliminating WebView2 `auth/popup-blocked` failures.
 #[tauri::command]
@@ -2229,8 +2729,7 @@ async fn start_desktop_google_auth(
     let my_gen = auth_state.generation.fetch_add(1, Ordering::SeqCst) + 1;
     let shared_gen = Arc::clone(&auth_state.generation);
 
-    let listener = TcpListener::bind("127.0.0.1:0")
-        .map_err(|e| format!("Failed to start local sign-in listener: {e}"))?;
+    let listener = bind_loopback_listener_with_retry()?;
     let port = listener
         .local_addr()
         .map_err(|e| format!("Failed to read local sign-in port: {e}"))?
@@ -2312,7 +2811,9 @@ async fn get_desktop_info(
     let proxy_dir = taxtron_storage_dir("proxies")
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_default();
+    let supported_encoders = detect_supported_encoders(&app, state.inner()).await;
     let encoder = detect_hw_h264_encoder(&app, &state).await;
+    let hevc_supported = supported_encoders.iter().any(|e| e == "hevc_nvenc");
 
     Ok(serde_json::json!({
         "app": "Taxtron AI Video Studio Desktop NLE",
@@ -2320,6 +2821,8 @@ async fn get_desktop_info(
         "sidecar": "binaries/ffmpeg",
         "proxyDir": proxy_dir,
         "encoder": encoder,
+        "supportedEncoders": supported_encoders,
+        "hevcSupported": hevc_supported,
         "platform": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
         "capabilities": ["dialog", "fs", "opener", "browser-google-auth", "ffmpeg-sidecar", "local-zero-credit-render"]
@@ -2342,9 +2845,105 @@ pub fn run() {
             generate_proxy,
             extract_audio_and_peaks,
             render_timeline_edl,
+            create_sample_project_clip,
+            save_temp_audio_asset,
+            reveal_in_explorer,
             start_desktop_google_auth,
             cancel_desktop_google_auth
         ])
         .run(tauri::generate_context!())
         .expect("error while running Taxtron AI Video Studio desktop");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::thread;
+
+    #[test]
+    fn test_escape_ffmpeg_filter_path_handles_spaces_quotes_brackets_and_unicode() {
+        let p = Path::new(r"C:\Users\O'Brien [Work]\सैंपल\cap's [1].ass");
+        let escaped = escape_ffmpeg_filter_path(p);
+        assert!(escaped.contains(r"C\\:/Users/O\\\'Brien\ \[Work\]/सैंपल/cap\\\'s\ \[1\].ass"));
+    }
+
+    #[test]
+    fn test_hex_to_ass_color_handles_valid_and_malformed_inputs() {
+        assert_eq!(hex_to_ass_color("#38d6c4", "FFFFFF"), "&H00C4D638");
+        assert_eq!(hex_to_ass_color("bad", "0B1426"), "&H0026140B");
+        assert_eq!(hex_to_ass_color("short", "xx"), "&H00FFFFFF");
+    }
+
+    #[test]
+    fn test_build_atempo_chain_handles_range() {
+        assert_eq!(build_atempo_chain(1.0), "");
+        assert_eq!(build_atempo_chain(4.0), "atempo=2.0,atempo=2.0000");
+        assert_eq!(build_atempo_chain(0.25), "atempo=0.5,atempo=0.5000");
+    }
+
+    #[test]
+    fn test_base64_roundtrip() {
+        let raw = b"Taxtron Studio PC WAV header test 123!";
+        let encoded = base64_encode(raw);
+        let decoded = base64_decode(&encoded).expect("decode should succeed");
+        assert_eq!(decoded, raw);
+    }
+
+    #[test]
+    fn test_loopback_auth_handles_valid_and_state_mismatch() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+        let port = listener.local_addr().unwrap().port();
+        listener.set_nonblocking(true).unwrap();
+
+        let expected = "state_nonce_12345678";
+        let client_handle = thread::spawn(move || {
+            // 1. State mismatch should receive 403
+            let mut s1 = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            let bad_body = r#"{"state":"wrong_state","idToken":"tok123"}"#;
+            let req1 = format!(
+                "POST /callback HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{bad_body}",
+                bad_body.len()
+            );
+            s1.write_all(req1.as_bytes()).unwrap();
+            let mut resp1 = String::new();
+            s1.read_to_string(&mut resp1).unwrap();
+            assert!(resp1.starts_with("HTTP/1.1 403 Forbidden"));
+
+            // 2. Valid JSON callback should receive 200
+            let mut s2 = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            let ok_body = r#"{"state":"state_nonce_12345678","idToken":"id_ok","email":"test@taxtron.in"}"#;
+            let req2 = format!(
+                "POST /callback HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{ok_body}",
+                ok_body.len()
+            );
+            s2.write_all(req2.as_bytes()).unwrap();
+            let mut resp2 = String::new();
+            s2.read_to_string(&mut resp2).unwrap();
+            assert!(resp2.starts_with("HTTP/1.1 200 OK"));
+        });
+
+        let mut accepted = 0;
+        let mut final_res = None;
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < deadline && final_res.is_none() {
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    accepted += 1;
+                    if let Some(res) = handle_loopback_auth_connection(stream, expected) {
+                        final_res = Some(res);
+                    }
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(e) => panic!("accept failed: {e}"),
+            }
+        }
+
+        client_handle.join().unwrap();
+        assert_eq!(accepted, 2);
+        let parsed = final_res.expect("expected auth result").expect("expected Ok");
+        assert_eq!(parsed.id_token.as_deref(), Some("id_ok"));
+        assert_eq!(parsed.email.as_deref(), Some("test@taxtron.in"));
+    }
 }
