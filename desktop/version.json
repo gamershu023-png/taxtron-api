@@ -1,10 +1,10 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "1.2.0",
+  "latestVersion": "2.0.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-08",
-  "title": "Belvoid Studio 1.2.0",
+  "title": "Belvoid Studio 2.0.0",
   "highlights": [
     "Rebranded as Belvoid Studio, powered by the Taxtron Engine",
     "Pro Editor: Ctrl+K command palette, menus, resizable panels, timeline minimap and full keyboard workflow",
@@ -18,7 +18,7 @@
     "Export modal: 720p, 1080p, 4K at 24/30/60 fps, bitrate presets, PNG frame export and cloud render fallback"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_1.2.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.0.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }
