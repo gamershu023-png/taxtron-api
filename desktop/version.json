@@ -1,0 +1,24 @@
+{
+  "product": "Belvoid Studio",
+  "engine": "Taxtron Engine",
+  "latestVersion": "1.2.0",
+  "minSupportedVersion": "1.0.0",
+  "releaseDate": "2026-12-08",
+  "title": "Belvoid Studio 1.2.0",
+  "highlights": [
+    "Rebranded as Belvoid Studio, powered by the Taxtron Engine",
+    "Pro Editor: Ctrl+K command palette, menus, resizable panels, timeline minimap and full keyboard workflow",
+    "Keyframes (Linear, Ease-In, Ease-Out, Spring) for position, scale, rotation, opacity and crop, plus Smart Auto-Reframe 16:9 to 9:16",
+    "Transitions (dissolve, dip-to-black, whip-pan, slide, zoom), fade handles, slip tool, ripple and snapping toggles",
+    "Speed 0.25x to 4x with pitch preservation and speed ramps; one-click silence remover",
+    "Kinetic caption presets (pop, lower-third, typewriter) with stroke, shadow and pill styling, plus SRT import and export",
+    "Color looks, exposure, temperature, tint, vignette, sharpen and a before/after split",
+    "Audio: -14 LUFS normalize, noise gate, de-hum, ducking and live VU meters",
+    ".belvoid project files with 60-second auto-save, crash recovery, recent projects and media relink",
+    "Export modal: 720p, 1080p, 4K at 24/30/60 fps, bitrate presets, PNG frame export and cloud render fallback"
+  ],
+  "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
+  "installerFileName": "Belvoid Studio_1.2.0_x64-setup.exe",
+  "releaseNotesUrl": "https://belvoid.com/updates/",
+  "mandatory": false
+}

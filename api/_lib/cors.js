@@ -7,6 +7,9 @@
  *   - https://taxtron.in (and subdomains)
  *   - http://tauri.localhost (Tauri v2 Windows WebView2)
  *   - tauri://localhost (Tauri macOS/Linux WebView)
+ *
+ * Read-only endpoints (e.g. GET /api/desktop-version, the Belvoid Studio update manifest)
+ * pass `{ methods: "GET, HEAD, OPTIONS" }`; preflights are cached for `maxAge` seconds.
  */
 
 export const ALLOWED_ORIGINS = Object.freeze([
@@ -67,4 +70,6 @@ export function setCors(reqOrRes, maybeRes, options = {}) {
 
   res.setHeader("Access-Control-Allow-Methods", methods);
   res.setHeader("Access-Control-Allow-Headers", allHeaders);
+  const maxAge = Number.isFinite(Number(opts.maxAge)) ? Math.max(0, Math.round(Number(opts.maxAge))) : 600;
+  res.setHeader("Access-Control-Max-Age", String(maxAge));
 }

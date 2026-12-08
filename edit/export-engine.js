@@ -1,5 +1,5 @@
 /* ============================================================================
-   Taxtron AI Video Studio — Export Engine & Razorpay Credit Wallet
+   Belvoid Studio — Export Engine & Razorpay Credit Wallet
    API Base: https://project-0wxuy.vercel.app/api
    ============================================================================ */
 
@@ -78,7 +78,7 @@
    * Create a Razorpay order via backend, open Razorpay Checkout modal, verify signature,
    * and atomically credit `users/{uid}/wallet/main` for Unified Cloud Wallet packs
    * (`starter_200`, `creator_550`, `studio_pro_1800`, `agency_5200`).
-   * Requires Google Sign-In so credits sync across belvoid.com, taxtron.in, and Taxtron Studio PC.
+   * Requires Google Sign-In so credits sync across belvoid.com, taxtron.in, and Belvoid Studio.
    */
   async function purchaseExportCredits(tier, projectTitle, onStatus) {
     const fb = global.TaxtronFirebase;
@@ -1457,7 +1457,7 @@
           const MAX_CLOUD_BYTES = 150 * 1024 * 1024;
           if (edl && Number(edl.totalDuration) > 180.5) {
             throw new Error(
-              `Timeline duration (${Math.round(edl.totalDuration)}s) exceeds the 3-minute (180s) Web Cloud cap. Download Taxtron Studio PC (v1.1.0) for unlimited 0-credit local 4K exports with no duration limit.`
+              `Timeline duration (${Math.round(edl.totalDuration)}s) exceeds the 3-minute (180s) Web Cloud cap. Download Belvoid Studio (v1.2.0) for unlimited 0-credit local 4K exports with no duration limit.`
             );
           }
 
@@ -1469,7 +1469,7 @@
             }
             if ((clip.file.size || 0) > MAX_CLOUD_BYTES) {
               throw new Error(
-                `Clip "${clip.fileName || slot.clipId}" exceeds the 150 MB Web Cloud upload limit. Use Taxtron Studio PC (v1.1.0) for unlimited 0-credit local multi-GB 4K editing.`
+                `Clip "${clip.fileName || slot.clipId}" exceeds the 150 MB Web Cloud upload limit. Use Belvoid Studio (v1.2.0) for unlimited 0-credit local multi-GB 4K editing.`
               );
             }
             const basePct = 8 + Math.round((i / uploadData.uploads.length) * 18);

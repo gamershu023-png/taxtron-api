@@ -13,7 +13,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#060911" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Sign In to Belvoid · Taxtron Studio PC — Google Auth Handoff</title>
+  <title>Sign In to Belvoid Studio · Taxtron Engine — Google Auth Handoff</title>
   <link rel="icon" type="image/png" href="/%E2%88%AB.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -201,7 +201,7 @@
   <main class="auth-card">
     <div class="brand-row">
       <img src="/%E2%88%AB.png" alt="Belvoid" onerror="this.style.display='none'" />
-      <span>Belvoid · Taxtron Studio PC</span>
+      <span>Belvoid Studio · Taxtron Engine</span>
     </div>
 
     <span class="pill">Belvoid Cloud • Desktop Auth Handoff</span>
@@ -209,7 +209,7 @@
     <h1>Sign in to Belvoid &amp; Taxtron Cloud AI</h1>
     <p>
       Authenticate once in your browser to sync your Google account and unified
-      <code>users/{uid}/wallet/main</code> credit wallet directly inside Taxtron Studio PC.
+      <code>users/{uid}/wallet/main</code> credit wallet directly inside Belvoid Studio.
     </p>
 
     <button type="button" id="continueGoogleBtn" class="google-btn">
@@ -223,7 +223,7 @@
     </button>
 
     <div id="statusBox" class="status-box">
-      Ready. Click “Continue with Google” to connect your Taxtron Studio PC desktop session.
+      Ready. Click “Continue with Google” to connect your Belvoid Studio desktop session.
     </div>
 
     <div class="foot-note">
@@ -311,7 +311,7 @@
       loopbackMeta.textContent = `Loopback target: 127.0.0.1:${handoff.port}`;
     } else {
       setStatus(
-        "Missing or invalid desktop loopback session parameters. Launch Sign In from Taxtron Studio PC to start a new handoff.",
+        "Missing or invalid desktop loopback session parameters. Launch Sign In from Belvoid Studio to start a new handoff.",
         "err"
       );
       continueBtn.disabled = true;
@@ -389,7 +389,7 @@
       const callbackUrl = `http://127.0.0.1:${handoff.port}/callback`;
       pendingFallbackUrl = callbackUrl;
       pendingFallbackPayload = payload;
-      setStatus("Signed in! Sending session securely to Taxtron Studio PC...");
+      setStatus("Signed in! Sending session securely to Belvoid Studio...");
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 4500);
@@ -411,8 +411,8 @@
           continueBtn.textContent = "Retry Google Sign-In";
           setStatus(
             res.status === 403
-              ? "This desktop sign-in session expired or was superseded. Click Sign In inside Taxtron Studio PC to start a fresh session."
-              : `Desktop rejected auth payload: ${errBody.error || `HTTP ${res.status}`}. Please click Sign In in Taxtron Studio PC.`,
+              ? "This desktop sign-in session expired or was superseded. Click Sign In inside Belvoid Studio to start a fresh session."
+              : `Desktop rejected auth payload: ${errBody.error || `HTTP ${res.status}`}. Please click Sign In in Belvoid Studio.`,
             "err"
           );
           return;
@@ -421,20 +421,20 @@
         clearHandoffParams();
         pendingFallbackPayload = null;
         setStatus(
-          `Connected as ${payload.email || payload.displayName || "Creator"}! You can close this tab and return to Taxtron Studio PC.`,
+          `Connected as ${payload.email || payload.displayName || "Creator"}! You can close this tab and return to Belvoid Studio.`,
           "ok"
         );
-        continueBtn.textContent = "Signed In — Return to Studio PC";
+        continueBtn.textContent = "Signed In — Return to Belvoid Studio";
         setTimeout(() => {
           try { window.close(); } catch { /* Ignore */ }
         }, 1200);
       } catch {
         clearTimeout(timeoutId);
         // Fallback: top-level HTML form POST bypasses CORS & Private Network Access blockers
-        setStatus("Completing secure handoff to Taxtron Studio PC (if this page fails to connect, return to Studio PC and click Sign In again)...");
+        setStatus("Completing secure handoff to Belvoid Studio (if this page fails to connect, return to Belvoid Studio and click Sign In again)...");
         clearHandoffParams();
         continueBtn.disabled = false;
-        continueBtn.textContent = "Complete Handoff to Studio PC";
+        continueBtn.textContent = "Complete Handoff to Belvoid Studio";
         submitFormFallback(callbackUrl, payload);
       }
     }

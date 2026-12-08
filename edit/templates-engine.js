@@ -1,5 +1,5 @@
 /* ============================================================================
-   Belvoid · Taxtron AI Video Studio — Modular Template Production Engine
+   Belvoid Studio · Taxtron Engine — Modular Template Production Engine
    Template Families:
      - brand       (Brand & Product Spotlight: lower-thirds, value cards, corner badge)
      - vlog        (Vlog Natural: conversational pacing, light candid story beats)

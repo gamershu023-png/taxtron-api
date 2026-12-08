@@ -1,5 +1,5 @@
 /* ============================================================================
-   Taxtron AI Video Studio — Main Application Controller
+   Belvoid Studio — Main Application Controller
    ============================================================================ */
 
 (function () {
@@ -390,28 +390,28 @@
 
   const DESKTOP_FEATURE_COPY = {
     pro: {
-      kicker: "PRO STUDIO (45 CR) • TAXTRON STUDIO PC v1.1.0",
+      kicker: "PRO STUDIO (45 CR) • TAXTRON STUDIO PC v1.2.0",
       title: "Unlock Pro Studio AI Director on PC",
       subtitle:
         "Pro Studio (45 cr) combines Claude Sonnet + Gemini Pro multi-agent directing with 0-credit local 4K FFmpeg exports on Windows 10/11. Sign in with Google for 30 free AI credits synced via users/{uid}/wallet/main."
     },
     ultra: {
-      kicker: "ULTRA SELF-EVOLVING (90 CR) • TAXTRON STUDIO PC v1.1.0",
+      kicker: "ULTRA SELF-EVOLVING (90 CR) • TAXTRON STUDIO PC v1.2.0",
       title: "Unlock Ultra Self-Evolving Creator DNA on PC",
       subtitle:
         "Ultra Self-Evolving (90 cr) pairs frontier models with your personal styleProfile — learning automatically from your post-AI manual edits and syncing via users/{uid}/wallet/main."
     },
     export: {
-      kicker: "0-CREDIT LOCAL FFMPEG • TAXTRON STUDIO PC v1.1.0",
+      kicker: "0-CREDIT LOCAL FFMPEG • TAXTRON STUDIO PC v1.2.0",
       title: "Export Unlimited 1080p 60fps & 4K Locally at 0 Credits",
       subtitle:
-        "Skip browser memory limits and cloud queues. Taxtron Studio PC bundles FFmpeg with NVENC / AMF / QSV GPU acceleration, -14 LUFS loudness mastering, and burned-in .ass kinetic captions."
+        "Skip browser memory limits and cloud queues. Belvoid Studio bundles FFmpeg with NVENC / AMF / QSV GPU acceleration, -14 LUFS loudness mastering, and burned-in .ass kinetic captions."
     },
     multitrack: {
-      kicker: "5-TAB PRO NLE • TAXTRON STUDIO PC v1.1.0",
+      kicker: "5-TAB PRO NLE • TAXTRON STUDIO PC v1.2.0",
       title: "Edit Longer Footage & V1–V6 / A1–A6 Multi-Track on PC",
       subtitle:
-        "Web Lite Preview is tuned for fast browser tryouts under 5 minutes. Download Taxtron Studio PC (v1.1.0) for uncompressed multi-GB camera footage, 720p local proxies, V1–V6 / A1–A6 magnetic tracks, and 0-credit GPU exports."
+        "Web Lite Preview is tuned for fast browser tryouts under 5 minutes. Download Belvoid Studio (v1.2.0) for uncompressed multi-GB camera footage, 720p local proxies, V1–V6 / A1–A6 magnetic tracks, and 0-credit GPU exports."
     }
   };
 
@@ -451,8 +451,8 @@
       dom.export720Label.textContent = "Download Browser Preview (Free)";
     }
 
-    let full1080Label = "Get 0-Credit 4K Exports (Studio PC ↓)";
-    let mobile1080Label = "Studio PC (0 cr)";
+    let full1080Label = "Get 0-Credit 4K Exports (Belvoid Studio ↓)";
+    let mobile1080Label = "Belvoid Studio (0 cr)";
     if (state.user && credits > 0) {
       full1080Label = "Render Cloud 1080p MP4 (1 Legacy Credit)";
       mobile1080Label = "Render 1080p";
@@ -850,7 +850,7 @@
         if (currentRawDur + meta.durationSec > EDL.MAX_RAW_DURATION_SEC + 1) {
           URL.revokeObjectURL(objectUrl);
           showToast(
-            `Skipped "${file.name}" — exceeds 5-minute Web Lite Preview cap. Use Taxtron Studio PC (v1.1.0) for unlimited local footage & 0-credit exports.`,
+            `Skipped "${file.name}" — exceeds 5-minute Web Lite Preview cap. Use Belvoid Studio (v1.2.0) for unlimited local footage & 0-credit exports.`,
             "gold"
           );
           openDesktopAppModal("multitrack");
@@ -2845,7 +2845,7 @@
     if (!item) return;
     const title = item.projectTitle || "Taxtron AI Reel";
     const fileName = item.fileName || "taxtron-reel.mp4";
-    const shareText = `Check out "${title}" edited with Taxtron AI Video Studio by Belvoid (https://belvoid.com/edit)`;
+    const shareText = `Check out "${title}" edited with Belvoid Studio by Belvoid (https://belvoid.com/edit)`;
 
     try {
       if (navigator.share && item.blob instanceof Blob) {
@@ -2994,7 +2994,7 @@
     if (!state.user) {
       const packLabel = WALLET_PACK_LABELS[tier] || "Prepaid AI Credit Pack";
       openAuthPromptModal(
-        `Sign in with Google before purchasing ${packLabel} so your Unified Cloud Wallet (users/{uid}/wallet/main) syncs instantly across Web Lite and Taxtron Studio PC.`,
+        `Sign in with Google before purchasing ${packLabel} so your Unified Cloud Wallet (users/{uid}/wallet/main) syncs instantly across Web Lite and Belvoid Studio.`,
         () => handleBuyTier(tier)
       );
       return false;
@@ -4407,7 +4407,7 @@
       if (state.exportAbortController) state.exportAbortController.abort();
     });
 
-    // Taxtron Studio PC (v1.1.0) Desktop App upgrade modal triggers
+    // Belvoid Studio (v1.2.0) Desktop App upgrade modal triggers
     document.querySelectorAll("[data-desktop-feature]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const feature = btn.dataset.desktopFeature || "pro";

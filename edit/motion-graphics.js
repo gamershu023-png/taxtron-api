@@ -1,5 +1,5 @@
 /* ============================================================================
-   Taxtron AI Video Studio — Canvas 2D Compositor & Motion Graphics Engine
+   Belvoid Studio — Canvas 2D Compositor & Motion Graphics Engine
    Renders video frames with zoom punch, kinetic captions, and 3 Claude-style
    templates: number_counter, headline_wall, glass_card.
    ============================================================================ */

@@ -1,10 +1,14 @@
 /**
- * Taxtron Desktop NLE — Tauri v2 Native Bridge (`desktop/tauri-bridge.js`)
+ * Belvoid Studio (Taxtron Engine) — Tauri v2 Native Bridge (`desktop/tauri-bridge.js`)
  *
  * Wraps Tauri v2 global IPC (`window.__TAURI__`), native file open/save dialogs,
  * asset protocol local playback URLs, and bundled zero-credit FFmpeg sidecar commands.
  * Gracefully falls back to browser file inputs when previewed outside Tauri WebView.
  */
+
+/** Fallback app version used in browser preview (Tauri reads the real one from tauri.conf.json). */
+export const APP_VERSION = "1.2.0";
+export const APP_NAME = "Belvoid Studio";
 
 function getTauriGlobal() {
   return typeof window !== "undefined" ? window.__TAURI__ || null : null;
@@ -48,8 +52,8 @@ export async function listenEvent(eventName, handler) {
 export async function getDesktopInfo() {
   if (!isTauriRuntime()) {
     return {
-      app: "Taxtron Desktop NLE (Browser Preview)",
-      version: "1.1.1",
+      app: "Belvoid Studio (Browser Preview)",
+      version: APP_VERSION,
       encoder: "browser-preview",
       proxyDir: "Browser Memory",
       platform: "web",
@@ -68,7 +72,7 @@ export async function pickLocalMediaFiles() {
   const t = getTauriGlobal();
   if (isTauriRuntime() && t.dialog && typeof t.dialog.open === "function") {
     const selected = await t.dialog.open({
-      title: "Import Local Media — Taxtron Studio",
+      title: "Import Local Media — Belvoid Studio",
       multiple: true,
       filters: [
         {
@@ -118,7 +122,7 @@ export async function pickLocalMediaFiles() {
 /**
  * Open native OS save dialog for local MP4 export path (via tauri-plugin-dialog).
  */
-export async function pickExportOutputPath(defaultName = "Taxtron_Export_1080p.mp4") {
+export async function pickExportOutputPath(defaultName = "Belvoid_Export_1080p.mp4") {
   const t = getTauriGlobal();
   if (isTauriRuntime() && t.dialog && typeof t.dialog.save === "function") {
     const chosen = await t.dialog.save({
@@ -261,5 +265,148 @@ export async function extractBrowserPeaksFallback(file, targetBuckets = 160) {
     return { peaks, durationSec: decoded.duration || 5, hasAudio: true };
   } catch {
     return { peaks: new Array(64).fill(0.15), durationSec: 5, hasAudio: false };
+  }
+}
+
+
+// ============================================================================
+// Belvoid Studio additions: app version, projects, autosave, relink, dialogs,
+// frame grabs, silence detection, subtitles and safe external links.
+// ============================================================================
+
+/** Current app version: Tauri `getVersion()` (tauri.conf.json), then Rust info, then fallback. */
+export async function getAppVersion() {
+  const t = getTauriGlobal();
+  try {
+    if (t?.app?.getVersion) {
+      const v = await t.app.getVersion();
+      if (v) return String(v);
+    }
+  } catch {
+    // fall through
+  }
+  if (isTauriRuntime()) {
+    try {
+      const info = await invokeCommand("get_desktop_info");
+      if (info?.version) return String(info.version);
+    } catch {
+      // fall through
+    }
+  }
+  return APP_VERSION;
+}
+
+export async function pickSavePath({ title, defaultPath, filters }) {
+  const t = getTauriGlobal();
+  if (isTauriRuntime() && t.dialog && typeof t.dialog.save === "function") {
+    const chosen = await t.dialog.save({ title, defaultPath, filters });
+    return chosen ? String(chosen) : "";
+  }
+  return "";
+}
+
+export async function pickOpenPath({ title, filters, directory = false }) {
+  const t = getTauriGlobal();
+  if (isTauriRuntime() && t.dialog && typeof t.dialog.open === "function") {
+    const chosen = await t.dialog.open({ title, multiple: false, directory, filters });
+    if (!chosen) return "";
+    return String(Array.isArray(chosen) ? chosen[0] : chosen);
+  }
+  return "";
+}
+
+/** Browser fallback: let the user pick one file via a hidden input. */
+export function pickBrowserFile(accept) {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = accept || "";
+    input.style.display = "none";
+    input.addEventListener("change", () => {
+      resolve(input.files && input.files[0] ? input.files[0] : null);
+      input.remove();
+    }, { once: true });
+    document.body.appendChild(input);
+    input.click();
+  });
+}
+
+/** Browser fallback: download a Blob / text as a file. */
+export function downloadBlob(data, fileName, mime = "application/octet-stream") {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+export async function saveProjectFile(path, contents) {
+  return invokeCommand("save_project_file", { path, contents });
+}
+
+export async function readProjectFile(path) {
+  return invokeCommand("read_project_file", { path });
+}
+
+export async function writeAutosave(contents) {
+  return invokeCommand("write_autosave", { contents });
+}
+
+export async function readAutosave() {
+  return invokeCommand("read_autosave");
+}
+
+export async function clearAutosave() {
+  return invokeCommand("clear_autosave");
+}
+
+export async function checkPathsExist(paths) {
+  if (!isTauriRuntime()) return paths.map(() => false);
+  return invokeCommand("check_paths_exist", { paths });
+}
+
+/** Open an allow-listed https link in the system browser (falls back to window.open). */
+export async function openExternalUrl(url) {
+  if (isTauriRuntime()) {
+    return invokeCommand("open_external_url", { url });
+  }
+  window.open(url, "_blank", "noopener");
+  return null;
+}
+
+export async function exportFramePng(edlObj, atSec, outputPath) {
+  return invokeCommand("export_frame_png", { edlJson: JSON.stringify(edlObj), atSec, outputPath });
+}
+
+export async function detectSilence(inputPath, thresholdDb, minSilenceSec, startSec = null, endSec = null) {
+  return invokeCommand("detect_silence", { inputPath, thresholdDb, minSilenceSec, startSec, endSec });
+}
+
+export async function saveTextExport(path, contents) {
+  return invokeCommand("save_text_export", { path, contents });
+}
+
+export async function readTextImport(path) {
+  return invokeCommand("read_text_import", { path });
+}
+
+/** Read a local file's bytes through the Tauri fs plugin (cloud render uploads). */
+export async function readLocalFileBytes(path) {
+  const t = getTauriGlobal();
+  if (!t?.fs?.readFile) throw new Error("Local file reading is unavailable in this runtime.");
+  return t.fs.readFile(path);
+}
+
+export async function statLocalFile(path) {
+  const t = getTauriGlobal();
+  if (!t?.fs?.stat) return null;
+  try {
+    return await t.fs.stat(path);
+  } catch {
+    return null;
   }
 }
