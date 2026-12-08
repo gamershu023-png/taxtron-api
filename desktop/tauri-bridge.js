@@ -190,6 +190,50 @@ export async function listenDragDrop(handler) {
   return t.event.listen("tauri://drag-drop", (ev) => handler(ev.payload));
 }
 
+export async function pickLocalPackPath(selectFolder = false) {
+  const t = getTauriGlobal();
+  if (isTauriRuntime() && t.dialog && typeof t.dialog.open === "function") {
+    const selected = await t.dialog.open({
+      title: selectFolder ? "Select Editor Pack Folder (pack.json / style.json)" : "Select Editor Pack JSON",
+      directory: Boolean(selectFolder),
+      multiple: false,
+      filters: selectFolder ? undefined : [{ name: "Editor Pack JSON", extensions: ["json"] }]
+    });
+    if (!selected) return null;
+    const pathStr = Array.isArray(selected) ? String(selected[0] || "") : String(selected);
+    return pathStr ? { isNativePath: true, path: pathStr } : null;
+  }
+
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    let settled = false;
+    const finish = (file) => {
+      if (settled) return;
+      settled = true;
+      resolve(file ? { isNativePath: false, file, path: file.name } : null);
+    };
+    input.onchange = () => finish((input.files && input.files[0]) || null);
+    input.addEventListener("cancel", () => finish(null));
+    input.click();
+  });
+}
+
+export async function loadLocalEditorPack(path) {
+  if (!isTauriRuntime()) {
+    throw new Error("Native folder pack loading requires Tauri desktop runtime.");
+  }
+  return invokeCommand("load_local_editor_pack", { path });
+}
+
+export async function saveCachedAsset(fileName, dataBase64, cacheKey = null) {
+  if (!isTauriRuntime()) {
+    return { localPath: fileName, cached: false, sizeBytes: 0 };
+  }
+  return invokeCommand("save_cached_asset", { fileName, dataBase64, cacheKey });
+}
+
 /**
  * Browser-preview fallback waveform peak extractor using Web Audio API.
  */

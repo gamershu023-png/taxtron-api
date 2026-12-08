@@ -2214,6 +2214,170 @@ fn reveal_in_explorer(app: AppHandle, path: String) -> Result<(), String> {
         .map_err(|e| format!("Failed to reveal file in folder: {e}"))
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalEditorPackPayload {
+    pub manifest_json: String,
+    pub prompt_md: Option<String>,
+    pub source_path: String,
+    pub manifest_file_name: String,
+}
+
+/// Load a local Editor Pack from a `.json` manifest file or a folder containing `pack.json` / `style.json`
+/// (and optional sibling `prompt.md`).
+#[tauri::command]
+fn load_local_editor_pack(path: String) -> Result<LocalEditorPackPayload, String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err("Pack path cannot be empty.".to_string());
+    }
+    let target = PathBuf::from(trimmed);
+    if !target.exists() {
+        return Err(format!("Editor Pack path does not exist: {}", target.display()));
+    }
+
+    let (manifest_path, folder_path) = if target.is_dir() {
+        let candidates = ["pack.json", "style.json"];
+        let found = candidates
+            .iter()
+            .map(|name| target.join(name))
+            .find(|p| p.is_file())
+            .ok_or_else(|| {
+                format!(
+                    "Folder {} does not contain pack.json or style.json.",
+                    target.display()
+                )
+            })?;
+        (found, target.clone())
+    } else if target.is_file() {
+        let parent = target
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("."));
+        (target.clone(), parent)
+    } else {
+        return Err(format!("Unsupported pack path type: {}", target.display()));
+    };
+
+    let meta = fs::metadata(&manifest_path)
+        .map_err(|e| format!("Failed to inspect pack file {}: {e}", manifest_path.display()))?;
+    if meta.len() > 512 * 1024 {
+        return Err("Editor Pack manifest exceeds 512 KB size limit.".to_string());
+    }
+
+    let manifest_json = fs::read_to_string(&manifest_path)
+        .map_err(|e| format!("Failed to read Editor Pack {}: {e}", manifest_path.display()))?;
+
+    let prompt_candidates = ["prompt.md", "PROMPT.md", "prompt.txt"];
+    let prompt_md = prompt_candidates
+        .iter()
+        .map(|name| folder_path.join(name))
+        .find(|p| p.is_file())
+        .and_then(|p| {
+            let len = fs::metadata(&p).map(|m| m.len()).unwrap_or(u64::MAX);
+            if len <= 128 * 1024 {
+                fs::read_to_string(p).ok()
+            } else {
+                None
+            }
+        });
+
+    let manifest_file_name = manifest_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("pack.json")
+        .to_string();
+
+    Ok(LocalEditorPackPayload {
+        manifest_json,
+        prompt_md,
+        source_path: manifest_path.to_string_lossy().to_string(),
+        manifest_file_name,
+    })
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CachedAssetResult {
+    pub local_path: String,
+    pub cached: bool,
+    pub size_bytes: u64,
+}
+
+/// Cache a fetched commercial-safe B-roll or SFX asset inside `%LOCALAPPDATA%\TaxtronStudio\assets`
+/// using atomic `.tmp` -> rename writes so partial downloads never corrupt local renders.
+#[tauri::command]
+fn save_cached_asset(
+    file_name: String,
+    data_base64: String,
+    cache_key: Option<String>,
+) -> Result<CachedAssetResult, String> {
+    let assets_dir = taxtron_storage_dir("assets")?;
+    let raw_bytes = base64_decode(&data_base64)?;
+    if raw_bytes.is_empty() {
+        return Err("Cached asset payload cannot be empty.".to_string());
+    }
+    if raw_bytes.len() > 48 * 1024 * 1024 {
+        return Err("Asset exceeds 48 MB local cache limit.".to_string());
+    }
+
+    let ext = Path::new(&file_name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .filter(|e| {
+            matches!(
+                e.as_str(),
+                "mp4" | "mov" | "webm" | "png" | "jpg" | "jpeg" | "webp" | "wav" | "mp3" | "m4a" | "ogg" | "aac"
+            )
+        })
+        .unwrap_or_else(|| "bin".to_string());
+    let stem = sanitize_stem(Path::new(&file_name));
+    let digest = match cache_key.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(k) => fnv1a_hex(k),
+        None => {
+            let preview_slice = &raw_bytes[..raw_bytes.len().min(4096)];
+            fnv1a_hex(&format!(
+                "{}|{}|{}",
+                stem,
+                raw_bytes.len(),
+                base64_encode(preview_slice)
+            ))
+        }
+    };
+
+    let target = assets_dir.join(format!("{stem}_{digest}.{ext}"));
+    if target.is_file() {
+        if let Ok(meta) = fs::metadata(&target) {
+            if meta.len() > 64 {
+                return Ok(CachedAssetResult {
+                    local_path: target.to_string_lossy().to_string(),
+                    cached: true,
+                    size_bytes: meta.len(),
+                });
+            }
+        }
+    }
+
+    let tmp_path = assets_dir.join(format!("{stem}_{digest}.tmp.{ext}"));
+    let mut tmp_guard = TempFileGuard::new(tmp_path.clone());
+    fs::write(&tmp_path, &raw_bytes)
+        .map_err(|e| format!("Failed to stage cached asset {}: {e}", tmp_path.display()))?;
+    if target.exists() {
+        let _ = fs::remove_file(&target);
+    }
+    fs::rename(&tmp_path, &target)
+        .map_err(|e| format!("Failed to finalize cached asset {}: {e}", target.display()))?;
+    tmp_guard.disarm();
+
+    let size_bytes = fs::metadata(&target).map(|m| m.len()).unwrap_or(raw_bytes.len() as u64);
+    Ok(CachedAssetResult {
+        local_path: target.to_string_lossy().to_string(),
+        cached: false,
+        size_bytes,
+    })
+}
+
 /// Shared generation counter to cleanly cancel stale pending browser auth listeners.
 #[derive(Default)]
 pub struct DesktopAuthState {
@@ -2811,6 +2975,9 @@ async fn get_desktop_info(
     let proxy_dir = taxtron_storage_dir("proxies")
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_default();
+    let assets_dir = taxtron_storage_dir("assets")
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_default();
     let supported_encoders = detect_supported_encoders(&app, state.inner()).await;
     let encoder = detect_hw_h264_encoder(&app, &state).await;
     let hevc_supported = supported_encoders.iter().any(|e| e == "hevc_nvenc");
@@ -2820,12 +2987,13 @@ async fn get_desktop_info(
         "version": env!("CARGO_PKG_VERSION"),
         "sidecar": "binaries/ffmpeg",
         "proxyDir": proxy_dir,
+        "assetsDir": assets_dir,
         "encoder": encoder,
         "supportedEncoders": supported_encoders,
         "hevcSupported": hevc_supported,
         "platform": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
-        "capabilities": ["dialog", "fs", "opener", "browser-google-auth", "ffmpeg-sidecar", "local-zero-credit-render"]
+        "capabilities": ["dialog", "fs", "opener", "browser-google-auth", "ffmpeg-sidecar", "local-zero-credit-render", "editor-packs", "cached-assets"]
     }))
 }
 
@@ -2847,6 +3015,8 @@ pub fn run() {
             render_timeline_edl,
             create_sample_project_clip,
             save_temp_audio_asset,
+            save_cached_asset,
+            load_local_editor_pack,
             reveal_in_explorer,
             start_desktop_google_auth,
             cancel_desktop_google_auth
@@ -2945,5 +3115,43 @@ mod tests {
         let parsed = final_res.expect("expected auth result").expect("expected Ok");
         assert_eq!(parsed.id_token.as_deref(), Some("id_ok"));
         assert_eq!(parsed.email.as_deref(), Some("test@taxtron.in"));
+    }
+
+    #[test]
+    fn test_load_local_editor_pack_folder_and_missing_error() {
+        let missing = load_local_editor_pack("Z:\\non_existent_taxtron_pack_dir_999".to_string());
+        assert!(missing.is_err());
+
+        let tmp = std::env::temp_dir().join(format!("taxtron_pack_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        fs::write(tmp.join("style.json"), r#"{"name":"Test Pack","aspectRatio":"9:16"}"#).unwrap();
+        fs::write(tmp.join("prompt.md"), "Keep cuts snappy.").unwrap();
+
+        let loaded = load_local_editor_pack(tmp.to_string_lossy().to_string()).expect("should load folder pack");
+        assert_eq!(loaded.manifest_file_name, "style.json");
+        assert!(loaded.manifest_json.contains("Test Pack"));
+        assert_eq!(loaded.prompt_md.as_deref(), Some("Keep cuts snappy."));
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_save_cached_asset_atomic_and_reuses_cache() {
+        let payload = vec![b'A'; 128];
+        let b64 = base64_encode(&payload);
+        let key = format!("unit_test_asset_{}", std::process::id());
+        let first = save_cached_asset("whoosh.wav".to_string(), b64.clone(), Some(key.clone()))
+            .expect("first cache save should succeed");
+        assert!(!first.cached);
+        assert_eq!(first.size_bytes, 128);
+        assert!(Path::new(&first.local_path).is_file());
+
+        let second = save_cached_asset("whoosh.wav".to_string(), b64, Some(key))
+            .expect("second save should reuse cache");
+        assert!(second.cached);
+        assert_eq!(first.local_path, second.local_path);
+
+        let _ = fs::remove_file(&first.local_path);
     }
 }

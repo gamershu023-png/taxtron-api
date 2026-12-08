@@ -315,21 +315,23 @@ button {
   grid-row: 2;
 }
 
-/* Sub-tabs inside Top-Left Dock (Media Pool / AI Copilot) */
+/* Sub-tabs inside Top-Left Dock (Media / AI Cut / Packs & Stock) */
 .dock-tabs {
   display: flex;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
 }
 .dock-tab {
   background: transparent;
   border: 1px solid transparent;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 3px 8px;
+  padding: 3px 6px;
   border-radius: 5px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
 }
 .dock-tab.active {
   color: var(--accent);
@@ -1172,6 +1174,139 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Spasta Roop Mode Switcher (Creator Mode vs Pro Editor Mode) */
+.spasta-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: #0a0f18;
+  border: 1px solid var(--border-strong);
+  gap: 2px;
+}
+.spasta-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.spasta-btn.active {
+  background: linear-gradient(135deg, var(--accent), #6ee7d8);
+  color: #071019;
+}
+
+body.mode-creator .pro-only {
+  display: none !important;
+}
+body.mode-pro .creator-only {
+  display: none !important;
+}
+body.mode-creator .track-row-pro {
+  display: none !important;
+}
+
+.creator-brief-card {
+  background: rgba(56, 214, 196, 0.08);
+  border: 1px solid rgba(56, 214, 196, 0.3);
+  border-radius: 8px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.creator-step-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Editor Packs & Commercial-Safe Asset Fetcher */
+.packs-list,
+.asset-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pack-card,
+.asset-card {
+  background: #0d1320;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pack-card.active {
+  border-color: var(--accent);
+  background: rgba(56, 214, 196, 0.1);
+}
+.pack-card-head,
+.asset-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pack-name,
+.asset-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pack-desc,
+.asset-meta {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.asset-card-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 7px;
+  align-items: center;
+}
+.asset-thumb {
+  width: 44px;
+  height: 36px;
+  border-radius: 5px;
+  background: #070b12;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.asset-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.badge-safe {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  white-space: nowrap;
 }
 
 /* =========================================================================

@@ -20,14 +20,38 @@ import {
   createSampleProjectClip,
   saveTempAudioAsset,
   revealInExplorer,
-  listenDragDrop
+  listenDragDrop,
+  pickLocalPackPath,
+  loadLocalEditorPack
 } from "./tauri-bridge.js";
 import { FirebaseWalletClient, AI_API_BASE } from "./firebase-wallet.js";
+import {
+  BUILTIN_EDITOR_PACKS,
+  applyEditorPackToStore,
+  fetchGitHubEditorPack,
+  parseLocalEditorPackPayload
+} from "./editor-packs.js";
+import {
+  searchCommercialSafeAssets,
+  cacheFetchedAssetToLocal,
+  getSavedAssetApiKeys,
+  saveAssetApiKeys
+} from "./asset-fetcher.js";
 
 const store = new EdlStore();
 const walletClient = new FirebaseWalletClient();
+const UI_MODE_STORAGE_KEY = "taxtron_ui_mode";
+
+function readInitialUiMode() {
+  try {
+    return localStorage.getItem(UI_MODE_STORAGE_KEY) === "pro" ? "pro" : "creator";
+  } catch {
+    return "creator";
+  }
+}
 
 const state = {
+  uiMode: readInitialUiMode(),
   activePage: "edit",
   activeDock: "pool",
   activeTool: "select", // "select" | "blade"
@@ -47,6 +71,10 @@ const state = {
   lastExportPath: "",
   lastApiRecovery: null,
   desktopInfo: null,
+  editorPacks: [...BUILTIN_EDITOR_PACKS],
+  activePackId: BUILTIN_EDITOR_PACKS[0].id,
+  assetResults: [],
+  isAssetSearching: false,
   mediaPool: new Map(), // id -> media asset
   mediaElements: new Map(), // id -> HTMLVideoElement | HTMLImageElement | HTMLAudioElement
   lastFrameTs: 0,
@@ -1092,7 +1120,9 @@ async function ingestMediaEntries(entries) {
       proxyStatus: entry.isNativePath && kind === "video" ? "generating" : "ready",
       encoder: "",
       force2d: false,
-      loadError: ""
+      loadError: "",
+      licenseTag: entry.licenseTag || "",
+      attribution: entry.attribution || ""
     };
 
     state.mediaPool.set(id, asset);
@@ -1512,6 +1542,7 @@ function renderSelectedMediaDetail() {
     <h4>Selected Asset</h4>
     <div style="font-size:11.5px;color:var(--text-muted);line-height:1.6;">
       <div><strong>Name:</strong> <span style="color:var(--text);">${escapeHtml(item.name)}</span></div>
+      ${item.licenseTag ? `<div><strong>License:</strong> <span class="badge-safe">${escapeHtml(item.licenseTag)}</span> ${escapeHtml(item.attribution || "")}</div>` : ""}
       <div><strong>Source:</strong> <span style="font-family:var(--font-mono);word-break:break-all;">${escapeHtml(item.sourcePath)}</span></div>
       <div><strong>720p Proxy:</strong> <span style="font-family:var(--font-mono);color:var(--accent);word-break:break-all;">${escapeHtml(item.proxyPath || item.proxyStatus)}</span></div>
       <div><strong>Dimensions / Dur:</strong> ${item.width}×${item.height} · ${item.durationSec.toFixed(2)}s</div>
@@ -1602,8 +1633,11 @@ function renderTimeline() {
   if (rulerEl) rulerEl.style.width = `${trackWidth}px`;
 
   for (const row of orderedRows) {
+    const isProTrack =
+      (row.type === "v" && !["V1", "V2"].includes(row.key)) ||
+      (row.type === "a" && !["A1", "A2", "A3"].includes(row.key));
     const hdr = document.createElement("div");
-    hdr.className = `track-header-row track-${row.type}`;
+    hdr.className = `track-header-row track-${row.type}${isProTrack ? " track-row-pro" : ""}`;
     const trkMeta = edl.tracks[row.key];
     hdr.innerHTML = `
       <span>${row.label}</span>
@@ -1632,7 +1666,7 @@ function renderTimeline() {
     headersCol.appendChild(hdr);
 
     const lane = document.createElement("div");
-    lane.className = `track-lane track-${row.type}`;
+    lane.className = `track-lane track-${row.type}${isProTrack ? " track-row-pro" : ""}`;
     lane.dataset.track = row.key;
 
     if (row.type === "v" || row.type === "a") {
@@ -2277,8 +2311,11 @@ async function runCloudAiAutoEdit(promptOverride = null) {
   updateOnboardingAndJourneyUi(`Running Cloud AI (${TIER_META[tier].label})...`);
 
   try {
-    const promptText =
+    const rawPromptText =
       (promptOverride !== null ? promptOverride : $("copilotPromptInput")?.value || $("aiCutPromptInput")?.value || "").trim();
+    const activePack = getActivePack();
+    const packPromptPrefix = activePack?.promptMd ? `[Editor Pack: ${activePack.name}]\n${activePack.promptMd}` : "";
+    const promptText = [packPromptPrefix, rawPromptText].filter(Boolean).join("\n\n");
 
     let offset = 0;
     const clipsManifest = videoAssets.map((m) => {
@@ -3373,6 +3410,46 @@ function wireEvents() {
     });
   });
 
+  // ============================================================================
+  // Spasta Roop Mode Switcher (Creator Mode vs Pro Editor Mode)
+  // ============================================================================
+  $("modeCreatorBtn")?.addEventListener("click", () => applyUiMode("creator"));
+  $("modeProBtn")?.addEventListener("click", () => applyUiMode("pro"));
+  $("creatorQuickCutBtn")?.addEventListener("click", () => {
+    document.querySelector('.dock-tab[data-dock="copilot"]')?.click();
+  });
+  $("creatorQuickExportBtn")?.addEventListener("click", () => switchPage("deliver"));
+
+  // Editor Packs & Commercial-Safe Asset Fetcher
+  $("activePackQuickSelect")?.addEventListener("change", (e) => {
+    selectAndApplyPack(e.target.value);
+  });
+  $("importPackFolderBtn")?.addEventListener("click", () => handleImportLocalPack(true));
+  $("importPackJsonBtn")?.addEventListener("click", () => handleImportLocalPack(false));
+  $("importGithubPackBtn")?.addEventListener("click", handleImportGithubPack);
+  $("githubPackUrlInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleImportGithubPack();
+    }
+  });
+
+  $("assetSearchBtn")?.addEventListener("click", runCommercialAssetSearch);
+  $("assetSearchInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      runCommercialAssetSearch();
+    }
+  });
+  $("saveAssetKeysBtn")?.addEventListener("click", () => {
+    saveAssetApiKeys({
+      pexelsKey: $("pexelsApiKeyInput")?.value || "",
+      pixabayKey: $("pixabayApiKeyInput")?.value || ""
+    });
+    showToast("Saved Pexels / Pixabay API keys locally.");
+    runCommercialAssetSearch();
+  });
+
   // Onboarding & Recovery Banner Controls
   $("onboardingImportBtn")?.addEventListener("click", importLocalMedia);
   $("onboardingSampleBtn")?.addEventListener("click", loadSampleProjectAndGuide);
@@ -3649,6 +3726,12 @@ async function bootstrap() {
   // Initialize Firebase wallet lazily (non-blocking for instant offline boot)
   walletClient.init().catch(() => {});
 
+  const savedKeys = getSavedAssetApiKeys();
+  if ($("pexelsApiKeyInput")) $("pexelsApiKeyInput").value = savedKeys.pexelsKey;
+  if ($("pixabayApiKeyInput")) $("pixabayApiKeyInput").value = savedKeys.pixabayKey;
+
+  applyUiMode(state.uiMode, { silent: true });
+  renderEditorPacksUi();
   renderMediaViews();
   renderTimeline();
   renderInspector();
@@ -3656,6 +3739,7 @@ async function bootstrap() {
   renderAiCutPage();
   syncAiToolButtonStates();
   updateOnboardingAndJourneyUi();
+  runCommercialAssetSearch().catch(() => {});
   requestAnimationFrame(animationTick);
 
   // Expose lightweight runtime diagnostics for automated QA and DevTools debugging
@@ -3664,6 +3748,9 @@ async function bootstrap() {
       store,
       walletClient,
       state,
+      applyUiMode,
+      selectAndApplyPack,
+      runCommercialAssetSearch,
       addClipAndPreview,
       createMediaElement,
       runAiTool,
@@ -3671,6 +3758,254 @@ async function bootstrap() {
       renderPreviewNow,
       switchPage
     };
+  }
+}
+
+function getActivePack() {
+  return state.editorPacks.find((p) => p.id === state.activePackId) || state.editorPacks[0] || null;
+}
+
+function applyUiMode(mode, { silent = false } = {}) {
+  const next = mode === "pro" ? "pro" : "creator";
+  state.uiMode = next;
+  try {
+    localStorage.setItem(UI_MODE_STORAGE_KEY, next);
+  } catch {
+    // Ignore storage error
+  }
+  document.body.classList.toggle("mode-creator", next === "creator");
+  document.body.classList.toggle("mode-pro", next === "pro");
+
+  $("modeCreatorBtn")?.classList.toggle("active", next === "creator");
+  $("modeProBtn")?.classList.toggle("active", next === "pro");
+
+  if (next === "creator") {
+    if ($("tabEditBtn")) $("tabEditBtn").textContent = "1. Import & Preview";
+    if ($("tabAiCutBtn")) $("tabAiCutBtn").textContent = "2. AI Auto-Cut";
+    if ($("tabDeliverBtn")) $("tabDeliverBtn").textContent = "3. Preview & Export";
+    if (state.activePage === "media" || state.activePage === "color") {
+      switchPage("edit");
+    }
+    if (state.selectedTier === "ultra") {
+      setSelectedTier("essential");
+    }
+  } else {
+    if ($("tabMediaBtn")) $("tabMediaBtn").textContent = "1. Media";
+    if ($("tabAiCutBtn")) $("tabAiCutBtn").textContent = "2. AI Cut";
+    if ($("tabEditBtn")) $("tabEditBtn").textContent = "3. Edit";
+    if ($("tabColorBtn")) $("tabColorBtn").textContent = "4. Color & Audio";
+    if ($("tabDeliverBtn")) $("tabDeliverBtn").textContent = "5. Deliver";
+  }
+
+  requestAnimationFrame(() => {
+    viewerRenderer?.resizeForAspect(store.edl.aspectRatio);
+    renderTimeline();
+    renderPreviewNow();
+  });
+
+  if (!silent) {
+    showToast(next === "creator" ? "Creator Mode: focused 3-step workflow." : "Pro Editor Mode: full 12-track NLE & custom packs.");
+  }
+}
+
+function renderEditorPacksUi() {
+  const select = $("activePackQuickSelect");
+  const meta = $("activePackQuickMeta");
+  const list = $("editorPacksList");
+  const active = getActivePack();
+
+  if (select) {
+    select.innerHTML = state.editorPacks
+      .map(
+        (p) =>
+          `<option value="${escapeHtml(p.id)}"${p.id === state.activePackId ? " selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.aspectRatio)} · ${escapeHtml(p.source)})</option>`
+      )
+      .join("");
+  }
+  if (meta && active) {
+    meta.textContent = `${active.aspectRatio} · ${active.fps}fps · Grade: ${active.colorGrade} · Avg Cut: ${active.pacing?.avgCutSec || 2.5}s`;
+  }
+
+  if (list) {
+    list.innerHTML = "";
+    for (const pack of state.editorPacks) {
+      const card = document.createElement("div");
+      card.className = `pack-card${pack.id === state.activePackId ? " active" : ""}`;
+      card.innerHTML = `
+        <div class="pack-card-head">
+          <span class="pack-name" title="${escapeHtml(pack.name)}">${escapeHtml(pack.name)}</span>
+          <span class="badge">${escapeHtml(pack.aspectRatio)}</span>
+        </div>
+        <div class="pack-desc">${escapeHtml(pack.description)}</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">
+          <span style="font-size:10px;color:var(--text-dim);">${escapeHtml(pack.source.toUpperCase())} · ${escapeHtml(pack.captionStyle?.fontName || "Arial")}</span>
+          <button type="button" class="btn btn-xs ${pack.id === state.activePackId ? "btn-active" : "btn-primary"}">${pack.id === state.activePackId ? "Active" : "Apply"}</button>
+        </div>
+      `;
+      card.querySelector("button")?.addEventListener("click", () => selectAndApplyPack(pack.id));
+      list.appendChild(card);
+    }
+  }
+}
+
+function selectAndApplyPack(packId) {
+  const pack = state.editorPacks.find((p) => p.id === packId);
+  if (!pack) return;
+  state.activePackId = pack.id;
+  applyEditorPackToStore(store, pack, getAspectDimensions);
+  if ($("aspectSelect")) $("aspectSelect").value = pack.aspectRatio;
+  state.showSafeGuides = Boolean(pack.overlayDefaults?.safeGuides ?? true);
+  $("toggleSafeGuidesBtn")?.classList.toggle("btn-active", state.showSafeGuides);
+  viewerRenderer?.resizeForAspect(pack.aspectRatio);
+  renderEditorPacksUi();
+  renderPreviewNow();
+  showToast(`Applied Editor Pack: ${pack.name}`);
+}
+
+async function handleImportLocalPack(selectFolder = false) {
+  const statusEl = $("packImportStatus");
+  try {
+    const picked = await pickLocalPackPath(selectFolder);
+    if (!picked) return;
+
+    let pack;
+    if (picked.isNativePath && isTauriRuntime()) {
+      const payload = await loadLocalEditorPack(picked.path);
+      pack = parseLocalEditorPackPayload(payload.manifestJson, payload.promptMd || "", payload.sourcePath);
+    } else if (picked.file) {
+      const text = await picked.file.text();
+      pack = parseLocalEditorPackPayload(text, "", picked.path);
+    } else {
+      throw new Error("Could not read selected Editor Pack.");
+    }
+
+    const existingIdx = state.editorPacks.findIndex((p) => p.id === pack.id);
+    if (existingIdx !== -1) state.editorPacks.splice(existingIdx, 1, pack);
+    else state.editorPacks.unshift(pack);
+
+    selectAndApplyPack(pack.id);
+    if (statusEl) {
+      statusEl.textContent = `Loaded local pack "${pack.name}"${pack.promptMd ? " (+ prompt.md)" : ""}.`;
+    }
+  } catch (err) {
+    const msg = err?.message || String(err || "Invalid local pack.");
+    if (statusEl) statusEl.textContent = `Pack error: ${msg}`;
+    showToast(`Editor Pack error: ${msg}`, "error");
+  }
+}
+
+async function handleImportGithubPack() {
+  const input = $("githubPackUrlInput");
+  const btn = $("importGithubPackBtn");
+  const statusEl = $("packImportStatus");
+  const url = input?.value?.trim() || "";
+  if (!url) {
+    showToast("Paste a public GitHub repository or pack folder URL first.", "error");
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  if (statusEl) statusEl.textContent = "Fetching pack.json / style.json from GitHub...";
+  try {
+    const pack = await fetchGitHubEditorPack(url);
+    const existingIdx = state.editorPacks.findIndex((p) => p.id === pack.id);
+    if (existingIdx !== -1) state.editorPacks.splice(existingIdx, 1, pack);
+    else state.editorPacks.unshift(pack);
+
+    selectAndApplyPack(pack.id);
+    if (statusEl) {
+      statusEl.textContent = `Imported GitHub pack "${pack.name}"${pack.promptMd ? " (+ prompt.md)" : ""}.`;
+    }
+  } catch (err) {
+    const msg = err?.message || String(err || "Failed to import GitHub pack.");
+    if (statusEl) statusEl.textContent = `GitHub import failed: ${msg}`;
+    showToast(`GitHub Pack error: ${msg}`, "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function runCommercialAssetSearch() {
+  if (state.isAssetSearching) return;
+  state.isAssetSearching = true;
+  const btn = $("assetSearchBtn");
+  const noticeEl = $("assetFetcherNotice");
+  if (btn) btn.disabled = true;
+  if (noticeEl) noticeEl.textContent = "Searching commercial-safe B-roll & CC0 SFX...";
+
+  try {
+    const query = $("assetSearchInput")?.value || "";
+    const category = $("assetCategorySelect")?.value || "all";
+    const { results, notices } = await searchCommercialSafeAssets({
+      query,
+      category,
+      aspectRatio: store.edl.aspectRatio
+    });
+    state.assetResults = results;
+    if (noticeEl) {
+      noticeEl.textContent = notices[0] || `Found ${results.length} Commercial-Safe asset(s).`;
+    }
+    renderAssetSearchResults();
+  } catch (err) {
+    const msg = err?.message || String(err || "Asset search failed.");
+    if (noticeEl) noticeEl.textContent = `Search fallback: ${msg}`;
+    showToast(`Asset search error: ${msg}`, "error");
+  } finally {
+    state.isAssetSearching = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+function renderAssetSearchResults() {
+  const container = $("assetFetcherResults");
+  if (!container) return;
+  container.innerHTML = "";
+  if (!state.assetResults.length) {
+    container.innerHTML =
+      '<div style="font-size:11px;color:var(--text-dim);padding:8px;border:1px dashed var(--border);border-radius:6px;">No matching commercial-safe assets found. Try "studio", "whoosh", or "city".</div>';
+    return;
+  }
+
+  for (const item of state.assetResults) {
+    const card = document.createElement("div");
+    card.className = "asset-card";
+    card.innerHTML = `
+      <div class="asset-card-row">
+        <div class="asset-thumb">
+          ${item.thumbnailUrl ? `<img src="${escapeHtml(item.thumbnailUrl)}" alt="" />` : escapeHtml(item.kind.toUpperCase())}
+        </div>
+        <div style="min-width:0;">
+          <div class="asset-card-head">
+            <span class="asset-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
+            <span class="badge-safe">${escapeHtml(item.licenseTag || "Commercial Safe")}</span>
+          </div>
+          <div class="asset-meta">${escapeHtml(item.attribution || item.source)} · ${item.kind === "audio" ? `${Number(item.durationSec || 1).toFixed(1)}s SFX` : `${item.width || 1080}×${item.height || 1920}`}</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:5px;margin-top:2px;">
+        <button type="button" class="btn btn-xs btn-primary">Cache &amp; + ${escapeHtml(item.trackHint || "V2")}</button>
+      </div>
+    `;
+    const addBtn = card.querySelector("button");
+    addBtn?.addEventListener("click", async () => {
+      if (!addBtn) return;
+      addBtn.disabled = true;
+      addBtn.textContent = "Caching...";
+      try {
+        const cachedEntry = await cacheFetchedAssetToLocal(item);
+        const added = await ingestMediaEntries([cachedEntry]);
+        if (added[0]) {
+          addClipAndPreview(added[0], item.trackHint || (item.kind === "audio" ? "A5" : "V2"));
+          showToast(`Cached & added "${item.title}" (${item.licenseTag || "Commercial Safe"}) to ${item.trackHint || "timeline"}.`);
+        }
+      } catch (err) {
+        showToast(`Asset cache error: ${err?.message || err}`, "error");
+      } finally {
+        addBtn.disabled = false;
+        addBtn.textContent = `Cache & + ${item.trackHint || "V2"}`;
+      }
+    });
+    container.appendChild(card);
   }
 }
 

@@ -15,7 +15,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1426'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='40' font-weight='700' fill='%2338d6c4'%3E%E2%88%AB%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="mode-creator">
   <div class="nle-shell">
     <!-- TOP WORKSTATION BAR -->
     <header class="topbar">
@@ -29,14 +29,18 @@
           aria-label="Project title"
         />
         <span class="badge badge-teal hide-narrow" id="runtimeBadge">Detecting Engine...</span>
-        <span class="badge hide-compact" id="encoderBadge">Encoder: probing...</span>
+        <span class="badge hide-compact pro-only" id="encoderBadge">Encoder: probing...</span>
       </div>
 
       <div class="topbar-center">
-        <button type="button" class="btn btn-xs" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
-        <button type="button" class="btn btn-xs" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
-        <span class="badge hide-compact" id="historyBadge">0 / 100</span>
-        <span class="badge badge-gold hide-narrow" id="localZeroCreditBadge">Local Render: 0 cr</span>
+        <div class="spasta-switch" id="spastaModeSwitch" role="group" aria-label="Workspace Mode">
+          <button type="button" class="spasta-btn active" id="modeCreatorBtn" data-ui-mode="creator" title="Focused 3-step Creator flow with plain-language controls">Creator Mode</button>
+          <button type="button" class="spasta-btn" id="modeProBtn" data-ui-mode="pro" title="Full multi-track NLE, custom Editor Packs, GitHub imports, and Color/Audio deck">Pro Editor</button>
+        </div>
+        <button type="button" class="btn btn-xs pro-only" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
+        <button type="button" class="btn btn-xs pro-only" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
+        <span class="badge hide-compact pro-only" id="historyBadge">0 / 100</span>
+        <span class="badge badge-gold hide-narrow pro-only" id="localZeroCreditBadge">Local Render: 0 cr</span>
       </div>
 
       <div class="topbar-right">
@@ -209,18 +213,29 @@
            PAGE 3: EDIT (Resolve-Style 4-Zone CSS Grid Workstation)
            ================================================================ -->
       <section class="page active" id="page-edit" data-page="edit">
-        <!-- ZONE 1 (Top-Left): Local Media Pool + Taxtron AI Copilot Dock -->
+        <!-- ZONE 1 (Top-Left): Local Media Pool + Taxtron AI Copilot + Packs & Assets -->
         <aside class="panel edit-zone-left">
           <div class="panel-header">
             <div class="dock-tabs">
-              <button type="button" class="dock-tab active" data-dock="pool">Media Pool</button>
-              <button type="button" class="dock-tab" data-dock="copilot">AI Copilot</button>
+              <button type="button" class="dock-tab active" data-dock="pool">Media</button>
+              <button type="button" class="dock-tab" data-dock="copilot">AI Cut</button>
+              <button type="button" class="dock-tab" data-dock="packs">Packs &amp; Stock</button>
             </div>
             <button type="button" class="btn btn-xs btn-primary" id="editImportBtn">+ Import</button>
           </div>
           <div class="panel-body">
             <!-- Sub-pane A: Local Media Pool -->
             <div class="dock-pane active" id="dock-pool">
+              <div class="creator-only creator-brief-card">
+                <div class="creator-step-title">Step 1 · Import &amp; Pick Style</div>
+                <div style="font-size:11px;color:var(--text-muted);line-height:1.45;">
+                  Drop a clip, pick a look, then click <strong>Run AI Auto-Cut</strong> or export locally at 0 credits.
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-xs btn-primary" id="creatorQuickCutBtn">2. AI Auto-Cut</button>
+                  <button type="button" class="btn btn-xs" id="creatorQuickExportBtn">3. Preview &amp; Export</button>
+                </div>
+              </div>
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);">
                 <span id="poolCountLabel">0 local assets</span>
                 <button type="button" class="btn btn-xs" id="addCaptionBtn">+ Caption</button>
@@ -258,14 +273,20 @@
               </div>
 
               <div class="inspector-section" style="margin-bottom:0;padding:7px;">
+                <h4 style="margin-bottom:5px;">Active Editor Pack</h4>
+                <select id="activePackQuickSelect" aria-label="Editor Pack Preset" style="width:100%;font-size:11.5px;"></select>
+                <div id="activePackQuickMeta" style="font-size:10.5px;color:var(--text-muted);margin-top:4px;"></div>
+              </div>
+
+              <div class="inspector-section" style="margin-bottom:0;padding:7px;">
                 <h4 style="margin-bottom:6px;">8 AI Tools (Live Preview Sync)</h4>
                 <div class="ai-tools-mini-grid" id="copilotAiToolsGrid">
                   <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="cut" title="AI Cut & Auto-Reframe">Cut</button>
                   <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="captions" title=".ASS Kinetic Captions">Captions</button>
                   <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="stt" title="Speech-to-Text Transcription">STT</button>
                   <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="voiceover" title="AI Voiceover TTS (A2)">Voiceover</button>
-                  <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="bg_removal" title="Background Remover">BG Remove</button>
-                  <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="face_mask" title="Object / Face Masking">Masking</button>
+                  <button type="button" class="btn btn-xs ai-tool-btn pro-only" data-ai-tool="bg_removal" title="Background Remover">BG Remove</button>
+                  <button type="button" class="btn btn-xs ai-tool-btn pro-only" data-ai-tool="face_mask" title="Object / Face Masking">Masking</button>
                   <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="color_assist" title="AI Color Grade Assist">Color AI</button>
                   <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="audio_enhance" title="AI Audio Enhancement">Audio AI</button>
                 </div>
@@ -273,15 +294,15 @@
 
               <div class="tier-list" id="copilotTierSelector">
                 <button type="button" class="tier-option active" data-tier="essential">
-                  <span><strong>Essential</strong></span>
+                  <span><strong>Fast AI Cut</strong></span>
                   <span class="tier-cost">Essential • 12 cr</span>
                 </button>
                 <button type="button" class="tier-option" data-tier="pro">
-                  <span><strong>Pro Studio</strong></span>
+                  <span><strong>Studio Director</strong></span>
                   <span class="tier-cost">Pro Studio • 45 cr</span>
                 </button>
-                <button type="button" class="tier-option" data-tier="ultra">
-                  <span><strong>Ultra Self-Evolving</strong></span>
+                <button type="button" class="tier-option pro-only" data-tier="ultra">
+                  <span><strong>Ultra Creator DNA</strong></span>
                   <span class="tier-cost">Ultra • 90 cr</span>
                 </button>
               </div>
@@ -290,7 +311,7 @@
                 id="copilotPromptInput"
                 rows="3"
                 style="width:100%;"
-                placeholder="Direct Taxtron AI (cuts, pacing, captions, style)..."
+                placeholder="Brief Taxtron AI (e.g., punchy hook, clean captions, cut pauses)..."
               ></textarea>
 
               <button type="button" class="btn btn-primary" id="copilotRunAiBtn">
@@ -307,8 +328,52 @@
                 </div>
               </div>
 
-              <div class="delta-box" id="copilotDeltaSummary">
+              <div class="delta-box pro-only" id="copilotDeltaSummary">
                 <strong>Post-AI Manual Edit Delta:</strong> No AI baseline yet. Manual edits after an AI run automatically sync to <code>styleProfile</code> on Ultra runs.
+              </div>
+            </div>
+
+            <!-- Sub-pane C: Editor Packs & Commercial-Safe Asset Fetcher -->
+            <div class="dock-pane" id="dock-packs">
+              <div class="inspector-section" style="margin-bottom:0;">
+                <h4>Editor Packs (Style &amp; Pacing)</h4>
+                <div class="packs-list" id="editorPacksList"></div>
+              </div>
+
+              <div class="inspector-section pro-only" id="customPackImportBox" style="margin-bottom:0;">
+                <h4>Import Local or GitHub Pack</h4>
+                <div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-xs" id="importPackFolderBtn">Attach Folder</button>
+                  <button type="button" class="btn btn-xs" id="importPackJsonBtn">Attach JSON</button>
+                </div>
+                <div style="display:flex;gap:5px;">
+                  <input type="url" id="githubPackUrlInput" style="flex:1;min-width:0;font-size:11px;" placeholder="https://github.com/owner/repo" />
+                  <button type="button" class="btn btn-xs btn-primary" id="importGithubPackBtn">Fetch</button>
+                </div>
+                <div id="packImportStatus" style="font-size:10.5px;color:var(--text-muted);margin-top:5px;">Supports pack.json / style.json + optional prompt.md</div>
+              </div>
+
+              <div class="inspector-section" style="margin-bottom:0;">
+                <h4>Commercial-Safe Stock &amp; SFX</h4>
+                <div style="display:flex;gap:5px;margin-bottom:6px;">
+                  <input type="text" id="assetSearchInput" style="flex:1;min-width:0;font-size:11px;" placeholder="e.g. studio, whoosh, city..." />
+                  <select id="assetCategorySelect" aria-label="Asset Type" style="font-size:11px;padding:4px 5px;">
+                    <option value="all">All</option>
+                    <option value="broll">B-Roll</option>
+                    <option value="sfx">SFX</option>
+                  </select>
+                  <button type="button" class="btn btn-xs btn-primary" id="assetSearchBtn">Find</button>
+                </div>
+                <details class="pro-only" style="margin-bottom:6px;font-size:10.5px;color:var(--text-muted);">
+                  <summary style="cursor:pointer;color:var(--accent);">Optional Pexels / Pixabay Keys</summary>
+                  <div style="display:flex;flex-direction:column;gap:4px;margin-top:5px;">
+                    <input type="password" id="pexelsApiKeyInput" placeholder="Pexels API Key (optional)" style="font-size:11px;padding:4px 6px;" />
+                    <input type="password" id="pixabayApiKeyInput" placeholder="Pixabay API Key (optional)" style="font-size:11px;padding:4px 6px;" />
+                    <button type="button" class="btn btn-xs" id="saveAssetKeysBtn">Save Keys Locally</button>
+                  </div>
+                </details>
+                <div id="assetFetcherNotice" style="font-size:10.5px;color:var(--text-muted);margin-bottom:6px;">Search Commercial-Safe B-Roll &amp; CC0 SFX cached offline.</div>
+                <div class="asset-results-list" id="assetFetcherResults"></div>
               </div>
             </div>
           </div>
@@ -392,8 +457,8 @@
             <button type="button" class="btn btn-xs btn-danger" id="inspectorDeleteBtn" disabled>Delete</button>
           </div>
           <div class="panel-body" id="inspectorBody">
-            <!-- Video / Audio Clip Controls -->
-            <div id="inspectorClipControls" style="display:none;">
+            <!-- Video / Audio Clip Controls (Pro Fine-Tuning) -->
+            <div id="inspectorClipControls" class="pro-only" style="display:none;">
               <div class="inspector-section">
                 <h4>Clip Transform &amp; Zoom</h4>
                 <div class="field-row">
@@ -497,12 +562,13 @@
           <div class="timeline-toolbar">
             <div style="display:flex;align-items:center;gap:6px;">
               <button type="button" class="btn btn-xs btn-active" id="toolSelectBtn" title="Select / Trim Tool (V)">V Select</button>
-              <button type="button" class="btn btn-xs" id="toolBladeBtn" title="Blade Cut Tool (B)">B Blade Cut</button>
-              <button type="button" class="btn btn-xs" id="splitAtPlayheadBtn" title="Split selected/active clip at playhead (Ctrl+B)">Split @ Playhead</button>
-              <span class="badge" id="magneticBadge">Magnetic V1: ON</span>
+              <button type="button" class="btn btn-xs pro-only" id="toolBladeBtn" title="Blade Cut Tool (B)">B Blade Cut</button>
+              <button type="button" class="btn btn-xs pro-only" id="splitAtPlayheadBtn" title="Split selected/active clip at playhead (Ctrl+B)">Split @ Playhead</button>
+              <span class="badge pro-only" id="magneticBadge">Magnetic V1: ON</span>
+              <span class="creator-only" style="font-size:11px;color:var(--text-muted);">Story Strip · Drag or click clips to trim captions</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-              <span class="timeline-keys-hint">Keys: <strong>J/K/L</strong> Shuttle · <strong>B</strong> Blade · <strong>Ctrl+Z</strong> Undo</span>
+              <span class="timeline-keys-hint pro-only">Keys: <strong>J/K/L</strong> Shuttle · <strong>B</strong> Blade · <strong>Ctrl+Z</strong> Undo</span>
               <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-muted);flex-shrink:0;">
                 Zoom
                 <input type="range" id="timelineZoomSlider" min="20" max="160" step="5" value="65" style="width:92px;padding:0;" />
@@ -669,13 +735,13 @@
       </section>
     </main>
 
-    <!-- BOTTOM 5-TAB WORKSPACE SWITCHER (DaVinci Resolve Style) -->
+    <!-- BOTTOM WORKSPACE SWITCHER (Creator 3-Step / Pro 5-Tab) -->
     <nav class="page-switcher" aria-label="Workspace Pages">
-      <button type="button" class="page-tab" data-target="media">1. Media</button>
-      <button type="button" class="page-tab" data-target="aicut">2. AI Cut</button>
-      <button type="button" class="page-tab active" data-target="edit">3. Edit</button>
-      <button type="button" class="page-tab" data-target="color">4. Color &amp; Audio</button>
-      <button type="button" class="page-tab" data-target="deliver">5. Deliver</button>
+      <button type="button" class="page-tab pro-only" data-target="media" id="tabMediaBtn">1. Media</button>
+      <button type="button" class="page-tab active" data-target="edit" id="tabEditBtn">1. Import &amp; Preview</button>
+      <button type="button" class="page-tab" data-target="aicut" id="tabAiCutBtn">2. AI Auto-Cut</button>
+      <button type="button" class="page-tab pro-only" data-target="color" id="tabColorBtn">4. Color &amp; Audio</button>
+      <button type="button" class="page-tab" data-target="deliver" id="tabDeliverBtn">3. Preview &amp; Export</button>
     </nav>
   </div>
 
