@@ -1218,17 +1218,17 @@ function updateOnboardingAndJourneyUi(statusOverride = null) {
     if (statusOverride) {
       sText.textContent = statusOverride;
     } else if (state.hasExportedMp4) {
-      sText.textContent = "Export complete! Click Open Output Folder on Deliver tab.";
+      sText.textContent = "Export complete! Your MP4 is saved.";
     } else if (state.isRendering) {
-      sText.textContent = "Rendering local MP4 via FFmpeg...";
+      sText.textContent = "Exporting your video…";
     } else if (state.isAiRunning) {
-      sText.textContent = "Running AI Cut / transcription...";
+      sText.textContent = "AI is working on your video…";
     } else if (hasTimelineClips && hasCaptions) {
-      sText.textContent = "Preview .ASS captions & open 5. Deliver to export MP4 (0 cr)";
+      sText.textContent = "Looks good? Press Export to save your MP4 (free).";
     } else if (hasTimelineClips) {
-      sText.textContent = "Clip ready on V1 — run 01 AI Cut or 02 Captions next";
+      sText.textContent = "Clip added. Next: Remove Silence, AI Auto-Cut or + Caption.";
     } else {
-      sText.textContent = "Ready — import a clip or load the sample reel";
+      sText.textContent = "Start by importing a video or trying the sample.";
     }
   }
 }
@@ -1481,8 +1481,8 @@ async function loadSampleProjectAndGuide() {
       state.playheadSec = 0.5;
       updatePlayheadUi();
       renderPreviewNow();
-      updateOnboardingAndJourneyUi("Sample AI Cut + .ASS captions ready — press Play or open 5. Deliver!");
-      showToast("Sample AI Cut loaded with .ASS kinetic captions! Press Play or open 5. Deliver.");
+      updateOnboardingAndJourneyUi("Sample cut with captions is ready. Press Play, then Export.");
+      showToast("Sample loaded with captions. Press Play, then Export.");
     }
   } catch (err) {
     showToast(`Sample project error: ${err?.message || err}`, "error");
@@ -1569,7 +1569,7 @@ function renderMediaViews() {
   const assets = [...state.mediaPool.values()];
   const countLabel = $("poolCountLabel");
   if (countLabel) {
-    countLabel.textContent = `${assets.length} local asset${assets.length === 1 ? "" : "s"}`;
+    countLabel.textContent = assets.length ? `${assets.length} file${assets.length === 1 ? "" : "s"}` : "No files yet";
   }
 
   // Edit Page Top-Left Media Pool
@@ -1593,7 +1593,7 @@ function renderMediaViews() {
         });
         const safeName = escapeHtml(item.name);
         const safeSub = escapeHtml(
-          item.proxyStatus === "generating" ? "Proxy..." : item.encoder || item.proxyStatus
+          item.proxyStatus === "generating" ? "Preparing preview…" : item.proxyStatus === "source-direct" ? "Ready" : state.uiMode === "pro" ? item.encoder || item.proxyStatus : "Ready"
         );
         card.innerHTML = `
           <div class="media-thumb">${item.kind === "image" ? `<img src="${escapeHtml(item.playbackUrl)}" alt="" />` : escapeHtml(item.kind.toUpperCase())}</div>
@@ -1601,7 +1601,7 @@ function renderMediaViews() {
             <div class="media-name" title="${safeName}">${safeName}</div>
             <div class="media-sub">${item.durationSec.toFixed(1)}s · ${safeSub}</div>
           </div>
-          <button type="button" class="btn btn-xs">+ TL</button>
+          <button type="button" class="btn btn-xs" title="Add to the timeline">+ Add</button>
         `;
         card.addEventListener("click", (e) => {
           if (e.target.tagName === "BUTTON") {
@@ -2189,22 +2189,22 @@ function renderInspector() {
   delBtn.disabled = !sel;
 
   if (!sel) {
-    titleEl.textContent = "Inspector (Global .ASS)";
+    titleEl.textContent = "Project Settings";
     clipBox.style.display = "none";
     capBox.style.display = "none";
   } else if (sel.kind === "graphic") {
-    titleEl.textContent = `Inspector — Motion Graphic (${sel.item.type})`;
+    titleEl.textContent = `Graphic — ${sel.item.type}`;
     clipBox.style.display = "none";
     capBox.style.display = "none";
   } else if (sel.kind === "caption") {
-    titleEl.textContent = "Inspector — Caption";
+    titleEl.textContent = "Caption";
     clipBox.style.display = "none";
     capBox.style.display = "block";
     $("inspCaptionText").value = sel.item.text || "";
     $("inspCapStart").value = Number(sel.item.startSec || 0).toFixed(2);
     $("inspCapEnd").value = Number(sel.item.endSec || 1).toFixed(2);
   } else {
-    titleEl.textContent = `Inspector — ${sel.item.track} (${sel.item.name.slice(0, 14)})`;
+    titleEl.textContent = `Clip — ${sel.item.name.slice(0, 22)}${state.uiMode === "pro" ? ` (${sel.item.track})` : ""}`;
     clipBox.style.display = "block";
     capBox.style.display = "none";
     const isAud = sel.kind === "audio";
@@ -2975,7 +2975,7 @@ async function runAiTool(toolId) {
       state.hasRunAiCut = true;
       state.playheadSec = 0;
       renderPreviewNow();
-      updateOnboardingAndJourneyUi("Local AI Cut applied — preview .ASS captions or export MP4.");
+      updateOnboardingAndJourneyUi("Free offline cut applied. Check it, then Export.");
       showToast("AI Cut & Auto-Reframe applied (dead-air trim + 1.12x hook punch).");
       return;
     }
@@ -3134,7 +3134,7 @@ async function runAiTool(toolId) {
       );
       if (state.playheadSec > total) state.playheadSec = 0;
       renderPreviewNow();
-      showToast(`.ASS Kinetic Captions generated (${chunks.length} cues) — live in viewer!`);
+      showToast(`Captions added (${chunks.length} lines). Press Play to check them.`);
       return;
     }
 
@@ -3813,7 +3813,7 @@ function wireEvents() {
       walletClient.cancelSignIn().catch(() => {});
       walletClient.clearAuthError();
       clearAuthRecovery();
-      showToast("Offline NLE Mode active — local import, AI Peak Cut, .ASS captions & MP4 export work at 0 credits.");
+      showToast("Offline mode: importing, cutting, captions and MP4 export still work, free.");
     });
   });
 
@@ -3971,7 +3971,7 @@ async function bootstrap() {
   });
 
   walletClient.subscribe((snap) => {
-    const balText = snap.wallet.balance !== null ? `${snap.wallet.balance} cr` : "-- cr";
+    const balText = snap.wallet.balance !== null ? `${snap.wallet.balance} credits` : snap.user ? "…" : "Sign in";
     if ($("copilotWalletBalance")) $("copilotWalletBalance").textContent = balText;
     if ($("aiCutWalletBalance")) $("aiCutWalletBalance").textContent = balText;
 
@@ -4002,9 +4002,9 @@ async function bootstrap() {
       if ($("aiCutUltraStatus")) $("aiCutUltraStatus").textContent = "Standard";
       clearAuthRecovery();
     } else {
-      if ($("topWalletBadge")) $("topWalletBadge").textContent = snap.offline ? "Offline NLE Mode" : "Wallet: Sign In";
+      if ($("topWalletBadge")) $("topWalletBadge").textContent = snap.offline ? "Offline mode" : "Credits: sign in";
       if ($("authActionBtn")) {
-        $("authActionBtn").textContent = "Sign In (Cloud AI)";
+        $("authActionBtn").textContent = "Sign In";
         $("authActionBtn").title = "Sign in with Google via system browser";
       }
       if ($("copilotSignInBtn")) $("copilotSignInBtn").textContent = "Sign In";
@@ -4130,6 +4130,7 @@ async function bootstrap() {
     fetchWithTimeout,
     getAspectDimensions,
     isTauriRuntime,
+    matchEditorPackToAspect,
     getViewer: () => viewerRenderer,
     renderTimeline,
     renderInspector,
@@ -4169,7 +4170,29 @@ async function bootstrap() {
 }
 
 function getActivePack() {
+  if (state.activePackId === "none") return null;
   return state.editorPacks.find((p) => p.id === state.activePackId) || state.editorPacks[0] || null;
+}
+
+/**
+ * Keep the editing style in step with a new project's shape: a 16:9 project should not
+ * keep a 9:16 "Short-Form Reel" style (its label, look and AI prompt). Picks the first
+ * style made for that aspect, or "Basic (no style)" when none exists (1:1, 4:5).
+ */
+function matchEditorPackToAspect(aspect) {
+  const active = getActivePack();
+  if (!active || active.aspectRatio !== aspect) {
+    const match = state.editorPacks.find((p) => p.aspectRatio === aspect);
+    if (match) {
+      state.activePackId = match.id;
+      applyEditorPackToStore(store, match, getAspectDimensions);
+      store.undoStack.length = 0;
+      store.markSaved();
+    } else {
+      state.activePackId = "none";
+    }
+  }
+  renderEditorPacksUi();
 }
 
 function applyUiMode(mode, { silent = false } = {}) {
@@ -4226,13 +4249,14 @@ function renderEditorPacksUi() {
   const active = getActivePack();
 
   if (select) {
-    select.innerHTML = state.editorPacks
+    select.innerHTML = `<option value="none"${state.activePackId === "none" ? " selected" : ""}>Basic (no style)</option>` + state.editorPacks
       .map(
         (p) =>
           `<option value="${escapeHtml(p.id)}"${p.id === state.activePackId ? " selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.aspectRatio)} · ${escapeHtml(p.source)})</option>`
       )
       .join("");
   }
+  if (meta && !active) meta.textContent = "";
   if (meta && active) {
     meta.textContent = `${active.aspectRatio} · ${active.fps}fps · Grade: ${active.colorGrade} · Avg Cut: ${active.pacing?.avgCutSec || 2.5}s`;
   }
@@ -4260,6 +4284,11 @@ function renderEditorPacksUi() {
 }
 
 function selectAndApplyPack(packId) {
+  if (packId === "none") {
+    state.activePackId = "none";
+    renderEditorPacksUi();
+    return;
+  }
   const pack = state.editorPacks.find((p) => p.id === packId);
   if (!pack) return;
   state.activePackId = pack.id;
@@ -4413,7 +4442,7 @@ function renderAssetSearchResults() {
         showToast(`Asset cache error: ${err?.message || err}`, "error");
       } finally {
         addBtn.disabled = false;
-        addBtn.textContent = `Cache & + ${item.trackHint || "V2"}`;
+        addBtn.textContent = state.uiMode === "pro" ? `Cache & + ${item.trackHint || "V2"}` : "+ Add";
       }
     });
     container.appendChild(card);

@@ -115,13 +115,13 @@
       <section class="page" id="page-aicut" data-page="aicut">
         <div class="panel">
           <div class="panel-header">
-            <span>Belvoid · Taxtron AI Director — Tier &amp; Creator DNA</span>
+            <span>AI Auto-Cut</span>
             <span class="badge badge-violet" id="aiCutTierBadge">Essential • 12 cr</span>
           </div>
           <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
             <div class="wallet-card">
               <div class="wallet-row">
-                <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Live Credit Wallet</span>
+                <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Credits</span>
                 <span class="badge badge-teal" id="aiCutUltraStatus">Standard</span>
               </div>
               <div class="wallet-row">
@@ -143,11 +143,11 @@
             </div>
 
             <div class="inspector-section" style="margin-bottom:0;">
-              <h4>8 AI Studio Tools</h4>
+              <h4>AI tools</h4>
               <div class="ai-tools-mini-grid" id="aiCutToolsGrid">
                 <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="cut" title="AI Cut & Auto-Reframe (Dead air + 1.12x hook)">01 AI Cut</button>
                 <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="captions" title=".ASS AI Kinetic Captions">02 Captions</button>
-                <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="stt" title="Speech-to-Text Transcription (16kHz)">03 STT</button>
+                <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="stt" title="Turn speech into text">03 Transcript</button>
                 <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="voiceover" title="AI Voiceover TTS -> A2 track">04 Voiceover</button>
                 <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="bg_removal" title="Toggle AI Background Isolation">05 BG Remove</button>
                 <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="face_mask" title="Toggle Object / Face Mask Framing">06 Face Mask</button>
@@ -172,29 +172,29 @@
             </div>
 
             <div>
-              <label for="aiCutPromptInput" style="display:block;font-size:11px;color:var(--text-muted);margin-bottom:4px;">Direction Prompt (optional — leave blank for Zero-Prompt Listen-First cut)</label>
-              <textarea id="aiCutPromptInput" rows="3" style="width:100%;" placeholder="e.g., Cut dead air aggressively, zoom punch on opening 2s hook, crisp kinetic captions..."></textarea>
+              <label for="aiCutPromptInput" style="display:block;font-size:11px;color:var(--text-muted);margin-bottom:4px;">What should the AI do? (optional — leave empty and it decides from what you say)</label>
+              <textarea id="aiCutPromptInput" rows="3" style="width:100%;" placeholder="e.g. Cut all the pauses, zoom in at the start, add bold captions…"></textarea>
             </div>
 
-            <button type="button" class="btn btn-primary" id="aiCutRunBtn">Run Cloud AI Auto-Edit (Taxtron by Belvoid Cloud API)</button>
+            <button type="button" class="btn btn-primary" id="aiCutRunBtn">Run AI Auto-Cut (cloud)</button>
 
             <div class="recovery-banner" id="aiCutApiRecovery" style="display:none;" role="alert">
               <div class="recovery-title" id="aiCutApiRecoveryTitle">Cloud AI Recovery</div>
               <div class="recovery-msg" id="aiCutApiRecoveryMsg"></div>
               <div class="recovery-actions">
                 <button type="button" class="btn btn-xs btn-primary" data-ai-retry>Retry Cloud AI</button>
-                <button type="button" class="btn btn-xs" data-ai-local-cut>Run Local Peak Cut (0 cr)</button>
+                <button type="button" class="btn btn-xs" data-ai-local-cut>Free offline cut (0 credits)</button>
                 <button type="button" class="btn btn-xs" data-ai-recovery-dismiss>Dismiss</button>
               </div>
             </div>
 
-            <div class="inspector-section">
+            <div class="inspector-section pro-only">
               <h4>Manual Edit-Delta Summary (Ultra DNA Sync)</h4>
               <pre class="console-log" id="aiCutDeltaJson" style="min-height:110px;max-height:160px;">{}</pre>
             </div>
 
-            <div class="inspector-section">
-              <h4>Creator DNA (`users/{uid}/wallet/main.styleProfile`)</h4>
+            <div class="inspector-section pro-only">
+              <h4>Creator DNA (your learned editing style)</h4>
               <pre class="console-log" id="aiCutDnaJson" style="min-height:90px;max-height:140px;">{}</pre>
             </div>
           </div>
@@ -202,20 +202,20 @@
 
         <div class="panel">
           <div class="panel-header">
-            <span>Extracted 16kHz Audio Waveform &amp; AI Cut Sheet</span>
+            <span>Audio &amp; Cuts</span>
             <span class="badge" id="aiCutStatusBadge">Idle</span>
           </div>
           <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
             <div class="inspector-section">
-              <h4>Master Audio Peak Overview</h4>
+              <h4>Waveform</h4>
               <canvas id="aiCutWaveCanvas" width="900" height="110" style="width:100%;height:110px;background:#070b12;border:1px solid var(--border);border-radius:6px;display:block;"></canvas>
             </div>
             <div class="inspector-section">
-              <h4>Speech-to-Text Transcript (STT)</h4>
-              <pre class="console-log" id="aiTranscriptBox" style="min-height:80px;max-height:130px;">Run 03 STT or Cloud AI Auto-Edit to inspect verbatim transcript and caption cues.</pre>
+              <h4>Transcript</h4>
+              <pre class="console-log" id="aiTranscriptBox" style="min-height:80px;max-height:130px;">Run the AI Auto-Cut or 03 Transcript to see what was said.</pre>
             </div>
             <div class="inspector-section" style="flex:1;overflow:auto;">
-              <h4>Active Timeline Cuts &amp; Kinetic Captions</h4>
+              <h4>Cuts &amp; Captions</h4>
               <div id="aiCutSummaryList" style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);">
                 Import media and run AI Auto-Edit (or edit manually on the Edit page) to view cut breakdown here.
               </div>
@@ -244,7 +244,7 @@
               <div class="creator-only creator-brief-card">
                 <div class="creator-step-title">Step 1 · Import &amp; Pick Style</div>
                 <div style="font-size:11px;color:var(--text-muted);line-height:1.45;">
-                  Drop a clip, pick a look, then click <strong>Run AI Auto-Cut</strong> or export locally at 0 credits.
+                  Add your video, then use <strong>Remove Silence</strong> (free) or <strong>AI Auto-Cut</strong>. Exporting is always free.
                 </div>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
                   <button type="button" class="btn btn-xs btn-primary" id="creatorQuickCutBtn">2. AI Auto-Cut</button>
@@ -252,7 +252,7 @@
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);">
-                <span id="poolCountLabel">0 local assets</span>
+                <span id="poolCountLabel">No files yet</span>
                 <button type="button" class="btn btn-xs" id="addCaptionBtn">+ Caption</button>
               </div>
               <div class="media-list" id="editMediaPoolList">
@@ -266,7 +266,7 @@
             <div class="dock-pane" id="dock-copilot">
               <div class="wallet-card">
                 <div class="wallet-row">
-                  <span style="font-size:10.5px;text-transform:uppercase;font-weight:700;color:var(--text-muted);">Firestore Wallet</span>
+                  <span style="font-size:10.5px;text-transform:uppercase;font-weight:700;color:var(--text-muted);">Credits</span>
                   <span class="badge badge-teal" id="copilotAuthStatus">Offline / Guest</span>
                 </div>
                 <div class="wallet-row">
@@ -288,13 +288,13 @@
               </div>
 
               <div class="inspector-section" style="margin-bottom:0;padding:7px;">
-                <h4 style="margin-bottom:5px;">Active Editor Pack</h4>
+                <h4 style="margin-bottom:5px;">Editing Style</h4>
                 <select id="activePackQuickSelect" aria-label="Editor Pack Preset" style="width:100%;font-size:11.5px;"></select>
-                <div id="activePackQuickMeta" style="font-size:10.5px;color:var(--text-muted);margin-top:4px;"></div>
+                <div id="activePackQuickMeta" class="pro-only" style="font-size:10.5px;color:var(--text-muted);margin-top:4px;"></div>
               </div>
 
               <div class="inspector-section" style="margin-bottom:0;padding:7px;">
-                <h4 style="margin-bottom:6px;">8 AI Tools (Live Preview Sync)</h4>
+                <h4 style="margin-bottom:6px;">AI Tools</h4>
                 <div class="ai-tools-mini-grid" id="copilotAiToolsGrid">
                   <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="cut" title="AI Cut & Auto-Reframe">Cut</button>
                   <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="captions" title=".ASS Kinetic Captions">Captions</button>
@@ -326,7 +326,7 @@
                 id="copilotPromptInput"
                 rows="3"
                 style="width:100%;"
-                placeholder="Brief Taxtron AI (e.g., punchy hook, clean captions, cut pauses)..."
+                placeholder="Tell the AI what you want (e.g. punchy start, clean captions, cut pauses)…"
               ></textarea>
 
               <button type="button" class="btn btn-primary" id="copilotRunAiBtn">
@@ -397,7 +397,7 @@
         <!-- ZONE 2 (Top-Center): HTML5 Canvas / WebGL2 Program Viewer -->
         <section class="panel edit-zone-viewer">
           <div class="panel-header">
-            <span>Program Viewer (<span id="viewerRendererMode">WebGL2</span>)</span>
+            <span>Preview<span class="pro-only"> (<span id="viewerRendererMode">WebGL2</span>)</span></span>
             <div style="display:flex;align-items:center;gap:6px;">
               <select id="aspectSelect" aria-label="Aspect Ratio" style="padding:2px 6px;font-size:11px;">
                 <option value="9:16">9:16 Reels (1080×1920)</option>
@@ -421,32 +421,32 @@
             <div class="onboarding-overlay" id="firstRunOnboarding" role="region" aria-label="First-Run Quick Start">
               <div class="onboarding-card">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <span class="badge badge-teal">First Cut Quick Start • 0 Credits Local</span>
+                  <span class="badge badge-teal">Quick start · free on your PC</span>
                   <button type="button" class="btn btn-xs" id="dismissOnboardingBtn" title="Hide guide">Hide</button>
                 </div>
-                <h3>Create Your First AI Cut in 4 Steps</h3>
+                <h3>Make your first video in 4 steps</h3>
                 <ol class="onboarding-steps">
-                  <li><strong>Import or Sample:</strong> Open an MP4/MOV/PNG clip or load the built-in 5s sample reel.</li>
-                  <li><strong>Run AI Cut:</strong> Trim dead air, apply 1.12x hook zoom, and generate kinetic captions.</li>
-                  <li><strong>Preview .ASS:</strong> Scrub and customize caption font, highlight color, and safe guides.</li>
-                  <li><strong>Export MP4:</strong> Render locally at 0 credits using bundled FFmpeg.</li>
+                  <li><strong>Add a video:</strong> Import your clip (MP4, MOV, PNG…) or try the sample.</li>
+                  <li><strong>Cut it:</strong> Remove pauses for free, or let the AI cut it and add captions.</li>
+                  <li><strong>Captions:</strong> Check the captions and pick a font and colour.</li>
+                  <li><strong>Export:</strong> Save an MP4 on your PC. Free, no credits needed.</li>
                 </ol>
                 <div class="onboarding-actions">
-                  <button type="button" class="btn btn-primary" id="onboardingImportBtn">+ Import Local Video</button>
-                  <button type="button" class="btn btn-gold" id="onboardingSampleBtn">Load Sample Clip &amp; Try AI Cut</button>
+                  <button type="button" class="btn btn-primary" id="onboardingImportBtn">+ Import Video</button>
+                  <button type="button" class="btn btn-gold" id="onboardingSampleBtn">Try the Sample Clip</button>
                 </div>
               </div>
             </div>
           </div>
 
           <div class="journey-bar" id="journeyBar" aria-label="Project Stage Progress">
-            <span class="journey-step active" id="journeyStepImport">1. Import Media</span>
+            <span class="journey-step active" id="journeyStepImport">1. Import</span>
             <span class="journey-sep">&rarr;</span>
             <span class="journey-step" id="journeyStepAiCut">2. AI Cut</span>
             <span class="journey-sep">&rarr;</span>
-            <span class="journey-step" id="journeyStepCaptions">3. .ASS Captions</span>
+            <span class="journey-step" id="journeyStepCaptions">3. Captions</span>
             <span class="journey-sep">&rarr;</span>
-            <span class="journey-step" id="journeyStepExport">4. Export MP4</span>
+            <span class="journey-step" id="journeyStepExport">4. Export</span>
             <span class="journey-status" id="journeyStatusText">Ready — import a clip or load the sample reel</span>
           </div>
 
@@ -475,54 +475,54 @@
           </div>
           <div class="panel-body" id="inspectorBody">
             <!-- Video / Audio Clip Controls (Pro Fine-Tuning) -->
-            <div id="inspectorClipControls" class="pro-only" style="display:none;">
+            <div id="inspectorClipControls" style="display:none;">
               <div class="inspector-section">
-                <h4>Clip Transform &amp; Zoom</h4>
+                <h4>Framing &amp; Zoom</h4>
                 <div class="field-row">
                   <label for="inspScale">Zoom / Scale</label>
                   <input type="range" id="inspScale" min="0.5" max="2.2" step="0.02" value="1.0" />
                   <span class="field-val" id="inspScaleVal">1.00x</span>
                 </div>
-                <div class="field-row">
+                <div class="field-row bv-creator-hide">
                   <label for="inspPosX">Position X</label>
                   <input type="range" id="inspPosX" min="-400" max="400" step="2" value="0" />
                   <span class="field-val" id="inspPosXVal">0px</span>
                 </div>
-                <div class="field-row">
+                <div class="field-row bv-creator-hide">
                   <label for="inspPosY">Position Y</label>
                   <input type="range" id="inspPosY" min="-400" max="400" step="2" value="0" />
                   <span class="field-val" id="inspPosYVal">0px</span>
                 </div>
-                <div class="field-row">
+                <div class="field-row bv-creator-hide">
                   <label for="inspOpacity">Opacity</label>
                   <input type="range" id="inspOpacity" min="0.1" max="1" step="0.02" value="1" />
                   <span class="field-val" id="inspOpacityVal">100%</span>
                 </div>
                 <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);margin-top:4px;">
-                  <input type="checkbox" id="inspZoomPunch" /> Viral Hook Zoom Punch (1.12x)
+                  <input type="checkbox" id="inspZoomPunch" /> Zoom in slightly (hook zoom 1.12x)
                 </label>
-                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);margin-top:4px;">
+                <label class="bv-creator-hide" style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);margin-top:4px;">
                   <input type="checkbox" id="inspBgRemoval" /> AI Background Isolation
                 </label>
-                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);margin-top:4px;">
+                <label class="bv-creator-hide" style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);margin-top:4px;">
                   <input type="checkbox" id="inspFaceMask" /> AI Object / Face Masking
                 </label>
               </div>
 
               <div class="inspector-section">
-                <h4>Speed &amp; Audio Gain</h4>
+                <h4>Speed &amp; Volume</h4>
                 <div class="field-row">
                   <label for="inspSpeed">Clip Speed</label>
                   <input type="range" id="inspSpeed" min="0.5" max="2.0" step="0.05" value="1.0" />
                   <span class="field-val" id="inspSpeedVal">1.00x</span>
                 </div>
                 <div class="field-row">
-                  <label for="inspGainDb">Audio Gain</label>
+                  <label for="inspGainDb">Volume</label>
                   <input type="range" id="inspGainDb" min="-24" max="12" step="0.5" value="0" />
                   <span class="field-val" id="inspGainDbVal">0.0 dB</span>
                 </div>
                 <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);">
-                  <input type="checkbox" id="inspMuteClip" /> Mute Clip Audio
+                  <input type="checkbox" id="inspMuteClip" /> Mute this clip
                 </label>
               </div>
             </div>
@@ -539,7 +539,7 @@
 
             <!-- Always-Available Global .ass Caption Style Controls -->
             <div class="inspector-section">
-              <h4>.ASS Burn-In Caption Style</h4>
+              <h4>Caption Style</h4>
               <div class="field-row">
                 <label for="capFontName">Font</label>
                 <select id="capFontName" style="grid-column:2 / span 2;">
@@ -568,7 +568,7 @@
                 </label>
               </div>
               <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);margin-top:7px;">
-                <input type="checkbox" id="capUppercase" checked /> Uppercase Kinetic Captions
+                <input type="checkbox" id="capUppercase" checked /> ALL CAPS captions
               </label>
             </div>
           </div>
@@ -582,7 +582,7 @@
               <button type="button" class="btn btn-xs pro-only" id="toolBladeBtn" title="Blade Cut Tool (B)">B Blade Cut</button>
               <button type="button" class="btn btn-xs pro-only" id="splitAtPlayheadBtn" title="Split selected/active clip at playhead (Ctrl+B)">Split @ Playhead</button>
               <span class="badge pro-only" id="magneticBadge">Magnetic V1: ON</span>
-              <span class="creator-only" style="font-size:11px;color:var(--text-muted);">Story Strip · Drag or click clips to trim captions</span>
+              <span class="creator-only" style="font-size:11px;color:var(--text-muted);">Click a clip to select it · drag its edges to trim</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;min-width:0;">
               <span class="timeline-keys-hint pro-only">Keys: <strong>J/K/L</strong> Shuttle · <strong>B</strong> Blade · <strong>Ctrl+Z</strong> Undo</span>
@@ -686,12 +686,12 @@
       <section class="page" id="page-deliver" data-page="deliver">
         <div class="panel">
           <div class="panel-header">
-            <span>Render Settings — Local FFmpeg Sidecar</span>
-            <span class="badge badge-gold">0 Credits • Offline</span>
+            <span>Export Settings</span>
+            <span class="badge badge-gold">Free · works offline</span>
           </div>
           <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
             <div class="inspector-section">
-              <h4>Output Specification</h4>
+              <h4>Video</h4>
               <div class="field-row">
                 <label for="deliverResolution">Resolution</label>
                 <select id="deliverResolution" style="grid-column:2 / span 2;">
@@ -709,26 +709,26 @@
                 </select>
               </div>
               <label style="display:flex;align-items:center;gap:7px;font-size:12px;margin-top:6px;">
-                <input type="checkbox" id="deliverBurnCaptions" checked /> Burn in <code>.ass</code> Kinetic Captions
+                <input type="checkbox" id="deliverBurnCaptions" checked /> Show captions in the video
               </label>
             </div>
 
             <div class="inspector-section">
-              <h4>Local Destination Path</h4>
+              <h4>Save To</h4>
               <div style="display:flex;gap:6px;">
-                <input type="text" id="deliverOutputPath" style="flex:1;" placeholder="Choose output .mp4 path..." />
+                <input type="text" id="deliverOutputPath" style="flex:1;" placeholder="Choose where to save the video…" />
                 <button type="button" class="btn btn-xs" id="chooseOutputPathBtn">Browse...</button>
               </div>
             </div>
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary" id="startLocalRenderBtn" style="flex:1;">Start Local Render (0 Credits)</button>
+              <button type="button" class="btn btn-primary" id="startLocalRenderBtn" style="flex:1;">Export MP4 (free)</button>
               <button type="button" class="btn btn-danger" id="cancelLocalRenderBtn" disabled>Cancel</button>
               <button type="button" class="btn" id="revealExportBtn" style="display:none;">Open Output Folder</button>
             </div>
 
             <div class="inspector-section">
-              <h4>Live FFmpeg Progress (<code>-progress pipe:1</code>)</h4>
+              <h4>Progress</h4>
               <div class="progress-track" style="margin-bottom:8px;">
                 <div class="progress-fill" id="deliverProgressFill"></div>
               </div>
@@ -742,11 +742,11 @@
 
         <div class="panel">
           <div class="panel-header">
-            <span>Render Pipeline Telemetry &amp; FFmpeg Console</span>
+            <span>Export Log</span>
             <button type="button" class="btn btn-xs" id="clearRenderLogBtn">Clear Log</button>
           </div>
           <div class="panel-body" style="display:flex;flex-direction:column;">
-            <pre class="console-log" id="deliverConsoleLog" style="flex:1;">Belvoid Studio Desktop NLE v2.0.0 (Taxtron Engine) ready. Local rendering uses the bundled FFmpeg sidecar at 0 credits.</pre>
+            <pre class="console-log" id="deliverConsoleLog" style="flex:1;">Ready to export. Exports run on your PC and are free.</pre>
           </div>
         </div>
       </section>

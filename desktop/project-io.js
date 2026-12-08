@@ -461,6 +461,7 @@ export function installProjectIO(host) {
     const edl = createInitialEdl();
     edl.aspectRatio = ASPECT_PRESETS[aspect] ? aspect : "9:16";
     store.replaceEdl(edl, { markClean: true });
+    host.matchEditorPackToAspect?.(edl.aspectRatio);
     currentPath = "";
     state.playheadSec = 0;
     state.shuttleSpeed = 0;

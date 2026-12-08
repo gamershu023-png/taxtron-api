@@ -421,7 +421,7 @@ export async function searchCommercialSafeAssets({
 
   // 4. If no direct keys configured (or to enrich results), use Taxtron Stock Proxy + Wikimedia CC0
   if (!pexelsKey && !pixabayKey) {
-    notices.push("No local Pexels/Pixabay API key set — searching Taxtron Open Stock, Wikimedia Commons & CC0 SFX.");
+    notices.push("Free stock clips and sound effects you can use in any video (no API key needed).");
     try {
       const stockRes = await fetchJsonWithTimeout(
         `${AI_API_BASE}/stock-broll`,

@@ -104,7 +104,7 @@ export function installExportModal(host) {
     row.className = "field-row";
     row.innerHTML = `<label for="deliverBitrate">Bitrate</label>
       <select id="deliverBitrate" style="grid-column:2 / span 2;">
-        <option value="0">Constant Quality (CRF)</option>
+        <option value="0">Best quality (recommended)</option>
         <option value="2500">2.5 Mbps</option><option value="5000">5 Mbps</option>
         <option value="8000">8 Mbps</option><option value="10000">10 Mbps</option>
         <option value="16000">16 Mbps</option><option value="35000">35 Mbps</option>

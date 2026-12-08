@@ -1353,3 +1353,14 @@ body.mode-pro .track-mini-btn {
     display: none !important;
   }
 }
+
+/* Creator Mode inspector: a selected clip shows the simple controls (zoom, speed,
+   volume, mute, fades); keyframes, position/opacity, reframe, transitions and AI
+   masking stay in Pro. */
+body.mode-creator #inspectorClipControls .bv-creator-hide,
+body.mode-creator #inspectorClipControls .bv-kf-ctl,
+body.mode-creator #inspectorClipControls .bv-video-only,
+body.mode-creator #bvReframeSection,
+body.mode-creator #bvRampDetails {
+  display: none !important;
+}

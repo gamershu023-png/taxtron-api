@@ -282,7 +282,7 @@ export function installBelvoidStudio(baseHost) {
     }
     const badge = $("bvVersionBadge");
     if (badge) badge.textContent = `v${host.appVersion}`;
-    host.appendLog("deliverConsoleLog", `Belvoid Studio v${host.appVersion} (Taxtron Engine) ready. ${isTauriRuntime() ? "Local FFmpeg renders cost 0 credits." : "Browser preview mode."}`);
+    host.appendLog("deliverConsoleLog", `Belvoid Studio v${host.appVersion} ready. ${isTauriRuntime() ? "Exports are free and run on your PC." : "Browser preview mode."}`);
     updateWindowTitle();
     installWebDownloadBanner(host).catch(() => {});
     const recovered = await projects.checkRecovery().catch(() => false);
