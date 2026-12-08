@@ -330,6 +330,74 @@
     }
   }
 
+  const DEVANAGARI_RE = /[\u0900-\u097F]/;
+
+  function hasDevanagariText(text) {
+    return DEVANAGARI_RE.test(String(text || ""));
+  }
+
+  function getCanvasFontStack(text, baseStack) {
+    const fallback = baseStack || '"Plus Jakarta Sans", "Inter", sans-serif';
+    return hasDevanagariText(text) ? `"Noto Sans Devanagari", ${fallback}` : fallback;
+  }
+
+  function getCaptionFontStack(text) {
+    return getCanvasFontStack(text, '"Plus Jakarta Sans", "Inter", sans-serif');
+  }
+
+  /**
+   * Spring-pop scale emphasis aligned with Modal ASS/libass (\t(0,95,\fscx112\fscy112)):
+   * Active spoken words spring-pop over 95ms and settle at 1.12x (112%),
+   * while highlighted power words maintain subtle 1.06x emphasis.
+   */
+  function getCaptionWordSpringScale(isActive, isPower, wordElapsedSec, theme) {
+    if (isActive) {
+      const t = clamp((Number(wordElapsedSec) || 0) / 0.095, 0, 1);
+      if (theme === "vlog_natural") {
+        return 1 + 0.06 * easeOutCubic(t);
+      }
+      return 1 + 0.12 * easeOutBack(t);
+    }
+    if (isPower) {
+      return theme === "vlog_natural" ? 1.03 : 1.06;
+    }
+    return 1.0;
+  }
+
+  /**
+   * Enforce 9:16 Reels/Shorts safe-zone clearance (yPct <= 78, bottom <= 0.80*H, width <= 0.78*W)
+   * matching Modal `_build_ass_subtitles` and `drawSafeZones`.
+   */
+  function computeCaptionSafePosition(canvasW, canvasH, options, totalH, lineHeight, padY) {
+    const opts = options || {};
+    const isPortrait916 = opts.aspectRatio === "9:16" || (!opts.aspectRatio && canvasH > canvasW);
+    const maxYPct = isPortrait916 ? 78 : 86;
+    const rawY = Number(opts.yPct);
+    const clampedYPct = clamp(Number.isFinite(rawY) ? rawY : 76, 20, maxYPct);
+    const yFrac = clampedYPct / 100;
+    const maxLineW = canvasW * (isPortrait916 ? 0.78 : 0.84);
+    const topSafeY = canvasH * (isPortrait916 ? 0.13 : 0.08);
+    const bottomSafeY = canvasH * (isPortrait916 ? 0.80 : 0.92);
+    const safeTotalH = Math.max(0, Number(totalH) || 0);
+    const safeLineH = Math.max(1, Number(lineHeight) || 1);
+    const safePadY = Math.max(0, Number(padY) || 0);
+
+    const rawBaseY = canvasH * yFrac - safeTotalH / 2 + safeLineH / 2;
+    const minBaseY = topSafeY + safeLineH / 2 + safePadY;
+    const maxBaseY = bottomSafeY - (safeTotalH - safeLineH / 2) - safePadY;
+    const baseY = maxBaseY >= minBaseY ? clamp(rawBaseY, minBaseY, maxBaseY) : rawBaseY;
+
+    return {
+      isPortrait916,
+      maxYPct,
+      yPct: clampedYPct,
+      maxLineW,
+      topSafeY,
+      bottomSafeY,
+      baseY
+    };
+  }
+
   /**
    * Draw kinetic word-by-word captions synced to the edited timeline.
    */
@@ -338,13 +406,14 @@
 
     const opts = options || {};
     const theme = opts.theme || "kinetic_pop";
-    const yPct = clamp(Number(opts.yPct) || 76, 15, 92) / 100;
     const userScale = clamp(Number(opts.scale) || 1.0, 0.65, 1.5);
 
     const minDim = Math.min(canvasW, canvasH);
     const fontSize = Math.round(minDim * 0.072 * userScale);
     const wordGap = Math.round(fontSize * 0.34);
-    const maxLineW = canvasW * 0.86;
+    const lineHeight = fontSize * 1.32;
+    const safeMetricsPre = computeCaptionSafePosition(canvasW, canvasH, opts, lineHeight, lineHeight, 0);
+    const maxLineW = safeMetricsPre.maxLineW;
 
     const phraseElapsed = Math.max(0, editedTime - caption.startSec);
     const phraseEnter = easeOutBack(clamp(phraseElapsed / 0.16, 0, 1));
@@ -352,9 +421,12 @@
     const phraseExit = clamp(phraseRemaining / 0.1, 0, 1);
     const phraseAlpha = clamp(phraseEnter, 0, 1) * phraseExit;
 
+    const phraseText = caption.words.map((w) => String(w.text || "").trim()).join(" ");
+    const captionFontStack = getCaptionFontStack(phraseText);
+
     ctx.save();
     ctx.globalAlpha = phraseAlpha;
-    ctx.font = `800 ${fontSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    ctx.font = `800 ${fontSize}px ${captionFontStack}`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
 
@@ -364,8 +436,9 @@
       const width = ctx.measureText(text).width;
       const isActive = editedTime >= w.startSec && editedTime <= w.endSec;
       const isSpoken = editedTime >= w.startSec;
-      const activeProg = isActive ? clamp((editedTime - w.startSec) / Math.max(0.08, w.endSec - w.startSec), 0, 1) : 0;
-      return { word: w, text, width, isActive, isSpoken, activeProg };
+      const wordElapsed = isActive ? Math.max(0, editedTime - w.startSec) : 0;
+      const activeProg = isActive ? clamp(wordElapsed / Math.max(0.08, w.endSec - w.startSec), 0, 1) : 0;
+      return { word: w, text, width, isActive, isSpoken, wordElapsed, activeProg };
     });
 
     const lines = [];
@@ -387,9 +460,10 @@
       lines.push({ items: currentLine, width: currentW });
     }
 
-    const lineHeight = fontSize * 1.32;
     const totalH = lines.length * lineHeight;
-    const baseY = canvasH * yPct - totalH / 2 + lineHeight / 2;
+    const backdropPadY = theme === "claude_clean" || theme === "brand_clean" ? fontSize * 0.32 : fontSize * 0.18;
+    const safeMetrics = computeCaptionSafePosition(canvasW, canvasH, opts, totalH, lineHeight, backdropPadY);
+    const baseY = safeMetrics.baseY;
 
     // Subtle compact frosted backdrop for Claude Clean & Brand Clean themes (never full-screen)
     if (theme === "claude_clean" || theme === "brand_clean") {
@@ -422,9 +496,7 @@
 
       for (const item of line.items) {
         const cx = x + item.width / 2;
-        const popScale = item.isActive
-          ? 1 + (theme === "vlog_natural" ? 0.06 : 0.13) * Math.sin(clamp(item.activeProg * 2.2, 0, 1) * Math.PI)
-          : 1;
+        const popScale = getCaptionWordSpringScale(item.isActive, Boolean(item.word.highlight), item.wordElapsed, theme);
 
         ctx.save();
         ctx.translate(cx, y);
@@ -1693,7 +1765,7 @@
     if (showCaptions && edl) {
       const caption = global.TaxtronEDL.getActiveCaption(edl, editedTime);
       if (caption) {
-        drawKineticCaptions(ctx, caption, editedTime, canvasW, canvasH, captionOptions);
+        drawKineticCaptions(ctx, caption, editedTime, canvasW, canvasH, { ...captionOptions, aspectRatio });
       }
     }
 
@@ -2175,6 +2247,11 @@
     drawVideoFrame,
     getTransitionTransform,
     applyCutTransitionFx,
+    hasDevanagariText,
+    getCanvasFontStack,
+    getCaptionFontStack,
+    getCaptionWordSpringScale,
+    computeCaptionSafePosition,
     drawKineticCaptions,
     drawMotionOverlay,
     drawBrandCornerTag,

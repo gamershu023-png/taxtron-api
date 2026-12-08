@@ -176,6 +176,8 @@
     captionYVal: document.getElementById("captionYVal"),
     captionScaleRange: document.getElementById("captionScaleRange"),
     captionScaleVal: document.getElementById("captionScaleVal"),
+    captionSafeZoneHint: document.getElementById("captionSafeZoneHint"),
+    syncWhisperCaptionsBtn: document.getElementById("syncWhisperCaptionsBtn"),
     addCaptionBtn: document.getElementById("addCaptionBtn"),
     captionsInspectorList: document.getElementById("captionsInspectorList"),
     overlaysInspectorList: document.getElementById("overlaysInspectorList"),
@@ -469,14 +471,27 @@
   }
 
   function syncCaptionControlsUI() {
+    const isPortrait916 = (state.aspectRatio || "9:16") === "9:16";
+    const maxYPct = isPortrait916 ? 78 : 86;
+    if (EDL && typeof EDL.clampCaptionOptions === "function") {
+      state.captionOptions = EDL.clampCaptionOptions(state.captionOptions, state.aspectRatio || "9:16").captionOptions;
+    } else {
+      state.captionOptions.yPct = Math.max(20, Math.min(maxYPct, Number(state.captionOptions.yPct) || 76));
+    }
     if (dom.captionStyleSelect && state.captionOptions.theme) {
       dom.captionStyleSelect.value = state.captionOptions.theme;
     }
     if (dom.captionYRange) {
+      dom.captionYRange.max = String(maxYPct);
       dom.captionYRange.value = String(Math.round(state.captionOptions.yPct));
     }
     if (dom.captionYVal) {
       dom.captionYVal.textContent = `${Math.round(state.captionOptions.yPct)}%`;
+    }
+    if (dom.captionSafeZoneHint) {
+      dom.captionSafeZoneHint.textContent = isPortrait916
+        ? "9:16 Safe Zone: clamped ≤78% above Reels/Shorts UI"
+        : `${state.aspectRatio} Safe Zone: clamped ≤86% inside frame margins`;
     }
     if (dom.captionScaleRange) {
       dom.captionScaleRange.value = String(state.captionOptions.scale);
@@ -563,6 +578,7 @@
       rawEdl,
       clipsMap: state.clipsMap,
       captionOptions: state.captionOptions,
+      aspectRatio: state.aspectRatio,
       ensureFullCoverage: Boolean(opts.ensureFullCoverage),
       exportCheck: opts.exportCheck || null
     });
@@ -1270,7 +1286,27 @@
           ensureFullCoverage: false
         });
         if (!hasUserCustomizedEdl(state.edl)) {
-          state.edl = surgeonReport.edl;
+          let nextSurgeonEdl = surgeonReport.edl;
+          if (
+            Array.isArray(listenData.words) &&
+            listenData.words.length > 0 &&
+            (!nextSurgeonEdl.captions || nextSurgeonEdl.captions.length === 0) &&
+            typeof EDL.buildCaptionsFromListenAnalysis === "function"
+          ) {
+            const whisperCaps = EDL.buildCaptionsFromListenAnalysis(
+              listenData,
+              nextSurgeonEdl.cuts,
+              audioResult.audioOffsets
+            );
+            if (whisperCaps.length > 0) {
+              nextSurgeonEdl = EDL.normalizeEdl(
+                { ...nextSurgeonEdl, captions: whisperCaps },
+                state.clipsMap,
+                { ensureFullCoverage: false }
+              );
+            }
+          }
+          state.edl = nextSurgeonEdl;
           renderAllViews();
           renderPreviewFrame();
         }
@@ -1945,6 +1981,7 @@
     dom.canvasFrame.dataset.aspect = ratio;
     dom.stageResBadge.textContent = `${ratio} • Web Lite`;
     dom.aspectBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.aspect === ratio));
+    syncCaptionControlsUI();
     renderPreviewFrame();
   }
 
@@ -2050,7 +2087,7 @@
 
     if (!captions.length) {
       dom.captionsInspectorList.innerHTML =
-        '<div class="empty-hint">Run AI Director or click <strong>+ Phrase</strong> to add kinetic captions.</div>';
+        '<div class="empty-hint">Run AI Director, click <strong>2–4w Sync</strong>, or click <strong>+ Phrase</strong> to add kinetic captions.</div>';
       return;
     }
 
@@ -2058,12 +2095,35 @@
       .map((cap, i) => {
         const sel = state.selectedItem.type === "caption" && state.selectedItem.index === i;
         const phraseText = cap.words.map((w) => w.text).join(" ");
+        const isDevanagari = EDL && typeof EDL.hasDevanagariText === "function"
+          ? EDL.hasDevanagariText(phraseText)
+          : /[\u0900-\u097F]/.test(phraseText);
+        const hasPowerWord = cap.words.some((w) => Boolean(w.highlight));
+        const needsRechunk = cap.words.length > 4;
         const chips = cap.words
           .map(
             (w, wi) =>
-              `<button type="button" class="word-chip ${w.highlight ? "highlighted" : ""}" data-toggle-word-hi="${i}:${wi}" title="Toggle highlight">${escapeHtml(w.text)}</button>`
+              `<button type="button" class="word-chip ${w.highlight ? "highlighted" : ""} ${isDevanagari ? "devanagari-script" : ""}" data-toggle-word-hi="${i}:${wi}" title="Toggle power-word highlight (${w.startSec.toFixed(2)}s–${w.endSec.toFixed(2)}s)"><span>${escapeHtml(w.text)}</span><span class="word-chip-time">${w.startSec.toFixed(1)}s</span></button>`
           )
           .join("");
+
+        const wordTimingRows = sel
+          ? `<div class="word-timing-list">
+              ${cap.words
+                .map(
+                  (w, wi) => `
+                  <div class="word-timing-row">
+                    <span class="word-timing-token ${w.highlight ? "highlighted" : ""} ${isDevanagari ? "devanagari-script" : ""}">${escapeHtml(w.text)}</span>
+                    <div class="word-timing-controls">
+                      <button type="button" class="nudge-btn" data-nudge-word="${i}:${wi}:startSec:-0.1" title="Move word start -0.1s">-0.1</button>
+                      <span>${w.startSec.toFixed(2)}s–${w.endSec.toFixed(2)}s</span>
+                      <button type="button" class="nudge-btn" data-nudge-word="${i}:${wi}:endSec:0.1" title="Move word end +0.1s">+0.1</button>
+                    </div>
+                  </div>`
+                )
+                .join("")}
+            </div>`
+          : "";
 
         return `
         <div class="inspector-card ${sel ? "selected" : ""}" data-cap-idx="${i}">
@@ -2071,8 +2131,11 @@
             <div class="card-title">
               <span class="card-tag">T${i + 1}</span>
               <span>${cap.startSec.toFixed(2)}s – ${cap.endSec.toFixed(2)}s</span>
+              ${isDevanagari ? '<span class="script-badge" title="Noto Sans Devanagari auto-selected on Canvas">अ Noto</span>' : ""}
             </div>
             <div class="clip-actions">
+              <button type="button" class="clip-mini-btn ${hasPowerWord ? "active-gold" : ""}" data-toggle-phrase-hi="${i}" title="Toggle phrase power-word highlight">★</button>
+              ${needsRechunk ? `<button type="button" class="clip-mini-btn" data-rechunk-cap="${i}" title="Split into 2–4 word active-speaker Whisper chunks">2–4w</button>` : ""}
               <button type="button" class="clip-mini-btn ${cap.userLocked ? "locked" : ""}" data-toggle-lock="caption:${i}" title="${cap.userLocked ? "User-locked (protected from AI Refine & auto-repair) — click to unlock" : "Lock caption against AI Refine & auto-repair"}">${cap.userLocked ? "🔒" : "🔓"}</button>
               <button type="button" class="clip-mini-btn" data-jump-sec="${cap.startSec}" title="Jump to phrase">▶</button>
               <button type="button" class="clip-mini-btn del" data-del-cap="${i}" title="Delete phrase">✕</button>
@@ -2080,17 +2143,26 @@
           </div>
           <div class="field-row">
             <label>Phrase Words</label>
-            <input type="text" class="studio-input" value="${escapeHtml(phraseText)}" data-cap-text="${i}" />
+            <input type="text" class="studio-input ${isDevanagari ? "devanagari-script" : ""}" value="${escapeHtml(phraseText)}" data-cap-text="${i}" />
           </div>
           <div class="word-chip-row">${chips}</div>
+          ${wordTimingRows}
           <div class="field-grid">
             <div class="field-row">
               <label>Start (sec)</label>
-              <input type="number" step="0.05" min="0" class="studio-input mono" value="${cap.startSec}" data-cap-time="startSec" data-cap-idx="${i}" />
+              <div class="nudge-input-wrap">
+                <button type="button" class="nudge-btn" data-nudge-cap="${i}:startSec:-0.1" title="Shift start -0.1s">-0.1s</button>
+                <input type="number" step="0.1" min="0" class="studio-input mono" value="${cap.startSec}" data-cap-time="startSec" data-cap-idx="${i}" />
+                <button type="button" class="nudge-btn" data-nudge-cap="${i}:startSec:0.1" title="Shift start +0.1s">+0.1s</button>
+              </div>
             </div>
             <div class="field-row">
               <label>End (sec)</label>
-              <input type="number" step="0.05" min="0.15" class="studio-input mono" value="${cap.endSec}" data-cap-time="endSec" data-cap-idx="${i}" />
+              <div class="nudge-input-wrap">
+                <button type="button" class="nudge-btn" data-nudge-cap="${i}:endSec:-0.1" title="Shift end -0.1s">-0.1s</button>
+                <input type="number" step="0.1" min="0.2" class="studio-input mono" value="${cap.endSec}" data-cap-time="endSec" data-cap-idx="${i}" />
+                <button type="button" class="nudge-btn" data-nudge-cap="${i}:endSec:0.1" title="Shift end +0.1s">+0.1s</button>
+              </div>
             </div>
           </div>
         </div>`;
@@ -3284,6 +3356,7 @@
             rawEdl: state.edl,
             clipsMap: state.clipsMap,
             captionOptions: state.captionOptions,
+            aspectRatio: state.aspectRatio,
             ensureFullCoverage: false
           });
           applyCrossCheckReport(check, { forceShow: true, notifyFixes: false });
@@ -3418,6 +3491,7 @@
           rawEdl: state.edl,
           clipsMap: state.clipsMap,
           captionOptions: state.captionOptions,
+          aspectRatio: state.aspectRatio,
           ensureFullCoverage: false
         });
         state.captionOptions = rep.captionOptions;
@@ -3542,6 +3616,46 @@
       if (jump) seekTo(Number(jump.dataset.jumpSec));
     });
 
+    // Sync 2-4 word Whisper active-speaker caption chunks
+    if (dom.syncWhisperCaptionsBtn) {
+      dom.syncWhisperCaptionsBtn.addEventListener("click", () => {
+        if (!state.edl || state.edl.totalDuration <= 0) {
+          showToast("Add clips to your timeline first.", "error");
+          return;
+        }
+        const next = EDL.serializeEdlForApi(state.edl);
+        const lockedCaps = next.captions.filter((c) => Boolean(c && c.userLocked));
+        let syncedCaps = [];
+        if (
+          state.listenAnalysis &&
+          Array.isArray(state.listenAnalysis.words) &&
+          state.listenAnalysis.words.length > 0
+        ) {
+          syncedCaps = EDL.buildCaptionsFromListenAnalysis(
+            state.listenAnalysis,
+            state.edl.cuts,
+            state.lastAudioExtraction ? state.lastAudioExtraction.audioOffsets : null,
+            { preserveLockedCaptions: lockedCaps }
+          );
+        } else {
+          const unlockedWords = next.captions
+            .filter((c) => !c.userLocked)
+            .flatMap((c) => c.words || []);
+          const chunked = EDL.chunkWordsToActiveSpeakerPhrases(unlockedWords, {
+            maxTimelineSec: state.edl.totalDuration
+          });
+          syncedCaps = [...chunked, ...lockedCaps].sort((a, b) => a.startSec - b.startSec);
+        }
+        if (!syncedCaps.length) {
+          showToast("No spoken word timestamps detected yet — add a phrase or run Auto-Direct.", "gold");
+          return;
+        }
+        next.captions = syncedCaps;
+        setEdl(next, true, { turnType: "manual_edit" });
+        showToast(`Synced ${syncedCaps.length} active-speaker 2–4 word caption phrases.`);
+      });
+    }
+
     // Add Caption
     dom.addCaptionBtn.addEventListener("click", () => {
       if (!state.edl || state.edl.totalDuration <= 0) {
@@ -3561,6 +3675,7 @@
           { text: "CAPTION", startSec: mid, endSec: end, highlight: true }
         ]
       });
+      state.selectedItem = { type: "caption", index: next.captions.length - 1 };
       setEdl(next, true, { turnType: "manual_edit" });
     });
 
@@ -3576,15 +3691,24 @@
         if (!cap) return;
         const tokens = el.value.trim().split(/\s+/).filter(Boolean);
         if (!tokens.length) return;
-        const dur = Math.max(0.2, cap.endSec - cap.startSec);
-        const step = dur / tokens.length;
-        cap.words = tokens.map((t, wi) => ({
+        const rawWords = tokens.map((t, wi) => ({
           text: t.toUpperCase(),
-          startSec: EDL.round3(cap.startSec + wi * step),
-          endSec: EDL.round3(cap.startSec + (wi + 1) * step),
           highlight: Boolean(cap.words[wi] && cap.words[wi].highlight)
         }));
+        cap.words =
+          typeof EDL.distributeWordTimings === "function"
+            ? EDL.distributeWordTimings(rawWords, cap.startSec, cap.endSec, 1)
+            : rawWords.map((w, wi) => {
+                const dur = Math.max(0.2, cap.endSec - cap.startSec);
+                const step = dur / tokens.length;
+                return {
+                  ...w,
+                  startSec: EDL.round3(cap.startSec + wi * step),
+                  endSec: EDL.round3(cap.startSec + (wi + 1) * step)
+                };
+              });
         cap.userLocked = true;
+        state.selectedItem = { type: "caption", index: idx };
         setEdl(next, true, { turnType: "manual_edit" });
       } else if (el.dataset.capTime) {
         const idx = Number(el.dataset.capIdx);
@@ -3601,14 +3725,18 @@
         } else {
           cap.endSec = EDL.clamp(val, Math.min(totalDur, cap.startSec + 0.2), totalDur);
         }
-        // Re-distribute word timings evenly across updated phrase window
-        const dur = Math.max(0.2, cap.endSec - cap.startSec);
-        const step = dur / Math.max(1, cap.words.length);
-        cap.words.forEach((w, wi) => {
-          w.startSec = EDL.round3(cap.startSec + wi * step);
-          w.endSec = EDL.round3(cap.startSec + (wi + 1) * step);
-        });
+        if (typeof EDL.distributeWordTimings === "function") {
+          cap.words = EDL.distributeWordTimings(cap.words, cap.startSec, cap.endSec, 1);
+        } else {
+          const dur = Math.max(0.2, cap.endSec - cap.startSec);
+          const step = dur / Math.max(1, cap.words.length);
+          cap.words.forEach((w, wi) => {
+            w.startSec = EDL.round3(cap.startSec + wi * step);
+            w.endSec = EDL.round3(cap.startSec + (wi + 1) * step);
+          });
+        }
         cap.userLocked = true;
+        state.selectedItem = { type: "caption", index: idx };
         setEdl(next, true, { turnType: "manual_edit" });
       }
     });
@@ -3629,11 +3757,60 @@
       const hiBtn = e.target.closest("[data-toggle-word-hi]");
       if (hiBtn) {
         const [ci, wi] = hiBtn.dataset.toggleWordHi.split(":").map(Number);
-        const next = EDL.serializeEdlForApi(state.edl);
-        if (next.captions[ci] && next.captions[ci].words[wi]) {
-          next.captions[ci].words[wi].highlight = !next.captions[ci].words[wi].highlight;
-          next.captions[ci].userLocked = true;
-          setEdl(next, true, { turnType: "manual_edit" });
+        const res = EDL.toggleCaptionWordHighlight(state.edl, ci, wi, state.clipsMap);
+        if (res && res.ok) {
+          state.selectedItem = { type: "caption", index: ci };
+          setEdl(res.edl, true, { turnType: "manual_edit" });
+          const word = res.edl.captions[ci]?.words?.[wi];
+          if (word) seekTo(word.startSec + 0.02);
+        }
+        return;
+      }
+      const phraseHiBtn = e.target.closest("[data-toggle-phrase-hi]");
+      if (phraseHiBtn) {
+        const ci = Number(phraseHiBtn.dataset.togglePhraseHi);
+        const res = EDL.toggleCaptionWordHighlight(state.edl, ci, -1, state.clipsMap);
+        if (res && res.ok) {
+          state.selectedItem = { type: "caption", index: ci };
+          setEdl(res.edl, true, { turnType: "manual_edit" });
+          const cap = res.edl.captions[ci];
+          if (cap) seekTo(cap.startSec + 0.04);
+        }
+        return;
+      }
+      const rechunkBtn = e.target.closest("[data-rechunk-cap]");
+      if (rechunkBtn) {
+        const ci = Number(rechunkBtn.dataset.rechunkCap);
+        const res = EDL.rechunkCaptionToActiveSpeaker(state.edl, ci, state.clipsMap);
+        if (res && res.ok) {
+          state.selectedItem = { type: "caption", index: ci };
+          setEdl(res.edl, true, { turnType: "manual_edit" });
+          showToast(`Split caption into ${res.insertedCount} Whisper-paced phrases.`);
+        }
+        return;
+      }
+      const nudgeCapBtn = e.target.closest("[data-nudge-cap]");
+      if (nudgeCapBtn) {
+        const [ciStr, field, deltaStr] = nudgeCapBtn.dataset.nudgeCap.split(":");
+        const ci = Number(ciStr);
+        const res = EDL.nudgeCaptionTiming(state.edl, ci, field, Number(deltaStr), state.clipsMap);
+        if (res && res.ok) {
+          state.selectedItem = { type: "caption", index: ci };
+          setEdl(res.edl, true, { turnType: "manual_edit" });
+          seekTo((field === "startSec" ? res.startSec : Math.max(res.startSec, res.endSec - 0.05)) + 0.01);
+        }
+        return;
+      }
+      const nudgeWordBtn = e.target.closest("[data-nudge-word]");
+      if (nudgeWordBtn) {
+        const [ciStr, wiStr, field, deltaStr] = nudgeWordBtn.dataset.nudgeWord.split(":");
+        const ci = Number(ciStr);
+        const wi = Number(wiStr);
+        const res = EDL.nudgeCaptionWordTiming(state.edl, ci, wi, field, Number(deltaStr), state.clipsMap);
+        if (res && res.ok) {
+          state.selectedItem = { type: "caption", index: ci };
+          setEdl(res.edl, true, { turnType: "manual_edit" });
+          seekTo(res.startSec + 0.01);
         }
         return;
       }
@@ -3645,7 +3822,20 @@
         return;
       }
       const jump = e.target.closest("[data-jump-sec]");
-      if (jump) seekTo(Number(jump.dataset.jumpSec));
+      if (jump) {
+        seekTo(Number(jump.dataset.jumpSec));
+        return;
+      }
+      if (!e.target.closest("input, textarea, select, button")) {
+        const card = e.target.closest("[data-cap-idx]");
+        if (card) {
+          const ci = Number(card.dataset.capIdx);
+          const cap = state.edl.captions[ci];
+          state.selectedItem = { type: "caption", index: ci };
+          renderAllViews();
+          if (cap) seekTo(cap.startSec + 0.04);
+        }
+      }
     });
 
     // Add Motion Graphic Overlays (marks newly added overlay userLocked)

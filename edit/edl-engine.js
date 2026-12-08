@@ -10,6 +10,17 @@
   const MAX_BASE64_LEN = 4_200_000; // Safely under backend's 4,500,000 char guard
   const MIN_CUT_SEC = 0.4;
   const MIN_BROLL_SEC = 0.4;
+  const MIN_CAPTION_SEC = 0.2;
+  const MIN_WORD_SEC = 0.06;
+  const CAPTION_STEP_SEC = 0.1;
+  const WHISPER_CHUNK_MIN_WORDS = 2;
+  const WHISPER_CHUNK_MAX_WORDS = 4;
+  const WHISPER_CHUNK_MAX_DUR_SEC = 1.8;
+  const WHISPER_PAUSE_SPLIT_SEC = 0.35;
+  const CAPTION_SAFE_Y_MIN = 20;
+  const CAPTION_SAFE_Y_MAX_916 = 78;
+  const CAPTION_SAFE_Y_MAX_DEFAULT = 86;
+  const DEVANAGARI_REGEX = /[\u0900-\u097F]/;
   const TRIM_SNAP_STEP_SEC = 0.05;
   const SILENCE_MAGNETIC_TOLERANCE_SEC = 0.15;
   const BROLL_SNAP_TOLERANCE_SEC = 0.15;
@@ -1423,17 +1434,13 @@
       }
     }
 
-    const rawCapOpts = ctx.captionOptions && typeof ctx.captionOptions === "object" ? ctx.captionOptions : {};
-    const safeCaptionOptions = {
-      theme: String(rawCapOpts.theme || "kinetic_pop"),
-      yPct: clamp(Number.isFinite(Number(rawCapOpts.yPct)) ? Number(rawCapOpts.yPct) : 76, 20, 88),
-      scale: round3(clamp(Number.isFinite(Number(rawCapOpts.scale)) ? Number(rawCapOpts.scale) : 1.0, 0.7, 1.4))
-    };
+    const safeCaptionCheck = clampCaptionOptions(ctx.captionOptions, ctx.aspectRatio || rawEdl.aspectRatio || "9:16");
+    const safeCaptionOptions = safeCaptionCheck.captionOptions;
     let marginRepairs = 0;
-    if (Number.isFinite(Number(rawCapOpts.yPct)) && (Number(rawCapOpts.yPct) < 20 || Number(rawCapOpts.yPct) > 88)) {
+    if (safeCaptionCheck.repairedY) {
       marginRepairs++;
     }
-    if (Number.isFinite(Number(rawCapOpts.scale)) && (Number(rawCapOpts.scale) < 0.7 || Number(rawCapOpts.scale) > 1.4)) {
+    if (safeCaptionCheck.repairedScale) {
       marginRepairs++;
     }
 
@@ -1443,7 +1450,11 @@
         fixes.push(`Disabled unauthorized opaque full-screen backdrop on ${blockedFullscreenCount} overlay${blockedFullscreenCount > 1 ? "s" : ""}`);
       }
       if (marginRepairs > 0) {
-        fixes.push("Clamped caption position/scale inside safe video margins");
+        fixes.push(
+          safeCaptionCheck.isPortrait916
+            ? "Clamped caption position/scale inside 9:16 safe video margins"
+            : "Clamped caption position/scale inside safe video margins"
+        );
       }
       if (invalidOverlayTypeCount > 0) {
         fixes.push(`Mapped ${invalidOverlayTypeCount} unknown overlay type${invalidOverlayTypeCount > 1 ? "s" : ""} to safe template`);
@@ -1661,6 +1672,7 @@
         rawEdl: workingEdl,
         clipsMap,
         captionOptions: workingCapOpts,
+        aspectRatio: ctx.aspectRatio || workingEdl.aspectRatio || "9:16",
         ensureFullCoverage,
         exportCheck: ctx.exportCheck || null
       });
@@ -3352,6 +3364,363 @@
   }
 
   /* --------------------------------------------------------------------------
+     Word-Level Caption Timing, Whisper 2-4 Word Chunking & Safe-Zone Helpers (RQ-09)
+     -------------------------------------------------------------------------- */
+  function hasDevanagariText(text) {
+    return DEVANAGARI_REGEX.test(String(text || ""));
+  }
+
+  function detectCaptionScript(text) {
+    const s = String(text || "");
+    const hasDeva = hasDevanagariText(s);
+    const hasLatin = /[A-Za-z]/.test(s);
+    if (hasDeva && hasLatin) return "mixed";
+    if (hasDeva) return "devanagari";
+    return "latin";
+  }
+
+  function clampCaptionOptions(rawCapOpts, aspectRatio) {
+    const raw = rawCapOpts && typeof rawCapOpts === "object" ? rawCapOpts : {};
+    const ratio = String(aspectRatio || "9:16");
+    const isPortrait916 = ratio === "9:16";
+    const maxYPct = isPortrait916 ? CAPTION_SAFE_Y_MAX_916 : CAPTION_SAFE_Y_MAX_DEFAULT;
+    const rawY = Number(raw.yPct);
+    const rawScale = Number(raw.scale);
+    const yPct = clamp(Number.isFinite(rawY) ? rawY : 76, CAPTION_SAFE_Y_MIN, maxYPct);
+    const scale = round3(clamp(Number.isFinite(rawScale) ? rawScale : 1.0, 0.7, 1.4));
+    return {
+      captionOptions: {
+        theme: String(raw.theme || "kinetic_pop"),
+        yPct,
+        scale
+      },
+      isPortrait916,
+      maxYPct,
+      repairedY: Number.isFinite(rawY) && (rawY < CAPTION_SAFE_Y_MIN || rawY > maxYPct),
+      repairedScale: Number.isFinite(rawScale) && (rawScale < 0.7 || rawScale > 1.4)
+    };
+  }
+
+  function isAutoPowerWordToken(word) {
+    if (!word) return false;
+    if (word.isPowerWord || word.isEntity) return true;
+    const txt = String(word.text || "").trim();
+    return /[₹$%\d]/.test(txt);
+  }
+
+  /**
+   * Group word-level timestamps into 2–4 word active-speaker phrases matching
+   * Modal `_transcribe_timeline_audio` (max 4 words, <= 1.8s span, >= 0.35s pause split,
+   * plus orphan-word rebalancing so trailing 1-word tails merge cleanly into 3+2).
+   */
+  function chunkWordsToActiveSpeakerPhrases(rawWords, options) {
+    if (!Array.isArray(rawWords) || rawWords.length === 0) return [];
+    const opts = options && typeof options === "object" ? options : {};
+    const maxWords = clamp(Math.round(Number(opts.maxWords) || WHISPER_CHUNK_MAX_WORDS), 2, 4);
+    const minWords = clamp(Math.round(Number(opts.minWords) || WHISPER_CHUNK_MIN_WORDS), 1, maxWords);
+    const maxDurSec = Math.max(0.6, Number(opts.maxPhraseDurSec) || WHISPER_CHUNK_MAX_DUR_SEC);
+    const pauseSplitSec = Math.max(0.12, Number(opts.pauseSplitSec) || WHISPER_PAUSE_SPLIT_SEC);
+    const maxTimelineSec = Number.isFinite(Number(opts.maxTimelineSec)) ? Math.max(MIN_CAPTION_SEC, Number(opts.maxTimelineSec)) : Infinity;
+
+    const cleanWords = rawWords
+      .filter((w) => w && String(w.text || "").trim())
+      .map((w) => {
+        const s = round3(Math.max(0, Number.isFinite(Number(w.startSec)) ? Number(w.startSec) : 0));
+        const rawEnd = Number.isFinite(Number(w.endSec)) ? Number(w.endSec) : s + 0.28;
+        const e = round3(Math.max(s + MIN_WORD_SEC, rawEnd));
+        return {
+          text: String(w.text).trim(),
+          startSec: s,
+          endSec: e,
+          highlight: Boolean(w.highlight),
+          isPowerWord: Boolean(w.isPowerWord),
+          isEntity: Boolean(w.isEntity)
+        };
+      })
+      .sort((a, b) => a.startSec - b.startSec);
+
+    if (!cleanWords.length) return [];
+
+    const chunks = [];
+    let current = [];
+    for (const w of cleanWords) {
+      if (current.length > 0) {
+        const prev = current[current.length - 1];
+        const gap = w.startSec - prev.endSec;
+        if (gap >= pauseSplitSec && current.length >= minWords) {
+          chunks.push(current);
+          current = [];
+        } else if (gap >= pauseSplitSec * 1.6) {
+          chunks.push(current);
+          current = [];
+        }
+      }
+      current.push(w);
+      const span = current[current.length - 1].endSec - current[0].startSec;
+      if (current.length >= maxWords || span >= maxDurSec) {
+        chunks.push(current);
+        current = [];
+      }
+    }
+    if (current.length > 0) chunks.push(current);
+
+    // Rebalance 1-word orphan tail (e.g. 4 + 1 -> 3 + 2) when continuous speech allows
+    for (let i = 1; i < chunks.length; i++) {
+      if (chunks[i].length === 1 && chunks[i - 1].length >= 3 && minWords >= 2) {
+        const prevChunk = chunks[i - 1];
+        const donor = prevChunk[prevChunk.length - 1];
+        const gap = chunks[i][0].startSec - donor.endSec;
+        const mergedSpan = chunks[i][0].endSec - donor.startSec;
+        if (gap < pauseSplitSec * 1.4 && mergedSpan <= maxDurSec * 1.25) {
+          chunks[i].unshift(prevChunk.pop());
+        }
+      }
+    }
+
+    return chunks
+      .filter((ch) => ch.length > 0)
+      .map((ch) => {
+        const capStart = round3(clamp(ch[0].startSec, 0, Math.max(0, maxTimelineSec - MIN_CAPTION_SEC)));
+        const rawCapEnd = Math.max(ch[ch.length - 1].endSec, capStart + MIN_CAPTION_SEC);
+        const capEnd = round3(clamp(rawCapEnd, capStart + MIN_CAPTION_SEC, maxTimelineSec));
+        const anyHighlighted = ch.some((w) => w.highlight);
+        const autoHiIdx = ch.findIndex((w) => isAutoPowerWordToken(w));
+        const flagged = ch.map((w, idx) => ({
+          ...w,
+          highlight: anyHighlighted ? w.highlight : autoHiIdx >= 0 ? idx === autoHiIdx : idx === 0
+        }));
+        return {
+          startSec: capStart,
+          endSec: capEnd,
+          userLocked: Boolean(opts.userLocked),
+          words: distributeWordTimings(flagged, capStart, capEnd, 1)
+        };
+      });
+  }
+
+  function buildCaptionsFromListenAnalysis(listenAnalysis, cuts, audioOffsets, options) {
+    const srcWords = listenAnalysis && Array.isArray(listenAnalysis.words) ? listenAnalysis.words : [];
+    const cutList = Array.isArray(cuts) ? cuts : [];
+    if (!srcWords.length || !cutList.length) return [];
+    const opts = options && typeof options === "object" ? options : {};
+    const offsets = audioOffsets && typeof audioOffsets === "object" ? audioOffsets : {};
+    const totalDur = cutList.reduce((acc, c) => Math.max(acc, Number(c.editedEnd) || 0), 0);
+
+    const projected = [];
+    for (const cut of cutList) {
+      const clipOffset = Number(offsets[cut.clipId]) || 0;
+      const speed = clamp(Number(cut.speed) || 1.0, 0.65, 1.75);
+      const cutRawStart = clipOffset + Number(cut.startSec || 0);
+      const cutRawEnd = clipOffset + Number(cut.endSec || 0);
+      for (const w of srcWords) {
+        const ws = Number(w.startSec);
+        const we = Number(w.endSec);
+        if (!Number.isFinite(ws) || !Number.isFinite(we)) continue;
+        if (we <= cutRawStart + 0.02 || ws >= cutRawEnd - 0.02) continue;
+        const clampedS = clamp(ws, cutRawStart, cutRawEnd);
+        const clampedE = Math.max(clampedS + MIN_WORD_SEC, clamp(we, cutRawStart, cutRawEnd));
+        const edStart = round3(cut.editedStart + (clampedS - cutRawStart) / speed);
+        const edEnd = round3(Math.max(edStart + MIN_WORD_SEC, cut.editedStart + (clampedE - cutRawStart) / speed));
+        projected.push({
+          text: String(w.text || "").trim(),
+          startSec: edStart,
+          endSec: edEnd,
+          highlight: Boolean(w.highlight || w.isPowerWord || w.isEntity),
+          isPowerWord: Boolean(w.isPowerWord),
+          isEntity: Boolean(w.isEntity)
+        });
+      }
+    }
+
+    const generated = chunkWordsToActiveSpeakerPhrases(projected, {
+      ...opts,
+      maxTimelineSec: totalDur > 0 ? totalDur : Infinity
+    });
+    const locked = Array.isArray(opts.preserveLockedCaptions)
+      ? opts.preserveLockedCaptions.filter((c) => c && c.userLocked)
+      : [];
+    if (!locked.length) return generated;
+
+    const nonOverlapping = generated.filter(
+      (g) => !locked.some((l) => g.endSec > l.startSec + 0.05 && g.startSec < l.endSec - 0.05)
+    );
+    return [...nonOverlapping, ...locked].sort((a, b) => a.startSec - b.startSec);
+  }
+
+  function rechunkCaptionToActiveSpeaker(edl, captionIndex, clipsMap, options) {
+    if (!edl || !Array.isArray(edl.captions)) return { ok: false, error: "Invalid EDL" };
+    const idx = Number(captionIndex);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= edl.captions.length) {
+      return { ok: false, error: "Caption index out of range" };
+    }
+    const next = serializeEdlForApi(edl);
+    const target = next.captions[idx];
+    if (!target || !Array.isArray(target.words) || target.words.length <= WHISPER_CHUNK_MAX_WORDS) {
+      return { ok: false, error: "Caption already within 2–4 word Whisper chunk size" };
+    }
+    const opts = options && typeof options === "object" ? options : {};
+    const chunks = chunkWordsToActiveSpeakerPhrases(target.words, {
+      userLocked: opts.userLocked !== undefined ? Boolean(opts.userLocked) : true,
+      maxTimelineSec: Math.max(MIN_CAPTION_SEC, Number(edl.totalDuration) || target.endSec)
+    });
+    if (chunks.length <= 1) {
+      return { ok: false, error: "Caption could not be split further" };
+    }
+    next.captions.splice(idx, 1, ...chunks);
+    const normalized = normalizeEdl(next, clipsMap, { ensureFullCoverage: false });
+    return {
+      ok: true,
+      edl: normalized,
+      insertedCount: chunks.length
+    };
+  }
+
+  function toggleCaptionWordHighlight(edl, captionIndex, wordIndex, clipsMap) {
+    if (!edl || !Array.isArray(edl.captions)) return { ok: false, error: "Invalid EDL" };
+    const ci = Number(captionIndex);
+    const wi = Number(wordIndex);
+    if (!Number.isInteger(ci) || ci < 0 || ci >= edl.captions.length) {
+      return { ok: false, error: "Caption index out of range" };
+    }
+    const next = serializeEdlForApi(edl);
+    const cap = next.captions[ci];
+    if (!cap || !Array.isArray(cap.words) || !cap.words.length) {
+      return { ok: false, error: "Caption has no words" };
+    }
+
+    let targetWi = wi;
+    if (!Number.isInteger(targetWi) || targetWi < 0 || targetWi >= cap.words.length) {
+      // Phrase-level toggle: if any word is highlighted, clear all; otherwise highlight power/longest word
+      const hasAny = cap.words.some((w) => Boolean(w.highlight));
+      if (hasAny) {
+        cap.words.forEach((w) => {
+          w.highlight = false;
+        });
+        targetWi = -1;
+      } else {
+        let bestIdx = 0;
+        let bestScore = -1;
+        cap.words.forEach((w, idx) => {
+          const score = (isAutoPowerWordToken(w) ? 100 : 0) + String(w.text || "").length;
+          if (score > bestScore) {
+            bestScore = score;
+            bestIdx = idx;
+          }
+        });
+        cap.words[bestIdx].highlight = true;
+        targetWi = bestIdx;
+      }
+    } else {
+      cap.words[targetWi].highlight = !cap.words[targetWi].highlight;
+    }
+
+    cap.userLocked = true;
+    const normalized = normalizeEdl(next, clipsMap, { ensureFullCoverage: false });
+    return {
+      ok: true,
+      edl: normalized,
+      captionIndex: ci,
+      wordIndex: targetWi,
+      highlight: targetWi >= 0 ? Boolean(normalized.captions[ci]?.words?.[targetWi]?.highlight) : false
+    };
+  }
+
+  function nudgeCaptionTiming(edl, captionIndex, field, deltaSec, clipsMap) {
+    if (!edl || !Array.isArray(edl.captions)) return { ok: false, error: "Invalid EDL" };
+    const idx = Number(captionIndex);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= edl.captions.length) {
+      return { ok: false, error: "Caption index out of range" };
+    }
+    if (field !== "startSec" && field !== "endSec") {
+      return { ok: false, error: "Invalid caption timing field" };
+    }
+    const delta = Number(deltaSec);
+    if (!Number.isFinite(delta) || delta === 0) {
+      return { ok: false, error: "Invalid delta" };
+    }
+
+    const next = serializeEdlForApi(edl);
+    const cap = next.captions[idx];
+    const totalDur = Math.max(MIN_CAPTION_SEC, Number(edl.totalDuration) || cap.endSec || 1);
+
+    if (field === "startSec") {
+      const maxStart = Math.max(0, cap.endSec - MIN_CAPTION_SEC);
+      cap.startSec = round3(clamp(cap.startSec + delta, 0, maxStart));
+    } else {
+      const minEnd = Math.min(totalDur, cap.startSec + MIN_CAPTION_SEC);
+      cap.endSec = round3(clamp(cap.endSec + delta, minEnd, totalDur));
+    }
+
+    cap.words = distributeWordTimings(cap.words, cap.startSec, cap.endSec, 1);
+    cap.userLocked = true;
+
+    const normalized = normalizeEdl(next, clipsMap, { ensureFullCoverage: false });
+    const updatedCap = normalized.captions[idx];
+    return {
+      ok: true,
+      edl: normalized,
+      captionIndex: idx,
+      startSec: updatedCap ? updatedCap.startSec : cap.startSec,
+      endSec: updatedCap ? updatedCap.endSec : cap.endSec
+    };
+  }
+
+  function nudgeCaptionWordTiming(edl, captionIndex, wordIndex, field, deltaSec, clipsMap) {
+    if (!edl || !Array.isArray(edl.captions)) return { ok: false, error: "Invalid EDL" };
+    const ci = Number(captionIndex);
+    const wi = Number(wordIndex);
+    if (!Number.isInteger(ci) || ci < 0 || ci >= edl.captions.length) {
+      return { ok: false, error: "Caption index out of range" };
+    }
+    if (field !== "startSec" && field !== "endSec") {
+      return { ok: false, error: "Invalid word timing field" };
+    }
+    const delta = Number(deltaSec);
+    if (!Number.isFinite(delta) || delta === 0) {
+      return { ok: false, error: "Invalid delta" };
+    }
+
+    const next = serializeEdlForApi(edl);
+    const cap = next.captions[ci];
+    if (!cap || !Array.isArray(cap.words) || !cap.words[wi]) {
+      return { ok: false, error: "Word index out of range" };
+    }
+
+    const totalDur = Math.max(MIN_CAPTION_SEC, Number(edl.totalDuration) || cap.endSec || 1);
+    const word = cap.words[wi];
+    const prevWord = wi > 0 ? cap.words[wi - 1] : null;
+    const nextWord = wi < cap.words.length - 1 ? cap.words[wi + 1] : null;
+
+    if (field === "startSec") {
+      const minStart = prevWord ? prevWord.endSec : 0;
+      const maxStart = Math.max(minStart, word.endSec - MIN_WORD_SEC);
+      word.startSec = round3(clamp(word.startSec + delta, minStart, maxStart));
+      if (wi === 0) {
+        cap.startSec = round3(clamp(word.startSec, 0, Math.max(0, cap.endSec - MIN_CAPTION_SEC)));
+      }
+    } else {
+      const maxEnd = nextWord ? nextWord.startSec : totalDur;
+      const minEnd = Math.min(maxEnd, word.startSec + MIN_WORD_SEC);
+      word.endSec = round3(clamp(word.endSec + delta, minEnd, maxEnd));
+      if (wi === cap.words.length - 1) {
+        cap.endSec = round3(clamp(word.endSec, Math.min(totalDur, cap.startSec + MIN_CAPTION_SEC), totalDur));
+      }
+    }
+
+    cap.userLocked = true;
+    const normalized = normalizeEdl(next, clipsMap, { ensureFullCoverage: false });
+    const updatedWord = normalized.captions[ci]?.words?.[wi];
+    return {
+      ok: true,
+      edl: normalized,
+      captionIndex: ci,
+      wordIndex: wi,
+      startSec: updatedWord ? updatedWord.startSec : word.startSec,
+      endSec: updatedWord ? updatedWord.endSec : word.endSec
+    };
+  }
+
+  /* --------------------------------------------------------------------------
      Undo / Redo History Stack
      -------------------------------------------------------------------------- */
 
@@ -3401,6 +3770,16 @@
     MAX_RAW_DURATION_SEC,
     MIN_CUT_SEC,
     MIN_BROLL_SEC,
+    MIN_CAPTION_SEC,
+    MIN_WORD_SEC,
+    CAPTION_STEP_SEC,
+    WHISPER_CHUNK_MIN_WORDS,
+    WHISPER_CHUNK_MAX_WORDS,
+    WHISPER_CHUNK_MAX_DUR_SEC,
+    WHISPER_PAUSE_SPLIT_SEC,
+    CAPTION_SAFE_Y_MIN,
+    CAPTION_SAFE_Y_MAX_916,
+    CAPTION_SAFE_Y_MAX_DEFAULT,
     TRIM_SNAP_STEP_SEC,
     SILENCE_MAGNETIC_TOLERANCE_SEC,
     BROLL_SNAP_TOLERANCE_SEC,
@@ -3441,6 +3820,16 @@
     collectBrollSnapTargets,
     snapBrollTime,
     updateBrollAssetTiming,
+    hasDevanagariText,
+    detectCaptionScript,
+    clampCaptionOptions,
+    distributeWordTimings,
+    chunkWordsToActiveSpeakerPhrases,
+    buildCaptionsFromListenAnalysis,
+    rechunkCaptionToActiveSpeaker,
+    toggleCaptionWordHighlight,
+    nudgeCaptionTiming,
+    nudgeCaptionWordTiming,
     detectSpeechSegments,
     analyzeMonoPcmSignals,
     extractConcatenatedAudioWav,

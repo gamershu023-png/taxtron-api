@@ -677,7 +677,7 @@
         if (showCaptions) {
           const caption = global.TaxtronEDL.getActiveCaption(edl, editedTime);
           if (caption) {
-            global.TaxtronMotion.drawKineticCaptions(ctx, caption, editedTime, width, height, captionOptions);
+            global.TaxtronMotion.drawKineticCaptions(ctx, caption, editedTime, width, height, { ...captionOptions, aspectRatio });
           }
         }
 
@@ -1030,6 +1030,7 @@
         rawEdl,
         clipsMap,
         captionOptions: rawCaptionOptions,
+        aspectRatio,
         ensureFullCoverage: false,
         exportCheck: {
           quality,

@@ -499,19 +499,23 @@
               <div class="field-row two-col">
                 <div>
                   <label for="captionYRange">Vertical Pos (<span id="captionYVal">76%</span>)</label>
-                  <input id="captionYRange" type="range" min="20" max="88" value="76" class="studio-range" />
+                  <input id="captionYRange" type="range" min="20" max="78" value="76" class="studio-range" />
                 </div>
                 <div>
                   <label for="captionScaleRange">Text Scale (<span id="captionScaleVal">1.0x</span>)</label>
                   <input id="captionScaleRange" type="range" min="0.7" max="1.4" step="0.05" value="1" class="studio-range" />
                 </div>
               </div>
+              <div id="captionSafeZoneHint" class="pane-hint">9:16 Safe Zone: clamped &le;78% above Reels/Shorts UI</div>
             </div>
           </details>
 
           <div class="pane-toolbar">
-            <span class="pane-hint">Tap words to highlight</span>
-            <button type="button" id="addCaptionBtn" class="btn-chip">+ Phrase</button>
+            <span class="pane-hint">Click phrase/word to highlight &bull; &plusmn;0.1s timing</span>
+            <div class="pane-toolbar-actions">
+              <button type="button" id="syncWhisperCaptionsBtn" class="btn-chip" title="Chunk active speech into 2–4 word Whisper-parity phrases">2–4w Sync</button>
+              <button type="button" id="addCaptionBtn" class="btn-chip">+ Phrase</button>
+            </div>
           </div>
           <div id="captionsInspectorList" class="inspector-list">
             <div class="empty-hint">Run AI Director or add a caption phrase manually.</div>
