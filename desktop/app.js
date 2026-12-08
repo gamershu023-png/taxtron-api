@@ -1907,9 +1907,14 @@ function renderTimeline() {
   if (!state.timelineInitialScrolled) {
     const scrollEl = $("timelineScroll");
     const v1Lane = container.querySelector('.track-lane[data-track="V1"]');
+    const a1Lane = container.querySelector('.track-lane[data-track="A1"]') || v1Lane;
     if (scrollEl && v1Lane && scrollEl.clientHeight > 60) {
       state.timelineInitialScrolled = true;
-      const targetTop = Math.max(0, v1Lane.offsetTop - Math.floor(scrollEl.clientHeight * 0.42));
+      // Scroll only as far as needed to bring V1 and A1 into view (below the sticky ruler),
+      // so the Text/GFX lanes above stay visible whenever there is room for them.
+      const rulerH = $("timelineRuler")?.offsetHeight || 24;
+      const a1Bottom = a1Lane.offsetTop + a1Lane.offsetHeight;
+      const targetTop = Math.min(v1Lane.offsetTop, Math.max(0, rulerH + a1Bottom + 2 - scrollEl.clientHeight));
       scrollEl.scrollTop = targetTop;
       $("trackHeadersCol").scrollTop = targetTop;
     }
@@ -4159,11 +4164,15 @@ function applyUiMode(mode, { silent = false } = {}) {
     }
   } else {
     if ($("tabMediaBtn")) $("tabMediaBtn").textContent = "1. Media";
-    if ($("tabAiCutBtn")) $("tabAiCutBtn").textContent = "2. AI Cut";
-    if ($("tabEditBtn")) $("tabEditBtn").textContent = "3. Edit";
+    // Numbers follow the on-screen tab order: Media, Edit, AI Cut, Color & Audio, Deliver.
+    if ($("tabEditBtn")) $("tabEditBtn").textContent = "2. Edit";
+    if ($("tabAiCutBtn")) $("tabAiCutBtn").textContent = "3. AI Cut";
     if ($("tabColorBtn")) $("tabColorBtn").textContent = "4. Color & Audio";
     if ($("tabDeliverBtn")) $("tabDeliverBtn").textContent = "5. Deliver";
   }
+
+  // Pro shows extra tracks (GFX, V2-V6, A2-A6): re-center the V1/A1 lanes so the main clips stay in view.
+  state.timelineInitialScrolled = false;
 
   requestAnimationFrame(() => {
     viewerRenderer?.resizeForAspect(store.edl.aspectRatio);

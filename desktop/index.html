@@ -46,21 +46,21 @@
 
       <div class="topbar-center">
         <div class="spasta-switch" id="spastaModeSwitch" role="group" aria-label="Workspace Mode">
-          <button type="button" class="spasta-btn active" id="modeCreatorBtn" data-ui-mode="creator" title="Focused 3-step Creator flow with plain-language controls">Creator Mode</button>
-          <button type="button" class="spasta-btn" id="modeProBtn" data-ui-mode="pro" title="Full multi-track NLE, custom Editor Packs, GitHub imports, and Color/Audio deck">Pro Editor</button>
+          <button type="button" class="spasta-btn active" id="modeCreatorBtn" data-ui-mode="creator" title="Focused 3-step Creator flow with plain-language controls">Creator<span class="bv-long"> Mode</span></button>
+          <button type="button" class="spasta-btn" id="modeProBtn" data-ui-mode="pro" title="Full multi-track NLE, custom Editor Packs, GitHub imports, and Color/Audio deck">Pro<span class="bv-long"> Editor</span></button>
         </div>
-        <button type="button" class="btn btn-xs pro-only" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
-        <button type="button" class="btn btn-xs pro-only" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
+        <button type="button" class="btn btn-xs pro-only" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>&#8630;<span class="bv-lbl">Undo</span></button>
+        <button type="button" class="btn btn-xs pro-only" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>&#8631;<span class="bv-lbl">Redo</span></button>
         <span class="badge hide-compact pro-only" id="historyBadge">0 / 100</span>
         <span class="badge badge-gold hide-narrow pro-only" id="localZeroCreditBadge">Local Render: 0 cr</span>
-        <button type="button" class="bv-palette-btn" id="bvPaletteBtn" title="Command palette (Ctrl+K)"><span>Search commands…</span><kbd>Ctrl K</kbd></button>
+        <button type="button" class="bv-palette-btn" id="bvPaletteBtn" title="Command palette (Ctrl+K)" aria-label="Search commands"><span>Search commands…</span><kbd>Ctrl K</kbd></button>
       </div>
 
       <div class="topbar-right">
         <button type="button" class="bv-save-status" id="bvSaveStatus" title="Save project (Ctrl+S)">Not saved</button>
         <span class="badge badge-teal" id="topWalletBadge">Wallet: Sign In</span>
         <button type="button" class="btn btn-xs" id="authActionBtn">Sign In (Cloud AI)</button>
-        <button type="button" class="btn btn-xs btn-primary" id="topImportBtn">+ Import Media</button>
+        <button type="button" class="btn btn-xs btn-primary" id="topImportBtn" title="Import media">+ Import<span class="bv-long">Media</span></button>
         <button type="button" class="btn btn-xs btn-gold" id="bvExportBtn" title="Export video (Ctrl+E)">Export</button>
       </div>
     </header>
