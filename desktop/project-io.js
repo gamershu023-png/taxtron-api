@@ -227,6 +227,14 @@ export function installProjectIO(host) {
         filters: [{ name: "Belvoid Project", extensions: ["belvoid"] }]
       });
       if (!chosen) return false;
+      // A still-untitled project takes the name the user just typed in the save dialog.
+      const stem = String(baseName(chosen) || "").replace(/\.belvoid$/i, "").trim();
+      if (stem && /^(untitled( belvoid cut)?)?$/i.test(String(store.edl.projectTitle || "").trim())) {
+        store.edl.projectTitle = stem;
+        const titleInput = document.getElementById("projectTitleInput");
+        if (titleInput) titleInput.value = stem;
+        return writeTo(chosen, serialize());
+      }
       return writeTo(chosen, json);
     }
     downloadBlob(json, `${safe}.belvoid`, "application/json");

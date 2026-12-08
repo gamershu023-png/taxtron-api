@@ -209,7 +209,7 @@ export class EdlStore {
     this.redoStack.length = 0;
   }
 
-  commit(mutator, { reason = "edit", trackManualAction = null, skipUndo = false } = {}) {
+  commit(mutator, { reason = "edit", trackManualAction = null, skipUndo = false, markDirty = true } = {}) {
     if (!skipUndo) {
       this.snapshotForUndo();
     }
@@ -218,7 +218,7 @@ export class EdlStore {
     for (const c of this.edl.audioClips) normalizeClip(c, true);
     if (!Array.isArray(this.edl.motionGraphics)) this.edl.motionGraphics = [];
     this.compactMagneticV1();
-    this.dirty = true;
+    if (markDirty) this.dirty = true;
     this.revision += 1;
 
     if (this.aiBaseline && trackManualAction) {

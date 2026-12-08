@@ -27,7 +27,6 @@ export function installTimelineTools(host, registry) {
   group.innerHTML = `
     <button type="button" class="btn btn-xs bv-toggle" id="bvRippleBtn" data-cmd="edit.toggleRipple" title="Ripple edit: deletes and trims close gaps (R)">Ripple</button>
     <button type="button" class="btn btn-xs bv-toggle" id="bvSnapBtn" data-cmd="edit.toggleSnap" title="Snap to playhead and clip edges (N)">Snap</button>
-    <button type="button" class="btn btn-xs" id="bvSilenceBtn" data-cmd="edit.silence" title="Detect and remove silent gaps (RMS threshold + padding)">✂ Remove Silence</button>
     <div class="bv-dropdown" id="bvGfxDropdown">
       <button type="button" class="btn btn-xs" id="bvGfxBtn" title="Add an animated title, callout, lower third or progress bar">+ Graphic ▾</button>
       <div class="bv-dropdown-list" role="menu">
@@ -35,6 +34,15 @@ export function installTimelineTools(host, registry) {
       </div>
     </div>`;
   left.appendChild(group);
+  // Remove Silence is the main offline (0 credit) cleanup tool, so Creator Mode gets it too.
+  const silenceBtn = document.createElement("button");
+  silenceBtn.type = "button";
+  silenceBtn.className = "btn btn-xs";
+  silenceBtn.id = "bvSilenceBtn";
+  silenceBtn.dataset.cmd = "edit.silence";
+  silenceBtn.title = "Detect and remove silent gaps (RMS threshold + padding)";
+  silenceBtn.textContent = "✂ Remove Silence";
+  left.appendChild(silenceBtn);
 
   const fit = document.createElement("button");
   fit.type = "button";
@@ -63,7 +71,15 @@ export function installTimelineTools(host, registry) {
   const dd = host.$("bvGfxDropdown");
   host.$("bvGfxBtn").addEventListener("click", (e) => {
     e.stopPropagation();
-    dd.classList.toggle("open");
+    const open = dd.classList.toggle("open");
+    // The timeline toolbar clips overflow, so place the list in viewport coordinates.
+    const list = dd.querySelector(".bv-dropdown-list");
+    if (open && list) {
+      const r = host.$("bvGfxBtn").getBoundingClientRect();
+      list.style.position = "fixed";
+      list.style.top = `${Math.round(r.bottom + 4)}px`;
+      list.style.left = `${Math.round(Math.min(r.left, window.innerWidth - 260))}px`;
+    }
   });
   dd.querySelector(".bv-dropdown-list").addEventListener("click", (e) => {
     const b = e.target.closest("[data-mg]");

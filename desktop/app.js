@@ -640,6 +640,12 @@ class ProgramViewerRenderer {
     const primaryAsset = primaryClip ? state.mediaPool.get(primaryClip.mediaId) : null;
     const sourceEl = primaryClip ? state.mediaElements.get(primaryClip.mediaId) : null;
     const hasDrawable = isMediaDrawable(sourceEl);
+    // While a video seeks (e.g. jumping over a cut) it is briefly not drawable: keep showing the
+    // last frame uploaded from that same element instead of flashing black / "Loading...".
+    const holdFrame =
+      !hasDrawable &&
+      Boolean(sourceEl && sourceEl.tagName === "VIDEO" && sourceEl.videoWidth > 0 && !sourceEl.error) &&
+      this.lastGlSource === sourceEl;
     let tv = null;
     if (primaryClip) {
       const v1Sorted = edl.videoClips
@@ -659,11 +665,14 @@ class ProgramViewerRenderer {
       gl.clearColor(0.03, 0.04, 0.07, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT);
 
-      if (hasDrawable) {
+      if (hasDrawable || holdFrame) {
         gl.useProgram(this.program);
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         try {
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceEl);
+          if (hasDrawable) {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceEl);
+            this.lastGlSource = sourceEl;
+          }
           const tf = this.computeCoverTransform(sourceEl, w, h, primaryClip, null, tv);
           const pr = tf.props;
           const opacity = Math.max(0, Math.min(1, (Number.isFinite(Number(pr.opacity)) ? Number(pr.opacity) : 1) * (tv?.alpha ?? 1)));
@@ -729,7 +738,7 @@ class ProgramViewerRenderer {
     if (!ctx) return;
     ctx.clearRect(0, 0, w, h);
 
-    if (!hasDrawable) {
+    if (!hasDrawable && !(holdFrame && drewWithGl)) {
       ctx.save();
       ctx.textAlign = "center";
       if (primaryClip && primaryAsset?.loadError) {
@@ -1523,7 +1532,9 @@ function syncMediaMetadataIntoTimeline(asset) {
         }
       }
     },
-    { reason: "media-sync", skipUndo: true }
+    // Proxy/peaks/duration metadata arriving after import or project open is not a user edit:
+    // don't flag the project as unsaved just because media finished loading.
+    { reason: "media-sync", skipUndo: true, markDirty: false }
   );
 }
 
@@ -2424,6 +2435,38 @@ function getActiveAudioClipsAt(sec) {
   return active;
 }
 
+/**
+ * Seek a media element toward `target` (source seconds) without fighting an in-flight seek.
+ * During playback the timeline clock keeps moving while the decoder seeks, so re-seeking on every
+ * frame (the old behaviour) restarted the seek forever and left the viewer black after each cut.
+ * Now: never interrupt a pending seek unless it is far off, and aim ahead by the measured seek latency.
+ */
+function seekMediaElementToward(el, target, isPlaying, tolerance, maxSec) {
+  if (!el || el.readyState < 1) return;
+  if (!el._bvSeekHooked) {
+    el._bvSeekHooked = true;
+    el._bvSeekLatency = 0;
+    el.addEventListener("seeked", () => {
+      if (el._bvSeekStartedAt) {
+        const lat = (performance.now() - el._bvSeekStartedAt) / 1000;
+        el._bvSeekLatency = Math.max(0, Math.min(1.2, lat));
+        el._bvSeekStartedAt = 0;
+      }
+    });
+  }
+  const drift = Math.abs((el.currentTime || 0) - target);
+  if (drift <= tolerance) return;
+  if (el.seeking && drift < 1.5) return;
+  const lead = isPlaying ? (el._bvSeekLatency || 0) * Math.max(0.25, el.playbackRate || 1) : 0;
+  const aim = Math.max(0, Math.min(Number.isFinite(maxSec) ? maxSec : target + lead, target + lead));
+  try {
+    el._bvSeekStartedAt = performance.now();
+    el.currentTime = aim;
+  } catch {
+    // Ignore seek before metadata ready
+  }
+}
+
 function syncMediaPlaybackAt(sec, isPlaying) {
   const activeVideo = getActiveVideoClipsAt(sec);
   const activeAudio = getActiveAudioClipsAt(sec);
@@ -2442,13 +2485,7 @@ function syncMediaPlaybackAt(sec, isPlaying) {
     const maxSrc = Number.isFinite(el.duration) && el.duration > 0 ? Math.max(0, el.duration - 0.02) : clip.endSec;
     const targetSrcSec = Math.max(0, Math.min(rawTarget, Math.min(clip.endSec, maxSrc)));
 
-    if (el.readyState >= 1 && Math.abs((el.currentTime || 0) - targetSrcSec) > (isPlaying ? 0.28 : 0.05)) {
-      try {
-        el.currentTime = targetSrcSec;
-      } catch {
-        // Ignore seek before metadata ready
-      }
-    }
+    seekMediaElementToward(el, targetSrcSec, isPlaying, isPlaying ? 0.28 : 0.05, Math.min(clip.endSec, maxSrc));
     const trkGain = clip.track === "V1" ? store.edl.tracks.A1?.gainDb || 0 : -6;
     el.volume = Math.max(0, Math.min(1, dbToLinearGain((clip.gainDb || 0) + trkGain) * clipFadeGain(clip, sec)));
     el.muted = Boolean(clip.muteAudio || (clip.track === "V1" && !isTrackAudible("A1")) || state.shuttleSpeed <= 0);
@@ -2467,13 +2504,7 @@ function syncMediaPlaybackAt(sec, isPlaying) {
     if (!el || (el.tagName !== "AUDIO" && el.tagName !== "VIDEO")) continue;
     const speed = Math.max(0.25, Number(aclip.speed) || 1);
     const targetSrcSec = Math.max(0, aclip.startSec + (sec - (aclip.timelineStartSec || 0)) * speed);
-    if (el.readyState >= 1 && Math.abs((el.currentTime || 0) - targetSrcSec) > (isPlaying ? 0.28 : 0.08)) {
-      try {
-        el.currentTime = targetSrcSec;
-      } catch {
-        // Ignore early seek
-      }
-    }
+    seekMediaElementToward(el, targetSrcSec, isPlaying, isPlaying ? 0.28 : 0.08, aclip.endSec);
     const trkCfg = store.edl.tracks[aclip.track] || {};
     // Auto-ducking: lower music only while dialogue/voiceover is actually speaking (peak-gated)
     const isMusic = trkCfg.role === "music" || aclip.role === "music";
@@ -2734,10 +2765,13 @@ async function runCloudAiAutoEdit(promptOverride = null) {
     const data = await res.json().catch(() => ({}));
 
     if (res.status === 401) {
-      const msg = "Your sign-in token expired. Please click Sign In again — your timeline clips and prompt are preserved.";
+      const wasSignedIn = Boolean(walletClient.user);
+      const msg = wasSignedIn
+        ? "Your sign-in token expired. Please click Sign In again — your timeline clips and prompt are preserved."
+        : "Sign in with Google to run Cloud AI. Your clips and prompt are kept — or use Local Peak Cut (0 cr) without an account.";
       walletClient.setAuthError(msg);
-      showApiRecovery("Session Expired (401)", msg);
-      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "Session Expired — Sign In";
+      showApiRecovery(wasSignedIn ? "Session Expired (401)" : "Sign In Required", msg);
+      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = wasSignedIn ? "Session Expired — Sign In" : "Sign In Required";
       showToast(msg, "error");
       return;
     }
