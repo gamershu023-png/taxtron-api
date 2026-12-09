@@ -1,6 +1,6 @@
 [package]
 name = "taxtron-studio-desktop"
-version = "2.1.3"
+version = "2.1.4"
 description = "Belvoid Studio (Taxtron Engine) — offline-capable desktop NLE workstation with bundled FFmpeg sidecar"
 authors = ["Belvoid", "Taxtron AI"]
 edition = "2021"
