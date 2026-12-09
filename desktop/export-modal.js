@@ -350,8 +350,16 @@ export function installExportModal(host) {
   const open = () => {
     if (activeModal) return activeModal;
     const s = loadSettings();
-    const total = store.getTotalDuration();
     const desktop = isTauriRuntime();
+    // The local render plays the main track (V1) back to back and ends with it, so music,
+    // titles or layers that run past the last V1 clip are trimmed. Show that length, not the
+    // longest track's, so the size estimate and the finished file agree.
+    const timelineTotal = store.getTotalDuration();
+    const v1Total = (store.edl.videoClips || [])
+      .filter((c) => c.track === "V1")
+      .reduce((sum, c) => sum + Math.max(0.1, (c.endSec - c.startSec) / Math.max(0.25, c.speed || 1)), 0);
+    const total = desktop && v1Total > 0 ? Math.min(timelineTotal, v1Total) : timelineTotal;
+    const trimmedTail = desktop && v1Total > 0 && timelineTotal > v1Total + 0.5 ? timelineTotal - v1Total : 0;
     const bodyHtml = `
       <div class="bv-export">
         <div class="bv-export-grid">
@@ -370,7 +378,7 @@ export function installExportModal(host) {
           <div class="bv-path-row"><input type="text" id="bvExPath" placeholder="${desktop ? "Choose where to save the .mp4…" : "Local render needs the desktop app"}" value="${host.escapeHtml($("deliverOutputPath")?.value || "")}" ${desktop ? "" : "disabled"}/>
           <button type="button" class="btn btn-xs" id="bvExBrowse" ${desktop ? "" : "disabled"}>Browse…</button></div></div>
         <div class="bv-progress" id="bvExProgressWrap" hidden><div class="bv-progress-fill" id="bvExProgress"></div></div>
-        <div class="bv-export-status" id="bvExStatus">${desktop ? `Local render · 0 credits · ${total.toFixed(1)}s timeline` : "Browser preview: export a PNG frame here, or render in the cloud (sign-in required, ≤180s)."}</div>
+        <div class="bv-export-status" id="bvExStatus">${desktop ? `Local render · 0 credits · ${total.toFixed(1)}s video${trimmedTail ? ` · the video ends with your main track, so ${trimmedTail.toFixed(1)}s of music or titles after it is left out` : ""}` : "Browser preview: export a PNG frame here, or render in the cloud (sign-in required, ≤180s)."}</div>
         <div class="bv-export-cloud" id="bvExCloudBox">
           <strong>Cloud render fallback</strong>
           <p>Uploads your main video clips (up to 150 MB each) and renders cuts, captions, color, framing (Fill / Fit / Blurred background), mirror and freeze frames on the Belvoid cloud. Photos, extra video layers, animations and text graphics only come out in a render on this PC.</p>

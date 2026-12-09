@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="robots" content="noindex" />
+  <title>Status · Belvoid Studio</title>
+  <meta name="description" content="Is Belvoid Studio working right now? Live checks of the site, the AI and the Windows download, plus the latest full robot test of the app." />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    .status-hero { padding: clamp(56px, 8vw, 104px) 0 clamp(24px, 3vw, 40px); }
+    .status-hero h1 { font-size: clamp(44px, 6.5vw, 80px); max-width: none; }
+    .verdict { display: flex; align-items: center; gap: 16px; margin-top: 28px; padding: 22px 24px; border: 1px solid var(--line-strong); border-radius: 14px; max-width: 760px; }
+    .verdict strong { font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; color: var(--text); }
+    .verdict p { color: var(--muted); margin-top: 6px; }
+    .dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--dim); }
+    .dot.ok { background: #7fbf7a; box-shadow: 0 0 0 4px rgba(127, 191, 122, 0.16); }
+    .dot.bad { background: #e07a5f; box-shadow: 0 0 0 4px rgba(224, 122, 95, 0.18); }
+    .dot.warn { background: var(--gold); box-shadow: 0 0 0 4px var(--gold-soft); }
+    .dot.run { background: var(--dim); animation: pulse 1s ease-in-out infinite alternate; }
+    @keyframes pulse { to { opacity: 0.35; } }
+    .verdict .dot { width: 18px; height: 18px; }
+    .block { padding: 8px 0 clamp(40px, 5vw, 64px); }
+    .block h2 { font-size: clamp(26px, 3vw, 34px); margin-bottom: 6px; }
+    .block > .wrap > p { color: var(--muted); max-width: 680px; }
+    .checks { list-style: none; margin: 20px 0 0; padding: 0; max-width: 760px; border-top: 1px solid var(--line); }
+    .checks li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 13px 0; border-bottom: 1px solid var(--line); }
+    .checks li .dot { margin-top: 5px; }
+    .checks .name { color: var(--text); }
+    .checks .detail { display: block; color: var(--dim); font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
+    .checks .ms { font-family: var(--mono); font-size: 12px; color: var(--dim); white-space: nowrap; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+    .fine { font-size: 14px; color: var(--dim); margin-top: 14px; max-width: 680px; }
+    .nav a[aria-current="page"] { color: var(--text); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/status" aria-current="page">Status</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="/studio">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="status-hero">
+      <div class="wrap">
+        <p class="kicker">Status</p>
+        <h1>Is Belvoid Studio working?</h1>
+        <div class="verdict" id="verdict" aria-live="polite">
+          <span class="dot run" id="verdictDot"></span>
+          <div>
+            <strong id="verdictText">Checking…</strong>
+            <p id="verdictSub">Running the checks below from your browser.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="liveTitle">
+      <div class="wrap">
+        <h2 id="liveTitle">Right now, from your browser</h2>
+        <p>These run every time you open this page: the pages load, every part of the server answers, the version numbers agree, and the Windows installer can be downloaded.</p>
+        <ul class="checks" id="liveChecks"></ul>
+        <div class="row-actions">
+          <button type="button" class="btn btn-ghost" id="rerunBtn">Check again</button>
+          <button type="button" class="btn btn-ghost" id="aiBtn">Test the AI now</button>
+        </div>
+        <p class="fine">"Test the AI now" sends one real AI Auto-Cut request, the same one the desktop app sends, and takes 20 to 60 seconds. Each test uses about ₹1 of AI usage.</p>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="robotTitle">
+      <div class="wrap">
+        <h2 id="robotTitle">Last full robot test</h2>
+        <p>A robot on GitHub uses the app like a person: it imports a video, removes the pauses, adds captions and music, runs AI Auto-Cut, saves and reopens the project and exports an MP4, in the real desktop app and in the web editor, on laptop and phone screens. It runs every 6 hours and after every change.</p>
+        <ul class="checks" id="robotChecks"><li><span class="dot run"></span><span class="name">Loading the latest run…</span><span></span></li></ul>
+        <div class="row-actions">
+          <a class="btn btn-ghost" id="robotLink" href="https://github.com/gamershu023-png/taxtron-api/actions/workflows/studio-health.yml" rel="noopener">See every run on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span><a href="/updates">Updates</a> · <a href="/studio">Belvoid Studio</a></span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const REPO = "gamershu023-png/taxtron-api";
+    const WEB_LITE_API = "https://project-0wxuy.vercel.app/api";
+    const $ = (id) => document.getElementById(id);
+    const state = { live: [], robot: null, ai: null };
+
+    function row(list, name) {
+      const li = document.createElement("li");
+      li.innerHTML = '<span class="dot run"></span><span><span class="name"></span><span class="detail"></span></span><span class="ms"></span>';
+      li.querySelector(".name").textContent = name;
+      list.append(li);
+      return {
+        set(status, detail = "", ms = null) {
+          li.querySelector(".dot").className = `dot ${status}`;
+          li.querySelector(".detail").textContent = detail;
+          li.querySelector(".ms").textContent = ms == null ? "" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+        }
+      };
+    }
+
+    async function timed(url, init = {}, timeoutMs = 20000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      const t0 = performance.now();
+      try {
+        const res = await fetch(url, { cache: "no-store", ...init, signal: ctrl.signal });
+        const text = await res.text();
+        return { status: res.status, text, ms: Math.round(performance.now() - t0) };
+      } catch (err) {
+        return { status: 0, text: err.name === "AbortError" ? "timed out" : "could not connect", ms: Math.round(performance.now() - t0) };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function runLive() {
+      const list = $("liveChecks");
+      list.replaceChildren();
+      state.live = [];
+      const add = async (name, fn) => {
+        const r = row(list, name);
+        const entry = { name, status: "run" };
+        state.live.push(entry);
+        try {
+          const out = await fn();
+          entry.status = out.status || (out.ok ? "ok" : "bad");
+          r.set(entry.status, out.detail, out.ms);
+        } catch (err) {
+          entry.status = "bad";
+          r.set("bad", String(err?.message || err));
+        }
+        render();
+      };
+
+      const page = (path, label, marker) =>
+        add(label, async () => {
+          const r = await timed(path);
+          return { ok: r.status === 200 && r.text.includes(marker), detail: r.status === 200 ? "Opens" : `Error ${r.status || r.text}`, ms: r.ms };
+        });
+
+      let latest = "";
+      await Promise.all([
+        page("/edit", "Web editor page", "Web Lite"),
+        page("/studio", "Download page", "Belvoid Studio"),
+        page("/", "Home page", "Belvoid"),
+        add("Update check used by the desktop app", async () => {
+          const [a, b] = await Promise.all([timed("/desktop/version.json"), timed("/api/desktop-version")]);
+          const va = JSON.parse(a.text).latestVersion;
+          const vb = JSON.parse(b.text).latestVersion;
+          latest = va;
+          return { ok: a.status === 200 && b.status === 200 && va === vb, detail: va === vb ? `Both say version ${va}` : `Mismatch: file says ${va}, server says ${vb}`, ms: Math.max(a.ms, b.ms) };
+        })
+      ]);
+
+      const probes = [
+        ["AI Auto-Cut server", "/api/auto-edit", 405],
+        ["AI listening server", "/api/listen-analyze", 405],
+        ["Cloud render server", "/api/cloud-render", 405],
+        ["Cloud render progress", "/api/render-status", 400],
+        ["Upload server", "/api/upload-url", 405],
+        ["Stock footage server", "/api/stock-broll", 405],
+        ["Web editor's AI server", `${WEB_LITE_API}/auto-edit`, 405]
+      ];
+      await Promise.all([
+        ...probes.map(([label, url, want]) =>
+          add(label, async () => {
+            const r = await timed(url);
+            const ok = r.status === want;
+            return { ok, detail: ok ? "Answering" : r.status ? `Unexpected answer (HTTP ${r.status})` : `Not reachable (${r.text})`, ms: r.ms };
+          })
+        ),
+        add("Windows installer download", async () => {
+          if (!latest) return { ok: false, detail: "Unknown version" };
+          const r = await timed(`https://api.github.com/repos/${REPO}/releases/tags/v${latest}`, { headers: { Accept: "application/vnd.github+json" } });
+          if (r.status === 404) return { status: "warn", detail: `Version ${latest} is advertised but its installer isn't published yet (tag not pushed, or the build is still running).`, ms: r.ms };
+          if (r.status !== 200) return { status: "warn", detail: `Couldn't ask GitHub (HTTP ${r.status}). Try again in a minute.`, ms: r.ms };
+          const rel = JSON.parse(r.text);
+          const asset = (rel.assets || []).find((x) => /x64-setup\.exe$/i.test(x.name));
+          if (!asset) return { ok: false, detail: `Release ${latest} has no installer file`, ms: r.ms };
+          return { ok: true, detail: `${asset.name} · ${(asset.size / 1e6).toFixed(0)} MB · downloaded ${asset.download_count} times`, ms: r.ms };
+        })
+      ]);
+      render();
+    }
+
+    async function runAi() {
+      const btn = $("aiBtn");
+      btn.disabled = true;
+      btn.textContent = "Testing the AI…";
+      const r = row($("liveChecks"), "AI Auto-Cut, real request");
+      state.ai = { status: "run" };
+      render();
+      const clipId = "status_page_clip";
+      const payload = {
+        clipsManifest: [{ clipId, fileName: "status-check.mp4", durationSec: 12, width: 1280, height: 720, audioOffsetSec: 0 }],
+        prompt: "Status check: tight cuts, a hook zoom at the start, and short captions.",
+        aspectRatio: "9:16",
+        tier: "essential",
+        runId: `status_${Date.now().toString(36)}`,
+        audioBase64: null,
+        audioDurationSec: 12
+      };
+      const res = await timed("/api/auto-edit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Taxtron-Tier": "essential", "X-Taxtron-Run-Id": payload.runId },
+        body: JSON.stringify(payload)
+      }, 140000);
+      let status = "bad";
+      let detail = "";
+      try {
+        const j = JSON.parse(res.text);
+        const cuts = j.edl?.cuts || [];
+        const sane = res.status === 200 && cuts.length > 0 && cuts.every((c) => c.clipId === clipId && c.endSec > c.startSec && c.endSec <= 12.05);
+        status = sane ? "ok" : "bad";
+        detail = sane
+          ? `Made ${cuts.length} cuts and ${(j.edl?.captions || []).length} captions with ${j.model}`
+          : `Problem: ${j.error || `HTTP ${res.status}`}`;
+      } catch {
+        detail = `Problem: ${res.status ? `HTTP ${res.status}` : res.text}`;
+      }
+      state.ai = { status };
+      r.set(status, detail, res.ms);
+      btn.disabled = false;
+      btn.textContent = "Test the AI again";
+      render();
+    }
+
+    const JOB_LABELS = [
+      [/live/i, "Live site and AI"],
+      [/web/i, "Web editor: import, pauses, AI, 720p export, phone screens"],
+      [/desktop/i, "Desktop app: import, silence, captions, music, AI, save, reopen, MP4 export"]
+    ];
+    const ago = (iso) => {
+      const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+      if (mins < 60) return `${mins} min ago`;
+      const h = Math.round(mins / 60);
+      return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
+    };
+
+    async function loadRobot() {
+      const list = $("robotChecks");
+      const r = await timed(`https://api.github.com/repos/${REPO}/actions/workflows/studio-health.yml/runs?per_page=10`, { headers: { Accept: "application/vnd.github+json" } });
+      list.replaceChildren();
+      if (r.status !== 200) {
+        state.robot = { status: "warn" };
+        row(list, "Couldn't load the robot's results").set("warn", r.status === 404 ? "The robot test hasn't run yet." : `GitHub said HTTP ${r.status || r.text}. Try again in a minute.`);
+        return render();
+      }
+      const runs = JSON.parse(r.text).workflow_runs || [];
+      const done = runs.find((x) => x.status === "completed");
+      if (!done) {
+        state.robot = { status: "warn" };
+        row(list, "The first robot test is running").set("run", "Check back in a few minutes.");
+        return render();
+      }
+      $("robotLink").href = done.html_url;
+      // Scheduled runs build the desktop app only on Mondays (the job is a no-op otherwise), so for
+      // each part use the newest run in which it really ran.
+      const picked = new Map();
+      const completed = runs.filter((x) => x.status === "completed").slice(0, 6);
+      for (const run of completed) {
+        if (picked.size === JOB_LABELS.length) break;
+        const j = await timed(`https://api.github.com/repos/${REPO}/actions/runs/${run.id}/jobs`, { headers: { Accept: "application/vnd.github+json" } });
+        if (j.status !== 200) break;
+        for (const job of JSON.parse(j.text).jobs || []) {
+          const idx = JOB_LABELS.findIndex(([rx]) => rx.test(job.name));
+          if (idx < 0 || picked.has(idx) || job.conclusion === "skipped" || job.conclusion === "cancelled") continue;
+          const steps = job.steps || [];
+          const realSteps = steps.filter((st) => !/^(Set up job|Complete job|Post |Only on Mondays)/.test(st.name));
+          if (steps.length && realSteps.every((st) => st.conclusion === "skipped")) continue;
+          picked.set(idx, { job, run });
+        }
+      }
+      let worst = "ok";
+      JOB_LABELS.forEach(([, label], idx) => {
+        const hit = picked.get(idx);
+        if (!hit) return row(list, label).set("warn", "No recent run yet");
+        const s = hit.job.conclusion === "success" ? "ok" : "bad";
+        if (s === "bad") worst = "bad";
+        row(list, label).set(s, `${s === "ok" ? "Passed" : "Failed"} · ${ago(hit.job.completed_at || hit.run.updated_at)}`);
+      });
+      state.robot = { status: worst, at: done.updated_at };
+      render();
+    }
+
+    function render() {
+      const all = [...state.live.map((x) => x.status), state.ai?.status, state.robot?.status].filter(Boolean);
+      const dot = $("verdictDot");
+      const text = $("verdictText");
+      const sub = $("verdictSub");
+      if (all.includes("run") || !state.robot) {
+        dot.className = "dot run";
+        text.textContent = "Checking…";
+        return;
+      }
+      const bad = state.live.filter((x) => x.status === "bad").map((x) => x.name);
+      if (state.ai?.status === "bad") bad.push("AI Auto-Cut");
+      if (state.robot.status === "bad") bad.push("the last robot test");
+      if (bad.length) {
+        dot.className = "dot bad";
+        text.textContent = "Something is broken";
+        sub.textContent = `Not working: ${bad.join(", ")}.`;
+      } else if (all.includes("warn")) {
+        dot.className = "dot warn";
+        text.textContent = "Working, with a note";
+        sub.textContent = "Everything answers. See the yellow line below.";
+      } else {
+        dot.className = "dot ok";
+        text.textContent = "Yes, everything is working";
+        sub.textContent = `Every live check passed${state.robot.at ? `, and the robot's full test passed ${ago(state.robot.at)}` : ""}.`;
+      }
+    }
+
+    $("rerunBtn").addEventListener("click", () => runLive());
+    $("aiBtn").addEventListener("click", () => runAi());
+    runLive();
+    loadRobot();
+  </script>
+</body>
+</html>

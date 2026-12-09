@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Belvoid Studio desktop app end-to-end test (the real Tauri app, its Rust engine and FFmpeg).
+
+Drives the built app through tauri-driver like a person would: import a real MP4, remove the
+pauses, undo/redo, add a caption, add music, run AI Auto-Cut, save, reopen and export an MP4,
+then checks the exported file with ffprobe. Only the native file dialogs are answered by the
+test (it can't click a GTK dialog); everything else is the real app.
+
+AI Auto-Cut answers with tests/smoke/fixtures/auto-edit-reply.json (a reply recorded from the
+live API) so this test needs no network; tests/smoke/live-check.mjs --ai covers the live AI.
+
+Linux only (tauri-driver + WebKitWebDriver). Usage:
+  tauri-driver --port 4444 &        # under Xvfb or xvfb-run
+  python3 tests/smoke/desktop-app.py --app src-tauri/target/debug/taxtron-studio-desktop --media tests/smoke/.media
+"""
+import argparse, json, os, subprocess, sys, time
+from selenium import webdriver
+from selenium.webdriver.common.options import ArgOptions
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ap = argparse.ArgumentParser()
+ap.add_argument("--app", default=os.path.join(HERE, "../../src-tauri/target/debug/taxtron-studio-desktop"))
+ap.add_argument("--media", default=os.path.join(HERE, ".media"))
+ap.add_argument("--out", default=os.path.join(HERE, ".out"))
+ap.add_argument("--driver", default="http://127.0.0.1:4444")
+a = ap.parse_args()
+APP = os.path.abspath(a.app); MEDIA = os.path.abspath(a.media); OUT = os.path.abspath(a.out)
+os.makedirs(OUT, exist_ok=True)
+FIXTURE = open(os.path.join(HERE, "fixtures/auto-edit-reply.json")).read()
+
+o = ArgOptions()
+o.set_capability("tauri:options", {"application": APP})
+o.set_capability("browserName", "wry")
+d = webdriver.Remote(a.driver, options=o)
+d.set_script_timeout(120)
+
+results = []
+def ok(name, cond, detail=""):
+    results.append({"name": name, "ok": bool(cond), "detail": str(detail)})
+    print(("PASS " if cond else "FAIL ") + name + (f"  ({detail})" if detail else ""), flush=True)
+def js(s, *args): return d.execute_script(s, *args)
+def ajs(s): return d.execute_async_script("const done=arguments[arguments.length-1];" + s)
+def wait(cond_js, timeout=30):
+    t = time.time()
+    while time.time() - t < timeout:
+        try:
+            v = js("return (" + cond_js + ")")
+            if v: return v
+        except Exception:
+            pass
+        time.sleep(0.5)
+    return None
+def palette(text):  # Ctrl+K command search, like a user
+    js("document.getElementById('bvPaletteBtn').click()"); time.sleep(0.6)
+    box = d.switch_to.active_element; box.send_keys(text); time.sleep(0.4); box.send_keys(Keys.ENTER)
+S = "window.__TAXTRON_DESKTOP__"
+TIMELINE_END = "return " + S + ".store.edl.videoClips.reduce((m,c)=>Math.max(m,(c.timelineStartSec||0)+(c.endSec-c.startSec)/(c.speed||1)),0)"
+V1_COUNT = "return " + S + ".store.edl.videoClips.length"
+
+try:
+    ok("app window opens", wait("document.readyState==='complete' && window.__TAXTRON_DESKTOP__", 40))
+    js("window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));addEventListener('unhandledrejection',e=>__errs.push('promise: '+String(e.reason)))")
+    js("[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Start Editing')?.click()")
+    time.sleep(1)
+    info = ajs("window.__TAURI__.core.invoke('get_desktop_info').then(done).catch(e=>done('ERR '+e))")
+    ok("native engine answers", isinstance(info, dict), (info or {}).get("version", info) if isinstance(info, dict) else info)
+
+    # Only the native file dialogs are answered by the test; AI replies come from the fixture.
+    js("""window.__pick=[]; window.__savePath=''; window.__aiReply=arguments[0];
+      window.__TAURI__.dialog.open=async()=>{const p=window.__pick.shift();return p===undefined?null:p};
+      window.__TAURI__.dialog.save=async()=>window.__savePath||null;
+      const realFetch=window.fetch;
+      window.fetch=async(u,o)=>{ if(/\\/auto-edit$/.test(String(u))){ const id=JSON.parse(o.body).clipsManifest[0].clipId;
+        return new Response(window.__aiReply.replaceAll('__CLIP_ID__',id),{status:200,headers:{'content-type':'application/json'}}) } return realFetch(u,o) };""", FIXTURE)
+
+    js("window.__pick.push([arguments[0]])", os.path.join(MEDIA, "talk.mp4"))
+    js("document.getElementById('topImportBtn').click()")
+    ok("import a real MP4 (probe, proxy, waveform)", wait(S + ".state.mediaPool.size>=1", 60))
+    if not wait(S + ".store.edl.videoClips.length", 10):
+        js("document.getElementById('mediaAddAllV1Btn')?.click()")
+    wait("(()=>{const D=window.__TAXTRON_DESKTOP__;const m=[...D.state.mediaPool.values()][0];const c=D.store.edl.videoClips[0];return m&&c&&m.durationSec>0&&Math.abs(c.endSec-m.durationSec)<0.05})()", 60)
+    dur0 = js(TIMELINE_END)
+    ok("clip lands on the timeline", abs(dur0 - 12) < 0.1, f"{js(V1_COUNT)} clip, {dur0:.2f}s")
+
+    palette("Remove Silence")
+    r = wait("(()=>{const t=document.getElementById('bvSilResult')?.textContent||'';return !/Analyzing/.test(t)&&t})()", 40)
+    ok("finds the pauses (native FFmpeg)", r and "2 pauses" in r, (r or "")[:120])
+    js("document.getElementById('bvSilApply')?.click()"); time.sleep(1.5)
+    n2 = js(V1_COUNT); dur1 = js(TIMELINE_END)
+    ok("Remove Pauses cuts the dead air", n2 == 3 and 2.5 < dur0 - dur1 < 3.6, f"{n2} clips, {dur0:.2f}s -> {dur1:.2f}s")
+
+    js(S + ".store.undo()"); u = js(V1_COUNT); js(S + ".store.redo()"); r2 = js(V1_COUNT)
+    ok("undo / redo", u == 1 and r2 == n2, f"undo -> {u} clip, redo -> {r2} clips")
+
+    c0 = js("return (" + S + ".store.edl.captions||[]).length")
+    js("document.getElementById('addCaptionBtn')?.click()"); time.sleep(1)
+    c1 = js("return (" + S + ".store.edl.captions||[]).length")
+    ok("+ Caption adds a caption", c1 == c0 + 1, f"{c0} -> {c1}")
+
+    js("window.__pick.push([arguments[0]])", os.path.join(MEDIA, "music.wav"))
+    js("document.getElementById('topImportBtn').click()")
+    ok("import music (WAV)", wait(S + ".state.mediaPool.size>=2", 40))
+    added = js("""const D=window.__TAXTRON_DESKTOP__; const m=[...D.state.mediaPool.values()].find(m=>m.kind!=='video');
+      const before=D.store.edl.audioClips.length; D.addClipAndPreview(m,'A2'); return [before, D.store.edl.audioClips.length]""")
+    ok("music goes on an audio track", added and added[1] == added[0] + 1, f"audio clips {added[0]} -> {added[1]}")
+
+    proj = os.path.join(OUT, "e2e-project.belvoid"); outmp4 = os.path.join(OUT, "e2e-export.mp4")
+    for f in (proj, outmp4):
+        if os.path.exists(f): os.remove(f)
+    js("window.__savePath=arguments[0]", proj)
+    js("document.getElementById('bvSaveStatus').click()")
+    t = time.time()
+    while not os.path.exists(proj) and time.time() - t < 15: time.sleep(0.5)
+    ok("save project (.belvoid file)", os.path.exists(proj) and json.load(open(proj)).get("edl"), os.path.basename(proj))
+
+    before = js("const e=window.__TAXTRON_DESKTOP__.store.edl;return [e.videoClips.length,e.audioClips.length,e.captions.length]")
+    js(S + ".store.edl.videoClips.splice(0)")  # wipe the timeline in memory so reopening has to restore it
+    js("window.__pick.push(arguments[0])", proj)
+    palette("Open Project")
+    time.sleep(1.5)
+    js("[...document.querySelectorAll('button')].find(b=>/^Don.t Save$/.test(b.innerText.trim())&&b.offsetParent)?.click()")
+    wait(S + ".store.edl.videoClips.length", 10)
+    after = js("const e=window.__TAXTRON_DESKTOP__.store.edl;return [e.videoClips.length,e.audioClips.length,e.captions.length]")
+    ok("reopen the saved project", after == before, f"clips/audio/captions {before} -> {after}")
+
+    js("window.__TAXTRON_DESKTOP__.switchPage?.('aicut')"); time.sleep(0.5)
+    js("document.getElementById('aiCutRunBtn').click()")
+    badge = wait("(()=>{const t=document.getElementById('aiCutStatusBadge')?.textContent||'';return /Done|fail|error|HTTP/i.test(t)&&t})()", 60)
+    ai = js("const e=window.__TAXTRON_DESKTOP__.store.edl;return [e.videoClips.filter(c=>c.track==='V1').length,e.captions.length]")
+    ok("AI Auto-Cut applies the AI's plan", badge and badge.startswith("Done") and ai[0] == 5 and ai[1] >= 6, f"{badge}; {ai[0]} cuts, {ai[1]} captions")
+    durAi = js(TIMELINE_END)
+
+    js("window.__savePath=arguments[0]", outmp4)
+    js("document.getElementById('bvExportBtn').click()"); time.sleep(1.5)
+    status_txt = js("return document.getElementById('bvExStatus')?.textContent||''")
+    js("const p=document.getElementById('bvExPath'); if(p&&!p.value){p.value=arguments[0];p.dispatchEvent(new Event('input',{bubbles:true}));p.dispatchEvent(new Event('change',{bubbles:true}))}", outmp4)
+    js("document.getElementById('bvExRender').click()")
+    t = time.time()
+    while time.time() - t < 240 and not (os.path.exists(outmp4) and js("return !window.__TAXTRON_DESKTOP__.state.isRendering")): time.sleep(2)
+    time.sleep(2)
+    if os.path.exists(outmp4):
+        pj = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,width,height", "-of", "json", outmp4], capture_output=True, text=True).stdout)
+        dur = float(pj["format"]["duration"]); kinds = [x["codec_type"] for x in pj["streams"]]
+        vid = next((x for x in pj["streams"] if x["codec_type"] == "video"), {})
+        ok("export a 1080x1920 MP4 with sound (native FFmpeg)", vid.get("width") == 1080 and vid.get("height") == 1920 and "audio" in kinds and abs(dur - durAi) < 1.0, f"{dur:.2f}s file for a {durAi:.2f}s edit, {vid.get('width')}x{vid.get('height')}, {kinds}")
+        m = __import__("re").search(r"([\d.]+)s video", status_txt)
+        ok("export window states the real video length", m and abs(float(m.group(1)) - dur) < 1.0, status_txt[:160])
+    else:
+        ok("export a 1080x1920 MP4 with sound (native FFmpeg)", False, js("return document.getElementById('bvExStatus')?.textContent||''"))
+    errs = js("return window.__errs")
+    ok("no crashes in the app", not errs, "; ".join(errs or [])[:300])
+    d.save_screenshot(os.path.join(OUT, "desktop-final.png"))
+finally:
+    d.quit()
+
+failed = [r for r in results if not r["ok"]]
+print(f"\n{len(failed)} of {len(results)} checks FAILED" if failed else f"\nAll {len(results)} checks passed (desktop app)")
+json.dump(results, open(os.path.join(OUT, "desktop-results.json"), "w"), indent=2)
+if os.environ.get("GITHUB_STEP_SUMMARY"):
+    rows = "\n".join(f"| {'✅' if r['ok'] else '❌'} | {r['name']} | {r['detail'].replace('|', '/')} |" for r in results)
+    open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(f"### Desktop app (this commit, Linux build)\n\n| | Check | Detail |\n|---|---|---|\n{rows}\n\n")
+sys.exit(1 if failed else 0)

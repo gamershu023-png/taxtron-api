@@ -1,0 +1,173 @@
+name: Studio health
+
+# Robot that uses Belvoid Studio like a person and reports whether it works.
+#  - every 6 hours: checks the live site (pages, every API, versions, installer download) and
+#    runs the web editor on taxtron.in (import, pauses, AI Auto-Direct, 720p export, phone screens).
+#    Once a day (the 03:17 UTC run) it also makes one real AI Auto-Cut call (about Rs 1).
+#  - on every push to main that touches the app, and every Monday: builds the real desktop app
+#    on Linux and drives it end to end (import, silence, captions, music, AI, save, reopen, export).
+# Results show at https://taxtron.in/status. A failed scheduled run opens a GitHub issue.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "edit/**"
+      - "src-tauri/**"
+      - "api/**"
+      - "status/**"
+      - "tests/smoke/**"
+      - ".github/workflows/studio-health.yml"
+  workflow_dispatch:
+    inputs:
+      real_ai:
+        description: "Also make one real AI Auto-Cut call (about Rs 1)"
+        type: boolean
+        default: true
+      desktop:
+        description: "Also build and test the desktop app (about 15 minutes)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+concurrency:
+  group: studio-health-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SITE: https://taxtron.in
+  SMOKE_MEDIA: ${{ github.workspace }}/tests/smoke/.media
+  SMOKE_OUT: ${{ github.workspace }}/tests/smoke/.out
+
+jobs:
+  live:
+    name: Live site and AI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Wait for the Vercel deploy of this push
+        if: github.event_name == 'push'
+        run: sleep 150
+      - name: Check the live site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          AI_FLAG=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.real_ai }}" = "true" ]; then AI_FLAG="--ai"; fi
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%H)" = "03" ]; then AI_FLAG="--ai"; fi
+          node tests/smoke/live-check.mjs --base "$SITE" $AI_FLAG
+
+  web:
+    name: Web editor (import, pauses, AI, export, phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and FFmpeg
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-package-lock playwright@1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+      - name: Make test videos
+        run: tests/smoke/make-media.sh "$SMOKE_MEDIA"
+      - name: Test this commit's web editor
+        if: github.event_name == 'push'
+        run: node tests/smoke/web-studio.cjs
+      - name: Test the live web editor
+        if: github.event_name != 'push'
+        run: node tests/smoke/web-studio.cjs --live "$SITE"
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-screenshots
+          path: tests/smoke/.out
+          retention-days: 7
+
+  desktop:
+    name: Desktop app (real build, end to end)
+    if: github.event_name != 'workflow_dispatch' || inputs.desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Only on Mondays for scheduled runs
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "$(date -u +%u)" != "1" ] || [ "$(date -u +%H)" != "03" ]; }; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != 'true'
+      - name: Install build and test tools
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libwebkit2gtk-4.1-dev webkit2gtk-driver libayatana-appindicator3-dev librsvg2-dev xvfb ffmpeg
+          python3 -m pip install --quiet selenium
+          mkdir -p src-tauri/binaries
+          cp "$(command -v ffmpeg)" src-tauri/binaries/ffmpeg-x86_64-unknown-linux-gnu
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.gate.outputs.skip != 'true'
+      - uses: Swatinem/rust-cache@v2
+        if: steps.gate.outputs.skip != 'true'
+        with:
+          workspaces: src-tauri
+      - name: Build the desktop app
+        if: steps.gate.outputs.skip != 'true'
+        working-directory: src-tauri
+        run: |
+          cargo build --features tauri/custom-protocol
+          cargo install tauri-driver --locked
+      - name: Use the app end to end
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          tests/smoke/make-media.sh "$SMOKE_MEDIA"
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+            tauri-driver --port 4444 & sleep 3
+            python3 tests/smoke/desktop-app.py --app src-tauri/target/debug/taxtron-studio-desktop --media "$SMOKE_MEDIA" --out "$SMOKE_OUT"'
+      - name: Keep screenshots and the exported video
+        if: always() && steps.gate.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-results
+          path: tests/smoke/.out
+          retention-days: 7
+
+  report:
+    name: Open an issue if a scheduled check failed
+    needs: [live, web, desktop]
+    if: always() && github.event_name == 'schedule' && (needs.live.result == 'failure' || needs.web.result == 'failure' || needs.desktop.result == 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or update the "Studio health" issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="The robot check found a problem. Live site: ${{ needs.live.result }}. Web editor: ${{ needs.web.result }}. Desktop app: ${{ needs.desktop.result }}.
+
+          Details (each failed line says what broke): $RUN_URL
+          Plain status page: https://taxtron.in/status"
+          num=$(gh api "repos/${{ github.repository }}/issues?state=open&labels=studio-health&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh api "repos/${{ github.repository }}/issues/$num/comments" -f body="$body" > /dev/null
+          else
+            gh api "repos/${{ github.repository }}/issues" -f title="Studio health check is failing" -f body="$body" -f "labels[]=studio-health" > /dev/null
+          fi

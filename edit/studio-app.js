@@ -390,28 +390,28 @@
 
   const DESKTOP_FEATURE_COPY = {
     pro: {
-      kicker: "PRO STUDIO (45 CR) • TAXTRON STUDIO PC v2.1.2",
+      kicker: "PRO STUDIO (45 CR) • TAXTRON STUDIO PC v2.1.3",
       title: "Unlock Pro Studio AI Director on PC",
       subtitle:
         "Pro Studio (45 cr) combines Claude Sonnet + Gemini Pro multi-agent directing with 0-credit local 4K FFmpeg exports on Windows 10/11. Sign in with Google for 30 free AI credits synced via users/{uid}/wallet/main."
     },
     ultra: {
-      kicker: "ULTRA SELF-EVOLVING (90 CR) • TAXTRON STUDIO PC v2.1.2",
+      kicker: "ULTRA SELF-EVOLVING (90 CR) • TAXTRON STUDIO PC v2.1.3",
       title: "Unlock Ultra Self-Evolving Creator DNA on PC",
       subtitle:
         "Ultra Self-Evolving (90 cr) pairs frontier models with your personal styleProfile — learning automatically from your post-AI manual edits and syncing via users/{uid}/wallet/main."
     },
     export: {
-      kicker: "0-CREDIT LOCAL FFMPEG • TAXTRON STUDIO PC v2.1.2",
+      kicker: "0-CREDIT LOCAL FFMPEG • TAXTRON STUDIO PC v2.1.3",
       title: "Export Unlimited 1080p 60fps & 4K Locally at 0 Credits",
       subtitle:
         "Skip browser memory limits and cloud queues. Belvoid Studio bundles FFmpeg with NVENC / AMF / QSV GPU acceleration, -14 LUFS loudness mastering, and burned-in .ass kinetic captions."
     },
     multitrack: {
-      kicker: "5-TAB PRO NLE • TAXTRON STUDIO PC v2.1.2",
+      kicker: "5-TAB PRO NLE • TAXTRON STUDIO PC v2.1.3",
       title: "Edit Longer Footage & V1–V6 / A1–A6 Multi-Track on PC",
       subtitle:
-        "Web Lite Preview is tuned for fast browser tryouts under 5 minutes. Download Belvoid Studio (v2.1.2) for uncompressed multi-GB camera footage, 720p local proxies, V1–V6 / A1–A6 magnetic tracks, and 0-credit GPU exports."
+        "Web Lite Preview is tuned for fast browser tryouts under 5 minutes. Download Belvoid Studio (v2.1.3) for uncompressed multi-GB camera footage, 720p local proxies, V1–V6 / A1–A6 magnetic tracks, and 0-credit GPU exports."
     }
   };
 
@@ -757,10 +757,47 @@
 
       const timeout = setTimeout(() => fail(`Timed out loading ${file.name}`), 15000);
 
+      // Recordings made in a browser (screen recorders, WhatsApp Web, MediaRecorder WebM)
+      // often carry no duration in their header, so the browser reports Infinity. Seek far
+      // past the end once: the browser then scans the file and reports the real length.
+      const resolveFiniteDuration = () =>
+        new Promise((done) => {
+          if (Number.isFinite(video.duration) && video.duration > 0) return done(video.duration);
+          let finished = false;
+          const finish = () => {
+            if (finished) return;
+            finished = true;
+            video.removeEventListener("durationchange", onChange);
+            clearTimeout(guard);
+            const d = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+            try {
+              video.currentTime = 0;
+            } catch {
+              // ignore
+            }
+            done(d);
+          };
+          const onChange = () => {
+            if (Number.isFinite(video.duration) && video.duration > 0) finish();
+          };
+          const guard = setTimeout(finish, 8000);
+          video.addEventListener("durationchange", onChange);
+          try {
+            video.currentTime = 1e7;
+          } catch {
+            finish();
+          }
+        });
+
       video.addEventListener(
         "loadedmetadata",
-        () => {
-          const durationSec = Math.max(0.4, Number(video.duration) || 5);
+        async () => {
+          const realDuration = await resolveFiniteDuration();
+          if (!realDuration) {
+            fail(`Couldn't read the length of ${file.name}. Try saving it as MP4 first.`);
+            return;
+          }
+          const durationSec = Math.max(0.4, realDuration);
           const width = video.videoWidth || 1080;
           const height = video.videoHeight || 1920;
 
@@ -798,13 +835,16 @@
           };
 
           video.addEventListener("seeked", captureThumb, { once: true });
-          video.addEventListener("loadeddata", () => {
+          const seekForThumb = () => {
             try {
               video.currentTime = Math.min(0.35, durationSec * 0.25);
             } catch {
               captureThumb();
             }
-          }, { once: true });
+          };
+          // The duration scan above may already have loaded frame data.
+          if (video.readyState >= 2) seekForThumb();
+          else video.addEventListener("loadeddata", seekForThumb, { once: true });
         },
         { once: true }
       );
@@ -850,7 +890,7 @@
         if (currentRawDur + meta.durationSec > EDL.MAX_RAW_DURATION_SEC + 1) {
           URL.revokeObjectURL(objectUrl);
           showToast(
-            `Skipped "${file.name}" — exceeds 5-minute Web Lite Preview cap. Use Belvoid Studio (v2.1.2) for unlimited local footage & 0-credit exports.`,
+            `Skipped "${file.name}" — exceeds 5-minute Web Lite Preview cap. Use Belvoid Studio (v2.1.3) for unlimited local footage & 0-credit exports.`,
             "gold"
           );
           openDesktopAppModal("multitrack");
@@ -4407,7 +4447,7 @@
       if (state.exportAbortController) state.exportAbortController.abort();
     });
 
-    // Belvoid Studio (v2.1.2) Desktop App upgrade modal triggers
+    // Belvoid Studio (v2.1.3) Desktop App upgrade modal triggers
     document.querySelectorAll("[data-desktop-feature]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const feature = btn.dataset.desktopFeature || "pro";

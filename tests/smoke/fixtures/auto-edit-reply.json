@@ -1,0 +1,268 @@
+{
+ "edl": {
+  "projectTitle": "Viral Hook Retention Master",
+  "stylePreset": "Viral Hook Fast Pacing",
+  "cuts": [
+   {
+    "clipId": "__CLIP_ID__",
+    "startSec": 0,
+    "endSec": 2.8,
+    "zoomPunch": true,
+    "speed": 1,
+    "transition": "cut"
+   },
+   {
+    "clipId": "__CLIP_ID__",
+    "startSec": 2.8,
+    "endSec": 4.8,
+    "zoomPunch": false,
+    "speed": 1.05,
+    "transition": "zoom_in"
+   },
+   {
+    "clipId": "__CLIP_ID__",
+    "startSec": 4.8,
+    "endSec": 7,
+    "zoomPunch": true,
+    "speed": 1,
+    "transition": "whip_pan"
+   },
+   {
+    "clipId": "__CLIP_ID__",
+    "startSec": 7,
+    "endSec": 9.2,
+    "zoomPunch": false,
+    "speed": 1,
+    "transition": "glitch"
+   },
+   {
+    "clipId": "__CLIP_ID__",
+    "startSec": 9.2,
+    "endSec": 11.5,
+    "zoomPunch": true,
+    "speed": 1,
+    "transition": "shake"
+   }
+  ],
+  "captions": [
+   {
+    "startSec": 0,
+    "endSec": 1.4,
+    "words": [
+     {
+      "text": "STOP",
+      "startSec": 0,
+      "endSec": 0.45,
+      "highlight": true
+     },
+     {
+      "text": "SCROLLING",
+      "startSec": 0.45,
+      "endSec": 0.95,
+      "highlight": false
+     },
+     {
+      "text": "NOW",
+      "startSec": 0.95,
+      "endSec": 1.4,
+      "highlight": true
+     }
+    ]
+   },
+   {
+    "startSec": 1.4,
+    "endSec": 2.8,
+    "words": [
+     {
+      "text": "WATCH",
+      "startSec": 1.4,
+      "endSec": 1.85,
+      "highlight": false
+     },
+     {
+      "text": "THIS",
+      "startSec": 1.85,
+      "endSec": 2.25,
+      "highlight": false
+     },
+     {
+      "text": "CLOSELY",
+      "startSec": 2.25,
+      "endSec": 2.8,
+      "highlight": true
+     }
+    ]
+   },
+   {
+    "startSec": 2.8,
+    "endSec": 4.8,
+    "words": [
+     {
+      "text": "THE",
+      "startSec": 2.8,
+      "endSec": 3.2,
+      "highlight": false
+     },
+     {
+      "text": "GAME",
+      "startSec": 3.2,
+      "endSec": 3.9,
+      "highlight": true
+     },
+     {
+      "text": "CHANGED",
+      "startSec": 3.9,
+      "endSec": 4.8,
+      "highlight": true
+     }
+    ]
+   },
+   {
+    "startSec": 4.8,
+    "endSec": 7,
+    "words": [
+     {
+      "text": "SCALE",
+      "startSec": 4.8,
+      "endSec": 5.4,
+      "highlight": false
+     },
+     {
+      "text": "10X",
+      "startSec": 5.4,
+      "endSec": 6.2,
+      "highlight": true
+     },
+     {
+      "text": "FASTER",
+      "startSec": 6.2,
+      "endSec": 7,
+      "highlight": true
+     }
+    ]
+   },
+   {
+    "startSec": 7,
+    "endSec": 9.2,
+    "words": [
+     {
+      "text": "BUILD",
+      "startSec": 7,
+      "endSec": 7.6,
+      "highlight": false
+     },
+     {
+      "text": "YOUR",
+      "startSec": 7.6,
+      "endSec": 8.3,
+      "highlight": false
+     },
+     {
+      "text": "EMPIRE",
+      "startSec": 8.3,
+      "endSec": 9.2,
+      "highlight": true
+     }
+    ]
+   },
+   {
+    "startSec": 9.2,
+    "endSec": 11.5,
+    "words": [
+     {
+      "text": "START",
+      "startSec": 9.2,
+      "endSec": 9.9,
+      "highlight": true
+     },
+     {
+      "text": "TODAY",
+      "startSec": 9.9,
+      "endSec": 10.6,
+      "highlight": false
+     },
+     {
+      "text": "HERE",
+      "startSec": 10.6,
+      "endSec": 11.5,
+      "highlight": true
+     }
+    ]
+   }
+  ],
+  "overlays": [
+   {
+    "type": "headline_wall",
+    "startSec": 0.2,
+    "endSec": 2.5,
+    "title": "MUST WATCH HOOK",
+    "accentColor": "#f5a524",
+    "subtitle": "Breakthrough Strategy",
+    "fullscreen": false,
+    "bullets": []
+   },
+   {
+    "type": "plate_3d",
+    "startSec": 3,
+    "endSec": 5.2,
+    "title": "RETENTION SPIKE",
+    "accentColor": "#38d6c4",
+    "subtitle": "Velocity Algorithm",
+    "fullscreen": false,
+    "bullets": []
+   },
+   {
+    "type": "number_counter",
+    "startSec": 5.8,
+    "endSec": 8.5,
+    "title": "TRAFFIC MULTIPLIER",
+    "accentColor": "#f5a524",
+    "fromValue": 0,
+    "toValue": 10,
+    "userLocked": false,
+    "fullscreen": false,
+    "bullets": []
+   },
+   {
+    "type": "brand_pr_badge",
+    "startSec": 9.3,
+    "endSec": 11.4,
+    "title": "ACTION REQUIRED",
+    "accentColor": "#38d6c4",
+    "subtitle": "Save & Implement",
+    "fullscreen": false,
+    "bullets": []
+   }
+  ],
+  "directorNotes": "Constructed a high-velocity 5-cut retention timeline.",
+  "beatSync": true,
+  "brollSuggestions": [
+   {
+    "startSec": 4.8,
+    "endSec": 7,
+    "prompt": "Dynamic 3D cinematic upward financial stock chart",
+    "kenBurns": "zoom_in"
+   }
+  ],
+  "colorGrade": "punchy_brand",
+  "matchedMusicId": "",
+  "matchedTemplateId": "",
+  "musicDuckingDb": -14
+ },
+ "model": "gemini-3.8-flash",
+ "provider": "gemini",
+ "modelsUsed": [
+  "gemini-3.8-flash"
+ ],
+ "tier": "essential",
+ "runId": "desktop_mxgeqlo9_8y4fd",
+ "jobId": "",
+ "zeroPromptMode": false,
+ "usedCreatorDna": false,
+ "matchedTemplateId": "viral-retention-surge",
+ "matchedMusicId": "",
+ "qaReview": {
+  "approved": true,
+  "qaScore": 100
+ }
+}
