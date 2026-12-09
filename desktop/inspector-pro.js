@@ -324,20 +324,20 @@ export function installInspectorPro(host) {
     <div class="bv-chip-row" id="bvCapPresets">
       ${Object.entries(CAPTION_PRESETS).map(([k, p]) => `<button type="button" class="bv-chip" data-preset="${k}">${p.label}</button>`).join("")}
     </div>
-    <div class="field-row"><label for="bvCapStroke">Stroke</label><input type="range" id="bvCapStroke" min="0" max="12" step="0.5" value="4" /><span class="field-val" id="bvCapStrokeVal">4</span></div>
+    <div class="field-row"><label for="bvCapStroke" title="Stroke width">Outline</label><input type="range" id="bvCapStroke" min="0" max="12" step="0.5" value="4" /><span class="field-val" id="bvCapStrokeVal">4</span></div>
     <div class="field-row"><label for="bvCapShadow">Shadow</label><input type="range" id="bvCapShadow" min="0" max="8" step="0.5" value="2" /><span class="field-val" id="bvCapShadowVal">2</span></div>
     <div class="bv-grid2">
-      <label class="bv-inline">Stroke <input type="color" id="bvCapOutline" value="#0b1426" /></label>
+      <label class="bv-inline">Outline color <input type="color" id="bvCapOutline" value="#0b1426" /></label>
       <label class="bv-check"><input type="checkbox" id="bvCapBold" /> Bold</label>
     </div>
     <div class="bv-grid2">
-      <label class="bv-check"><input type="checkbox" id="bvCapPill" /> Background pill</label>
-      <label class="bv-inline">Pill <input type="color" id="bvCapPillColor" value="#000000" /></label>
+      <label class="bv-check"><input type="checkbox" id="bvCapPill" /> Box behind text</label>
+      <label class="bv-inline">Box color <input type="color" id="bvCapPillColor" value="#000000" /></label>
     </div>
-    <div class="field-row"><label for="bvCapPillOpacity">Pill Opacity</label><input type="range" id="bvCapPillOpacity" min="0.1" max="1" step="0.05" value="0.6" /><span class="field-val" id="bvCapPillOpacityVal">60%</span></div>
+    <div class="field-row"><label for="bvCapPillOpacity">Box strength</label><input type="range" id="bvCapPillOpacity" min="0.1" max="1" step="0.05" value="0.6" /><span class="field-val" id="bvCapPillOpacityVal">60%</span></div>
     <div class="bv-kf-bar-row">
-      <button type="button" class="btn btn-xs" id="bvSrtImport">Import .srt</button>
-      <button type="button" class="btn btn-xs" id="bvSrtExport">Export .srt</button>
+      <button type="button" class="btn btn-xs" id="bvSrtImport">Load subtitles (.srt)</button>
+      <button type="button" class="btn btn-xs" id="bvSrtExport">Save subtitles (.srt)</button>
     </div>`;
   if (capSection) capSection.appendChild(capBox);
   else body.appendChild(capBox);

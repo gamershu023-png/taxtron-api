@@ -38,6 +38,14 @@ export const BITRATE_PRESETS = {
   small: { label: "Small file (quick share)", kbps: { 720: 2500, 1080: 5000, 2160: 16000 } }
 };
 const SETTINGS_KEY = "belvoid_export_settings";
+/** Plain-language progress for the cloud worker's stages (its own messages are technical). */
+const CLOUD_STAGE_WORDS = {
+  transcribing: "Cloud: listening to your video…",
+  directing_and_reviewing: "Cloud: putting your edit together…",
+  rendering: "Cloud: making the MP4…",
+  ready: "Cloud: done.",
+  failed: "Cloud: something went wrong."
+};
 const CLOUD_MAX_SEC = 180;
 const CLOUD_MAX_BYTES = 150 * 1024 * 1024;
 
@@ -243,7 +251,7 @@ export function installExportModal(host) {
   const cloudRender = async ({ res, fps, onStage, isCancelled }) => {
     const wallet = host.walletClient;
     const user = wallet?.user;
-    if (!user) throw new Error("Sign in (Cloud AI) to use cloud rendering.");
+    if (!user) throw new Error("Sign in first (top right) to render in the cloud.");
     const total = store.getTotalDuration();
     if (total > CLOUD_MAX_SEC + 0.5) throw new Error(`Cloud render is capped at ${CLOUD_MAX_SEC}s (timeline is ${Math.round(total)}s). Render locally for unlimited length.`);
     const cuts = buildCloudCuts(store.edl);
@@ -327,7 +335,7 @@ export function installExportModal(host) {
         .catch(() => null);
       const job = st?.job;
       if (job) {
-        onStage(`${job.message || job.stage} (${job.stage})`, 35 + (Number(job.progress) || 0) * 0.65);
+        onStage(CLOUD_STAGE_WORDS[job.stage] || "Working on your video…", 35 + (Number(job.progress) || 0) * 0.65);
         if (job.stage === "ready" && (job.downloadUrl || job.outputUrl)) return { jobId, downloadUrl: job.downloadUrl || job.outputUrl, skipped };
         if (job.stage === "failed") throw new Error(job.error || "Cloud render failed.");
       }

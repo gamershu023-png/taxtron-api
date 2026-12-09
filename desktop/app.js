@@ -1772,11 +1772,11 @@ function renderSelectedMediaDetail() {
   const item = state.selectedMediaId ? state.mediaPool.get(state.selectedMediaId) : null;
   if (!item) {
     detail.innerHTML =
-      '<h4>Selected Asset</h4><div style="color:var(--text-muted);font-size:11.5px;">Select an imported asset to inspect resolution, proxy status, waveform peaks, and track placement.</div>';
+      '<h4>Selected File</h4><div style="color:var(--text-muted);font-size:11.5px;">Click a file to see its size, length, sound, and preview copy.</div>';
     return;
   }
   detail.innerHTML = `
-    <h4>Selected Asset</h4>
+    <h4>Selected File</h4>
     <div style="font-size:11.5px;color:var(--text-muted);line-height:1.6;">
       <div><strong>Name:</strong> <span style="color:var(--text);">${escapeHtml(item.name)}</span></div>
       ${item.licenseTag ? `<div><strong>License:</strong> <span class="badge-safe">${escapeHtml(item.licenseTag)}</span> ${escapeHtml(item.attribution || "")}</div>` : ""}
