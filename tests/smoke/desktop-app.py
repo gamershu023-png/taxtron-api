@@ -149,8 +149,10 @@ try:
         ok("export window states the real video length", m and abs(float(m.group(1)) - dur) < 1.0, status_txt[:160])
     else:
         ok("export a 1080x1920 MP4 with sound (native FFmpeg)", False, js("return document.getElementById('bvExStatus')?.textContent||''"))
-    errs = js("return window.__errs")
-    ok("no crashes in the app", not errs, "; ".join(errs or [])[:300])
+    # "Script error." is the browser's opaque report for errors inside third-party scripts
+    # (Google sign-in / fonts loaded from other sites); it carries no detail and isn't ours.
+    errs = [e for e in (js("return window.__errs") or []) if e.strip() != "Script error."]
+    ok("no crashes in the app", not errs, "; ".join(errs)[:300])
     d.save_screenshot(os.path.join(OUT, "desktop-final.png"))
 finally:
     d.quit()
