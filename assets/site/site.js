@@ -119,7 +119,11 @@ async function initDownloads() {
   $$(".js-hash-cmd").forEach((el) => {
     el.textContent = `Get-FileHash ".\\${exe.name}" -Algorithm SHA256`;
   });
+  $$(".js-file").forEach((el) => (el.textContent = exe.name));
   const digest = typeof exe.digest === "string" ? exe.digest.replace(/^sha256:/i, "") : "";
+  if (/^[a-f0-9]{64}$/i.test(digest)) {
+    $$(".js-sha-hex").forEach((el) => (el.textContent = digest.toUpperCase()));
+  }
   if (/^[a-f0-9]{64}$/i.test(digest)) {
     $$(".js-sha").forEach((el) => {
       el.textContent = "";
@@ -239,10 +243,29 @@ async function initAccount() {
   });
 }
 
+/* ---------- 7. Copy buttons ---------- */
+function initCopyButtons() {
+  $$("[data-copy]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const target = document.getElementById(btn.dataset.copy);
+      if (!target) return;
+      const label = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(target.textContent.trim());
+        btn.textContent = "Copied";
+      } catch {
+        btn.textContent = "Select and press Ctrl+C";
+      }
+      setTimeout(() => (btn.textContent = label), 1800);
+    });
+  });
+}
+
 /* ---------- boot ---------- */
 initHeader();
 initReveals();
 initFaqLinks();
+initCopyButtons();
 window.__belvoidHomeReady = true;
 initDownloads();
 initReleaseNotes();
