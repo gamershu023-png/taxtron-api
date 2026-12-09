@@ -28,6 +28,7 @@ import {
   listenDragDrop,
   pickLocalPackPath,
   loadLocalEditorPack,
+  openExternalUrl,
   APP_VERSION
 } from "./tauri-bridge.js";
 import { FirebaseWalletClient, AI_API_BASE } from "./firebase-wallet.js";
@@ -2711,8 +2712,31 @@ function setSelectedTier(tier) {
   $("aiCutTierBadge").textContent = TIER_META[tier].label;
 }
 
-function showApiRecovery(title, message) {
+// Credit packs are sold on the website (Razorpay checkout); the wallet listener picks up new credits live.
+const BUY_CREDITS_URL = "https://belvoid.com/studio/?buy=creator_550#buy-credits";
+
+function openBuyCredits() {
+  openExternalUrl(BUY_CREDITS_URL).catch((err) => {
+    showToast(`Could not open the browser: ${err?.message || err}. Go to belvoid.com/studio to buy credits.`, "error");
+  });
+  showToast("Buy a pack on belvoid.com with the same Google account. Your balance here updates by itself.", "info");
+}
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest?.("[data-buy-credits]");
+  if (!btn) return;
+  e.preventDefault();
+  openBuyCredits();
+});
+
+// Coming back from the browser after paying: re-read the wallet in case the live listener lagged.
+window.addEventListener("focus", () => {
+  if (walletClient?.user) walletClient.refreshWallet?.().catch?.(() => {});
+});
+
+function showApiRecovery(title, message, { offerBuy = false } = {}) {
   state.lastApiRecovery = { title, message };
+  document.querySelectorAll(".recovery-banner [data-buy-credits]").forEach((b) => (b.style.display = offerBuy ? "" : "none"));
   for (const [boxId, titleId, msgId] of [
     ["copilotApiRecovery", "copilotApiRecoveryTitle", "copilotApiRecoveryMsg"],
     ["aiCutApiRecovery", "aiCutApiRecoveryTitle", "aiCutApiRecoveryMsg"]
@@ -2887,9 +2911,9 @@ async function runCloudAiAutoEdit(promptOverride = null) {
 
     if (res.status === 402) {
       const msg = `Insufficient credits for ${tier}: needs ${data.required ?? TIER_META[tier].cost} cr, balance is ${data.balance ?? 0} cr. Your timeline is preserved.`;
-      showApiRecovery("Insufficient Credits (402)", `${msg} You can still edit & export locally at 0 credits.`);
+      showApiRecovery("Not enough credits", `${msg} Buy a credit pack, or keep editing and exporting on this PC for free.`, { offerBuy: true });
       showToast(msg, "error");
-      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "HTTP 402 — Top Up Required";
+      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "Not enough credits";
       return;
     }
 

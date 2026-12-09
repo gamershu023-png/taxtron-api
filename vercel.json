@@ -15,6 +15,14 @@
     {
       "source": "/api/verify-export-payment",
       "destination": "/api/export-payment?action=verify-payment"
+    },
+    {
+      "source": "/api/razorpay-webhook",
+      "destination": "/api/export-payment?action=webhook"
+    },
+    {
+      "source": "/api/credit-packs",
+      "destination": "/api/export-payment?action=packs"
     }
   ],
   "functions": {
