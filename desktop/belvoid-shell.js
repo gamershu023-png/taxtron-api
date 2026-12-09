@@ -228,7 +228,7 @@ function buildMenuBar(host, registry) {
 // ---------------------------------------------------------------------------
 
 export function showAbout(host) {
-  const v = host.appVersion || "2.1.0";
+  const v = host.appVersion || "2.1.1";
   openModal({
     title: "About Belvoid Studio",
     bodyHtml: `
@@ -278,7 +278,7 @@ export function showWelcome(host) {
     : `<div class="bv-empty">No recent projects yet. Projects save as <code>.belvoid</code> files.</div>`;
   const modal = openModal({
     title: "Welcome to Belvoid Studio",
-    subtitle: `v${esc(host.appVersion || "2.1.0")} · Taxtron Engine`,
+    subtitle: `v${esc(host.appVersion || "2.1.1")} · Taxtron Engine`,
     wide: true,
     className: "bv-welcome",
     bodyHtml: `

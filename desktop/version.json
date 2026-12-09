@@ -1,24 +1,20 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.1.0",
+  "latestVersion": "2.1.1",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-09",
-  "title": "Belvoid Studio 2.1.0",
+  "title": "Belvoid Studio 2.1.1",
   "highlights": [
-    "Right-click menu on clips with every everyday edit in one place",
-    "Fill, Fit or Fit with blurred background: put landscape clips in Shorts and Reels without cutting off the sides",
-    "Mirror and flip clips",
-    "Freeze frame (Shift+F)",
-    "Copy, paste at the playhead and duplicate (Ctrl+C, Ctrl+V, Ctrl+D)",
-    "Detach a clip's audio to move it on its own",
-    "Timeline markers (M) and one-click YouTube chapters",
-    "Record a voiceover from your microphone right onto the timeline",
-    "Fit music to the video length with a fade-out",
-    "Importing several clips at once puts them all on the timeline"
+    "Creator Pop captions keep the space after the highlighted word (no more \"GOLDENHOUR\")",
+    "Long captions wrap onto a second line in the exported video instead of running off the edges, and the preview now matches the export's caption size",
+    "Cloud render now keeps Fill / Fit / Blurred background framing, mirror and flip, and freeze frames",
+    "If the cloud can't do a setting, the app tells you in plain words instead of quietly dropping it",
+    "Pro Editor speaks plainer: technical terms moved into tooltips and \"Show details\"",
+    "Clearer export choices (Standard MP4 or smaller HEVC file) and plain cloud progress messages"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.1.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.1.1_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }
