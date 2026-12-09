@@ -1,13 +1,13 @@
 
 :root {
-  --bg: #020617;
-  --surface: #0b1224;
-  --surface2: #111b31;
-  --border: rgba(148,163,184,.14);
-  --text: #f8fafc;
-  --muted: #94a3b8;
-  --blue: #38bdf8;
-  --indigo: #818cf8;
+  --bg: #0c0b0a;
+  --surface: #151310;
+  --surface2: #1d1a16;
+  --border: rgba(163,156,143,.14);
+  --text: #efe9dd;
+  --muted: #a39c8f;
+  --blue: #d6aa5c;
+  --indigo: #d6aa5c;
 }
 
 * {
@@ -23,7 +23,7 @@ html {
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: Inter, sans-serif;
+  font-family: "Geist", sans-serif;
   line-height: 1.6;
 }
 
@@ -39,7 +39,7 @@ a {
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
-  background: rgba(2,6,23,.92);
+  background: rgba(12,11,10,.92);
 }
 
 .brand {
@@ -78,8 +78,8 @@ a {
   padding: 115px 20px 100px;
   text-align: center;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(56,189,248,.13), transparent 55%),
-    radial-gradient(ellipse at 80% 50%, rgba(99,102,241,.08), transparent 50%);
+    radial-gradient(ellipse at 50% 0%, rgba(214,170,92,.13), transparent 55%),
+    radial-gradient(ellipse at 80% 50%, rgba(214,170,92,.08), transparent 50%);
 }
 
 .eyebrow {
@@ -93,8 +93,8 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  border: 1px solid rgba(56,189,248,.2);
-  background: rgba(56,189,248,.06);
+  border: 1px solid rgba(214,170,92,.2);
+  background: rgba(214,170,92,.06);
   padding: 9px 16px;
   border-radius: 40px;
 }
@@ -103,8 +103,8 @@ a {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #38bdf8;
-  box-shadow: 0 0 12px #38bdf8;
+  background: #d6aa5c;
+  box-shadow: 0 0 12px #d6aa5c;
 }
 
 .hero h1 {
@@ -116,7 +116,7 @@ a {
 }
 
 .hero h1 span {
-  background: linear-gradient(100deg, #38bdf8, #818cf8);
+  background: linear-gradient(100deg, #d6aa5c, #d6aa5c);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -131,13 +131,13 @@ a {
 
 .primary-btn {
   display: inline-block;
-  background: linear-gradient(100deg, #0284c7, #6366f1);
+  background: linear-gradient(100deg, #d6aa5c, #d6aa5c);
   padding: 14px 25px;
   border-radius: 10px;
   margin-top: 30px;
   font-size: 13px;
   font-weight: 700;
-  box-shadow: 0 8px 30px rgba(56,189,248,.16);
+  box-shadow: 0 8px 30px rgba(214,170,92,.16);
   transition: .2s;
 }
 
@@ -148,7 +148,7 @@ a {
 
 .privacy-note {
   margin-top: 23px;
-  color: #718096;
+  color: #8a8376;
   font-size: 11px;
 }
 
@@ -200,7 +200,7 @@ a {
 }
 
 .tool-card:hover {
-  border-color: rgba(56,189,248,.4);
+  border-color: rgba(214,170,92,.4);
   transform: translateY(-4px);
   box-shadow: 0 15px 40px rgba(0,0,0,.18);
 }
@@ -215,9 +215,9 @@ a {
   margin-bottom: 22px;
 }
 
-.purple { background: #31205d; color: #c4b5fd; }
-.blue { background: #172e58; color: #93c5fd; }
-.cyan { background: #103b4c; color: #67e8f9; }
+.purple { background: #1d1a16; color: #e8cf9c; }
+.blue { background: #1d1a16; color: #e8cf9c; }
+.cyan { background: #103b4c; color: #e8cf9c; }
 .green { background: #103b32; color: #6ee7b7; }
 .orange { background: #422b16; color: #fdba74; }
 
@@ -243,11 +243,11 @@ a {
 .file-label {
   display: block;
   padding: 11px;
-  border: 1px dashed #475569;
+  border: 1px dashed #2e2a24;
   border-radius: 8px;
   text-align: center;
   cursor: pointer;
-  color: #cbd5e1;
+  color: #d9d2c4;
   font-size: 11px;
   transition: .2s;
 }
@@ -280,7 +280,7 @@ input[type="file"] {
 }
 
 .tool-card input::placeholder {
-  color: #64748b;
+  color: #8a8376;
 }
 
 .tool-btn {
@@ -288,7 +288,7 @@ input[type="file"] {
   padding: 12px;
   border: 0;
   border-radius: 8px;
-  background: linear-gradient(100deg, #0369a1, #4f46e5);
+  background: linear-gradient(100deg, #0369a1, #d6aa5c);
   color: white;
   font-weight: 700;
   font-family: inherit;
@@ -305,7 +305,7 @@ input[type="file"] {
 }
 
 .file-info {
-  color: #7dd3fc;
+  color: #e8cf9c;
   font-size: 10px;
   margin-top: 9px;
   overflow-wrap: anywhere;
@@ -314,7 +314,7 @@ input[type="file"] {
 .range-label {
   display: flex;
   justify-content: space-between;
-  color: #cbd5e1;
+  color: #d9d2c4;
   font-size: 11px;
   margin-top: 15px;
 }
@@ -329,7 +329,7 @@ input[type="range"] {
   min-height: 19px;
   margin-top: 12px;
   font-size: 11px;
-  color: #7dd3fc;
+  color: #e8cf9c;
   overflow-wrap: anywhere;
 }
 
@@ -359,8 +359,8 @@ input[type="range"] {
 .download-btn {
   display: block;
   margin: 12px auto 0;
-  border: 1px solid #334155;
-  background: #15223a;
+  border: 1px solid #2e2a24;
+  background: #1d1a16;
   color: white;
   border-radius: 7px;
   padding: 9px 16px;
@@ -377,7 +377,7 @@ input[type="range"] {
   padding: 38px;
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: radial-gradient(ellipse at 90% 50%, rgba(99,102,241,.15), transparent 55%), #0b1428;
+  background: radial-gradient(ellipse at 90% 50%, rgba(214,170,92,.15), transparent 55%), #0b1428;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -397,7 +397,7 @@ input[type="range"] {
 .secondary-btn {
   white-space: nowrap;
   padding: 12px 17px;
-  border: 1px solid #334155;
+  border: 1px solid #2e2a24;
   border-radius: 8px;
   font-size: 12px;
 }
@@ -428,7 +428,7 @@ footer p, footer small {
 }
 
 .footer-links a {
-  color: #94a3b8;
+  color: #a39c8f;
   font-size: 11px;
 }
 

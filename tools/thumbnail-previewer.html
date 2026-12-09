@@ -11,7 +11,7 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#09090b">
+  <meta name="theme-color" content="#0c0b0a">
   <meta name="robots" content="index, follow">
   <title>YouTube &amp; Reel Thumbnail Split-Test Previewer — 100% Local | Belvoid · Taxtron Tools</title>
   <meta name="description" content="Preview and A/B/C split-test YouTube thumbnails and Shorts/Instagram Reels covers across Desktop Home Feed, Mobile App (390px), 9:16 Safe Zones, and Sidebar (168×94px). Instant client-side contrast, luminance, palette &amp; timestamp diagnostics. 100% local, zero uploads.">
@@ -27,9 +27,6 @@
   <meta name="twitter:title" content="YouTube &amp; Reel Thumbnail Split-Test Previewer — Belvoid · Taxtron Tools">
   <meta name="twitter:description" content="100% client-side A/B/C thumbnail split-tester for YouTube &amp; Reels with live competitor feed injection, squint blur, safe-zone overlays, and PNG poll export.">
   <link rel="icon" type="image/png" href="/%E2%88%AB.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -47,23 +44,23 @@
   <style>
     :root {
       /* Taxtron Obsidian Design Tokens */
-      --bg: #09090b;
+      --bg: #0c0b0a;
       --surface: #121215;
       --surface-2: #18181c;
-      --surface-3: #202026;
+      --surface-3: #1d1a16;
       --border: rgba(255, 255, 255, 0.08);
       --border-strong: rgba(255, 255, 255, 0.16);
-      --text: #f4f4f5;
-      --text-secondary: #a1a1aa;
-      --muted: #71717a;
+      --text: #efe9dd;
+      --text-secondary: #a39c8f;
+      --muted: #8a8376;
 
-      --accent: #38bdf8;
-      --accent-hover: #7dd3fc;
-      --accent-soft: rgba(56, 189, 248, 0.12);
-      --accent-border: rgba(56, 189, 248, 0.35);
+      --accent: #d6aa5c;
+      --accent-hover: #e8cf9c;
+      --accent-soft: rgba(214,170,92, 0.12);
+      --accent-border: rgba(214,170,92, 0.35);
 
-      --var-a: #38bdf8;
-      --var-b: #a78bfa;
+      --var-a: #d6aa5c;
+      --var-b: #d6aa5c;
       --var-c: #fbbf24;
 
       --safe: #22c55e;
@@ -81,9 +78,9 @@
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
-      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --font-yt: 'Roboto', 'Inter', Arial, sans-serif;
+      --font-sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-yt: 'Roboto', "Geist", Arial, sans-serif;
     }
 
     *, *::before, *::after {
@@ -142,7 +139,7 @@
       z-index: 60;
       height: 60px;
       padding: 0 20px;
-      background: rgba(9, 9, 11, 0.88);
+      background: rgba(12,11,10, 0.88);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -182,7 +179,7 @@
       height: 8px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      box-shadow: 0 0 12px rgba(214,170,92, 0.7);
     }
 
     .header-sep {
@@ -323,7 +320,7 @@
     .btn-primary {
       background: var(--accent);
       border-color: var(--accent);
-      color: #041019;
+      color: #151310;
     }
 
     .btn-primary:hover:not(:disabled) {
@@ -338,7 +335,7 @@
     }
 
     .btn-soft:hover:not(:disabled) {
-      background: rgba(56, 189, 248, 0.2);
+      background: rgba(214,170,92, 0.2);
     }
 
     .btn-ghost {
@@ -423,7 +420,7 @@
 
     .variant-card.is-dragover {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.05);
+      background: rgba(214,170,92, 0.05);
     }
 
     .variant-head {
@@ -451,7 +448,7 @@
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 700;
-      color: #09090b;
+      color: #0c0b0a;
     }
 
     .variant-badge.a { background: var(--var-a); }
@@ -569,7 +566,7 @@
     .dropzone-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(9, 9, 11, 0.65);
+      background: rgba(12,11,10, 0.65);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -588,12 +585,12 @@
       left: 7px;
       padding: 2px 6px;
       border-radius: 5px;
-      background: rgba(9, 9, 11, 0.82);
+      background: rgba(12,11,10, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.14);
       font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 600;
-      color: #f4f4f5;
+      color: #efe9dd;
       pointer-events: none;
     }
 
@@ -809,7 +806,7 @@
       height: 36px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
-      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      background: linear-gradient(135deg, #d6aa5c, #d6aa5c);
       color: #fff;
       font-size: 13px;
       font-weight: 800;
@@ -830,7 +827,7 @@
       content: '+';
       position: absolute;
       inset: 0;
-      background: rgba(9, 9, 11, 0.65);
+      background: rgba(12,11,10, 0.65);
       display: grid;
       place-items: center;
       font-size: 16px;
@@ -1033,7 +1030,7 @@
       justify-content: space-between;
       gap: 10px;
       padding: 8px 16px;
-      background: rgba(9, 9, 11, 0.55);
+      background: rgba(12,11,10, 0.55);
       border-bottom: 1px solid var(--border);
       font-size: 12px;
       color: var(--text-secondary);
@@ -1218,8 +1215,8 @@
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(to right, transparent 33.2%, rgba(56, 189, 248, 0.35) 33.2%, rgba(56, 189, 248, 0.35) 33.5%, transparent 33.5%, transparent 66.5%, rgba(56, 189, 248, 0.35) 66.5%, rgba(56, 189, 248, 0.35) 66.8%, transparent 66.8%),
-        linear-gradient(to bottom, transparent 33.2%, rgba(56, 189, 248, 0.35) 33.2%, rgba(56, 189, 248, 0.35) 33.5%, transparent 33.5%, transparent 66.5%, rgba(56, 189, 248, 0.35) 66.5%, rgba(56, 189, 248, 0.35) 66.8%, transparent 66.8%);
+        linear-gradient(to right, transparent 33.2%, rgba(214,170,92, 0.35) 33.2%, rgba(214,170,92, 0.35) 33.5%, transparent 33.5%, transparent 66.5%, rgba(214,170,92, 0.35) 66.5%, rgba(214,170,92, 0.35) 66.8%, transparent 66.8%),
+        linear-gradient(to bottom, transparent 33.2%, rgba(214,170,92, 0.35) 33.2%, rgba(214,170,92, 0.35) 33.5%, transparent 33.5%, transparent 66.5%, rgba(214,170,92, 0.35) 66.5%, rgba(214,170,92, 0.35) 66.8%, transparent 66.8%);
     }
 
     .safezone-progress-strip {
@@ -1249,7 +1246,7 @@
       font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 700;
-      color: #09090b;
+      color: #0c0b0a;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
       pointer-events: none;
     }
@@ -1685,7 +1682,7 @@
       place-items: center;
       font-size: 10px;
       font-weight: 800;
-      background: #0ea5e9;
+      background: #d6aa5c;
       flex-shrink: 0;
     }
 
@@ -1793,8 +1790,8 @@
       left: 0;
       right: 0;
       height: 10%;
-      background: rgba(56, 189, 248, 0.12);
-      border-bottom: 1px dashed rgba(56, 189, 248, 0.6);
+      background: rgba(214,170,92, 0.12);
+      border-bottom: 1px dashed rgba(214,170,92, 0.6);
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -1808,7 +1805,7 @@
       font-size: 9px;
       font-weight: 700;
       color: #fff;
-      background: rgba(9, 9, 11, 0.85);
+      background: rgba(12,11,10, 0.85);
       white-space: nowrap;
     }
 
@@ -1837,13 +1834,13 @@
 
     .sidebar-player-screen {
       aspect-ratio: 16 / 9;
-      background: linear-gradient(135deg, #18181b 0%, #09090b 100%);
+      background: linear-gradient(135deg, #151310 0%, #0c0b0a 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      color: #71717a;
+      color: #8a8376;
       font-size: 13px;
       position: relative;
     }
@@ -2177,6 +2174,8 @@
       .yt-stage { padding: 16px 12px 24px; }
     }
   </style>
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/retone.css" />
 </head>
 <body>
   <header class="site-header">
@@ -2407,7 +2406,7 @@
   </main>
 
   <footer class="site-footer">
-    Built by <a href="https://belvoid.com">Belvoid</a> (Taxtron Division) · <a href="/tools/index.html">All Local Tools</a> · <a href="/tools/screen-framer.html">Screen-Frame Wrapper</a> · <a href="/tools/safe-zone-checker.html">Safe-Zone Checker</a> · <a href="/tools/metadata-scrubber.html">Metadata Scrubber</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a> · <a href="/studio">Studio PC</a> · <a href="/edit">Web Lite</a> · <a href="/privacy">Privacy</a> · 100% Client-Side, Zero Uploads
+    Built by <a href="https://belvoid.com">Belvoid</a> (Taxtron Division) · <a href="/tools/index.html">All Local Tools</a> · <a href="/tools/screen-framer.html">Screen-Frame Wrapper</a> · <a href="/tools/safe-zone-checker.html">Safe-Zone Checker</a> · <a href="/tools/metadata-scrubber.html">Metadata Scrubber</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a> · <a href="/studio">Studio</a> · <a href="/edit">Web editor</a> · <a href="/privacy">Privacy</a> · 100% Client-Side, Zero Uploads
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

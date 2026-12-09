@@ -1,0 +1,39 @@
+/* Belvoid fonts: Instrument Serif (display), Geist (text), Geist Mono (labels). Self-hosted, OFL. */
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/assets/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/assets/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+  font-weight: 400; font-style: italic; font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("/assets/fonts/geist-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/assets/fonts/geist-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+
+/* Belvoid re-tone layer for pages that keep their own layout (tools, apps, profile, books).
+   Palette and fonts in each page's own CSS are remapped; this adds the shared type rules. */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+::selection { background: rgba(214, 170, 92, 0.32); color: #f7f1e6; }
+:focus-visible { outline: 2px solid #d6aa5c; outline-offset: 2px; }
+h1, h2 {
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.012em !important;
+  background-image: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none !important;
+}
+h1 { line-height: 1.04 !important; }
+h2 { line-height: 1.1 !important; }
+code, kbd, pre, samp { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }

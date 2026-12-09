@@ -101,8 +101,6 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* =============================================================
    TAXTRON WORKSPACE — Unified SPA with Auth + Chat Persistence
@@ -115,18 +113,18 @@
 }
 
 :root {
-  --bg:            #0b1220;
-  --bg-el:         #111a2e;
-  --surface:       #16213a;
-  --surface-2:     #1c2a48;
-  --border:        #243352;
-  --border-s:      #324264;
-  --text:          #e6edf7;
-  --text-m:        #9aa7c2;
-  --text-d:        #6b7a99;
-  --accent:        #38d6c4;
-  --accent-soft:   rgba(56,214,196,0.12);
-  --accent-hi:     #5ff0dd;
+  --bg:            #0c0b0a;
+  --bg-el:         #151310;
+  --surface:       #1d1a16;
+  --surface-2:     #1d1a16;
+  --border:        #2e2a24;
+  --border-s:      #2e2a24;
+  --text:          #efe9dd;
+  --text-m:        #a39c8f;
+  --text-d:        #8a8376;
+  --accent:        #d6aa5c;
+  --accent-soft:   rgba(214,170,92,0.12);
+  --accent-hi:     #e8cf9c;
   --crimson:       #f05a6e;
   --crimson-soft:  rgba(240,90,110,0.14);
   --warn:          #f5a524;
@@ -135,8 +133,8 @@
   --r-s:           10px;
   --shadow:        0 12px 32px rgba(0,0,0,0.4);
   --shadow-s:      0 4px 16px rgba(0,0,0,0.28);
-  --font:          'Inter', system-ui, sans-serif;
-  --mono:          'JetBrains Mono', ui-monospace, monospace;
+  --font:          "Geist", system-ui, sans-serif;
+  --mono:          "Geist Mono", ui-monospace, monospace;
   --nav-h:         54px;
   --suggest-h:     44px;
   --sidebar-w:     340px;
@@ -155,8 +153,8 @@ body::before {
   content: "";
   position: fixed; inset: 0; pointer-events: none; z-index: 0;
   background:
-    radial-gradient(900px 600px at 0% -10%, rgba(56,214,196,0.07) 0%, transparent 55%),
-    radial-gradient(700px 600px at 100% 5%,  rgba(56,130,214,0.06) 0%, transparent 55%);
+    radial-gradient(900px 600px at 0% -10%, rgba(214,170,92,0.07) 0%, transparent 55%),
+    radial-gradient(700px 600px at 100% 5%,  rgba(214,170,92,0.06) 0%, transparent 55%);
 }
 a { color: var(--accent); text-decoration: none; }
 a:hover { color: var(--accent-hi); }
@@ -167,7 +165,7 @@ a:hover { color: var(--accent-hi); }
 /* ── AUTH OVERLAY ─────────────────────────────────────────── */
 #auth-overlay {
   position: fixed; inset: 0; z-index: 9000;
-  background: rgba(8,13,24,0.96);
+  background: rgba(12,11,10,0.96);
   backdrop-filter: blur(12px);
   display: flex; align-items: center; justify-content: center;
   animation: fadeUp .4s ease both;
@@ -226,7 +224,7 @@ a:hover { color: var(--accent-hi); }
   margin-bottom: 10px;
   display: flex; align-items: center; justify-content: center; gap: 9px;
 }
-.auth-btn.primary { background: var(--accent); color: #061a17; }
+.auth-btn.primary { background: var(--accent); color: #151310; }
 .auth-btn.primary:hover { background: var(--accent-hi); transform: translateY(-1px); }
 .auth-btn.primary:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .auth-btn.ghost {
@@ -306,7 +304,7 @@ a:hover { color: var(--accent-hi); }
 }
 .hd-new-btn {
   flex: 1; padding: 9px 12px;
-  background: var(--accent); color: #061a17;
+  background: var(--accent); color: #151310;
   border: none; border-radius: var(--r-s);
   font-weight: 600; font-size: 13px; cursor: pointer;
   transition: background .14s;
@@ -359,7 +357,7 @@ a:hover { color: var(--accent-hi); }
 }
 .hd-user-avatar {
   width: 30px; height: 30px; border-radius: 50%;
-  background: var(--accent); color: #061a17;
+  background: var(--accent); color: #151310;
   display: grid; place-items: center;
   font-size: 12px; font-weight: 700; flex-shrink: 0;
 }
@@ -387,7 +385,7 @@ a:hover { color: var(--accent-hi); }
   padding: 0 18px;
   gap: 12px;
   backdrop-filter: blur(14px);
-  background: rgba(11,18,32,0.78);
+  background: rgba(12,11,10,0.78);
   border-bottom: 1px solid var(--border);
 }
 .nav-brand {
@@ -419,7 +417,7 @@ a:hover { color: var(--accent-hi); }
   transition: all .18s cubic-bezier(.4,0,.2,1);
   white-space: nowrap;
 }
-.vt-btn.active { background: var(--accent); color: #061a17; box-shadow: 0 2px 10px rgba(56,214,196,0.35); }
+.vt-btn.active { background: var(--accent); color: #151310; box-shadow: 0 2px 10px rgba(214,170,92,0.35); }
 .vt-btn:not(.active):hover { background: var(--surface-2); color: var(--text); }
 .vt-btn .ico { font-size: 14px; }
 .nav-search-wrap {
@@ -440,7 +438,7 @@ a:hover { color: var(--accent-hi); }
 .nav-search::placeholder { color: var(--text-d); }
 .nav-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .nav-go {
-  background: var(--accent); color: #061a17;
+  background: var(--accent); color: #151310;
   border: none; padding: 9px 14px; border-radius: var(--r-s);
   font-weight: 600; font-size: 13px; cursor: pointer;
   transition: background .14s, transform .12s;
@@ -470,7 +468,7 @@ a:hover { color: var(--accent-hi); }
 .nav-user-btn:hover { border-color: var(--accent); color: var(--accent); }
 .nav-avatar {
   width: 22px; height: 22px; border-radius: 50%;
-  background: var(--accent); color: #061a17;
+  background: var(--accent); color: #151310;
   display: grid; place-items: center;
   font-size: 10px; font-weight: 700;
 }
@@ -508,19 +506,19 @@ a:hover { color: var(--accent-hi); }
   background: var(--surface-2); color: var(--text-m);
   align-self: flex-end;
 }
-.msg-wrap.user .msg-avatar { background: var(--accent); color: #061a17; }
+.msg-wrap.user .msg-avatar { background: var(--accent); color: #151310; }
 .msg-bubble {
   max-width: 74%; padding: 13px 16px;
   border-radius: var(--r); line-height: 1.7; font-size: 14.5px;
   position: relative;
 }
-.msg-wrap.user .msg-bubble { background: var(--accent); color: #061a17; border-bottom-right-radius: 4px; }
+.msg-wrap.user .msg-bubble { background: var(--accent); color: #151310; border-bottom-right-radius: 4px; }
 .msg-wrap.bot  .msg-bubble { background: var(--bg-el); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
 .msg-bubble h1,.msg-bubble h2,.msg-bubble h3 { margin: 14px 0 6px; color: var(--text); font-size: 15px; }
 .msg-bubble p  { margin-bottom: 10px; color: var(--text-m); }
 .msg-bubble strong { color: var(--text); }
 .msg-bubble code { font-family: var(--mono); background: var(--surface-2); border: 1px solid var(--border); padding: 2px 5px; border-radius: 5px; font-size: 12.5px; color: var(--accent-hi); }
-.msg-bubble pre { font-family: var(--mono); background: #090f1d; border: 1px solid var(--border); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; margin: 8px 0 12px; color: var(--text); }
+.msg-bubble pre { font-family: var(--mono); background: #0c0b0a; border: 1px solid var(--border); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; margin: 8px 0 12px; color: var(--text); }
 .msg-bubble ul,.msg-bubble ol { margin: 0 0 10px 18px; color: var(--text-m); }
 .msg-bubble li { margin-bottom: 4px; }
 .msg-bubble table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
@@ -542,7 +540,7 @@ a:hover { color: var(--accent-hi); }
 
 .chat-input-row {
   padding: 14px 20px;
-  background: rgba(11,18,32,0.6);
+  background: rgba(12,11,10,0.6);
   border-top: 1px solid var(--border);
   display: flex; gap: 8px; align-items: center;
 }
@@ -558,7 +556,7 @@ a:hover { color: var(--accent-hi); }
 .chat-input::placeholder { color: var(--text-d); }
 .chat-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .send-btn {
-  background: var(--accent); color: #061a17;
+  background: var(--accent); color: #151310;
   border: none; padding: 11px 18px;
   border-radius: var(--r-s); font-weight: 600; font-size: 14px;
   cursor: pointer; transition: background .14s, transform .12s; white-space: nowrap;
@@ -582,12 +580,12 @@ a:hover { color: var(--accent-hi); }
 .asi-header { padding: 14px 16px 10px; border-bottom: 1px solid var(--border); }
 .asi-label { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
 .asi-title { font-size: 13px; font-weight: 600; color: var(--text); }
-.mini-canvas-wrap { position: relative; flex-shrink: 0; background: #08101f; border-bottom: 1px solid var(--border); height: 200px; overflow: hidden; }
+.mini-canvas-wrap { position: relative; flex-shrink: 0; background: #0c0b0a; border-bottom: 1px solid var(--border); height: 200px; overflow: hidden; }
 #miniCanvas { display: block; width: 100%; height: 100%; }
 .mini-overlay {
   position: absolute; bottom: 8px; left: 8px;
   font-family: var(--mono); font-size: 10px; color: var(--text-m);
-  background: rgba(8,16,31,0.72); border: 1px solid var(--border);
+  background: rgba(12,11,10,0.72); border: 1px solid var(--border);
   padding: 4px 8px; border-radius: 6px; pointer-events: none;
 }
 .mini-overlay b { color: var(--accent); }
@@ -597,7 +595,7 @@ a:hover { color: var(--accent-hi); }
 .enter-lab-btn {
   width: 100%; padding: 11px 14px;
   background: linear-gradient(135deg, var(--accent), #2b9d8f);
-  color: #061a17; border: none; border-radius: var(--r-s);
+  color: #151310; border: none; border-radius: var(--r-s);
   font-weight: 700; font-size: 13px; cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: 8px;
   transition: filter .15s, transform .12s;
@@ -637,7 +635,7 @@ a:hover { color: var(--accent-hi); }
 .concept-content ul { margin: 0 0 10px 18px; color: var(--text-m); }
 .concept-content li { margin-bottom: 5px; }
 .concept-content code { font-family: var(--mono); background: var(--surface-2); border: 1px solid var(--border); padding: 2px 5px; border-radius: 5px; font-size: 12.5px; color: var(--accent-hi); }
-.concept-content pre { font-family: var(--mono); background: #090f1d; border: 1px solid var(--border); padding: 12px 14px; border-radius: 8px; overflow-x: auto; margin: 8px 0 14px; font-size: 12.5px; color: var(--text); }
+.concept-content pre { font-family: var(--mono); background: #0c0b0a; border: 1px solid var(--border); padding: 12px 14px; border-radius: 8px; overflow-x: auto; margin: 8px 0 14px; font-size: 12.5px; color: var(--text); }
 .concept-content strong { color: var(--text); }
 
 .loading-dots { display: flex; gap: 6px; align-items: center; color: var(--text-d); font-size: 13px; }
@@ -647,9 +645,9 @@ a:hover { color: var(--accent-hi); }
 
 .sim-wrap { display: grid; grid-template-columns: 1fr 260px; gap: 16px; align-items: stretch; }
 @media (max-width: 1100px) { .sim-wrap { grid-template-columns: 1fr 240px; } }
-.sim-canvas-wrap { position: relative; background: #08101f; border: 1px solid var(--border); border-radius: var(--r-s); overflow: hidden; min-height: 380px; }
+.sim-canvas-wrap { position: relative; background: #0c0b0a; border: 1px solid var(--border); border-radius: var(--r-s); overflow: hidden; min-height: 380px; }
 #labCanvas { display: block; width: 100%; height: 100%; }
-.sim-overlay { position: absolute; top: 10px; left: 10px; font-family: var(--mono); font-size: 11px; color: var(--text-m); background: rgba(8,16,31,0.72); border: 1px solid var(--border); padding: 5px 9px; border-radius: 7px; pointer-events: none; }
+.sim-overlay { position: absolute; top: 10px; left: 10px; font-family: var(--mono); font-size: 11px; color: var(--text-m); background: rgba(12,11,10,0.72); border: 1px solid var(--border); padding: 5px 9px; border-radius: 7px; pointer-events: none; }
 .sim-overlay b { color: var(--accent); }
 .sim-controls { display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-s); padding: 16px; }
 .sim-controls h4 { font-size: 11px; letter-spacing: 0.7px; text-transform: uppercase; color: var(--text-d); font-weight: 600; }
@@ -657,21 +655,21 @@ a:hover { color: var(--accent-hi); }
 .ctrl label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-m); }
 .ctrl label span { color: var(--accent); font-family: var(--mono); font-size: 11px; }
 .ctrl input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: var(--border-s); border-radius: 4px; outline: none; }
-.ctrl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid #061a17; box-shadow: 0 0 0 2px var(--accent-soft); }
-.ctrl input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid #061a17; }
+.ctrl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid #151310; box-shadow: 0 0 0 2px var(--accent-soft); }
+.ctrl input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid #151310; }
 .sim-btns { display: flex; gap: 7px; margin-top: 4px; }
 .sbtn { flex: 1; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border-s); color: var(--text); border-radius: 7px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all .14s; }
 .sbtn:hover { border-color: var(--accent); color: var(--accent); }
-.sbtn.pri { background: var(--accent); color: #061a17; border-color: var(--accent); }
+.sbtn.pri { background: var(--accent); color: #151310; border-color: var(--accent); }
 .sbtn.pri:hover { background: var(--accent-hi); }
 
 .hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
 @media (max-width: 1100px) { .hub-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
 .rcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-s); overflow: hidden; transition: transform .14s, border-color .14s, box-shadow .18s; }
 .rcard:hover { transform: translateY(-2px); border-color: var(--border-s); box-shadow: var(--shadow-s); }
-.rcard-thumb { position: relative; aspect-ratio: 16/9; background: linear-gradient(135deg, #1c2a48, #16213a); display: grid; place-items: center; }
-.rcard-thumb::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(56,214,196,0.07), transparent 60%); }
-.rcard-thumb .play { width: 42px; height: 42px; border-radius: 50%; background: rgba(56,214,196,0.14); border: 1px solid var(--accent); display: grid; place-items: center; color: var(--accent); font-size: 14px; z-index: 1; }
+.rcard-thumb { position: relative; aspect-ratio: 16/9; background: linear-gradient(135deg, #1d1a16, #1d1a16); display: grid; place-items: center; }
+.rcard-thumb::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(214,170,92,0.07), transparent 60%); }
+.rcard-thumb .play { width: 42px; height: 42px; border-radius: 50%; background: rgba(214,170,92,0.14); border: 1px solid var(--accent); display: grid; place-items: center; color: var(--accent); font-size: 14px; z-index: 1; }
 .rcard-body { padding: 12px 14px; }
 .rcard-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
 .rcard-meta  { font-size: 11px; color: var(--text-d); }
@@ -702,17 +700,17 @@ a:hover { color: var(--accent-hi); }
 .esi-input { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: var(--r-s); font-size: 13px; outline: none; font-family: var(--font); transition: border-color .14s; }
 .esi-input::placeholder { color: var(--text-d); }
 .esi-input:focus { border-color: var(--accent); }
-.esi-send { background: var(--accent); color: #061a17; border: none; padding: 9px 14px; border-radius: var(--r-s); font-weight: 600; font-size: 13px; cursor: pointer; transition: background .14s; }
+.esi-send { background: var(--accent); color: #151310; border: none; padding: 9px 14px; border-radius: var(--r-s); font-weight: 600; font-size: 13px; cursor: pointer; transition: background .14s; }
 .esi-send:hover { background: var(--accent-hi); }
 
 #open-sidebar-fab {
   position: fixed; right: 16px; bottom: 80px; z-index: 150;
-  background: var(--accent); color: #061a17;
+  background: var(--accent); color: #151310;
   border: none; border-radius: 50%;
   width: 42px; height: 42px; font-size: 18px;
   cursor: pointer; display: none;
   align-items: center; justify-content: center;
-  box-shadow: 0 4px 16px rgba(56,214,196,0.45);
+  box-shadow: 0 4px 16px rgba(214,170,92,0.45);
   transition: transform .14s;
 }
 #open-sidebar-fab:hover { transform: scale(1.08); }
@@ -723,7 +721,7 @@ a:hover { color: var(--accent-hi); }
   display: flex; gap: 8px; flex-wrap: wrap;
   padding: 12px 24px 0;
   border-bottom: 1px solid var(--border);
-  background: rgba(11,18,32,0.4);
+  background: rgba(12,11,10,0.4);
   backdrop-filter: blur(10px);
   position: fixed; top: var(--nav-h); left: 0; right: 0;
   z-index: 199;
@@ -791,6 +789,8 @@ a:hover { color: var(--accent-hi); }
   .sim-controls { padding: 12px; }
 }
 </style>
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/retone.css" />
 </head>
 <body>
 
@@ -887,7 +887,7 @@ a:hover { color: var(--accent-hi); }
   <div style="display:flex;align-items:center;gap:10px;">
     <div class="view-toggle">
       <button class="vt-btn active" id="btnAI" onclick="WorkspaceState.setView('ai')">
-        <span class="ico">&#128172;</span><span class="lbl">Theory Chat</span>
+        <span class="ico">&#86622b;</span><span class="lbl">Theory Chat</span>
       </button>
       <button class="vt-btn" id="btnExplore" onclick="WorkspaceState.setView('explore')">
         <span class="ico">&#128300;</span><span class="lbl">Lab Suite</span>
@@ -985,7 +985,7 @@ a:hover { color: var(--accent-hi); }
 </div>
 
 <button id="open-sidebar-fab" title="Open Theory Chat" onclick="ExploreController.openSidebar()">
-  &#128172;
+  &#86622b;
 </button>
 
 <script>
@@ -1830,7 +1830,7 @@ SIM_REGISTRY.projectile = (canvas, overlay, controlsEl, isMini) => {
   function reset(){pause();t=0;draw();}
   function resize(){if(!canvas.parentElement)return;const dpr=window.devicePixelRatio||1,r=canvas.parentElement.getBoundingClientRect();if(!r.width)return;canvas.width=r.width*dpr;canvas.height=r.height*dpr;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';canvas.getContext('2d').setTransform(dpr,0,0,dpr,0,0);draw();}
   function loop(){t+=isMini?1/45:1/60;draw();const tF=(2*s.velocity*Math.sin(s.angle*Math.PI/180))/s.g;if(t>tF+0.3){t=0;if(!isMini){running=false;const b=controlsEl?.querySelector(`#bP_${canvas.id}`);if(b)b.textContent='Play';return;}}if(running)raf=requestAnimationFrame(loop);}
-  function draw(){const ctx=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;ctx.clearRect(0,0,W,H);const groundY=H-(isMini?16:28);ctx.strokeStyle='#243352';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,groundY);ctx.lineTo(W,groundY);ctx.stroke();ctx.strokeStyle='rgba(36,51,82,0.35)';const grid=isMini?30:40;for(let x=0;x<W;x+=grid){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=grid){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}const v=s.velocity,a=s.angle*Math.PI/180,g=s.g,tF=(2*v*Math.sin(a))/g,range=(v*v*Math.sin(2*a))/g,maxHv=(v*v*Math.sin(a)*Math.sin(a))/(2*g),scale=Math.min(W*0.88/range,(H-groundY-10)/maxHv)*0.72,ox=isMini?18:36;ctx.strokeStyle='rgba(56,214,196,0.22)';ctx.lineWidth=isMini?1.5:2;ctx.beginPath();for(let tt=0;tt<=tF;tt+=tF/80){const px=ox+v*Math.cos(a)*tt*scale,py=groundY-(v*Math.sin(a)*tt-0.5*g*tt*tt)*scale;tt===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}ctx.stroke();const bx=ox+v*Math.cos(a)*t*scale,by=groundY-(v*Math.sin(a)*t-0.5*g*t*t)*scale,br=isMini?5:7;ctx.fillStyle='#38d6c4';ctx.shadowColor='rgba(56,214,196,0.7)';ctx.shadowBlur=isMini?8:14;ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.save();ctx.translate(ox,groundY);ctx.rotate(-a);ctx.fillStyle='#324264';ctx.fillRect(0,-4,isMini?18:24,isMini?8:10);ctx.restore();if(overlay)overlay.innerHTML=`t <b>${t.toFixed(1)}s</b> R <b>${range.toFixed(0)}m</b> H <b>${maxHv.toFixed(0)}m</b>`;}
+  function draw(){const ctx=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;ctx.clearRect(0,0,W,H);const groundY=H-(isMini?16:28);ctx.strokeStyle='#2e2a24';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,groundY);ctx.lineTo(W,groundY);ctx.stroke();ctx.strokeStyle='rgba(29,26,22,0.35)';const grid=isMini?30:40;for(let x=0;x<W;x+=grid){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=grid){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}const v=s.velocity,a=s.angle*Math.PI/180,g=s.g,tF=(2*v*Math.sin(a))/g,range=(v*v*Math.sin(2*a))/g,maxHv=(v*v*Math.sin(a)*Math.sin(a))/(2*g),scale=Math.min(W*0.88/range,(H-groundY-10)/maxHv)*0.72,ox=isMini?18:36;ctx.strokeStyle='rgba(214,170,92,0.22)';ctx.lineWidth=isMini?1.5:2;ctx.beginPath();for(let tt=0;tt<=tF;tt+=tF/80){const px=ox+v*Math.cos(a)*tt*scale,py=groundY-(v*Math.sin(a)*tt-0.5*g*tt*tt)*scale;tt===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}ctx.stroke();const bx=ox+v*Math.cos(a)*t*scale,by=groundY-(v*Math.sin(a)*t-0.5*g*t*t)*scale,br=isMini?5:7;ctx.fillStyle='#d6aa5c';ctx.shadowColor='rgba(214,170,92,0.7)';ctx.shadowBlur=isMini?8:14;ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.save();ctx.translate(ox,groundY);ctx.rotate(-a);ctx.fillStyle='#2e2a24';ctx.fillRect(0,-4,isMini?18:24,isMini?8:10);ctx.restore();if(overlay)overlay.innerHTML=`t <b>${t.toFixed(1)}s</b> R <b>${range.toFixed(0)}m</b> H <b>${maxHv.toFixed(0)}m</b>`;}
   return{mount,dispose,pause,play,resize};
 };
 
@@ -1841,7 +1841,7 @@ SIM_REGISTRY.ohm = (canvas,overlay,controlsEl,isMini)=>{
   function dispose(){cancelAnimationFrame(raf);window.removeEventListener('resize',resize);}
   function resize(){if(!canvas.parentElement)return;const dpr=window.devicePixelRatio||1,r=canvas.parentElement.getBoundingClientRect();if(!r.width)return;canvas.width=r.width*dpr;canvas.height=r.height*dpr;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';canvas.getContext('2d').setTransform(dpr,0,0,dpr,0,0);}
   function loop(){phase+=0.05;draw();raf=requestAnimationFrame(loop);}
-  function draw(){const ctx=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;ctx.clearRect(0,0,W,H);const I=s.voltage/s.resistance,cx=W/2,cy=H/2,bw=isMini?18:28,bh=isMini?44:60;ctx.fillStyle='#1c2a48';ctx.strokeStyle='#38d6c4';ctx.lineWidth=1.5;ctx.fillRect(isMini?22:38,cy-bh/2,bw,bh);ctx.strokeRect(isMini?22:38,cy-bh/2,bw,bh);ctx.fillStyle='#9aa7c2';ctx.font=`${isMini?9:11}px JetBrains Mono`;ctx.fillText(s.voltage+'V',isMini?18:34,cy+bh/2+14);const rx=W-(isMini?60:90),ry=cy,zh=isMini?20:28;ctx.strokeStyle='#38d6c4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(rx,ry-zh);ctx.lineTo(rx+8,ry-zh*.7);ctx.lineTo(rx-8,ry-zh*.35);ctx.lineTo(rx+8,ry);ctx.lineTo(rx-8,ry+zh*.35);ctx.lineTo(rx+8,ry+zh*.7);ctx.lineTo(rx,ry+zh);ctx.stroke();ctx.fillText(s.resistance+'Ω',rx-10,ry+zh+14);const startX=isMini?40:66,endX=rx;ctx.strokeStyle='#38d6c4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(startX,cy-bh/2);ctx.lineTo(cx,cy-bh/2);ctx.lineTo(endX,cy-bh/2);ctx.moveTo(startX,cy+bh/2);ctx.lineTo(cx,cy+bh/2);ctx.lineTo(endX,cy+bh/2);ctx.stroke();const flowSpeed=Math.min(I*0.4,4);for(let i=0;i<(isMini?6:10);i++){const p=((phase*flowSpeed+i*0.1)%1),x=startX+p*(endX-startX);ctx.fillStyle='rgba(56,214,196,0.9)';ctx.beginPath();ctx.arc(x,cy-bh/2,isMini?2:3,0,Math.PI*2);ctx.fill();}ctx.fillStyle='#e6edf7';ctx.font=`${isMini?'500 14px':'600 20px'} Inter`;ctx.textAlign='center';ctx.fillText('I='+I.toFixed(2)+'A',cx,cy+(isMini?5:6));ctx.textAlign='start';if(overlay)overlay.innerHTML=`V <b>${s.voltage}V</b> R <b>${s.resistance}Ω</b> I <b>${I.toFixed(2)}A</b>`;}
+  function draw(){const ctx=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;ctx.clearRect(0,0,W,H);const I=s.voltage/s.resistance,cx=W/2,cy=H/2,bw=isMini?18:28,bh=isMini?44:60;ctx.fillStyle='#1d1a16';ctx.strokeStyle='#d6aa5c';ctx.lineWidth=1.5;ctx.fillRect(isMini?22:38,cy-bh/2,bw,bh);ctx.strokeRect(isMini?22:38,cy-bh/2,bw,bh);ctx.fillStyle='#a39c8f';ctx.font=`${isMini?9:11}px "Geist Mono"`;ctx.fillText(s.voltage+'V',isMini?18:34,cy+bh/2+14);const rx=W-(isMini?60:90),ry=cy,zh=isMini?20:28;ctx.strokeStyle='#d6aa5c';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(rx,ry-zh);ctx.lineTo(rx+8,ry-zh*.7);ctx.lineTo(rx-8,ry-zh*.35);ctx.lineTo(rx+8,ry);ctx.lineTo(rx-8,ry+zh*.35);ctx.lineTo(rx+8,ry+zh*.7);ctx.lineTo(rx,ry+zh);ctx.stroke();ctx.fillText(s.resistance+'Ω',rx-10,ry+zh+14);const startX=isMini?40:66,endX=rx;ctx.strokeStyle='#d6aa5c';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(startX,cy-bh/2);ctx.lineTo(cx,cy-bh/2);ctx.lineTo(endX,cy-bh/2);ctx.moveTo(startX,cy+bh/2);ctx.lineTo(cx,cy+bh/2);ctx.lineTo(endX,cy+bh/2);ctx.stroke();const flowSpeed=Math.min(I*0.4,4);for(let i=0;i<(isMini?6:10);i++){const p=((phase*flowSpeed+i*0.1)%1),x=startX+p*(endX-startX);ctx.fillStyle='rgba(214,170,92,0.9)';ctx.beginPath();ctx.arc(x,cy-bh/2,isMini?2:3,0,Math.PI*2);ctx.fill();}ctx.fillStyle='#efe9dd';ctx.font=`${isMini?'500 14px':'600 20px'} Inter`;ctx.textAlign='center';ctx.fillText('I='+I.toFixed(2)+'A',cx,cy+(isMini?5:6));ctx.textAlign='start';if(overlay)overlay.innerHTML=`V <b>${s.voltage}V</b> R <b>${s.resistance}Ω</b> I <b>${I.toFixed(2)}A</b>`;}
   return{mount,dispose,pause:()=>{},play:()=>{},resize};
 };
 
@@ -1852,7 +1852,7 @@ SIM_REGISTRY.wave = (canvas,overlay,controlsEl,isMini)=>{
   function dispose(){cancelAnimationFrame(raf);window.removeEventListener('resize',resize);}
   function resize(){if(!canvas.parentElement)return;const dpr=window.devicePixelRatio||1,r=canvas.parentElement.getBoundingClientRect();if(!r.width)return;canvas.width=r.width*dpr;canvas.height=r.height*dpr;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';canvas.getContext('2d').setTransform(dpr,0,0,dpr,0,0);}
   function loop(){t+=0.04;draw();raf=requestAnimationFrame(loop);}
-  function draw(){const ctx=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const W2=Math.round(W),H2=Math.round(H),img=ctx.createImageData(W2,H2),s1={x:W/2-s.sep/2,y:H/2},s2={x:W/2+s.sep/2,y:H/2},k=s.freq*0.05;for(let y=0;y<H2;y++)for(let x=0;x<W2;x++){const d1=Math.hypot(x-s1.x,y-s1.y),d2=Math.hypot(x-s2.x,y-s2.y),v=Math.sin(k*d1-t)+Math.sin(k*d2-t),i=(y*W2+x)*4,c=Math.max(0,Math.min(255,128+v*(isMini?22:28)));img.data[i]=c*0.18;img.data[i+1]=c*0.82;img.data[i+2]=c*0.88;img.data[i+3]=255;}ctx.putImageData(img,0,0);ctx.fillStyle='#38d6c4';[s1,s2].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,isMini?3:5,0,Math.PI*2);ctx.fill();});if(overlay)overlay.innerHTML=`freq <b>${s.freq}Hz</b> sep <b>${s.sep}px</b>`;}
+  function draw(){const ctx=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const W2=Math.round(W),H2=Math.round(H),img=ctx.createImageData(W2,H2),s1={x:W/2-s.sep/2,y:H/2},s2={x:W/2+s.sep/2,y:H/2},k=s.freq*0.05;for(let y=0;y<H2;y++)for(let x=0;x<W2;x++){const d1=Math.hypot(x-s1.x,y-s1.y),d2=Math.hypot(x-s2.x,y-s2.y),v=Math.sin(k*d1-t)+Math.sin(k*d2-t),i=(y*W2+x)*4,c=Math.max(0,Math.min(255,128+v*(isMini?22:28)));img.data[i]=c*0.18;img.data[i+1]=c*0.82;img.data[i+2]=c*0.88;img.data[i+3]=255;}ctx.putImageData(img,0,0);ctx.fillStyle='#d6aa5c';[s1,s2].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,isMini?3:5,0,Math.PI*2);ctx.fill();});if(overlay)overlay.innerHTML=`freq <b>${s.freq}Hz</b> sep <b>${s.sep}px</b>`;}
   return{mount,dispose,pause:()=>{},play:()=>{},resize};
 };
 
@@ -1863,7 +1863,7 @@ SIM_REGISTRY.harmonic = (canvas,overlay,controlsEl,isMini)=>{
   function dispose(){cancelAnimationFrame(raf);window.removeEventListener('resize',resize);}
   function resize(){if(!canvas.parentElement)return;const dpr=window.devicePixelRatio||1,r=canvas.parentElement.getBoundingClientRect();if(!r.width)return;canvas.width=r.width*dpr;canvas.height=r.height*dpr;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';canvas.getContext('2d').setTransform(dpr,0,0,dpr,0,0);}
   function loop(){t+=isMini?0.04:0.03;draw();raf=requestAnimationFrame(loop);}
-  function draw(){const ctx=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;ctx.clearRect(0,0,W,H);const omega=Math.sqrt(s.k/s.mass),x=s.amplitude*Math.cos(omega*t),wallX=isMini?22:48,cy=H/2,blockX=W/2+x,bs=isMini?24:38;ctx.fillStyle='#243352';ctx.fillRect(wallX-8,cy-50,8,100);ctx.strokeStyle='#324264';ctx.lineWidth=1;for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(wallX-8,cy-48+i*12);ctx.lineTo(wallX-14,cy-40+i*12);ctx.stroke();}ctx.strokeStyle='#38d6c4';ctx.lineWidth=isMini?1.5:2;ctx.beginPath();const coils=isMini?8:12,segLen=(blockX-bs/2-wallX)/coils;ctx.moveTo(wallX,cy);for(let i=0;i<coils;i++){const sx=wallX+i*segLen+segLen/2,sy=cy+(i%2?8:-8)*(isMini?.7:1);ctx.lineTo(sx,sy);}ctx.lineTo(blockX-bs/2,cy);ctx.stroke();ctx.fillStyle='#1c2a48';ctx.strokeStyle='#38d6c4';ctx.lineWidth=1.5;ctx.fillRect(blockX-bs/2,cy-bs/2,bs,bs);ctx.strokeRect(blockX-bs/2,cy-bs/2,bs,bs);ctx.strokeStyle='rgba(154,167,194,0.25)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(W/2,10);ctx.lineTo(W/2,H-10);ctx.stroke();ctx.setLineDash([]);const period=(2*Math.PI)/omega;if(overlay)overlay.innerHTML=`ω <b>${omega.toFixed(2)}</b> T <b>${period.toFixed(2)}s</b> x <b>${x.toFixed(0)}</b>`;}
+  function draw(){const ctx=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;ctx.clearRect(0,0,W,H);const omega=Math.sqrt(s.k/s.mass),x=s.amplitude*Math.cos(omega*t),wallX=isMini?22:48,cy=H/2,blockX=W/2+x,bs=isMini?24:38;ctx.fillStyle='#2e2a24';ctx.fillRect(wallX-8,cy-50,8,100);ctx.strokeStyle='#2e2a24';ctx.lineWidth=1;for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(wallX-8,cy-48+i*12);ctx.lineTo(wallX-14,cy-40+i*12);ctx.stroke();}ctx.strokeStyle='#d6aa5c';ctx.lineWidth=isMini?1.5:2;ctx.beginPath();const coils=isMini?8:12,segLen=(blockX-bs/2-wallX)/coils;ctx.moveTo(wallX,cy);for(let i=0;i<coils;i++){const sx=wallX+i*segLen+segLen/2,sy=cy+(i%2?8:-8)*(isMini?.7:1);ctx.lineTo(sx,sy);}ctx.lineTo(blockX-bs/2,cy);ctx.stroke();ctx.fillStyle='#1d1a16';ctx.strokeStyle='#d6aa5c';ctx.lineWidth=1.5;ctx.fillRect(blockX-bs/2,cy-bs/2,bs,bs);ctx.strokeRect(blockX-bs/2,cy-bs/2,bs,bs);ctx.strokeStyle='rgba(163,156,143,0.25)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(W/2,10);ctx.lineTo(W/2,H-10);ctx.stroke();ctx.setLineDash([]);const period=(2*Math.PI)/omega;if(overlay)overlay.innerHTML=`ω <b>${omega.toFixed(2)}</b> T <b>${period.toFixed(2)}s</b> x <b>${x.toFixed(0)}</b>`;}
   return{mount,dispose,pause:()=>{},play:()=>{},resize};
 };
 

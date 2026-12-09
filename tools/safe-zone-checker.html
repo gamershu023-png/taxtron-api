@@ -11,7 +11,7 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#09090b">
+  <meta name="theme-color" content="#0c0b0a">
   <meta name="robots" content="index, follow">
   <title>Social Safe-Zone Overlay Checker (Reels, Shorts &amp; TikTok) — 100% Local | Belvoid · Taxtron Tools</title>
   <meta name="description" content="Check Instagram Reels, YouTube Shorts, and TikTok 2026 safe zones on vertical 9:16 videos and images locally in your browser. Interactive Danger Zones, Realistic Mock UI, draggable subtitle collision checker, and 1080×1920 PNG proof &amp; transparent editor overlay exports. Zero uploads.">
@@ -43,28 +43,28 @@
   </script>
   <style>
     :root {
-      --bg: #09090b;
-      --surface: #020617;
+      --bg: #0c0b0a;
+      --surface: #0c0b0a;
       --surface-2: #0b1120;
       --surface-3: #131c31;
-      --border: #1e293b;
-      --border-strong: #334155;
+      --border: #1d1a16;
+      --border-strong: #2e2a24;
 
-      --text: #f8fafc;
-      --text-secondary: #94a3b8;
-      --muted: #64748b;
+      --text: #efe9dd;
+      --text-secondary: #a39c8f;
+      --muted: #8a8376;
 
-      --indigo: #6366f1;
-      --indigo-soft: rgba(99, 102, 241, 0.14);
-      --indigo-border: rgba(99, 102, 241, 0.42);
+      --indigo: #d6aa5c;
+      --indigo-soft: rgba(214,170,92, 0.14);
+      --indigo-border: rgba(214,170,92, 0.42);
 
-      --purple: #a855f7;
-      --purple-soft: rgba(168, 85, 247, 0.14);
-      --purple-border: rgba(168, 85, 247, 0.42);
+      --purple: #d6aa5c;
+      --purple-soft: rgba(214,170,92, 0.14);
+      --purple-border: rgba(214,170,92, 0.42);
 
-      --cyan: #22d3ee;
-      --cyan-soft: rgba(34, 211, 238, 0.12);
-      --cyan-border: rgba(34, 211, 238, 0.38);
+      --cyan: #d6aa5c;
+      --cyan-soft: rgba(214,170,92, 0.12);
+      --cyan-border: rgba(214,170,92, 0.38);
 
       --safe: #10b981;
       --safe-soft: rgba(16, 185, 129, 0.12);
@@ -81,7 +81,7 @@
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
-      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, 'Helvetica Neue', Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
     }
 
@@ -116,7 +116,7 @@
     }
 
     a:hover {
-      color: #67e8f9;
+      color: #e8cf9c;
     }
 
     button, input, select {
@@ -142,7 +142,7 @@
       z-index: 60;
       height: 60px;
       padding: 0 20px;
-      background: rgba(9, 9, 11, 0.9);
+      background: rgba(12,11,10, 0.9);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -187,7 +187,7 @@
       height: 8px;
       border-radius: 50%;
       background: var(--cyan);
-      box-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
+      box-shadow: 0 0 12px rgba(214,170,92, 0.75);
     }
 
     .header-sep {
@@ -339,7 +339,7 @@
 
     .btn:hover:not(:disabled) {
       background: var(--surface-3);
-      border-color: #475569;
+      border-color: #2e2a24;
     }
 
     .btn:active:not(:disabled) {
@@ -358,15 +358,15 @@
 
     .btn-primary {
       background: linear-gradient(135deg, var(--indigo), var(--purple));
-      border-color: rgba(168, 85, 247, 0.65);
+      border-color: rgba(214,170,92, 0.65);
       color: #ffffff;
-      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.28);
+      box-shadow: 0 4px 16px rgba(214,170,92, 0.28);
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: linear-gradient(135deg, #4f46e5, #9333ea);
+      background: linear-gradient(135deg, #d6aa5c, #d6aa5c);
       border-color: var(--purple);
-      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.38);
+      box-shadow: 0 6px 20px rgba(214,170,92, 0.38);
     }
 
     .btn-cyan {
@@ -376,7 +376,7 @@
     }
 
     .btn-cyan:hover:not(:disabled) {
-      background: rgba(34, 211, 238, 0.2);
+      background: rgba(214,170,92, 0.2);
       border-color: var(--cyan);
       color: #a5f3fc;
     }
@@ -384,11 +384,11 @@
     .btn-indigo {
       background: var(--indigo-soft);
       border-color: var(--indigo-border);
-      color: #c7d2fe;
+      color: #e8cf9c;
     }
 
     .btn-indigo:hover:not(:disabled) {
-      background: rgba(99, 102, 241, 0.24);
+      background: rgba(214,170,92, 0.24);
       border-color: var(--indigo);
       color: #ffffff;
     }
@@ -625,9 +625,9 @@
       width: min(100%, 368px);
       aspect-ratio: 9 / 16;
       border-radius: 22px;
-      background: #050507;
+      background: #0c0b0a;
       border: 2px solid var(--border-strong);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(99, 102, 241, 0.12);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(214,170,92, 0.12);
       overflow: hidden;
       user-select: none;
       transition: border-color 0.15s, box-shadow 0.15s;
@@ -642,8 +642,8 @@
       position: absolute;
       inset: 0;
       background-image:
-        linear-gradient(rgba(30, 41, 59, 0.35) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+        linear-gradient(rgba(29,26,22, 0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(29,26,22, 0.35) 1px, transparent 1px);
       background-size: 24px 24px;
       pointer-events: none;
     }
@@ -664,7 +664,7 @@
 
     #videoPlayer {
       z-index: 2;
-      background: #050507;
+      background: #0c0b0a;
       object-fit: contain;
       display: none;
     }
@@ -689,7 +689,7 @@
       justify-content: center;
       text-align: center;
       padding: 24px 18px;
-      background: rgba(9, 9, 11, 0.52);
+      background: rgba(12,11,10, 0.52);
       backdrop-filter: blur(2px);
       gap: 10px;
     }
@@ -699,7 +699,7 @@
     }
 
     .empty-card {
-      background: rgba(2, 6, 23, 0.92);
+      background: rgba(12,11,10, 0.92);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
       padding: 18px 16px;
@@ -750,7 +750,7 @@
       position: absolute;
       z-index: 6;
       border: 2px solid var(--safe);
-      background: rgba(2, 6, 23, 0.72);
+      background: rgba(12,11,10, 0.72);
       border-radius: 8px;
       cursor: grab;
       touch-action: none;
@@ -793,7 +793,7 @@
       font-weight: 700;
       white-space: nowrap;
       pointer-events: none;
-      background: rgba(2, 6, 23, 0.94);
+      background: rgba(12,11,10, 0.94);
       border: 1px solid var(--safe);
       color: var(--safe);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
@@ -832,9 +832,9 @@
       font-family: var(--font-mono);
       font-size: 9px;
       font-weight: 600;
-      background: rgba(9, 9, 11, 0.88);
+      background: rgba(12,11,10, 0.88);
       border: 1px solid var(--border-strong);
-      color: #e2e8f0;
+      color: #efe9dd;
       white-space: nowrap;
       pointer-events: none;
     }
@@ -912,7 +912,7 @@
     }
 
     .video-btn.is-primary:hover {
-      background: #4f46e5;
+      background: #d6aa5c;
     }
 
     .video-scrubber {
@@ -948,7 +948,7 @@
       padding: 10px 12px;
       border-radius: var(--radius-md);
       border: 1px dashed var(--border-strong);
-      background: rgba(9, 9, 11, 0.6);
+      background: rgba(12,11,10, 0.6);
       font-size: 12px;
       color: var(--text-secondary);
       transition: border-color 0.15s, background-color 0.15s;
@@ -1022,8 +1022,8 @@
 
     .preset-btn.active {
       border-color: var(--indigo);
-      background: linear-gradient(160deg, rgba(99, 102, 241, 0.16), rgba(168, 85, 247, 0.08));
-      box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.35);
+      background: linear-gradient(160deg, rgba(214,170,92, 0.16), rgba(214,170,92, 0.08));
+      box-shadow: inset 0 0 0 1px rgba(214,170,92, 0.35);
     }
 
     .preset-top {
@@ -1052,7 +1052,7 @@
     }
 
     .preset-btn.active .preset-tag {
-      background: rgba(34, 211, 238, 0.16);
+      background: rgba(214,170,92, 0.16);
       border-color: var(--cyan-border);
     }
 
@@ -1147,7 +1147,7 @@
       background: var(--surface-3);
       color: var(--text);
       border-color: var(--indigo-border);
-      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.18);
+      box-shadow: 0 2px 10px rgba(214,170,92, 0.18);
     }
 
     /* Control Rows & Sliders */
@@ -1736,6 +1736,8 @@
       }
     }
   </style>
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/retone.css" />
 </head>
 <body>
   <header class="site-header">
@@ -1998,7 +2000,7 @@
               <label class="crop-check">
                 <input type="checkbox" id="crop34Toggle">
                 <span class="crop-check-text">
-                  <strong><span class="crop-swatch" style="background:#22d3ee;"></span>3:4 IG Grid</strong>
+                  <strong><span class="crop-swatch" style="background:#d6aa5c;"></span>3:4 IG Grid</strong>
                   <span>1080 × 1440</span>
                 </span>
               </label>
@@ -2006,7 +2008,7 @@
               <label class="crop-check">
                 <input type="checkbox" id="crop45Toggle">
                 <span class="crop-check-text">
-                  <strong><span class="crop-swatch" style="background:#a855f7;"></span>4:5 Feed</strong>
+                  <strong><span class="crop-swatch" style="background:#d6aa5c;"></span>4:5 Feed</strong>
                   <span>1080 × 1350</span>
                 </span>
               </label>
@@ -2014,7 +2016,7 @@
               <label class="crop-check">
                 <input type="checkbox" id="crop11Toggle">
                 <span class="crop-check-text">
-                  <strong><span class="crop-swatch" style="background:#6366f1;"></span>1:1 Square</strong>
+                  <strong><span class="crop-swatch" style="background:#d6aa5c;"></span>1:1 Square</strong>
                   <span>1080 × 1080</span>
                 </span>
               </label>
@@ -2211,7 +2213,7 @@
   </main>
 
   <footer class="site-footer">
-    Built by <a href="https://belvoid.com">Belvoid</a> (Taxtron Division) · <a href="/tools/index.html">All Local Tools</a> · <a href="/tools/screen-framer.html">Screen-Frame Wrapper</a> · <a href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/tools/thumbnail-previewer.html">Thumbnail Previewer</a> · <a href="/tools/metadata-scrubber.html">Metadata Scrubber</a> · <a href="/studio">Studio PC</a> · <a href="/edit">Web Lite</a> · <a href="/privacy">Privacy</a> · 100% Client-Side, Zero Uploads
+    Built by <a href="https://belvoid.com">Belvoid</a> (Taxtron Division) · <a href="/tools/index.html">All Local Tools</a> · <a href="/tools/screen-framer.html">Screen-Frame Wrapper</a> · <a href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/tools/thumbnail-previewer.html">Thumbnail Previewer</a> · <a href="/tools/metadata-scrubber.html">Metadata Scrubber</a> · <a href="/studio">Studio</a> · <a href="/edit">Web editor</a> · <a href="/privacy">Privacy</a> · 100% Client-Side, Zero Uploads
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

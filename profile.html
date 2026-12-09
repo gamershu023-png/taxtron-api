@@ -11,45 +11,41 @@
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#060b12" />
+  <meta name="theme-color" content="#0c0b0a" />
   <title>Creator Console &amp; Account — Belvoid · Taxtron</title>
-  <meta name="description" content="Manage your Belvoid &amp; Taxtron Creator Account, Unified Cloud Credit Wallet, Taxtron Studio PC v1.1.0 sync, Creator DNA preferences, and credit history." />
+  <meta name="description" content="Manage your Belvoid &amp; Taxtron Creator Account, Unified Cloud Credit Wallet, Belvoid Studio sync, Creator DNA preferences, and credit history." />
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" type="image/png" href="/∫.png" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-
   <style>
     :root {
-      --bg: #060b12;
-      --bg-2: #0a1220;
-      --surface: rgba(11, 18, 30, 0.80);
-      --surface-hi: rgba(16, 26, 44, 0.90);
-      --surface-solid: #0b121e;
-      --hairline: rgba(56, 214, 196, 0.16);
-      --border: rgba(56, 214, 196, 0.16);
-      --border-hi: rgba(56, 214, 196, 0.44);
-      --border-gold: rgba(244, 201, 107, 0.36);
+      --bg: #0c0b0a;
+      --bg-2: #151310;
+      --surface: rgba(12,11,10, 0.80);
+      --surface-hi: rgba(29,26,22, 0.90);
+      --surface-solid: #151310;
+      --hairline: rgba(214,170,92, 0.16);
+      --border: rgba(214,170,92, 0.16);
+      --border-hi: rgba(214,170,92, 0.44);
+      --border-gold: rgba(214,170,92, 0.36);
 
-      --text: #eef5fc;
-      --text-m: #9eb3cc;
-      --text-dim: #6c819c;
+      --text: #efe9dd;
+      --text-m: #a39c8f;
+      --text-dim: #8a8376;
 
-      --accent: #38d6c4;
-      --accent-sky: #38bdf8;
-      --accent-soft: rgba(56, 214, 196, 0.11);
-      --gold: #f4c96b;
-      --gold-hi: #f8d88a;
-      --gold-soft: rgba(244, 201, 107, 0.12);
+      --accent: #d6aa5c;
+      --accent-sky: #d6aa5c;
+      --accent-soft: rgba(214,170,92, 0.11);
+      --gold: #d6aa5c;
+      --gold-hi: #e8cf9c;
+      --gold-soft: rgba(214,170,92, 0.12);
       --danger: #f87171;
       --danger-soft: rgba(248, 113, 113, 0.12);
 
-      --font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-      --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --display: "Geist", "Geist", system-ui, sans-serif;
+      --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+      --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
       --max-w: 1140px;
       --radius: 18px;
@@ -94,9 +90,9 @@
       pointer-events: none;
       z-index: 0;
       background:
-        radial-gradient(circle at 16% 8%, rgba(56, 214, 196, 0.11), transparent 42%),
-        radial-gradient(circle at 86% 14%, rgba(244, 201, 107, 0.08), transparent 36%),
-        radial-gradient(circle at 50% 94%, rgba(56, 189, 248, 0.06), transparent 46%);
+        radial-gradient(circle at 16% 8%, rgba(214,170,92, 0.11), transparent 42%),
+        radial-gradient(circle at 86% 14%, rgba(214,170,92, 0.08), transparent 36%),
+        radial-gradient(circle at 50% 94%, rgba(214,170,92, 0.06), transparent 46%);
     }
 
     .ambient-grid {
@@ -105,8 +101,8 @@
       pointer-events: none;
       z-index: 0;
       background-image:
-        linear-gradient(rgba(56, 214, 196, 0.028) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 214, 196, 0.028) 1px, transparent 1px);
+        linear-gradient(rgba(214,170,92, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(214,170,92, 0.028) 1px, transparent 1px);
       background-size: 64px 64px;
       mask-image: radial-gradient(ellipse at 50% 18%, rgba(0, 0, 0, 0.72), transparent 76%);
       -webkit-mask-image: radial-gradient(ellipse at 50% 18%, rgba(0, 0, 0, 0.72), transparent 76%);
@@ -127,7 +123,7 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(6, 11, 18, 0.84);
+      background: rgba(12,11,10, 0.84);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--hairline);
@@ -155,9 +151,9 @@
       height: 34px;
       border-radius: 9px;
       object-fit: cover;
-      border: 1px solid rgba(56, 214, 196, 0.36);
+      border: 1px solid rgba(214,170,92, 0.36);
       background: var(--surface-solid);
-      box-shadow: 0 0 20px rgba(56, 214, 196, 0.18);
+      box-shadow: 0 0 20px rgba(214,170,92, 0.18);
     }
 
     .brand-wordmark {
@@ -174,9 +170,9 @@
       letter-spacing: 0.1em;
       padding: 2px 5px;
       border-radius: 4px;
-      border: 1px solid rgba(244, 201, 107, 0.34);
+      border: 1px solid rgba(214,170,92, 0.34);
       color: var(--gold);
-      background: rgba(244, 201, 107, 0.08);
+      background: rgba(214,170,92, 0.08);
     }
 
     .nav-links {
@@ -196,7 +192,7 @@
     }
     .nav-link:hover {
       color: var(--text);
-      background: rgba(56, 214, 196, 0.07);
+      background: rgba(214,170,92, 0.07);
     }
     .nav-link.highlight {
       color: var(--accent);
@@ -216,7 +212,7 @@
       gap: 7px;
       padding: 5px 12px;
       border-radius: 999px;
-      background: rgba(11, 18, 30, 0.88);
+      background: rgba(12,11,10, 0.88);
       border: 1px solid var(--hairline);
       font-family: var(--mono);
       font-size: 11px;
@@ -333,7 +329,7 @@
       padding: 5px 13px;
       border-radius: 999px;
       border: 1px solid var(--border-hi);
-      background: rgba(6, 11, 18, 0.76);
+      background: rgba(12,11,10, 0.76);
       font-family: var(--mono);
       font-size: 10.5px;
       font-weight: 700;
@@ -360,7 +356,7 @@
     }
 
     .accent-grad {
-      background: linear-gradient(120deg, #ffffff 8%, #38d6c4 56%, #f4c96b 100%);
+      background: linear-gradient(120deg, #ffffff 8%, #d6aa5c 56%, #d6aa5c 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -398,24 +394,24 @@
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #38d6c4, #14b8a6);
+      background: linear-gradient(135deg, #d6aa5c, #14b8a6);
       color: #041814;
       box-shadow: 0 10px 26px rgba(20, 184, 166, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.32);
     }
     .btn-primary:hover {
       transform: translateY(-2px);
-      box-shadow: 0 14px 32px rgba(56, 214, 196, 0.34);
+      box-shadow: 0 14px 32px rgba(214,170,92, 0.34);
     }
 
     .btn-secondary {
-      background: rgba(11, 18, 30, 0.82);
-      border-color: rgba(56, 214, 196, 0.28);
+      background: rgba(12,11,10, 0.82);
+      border-color: rgba(214,170,92, 0.28);
       color: var(--text);
     }
     .btn-secondary:hover {
       transform: translateY(-2px);
       border-color: var(--accent);
-      background: rgba(56, 214, 196, 0.11);
+      background: rgba(214,170,92, 0.11);
     }
 
     .btn-gold {
@@ -425,7 +421,7 @@
     }
     .btn-gold:hover {
       transform: translateY(-2px);
-      background: rgba(244, 201, 107, 0.2);
+      background: rgba(214,170,92, 0.2);
     }
 
     .btn-danger-ghost {
@@ -441,8 +437,8 @@
     }
 
     .btn-google {
-      background: #f8fafc;
-      color: #060b12;
+      background: #efe9dd;
+      color: #0c0b0a;
       border-color: rgba(255, 255, 255, 0.2);
       padding: 13px 22px;
       font-size: 14.5px;
@@ -450,7 +446,7 @@
     }
     .btn-google:hover {
       transform: translateY(-2px);
-      box-shadow: 0 18px 40px rgba(56, 214, 196, 0.24);
+      box-shadow: 0 18px 40px rgba(214,170,92, 0.24);
     }
     .btn-google svg {
       width: 18px;
@@ -477,7 +473,7 @@
       margin: 24px auto 40px;
       padding: 36px 32px;
       border-radius: 20px;
-      background: linear-gradient(165deg, rgba(11, 18, 30, 0.88), rgba(6, 11, 18, 0.96));
+      background: linear-gradient(165deg, rgba(12,11,10, 0.88), rgba(12,11,10, 0.96));
       border: 1px solid var(--hairline);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
@@ -496,19 +492,19 @@
     .state-panel::before {
       top: 10px;
       right: 12px;
-      color: rgba(244, 201, 107, 0.55);
+      color: rgba(214,170,92, 0.55);
     }
     .state-panel::after {
       bottom: 10px;
       left: 12px;
-      color: rgba(56, 214, 196, 0.45);
+      color: rgba(214,170,92, 0.45);
     }
 
     .loading-spinner {
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      border: 2px solid rgba(56, 214, 196, 0.16);
+      border: 2px solid rgba(214,170,92, 0.16);
       border-top-color: var(--accent);
       margin: 0 auto 14px;
       animation: spin 0.9s linear infinite;
@@ -523,8 +519,8 @@
       height: 56px;
       border-radius: 15px;
       margin: 0 auto 18px;
-      border: 1px solid rgba(56, 214, 196, 0.36);
-      box-shadow: 0 0 28px rgba(56, 214, 196, 0.18);
+      border: 1px solid rgba(214,170,92, 0.36);
+      box-shadow: 0 0 28px rgba(214,170,92, 0.18);
       object-fit: cover;
     }
 
@@ -553,7 +549,7 @@
     .signed-out-perk {
       padding: 10px 11px;
       border-radius: 10px;
-      background: rgba(6, 11, 18, 0.72);
+      background: rgba(12,11,10, 0.72);
       border: 1px solid var(--hairline);
     }
     .signed-out-perk strong {
@@ -621,7 +617,7 @@
       gap: 18px;
       padding: 24px;
       border-radius: var(--radius);
-      background: linear-gradient(165deg, rgba(11, 18, 30, 0.84), rgba(7, 12, 22, 0.92));
+      background: linear-gradient(165deg, rgba(12,11,10, 0.84), rgba(12,11,10, 0.92));
       border: 1px solid var(--hairline);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
@@ -637,7 +633,7 @@
       pointer-events: none;
       background: radial-gradient(
         400px circle at var(--mx, 50%) var(--my, 0%),
-        rgba(56, 214, 196, 0.08),
+        rgba(214,170,92, 0.08),
         transparent 62%
       );
       opacity: 0;
@@ -649,7 +645,7 @@
     }
 
     .bento-card:hover {
-      border-color: rgba(56, 214, 196, 0.34);
+      border-color: rgba(214,170,92, 0.34);
     }
 
     .bento-card > * {
@@ -693,14 +689,14 @@
       font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.04em;
-      background: rgba(56, 214, 196, 0.12);
-      border: 1px solid rgba(56, 214, 196, 0.32);
+      background: rgba(214,170,92, 0.12);
+      border: 1px solid rgba(214,170,92, 0.32);
       color: var(--accent);
       white-space: nowrap;
     }
     .badge-pill.gold {
       background: var(--gold-soft);
-      border-color: rgba(244, 201, 107, 0.38);
+      border-color: rgba(214,170,92, 0.38);
       color: var(--gold-hi);
     }
     .badge-pill.neutral {
@@ -722,9 +718,9 @@
       height: 76px;
       border-radius: 50%;
       padding: 3px;
-      background: linear-gradient(135deg, #38d6c4, #f4c96b);
+      background: linear-gradient(135deg, #d6aa5c, #d6aa5c);
       flex-shrink: 0;
-      box-shadow: 0 0 28px rgba(56, 214, 196, 0.22);
+      box-shadow: 0 0 28px rgba(214,170,92, 0.22);
     }
 
     .avatar {
@@ -744,7 +740,7 @@
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: #060b12;
+      background: #0c0b0a;
       border: 1.5px solid var(--accent);
       color: var(--accent);
       display: inline-flex;
@@ -787,7 +783,7 @@
     .message {
       padding: 13px 15px;
       border-radius: 12px;
-      background: rgba(6, 11, 18, 0.72);
+      background: rgba(12,11,10, 0.72);
       border: 1px solid var(--hairline);
       font-size: 13.5px;
       color: var(--text-m);
@@ -804,8 +800,8 @@
     .fact-box {
       padding: 10px 12px;
       border-radius: 10px;
-      background: rgba(6, 11, 18, 0.65);
-      border: 1px solid rgba(56, 214, 196, 0.12);
+      background: rgba(12,11,10, 0.65);
+      border: 1px solid rgba(214,170,92, 0.12);
     }
     .fact-box span {
       display: block;
@@ -834,8 +830,8 @@
 
     /* CARD 2: UNIFIED CLOUD WALLET */
     .wallet-card {
-      border-color: rgba(56, 214, 196, 0.28);
-      background: linear-gradient(155deg, rgba(12, 24, 40, 0.88), rgba(6, 11, 18, 0.95));
+      border-color: rgba(214,170,92, 0.28);
+      background: linear-gradient(155deg, rgba(12, 24, 40, 0.88), rgba(12,11,10, 0.95));
     }
 
     .wallet-hero-row {
@@ -890,7 +886,7 @@
     .wallet-meter-box {
       padding: 13px 15px;
       border-radius: 12px;
-      background: rgba(6, 11, 18, 0.72);
+      background: rgba(12,11,10, 0.72);
       border: 1px solid var(--hairline);
       display: flex;
       flex-direction: column;
@@ -918,8 +914,8 @@
       height: 100%;
       width: 15%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #38d6c4 0%, #38bdf8 55%, #f4c96b 100%);
-      box-shadow: 0 0 14px rgba(56, 214, 196, 0.4);
+      background: linear-gradient(90deg, #d6aa5c 0%, #d6aa5c 55%, #d6aa5c 100%);
+      box-shadow: 0 0 14px rgba(214,170,92, 0.4);
       transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -933,21 +929,21 @@
     .tier-mini {
       padding: 12px;
       border-radius: 12px;
-      background: rgba(6, 11, 18, 0.74);
-      border: 1px solid rgba(56, 214, 196, 0.14);
+      background: rgba(12,11,10, 0.74);
+      border: 1px solid rgba(214,170,92, 0.14);
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
 
     .tier-mini.local-gpu {
-      border-color: rgba(56, 214, 196, 0.38);
-      background: rgba(56, 214, 196, 0.07);
+      border-color: rgba(214,170,92, 0.38);
+      background: rgba(214,170,92, 0.07);
     }
 
     .tier-mini.ultra-tier {
-      border-color: rgba(244, 201, 107, 0.32);
-      background: rgba(244, 201, 107, 0.05);
+      border-color: rgba(214,170,92, 0.32);
+      background: rgba(214,170,92, 0.05);
     }
 
     .tier-mini-tag {
@@ -1019,8 +1015,8 @@
       flex-wrap: wrap;
       padding: 14px 16px;
       border-radius: 13px;
-      background: linear-gradient(135deg, rgba(56, 214, 196, 0.09), rgba(6, 11, 18, 0.86));
-      border: 1px solid rgba(56, 214, 196, 0.28);
+      background: linear-gradient(135deg, rgba(214,170,92, 0.09), rgba(12,11,10, 0.86));
+      border: 1px solid rgba(214,170,92, 0.28);
     }
 
     .studio-sync-info h3 {
@@ -1039,8 +1035,8 @@
     .dna-live-box {
       padding: 15px;
       border-radius: 13px;
-      background: rgba(6, 11, 18, 0.76);
-      border: 1px solid rgba(244, 201, 107, 0.24);
+      background: rgba(12,11,10, 0.76);
+      border: 1px solid rgba(214,170,92, 0.24);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -1078,7 +1074,7 @@
     .dna-metric {
       padding: 10px 12px;
       border-radius: 10px;
-      background: rgba(11, 18, 30, 0.72);
+      background: rgba(12,11,10, 0.72);
       border: 1px solid var(--hairline);
     }
     .dna-metric span {
@@ -1112,8 +1108,8 @@
       font-weight: 600;
       padding: 4px 9px;
       border-radius: 999px;
-      background: rgba(56, 214, 196, 0.08);
-      border: 1px solid rgba(56, 214, 196, 0.24);
+      background: rgba(214,170,92, 0.08);
+      border: 1px solid rgba(214,170,92, 0.24);
       color: var(--text-m);
     }
 
@@ -1144,12 +1140,12 @@
       gap: 12px;
       padding: 12px 14px;
       border-radius: 12px;
-      background: rgba(6, 11, 18, 0.72);
+      background: rgba(12,11,10, 0.72);
       border: 1px solid var(--hairline);
       transition: border-color 0.16s ease;
     }
     .activity-item:hover {
-      border-color: rgba(56, 214, 196, 0.34);
+      border-color: rgba(214,170,92, 0.34);
     }
 
     .activity-icon {
@@ -1163,17 +1159,17 @@
       font-size: 13px;
       font-weight: 800;
       background: var(--accent-soft);
-      border: 1px solid rgba(56, 214, 196, 0.3);
+      border: 1px solid rgba(214,170,92, 0.3);
       color: var(--accent);
     }
     .activity-icon.debit {
       background: var(--gold-soft);
-      border-color: rgba(244, 201, 107, 0.34);
+      border-color: rgba(214,170,92, 0.34);
       color: var(--gold-hi);
     }
     .activity-icon.refund {
-      background: rgba(56, 189, 248, 0.14);
-      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(214,170,92, 0.14);
+      border-color: rgba(214,170,92, 0.35);
       color: var(--accent-sky);
     }
 
@@ -1228,8 +1224,8 @@
     .activity-empty {
       padding: 28px 20px;
       border-radius: 13px;
-      background: rgba(6, 11, 18, 0.62);
-      border: 1px dashed rgba(56, 214, 196, 0.24);
+      background: rgba(12,11,10, 0.62);
+      border: 1px dashed rgba(214,170,92, 0.24);
       text-align: center;
       display: flex;
       flex-direction: column;
@@ -1245,7 +1241,7 @@
       align-items: center;
       justify-content: center;
       background: var(--accent-soft);
-      border: 1px solid rgba(56, 214, 196, 0.28);
+      border: 1px solid rgba(214,170,92, 0.28);
       color: var(--accent);
       font-family: var(--serif);
       font-size: 20px;
@@ -1270,7 +1266,7 @@
       position: relative;
       z-index: 2;
       border-top: 1px solid var(--hairline);
-      background: rgba(6, 11, 18, 0.94);
+      background: rgba(12,11,10, 0.94);
       padding: 36px 24px 30px;
     }
 
@@ -1320,7 +1316,7 @@
         align-items: center;
         gap: 6px;
         padding: 8px 16px;
-        border-top: 1px solid rgba(56, 214, 196, 0.14);
+        border-top: 1px solid rgba(214,170,92, 0.14);
         overflow-x: auto;
         scrollbar-width: none;
       }
@@ -1334,12 +1330,12 @@
         padding: 5px 11px;
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(56, 214, 196, 0.16);
+        border: 1px solid rgba(214,170,92, 0.16);
         white-space: nowrap;
       }
       .mobile-nav-strip a.highlight {
         color: var(--accent);
-        border-color: rgba(56, 214, 196, 0.35);
+        border-color: rgba(214,170,92, 0.35);
         background: var(--accent-soft);
       }
 
@@ -1405,6 +1401,8 @@
       }
     }
   </style>
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/retone.css" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -1421,8 +1419,8 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="/studio" class="nav-link highlight">Studio PC</a>
-        <a href="/edit" class="nav-link">Web Lite</a>
+        <a href="/studio" class="nav-link highlight">Studio</a>
+        <a href="/edit" class="nav-link">Web editor</a>
         <a href="/docs" class="nav-link">Docs</a>
         <a href="/books" class="nav-link">Books</a>
         <a href="/tools" class="nav-link">Tools</a>
@@ -1438,8 +1436,8 @@
     </div>
 
     <nav class="mobile-nav-strip" aria-label="Mobile quick links">
-      <a href="/studio" class="highlight">Studio PC</a>
-      <a href="/edit">Web Lite</a>
+      <a href="/studio" class="highlight">Studio</a>
+      <a href="/edit">Web editor</a>
       <a href="/docs">Docs</a>
       <a href="/books">Books</a>
       <a href="/tools">Tools</a>
@@ -1463,7 +1461,7 @@
             Your Studio <span class="accent-grad">Identity &amp; Wallet</span>
           </h1>
           <p class="console-hero-sub">
-            Live credits, Creator DNA preferences, and Taxtron Studio PC v1.1.0 sync — unified across Belvoid desktop and browser.
+            Live credits, Creator DNA preferences, and Belvoid Studio sync — unified across Belvoid desktop and browser.
           </p>
         </div>
 
@@ -1486,13 +1484,13 @@
       <img src="/∫.png" alt="Belvoid" class="signed-out-mark" />
       <h2 id="signedOutHeading">Sign in to Your Belvoid · Taxtron Creator Console</h2>
       <p>
-        Access your unified AI credit balance, sync your Creator DNA profile with Taxtron Studio PC (v1.1.0), and view your credit activity timeline.
+        Access your unified AI credit balance, sync your Creator DNA profile with Belvoid Studio, and view your credit activity timeline.
       </p>
 
       <div class="signed-out-perks">
         <div class="signed-out-perk">
           <strong>0 Credits</strong>
-          <span>Unlimited local 4K GPU renders in Studio PC</span>
+          <span>Unlimited local 4K GPU renders in Belvoid Studio</span>
         </div>
         <div class="signed-out-perk">
           <strong class="gold">30 Free cr</strong>
@@ -1500,7 +1498,7 @@
         </div>
         <div class="signed-out-perk">
           <strong>Live Sync</strong>
-          <span>Shared wallet across Web Lite &amp; Windows PC</span>
+          <span>Shared wallet across the web editor and Belvoid Studio</span>
         </div>
       </div>
 
@@ -1518,7 +1516,7 @@
         <div class="signed-out-alt-links">
           <a href="/login.html">Use Classic Login Page</a>
           <span>•</span>
-          <a href="/studio">Explore Studio PC (v1.1.0)</a>
+          <a href="/studio">Explore Belvoid Studio</a>
           <span>•</span>
           <a href="/">Return Home</a>
         </div>
@@ -1607,7 +1605,7 @@
 
           <div class="wallet-tiers-grid" aria-label="Local GPU vs Cloud AI Director credit costs">
             <div class="tier-mini local-gpu">
-              <span class="tier-mini-tag">Studio PC Local</span>
+              <span class="tier-mini-tag">Studio, local</span>
               <strong>Local GPU Export</strong>
               <span class="tier-mini-cost">0 Credits</span>
               <span class="tier-mini-runs">Unlimited 4K NVENC</span>
@@ -1648,13 +1646,13 @@
       <article class="bento-card span-6">
         <div style="display:flex;flex-direction:column;gap:15px;">
           <div class="card-top-bar">
-            <span class="card-kicker">03 · Studio PC &amp; Creator DNA</span>
+            <span class="card-kicker">03 · Studio &amp; Creator DNA</span>
             <span id="studioSyncPill" class="badge-pill">v1.1.0 Ready</span>
           </div>
 
           <div class="studio-sync-banner">
             <div class="studio-sync-info">
-              <h3>Taxtron Studio PC (v1.1.0)</h3>
+              <h3>Belvoid Studio</h3>
               <p id="studioInstallerDesc">Windows 10/11 64-bit • 0-Credit Local FFmpeg GPU Exports</p>
             </div>
             <a
@@ -1700,8 +1698,8 @@
         </div>
 
         <div class="studio-card-actions">
-          <a href="/studio" class="btn btn-secondary btn-sm">Studio PC Overview</a>
-          <a href="/edit" class="btn btn-gold btn-sm">Launch Web Lite (/edit) →</a>
+          <a href="/studio" class="btn btn-secondary btn-sm">Belvoid Studio overview</a>
+          <a href="/edit" class="btn btn-gold btn-sm">Open the web editor →</a>
         </div>
       </article>
 
@@ -1718,7 +1716,7 @@
               <div class="activity-empty-glyph" aria-hidden="true">✦</div>
               <strong>No Credit Events Recorded Yet</strong>
               <p>
-                Your 30 starter credits are ready. Run an AI Director cut in Studio PC or Web Lite, or add a prepaid credit pack — every credit movement appears here live.
+                Your 30 starter credits are ready. Run an AI Director cut in Belvoid Studio or the web editor, or add a prepaid credit pack — every credit movement appears here live.
               </p>
             </div>
           </div>
@@ -1739,8 +1737,8 @@
       <span>&copy; 2026 Belvoid (belvoid.com) • Home of Taxtron (taxtron.in) • Unified Creator Account</span>
       <div class="footer-links">
         <a href="/">Home</a>
-        <a href="/studio">Studio PC</a>
-        <a href="/edit">Web Lite</a>
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
         <a href="/docs">Docs</a>
         <a href="/books">Books</a>
         <a href="/tools">Tools</a>
@@ -1838,7 +1836,7 @@
         .trim();
     }
 
-    // Hydrate direct Windows installer link for Taxtron Studio PC v1.1.0
+    // Hydrate direct Windows installer link for Belvoid Studio
     async function hydrateStudioDownload() {
       const btn = document.getElementById("profileStudioDownloadBtn");
       const desc = document.getElementById("studioInstallerDesc");
@@ -2096,7 +2094,7 @@
             <div class="activity-empty-glyph" aria-hidden="true">✦</div>
             <strong>No Credit Events Recorded Yet</strong>
             <p>
-              Your starter credits are active and ready. Run an AI Director session in Studio PC or Web Lite, or add a prepaid credit pack — every movement logs here automatically.
+              Your starter credits are active and ready. Run an AI Director session in Belvoid Studio or the web editor, or add a prepaid credit pack — every movement logs here automatically.
             </p>
           </div>
         `;
@@ -2186,7 +2184,7 @@
       if (nameEl) nameEl.textContent = displayName;
       if (emailEl) emailEl.textContent = user.email || "";
       if (messageEl) {
-        messageEl.textContent = `Welcome back, ${firstName}.\nYour Taxtron Creator Wallet & Studio PC v1.1.0 workspace are synced and ready.`;
+        messageEl.textContent = `Welcome back, ${firstName}.\nYour Taxtron Creator Wallet & Belvoid Studio workspace are synced and ready.`;
       }
       if (uidShortBadge) {
         uidShortBadge.textContent = `UID: ${user.uid.slice(0, 6)}…${user.uid.slice(-4)}`;

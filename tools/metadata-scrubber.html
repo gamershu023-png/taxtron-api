@@ -11,7 +11,7 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#020617">
+  <meta name="theme-color" content="#0c0b0a">
   <meta name="robots" content="index, follow">
   <title>EXIF, GPS &amp; AI-Metadata Scrubber — 100% Local Image Privacy Cleaner | Belvoid · Taxtron Tools</title>
   <meta name="description" content="Inspect and strip hidden EXIF, GPS coordinates, camera serial numbers, XMP edit history, PNG text prompts, and AI/C2PA metadata from JPEG, PNG, WebP, HEIC, and AVIF images locally in your browser. 100% local processing, zero file uploads.">
@@ -27,9 +27,6 @@
   <meta name="twitter:title" content="EXIF, GPS &amp; AI-Metadata Scrubber — Belvoid · Taxtron Tools">
   <meta name="twitter:description" content="100% client-side EXIF, GPS, Camera Serial &amp; AI/C2PA metadata inspector and scrubber with after-scrub verification and batch ZIP download.">
   <link rel="icon" type="image/png" href="/%E2%88%AB.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -47,18 +44,18 @@
   <style>
     :root {
       /* Taxtron /tools Obsidian + Electric Cyan Privacy-First Design Tokens */
-      --bg: #020617;
-      --bg-deep: #060b12;
-      --surface: #0f172a;
-      --surface-elevated: #1e293b;
-      --border: #1e293b;
-      --border-strong: #334155;
-      --accent: #38bdf8;
-      --accent-hover: #7dd3fc;
-      --accent-soft: rgba(56, 189, 248, 0.12);
-      --accent-border: rgba(56, 189, 248, 0.35);
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #0c0b0a;
+      --bg-deep: #0c0b0a;
+      --surface: #151310;
+      --surface-elevated: #1d1a16;
+      --border: #1d1a16;
+      --border-strong: #2e2a24;
+      --accent: #d6aa5c;
+      --accent-hover: #e8cf9c;
+      --accent-soft: rgba(214,170,92, 0.12);
+      --accent-border: rgba(214,170,92, 0.35);
+      --text: #efe9dd;
+      --muted: #a39c8f;
       --safe: #22c55e;
       --safe-soft: rgba(34, 197, 94, 0.10);
       --safe-border: rgba(34, 197, 94, 0.28);
@@ -68,13 +65,13 @@
       --danger: #f43f5e;
       --danger-soft: rgba(244, 63, 94, 0.12);
       --danger-border: rgba(244, 63, 94, 0.36);
-      --ai: #a78bfa;
-      --ai-soft: rgba(167, 139, 250, 0.12);
-      --ai-border: rgba(167, 139, 250, 0.36);
+      --ai: #d6aa5c;
+      --ai-soft: rgba(214,170,92, 0.12);
+      --ai-border: rgba(214,170,92, 0.36);
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
-      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
     }
 
@@ -135,7 +132,7 @@
       padding: 0 24px;
       display: flex;
       align-items: center;
-      background: rgba(2, 6, 23, 0.92);
+      background: rgba(12,11,10, 0.92);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
@@ -166,7 +163,7 @@
       height: 8px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+      box-shadow: 0 0 10px rgba(214,170,92, 0.55);
     }
 
     .site-nav {
@@ -342,7 +339,7 @@
     .status-banner.info {
       background: var(--accent-soft);
       border-color: var(--accent-border);
-      color: #e0f2fe;
+      color: #e8cf9c;
     }
 
     .status-banner.safe {
@@ -422,8 +419,8 @@
     }
 
     .btn:hover:not(:disabled) {
-      background: #273549;
-      border-color: #475569;
+      background: #1d1a16;
+      border-color: #2e2a24;
     }
 
     .btn:focus-visible {
@@ -439,7 +436,7 @@
     .btn-primary {
       background: var(--accent);
       border-color: var(--accent);
-      color: #020617;
+      color: #0c0b0a;
       font-weight: 700;
     }
 
@@ -482,7 +479,7 @@
       position: relative;
       border: 1.5px dashed var(--border-strong);
       border-radius: var(--radius-md);
-      background: rgba(2, 6, 23, 0.55);
+      background: rgba(12,11,10, 0.55);
       padding: 32px 20px;
       text-align: center;
       transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -490,7 +487,7 @@
 
     .dropzone.dragover {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.08);
+      background: rgba(214,170,92, 0.08);
     }
 
     .dropzone.compact {
@@ -600,7 +597,7 @@
       flex-direction: column;
       gap: 9px;
       padding: 14px 16px;
-      background: rgba(2, 6, 23, 0.45);
+      background: rgba(12,11,10, 0.45);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       min-width: 0;
@@ -675,7 +672,7 @@
       height: 18px;
       border-radius: 50%;
       background: var(--accent);
-      border: 2px solid #020617;
+      border: 2px solid #0c0b0a;
       cursor: pointer;
       transition: transform 0.1s ease, background-color 0.15s ease;
     }
@@ -690,7 +687,7 @@
       height: 18px;
       border-radius: 50%;
       background: var(--accent);
-      border: 2px solid #020617;
+      border: 2px solid #0c0b0a;
       cursor: pointer;
     }
 
@@ -820,7 +817,7 @@
 
     .metric-arrow {
       font-size: 13px;
-      color: #475569;
+      color: #2e2a24;
     }
 
     .metric-after {
@@ -877,7 +874,7 @@
 
     .batch-dot.busy {
       background: var(--accent);
-      box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 8px rgba(214,170,92, 0.65);
     }
 
     .batch-actions {
@@ -906,7 +903,7 @@
     }
 
     .file-card.risk-ai {
-      border-color: rgba(167, 139, 250, 0.35);
+      border-color: rgba(214,170,92, 0.35);
     }
 
     .file-card.risk-medium {
@@ -925,7 +922,7 @@
       justify-content: space-between;
       gap: 14px;
       border-bottom: 1px solid var(--border);
-      background: rgba(2, 6, 23, 0.38);
+      background: rgba(12,11,10, 0.38);
     }
 
     .file-identity {
@@ -940,7 +937,7 @@
       width: 68px;
       height: 68px;
       border-radius: 10px;
-      background: #020617;
+      background: #0c0b0a;
       border: 1px solid var(--border-strong);
       overflow: hidden;
       flex-shrink: 0;
@@ -1029,7 +1026,7 @@
     .risk-badge.ai {
       background: var(--ai-soft);
       border: 1px solid var(--ai-border);
-      color: #ddd6fe;
+      color: #e8cf9c;
     }
 
     .risk-badge.medium {
@@ -1073,7 +1070,7 @@
     .risk-subchip.ai {
       background: var(--ai-soft);
       border-color: var(--ai-border);
-      color: #ddd6fe;
+      color: #e8cf9c;
     }
 
     .file-card-actions {
@@ -1093,7 +1090,7 @@
     }
 
     .subpanel {
-      background: rgba(2, 6, 23, 0.52);
+      background: rgba(12,11,10, 0.52);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 14px 16px;
@@ -1200,8 +1197,8 @@
       gap: 8px;
       padding: 6px 8px;
       border-radius: 6px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(30, 41, 59, 0.9);
+      background: rgba(12,11,10, 0.72);
+      border: 1px solid rgba(29,26,22, 0.9);
       font-size: 12px;
       align-items: start;
     }
@@ -1215,7 +1212,7 @@
     }
 
     .finding-key.cat-gps { color: #fda4af; }
-    .finding-key.cat-ai { color: #ddd6fe; }
+    .finding-key.cat-ai { color: #e8cf9c; }
     .finding-key.cat-camera { color: #fde68a; }
 
     .finding-val {
@@ -1293,7 +1290,7 @@
 
     .verify-table td {
       padding: 8px 8px;
-      border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+      border-bottom: 1px solid rgba(29,26,22, 0.7);
       vertical-align: middle;
     }
 
@@ -1530,6 +1527,8 @@
       }
     }
   </style>
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/retone.css" />
 </head>
 <body>
   <header class="site-header">
@@ -1539,8 +1538,8 @@
         <span>BELVOID · TAXTRON</span>
       </a>
       <nav class="site-nav" aria-label="Primary navigation">
-        <a href="/studio">Studio PC</a>
-        <a href="/edit">Web Lite</a>
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
         <a href="/docs">Docs</a>
         <a href="/books">Books</a>
         <a href="/tools" aria-current="page">Tools</a>
@@ -1768,20 +1767,20 @@
       <div class="studio-card-text">
         <span class="studio-card-eyebrow">More Free Local Tools</span>
         <h2>Complete your creator workflow with zero uploads</h2>
-        <p>Split-test YouTube thumbnails, master audio to <code>-14 LUFS</code>, trim dead air locally, or edit full multi-track videos in <strong>Taxtron Studio PC</strong>.</p>
+        <p>Split-test YouTube thumbnails, master audio to <code>-14 LUFS</code>, trim dead air locally, or edit full multi-track videos in <strong>Belvoid Studio</strong>.</p>
       </div>
       <div class="studio-links">
         <a class="btn btn-sm" href="/tools/safe-zone-checker.html">Social Safe-Zone Overlay Checker</a>
         <a class="btn btn-sm" href="/tools/thumbnail-previewer.html">Thumbnail Split-Test Previewer</a>
         <a class="btn btn-sm" href="/tools/loudness-normalizer.html">Loudness Normalizer (-14 LUFS)</a>
         <a class="btn btn-sm" href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a>
-        <a class="btn btn-sm btn-primary" href="/studio">Taxtron Studio PC</a>
+        <a class="btn btn-sm btn-primary" href="/studio">Belvoid Studio</a>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    Built by <a href="https://belvoid.com">Belvoid</a> · Taxtron Local Tools · <a href="/tools">All Tools</a> · <a href="/tools/safe-zone-checker.html">Safe-Zone Checker</a> · <a href="/tools/thumbnail-previewer.html">Thumbnail Previewer</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/tools/silence-trimmer.html">Silence Trimmer</a> · <a href="/studio">Studio PC</a> · <a href="/edit">Web Lite</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+    Built by <a href="https://belvoid.com">Belvoid</a> · Taxtron Local Tools · <a href="/tools">All Tools</a> · <a href="/tools/safe-zone-checker.html">Safe-Zone Checker</a> · <a href="/tools/thumbnail-previewer.html">Thumbnail Previewer</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/tools/silence-trimmer.html">Silence Trimmer</a> · <a href="/studio">Studio</a> · <a href="/edit">Web editor</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
   </footer>
 
   <script>

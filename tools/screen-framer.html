@@ -11,7 +11,7 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#09090b">
+  <meta name="theme-color" content="#0c0b0a">
   <meta name="robots" content="index, follow">
   <title>Clean Screen-Frame &amp; Device Mockup Wrapper — 100% Local | Belvoid · Taxtron Tools</title>
   <meta name="description" content="Wrap screenshots and screen recordings in clean macOS, Windows 11, or Glass Bezel mockups with curated gradients, film grain, custom URL bars, 1x/2x PNG export, 1-click clipboard copy, and WebM/MP4 canvas video export. 100% client-side, zero uploads.">
@@ -27,9 +27,6 @@
   <meta name="twitter:title" content="Clean Screen-Frame &amp; Device Mockup Wrapper — Belvoid · Taxtron Tools">
   <meta name="twitter:description" content="100% client-side screenshot &amp; video mockup wrapper with macOS, Windows 11, and Glass Bezel frames, curated gradients, film grain, 2x PNG, clipboard copy, and canvas video export.">
   <link rel="icon" type="image/png" href="/%E2%88%AB.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -47,24 +44,24 @@
   <style>
     :root {
       /* Taxtron Obsidian Design Tokens */
-      --bg: #09090b;
+      --bg: #0c0b0a;
       --surface: #121215;
       --surface-2: #18181c;
-      --surface-3: #202026;
+      --surface-3: #1d1a16;
       --border: rgba(255, 255, 255, 0.08);
       --border-strong: rgba(255, 255, 255, 0.16);
-      --text: #f4f4f5;
-      --text-secondary: #a1a1aa;
-      --muted: #71717a;
+      --text: #efe9dd;
+      --text-secondary: #a39c8f;
+      --muted: #8a8376;
 
-      --accent: #38bdf8;
-      --accent-hover: #7dd3fc;
-      --accent-soft: rgba(56, 189, 248, 0.12);
-      --accent-border: rgba(56, 189, 248, 0.35);
+      --accent: #d6aa5c;
+      --accent-hover: #e8cf9c;
+      --accent-soft: rgba(214,170,92, 0.12);
+      --accent-border: rgba(214,170,92, 0.35);
 
-      --indigo: #818cf8;
-      --indigo-soft: rgba(129, 140, 248, 0.13);
-      --indigo-border: rgba(129, 140, 248, 0.36);
+      --indigo: #d6aa5c;
+      --indigo-soft: rgba(214,170,92, 0.13);
+      --indigo-border: rgba(214,170,92, 0.36);
 
       --safe: #22c55e;
       --safe-soft: rgba(34, 197, 94, 0.11);
@@ -81,8 +78,8 @@
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
-      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     *, *::before, *::after {
@@ -141,7 +138,7 @@
       z-index: 60;
       height: 60px;
       padding: 0 20px;
-      background: rgba(9, 9, 11, 0.88);
+      background: rgba(12,11,10, 0.88);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -186,7 +183,7 @@
       height: 8px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      box-shadow: 0 0 12px rgba(214,170,92, 0.7);
     }
 
     .header-sep {
@@ -359,13 +356,13 @@
     .btn-primary {
       background: var(--accent);
       border-color: var(--accent);
-      color: #041019;
+      color: #151310;
     }
 
     .btn-primary:hover:not(:disabled) {
       background: var(--accent-hover);
       border-color: var(--accent-hover);
-      color: #041019;
+      color: #151310;
     }
 
     .btn-soft {
@@ -375,7 +372,7 @@
     }
 
     .btn-soft:hover:not(:disabled) {
-      background: rgba(56, 189, 248, 0.2);
+      background: rgba(214,170,92, 0.2);
       border-color: var(--accent);
     }
 
@@ -535,7 +532,7 @@
     .badge.indigo {
       background: var(--indigo-soft);
       border-color: var(--indigo-border);
-      color: #c7d2fe;
+      color: #e8cf9c;
     }
 
     .stage-hint {
@@ -569,10 +566,10 @@
     .stage-viewport.is-transparent-bg {
       background-color: #141418;
       background-image:
-        linear-gradient(45deg, #1d1d24 25%, transparent 25%),
-        linear-gradient(-45deg, #1d1d24 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #1d1d24 75%),
-        linear-gradient(-45deg, transparent 75%, #1d1d24 75%);
+        linear-gradient(45deg, #1d1a16 25%, transparent 25%),
+        linear-gradient(-45deg, #1d1a16 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1d1a16 75%),
+        linear-gradient(-45deg, transparent 75%, #1d1a16 75%);
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0;
     }
@@ -601,7 +598,7 @@
       position: absolute;
       inset: 0;
       z-index: 12;
-      background: rgba(9, 9, 11, 0.84);
+      background: rgba(12,11,10, 0.84);
       backdrop-filter: blur(4px);
       display: none;
       flex-direction: column;
@@ -754,7 +751,7 @@
       gap: 10px;
       padding: 13px 14px;
       border-radius: var(--radius-md);
-      background: rgba(56, 189, 248, 0.05);
+      background: rgba(214,170,92, 0.05);
       border: 1px solid var(--accent-border);
     }
 
@@ -824,7 +821,7 @@
       height: 100%;
       width: 0%;
       border-radius: 99px;
-      background: linear-gradient(90deg, var(--accent), #818cf8);
+      background: linear-gradient(90deg, var(--accent), #d6aa5c);
       transition: width 0.12s linear;
     }
 
@@ -946,12 +943,12 @@
     }
 
     .frame-mini-preview.macos-light {
-      background: #e5e7eb;
+      background: #efe9dd;
       border-color: rgba(0, 0, 0, 0.15);
     }
 
     .frame-mini-preview.win11-dark {
-      background: #1c1c21;
+      background: #1d1a16;
       justify-content: flex-end;
     }
 
@@ -974,7 +971,7 @@
     .mini-win-ctrl {
       font-size: 9px;
       line-height: 1;
-      color: #a1a1aa;
+      color: #a39c8f;
       letter-spacing: 3px;
       font-family: var(--font-mono);
     }
@@ -1469,6 +1466,8 @@
       }
     }
   </style>
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/retone.css" />
 </head>
 <body>
   <header class="site-header">
@@ -1834,7 +1833,7 @@
   </main>
 
   <footer class="site-footer">
-    Built by <a href="https://belvoid.com">Belvoid</a> (Taxtron Division) · <a href="/tools/index.html">All Local Tools</a> · <a href="/tools/thumbnail-previewer.html">Thumbnail Previewer</a> · <a href="/tools/safe-zone-checker.html">Safe-Zone Checker</a> · <a href="/tools/metadata-scrubber.html">Metadata Scrubber</a> · <a href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/studio">Studio PC</a> · <a href="/edit">Web Lite</a> · <a href="/privacy">Privacy</a> · 100% Client-Side, Zero Uploads
+    Built by <a href="https://belvoid.com">Belvoid</a> (Taxtron Division) · <a href="/tools/index.html">All Local Tools</a> · <a href="/tools/thumbnail-previewer.html">Thumbnail Previewer</a> · <a href="/tools/safe-zone-checker.html">Safe-Zone Checker</a> · <a href="/tools/metadata-scrubber.html">Metadata Scrubber</a> · <a href="/tools/silence-trimmer.html">Dead-Air / Silence Trimmer</a> · <a href="/tools/loudness-normalizer.html">Loudness Normalizer</a> · <a href="/studio">Studio</a> · <a href="/edit">Web editor</a> · <a href="/privacy">Privacy</a> · 100% Client-Side, Zero Uploads
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
