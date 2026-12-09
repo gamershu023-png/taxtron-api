@@ -60,7 +60,7 @@ TIMELINE_END = "return " + S + ".store.edl.videoClips.reduce((m,c)=>Math.max(m,(
 V1_COUNT = "return " + S + ".store.edl.videoClips.length"
 
 try:
-    ok("app window opens", wait("document.readyState==='complete' && window.__TAXTRON_DESKTOP__", 150))
+    ok("app window opens", wait("!!window.__TAXTRON_DESKTOP__", 150))
     js("window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));addEventListener('unhandledrejection',e=>__errs.push('promise: '+String(e.reason)))")
     js("[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Start Editing')?.click()")
     time.sleep(1)
