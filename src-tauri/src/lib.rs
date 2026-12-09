@@ -312,6 +312,19 @@ struct VideoClipItem {
     preserve_pitch: bool,
     #[serde(default)]
     keyframes: HashMap<String, Vec<Keyframe>>,
+    /// Mirror the clip left-right.
+    #[serde(default)]
+    flip_h: bool,
+    /// Mirror the clip upside-down.
+    #[serde(default)]
+    flip_v: bool,
+    /// How a clip whose shape differs from the project frame is placed:
+    /// "fill" (crop to fill, default) | "fit" (whole picture, dark bars) | "blur" (whole picture on a blurred copy).
+    #[serde(default)]
+    fit_mode: String,
+    /// Freeze frame: hold the source frame at `start_sec` for the clip's length (no audio).
+    #[serde(default)]
+    freeze: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -661,7 +674,7 @@ fn ffmpeg_command(app: &AppHandle) -> Result<tauri_plugin_shell::process::Comman
                 Ok(app.shell().command(fallback_path))
             } else {
                 Err(format!(
-                    "Failed to locate bundled FFmpeg sidecar ({sidecar_err}). Reinstall Taxtron Studio PC or verify ffmpeg.exe is alongside the executable."
+                    "Failed to locate bundled FFmpeg sidecar ({sidecar_err}). Reinstall Belvoid Studio or verify ffmpeg.exe is alongside the executable."
                 ))
             }
         }
@@ -1398,12 +1411,48 @@ fn build_clip_transform_block(clip: &VideoClipItem, kf_offset: f64, base_scale: 
     out
 }
 
-/// True when a V1 clip needs the composited (keyframes / rotation / crop / opacity) render path.
+/// True when a V1 clip needs the composited (keyframes / rotation / crop / opacity / fit) render path.
 fn clip_needs_composite(clip: &VideoClipItem) -> bool {
     !clip.keyframes.values().all(|k| k.len() < 2)
         || clip.rotation.abs() > 0.01
         || (clip.crop_l + clip.crop_r + clip.crop_t + clip.crop_b) > 0.001
         || clip.opacity < 0.999
+        || clip_fit_mode(clip) != "fill"
+}
+
+/// Normalised fit mode: "fill" | "fit" | "blur".
+fn clip_fit_mode(clip: &VideoClipItem) -> &'static str {
+    match clip.fit_mode.trim() {
+        "fit" => "fit",
+        "blur" => "blur",
+        _ => "fill",
+    }
+}
+
+/// ",hflip" / ",vflip" filters for a mirrored clip.
+fn flip_filters(clip: &VideoClipItem) -> String {
+    let mut out = String::new();
+    if clip.flip_h {
+        out.push_str(",hflip");
+    }
+    if clip.flip_v {
+        out.push_str(",vflip");
+    }
+    out
+}
+
+/// Source trim for one clip. A freeze-frame clip grabs one frame at `start_sec` and holds it for `hold_sec`.
+fn source_trim_chain(clip: &VideoClipItem, start: f64, end: f64, speed: f64, fps: u32, hold_sec: f64) -> String {
+    if clip.freeze {
+        let s = clip.start_sec.max(0.0);
+        format!(
+            "trim=start={s:.3}:duration=0.5,setpts=PTS-STARTPTS,fps={fps},trim=end_frame=1,tpad=stop_mode=clone:stop_duration={:.3},trim=duration={:.3},setpts=PTS-STARTPTS",
+            hold_sec + 0.1,
+            hold_sec.max(0.04)
+        )
+    } else {
+        format!("trim=start={start:.3}:end={end:.3},setpts=(PTS-STARTPTS)/{speed:.4},fps={fps}")
+    }
 }
 
 fn pos_expr(clip: &VideoClipItem, prop: &str, static_val: f64, offset: f64, pos_mul: f64) -> String {
@@ -1699,21 +1748,42 @@ fn build_timeline_graph(
         }
 
         let v_label = format!("v1_seg_{idx}");
-        let src_chain = format!(
-            "[{in_idx}:v]{img_loop_prefix}trim=start={avail_start:.3}:end={avail_end:.3},setpts=(PTS-STARTPTS)/{speed:.4},fps={fps}{tpad}"
-        );
+        let trim_chain = source_trim_chain(clip, avail_start, avail_end, speed, fps, seg_len);
+        let tpad = if clip.freeze { String::new() } else { tpad };
+        let src_chain = format!("[{in_idx}:v]{img_loop_prefix}{trim_chain}{tpad}{}", flip_filters(clip));
 
         if clip_needs_composite(clip) {
             let punch = if clip.zoom_punch { 1.12 } else { 1.0 };
             let src_label = format!("v1_src_{idx}");
             let bg_label = format!("v1_bg_{idx}");
-            filter_parts.push(format!(
-                "{src_chain},scale={out_w}:{out_h}:force_original_aspect_ratio=increase,crop={out_w}:{out_h},setsar=1{extra_fx},format=rgba{}[{src_label}]",
-                build_clip_transform_block(clip, head, punch)
-            ));
-            filter_parts.push(format!(
-                "color=c=0x080B12:s={out_w}x{out_h}:r={fps}:d={seg_len:.3},format=rgba[{bg_label}]"
-            ));
+            let fit_mode = clip_fit_mode(clip);
+            let frame_fit = if fit_mode == "fill" {
+                format!("scale={out_w}:{out_h}:force_original_aspect_ratio=increase,crop={out_w}:{out_h}")
+            } else {
+                format!("scale={out_w}:{out_h}:force_original_aspect_ratio=decrease")
+            };
+            if fit_mode == "blur" {
+                // Same picture twice: a soft, darkened full-frame copy behind the whole picture.
+                let blur_src = format!("v1_bsrc_{idx}");
+                let main_src = format!("v1_msrc_{idx}");
+                let blur_r = ((out_w.min(out_h) as f64) / 40.0).round().clamp(4.0, 60.0) as u32;
+                filter_parts.push(format!("{src_chain},split=2[{blur_src}][{main_src}]"));
+                filter_parts.push(format!(
+                    "[{blur_src}]scale={out_w}:{out_h}:force_original_aspect_ratio=increase,crop={out_w}:{out_h},setsar=1,boxblur={blur_r}:2,eq=brightness=-0.06:saturation=0.9,format=rgba[{bg_label}]"
+                ));
+                filter_parts.push(format!(
+                    "[{main_src}]{frame_fit},setsar=1{extra_fx},format=rgba{}[{src_label}]",
+                    build_clip_transform_block(clip, head, punch)
+                ));
+            } else {
+                filter_parts.push(format!(
+                    "{src_chain},{frame_fit},setsar=1{extra_fx},format=rgba{}[{src_label}]",
+                    build_clip_transform_block(clip, head, punch)
+                ));
+                filter_parts.push(format!(
+                    "color=c=0x080B12:s={out_w}x{out_h}:r={fps}:d={seg_len:.3},format=rgba[{bg_label}]"
+                ));
+            }
             let px = pos_expr(clip, "posX", clip.pos_x, head, pos_mul);
             let py = pos_expr(clip, "posY", clip.pos_y, head, pos_mul);
             filter_parts.push(format!(
@@ -1740,7 +1810,7 @@ fn build_timeline_graph(
         seg_labels.push(v_label);
 
         let probed_has_audio = probe_map.get(src_key).map(|p| p.has_audio).unwrap_or(false);
-        if probed_has_audio && !clip.mute_audio {
+        if probed_has_audio && !clip.mute_audio && !clip.freeze {
             let a_label = format!("v1_aud_{idx}");
             let delay_ms = (v1_seg_start.max(0.0) * 1000.0).round() as u64;
             let mut chain = vec![
@@ -1830,12 +1900,23 @@ fn build_timeline_graph(
             fades.push_str(&format!(",fade=t=out:st={:.3}:d={fo:.3}:alpha=1", t0 + dur - fo));
         }
 
+        let ov_trim = if ov.freeze {
+            format!(
+                "{},setpts=PTS-STARTPTS+{t0:.3}/TB",
+                source_trim_chain(ov, 0.0, 0.0, speed, fps, dur)
+            )
+        } else {
+            format!(
+                "trim=start={:.3}:end={:.3},setpts=(PTS-STARTPTS)/{:.4}+{:.3}/TB",
+                ov.start_sec.max(0.0),
+                ov.end_sec.max(ov.start_sec + 0.05),
+                speed,
+                t0
+            )
+        };
         filter_parts.push(format!(
-            "[{in_idx}:v]{img_loop_prefix}trim=start={:.3}:end={:.3},setpts=(PTS-STARTPTS)/{:.4}+{:.3}/TB,scale={ov_w}:{ov_h}:force_original_aspect_ratio=decrease,format=rgba{transform}{fades}[{ov_label}]",
-            ov.start_sec.max(0.0),
-            ov.end_sec.max(ov.start_sec + 0.05),
-            speed,
-            t0
+            "[{in_idx}:v]{img_loop_prefix}{ov_trim}{},scale={ov_w}:{ov_h}:force_original_aspect_ratio=decrease,format=rgba{transform}{fades}[{ov_label}]",
+            flip_filters(ov)
         ));
         let px = pos_expr(ov, "posX", ov.pos_x, t0, pos_mul);
         let py = pos_expr(ov, "posY", ov.pos_y, t0, pos_mul);
@@ -1846,7 +1927,7 @@ fn build_timeline_graph(
 
         // Overlay clips with audio contribute to the SFX/B-roll bus unless muted.
         let has_aud = probe_map.get(src_key).map(|p| p.has_audio).unwrap_or(false);
-        if has_aud && !ov.mute_audio && !is_image_path(Path::new(src_key)) {
+        if has_aud && !ov.mute_audio && !ov.freeze && !is_image_path(Path::new(src_key)) {
             let a_label = format!("ov_aud_{idx}");
             let delay_ms = (t0 * 1000.0).round() as u64;
             let mut chain = vec![
@@ -3005,7 +3086,7 @@ fn save_temp_audio_asset(file_name: String, audio_base64: String) -> Result<Stri
         .extension()
         .and_then(|e| e.to_str())
         .map(|e| e.to_ascii_lowercase())
-        .filter(|e| matches!(e.as_str(), "wav" | "mp3" | "m4a" | "ogg"))
+        .filter(|e| matches!(e.as_str(), "wav" | "mp3" | "m4a" | "ogg" | "webm"))
         .unwrap_or_else(|| "wav".to_string());
     let stem = sanitize_stem(Path::new(&file_name));
     let hash = fnv1a_hex(&format!(
@@ -3379,7 +3460,7 @@ fn html_success_page(account_label: &str) -> String {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Taxtron Studio PC — Signed In</title>
+  <title>Belvoid Studio — Signed In</title>
   <style>
     body {{ margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:#060911; color:#eef4fc; font-family:Inter,system-ui,sans-serif; }}
     .card {{ max-width:420px; width:100%; padding:28px; border-radius:18px; background:rgba(12,19,34,.94); border:1px solid rgba(56,214,196,.4); text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.55); }}
@@ -3390,9 +3471,9 @@ fn html_success_page(account_label: &str) -> String {
 </head>
 <body>
   <div class="card">
-    <span class="badge">TAXTRON STUDIO PC</span>
+    <span class="badge">BELVOID STUDIO</span>
     <h1>Signed In Successfully</h1>
-    <p>Connected as <strong>{safe_label}</strong>. Your credit wallet is syncing inside Taxtron Studio PC — you can safely close this browser tab.</p>
+    <p>Connected as <strong>{safe_label}</strong>. Your credit wallet is syncing inside Belvoid Studio — you can safely close this browser tab.</p>
   </div>
   <script>setTimeout(function(){{ try {{ window.close(); }} catch (e) {{}} }}, 1100);</script>
 </body>
@@ -3415,7 +3496,7 @@ fn html_notice_page(title: &str, message: &str, is_error: bool) -> String {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Taxtron Studio PC — {safe_title}</title>
+  <title>Belvoid Studio — {safe_title}</title>
   <style>
     body {{ margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:#060911; color:#eef4fc; font-family:Inter,system-ui,sans-serif; }}
     .card {{ max-width:440px; width:100%; padding:28px; border-radius:18px; background:rgba(12,19,34,.94); border:1px solid {border_col}; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.55); }}
@@ -3426,7 +3507,7 @@ fn html_notice_page(title: &str, message: &str, is_error: bool) -> String {
 </head>
 <body>
   <div class="card">
-    <span class="badge">TAXTRON STUDIO PC</span>
+    <span class="badge">BELVOID STUDIO</span>
     <h1>{safe_title}</h1>
     <p>{safe_message}</p>
   </div>
@@ -3583,7 +3664,7 @@ fn handle_loopback_auth_connection(
         } else {
             let html = html_notice_page(
                 "Sign-In Session Expired",
-                "This sign-in link has expired or was replaced by a newer request. Return to Taxtron Studio PC and click Sign In again.",
+                "This sign-in link has expired or was replaced by a newer request. Return to Belvoid Studio and click Sign In again.",
                 true,
             );
             write_http_response(
@@ -3609,7 +3690,7 @@ fn handle_loopback_auth_connection(
         } else {
             let html = html_notice_page(
                 "Sign-In Canceled",
-                "Sign-in was canceled. You can close this tab and return to Taxtron Studio PC.",
+                "Sign-in was canceled. You can close this tab and return to Belvoid Studio.",
                 false,
             );
             write_http_response(
@@ -3644,7 +3725,7 @@ fn handle_loopback_auth_connection(
         } else {
             let html = html_notice_page(
                 "Missing Auth Token",
-                "No Google authentication token was received. Return to Taxtron Studio PC and click Sign In to retry.",
+                "No Google authentication token was received. Return to Belvoid Studio and click Sign In to retry.",
                 true,
             );
             write_http_response(
@@ -4531,6 +4612,79 @@ mod tests {
             let dur = parse_hms_to_seconds(dur_line.trim().trim_start_matches("Duration:").split(',').next().unwrap_or("")).unwrap_or(0.0);
             assert!((dur - 3.0).abs() < 0.25, "output duration {dur} for {trans}");
         }
+        if std::env::var("BELVOID_KEEP_TEST_OUT").is_err() {
+            let _ = fs::remove_dir_all(&dir);
+        }
+    }
+
+    #[test]
+    fn test_fit_blur_flip_freeze_render_with_real_ffmpeg() {
+        use std::process::Command;
+        if Command::new("ffmpeg").arg("-version").output().is_err() {
+            eprintln!("ffmpeg not found; skipping render integration test");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("belvoid_fit_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let vid = dir.join("src.mp4");
+        let st = Command::new("ffmpeg")
+            .args(["-y", "-hide_banner", "-f", "lavfi", "-i", "testsrc2=s=640x360:d=6:r=30", "-f", "lavfi", "-i", "sine=f=440:d=6", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", vid.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert!(st.status.success());
+        let v = vid.to_string_lossy().replace('\\', "\\\\");
+        let json = format!(r##"{{
+          "width":360,"height":640,"fps":30,"refWidth":1080,
+          "videoClips":[
+            {{"sourcePath":"{v}","track":"V1","startSec":0,"endSec":1,"timelineStartSec":0,"fitMode":"fit","flipH":true}},
+            {{"sourcePath":"{v}","track":"V1","startSec":2,"endSec":3.5,"timelineStartSec":1,"freeze":true,"fitMode":"blur"}},
+            {{"sourcePath":"{v}","track":"V1","startSec":4,"endSec":5,"timelineStartSec":2.5,"fitMode":"blur","transition":"dissolve","transitionDur":0.4}},
+            {{"sourcePath":"{v}","track":"V2","startSec":1,"endSec":2,"timelineStartSec":0.5,"scale":0.3,"flipV":true,"freeze":true}}
+          ],
+          "audioClips":[]
+        }}"##);
+        let edl: TimelineEdl = serde_json::from_str(&json).expect("edl parses");
+        assert!(edl.video_clips[0].flip_h && edl.video_clips[1].freeze && edl.video_clips[3].flip_v);
+        let real = v.replace("\\\\", "\\");
+        let mut idx_map = HashMap::new();
+        idx_map.insert(real.clone(), 0usize);
+        let mut probes = HashMap::new();
+        probes.insert(real.clone(), MediaProbe { duration_sec: 6.0, width: 640, height: 360, has_audio: true, has_video: true });
+        let mut audio = edl.audio_clips.clone();
+        let graph = build_timeline_graph(&edl, edl.video_clips.clone(), &mut audio, &idx_map, &probes, 360, 640, 30, None).expect("graph builds");
+        assert!((graph.total_duration_sec - 3.5).abs() < 0.01);
+        let joined = graph.filter_parts.join(";");
+        assert!(joined.contains("hflip") && joined.contains("vflip") && joined.contains("boxblur") && joined.contains("tpad=stop_mode=clone"));
+        let out = dir.join("out.mp4");
+        let mut args: Vec<String> = vec!["-y".into(), "-hide_banner".into(), "-loglevel".into(), "error".into(), "-i".into(), real.clone()];
+        args.extend(["-filter_complex".into(), joined.clone(), "-map".into(), "[vout]".into(), "-map".into(), "[aout]".into()]);
+        args.extend(encoder_args_for_deliver_bitrate("libx264", 0));
+        args.extend(["-c:a".into(), "aac".into(), out.to_string_lossy().to_string()]);
+        let res = Command::new("ffmpeg").args(&args).output().unwrap();
+        assert!(res.status.success(), "render failed: {}\nGRAPH: {}", String::from_utf8_lossy(&res.stderr), graph.filter_parts.join(";\n"));
+        // Grab one RGB pixel near the top centre at a time: dark bars for "fit", picture for "blur".
+        let px = |t: f64| -> (u8, u8, u8) {
+            let o = Command::new("ffmpeg")
+                .args(["-hide_banner", "-loglevel", "error", "-ss", &format!("{t:.2}"), "-i", out.to_str().unwrap(), "-frames:v", "1", "-vf", "crop=2:2:180:20", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+                .output()
+                .unwrap();
+            assert!(o.stdout.len() >= 3, "pixel grab failed: {}", String::from_utf8_lossy(&o.stderr));
+            (o.stdout[0], o.stdout[1], o.stdout[2])
+        };
+        let fit = px(0.3);
+        assert!(fit.0 < 30 && fit.1 < 30 && fit.2 < 40, "fit mode should leave dark bars, got {fit:?}");
+        let blur = px(3.2);
+        assert!(blur.0 as u32 + blur.1 as u32 + blur.2 as u32 > 60, "blur mode should fill the bars, got {blur:?}");
+        // Freeze frame: two frames 0.6s apart inside the frozen clip are identical.
+        let grab = |t: f64| Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-ss", &format!("{t:.2}"), "-i", out.to_str().unwrap(), "-frames:v", "1", "-vf", "crop=200:200:80:220", "-f", "rawvideo", "-pix_fmt", "gray", "-"])
+            .output()
+            .unwrap()
+            .stdout;
+        let (a, b) = (grab(1.6), grab(2.2));
+        let diff: u64 = a.iter().zip(b.iter()).map(|(x, y)| (*x as i64 - *y as i64).unsigned_abs()).sum();
+        assert!(!a.is_empty() && diff / (a.len() as u64) < 3, "freeze frame should hold still (mean diff {})", diff / (a.len().max(1) as u64));
         if std::env::var("BELVOID_KEEP_TEST_OUT").is_err() {
             let _ = fs::remove_dir_all(&dir);
         }

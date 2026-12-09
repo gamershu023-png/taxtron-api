@@ -91,7 +91,8 @@ export function createInitialEdl() {
     },
     videoClips: [],
     audioClips: [],
-    captions: []
+    captions: [],
+    markers: []
   };
 }
 
@@ -115,18 +116,25 @@ const CLIP_DEFAULTS = {
   fadeOutSec: 0,
   preservePitch: true,
   transition: "cut",
-  transitionDur: 0.5
+  transitionDur: 0.5,
+  flipH: false,
+  flipV: false,
+  fitMode: "fill",
+  freeze: false
 };
+
+export const FIT_MODES = ["fill", "fit", "blur"];
 
 function normalizeClip(clip, isAudio) {
   for (const [k, v] of Object.entries(CLIP_DEFAULTS)) {
-    if (isAudio && ["scale", "posX", "posY", "opacity", "rotation", "cropL", "cropR", "cropT", "cropB", "transition", "transitionDur"].includes(k)) continue;
+    if (isAudio && ["scale", "posX", "posY", "opacity", "rotation", "cropL", "cropR", "cropT", "cropB", "transition", "transitionDur", "flipH", "flipV", "fitMode", "freeze"].includes(k)) continue;
     if (clip[k] === undefined || clip[k] === null || (typeof v === "number" && !Number.isFinite(Number(clip[k])))) {
       clip[k] = v;
     }
   }
   if (!isAudio && (!clip.keyframes || typeof clip.keyframes !== "object")) clip.keyframes = {};
   if (!isAudio && !TRANSITION_TYPES.includes(clip.transition)) clip.transition = "cut";
+  if (!isAudio && !FIT_MODES.includes(clip.fitMode)) clip.fitMode = "fill";
   clip.speed = Math.max(0.25, Math.min(4, Number(clip.speed) || 1));
   return clip;
 }
@@ -154,6 +162,10 @@ export function normalizeEdl(raw) {
   edl.audioClips = (Array.isArray(edl.audioClips) ? edl.audioClips : []).map((c) => normalizeClip(c, true));
   edl.captions = Array.isArray(edl.captions) ? edl.captions : [];
   edl.motionGraphics = Array.isArray(edl.motionGraphics) ? edl.motionGraphics : [];
+  edl.markers = (Array.isArray(edl.markers) ? edl.markers : [])
+    .filter((m) => m && Number.isFinite(Number(m.t)))
+    .map((m) => ({ id: m.id || nextId("mk"), t: Math.max(0, Number(m.t)), label: String(m.label || "") }))
+    .sort((a, b) => a.t - b.t);
   return edl;
 }
 
@@ -408,6 +420,11 @@ export class EdlStore {
           right.startSec = Math.round(splitSourceSec * 1000) / 1000;
           right.timelineStartSec = Math.round(timelineSec * 1000) / 1000;
           right.userLocked = true;
+          if (clip.freeze) {
+            // Both halves keep holding the same frame
+            right.startSec = clip.startSec;
+            right.endSec = Math.round((clip.startSec + (tlDur - relTl) * speed) * 1000) / 1000;
+          }
 
           clip.endSec = Math.round(splitSourceSec * 1000) / 1000;
           clip.userLocked = true;
@@ -526,6 +543,257 @@ export class EdlStore {
         c.userLocked = true;
       },
       { reason: "slip", trackManualAction: "cutsTrimmed" }
+    );
+  }
+
+  /** Find a clip, caption or graphic by id: `{ kind, list, item }` on the live EDL. */
+  findItem(itemId, edl = this.edl) {
+    for (const [kind, list] of [["video", edl.videoClips], ["audio", edl.audioClips], ["caption", edl.captions], ["graphic", edl.motionGraphics || []]]) {
+      const item = list.find((x) => x.id === itemId);
+      if (item) return { kind, list, item };
+    }
+    return null;
+  }
+
+  /**
+   * Put copies of items (from `copyItems`) on the timeline at `atSec`, keeping their spacing.
+   * V1 copies are inserted at the playhead (the V1 clip under it is split); other tracks overlay.
+   * Returns the new ids.
+   */
+  pasteItems(items, atSec, { reason = "paste" } = {}) {
+    const newIds = [];
+    if (!Array.isArray(items) || !items.length) return newIds;
+    const startOf = (x) => (x.kind === "caption" || x.kind === "graphic" ? Number(x.item.startSec) : Number(x.item.timelineStartSec)) || 0;
+    const base = Math.min(...items.map(startOf));
+    const at = Math.max(0, Number(atSec) || 0);
+    // Split V1 under the playhead first so V1 copies land exactly there.
+    const hasV1 = items.some((x) => x.kind === "video" && x.item.track === "V1");
+    let didSplit = false;
+    if (hasV1) {
+      const under = this.edl.videoClips.find((c) => c.track === "V1" && at > (c.timelineStartSec || 0) + 0.12 && at < (c.timelineStartSec || 0) + clipTimelineDur(c) - 0.12);
+      if (under) didSplit = Boolean(this.bladeSplitClip(under.id, at));
+    }
+    this.commit(
+      (edl) => {
+        // V1 is magnetic: copies go in between existing clips at the playhead, pushing later clips right.
+        let v1Insert = at;
+        const v1Copies = items.filter((x) => x.kind === "video" && x.item.track === "V1");
+        const v1Len = v1Copies.reduce((sum, x) => sum + clipTimelineDur(x.item), 0);
+        if (v1Copies.length) {
+          for (const c of edl.videoClips) {
+            if (c.track === "V1" && (c.timelineStartSec || 0) >= at - 0.001) c.timelineStartSec = (c.timelineStartSec || 0) + v1Len + 0.001;
+          }
+        }
+        for (const x of items) {
+          const copy = deepClone(x.item);
+          const offset = startOf(x) - base;
+          if (x.kind === "video" || x.kind === "audio") {
+            copy.id = nextId(x.kind === "video" ? "vclip" : "aclip");
+            copy.userLocked = true;
+            if (x.kind === "video" && copy.track === "V1") {
+              copy.timelineStartSec = Math.round(v1Insert * 1000) / 1000;
+              v1Insert += clipTimelineDur(copy);
+              copy.transition = "cut";
+            } else {
+              copy.timelineStartSec = Math.round((at + offset) * 1000) / 1000;
+            }
+            (x.kind === "video" ? edl.videoClips : edl.audioClips).push(copy);
+          } else {
+            const d = Math.max(0.1, Number(copy.endSec) - Number(copy.startSec));
+            const delta = at + offset - Number(copy.startSec);
+            copy.id = nextId(x.kind === "caption" ? "cap" : "mg");
+            copy.startSec = Math.round((at + offset) * 1000) / 1000;
+            copy.endSec = Math.round((copy.startSec + d) * 1000) / 1000;
+            if (Array.isArray(copy.words)) {
+              for (const w of copy.words) {
+                if (Number.isFinite(Number(w.startSec))) w.startSec = Number(w.startSec) + delta;
+                if (Number.isFinite(Number(w.endSec))) w.endSec = Number(w.endSec) + delta;
+              }
+            }
+            (x.kind === "caption" ? edl.captions : edl.motionGraphics).push(copy);
+          }
+          newIds.push(copy.id);
+        }
+      },
+      { reason, trackManualAction: "cutsTrimmed" }
+    );
+    // One Undo removes the paste and the split it needed
+    if (didSplit) this.undoStack.pop();
+    return newIds;
+  }
+
+  /** Deep copies of items for the clipboard (`{ kind, item }`). */
+  copyItems(itemIds) {
+    return itemIds
+      .map((id) => this.findItem(id))
+      .filter(Boolean)
+      .map((f) => ({ kind: f.kind, item: deepClone(f.item) }));
+  }
+
+  /** Duplicate an item right after itself. Returns the copy's id. */
+  duplicateItem(itemId) {
+    const found = this.findItem(itemId);
+    if (!found) return null;
+    const { kind, item } = found;
+    const end = kind === "caption" || kind === "graphic" ? Number(item.endSec) || 0 : (Number(item.timelineStartSec) || 0) + clipTimelineDur(item);
+    const ids = this.pasteItems([{ kind, item: deepClone(item) }], end, { reason: "duplicate" });
+    return ids[0] || null;
+  }
+
+  /**
+   * Freeze frame: hold the frame of video clip `clipId` that is under `timelineSec` for `holdSec`.
+   * V1: the clip is split and the still is inserted between the halves. Returns the still's id.
+   */
+  insertFreezeFrame(clipId, timelineSec, holdSec = 2) {
+    const found = this.findItem(clipId);
+    if (!found || found.kind !== "video" || found.item.kind === "image") return null;
+    const clip = found.item;
+    const t0 = clip.timelineStartSec || 0;
+    const speed = Math.max(0.25, clip.speed || 1);
+    const rel = Math.max(0, Math.min(clipTimelineDur(clip) - 0.001, timelineSec - t0));
+    const srcSec = clip.freeze ? clip.startSec : clip.startSec + rel * speed;
+    const still = deepClone(clip);
+    Object.assign(still, {
+      startSec: Math.round(srcSec * 1000) / 1000,
+      endSec: Math.round((srcSec + holdSec) * 1000) / 1000,
+      speed: 1,
+      freeze: true,
+      muteAudio: true,
+      transition: "cut",
+      fadeInSec: 0,
+      fadeOutSec: 0,
+      keyframes: {},
+      name: `${String(clip.name || "Clip").replace(/ \(freeze\)$/, "")} (freeze)`
+    });
+    if (clip.track === "V1") {
+      const ids = this.pasteItems([{ kind: "video", item: still }], t0 + rel, { reason: "freeze-frame" });
+      return ids[0] || null;
+    }
+    // Overlay tracks: split, push the rest of the track later by the hold, and put the still in the gap
+    const at = Math.round((t0 + rel) * 1000) / 1000;
+    const didSplit = rel > 0.12 && rel < clipTimelineDur(clip) - 0.12 && Boolean(this.bladeSplitClip(clip.id, at));
+    still.id = nextId("vclip");
+    still.timelineStartSec = at;
+    still.userLocked = true;
+    this.commit(
+      (edl) => {
+        for (const c of edl.videoClips) {
+          if (c.track === clip.track && (c.timelineStartSec || 0) >= at - 0.001) c.timelineStartSec = Math.round(((c.timelineStartSec || 0) + holdSec) * 1000) / 1000;
+        }
+        edl.videoClips.push(still);
+      },
+      { reason: "freeze-frame", trackManualAction: "cutsTrimmed" }
+    );
+    if (didSplit) this.undoStack.pop();
+    return still.id;
+  }
+
+  /**
+   * Detach audio: move a video clip's sound to its own clip on an audio track (A1 for the main video)
+   * and mute the picture's own audio. `audioMediaId` is the media id the new audio clip plays from.
+   */
+  detachAudio(clipId, audioMediaId) {
+    const found = this.findItem(clipId);
+    if (!found || found.kind !== "video" || found.item.muteAudio || found.item.freeze) return null;
+    let newId = null;
+    this.commit(
+      (edl) => {
+        const c = edl.videoClips.find((x) => x.id === clipId);
+        if (!c) return;
+        const track = c.track === "V1" ? "A1" : "A2";
+        newId = nextId("aclip");
+        edl.audioClips.push({
+          id: newId,
+          mediaId: audioMediaId || c.mediaId,
+          name: `${c.name} (audio)`,
+          sourcePath: c.sourcePath,
+          playbackUrl: c.playbackUrl,
+          track,
+          role: "dialogue",
+          startSec: c.startSec,
+          endSec: c.endSec,
+          timelineStartSec: c.timelineStartSec || 0,
+          speed: c.speed || 1,
+          gainDb: Number(c.gainDb) || 0,
+          mute: false,
+          peaks: c.peaks || [],
+          userLocked: true,
+          fadeInSec: Number(c.fadeInSec) || 0,
+          fadeOutSec: Number(c.fadeOutSec) || 0,
+          preservePitch: c.preservePitch !== false
+        });
+        c.muteAudio = true;
+        c.userLocked = true;
+      },
+      { reason: "detach-audio", trackManualAction: "audioEdits" }
+    );
+    return newId;
+  }
+
+  /** Trim (and fade out) music / ambience clips that run past the end of the video. Returns how many changed. */
+  fitMusicToVideo(fadeOutSec = 1.5) {
+    const videoEnd = this.edl.videoClips.reduce((m, c) => Math.max(m, (c.timelineStartSec || 0) + clipTimelineDur(c)), 0);
+    if (videoEnd <= 0) return 0;
+    let changed = 0;
+    this.commit(
+      (edl) => {
+        edl.audioClips = edl.audioClips.filter((a) => {
+          const role = edl.tracks[a.track]?.role || a.role;
+          if (role === "dialogue") return true;
+          const t0 = a.timelineStartSec || 0;
+          if (t0 >= videoEnd - 0.05) {
+            changed += 1;
+            return false;
+          }
+          const end = t0 + clipTimelineDur(a);
+          if (end > videoEnd + 0.01) {
+            const speed = Math.max(0.25, a.speed || 1);
+            a.endSec = Math.round((a.startSec + (videoEnd - t0) * speed) * 1000) / 1000;
+            a.fadeOutSec = Math.min(fadeOutSec, (videoEnd - t0) / 2);
+            changed += 1;
+          }
+          return true;
+        });
+      },
+      { reason: "fit-music", trackManualAction: "audioEdits" }
+    );
+    return changed;
+  }
+
+  /** Add a marker at `t` (seconds). An existing marker within 0.05s is reused. Returns its id. */
+  addMarker(t, label = "") {
+    const at = Math.max(0, Math.round(Number(t) * 1000) / 1000);
+    const near = (this.edl.markers || []).find((m) => Math.abs(m.t - at) < 0.05);
+    if (near) return near.id;
+    const id = nextId("mk");
+    this.commit(
+      (edl) => {
+        edl.markers = [...(edl.markers || []), { id, t: at, label: String(label || "") }].sort((a, b) => a.t - b.t);
+      },
+      { reason: "marker-add" }
+    );
+    return id;
+  }
+
+  updateMarker(id, patch) {
+    this.commit(
+      (edl) => {
+        const m = (edl.markers || []).find((x) => x.id === id);
+        if (!m) return;
+        if (patch.label !== undefined) m.label = String(patch.label).slice(0, 80);
+        if (patch.t !== undefined && Number.isFinite(Number(patch.t))) m.t = Math.max(0, Math.round(Number(patch.t) * 1000) / 1000);
+        edl.markers.sort((a, b) => a.t - b.t);
+      },
+      { reason: "marker-edit" }
+    );
+  }
+
+  removeMarker(id) {
+    this.commit(
+      (edl) => {
+        edl.markers = (edl.markers || []).filter((m) => m.id !== id);
+      },
+      { reason: "marker-remove" }
     );
   }
 
@@ -821,7 +1089,11 @@ export class EdlStore {
           muteAudio: Boolean(c.muteAudio || (c.track === "V1" ? !audioTrackOn("A1") : false)),
           hasAudio: c.hasAudio,
           bgRemoval: Boolean(c.bgRemoval),
-          faceMask: Boolean(c.faceMask)
+          faceMask: Boolean(c.faceMask),
+          flipH: Boolean(c.flipH),
+          flipV: Boolean(c.flipV),
+          fitMode: FIT_MODES.includes(c.fitMode) ? c.fitMode : "fill",
+          freeze: Boolean(c.freeze)
         })),
       audioClips: edl.audioClips
         .filter((a) => !a.mute && audioTrackOn(a.track))

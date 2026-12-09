@@ -1364,3 +1364,162 @@ body.mode-creator #bvReframeSection,
 body.mode-creator #bvRampDetails {
   display: none !important;
 }
+
+/* ------------------------------------------------------------------ clip actions: markers, right-click menu, framing, voiceover */
+.bv-ctx-menu {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  min-width: 230px;
+  z-index: 9500;
+}
+.bv-marker {
+  position: absolute;
+  top: 0;
+  height: 24px;
+  width: 12px;
+  margin-left: -6px;
+  z-index: 3;
+  cursor: pointer;
+}
+.bv-marker-flag {
+  position: absolute;
+  left: 1px;
+  top: 2px;
+  width: 10px;
+  height: 14px;
+  background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.bv-marker:hover .bv-marker-flag {
+  background: #ffc861;
+}
+.bv-marker-label {
+  position: absolute;
+  left: 14px;
+  top: 3px;
+  font: 600 10px var(--font-ui);
+  color: var(--gold);
+  white-space: nowrap;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  text-shadow: 0 1px 2px #000;
+}
+.timeline-clip.freeze {
+  background: linear-gradient(180deg, #3a4f78, #2a3b5c);
+  border-style: dashed;
+}
+.bv-clip-tools {
+  margin: 2px 0 10px;
+}
+.bv-ct-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.bv-fitseg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  overflow: hidden;
+  margin-bottom: 7px;
+}
+.bv-fitseg-btn {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font: 600 11.5px var(--font-ui);
+  padding: 6px 4px;
+  cursor: pointer;
+}
+.bv-fitseg-btn:last-child {
+  border-right: 0;
+}
+.bv-fitseg-btn:hover {
+  color: var(--text);
+  background: #172033;
+}
+.bv-fitseg-btn.on {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+.bv-ct-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.bv-ct-row .btn.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.bv-vo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 360px;
+}
+.bv-vo-status {
+  font-size: 13px;
+  color: var(--text);
+}
+.bv-vo-status.live::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--danger);
+  margin-right: 7px;
+  animation: bvVoBlink 1s infinite;
+}
+.bv-vo-status.err {
+  color: var(--danger);
+}
+@keyframes bvVoBlink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.bv-vo-meter {
+  height: 10px;
+  background: #0b101b;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.bv-vo-meter > div {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent), #9be15d);
+  transition: width 60ms linear;
+}
+.bv-vo-meter > div.hot {
+  background: var(--danger);
+}
+.bv-vo-time {
+  font: 700 26px var(--font-mono);
+  color: var(--text);
+  text-align: center;
+}
+.bv-vo-opt,
+.bv-vo-tip {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bv-vo-btn {
+  align-self: center;
+  min-width: 140px;
+}
+/* Creator Mode keeps Export simple: bitrate and codec stay in Pro */
+body.mode-creator .bv-export .bv-ex-adv {
+  display: none;
+}

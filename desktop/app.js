@@ -337,15 +337,31 @@ class ProgramViewerRenderer {
         uniform vec2 uViewport;
         uniform float uSplit;
         uniform vec4 uCrop; // l, r, t, b
+        uniform float uBlur; // 1 = soft blurred backdrop pass (Fit mode "Blur background")
         out vec4 fragColor;
 
         void main() {
           vec3 matteCol = vec3(0.03, 0.04, 0.07);
-          if (vUv.x < uCrop.x || vUv.x > 1.0 - uCrop.y || vUv.y < uCrop.z || vUv.y > 1.0 - uCrop.w) {
+          if (uBlur < 0.5 && (vUv.x < uCrop.x || vUv.x > 1.0 - uCrop.y || vUv.y < uCrop.z || vUv.y > 1.0 - uCrop.w)) {
             fragColor = vec4(matteCol, 1.0);
             return;
           }
-          vec4 c = texture(uTex, vUv);
+          vec4 c;
+          if (uBlur > 0.5) {
+            // Soft backdrop: average a tiny mip level over a wide, weighted kernel
+            vec3 acc = vec3(0.0);
+            float wsum = 0.0;
+            for (int bx = -2; bx <= 2; bx++) {
+              for (int by = -2; by <= 2; by++) {
+                float wgt = exp(-float(bx * bx + by * by) / 4.5);
+                acc += textureLod(uTex, clamp(vUv + vec2(float(bx), float(by)) * 0.03, 0.0, 1.0), 5.0).rgb * wgt;
+                wsum += wgt;
+              }
+            }
+            c = vec4(acc / wsum * 0.9, 1.0);
+          } else {
+            c = texture(uTex, vUv);
+          }
           vec3 col = c.rgb;
           vec2 screenUv = gl_FragCoord.xy / max(uViewport, vec2(1.0));
           bool before = uSplit > 0.0 && screenUv.x < uSplit;
@@ -479,7 +495,8 @@ class ProgramViewerRenderer {
         uTexel: gl.getUniformLocation(prog, "uTexel"),
         uViewport: gl.getUniformLocation(prog, "uViewport"),
         uSplit: gl.getUniformLocation(prog, "uSplit"),
-        uCrop: gl.getUniformLocation(prog, "uCrop")
+        uCrop: gl.getUniformLocation(prog, "uCrop"),
+        uBlur: gl.getUniformLocation(prog, "uBlur")
       };
       this.setActiveCanvasMode(false, "WebGL2");
     } catch {
@@ -545,13 +562,18 @@ class ProgramViewerRenderer {
     const dstRatio = canvasW / canvasH;
     let baseScaleX = 1;
     let baseScaleY = 1;
-    // Match FFmpeg `force_original_aspect_ratio=increase` + crop cover framing
-    if (srcRatio > dstRatio) {
+    const contain = !props?.forceCover && (clip?.fitMode === "fit" || clip?.fitMode === "blur");
+    if (contain) {
+      // Match FFmpeg `force_original_aspect_ratio=decrease`: the whole picture, bars around it
+      if (srcRatio > dstRatio) baseScaleY = dstRatio / srcRatio;
+      else if (srcRatio < dstRatio) baseScaleX = srcRatio / dstRatio;
+    } else if (srcRatio > dstRatio) {
+      // Match FFmpeg `force_original_aspect_ratio=increase` + crop cover framing
       baseScaleX = srcRatio / dstRatio;
     } else if (srcRatio < dstRatio) {
       baseScaleY = dstRatio / srcRatio;
     }
-    const p = props || resolveClipProps(clip || {}, state.playheadSec);
+    const p = props?.forceCover ? { scale: 1, posX: 0, posY: 0, rotation: 0, opacity: 1 } : props || resolveClipProps(clip || {}, state.playheadSec);
     const userScale = Math.max(0.05, Number(p.scale) || 1.0);
     const punchMul = clip?.zoomPunch ? 1.12 : 1.0;
     const totalScale = userScale * punchMul * (tv?.scaleMul || 1);
@@ -571,7 +593,9 @@ class ProgramViewerRenderer {
       drawW: canvasW * baseScaleX * totalScale,
       drawH: canvasH * baseScaleY * totalScale,
       drawX: (canvasW - canvasW * baseScaleX * totalScale) / 2 + pxX,
-      drawY: (canvasH - canvasH * baseScaleY * totalScale) / 2 + pxY
+      drawY: (canvasH - canvasH * baseScaleY * totalScale) / 2 + pxY,
+      flipX: clip?.flipH ? -1 : 1,
+      flipY: clip?.flipV ? -1 : 1
     };
   }
 
@@ -583,6 +607,15 @@ class ProgramViewerRenderer {
     ctx.fillStyle = "#080b12";
     ctx.fillRect(0, 0, w, h);
 
+    if (hasDrawable && sourceEl && primaryClip?.fitMode === "blur") {
+      const bg = this.computeCoverTransform(sourceEl, w, h, primaryClip, { forceCover: true });
+      ctx.filter = `${buildCssColorFilter(edl.colorGrade, edl.colorAdjust)} blur(${Math.round(Math.min(w, h) / 30)}px) brightness(0.9)`;
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(bg.flipX, bg.flipY);
+      ctx.drawImage(sourceEl, -bg.drawW / 2, -bg.drawH / 2, bg.drawW, bg.drawH);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.filter = "none";
+    }
     if (hasDrawable && sourceEl) {
       const tf = this.computeCoverTransform(sourceEl, w, h, primaryClip, null, tv);
       const pr = tf.props;
@@ -590,12 +623,16 @@ class ProgramViewerRenderer {
       ctx.globalAlpha = opacity;
       ctx.filter = buildCssColorFilter(edl.colorGrade, edl.colorAdjust);
       const { nw, nh } = getNaturalMediaDims(sourceEl);
-      const cl = pr.cropL || 0;
-      const cr = pr.cropR || 0;
-      const ct = pr.cropT || 0;
-      const cb = pr.cropB || 0;
+      let cl = pr.cropL || 0;
+      let cr = pr.cropR || 0;
+      let ct = pr.cropT || 0;
+      let cb = pr.cropB || 0;
       ctx.translate(tf.drawX + tf.drawW / 2, tf.drawY + tf.drawH / 2);
       ctx.rotate(tf.rotationRad);
+      ctx.scale(tf.flipX, tf.flipY);
+      // Export crops after mirroring: crop the mirrored side of the source
+      if (tf.flipX < 0) [cl, cr] = [cr, cl];
+      if (tf.flipY < 0) [ct, cb] = [cb, ct];
       ctx.drawImage(
         sourceEl,
         nw * cl, nh * ct, Math.max(1, nw * (1 - cl - cr)), Math.max(1, nh * (1 - ct - cb)),
@@ -677,6 +714,7 @@ class ProgramViewerRenderer {
           const pr = tf.props;
           const opacity = Math.max(0, Math.min(1, (Number.isFinite(Number(pr.opacity)) ? Number(pr.opacity) : 1) * (tv?.alpha ?? 1)));
           const adj = edl.colorAdjust || {};
+          const bgTf = primaryClip?.fitMode === "blur" ? this.computeCoverTransform(sourceEl, w, h, primaryClip, { forceCover: true }) : null;
           const { nw, nh } = getNaturalMediaDims(sourceEl);
           gl.uniform1f(this.uniforms.uRot, -tf.rotationRad);
           gl.uniform1f(this.uniforms.uAspect, w / Math.max(1, h));
@@ -688,9 +726,10 @@ class ProgramViewerRenderer {
           gl.uniform2f(this.uniforms.uTexel, 1 / Math.max(1, nw), 1 / Math.max(1, nh));
           gl.uniform2f(this.uniforms.uViewport, w, h);
           gl.uniform1f(this.uniforms.uSplit, splitPos);
-          gl.uniform4f(this.uniforms.uCrop, pr.cropL || 0, pr.cropR || 0, pr.cropT || 0, pr.cropB || 0);
-          gl.uniform2f(this.uniforms.uScale, tf.scaleX, tf.scaleY);
-          gl.uniform2f(this.uniforms.uOffset, tf.offsetX, tf.offsetY);
+          // Export crops after mirroring, so a mirrored clip crops the opposite source edge
+          const [cropL, cropR] = tf.flipX < 0 ? [pr.cropR || 0, pr.cropL || 0] : [pr.cropL || 0, pr.cropR || 0];
+          const [cropT, cropB] = tf.flipY < 0 ? [pr.cropB || 0, pr.cropT || 0] : [pr.cropT || 0, pr.cropB || 0];
+          gl.uniform4f(this.uniforms.uCrop, cropL, cropR, cropT, cropB);
           gl.uniform1f(this.uniforms.uBrightness, Number(edl.colorAdjust?.brightness) || 0);
           gl.uniform1f(
             this.uniforms.uContrast,
@@ -704,6 +743,23 @@ class ProgramViewerRenderer {
           gl.uniform1f(this.uniforms.uOpacity, opacity);
           gl.uniform1f(this.uniforms.uBgRemoval, primaryClip?.bgRemoval ? 1.0 : 0.0);
           gl.uniform1f(this.uniforms.uFaceMask, primaryClip?.faceMask ? 1.0 : 0.0);
+          if (bgTf) {
+            // Blurred, full-frame copy behind the whole picture (sampled from small mip levels)
+            gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.uniform1f(this.uniforms.uBlur, 1.0);
+            gl.uniform1f(this.uniforms.uRot, 0);
+            gl.uniform1f(this.uniforms.uOpacity, 1);
+            gl.uniform2f(this.uniforms.uScale, bgTf.scaleX * bgTf.flipX, bgTf.scaleY * bgTf.flipY);
+            gl.uniform2f(this.uniforms.uOffset, 0, 0);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            gl.uniform1f(this.uniforms.uRot, -tf.rotationRad);
+            gl.uniform1f(this.uniforms.uOpacity, opacity);
+          }
+          if (bgTf) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.uniform1f(this.uniforms.uBlur, 0.0);
+          gl.uniform2f(this.uniforms.uScale, tf.scaleX * tf.flipX, tf.scaleY * tf.flipY);
+          gl.uniform2f(this.uniforms.uOffset, tf.offsetX, tf.offsetY);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           this.setActiveCanvasMode(false, "WebGL2");
           drewWithGl = true;
@@ -791,14 +847,17 @@ class ProgramViewerRenderer {
       const fo = Math.min(Number(ov.fadeOutSec) || 0, dur / 2);
       if (fi > 0.01 && local < fi) fade *= Math.max(0, local / fi);
       if (fo > 0.01 && local > dur - fo) fade *= Math.max(0, (dur - local) / fo);
-      const cl = pr.cropL || 0;
-      const cr = pr.cropR || 0;
-      const ct = pr.cropT || 0;
-      const cb = pr.cropB || 0;
+      let cl = pr.cropL || 0;
+      let cr = pr.cropR || 0;
+      let ct = pr.cropT || 0;
+      let cb = pr.cropB || 0;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, (Number.isFinite(Number(pr.opacity)) ? Number(pr.opacity) : 1) * fade));
       ctx.translate(cx, cy);
       ctx.rotate(((Number(pr.rotation) || 0) * Math.PI) / 180);
+      ctx.scale(ov.flipH ? -1 : 1, ov.flipV ? -1 : 1);
+      if (ov.flipH) [cl, cr] = [cr, cl];
+      if (ov.flipV) [ct, cb] = [cb, ct];
       ctx.drawImage(
         ovEl,
         nw * cl, nh * ct, Math.max(1, nw * (1 - cl - cr)), Math.max(1, nh * (1 - ct - cb)),
@@ -1236,10 +1295,12 @@ function updateOnboardingAndJourneyUi(statusOverride = null) {
 async function ingestMediaEntries(entries, { autoPlace = true } = {}) {
   if (!Array.isArray(entries) || !entries.length) return [];
   const addedAssets = [];
+  // Importing several clips into an empty project lines all of them up on the timeline, in order.
+  const v1WasEmpty = store.edl.videoClips.length === 0;
 
   for (const entry of entries) {
     const id = entry.restoreId || nextId("media");
-    const kind = classifyMediaKind(entry.name);
+    const kind = ["video", "audio", "image"].includes(entry.kind) ? entry.kind : classifyMediaKind(entry.name);
     const asset = {
       id,
       name: entry.name,
@@ -1350,7 +1411,7 @@ async function ingestMediaEntries(entries, { autoPlace = true } = {}) {
     // Auto-append first imported video/image clip onto timeline if timeline is empty
     if (!autoPlace) {
       // Restored from a .belvoid project: clips already reference this media id
-    } else if (store.edl.videoClips.length === 0 && (kind === "video" || kind === "image")) {
+    } else if (v1WasEmpty && (kind === "video" || kind === "image")) {
       addClipAndPreview(asset, "V1");
     } else if (store.edl.audioClips.length === 0 && kind === "audio") {
       addClipAndPreview(asset, "A3");
@@ -1393,7 +1454,7 @@ async function loadSampleProjectAndGuide() {
         {
           isNativePath: true,
           path: samplePath,
-          name: "Taxtron_Sample_Reel.mp4"
+          name: "Belvoid_Sample_Reel.mp4"
         }
       ]);
     } else {
@@ -1412,7 +1473,7 @@ async function loadSampleProjectAndGuide() {
         ctx.fillStyle = "#eef4fc";
         ctx.font = "800 34px Inter, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("TAXTRON STUDIO", 270, 420);
+        ctx.fillText("BELVOID STUDIO", 270, 420);
         ctx.font = "600 20px Inter, sans-serif";
         ctx.fillStyle = "#f5a524";
         ctx.fillText("SAMPLE AI CUT REEL", 270, 462);
@@ -1422,8 +1483,8 @@ async function loadSampleProjectAndGuide() {
       added = await ingestMediaEntries([
         {
           isNativePath: false,
-          path: "Taxtron_Sample_Reel.png",
-          name: "Taxtron_Sample_Reel.png",
+          path: "Belvoid_Sample_Reel.png",
+          name: "Belvoid_Sample_Reel.png",
           objectUrl: url,
           durationSec: 5,
           durationProbed: true,
@@ -1851,6 +1912,7 @@ function renderTimeline() {
         const dur = Math.max(0.2, (Number(mg.endSec) || 1) - (Number(mg.startSec) || 0));
         const el = document.createElement("div");
         el.className = `timeline-clip gfx${state.selectedItemId === mg.id ? " selected" : ""}`;
+        el.dataset.itemId = mg.id;
         el.style.left = `${left}px`;
         el.style.width = `${Math.max(24, dur * state.pxPerSec)}px`;
         el.innerHTML = `<span class="clip-label">${escapeHtml(mg.type === "progress" ? "Progress Bar" : mg.text || mg.type)}</span><div class="clip-trim-handle right" data-trim="right"></div>`;
@@ -1870,6 +1932,7 @@ function renderTimeline() {
         const width = Math.max(24, dur * state.pxPerSec);
         const el = document.createElement("div");
         el.className = `timeline-clip caption${state.selectedItemId === cap.id ? " selected" : ""}`;
+        el.dataset.itemId = cap.id;
         el.style.left = `${left}px`;
         el.style.width = `${width}px`;
         el.innerHTML = `<span class="clip-label">${escapeHtml(cap.text || "Caption")}</span>`;
@@ -2020,7 +2083,8 @@ function buildClipElement(clip, isAudio) {
   const width = Math.max(22, dur * state.pxPerSec);
 
   const el = document.createElement("div");
-  el.className = `timeline-clip${isAudio ? " audio" : ""}${state.selectedItemId === clip.id ? " selected" : ""}${state.activeTool === "blade" ? " blade-cursor" : ""}`;
+  el.className = `timeline-clip${isAudio ? " audio" : ""}${clip.freeze ? " freeze" : ""}${state.selectedItemId === clip.id ? " selected" : ""}${state.activeTool === "blade" ? " blade-cursor" : ""}`;
+  el.dataset.itemId = clip.id;
   el.style.left = `${left}px`;
   el.style.width = `${width}px`;
   const fadeInPx = Math.min(width / 2, (Number(clip.fadeInSec) || 0) * state.pxPerSec);
@@ -2037,7 +2101,7 @@ function buildClipElement(clip, isAudio) {
       : "";
   el.innerHTML = `
     <canvas class="clip-waveform" width="${Math.min(600, Math.max(40, Math.round(width)))}" height="32"></canvas>
-    <span class="clip-label">${escapeHtml(clip.name)}${clip.speed !== 1 ? ` (${clip.speed.toFixed(2)}x${clip.preservePitch === false ? " ♪" : ""})` : ""}${clip.zoomPunch ? " ⚡" : ""}</span>
+    <span class="clip-label">${clip.freeze ? "❄ " : ""}${escapeHtml(clip.name)}${clip.speed !== 1 && !clip.freeze ? ` (${clip.speed.toFixed(2)}x${clip.preservePitch === false ? " ♪" : ""})` : ""}${clip.zoomPunch ? " ⚡" : ""}${clip.flipH || clip.flipV ? " ⇋" : ""}${!isAudio && clip.muteAudio && !clip.freeze ? " 🔇" : ""}</span>
     ${transBadge}
     ${fadeInPx > 1 ? `<svg class="fade-ramp in" style="width:${fadeInPx}px" viewBox="0 0 10 10" preserveAspectRatio="none"><polygon points="0,10 10,0 0,0"/></svg>` : ""}
     ${fadeOutPx > 1 ? `<svg class="fade-ramp out" style="width:${fadeOutPx}px" viewBox="0 0 10 10" preserveAspectRatio="none"><polygon points="0,0 10,0 10,10"/></svg>` : ""}
@@ -2481,16 +2545,18 @@ function syncMediaPlaybackAt(sec, isPlaying) {
     const speed = Math.max(0.25, Number(clip.speed) || 1);
     const clipStart = clip.timelineStartSec || 0;
     const relSec = Math.max(0, sec - clipStart);
-    const rawTarget = clip.startSec + relSec * speed;
+    const rawTarget = clip.freeze ? clip.startSec : clip.startSec + relSec * speed;
     const maxSrc = Number.isFinite(el.duration) && el.duration > 0 ? Math.max(0, el.duration - 0.02) : clip.endSec;
     const targetSrcSec = Math.max(0, Math.min(rawTarget, Math.min(clip.endSec, maxSrc)));
 
     seekMediaElementToward(el, targetSrcSec, isPlaying, isPlaying ? 0.28 : 0.05, Math.min(clip.endSec, maxSrc));
     const trkGain = clip.track === "V1" ? store.edl.tracks.A1?.gainDb || 0 : -6;
     el.volume = Math.max(0, Math.min(1, dbToLinearGain((clip.gainDb || 0) + trkGain) * clipFadeGain(clip, sec)));
-    el.muted = Boolean(clip.muteAudio || (clip.track === "V1" && !isTrackAudible("A1")) || state.shuttleSpeed <= 0);
+    el.muted = Boolean(clip.muteAudio || clip.freeze || state.voRecording || (clip.track === "V1" && !isTrackAudible("A1")) || state.shuttleSpeed <= 0);
     if ("preservesPitch" in el) el.preservesPitch = clip.preservePitch !== false;
-    if (isPlaying && state.shuttleSpeed > 0) {
+    if (clip.freeze) {
+      if (!el.paused) el.pause();
+    } else if (isPlaying && state.shuttleSpeed > 0) {
       el.playbackRate = Math.min(4, Math.max(0.25, speed * state.shuttleSpeed));
       if (el.paused) el.play().catch(() => {});
     } else if (!el.paused) {
@@ -2518,7 +2584,7 @@ function syncMediaPlaybackAt(sec, isPlaying) {
     }
     const duckBonus = voiceActive ? Math.min(0, Number(store.edl.musicDuckingDb) || -14) : 0;
     el.volume = Math.max(0, Math.min(1, dbToLinearGain((aclip.gainDb || 0) + (trkCfg.gainDb || 0) + duckBonus) * clipFadeGain(aclip, sec)));
-    el.muted = Boolean(aclip.mute || !isTrackAudible(aclip.track) || state.shuttleSpeed <= 0);
+    el.muted = Boolean(aclip.mute || state.voRecording || !isTrackAudible(aclip.track) || state.shuttleSpeed <= 0);
     if ("preservesPitch" in el) el.preservesPitch = aclip.preservePitch !== false;
     if (isPlaying && state.shuttleSpeed > 0) {
       el.playbackRate = Math.min(4, Math.max(0.25, speed * state.shuttleSpeed));
@@ -3519,7 +3585,7 @@ function wireEvents() {
         id,
         startSec: t0,
         endSec: Math.round((t0 + 2.5) * 100) / 100,
-        text: "NEW KINETIC CAPTION",
+        text: "Your text here",
         words: [],
         userLocked: true
       });

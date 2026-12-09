@@ -380,12 +380,13 @@ export function installProjectIO(host) {
         for (const c of [...edl.videoClips, ...edl.audioClips]) {
           if (c.mediaId === m.id) c.playbackUrl = fix.objectUrl;
         }
-        entries.push({ restoreId: m.id, name: m.name, path: "", objectUrl: fix.objectUrl, file: fix.file, isNativePath: false, durationSec: m.durationSec, durationProbed: true, width: m.width, height: m.height, hasAudio: m.hasAudio, peaks: m.peaks });
+        entries.push({ restoreId: m.id, name: m.name, kind: m.kind, path: "", objectUrl: fix.objectUrl, file: fix.file, isNativePath: false, durationSec: m.durationSec, durationProbed: true, width: m.width, height: m.height, hasAudio: m.hasAudio, peaks: m.peaks });
         continue;
       }
       entries.push({
         restoreId: m.id,
         name: m.name,
+        kind: m.kind,
         path,
         isNativePath: tauri,
         durationSec: m.durationSec,

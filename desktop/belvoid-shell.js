@@ -116,7 +116,11 @@ const MENUS = [
   },
   {
     label: "Edit",
-    items: ["edit.undo", "edit.redo", "-", "edit.split", "edit.rippleDelete", "edit.silence", "-", "edit.toggleRipple", "edit.toggleSnap", "tool.select", "tool.blade", "tool.slip"]
+    items: ["edit.undo", "edit.redo", "-", "edit.copy", "edit.paste", "edit.duplicate", "-", "edit.split", "edit.rippleDelete", "edit.silence", "-", "marker.add", "marker.chapters", "marker.clear", "-", "edit.toggleRipple", "edit.toggleSnap", "tool.select", "tool.blade", "tool.slip"]
+  },
+  {
+    label: "Clip",
+    items: ["clip.freeze", "clip.detachAudio", "-", "clip.fit.fill", "clip.fit.fit", "clip.fit.blur", "clip.fitAllBlur", "-", "clip.flipH", "clip.flipV", "-", "voiceover.record", "audio.fitMusic"]
   },
   {
     label: "View",

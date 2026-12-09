@@ -22,6 +22,14 @@ export const KEYMAP = [
   ["ctrl+y", "edit.redo", false],
   ["ctrl+shift+z", "edit.redo", false],
   ["ctrl+b", "edit.split", false],
+  ["ctrl+c", "edit.copy", false],
+  ["ctrl+v", "edit.paste", false],
+  ["ctrl+d", "edit.duplicate", false],
+  ["shift+f", "clip.freeze", false],
+  ["ctrl+shift+d", "clip.detachAudio", false],
+  ["m", "marker.add", false],
+  ["[", "marker.prev", false],
+  ["]", "marker.next", false],
   ["s", "edit.split", false],
   ["delete", "edit.rippleDelete", false],
   ["backspace", "edit.rippleDelete", false],
@@ -109,17 +117,17 @@ export function installShortcuts(host, registry) {
 
   return {
     listBindings() {
-      const rows = [];
-      const seen = new Set();
+      // One row per command, with every key that runs it ("Ctrl+Y / Ctrl+Shift+Z")
+      const byId = new Map();
       for (const [combo, id] of KEYMAP) {
         const cmd = registry.get(id);
         if (!cmd) continue;
-        const key = `${id}|${combo}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        rows.push({ keys: prettyCombo(combo), title: cmd.title, group: cmd.group || "" });
+        if (!byId.has(id)) byId.set(id, { keys: [], title: cmd.title, group: cmd.group || "" });
+        const pretty = prettyCombo(combo);
+        const row = byId.get(id);
+        if (!row.keys.includes(pretty) && !(pretty === "Shift+?" && row.keys.includes("?"))) row.keys.push(pretty);
       }
-      return rows;
+      return [...byId.values()].map((r) => ({ ...r, keys: r.keys.join(" / ") }));
     }
   };
 }

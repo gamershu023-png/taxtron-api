@@ -331,12 +331,12 @@ export function installExportModal(host) {
             <div class="bv-seg" id="bvExRes">${RESOLUTIONS.map((r) => `<button type="button" data-v="${r.value}" class="${r.value === s.res ? "active" : ""}">${r.label}</button>`).join("")}</div></div>
           <div class="bv-field"><span>Frame rate</span>
             <div class="bv-seg" id="bvExFps">${FRAME_RATES.map((f) => `<button type="button" data-v="${f}" class="${f === s.fps ? "active" : ""}">${f} fps</button>`).join("")}</div></div>
-          <div class="bv-field"><span>Bitrate</span>
+          <div class="bv-field bv-ex-adv"><span>Bitrate</span>
             <select id="bvExBitrate">${Object.entries(BITRATE_PRESETS).map(([k, p]) => `<option value="${k}" ${k === s.bitrate ? "selected" : ""}>${p.label}</option>`).join("")}</select></div>
-          <div class="bv-field"><span>Codec</span>
+          <div class="bv-field bv-ex-adv"><span>Codec</span>
             <select id="bvExCodec"><option value="h264" ${s.codec !== "hevc" ? "selected" : ""}>H.264 (auto GPU: NVENC / AMF / QSV)</option><option value="hevc" ${s.codec === "hevc" ? "selected" : ""}>HEVC H.265 (NVIDIA; falls back to H.264)</option></select></div>
         </div>
-        <label class="bv-check"><input type="checkbox" id="bvExBurn" ${s.burn ? "checked" : ""}/> Burn in kinetic captions &amp; text graphics</label>
+        <label class="bv-check"><input type="checkbox" id="bvExBurn" ${s.burn ? "checked" : ""}/> Show captions &amp; text titles in the video</label>
         <div class="bv-export-summary" id="bvExSummary"></div>
         <div class="bv-field"><span>Destination</span>
           <div class="bv-path-row"><input type="text" id="bvExPath" placeholder="${desktop ? "Choose where to save the .mp4…" : "Local render needs the desktop app"}" value="${host.escapeHtml($("deliverOutputPath")?.value || "")}" ${desktop ? "" : "disabled"}/>
@@ -386,7 +386,7 @@ export function installExportModal(host) {
       const d = dims(cur.res);
       const kbps = BITRATE_PRESETS[cur.bitrate]?.kbps[cur.res] || 0;
       const mb = estimateSizeMb(kbps, cur.res, total);
-      q("bvExSummary").innerHTML = `<span>${d.width}×${d.height}</span><span>${cur.fps} fps</span><span>${kbps ? `${(kbps / 1000).toFixed(1)} Mbps` : "CRF quality"}</span><span>≈ ${mb < 1024 ? `${mb.toFixed(0)} MB` : `${(mb / 1024).toFixed(2)} GB`}</span><span>${total.toFixed(1)}s</span>`;
+      q("bvExSummary").innerHTML = `<span>${d.width}×${d.height}</span><span>${cur.fps} fps</span><span>${kbps ? `${(kbps / 1000).toFixed(1)} Mbps` : "Best quality"}</span><span>≈ ${mb < 1024 ? `${mb.toFixed(0)} MB` : `${(mb / 1024).toFixed(2)} GB`}</span><span>${total.toFixed(1)}s</span>`;
       saveSettings(cur);
     };
     const seg = (id, key) =>

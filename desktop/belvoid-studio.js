@@ -17,6 +17,7 @@ import { installAudioChain } from "./audio-chain.js";
 import { installInspectorPro } from "./inspector-pro.js";
 import { installTimelineTools } from "./timeline-tools.js";
 import { installExportModal } from "./export-modal.js";
+import { installClipActions } from "./clip-actions.js";
 import { installUpdateChecker, installWebDownloadBanner } from "./update-checker.js";
 import { MG_TEMPLATES } from "./transitions-mg.js";
 import { getAppVersion, openExternalUrl, APP_VERSION, isTauriRuntime } from "./tauri-bridge.js";
@@ -220,6 +221,9 @@ export function installBelvoidStudio(baseHost) {
   reg("help.checkUpdates", "Check for Updates…", "Help", () => updates.check({ manual: true }));
   reg("help.website", "Visit belvoid.com", "Help", () => host.openExternal(WEBSITE_URL));
   reg("help.about", "About Belvoid Studio", "Help", () => showAbout(host));
+
+  // Everyday clip actions: copy/paste/duplicate, freeze, detach audio, mirror, framing, markers, voiceover
+  installClipActions(host, registry);
 
   // ---------------------------------------------------------------- UI installs
   const shell = installShell(host, registry);
