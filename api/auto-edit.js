@@ -1305,7 +1305,7 @@ export function enforceDeterministicSafetyCleanup(
 }
 
 export const config = {
-  maxDuration: 60
+  maxDuration: 120
 };
 
 export default async function handler(req, res) {
@@ -1621,7 +1621,9 @@ export default async function handler(req, res) {
         parts,
         responseSchema: EDL_RESPONSE_SCHEMA,
         temperature: 0.35,
-        maxOutputTokens: 8192,
+        // Room for thinking + a long EDL. A cut-off plan is retried once with double.
+        maxOutputTokens: 16384,
+        allowJsonRepair: true,
         styleProfile,
         overrideGeminiModels: directorDecision.models,
         allowClaude: Boolean(directorDecision.allowClaude),
@@ -1736,7 +1738,7 @@ export default async function handler(req, res) {
             parts: [{ text: reviewerBrief }],
             responseSchema: REVIEWER_RESPONSE_SCHEMA,
             temperature: 0.15,
-            maxOutputTokens: 2048
+            maxOutputTokens: 4096
           });
 
           costLedger.recordCall({
@@ -1817,7 +1819,7 @@ export default async function handler(req, res) {
             parts: [{ text: patchBrief }],
             responseSchema: EDL_RESPONSE_SCHEMA,
             temperature: 0.2,
-            maxOutputTokens: 8192
+            maxOutputTokens: 16384
           });
 
           costLedger.recordCall({
@@ -2047,7 +2049,27 @@ export default async function handler(req, res) {
 
     console.error("[auto-edit] Error:", err);
     return res.status(status).json({
-      error: "[AI Director Error]: " + (err.message || "Unexpected server error")
+      error: friendlyAutoEditError(err, status),
+      code: err.code || "AUTO_EDIT_FAILED",
+      detail: String(err.message || "Unexpected server error").slice(0, 300)
     });
   }
+}
+
+/**
+ * Plain-language message for the Studio. The technical reason stays in `detail`
+ * and the server log.
+ */
+export function friendlyAutoEditError(err, status = 500) {
+  const msg = String(err?.message || "");
+  if (err?.code === "AI_BAD_JSON" || err?.name === "SyntaxError" || /JSON|cut off|missing required cuts/i.test(msg)) {
+    return "The AI couldn't finish planning this edit. Please run Auto-Cut again. Any unused credits go back to your wallet.";
+  }
+  if (status === 429 || /rate.?limit|resource.?exhausted|overloaded|quota/i.test(msg)) {
+    return "The AI is busy right now. Please wait a minute and run Auto-Cut again. Any unused credits go back to your wallet.";
+  }
+  if (status === 400) {
+    return msg || "Auto-Cut couldn't read this project. Please check your clips and try again.";
+  }
+  return "Auto-Cut ran into a problem on our side. Please try again in a moment. Any unused credits go back to your wallet.";
 }

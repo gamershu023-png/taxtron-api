@@ -1416,7 +1416,7 @@
         }
 
         if (!data || !data.edl || !Array.isArray(data.edl.cuts)) {
-          const err = new Error("AI Director returned an incomplete EDL.");
+          const err = new Error("The AI couldn't finish planning this edit. Please try again.");
           if (attempt < maxAttempts) {
             lastError = err;
             await new Promise((r) => setTimeout(r, 750 * attempt));

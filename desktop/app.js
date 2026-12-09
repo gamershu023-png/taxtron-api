@@ -2691,6 +2691,15 @@ function togglePlayPause() {
 }
 
 // ============================================================================
+// Turn a server or parser error into one plain sentence (no JSON or "AI Director" jargon).
+function plainAutoCutError(err) {
+  let msg = String(err?.message || err || "").replace(/^\s*\[AI Director Error\]:\s*/i, "").trim();
+  if (!msg || /JSON|SyntaxError|position \d+|array element|Unexpected (token|end)|AI Director/i.test(msg)) {
+    msg = "The AI couldn't finish planning this edit. Please run Auto-Cut again. Any unused credits go back to your wallet.";
+  }
+  return /[.!?]$/.test(msg) ? msg : `${msg}.`;
+}
+
 // Taxtron Cloud AI Auto-Edit (https://taxtron.in/api/auto-edit + Bearer Token)
 // ============================================================================
 function setSelectedTier(tier) {
@@ -2847,7 +2856,7 @@ async function runCloudAiAutoEdit(promptOverride = null) {
           headers,
           body: JSON.stringify(payload)
         },
-        68_000
+        130_000
       );
     };
 
@@ -2920,11 +2929,11 @@ async function runCloudAiAutoEdit(promptOverride = null) {
     const isTimeout = err?.name === "AbortError";
     const isNetwork = isTimeout || err?.name === "TypeError" || navigator.onLine === false;
     const humanMsg = isTimeout
-      ? "Cloud AI timed out after 68s. Your clips and prompt are preserved; any unexecuted server credits are automatically refunded."
+      ? "Cloud AI timed out after 2 minutes. Your clips and prompt are preserved; any unexecuted server credits are automatically refunded."
       : isNetwork
       ? "Network connection dropped during Cloud AI Auto-Edit. Your timeline state is preserved and unexecuted credits are refunded."
-      : `Cloud AI error: ${err?.message || err}. Your timeline edits are preserved.`;
-    showApiRecovery(isTimeout ? "Request Timed Out" : isNetwork ? "Network Interrupted" : "Cloud AI Notice", humanMsg);
+      : `${plainAutoCutError(err)} Your timeline is unchanged.`;
+    showApiRecovery(isTimeout ? "Request Timed Out" : isNetwork ? "Network Interrupted" : "Auto-Cut didn't finish", humanMsg);
     showToast(humanMsg, "error");
     if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = isTimeout ? "Timed Out" : "Error";
     walletClient.refreshWallet().catch(() => {});

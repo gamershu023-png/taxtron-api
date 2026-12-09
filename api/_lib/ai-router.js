@@ -25,6 +25,8 @@ export const GEMINI_PRO_MODEL = TIER1_MODELS.PRO_PREVIEW;
 
 const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
+// Gemini Flash/Pro accept up to 65,536 output tokens (thinking included); only used tokens are billed.
+const MAX_GEMINI_OUTPUT_TOKENS = 65536;
 
 function dedupe(list) {
   return [...new Set(list.filter(Boolean))];
@@ -243,24 +245,151 @@ export function extractCreatorDnaFromTemplate(template) {
   };
 }
 
-export function extractJsonObject(rawText) {
-  const text = String(rawText || "").trim();
-  if (!text) throw new Error("AI provider returned an empty response.");
+function makeJsonError(message, extra = {}) {
+  const err = new Error(message);
+  err.code = "AI_BAD_JSON";
+  Object.assign(err, extra);
+  return err;
+}
 
-  const unfenced = text
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```\s*$/i, "")
-    .trim();
-
-  try {
-    return JSON.parse(unfenced);
-  } catch {
-    const match = unfenced.match(/\{[\s\S]*\}/);
-    if (!match) {
-      throw new Error("AI provider returned malformed JSON.");
+/**
+ * Scan `text` from the first "{" and return { body, complete, safeEnd, stack }.
+ * String-aware, so braces inside strings never confuse it.
+ * - complete: the top-level object closed; body is exactly that object.
+ * - safeEnd/stack: for a cut-off object, the last index just after a finished
+ *   value inside a container, and the open containers at that point.
+ */
+function scanJsonObject(text) {
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  const stack = [];
+  let inString = false;
+  let escaped = false;
+  let safeEnd = -1;
+  let safeStack = [];
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') {
+        inString = false;
+        // A finished string inside an array is a finished element.
+        if (stack[stack.length - 1] === "]") {
+          safeEnd = i + 1;
+          safeStack = stack.slice();
+        }
+      }
+      continue;
     }
-    return JSON.parse(match[0]);
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === "{") {
+      stack.push("}");
+    } else if (ch === "[") {
+      stack.push("]");
+    } else if (ch === "}" || ch === "]") {
+      if (stack.pop() !== ch) return { body: text.slice(start), complete: false, safeEnd, safeStack };
+      if (stack.length === 0) {
+        return { body: text.slice(start, i + 1), complete: true, safeEnd: i + 1, safeStack: [] };
+      }
+      safeEnd = i + 1;
+      safeStack = stack.slice();
+    } else if (ch === "," && stack.length) {
+      // Everything before a comma at this depth is finished.
+      safeEnd = i;
+      safeStack = stack.slice();
+    }
   }
+  return { body: text.slice(start), complete: false, safeEnd, safeStack, start };
+}
+
+function stripTrailingCommas(json) {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < json.length; i++) {
+    const ch = json[i];
+    if (inString) {
+      out += ch;
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    if (ch === ",") {
+      let j = i + 1;
+      while (j < json.length && /\s/.test(json[j])) j++;
+      if (json[j] === "}" || json[j] === "]") continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+/**
+ * Best-effort repair of a cut-off JSON object: drop the unfinished tail after
+ * the last complete value and close every open array/object.
+ */
+export function repairTruncatedJson(rawText) {
+  const text = String(rawText || "");
+  const scan = scanJsonObject(text);
+  if (!scan || scan.complete || scan.safeEnd < 0) return null;
+  const start = text.indexOf("{");
+  let head = text.slice(start, scan.safeEnd).replace(/[\s,:]+$/, "");
+  const closers = scan.safeStack.slice().reverse().join("");
+  try {
+    return JSON.parse(stripTrailingCommas(head + closers));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Parse the JSON object an AI model returned. Tolerates code fences, prose
+ * around the object and trailing commas. A cut-off object throws an error with
+ * code "AI_BAD_JSON" and `truncated: true` unless `allowRepair` is set, in
+ * which case the finished part is kept and `__repaired` is set on the result.
+ */
+export function extractJsonObject(rawText, { allowRepair = false } = {}) {
+  const text = String(rawText || "").trim();
+  if (!text) throw makeJsonError("AI provider returned an empty response.", { truncated: true });
+
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)(?:```|$)/i);
+  const candidates = [text];
+  if (fenced && fenced[1].trim()) candidates.unshift(fenced[1].trim());
+
+  let firstErr = null;
+  for (const candidate of candidates) {
+    try {
+      return JSON.parse(candidate);
+    } catch (err) {
+      firstErr = firstErr || err;
+    }
+    const scan = scanJsonObject(candidate);
+    if (scan && scan.complete) {
+      try {
+        return JSON.parse(stripTrailingCommas(scan.body));
+      } catch (err) {
+        firstErr = err;
+      }
+    } else if (scan && allowRepair) {
+      const repaired = repairTruncatedJson(candidate);
+      if (repaired && typeof repaired === "object") {
+        Object.defineProperty(repaired, "__repaired", { value: true, enumerable: false });
+        return repaired;
+      }
+    }
+  }
+  const truncated = (() => {
+    const scan = scanJsonObject(candidates[0]);
+    return !scan || !scan.complete;
+  })();
+  throw makeJsonError(
+    truncated ? "AI response was cut off before it finished." : "AI response was not valid JSON.",
+    { truncated, cause: firstErr }
+  );
 }
 
 /**
@@ -332,6 +461,12 @@ export async function callAnthropicJson({
             .join("\n")
         : "";
 
+      if (data?.stop_reason === "max_tokens") {
+        const cut = new Error("AI response was cut off before it finished.");
+        cut.code = "AI_BAD_JSON";
+        cut.truncated = true;
+        throw cut;
+      }
       const parsed = extractJsonObject(rawText);
       const usage = extractTokenUsage(data?.usage, Math.ceil((systemWithJsonGuard.length + String(userPrompt || "").length) / 4), rawText);
       return {
@@ -362,7 +497,8 @@ export async function callGeminiJson({
   parts = [],
   responseSchema = undefined,
   temperature = 0.35,
-  maxOutputTokens = 8192
+  maxOutputTokens = 8192,
+  allowJsonRepair = false
 }) {
   let client = genAI;
   if (!client) {
@@ -381,7 +517,11 @@ export async function callGeminiJson({
   const estInTokens = estimateTokensFromParts(parts, systemInstruction);
   const attempts = [];
 
-  for (let mIdx = 0; mIdx < models.length; mIdx++) {
+  let outputBudget = Math.min(MAX_GEMINI_OUTPUT_TOKENS, Math.max(256, Number(maxOutputTokens) || 8192));
+  let jsonRetriesLeft = 1;
+  let bestRawText = "";
+
+  mainLoop: for (let mIdx = 0; mIdx < models.length; mIdx++) {
     const modelName = models[mIdx];
     for (let retry = 0; retry < 2; retry++) {
       try {
@@ -390,7 +530,7 @@ export async function callGeminiJson({
         const baseConfig = {
           responseMimeType: "application/json",
           temperature,
-          maxOutputTokens
+          maxOutputTokens: outputBudget
         };
         if (responseSchema) {
           baseConfig.responseSchema = responseSchema;
@@ -407,7 +547,16 @@ export async function callGeminiJson({
         });
 
         const rawText = result.response.text();
-        const parsed = extractJsonObject(rawText);
+        const finishReason = String(result?.response?.candidates?.[0]?.finishReason || "");
+        let parsed;
+        try {
+          parsed = extractJsonObject(rawText);
+        } catch (parseErr) {
+          if (finishReason === "MAX_TOKENS") parseErr.truncated = true;
+          parseErr.rawText = rawText;
+          parseErr.finishReason = finishReason;
+          throw parseErr;
+        }
         const usage = extractTokenUsage(result?.response?.usageMetadata, estInTokens, rawText);
         const downgradedToFlash =
           mIdx > 0 &&
@@ -426,12 +575,44 @@ export async function callGeminiJson({
       } catch (err) {
         lastErr = err;
         attempts.push({ model: modelName, retry, error: String(err?.message || err).slice(0, 140) });
+        if (err?.code === "AI_BAD_JSON") {
+          // Bad or cut-off JSON (thinking tokens count against maxOutputTokens, so a
+          // long edit plan can run out of room). Keep the longest reply for a last-resort
+          // repair, then ask again once with double the room.
+          if (String(err.rawText || "").length > String(bestRawText || "").length) bestRawText = err.rawText;
+          if (jsonRetriesLeft > 0) {
+            jsonRetriesLeft -= 1;
+            outputBudget = Math.min(MAX_GEMINI_OUTPUT_TOKENS, outputBudget * 2);
+            console.warn(`[ai-router] ${modelName} returned ${err.truncated ? "cut-off" : "invalid"} JSON (${err.finishReason || "?"}); asking again with maxOutputTokens=${outputBudget}.`);
+            continue;
+          }
+          break mainLoop;
+        }
         if (!isRetryableProviderError(err)) throw err;
         const st = Number(err?.status || err?.statusCode || 0);
         if (st === 404 || /not.?found/i.test(String(err?.message || ""))) {
           break; // Immediately downgrade/fallback to next model in chain
         }
       }
+    }
+  }
+
+  if (lastErr?.code === "AI_BAD_JSON" && allowJsonRepair && bestRawText) {
+    try {
+      const parsed = extractJsonObject(bestRawText, { allowRepair: true });
+      console.warn("[ai-router] Using the finished part of a cut-off AI reply after a retry also failed.");
+      return {
+        parsed,
+        rawText: bestRawText,
+        provider: "gemini",
+        model: models[0],
+        usage: extractTokenUsage(null, estInTokens, bestRawText),
+        attempts,
+        downgradedToFlash: false,
+        repaired: true
+      };
+    } catch {
+      // fall through to the original error
     }
   }
 
@@ -461,6 +642,7 @@ export async function runRoutedAgentJson({
   fetchImpl = globalThis.fetch,
   polishWithClaudeOnAudio = true,
   validateParsed = null,
+  allowJsonRepair = false,
   overrideGeminiModels = null,
   allowClaude = true,
   env = process.env
@@ -564,7 +746,8 @@ export async function runRoutedAgentJson({
     parts: effectiveParts,
     responseSchema,
     temperature,
-    maxOutputTokens
+    maxOutputTokens,
+    allowJsonRepair
   });
   assertValid(geminiRes.parsed);
 
