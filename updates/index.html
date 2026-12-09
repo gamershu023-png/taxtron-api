@@ -10,225 +10,284 @@
     gtag('config', 'G-RYE7JTKQTB');
   </script>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#060b12" />
-  <title>Latest Updates — Belvoid · Taxtron (belvoid.com)</title>
-  <meta name="description" content="Latest platform releases across Belvoid (belvoid.com) and its Taxtron (taxtron.in) suite: Belvoid Studio (v2.1.0) with 0-credit local 4K GPU exports, Unified Cloud Wallet, searchable /docs portal, Belvoid · Taxtron Books milestones, and live ecosystem updates." />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Updates · Belvoid</title>
+  <meta name="description" content="Release notes for Belvoid Studio, the Windows video editor built on the Taxtron engine, plus news from Belvoid docs, books and tools." />
   <link rel="canonical" href="https://belvoid.com/updates" />
-  <meta property="og:title" content="Latest Updates — Belvoid · Taxtron" />
-  <meta property="og:description" content="Live changelog and release milestones across Belvoid (belvoid.com), Belvoid Studio (v2.1.0), Docs, Books Front, and Tools." />
-  <meta property="og:image" content="https://belvoid.com/∫ (1).png" />
+  <meta property="og:title" content="Updates · Belvoid" />
+  <meta property="og:description" content="Release notes for Belvoid Studio and news from Belvoid." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
   <meta property="og:url" content="https://belvoid.com/updates" />
   <meta property="og:site_name" content="Belvoid" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:url" content="https://belvoid.com/updates" />
-  <meta name="twitter:title" content="Latest Updates — Belvoid · Taxtron" />
-  <meta name="twitter:image" content="https://belvoid.com/∫ (1).png" />
+  <meta name="twitter:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
   <link rel="icon" type="image/png" href="/∫.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/legal.css" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/home/home.css" />
+  <style>
+    .updates-hero { padding: clamp(56px, 8vw, 104px) 0 clamp(32px, 4vw, 48px); }
+    .updates-hero h1 { font-size: clamp(48px, 7vw, 88px); max-width: none; }
+    .updates-hero .lede { max-width: 620px; }
+    .log { padding: 0 0 clamp(72px, 9vw, 120px); }
+    .entry {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 40px;
+      padding: 48px 0;
+      border-top: 1px solid var(--line);
+    }
+    .entry-meta { font-family: var(--mono); font-size: 13px; color: var(--dim); display: flex; flex-direction: column; gap: 6px; }
+    .entry-tag { color: var(--gold); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+    .entry-version { font-family: var(--serif); font-size: 40px; color: var(--text); line-height: 1; letter-spacing: -0.01em; }
+    .entry h2 { font-size: clamp(28px, 3.4vw, 40px); margin-bottom: 16px; }
+    .entry > div > p { color: var(--muted); max-width: 680px; }
+    .entry > div > p + p { margin-top: 12px; }
+    .entry a:not(.btn) { color: var(--text); text-underline-offset: 3px; text-decoration-color: rgba(236, 226, 204, 0.35); }
+    .entry a:not(.btn):hover { text-decoration-color: var(--gold); }
+    .entry ul { margin: 20px 0 0; padding: 0; list-style: none; max-width: 720px; border-top: 1px solid var(--line); }
+    .entry li { padding: 12px 0 12px 24px; border-bottom: 1px solid var(--line); position: relative; }
+    .entry li::before { content: ""; position: absolute; left: 4px; top: 1.15em; width: 6px; height: 6px; border-radius: 50%; background: rgba(214, 170, 92, 0.7); }
+    .entry .hero-actions { margin-top: 28px; }
+    .entry.latest .entry-version::after { content: "Latest"; display: inline-block; margin-left: 10px; vertical-align: middle; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #14120f; background: var(--gold); border-radius: 999px; padding: 3px 8px; }
+    .feed-item { padding: 16px 0; border-bottom: 1px solid var(--line); max-width: 720px; }
+    .feed-item:first-child { border-top: 1px solid var(--line); margin-top: 16px; }
+    .feed-item p:first-child { font-family: var(--mono); font-size: 12px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+    .feed-item p + p { color: var(--muted); white-space: pre-wrap; }
+    .nav a[aria-current="page"] { color: var(--text); }
+    @media (max-width: 760px) {
+      .entry { grid-template-columns: 1fr; gap: 16px; padding: 36px 0; }
+      .entry-meta { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+      .entry-version { font-size: 34px; }
+    }
+  </style>
+  <script>
+    document.documentElement.classList.add("js");
+    setTimeout(function () { if (!window.__belvoidHomeReady) document.documentElement.classList.remove("js"); }, 2500);
+  </script>
 </head>
 <body>
-  <div class="page-ambient" aria-hidden="true"></div>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="legal-header">
-    <div class="legal-header-inner">
-      <a href="/" class="brand-link">
-        <img src="/∫.png" alt="Belvoid Logo" class="brand-logo" />
-        <div class="brand-text">
-          <span class="brand-name">Belvoid</span>
-          <span class="brand-sub">Taxtron by Belvoid • Platform Updates</span>
-        </div>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
       </a>
+
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates" aria-current="page">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+      </nav>
+
       <div class="header-actions">
-        <a href="/" class="nav-btn">Home</a>
-        <a href="/docs" class="nav-btn">Docs</a>
-        <a href="/books" class="nav-btn">Books</a>
-        <a href="/tools" class="nav-btn">Tools</a>
-        <a href="/studio" class="nav-btn primary" data-bv-version="Belvoid Studio v{v}">Belvoid Studio v2.1.0</a>
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/download/v2.1.0/Belvoid.Studio_2.1.0_x64-setup.exe">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="legal-main">
-    <section class="hero-card">
-      <div class="eyebrow">Release Changelog</div>
-      <h1>Latest Updates</h1>
-      <p class="hero-lead">
-        New capabilities, Belvoid Studio releases, documentation launches, published book milestones, and live announcements across <strong>Belvoid (belvoid.com)</strong> and the <strong>Taxtron (taxtron.in)</strong> product ecosystem.
-      </p>
-      <div class="meta-row">
-        <span class="meta-pill accent" data-bv-version="Belvoid Studio v{v} Live">Belvoid Studio v2.1.0 Live</span>
-        <span class="meta-pill gold">Belvoid · Taxtron Docs (/docs) Launched</span>
-        <span class="meta-pill">Synced with Belvoid Network</span>
+  <main id="main">
+    <section class="updates-hero">
+      <div class="wrap">
+        <p class="kicker rise" style="--d:0">Changelog</p>
+        <h1 class="rise" style="--d:1">Updates</h1>
+        <p class="lede rise" style="--d:2">What changed in Belvoid Studio, release by release, and news from the rest of Belvoid. Installed copies of the app offer each new version on launch.</p>
       </div>
     </section>
 
-    <article class="policy-card" id="bvReleaseCard" data-manifest="/desktop/version.json">
-      <h2><span class="sec-num" id="bvRelVersion">v2.1.0</span> <span id="bvRelTitle">Belvoid Studio 2.1.0</span> — Pro Desktop Editor</h2>
-      <p>
-        <strong>Belvoid Studio</strong> (powered by the <strong>Taxtron Engine</strong>) for Windows 10/11 64-bit · released <span id="bvRelDate">2026-12-09</span> · installer <code id="bvRelFile">Belvoid Studio_2.1.0_x64-setup.exe</code>.
-        Existing installs show an in-app update prompt automatically.
-      </p>
-      <ul id="bvRelNotes" style="margin:10px 0 12px 20px;display:flex;flex-direction:column;gap:5px;">
-          <li>Rebranded as Belvoid Studio, powered by the Taxtron Engine</li>
-          <li>Pro Editor: Ctrl+K command palette, menus, resizable panels, timeline minimap and full keyboard workflow</li>
-          <li>Keyframes (Linear, Ease-In, Ease-Out, Spring) for position, scale, rotation, opacity and crop, plus Smart Auto-Reframe 16:9 to 9:16</li>
-          <li>Transitions (dissolve, dip-to-black, whip-pan, slide, zoom), fade handles, slip tool, ripple and snapping toggles</li>
-          <li>Speed 0.25x to 4x with pitch preservation and speed ramps; one-click silence remover</li>
-          <li>Kinetic caption presets (pop, lower-third, typewriter) with stroke, shadow and pill styling, plus SRT import and export</li>
-          <li>Color looks, exposure, temperature, tint, vignette, sharpen and a before/after split</li>
-          <li>Audio: -14 LUFS normalize, noise gate, de-hum, ducking and live VU meters</li>
-          <li>.belvoid project files with 60-second auto-save, crash recovery, recent projects and media relink</li>
-          <li>Export modal: 720p, 1080p, 4K at 24/30/60 fps, bitrate presets, PNG frame export and cloud render fallback</li>
-      </ul>
-      <p><a id="bvRelDownload" class="nav-btn primary" href="https://github.com/gamershu023-png/taxtron-api/releases/latest" target="_blank" rel="noopener">Download Belvoid Studio v2.1.0</a></p>
-    </article>
+    <section class="log" aria-label="Release notes">
+      <div class="wrap">
+        <article class="entry latest reveal" id="v2-1">
+          <div class="entry-meta">
+            <span class="entry-tag">Belvoid Studio</span>
+            <span class="entry-version">v<span class="js-version-full">2.1.0</span></span>
+            <span class="js-date">Released 9 December 2026.</span>
+          </div>
+          <div>
+            <h2 class="js-title">Belvoid Studio 2.1.0</h2>
+            <p>Everyday editing moves you reach for many times a project, now one click or one shortcut away.</p>
+            <ul id="releaseHighlights">
+              <li>Right-click menu on clips with every everyday edit in one place</li>
+              <li>Fill, Fit or Fit with blurred background: put landscape clips in Shorts and Reels without cutting off the sides</li>
+              <li>Mirror and flip clips</li>
+              <li>Freeze frame (Shift+F)</li>
+              <li>Copy, paste at the playhead and duplicate (Ctrl+C, Ctrl+V, Ctrl+D)</li>
+              <li>Detach a clip's audio to move it on its own</li>
+              <li>Timeline markers (M) and one-click YouTube chapters</li>
+              <li>Record a voiceover from your microphone right onto the timeline</li>
+              <li>Fit music to the video length with a fade-out</li>
+              <li>Importing several clips at once puts them all on the timeline</li>
+            </ul>
+            <div class="hero-actions">
+              <a class="btn btn-solid js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/download/v2.1.0/Belvoid.Studio_2.1.0_x64-setup.exe">Download for Windows</a>
+              <a class="btn btn-ghost" href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">All releases on GitHub</a>
+            </div>
+          </div>
+        </article>
 
-    <article class="policy-card">
-      <h2><span class="sec-num">v1.1.0</span> Taxtron Studio PC (now Belvoid Studio) — 0-Credit Local 4K GPU Exports &amp; Unified Cloud AI Wallet</h2>
-      <p>
-        <strong><a href="/studio">Taxtron Studio PC (v1.1.0)</a></strong> for Windows 10/11 64-bit went live! Built on Tauri v2 + Rust with a bundled static FFmpeg sidecar, Belvoid Studio delivers <strong>unlimited 0-credit local GPU exports (NVENC / AMF / QSV, up to 4K 60fps)</strong>, a 5-tab DaVinci-style workstation (<code>V1–V6 / A1–A6</code>), <code>-14 LUFS</code> broadcast mastering, hardware-burned <code>.ass</code> kinetic captions, and system-browser Google OAuth loopback sync.
-      </p>
-      <p>
-        Every signed-in creator receives <strong>30 free AI credits</strong> in their Unified Cloud Wallet (<code>users/{uid}/wallet/main</code>) — shared seamlessly across <a href="/studio">Belvoid Studio</a> and <a href="/edit">Web Lite Preview</a> — powering <strong>Essential (12 cr)</strong>, <strong>Pro Studio (45 cr)</strong>, and <strong>Ultra Self-Evolving Creator DNA (90 cr)</strong>, with one-time Razorpay top-up packs from <strong>Starter 200 (₹199)</strong> to <strong>Agency 5200 (₹3,999)</strong>.
-      </p>
-    </article>
+        <article class="entry reveal" id="v2-0">
+          <div class="entry-meta">
+            <span class="entry-tag">Belvoid Studio</span>
+            <span class="entry-version">v2.0</span>
+            <span>8 December 2026</span>
+          </div>
+          <div>
+            <h2>Taxtron Studio PC becomes Belvoid Studio</h2>
+            <p>A rebuilt desktop editor with two modes: a guided Creator mode and a full Pro Editor. Version 2.0.1 followed the same day with fixes for the preview after cuts, the Graphic menu and the top bar on smaller screens, plus plain-language labels in Creator mode.</p>
+            <ul>
+              <li>Pro Editor with a Ctrl+K command palette, menus, resizable panels, a timeline minimap and a full keyboard workflow</li>
+              <li>Keyframes (linear, ease-in, ease-out, spring) for position, scale, rotation, opacity and crop, plus auto-reframe from 16:9 to 9:16</li>
+              <li>Transitions (dissolve, dip to black, whip pan, slide, zoom), fade handles, a slip tool, ripple and snapping</li>
+              <li>Speed from 0.25× to 4× with pitch preserved, speed ramps and a one-click silence remover</li>
+              <li>Caption presets (pop, lower third, typewriter) with stroke, shadow and pill styling, plus .srt import and export</li>
+              <li>Colour looks, exposure, temperature, tint, vignette, sharpening and a before/after split</li>
+              <li>Audio: −14 LUFS normalisation, noise gate, de-hum, ducking and live meters</li>
+              <li>.belvoid project files with auto-save every 60 seconds, crash recovery, recent projects and media relink</li>
+              <li>Export at 720p, 1080p or 4K at 24, 30 or 60 fps, PNG frame export and a cloud render fallback</li>
+            </ul>
+          </div>
+        </article>
 
-    <article class="policy-card">
-      <h2><span class="sec-num">DOCS</span> Flagship Documentation Portal Now Live at /docs</h2>
-      <p>
-        Explore our searchable, responsive documentation hub at <strong><a href="/docs">belvoid.com/docs</a></strong> covering Windows installation &amp; SHA-256 verification, NVENC/AMF/QSV GPU setup, all 8 AI workflows &amp; Cloud AI Director tiers, NLE keyboard shortcuts, Unified Cloud Wallet billing, and SmartScreen/firewall troubleshooting.
-      </p>
-    </article>
+        <article class="entry reveal" id="v1-1">
+          <div class="entry-meta">
+            <span class="entry-tag">Taxtron Studio PC</span>
+            <span class="entry-version">v1.1</span>
+            <span>3 December 2026</span>
+          </div>
+          <div>
+            <h2>The desktop app arrives</h2>
+            <p>Taxtron Studio PC launched for Windows 10 and 11 with a bundled FFmpeg engine, so exports run on your own graphics card (NVIDIA NVENC, AMD AMF or Intel Quick Sync) at up to 4K60 and never cost credits.</p>
+            <p>Signing in with Google opened a shared wallet with 30 free AI credits, used by both the desktop app and the <a href="/edit">web editor</a>. Patch releases 1.1.1 to 1.1.5 followed during the week.</p>
+          </div>
+        </article>
 
-    <article class="policy-card">
-      <h2><span class="sec-num">BOOK</span> Shiva Stotrams of Adi Shankaracharya — Volume 1</h2>
-      <p>
-        Explore our official published book showcase at <strong><a href="/books">belvoid.com/books</a></strong> by <strong>Raghav Shukla</strong> — featuring 18 sacred hymns and 289 verses presented in Devanagari, IAST transliteration, and English translation across Kindle and Paperback editions.
-      </p>
-    </article>
+        <article class="entry reveal" id="docs">
+          <div class="entry-meta">
+            <span class="entry-tag">Documentation</span>
+            <span class="entry-version">Docs</span>
+          </div>
+          <div>
+            <h2>Documentation is live</h2>
+            <p>A searchable guide at <a href="/docs">belvoid.com/docs</a> covers installing and verifying the app, GPU setup, the AI tools and their credit costs, keyboard shortcuts, billing and common Windows prompts.</p>
+          </div>
+        </article>
 
-    <article class="policy-card">
-      <h2><span class="sec-num">LIVE</span> Live Ecosystem Feed</h2>
-      <div id="liveUpdatesFeed">
-        <p>Connecting to Belvoid · Taxtron live updates feed…</p>
+        <article class="entry reveal" id="book">
+          <div class="entry-meta">
+            <span class="entry-tag">Books</span>
+            <span class="entry-version">Vol. 1</span>
+          </div>
+          <div>
+            <h2>Shiva Stotrams of Adi Shankaracharya</h2>
+            <p>The first Belvoid book, by Raghav Shukla: 18 hymns and 289 verses in Devanagari, IAST transliteration and English, on Kindle and in paperback. <a href="/books">See the book</a>.</p>
+          </div>
+        </article>
+
+        <article class="entry reveal" id="announcements">
+          <div class="entry-meta">
+            <span class="entry-tag">Live</span>
+            <span class="entry-version">News</span>
+          </div>
+          <div>
+            <h2>Announcements</h2>
+            <div id="liveUpdatesFeed"><p>Loading announcements…</p></div>
+          </div>
+        </article>
       </div>
-    </article>
+    </section>
   </main>
 
-  <footer class="legal-footer">
-    <div class="legal-footer-inner">
-      <div class="footer-brand-row">
-        <img src="/∫.png" alt="Belvoid" />
-        <span>belvoid.com · Taxtron</span>
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
       </div>
-      <div class="footer-links">
-        <a href="/">Home</a>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
         <a href="/studio">Belvoid Studio</a>
-        <a href="/edit">Web Lite</a>
-        <a href="/docs">Docs</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
         <a href="/books">Books</a>
         <a href="/tools">Tools</a>
-        <a href="/create">Create</a>
-        <a href="/privacy">Privacy Policy</a>
-        <a href="/terms">Terms &amp; Conditions</a>
-        <a href="/refund">Refund &amp; Cancellation</a>
-        <a href="/shipping">Service Delivery &amp; Pricing</a>
-        <a href="/contact">Contact Us</a>
-      </div>
-      <p class="footer-copy">&copy; 2026 Belvoid (belvoid.com) • Home of Taxtron (taxtron.in) • Belvoid Studio v2.1.0 &amp; Unified Cloud AI Wallet • India</p>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
     </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
   </footer>
 
+  <script type="module" src="/home.js"></script>
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import { getFirestore, collection, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyAi0b3zJoFQBt_9izjsbJTLvQh3ZQoOpuI",
-      authDomain: "taxtron-ai.firebaseapp.com",
-      projectId: "taxtron-ai",
-      appId: "1:1009675616284:web:27c8e67f2107d9a4255fd9"
-    };
-
-    function esc(str) {
-      return String(str == null ? "" : str).replace(/[&<>"']/g, (c) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[c]));
-    }
-
+    const feed = document.getElementById("liveUpdatesFeed");
+    const quiet = (msg) => { if (feed) { feed.replaceChildren(Object.assign(document.createElement("p"), { textContent: msg })); } };
     try {
-      const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app);
-      const feed = document.getElementById("liveUpdatesFeed");
-      const q = query(collection(db, "taxtron_updates"), orderBy("createdAt", "desc"), limit(20));
-
-      onSnapshot(
-        q,
-        (snap) => {
-          if (!feed) return;
-          if (snap.empty) {
-            feed.innerHTML = "<p>All systems operational. New announcements will appear here automatically.</p>";
-            return;
-          }
-          const items = [];
-          snap.forEach((docSnap) => {
-            const d = docSnap.data() || {};
-            const dateStr = d.createdAt && typeof d.createdAt.toDate === "function"
-              ? d.createdAt.toDate().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
-              : "Recent";
-            items.push(`
-              <div class="callout" style="margin:12px 0;">
-                <p style="font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:5px;text-transform:uppercase;">
-                  ${esc(d.category || "Update")} • ${esc(dateStr)}
-                </p>
-                <p style="color:var(--text-m);white-space:pre-wrap;">${esc(d.message || "")}</p>
-              </div>
-            `);
-          });
-          feed.innerHTML = items.join("");
-        },
-        () => {
-          if (feed) {
-            feed.innerHTML = "<p>Live feed temporarily unavailable. Highlights above are up to date.</p>";
-          }
-        }
-      );
+      const base = "https://www.gstatic.com/firebasejs/10.12.5";
+      const [{ initializeApp }, fs] = await Promise.all([import(`${base}/firebase-app.js`), import(`${base}/firebase-firestore.js`)]);
+      const app = initializeApp({
+        apiKey: "AIzaSyAi0b3zJoFQBt_9izjsbJTLvQh3ZQoOpuI",
+        authDomain: "taxtron-ai.firebaseapp.com",
+        projectId: "taxtron-ai",
+        appId: "1:1009675616284:web:27c8e67f2107d9a4255fd9"
+      }, "updates-feed");
+      const db = fs.getFirestore(app);
+      const q = fs.query(fs.collection(db, "taxtron_updates"), fs.orderBy("createdAt", "desc"), fs.limit(20));
+      fs.onSnapshot(q, (snap) => {
+        if (!feed) return;
+        if (snap.empty) return quiet("No announcements right now. New ones appear here automatically.");
+        const items = [];
+        snap.forEach((d) => {
+          const v = d.data() || {};
+          if (!v.message) return;
+          const date = v.createdAt && typeof v.createdAt.toDate === "function"
+            ? v.createdAt.toDate().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+            : "Recent";
+          const item = document.createElement("div");
+          item.className = "feed-item";
+          item.append(
+            Object.assign(document.createElement("p"), { textContent: `${v.category || "Update"} · ${date}` }),
+            Object.assign(document.createElement("p"), { textContent: String(v.message) })
+          );
+          items.push(item);
+        });
+        items.length ? feed.replaceChildren(...items) : quiet("No announcements right now.");
+      }, () => quiet("Announcements are unavailable right now. The release notes above are up to date."));
     } catch {
-      const feed = document.getElementById("liveUpdatesFeed");
-      if (feed) feed.innerHTML = "<p>Highlights above are up to date.</p>";
+      quiet("Announcements are unavailable right now. The release notes above are up to date.");
     }
-  </script>
-  <script>
-    // Keep the release card in sync with the desktop update manifest (single source of truth).
-    (function () {
-      const card = document.getElementById("bvReleaseCard");
-      if (!card) return;
-      fetch("/desktop/version.json", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((m) => {
-          if (!m || !m.latestVersion) return;
-          const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
-          set("bvRelVersion", "v" + m.latestVersion);
-          set("bvRelTitle", m.title);
-          set("bvRelDate", m.releaseDate);
-          set("bvRelFile", m.installerFileName);
-          const dl = document.getElementById("bvRelDownload");
-          if (dl && /^https:\/\//.test(m.downloadUrl || "")) {
-            dl.href = m.downloadUrl;
-            dl.textContent = "Download Belvoid Studio v" + m.latestVersion;
-          }
-          const ul = document.getElementById("bvRelNotes");
-          if (ul && Array.isArray(m.highlights) && m.highlights.length) {
-            ul.replaceChildren(...m.highlights.map((h) => Object.assign(document.createElement("li"), { textContent: String(h) })));
-          }
-          document.querySelectorAll("[data-bv-version]").forEach((el) => { el.textContent = el.dataset.bvVersion.replace("{v}", m.latestVersion); });
-        })
-        .catch(() => {});
-    })();
   </script>
   <script src="/maintenance-notice.js" defer></script>
 </body>
