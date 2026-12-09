@@ -205,6 +205,32 @@ function isMediaDrawable(el) {
   return false;
 }
 
+const GRADE_LABELS = {
+  none: "None",
+  cinema_teal: "Cinema Teal",
+  warm_vlog: "Warm Vlog",
+  punchy_brand: "Punchy Brand",
+  noir_contrast: "Noir Contrast",
+  film_grain: "35mm Film Grain"
+};
+
+/** Friendly name for a color grade id (punchy_brand -> "Punchy Brand"). */
+function gradeLabel(grade) {
+  const key = String(grade || "none");
+  return GRADE_LABELS[key] || key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/** Plain words for the export encoder FFmpeg picked (technical name goes in the tooltip). */
+function encoderPlainName(encoder) {
+  const e = String(encoder || "libx264").toLowerCase();
+  if (e.includes("nvenc")) return { short: "Fast export: NVIDIA", long: "On, using your NVIDIA graphics card" };
+  if (e.includes("amf")) return { short: "Fast export: AMD", long: "On, using your AMD graphics card" };
+  if (e.includes("qsv")) return { short: "Fast export: Intel", long: "On, using your Intel graphics" };
+  if (e.includes("videotoolbox")) return { short: "Fast export: Apple", long: "On, using your Mac's video engine" };
+  if (e.includes("browser")) return { short: "Browser preview", long: "Not available in the browser preview" };
+  return { short: "Export: CPU", long: "Off, using the processor (works on every PC)" };
+}
+
 function buildCssColorFilter(grade, adj) {
   const b = Math.max(-0.5, Math.min(0.5, Number(adj?.brightness) || 0));
   const c = Math.max(0.4, Math.min(2.0, Number.isFinite(Number(adj?.contrast)) ? Number(adj.contrast) : 1));
@@ -274,8 +300,16 @@ class ProgramViewerRenderer {
     const nextMode = labelOverride || (use2d ? "Canvas 2D (Safe)" : "WebGL2");
     if (this.mode !== nextMode) {
       this.mode = nextMode;
+      // Only say something when the preview had to fall back; the technical name lives in the tooltip.
       const modeEl = $("viewerRendererMode");
-      if (modeEl) modeEl.textContent = nextMode;
+      const wrap = $("viewerRendererWrap");
+      if (modeEl) modeEl.textContent = use2d ? "safe mode" : "fast";
+      if (wrap) {
+        wrap.hidden = !use2d;
+        wrap.title = use2d
+          ? `Your graphics card's fast preview isn't available, so a simpler preview is used. Exports are not affected. (${nextMode})`
+          : "Fast graphics-card preview (WebGL2)";
+      }
     }
   }
 
@@ -1700,7 +1734,7 @@ function renderMediaViews() {
           <span class="badge" style="position:absolute;bottom:6px;right:6px;">${item.durationSec.toFixed(1)}s</span>
         </div>
         <div class="media-name" title="${safeName}">${safeName}</div>
-        <div class="media-sub">${item.width}×${item.height} · Proxy: ${escapeHtml(item.proxyStatus)}</div>
+        <div class="media-sub" title="Preview copy (proxy): ${escapeHtml(item.proxyStatus)}">${item.width}×${item.height} · Preview copy: ${escapeHtml(item.proxyStatus)}</div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           ${
             item.kind === "audio"
@@ -1747,9 +1781,9 @@ function renderSelectedMediaDetail() {
       <div><strong>Name:</strong> <span style="color:var(--text);">${escapeHtml(item.name)}</span></div>
       ${item.licenseTag ? `<div><strong>License:</strong> <span class="badge-safe">${escapeHtml(item.licenseTag)}</span> ${escapeHtml(item.attribution || "")}</div>` : ""}
       <div><strong>Source:</strong> <span style="font-family:var(--font-mono);word-break:break-all;">${escapeHtml(item.sourcePath)}</span></div>
-      <div><strong>720p Proxy:</strong> <span style="font-family:var(--font-mono);color:var(--accent);word-break:break-all;">${escapeHtml(item.proxyPath || item.proxyStatus)}</span></div>
-      <div><strong>Dimensions / Dur:</strong> ${item.width}×${item.height} · ${item.durationSec.toFixed(2)}s</div>
-      <div><strong>Waveform Peaks:</strong> ${item.peaks.length} buckets (${item.hasAudio ? "16kHz MP3 ready" : "Silent"})</div>
+      <div title="Small 720p copy (proxy) used for smooth playback; exports use the original"><strong>Preview copy:</strong> <span style="font-family:var(--font-mono);color:var(--accent);word-break:break-all;">${escapeHtml(item.proxyPath || item.proxyStatus)}</span></div>
+      <div><strong>Size / length:</strong> ${item.width}×${item.height} · ${item.durationSec.toFixed(2)}s</div>
+      <div title="${item.peaks.length} waveform buckets${item.hasAudio ? ", 16 kHz audio index" : ""}"><strong>Sound:</strong> ${item.hasAudio ? "Yes, waveform ready" : "No sound"}</div>
     </div>
   `;
 }
@@ -2369,8 +2403,8 @@ function renderAiCutPage() {
   const copilotDelta = $("copilotDeltaSummary");
   if (copilotDelta) {
     copilotDelta.innerHTML = delta.hasBaseline
-      ? `<strong>Post-AI Manual Edit Delta (Ultra Sync Ready):</strong> ${delta.manualEditsCount} manual tweak(s) · Splits: ${delta.cutsSplit} · Deleted: ${delta.cutsDeleted} · Avg Cut Δ: ${delta.avgCutSecDelta >= 0 ? "+" : ""}${delta.avgCutSecDelta}s · Grade: <code>${delta.preferredColorGrade}</code>`
-      : `<strong>Post-AI Manual Edit Delta:</strong> Run AI Auto-Edit once to establish a baseline; subsequent manual edits automatically sync to <code>styleProfile</code> on Ultra runs.`;
+      ? `<strong>Learning your style:</strong> ${delta.manualEditsCount} change(s) since the AI cut · ${delta.cutsSplit} split · ${delta.cutsDeleted} deleted · average cut ${delta.avgCutSecDelta >= 0 ? "+" : ""}${delta.avgCutSecDelta}s · look: ${escapeHtml(gradeLabel(delta.preferredColorGrade))}. Ultra will use this next time.`
+      : `<strong>Learning your style:</strong> run an AI cut first. Changes you make afterwards teach Ultra how you like to edit.`;
   }
 
   // Draw combined waveform overview on AI Cut page
@@ -3098,7 +3132,7 @@ async function runAiTool(toolId) {
             sttWarning = "Sign-in token expired; timeline preserved with local 16kHz audio index.";
             walletClient.setAuthError("Your session expired during transcription. Click Sign In to reconnect.");
           } else if (!res.ok) {
-            sttWarning = data.error || `Cloud STT returned HTTP ${res.status}; using local 16kHz audio index.`;
+            sttWarning = data.error || `Cloud transcription isn't available right now (error ${res.status}), so a basic offline transcript was used.`;
           } else if (data.transcript) {
             transcriptText = String(data.transcript);
             phrases = Array.isArray(data.phrases) ? data.phrases : [];
@@ -3114,7 +3148,7 @@ async function runAiTool(toolId) {
 
       if (!transcriptText) {
         const total = Math.max(2, store.getTotalDuration() || mediaWithAudio?.durationSec || 5);
-        transcriptText = `[Local 16kHz Index — ${mediaWithAudio?.name || videoClip?.name}] 0.0s–${total.toFixed(1)}s: Active speech segments indexed and ready for .ASS kinetic captions.`;
+        transcriptText = `[Offline — ${mediaWithAudio?.name || videoClip?.name}] 0.0s–${total.toFixed(1)}s: speech found and ready for captions. Sign in for a full word-by-word transcript.`;
       }
 
       state.lastTranscript = transcriptText;
@@ -3367,7 +3401,7 @@ async function runAiTool(toolId) {
         { reason: "ai-tool-color-assist", trackManualAction: "colorEdits" }
       );
       renderPreviewNow();
-      showToast(`AI Color Assist applied "${grade}" (WebGL2 + FFmpeg synced).`);
+      showToast(`AI Color applied the "${gradeLabel(grade)}" look. The export will match the preview.`);
       return;
     }
 
@@ -3428,7 +3462,7 @@ async function startLocalDeliverRender(opts = {}) {
       "deliverConsoleLog",
       "Browser Preview Mode: Launch the Windows desktop app to invoke the bundled local FFmpeg sidecar (0 credits)."
     );
-    showToast("Run inside the Belvoid Studio desktop app to execute local FFmpeg render.", "error");
+    showToast("Exporting an MP4 needs the Belvoid Studio desktop app.", "error");
     return null;
   }
 
@@ -3454,7 +3488,7 @@ async function startLocalDeliverRender(opts = {}) {
   $("cancelLocalRenderBtn").disabled = false;
   $("deliverProgressFill").style.width = "2%";
   $("deliverProgressPct").textContent = "2.0%";
-  $("deliverProgressMeta").textContent = "Starting local FFmpeg...";
+  $("deliverProgressMeta").textContent = "Starting export…";
   appendLog(
     "deliverConsoleLog",
     `Starting 0-credit local render -> ${outputPath} (${dims.width}×${dims.height} @ ${fps}fps, ${bitrateKbps ? `${bitrateKbps} kbps` : "CRF"}, loudnorm=${renderPayload.enableLoudnorm}, sidechainDucking=${renderPayload.enableSidechainDucking})`
@@ -3823,7 +3857,7 @@ function wireEvents() {
     try {
       if (walletClient.user) {
         await walletClient.signOut();
-        showToast("Signed out (offline NLE mode still active).");
+        showToast("Signed out. Editing and exporting still work offline.");
       } else if (walletClient.signInPending) {
         await walletClient.cancelSignIn();
         showToast("Browser sign-in canceled. Click Sign In whenever you're ready.");
@@ -4090,12 +4124,16 @@ async function bootstrap() {
   try {
     const info = await getDesktopInfo();
     state.desktopInfo = info;
-    $("runtimeBadge").textContent = isTauriRuntime() ? `Tauri v2 · v${info.version}` : `Web Preview · v${info.version}`;
-    $("encoderBadge").textContent = `HW: ${info.encoder || "libx264"}`;
-    $("mediaHwLabel").textContent = `${info.encoder || "libx264"} (auto-detected)`;
+    $("runtimeBadge").textContent = isTauriRuntime() ? `Desktop · v${info.version}` : `Web Preview · v${info.version}`;
+    $("runtimeBadge").title = isTauriRuntime() ? `Belvoid Studio desktop app (Tauri v2) · v${info.version}` : "Browser preview";
+    const enc = encoderPlainName(info.encoder);
+    $("encoderBadge").textContent = enc.short;
+    $("encoderBadge").title = `Export encoder: ${info.encoder || "libx264"}`;
+    $("mediaHwLabel").textContent = enc.long;
+    $("mediaHwLabel").title = `Encoder: ${info.encoder || "libx264"} (auto-detected)`;
     if (info.proxyDir) $("proxyDirLabel").textContent = info.proxyDir;
   } catch (err) {
-    $("runtimeBadge").textContent = `Offline NLE v${APP_VERSION}`;
+    $("runtimeBadge").textContent = `Works offline · v${APP_VERSION}`;
     appendLog("deliverConsoleLog", `Desktop info note: ${err}`);
   }
 
@@ -4304,7 +4342,7 @@ function applyUiMode(mode, { silent = false } = {}) {
   });
 
   if (!silent) {
-    showToast(next === "creator" ? "Creator Mode: focused 3-step workflow." : "Pro Editor Mode: full 12-track NLE & custom packs.");
+    showToast(next === "creator" ? "Creator Mode: simple 3-step editing." : "Pro Editor: all 12 tracks, Color & Audio page, and custom style packs.");
   }
 }
 
@@ -4324,7 +4362,7 @@ function renderEditorPacksUi() {
   }
   if (meta && !active) meta.textContent = "";
   if (meta && active) {
-    meta.textContent = `${active.aspectRatio} · ${active.fps}fps · Grade: ${active.colorGrade} · Avg Cut: ${active.pacing?.avgCutSec || 2.5}s`;
+    meta.textContent = `${active.aspectRatio} · ${active.fps}fps · Look: ${gradeLabel(active.colorGrade)} · Avg cut: ${active.pacing?.avgCutSec || 2.5}s`;
   }
 
   if (list) {
@@ -4489,7 +4527,7 @@ function renderAssetSearchResults() {
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:5px;margin-top:2px;">
-        <button type="button" class="btn btn-xs btn-primary">Cache &amp; + ${escapeHtml(item.trackHint || "V2")}</button>
+        <button type="button" class="btn btn-xs btn-primary" title="Saves a copy on this PC and adds it to the timeline">+ Add to ${escapeHtml(item.trackHint || "V2")}</button>
       </div>
     `;
     const addBtn = card.querySelector("button");
@@ -4508,7 +4546,7 @@ function renderAssetSearchResults() {
         showToast(`Asset cache error: ${err?.message || err}`, "error");
       } finally {
         addBtn.disabled = false;
-        addBtn.textContent = state.uiMode === "pro" ? `Cache & + ${item.trackHint || "V2"}` : "+ Add";
+        addBtn.textContent = state.uiMode === "pro" ? `+ Add to ${item.trackHint || "V2"}` : "+ Add";
       }
     });
     container.appendChild(card);

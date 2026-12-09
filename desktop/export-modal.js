@@ -32,10 +32,10 @@ export const RESOLUTIONS = [
 export const FRAME_RATES = [24, 30, 60];
 /** kbps per resolution for each preset; 0 = constant quality (CRF / CQ). */
 export const BITRATE_PRESETS = {
-  quality: { label: "Constant Quality (recommended)", kbps: { 720: 0, 1080: 0, 2160: 0 } },
-  social: { label: "Social (upload-optimized)", kbps: { 720: 5000, 1080: 10000, 2160: 35000 } },
-  high: { label: "High Bitrate (master)", kbps: { 720: 8000, 1080: 16000, 2160: 60000 } },
-  small: { label: "Small File (preview)", kbps: { 720: 2500, 1080: 5000, 2160: 16000 } }
+  quality: { label: "Best quality (recommended)", kbps: { 720: 0, 1080: 0, 2160: 0 } },
+  social: { label: "Made for uploading to social apps", kbps: { 720: 5000, 1080: 10000, 2160: 35000 } },
+  high: { label: "Highest quality (big file, for archiving)", kbps: { 720: 8000, 1080: 16000, 2160: 60000 } },
+  small: { label: "Small file (quick share)", kbps: { 720: 2500, 1080: 5000, 2160: 16000 } }
 };
 const SETTINGS_KEY = "belvoid_export_settings";
 const CLOUD_MAX_SEC = 180;
@@ -176,7 +176,7 @@ export function installExportModal(host) {
       if (!path) return null;
       const d = dims(res);
       const payload = store.toRustRenderPayload({ width: d.width, height: d.height, fps: store.edl.fps || 30 });
-      host.showToast("Rendering frame with FFmpeg…");
+      host.showToast("Saving this frame…");
       const res = await exportFramePng(payload, at, path);
       const outPath = typeof res === "string" && res ? res : res?.outputPath || path;
       host.showToast(`Frame saved: ${outPath}`);
@@ -351,10 +351,10 @@ export function installExportModal(host) {
             <div class="bv-seg" id="bvExRes">${RESOLUTIONS.map((r) => `<button type="button" data-v="${r.value}" class="${r.value === s.res ? "active" : ""}">${r.label}</button>`).join("")}</div></div>
           <div class="bv-field"><span>Frame rate</span>
             <div class="bv-seg" id="bvExFps">${FRAME_RATES.map((f) => `<button type="button" data-v="${f}" class="${f === s.fps ? "active" : ""}">${f} fps</button>`).join("")}</div></div>
-          <div class="bv-field bv-ex-adv"><span>Bitrate</span>
+          <div class="bv-field bv-ex-adv"><span title="Bitrate">Quality</span>
             <select id="bvExBitrate">${Object.entries(BITRATE_PRESETS).map(([k, p]) => `<option value="${k}" ${k === s.bitrate ? "selected" : ""}>${p.label}</option>`).join("")}</select></div>
-          <div class="bv-field bv-ex-adv"><span>Codec</span>
-            <select id="bvExCodec"><option value="h264" ${s.codec !== "hevc" ? "selected" : ""}>H.264 (auto GPU: NVENC / AMF / QSV)</option><option value="hevc" ${s.codec === "hevc" ? "selected" : ""}>HEVC H.265 (NVIDIA; falls back to H.264)</option></select></div>
+          <div class="bv-field bv-ex-adv"><span>File type</span>
+            <select id="bvExCodec" title="H.264 uses your graphics card when it can (NVENC / AMF / QSV). HEVC (H.265) needs an NVIDIA card and falls back to H.264."><option value="h264" ${s.codec !== "hevc" ? "selected" : ""}>Standard MP4: plays everywhere (H.264)</option><option value="hevc" ${s.codec === "hevc" ? "selected" : ""}>Smaller file: newer devices, NVIDIA cards (HEVC)</option></select></div>
         </div>
         <label class="bv-check"><input type="checkbox" id="bvExBurn" ${s.burn ? "checked" : ""}/> Show captions &amp; text titles in the video</label>
         <div class="bv-export-summary" id="bvExSummary"></div>
@@ -440,7 +440,7 @@ export function installExportModal(host) {
 
     const runLocal = async () => {
       if (!desktop) {
-        q("bvExStatus").textContent = "Local FFmpeg rendering runs in the Belvoid Studio desktop app. Use Cloud Render or download the app.";
+        q("bvExStatus").textContent = "Exporting on your PC needs the Belvoid Studio desktop app. Use Cloud Render here, or download the app.";
         return;
       }
       const kbps = BITRATE_PRESETS[cur.bitrate]?.kbps[cur.res] || 0;

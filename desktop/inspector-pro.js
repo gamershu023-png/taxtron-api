@@ -311,7 +311,7 @@ export function installInspectorPro(host) {
     </div>
     <div class="field-row"><label for="bvMgPos">Position</label>
       <select id="bvMgPos" style="grid-column:2 / span 2;">${MG_POSITIONS.map((p) => `<option value="${p}">${p}</option>`).join("")}</select></div>
-    <div class="bv-kf-status" id="bvMgHint">Text graphics burn in through the .ass layer; progress bars render as an animated overlay.</div>`;
+    <div class="bv-kf-status" id="bvMgHint">Titles are drawn into the exported video. Progress bars are added as an animated layer on top.</div>`;
   const capItemBox = $("inspectorCaptionItemBox");
   if (capItemBox) capItemBox.after(mgBox);
   else body.appendChild(mgBox);

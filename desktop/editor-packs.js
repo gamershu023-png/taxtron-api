@@ -22,7 +22,7 @@ export const BUILTIN_EDITOR_PACKS = [
     id: "pack-short-form-reel",
     name: "Short-Form Reel (Viral Hook)",
     category: "short-form",
-    description: "Snappy 9:16 cut with 1.12x hook zoom punch, punchy color grade, bold yellow highlight .ASS captions, and -14 LUFS audio.",
+    description: "Snappy 9:16 cut with 1.12x hook zoom punch, punchy color grade, bold yellow word-highlight captions, and even, streaming-ready loudness.",
     aspectRatio: "9:16",
     fps: 60,
     colorGrade: "punchy_brand",

@@ -40,19 +40,19 @@
           value="Untitled Belvoid Cut"
           aria-label="Project title"
         />
-        <span class="badge badge-teal hide-narrow" id="runtimeBadge">Detecting Engine...</span>
-        <span class="badge hide-compact pro-only" id="encoderBadge">Encoder: probing...</span>
+        <span class="badge badge-teal hide-narrow" id="runtimeBadge">Starting…</span>
+        <span class="badge hide-compact pro-only" id="encoderBadge" title="How exports are encoded">Checking export speed…</span>
       </div>
 
       <div class="topbar-center">
         <div class="spasta-switch" id="spastaModeSwitch" role="group" aria-label="Workspace Mode">
           <button type="button" class="spasta-btn active" id="modeCreatorBtn" data-ui-mode="creator" title="Focused 3-step Creator flow with plain-language controls">Creator<span class="bv-long"> Mode</span></button>
-          <button type="button" class="spasta-btn" id="modeProBtn" data-ui-mode="pro" title="Full multi-track NLE, custom Editor Packs, GitHub imports, and Color/Audio deck">Pro<span class="bv-long"> Editor</span></button>
+          <button type="button" class="spasta-btn" id="modeProBtn" data-ui-mode="pro" title="All 12 tracks, the Color &amp; Audio page, and custom style packs (from a folder or GitHub)">Pro<span class="bv-long"> Editor</span></button>
         </div>
         <button type="button" class="btn btn-xs pro-only" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>&#8630;<span class="bv-lbl">Undo</span></button>
         <button type="button" class="btn btn-xs pro-only" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>&#8631;<span class="bv-lbl">Redo</span></button>
         <span class="badge hide-compact pro-only" id="historyBadge">0 / 100</span>
-        <span class="badge badge-gold hide-narrow pro-only" id="localZeroCreditBadge">Local Render: 0 cr</span>
+        <span class="badge badge-gold hide-narrow pro-only" id="localZeroCreditBadge" title="Videos you export on this PC never use credits">Export on PC: free</span>
         <button type="button" class="bv-palette-btn" id="bvPaletteBtn" title="Command palette (Ctrl+K)" aria-label="Search commands"><span>Search commands…</span><kbd>Ctrl K</kbd></button>
       </div>
 
@@ -73,7 +73,7 @@
       <section class="page" id="page-media" data-page="media">
         <div class="panel">
           <div class="panel-header">
-            <span>Local Media Storage &amp; Zero-Credit Proxy Bin</span>
+            <span title="Files stay on this PC. Belvoid makes small 720p preview copies (proxies) so editing stays smooth.">Your Media (kept on this PC, free)</span>
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn btn-xs btn-primary" id="mediaImportBtn">+ Open Local Files (MP4 / MOV / MP3 / WAV / PNG)</button>
               <button type="button" class="btn btn-xs" id="mediaAddAllV1Btn">Append All Video to V1</button>
@@ -86,23 +86,23 @@
 
         <aside class="panel">
           <div class="panel-header">
-            <span>Local Media &amp; Proxy Pipeline</span>
-            <span class="badge badge-teal">0 Credits</span>
+            <span>Media Details</span>
+            <span class="badge badge-teal">Free</span>
           </div>
           <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
             <div class="inspector-section">
-              <h4>Storage Paths</h4>
+              <h4>Where things are kept</h4>
               <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;">
-                <div><strong>720p Proxies:</strong> <span id="proxyDirLabel" style="font-family:var(--font-mono);color:var(--text);">%LOCALAPPDATA%\TaxtronStudio\proxies</span></div>
-                <div style="margin-top:4px;"><strong>HW Acceleration:</strong> <span id="mediaHwLabel" style="color:var(--accent);">Auto-Detect (NVENC / AMF / QSV / libx264)</span></div>
+                <div title="Small 720p copies (proxies) used for smooth playback while you edit. Exports always use your original files."><strong>Preview copies:</strong> <span id="proxyDirLabel" style="font-family:var(--font-mono);color:var(--text);">%LOCALAPPDATA%\TaxtronStudio\proxies</span></div>
+                <div style="margin-top:4px;" title="Uses your graphics card to export faster when it can (NVIDIA NVENC, AMD AMF, Intel QSV), otherwise the processor (libx264)."><strong>Export speed-up:</strong> <span id="mediaHwLabel" style="color:var(--accent);">Checking your graphics card…</span></div>
               </div>
             </div>
             <div class="inspector-section" id="mediaSelectedDetail">
-              <h4>Selected Asset</h4>
-              <div style="color:var(--text-muted);font-size:11.5px;">Select an imported asset to inspect resolution, proxy status, waveform peaks, and track placement.</div>
+              <h4>Selected File</h4>
+              <div style="color:var(--text-muted);font-size:11.5px;">Click a file to see its size, length, sound, and preview copy.</div>
             </div>
             <div class="inspector-section" style="flex:1;display:flex;flex-direction:column;">
-              <h4>Background FFmpeg Ingest Log</h4>
+              <h4 title="Technical log from the FFmpeg import engine">Import activity</h4>
               <pre class="console-log" id="mediaIngestLog" style="min-height:160px;">Ready for offline local media import (MP4, MOV, MP3, WAV, PNG).</pre>
             </div>
           </div>
@@ -146,27 +146,27 @@
               <h4>AI tools</h4>
               <div class="ai-tools-mini-grid" id="aiCutToolsGrid">
                 <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="cut" title="AI Cut & Auto-Reframe (Dead air + 1.12x hook)">01 AI Cut</button>
-                <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="captions" title=".ASS AI Kinetic Captions">02 Captions</button>
+                <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="captions" title="Animated word-by-word captions, drawn into the video (.ass subtitles)">02 Captions</button>
                 <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="stt" title="Turn speech into text">03 Transcript</button>
                 <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="voiceover" title="AI Voiceover TTS -> A2 track">04 Voiceover</button>
                 <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="bg_removal" title="Toggle AI Background Isolation">05 BG Remove</button>
                 <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="face_mask" title="Toggle Object / Face Mask Framing">06 Face Mask</button>
-                <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="color_assist" title="AI Color Grade Assist (WebGL2 + FFmpeg)">07 Color AI</button>
-                <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="audio_enhance" title="AI Audio Enhancement (-14 LUFS + Ducking)">08 Audio AI</button>
+                <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="color_assist" title="AI picks a color look for your footage">07 Color AI</button>
+                <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="audio_enhance" title="AI evens out loudness (-14 LUFS) and lowers music under speech">08 Audio AI</button>
               </div>
             </div>
 
             <div class="tier-list" id="aiCutTierSelector">
               <button type="button" class="tier-option active" data-tier="essential">
-                <div><strong>Essential</strong><div style="font-size:10.5px;color:var(--text-muted);">Gemini Flash • Fast Cuts &amp; Captions</div></div>
+                <div><strong>Essential</strong><div style="font-size:10.5px;color:var(--text-muted);"><span title="Gemini Flash">Fast cuts &amp; captions</span></div></div>
                 <span class="tier-cost">12 cr</span>
               </button>
               <button type="button" class="tier-option" data-tier="pro">
-                <div><strong>Pro Studio</strong><div style="font-size:10.5px;color:var(--text-muted);">Claude Sonnet + Gemini Pro Director</div></div>
+                <div><strong>Pro Studio</strong><div style="font-size:10.5px;color:var(--text-muted);"><span title="Claude Sonnet + Gemini Pro">Smarter AI director: story, pacing &amp; hooks</span></div></div>
                 <span class="tier-cost">45 cr</span>
               </button>
               <button type="button" class="tier-option" data-tier="ultra">
-                <div><strong>Ultra Self-Evolving</strong><div style="font-size:10.5px;color:var(--text-muted);">Frontier Models + Creator DNA Sync</div></div>
+                <div><strong>Ultra Self-Evolving</strong><div style="font-size:10.5px;color:var(--text-muted);"><span title="Top AI models + your learned style (Creator DNA)">Best AI models, learns your editing style</span></div></div>
                 <span class="tier-cost">90 cr</span>
               </button>
             </div>
@@ -189,13 +189,16 @@
             </div>
 
             <div class="inspector-section pro-only">
-              <h4>Manual Edit-Delta Summary (Ultra DNA Sync)</h4>
-              <pre class="console-log" id="aiCutDeltaJson" style="min-height:110px;max-height:160px;">{}</pre>
+              <h4>What you changed after the AI cut</h4>
+              <p style="font-size:11.5px;color:var(--text-muted);margin:0 0 6px;">Ultra uses these changes to learn how you like to edit.</p>
+              <details><summary style="font-size:11px;cursor:pointer;color:var(--text-muted);">Show details</summary>
+              <pre class="console-log" id="aiCutDeltaJson" style="min-height:110px;max-height:160px;">{}</pre></details>
             </div>
 
             <div class="inspector-section pro-only">
-              <h4>Creator DNA (your learned editing style)</h4>
-              <pre class="console-log" id="aiCutDnaJson" style="min-height:90px;max-height:140px;">{}</pre>
+              <h4>Your learned editing style</h4>
+              <details><summary style="font-size:11px;cursor:pointer;color:var(--text-muted);">Show details</summary>
+              <pre class="console-log" id="aiCutDnaJson" style="min-height:90px;max-height:140px;">{}</pre></details>
             </div>
           </div>
         </div>
@@ -297,8 +300,8 @@
                 <h4 style="margin-bottom:6px;">AI Tools</h4>
                 <div class="ai-tools-mini-grid" id="copilotAiToolsGrid">
                   <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="cut" title="AI Cut & Auto-Reframe">Cut</button>
-                  <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="captions" title=".ASS Kinetic Captions">Captions</button>
-                  <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="stt" title="Speech-to-Text Transcription">STT</button>
+                  <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="captions" title="Animated word-by-word captions, drawn into the video (.ass subtitles)">Captions</button>
+                  <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="stt" title="Turn speech into text (speech-to-text)">Transcript</button>
                   <button type="button" class="btn btn-xs ai-tool-btn" data-ai-tool="voiceover" title="AI Voiceover TTS (A2)">Voiceover</button>
                   <button type="button" class="btn btn-xs ai-tool-btn pro-only" data-ai-tool="bg_removal" title="Background Remover">BG Remove</button>
                   <button type="button" class="btn btn-xs ai-tool-btn pro-only" data-ai-tool="face_mask" title="Object / Face Masking">Masking</button>
@@ -344,7 +347,7 @@
               </div>
 
               <div class="delta-box pro-only" id="copilotDeltaSummary">
-                <strong>Post-AI Manual Edit Delta:</strong> No AI baseline yet. Manual edits after an AI run automatically sync to <code>styleProfile</code> on Ultra runs.
+                <strong>Learning your style:</strong> run an AI cut first. Changes you make afterwards teach Ultra how you like to edit.
               </div>
             </div>
 
@@ -359,13 +362,13 @@
                 <h4>Import Local or GitHub Pack</h4>
                 <div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap;">
                   <button type="button" class="btn btn-xs" id="importPackFolderBtn">Attach Folder</button>
-                  <button type="button" class="btn btn-xs" id="importPackJsonBtn">Attach JSON</button>
+                  <button type="button" class="btn btn-xs" id="importPackJsonBtn" title="Load a style pack file (pack.json / style.json)">Attach Pack File</button>
                 </div>
                 <div style="display:flex;gap:5px;">
                   <input type="url" id="githubPackUrlInput" style="flex:1;min-width:0;font-size:11px;" placeholder="https://github.com/owner/repo" />
                   <button type="button" class="btn btn-xs btn-primary" id="importGithubPackBtn">Fetch</button>
                 </div>
-                <div id="packImportStatus" style="font-size:10.5px;color:var(--text-muted);margin-top:5px;">Supports pack.json / style.json + optional prompt.md</div>
+                <div id="packImportStatus" style="font-size:10.5px;color:var(--text-muted);margin-top:5px;" title="Supports pack.json / style.json + optional prompt.md">Load a style pack folder or file someone shared with you.</div>
               </div>
 
               <div class="inspector-section" style="margin-bottom:0;">
@@ -397,7 +400,7 @@
         <!-- ZONE 2 (Top-Center): HTML5 Canvas / WebGL2 Program Viewer -->
         <section class="panel edit-zone-viewer">
           <div class="panel-header">
-            <span>Preview<span class="pro-only"> (<span id="viewerRendererMode">WebGL2</span>)</span></span>
+            <span>Preview<span class="pro-only" id="viewerRendererWrap" title="Fast graphics-card preview (WebGL2)" hidden> (<span id="viewerRendererMode">Safe mode</span>)</span></span>
             <div style="display:flex;align-items:center;gap:6px;">
               <select id="aspectSelect" aria-label="Aspect Ratio" style="padding:2px 6px;font-size:11px;">
                 <option value="9:16">9:16 Reels (1080×1920)</option>
@@ -544,7 +547,7 @@
                 <label for="capFontName">Font</label>
                 <select id="capFontName" style="grid-column:2 / span 2;">
                   <option value="Arial">Arial (Clean Bold)</option>
-                  <option value="Impact">Impact (Kinetic Hook)</option>
+                  <option value="Impact">Impact (Bold Hook)</option>
                   <option value="Segoe UI">Segoe UI (Studio)</option>
                   <option value="Noto Sans Devanagari">Noto Sans Devanagari</option>
                 </select>
@@ -581,7 +584,7 @@
               <button type="button" class="btn btn-xs btn-active" id="toolSelectBtn" title="Select / Trim Tool (V)">V Select</button>
               <button type="button" class="btn btn-xs pro-only" id="toolBladeBtn" title="Blade Cut Tool (B)">B Blade Cut</button>
               <button type="button" class="btn btn-xs pro-only" id="splitAtPlayheadBtn" title="Split selected/active clip at playhead (Ctrl+B)">Split @ Playhead</button>
-              <span class="badge pro-only" id="magneticBadge">Magnetic V1: ON</span>
+              <span class="badge pro-only" id="magneticBadge" title="Magnetic V1: clips on the main track always butt up against each other">No gaps on V1</span>
               <span class="creator-only" style="font-size:11px;color:var(--text-muted);">Click a clip to select it · drag its edges to trim</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -615,8 +618,8 @@
       <section class="page" id="page-color" data-page="color">
         <div class="panel">
           <div class="panel-header">
-            <span>Color Grading &amp; LUT Deck (Real-Time WebGL2 + FFmpeg Parity)</span>
-            <button type="button" class="btn btn-xs" id="resetColorBtn">Reset Grade</button>
+            <span title="Looks preview live and export exactly the same (WebGL2 preview, FFmpeg export)">Color Looks</span>
+            <button type="button" class="btn btn-xs" id="resetColorBtn">Reset</button>
           </div>
           <div class="panel-body">
             <div class="lut-grid" id="lutGrid">
@@ -629,7 +632,7 @@
             </div>
 
             <div class="inspector-section">
-              <h4>Primary Color Wheels / Lift-Gamma-Gain</h4>
+              <h4>Basic Color</h4>
               <div class="field-row">
                 <label for="colorBrightness">Brightness</label>
                 <input type="range" id="colorBrightness" min="-0.35" max="0.35" step="0.01" value="0" />
@@ -651,29 +654,29 @@
 
         <div class="panel">
           <div class="panel-header">
-            <span>Audio Mastering Bus (-14 LUFS Loudnorm &amp; Sidechain Ducking)</span>
-            <span class="badge badge-teal">48kHz / AAC 192k</span>
+            <span>Sound Finishing</span>
+            <span class="badge badge-teal" title="48 kHz AAC audio at 192 kbps">High-quality sound</span>
           </div>
           <div class="panel-body">
             <div class="inspector-section">
-              <h4>Broadcast Mastering Chain</h4>
-              <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;">
+              <h4>Loudness &amp; Music</h4>
+              <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;" title="EBU R128 loudness normalization to -14 LUFS (FFmpeg loudnorm)">
                 <input type="checkbox" id="enableLoudnormCheck" checked />
-                Enable EBU R128 <strong>-14 LUFS</strong> Loudness Normalization (<code>loudnorm=I=-14</code>)
+                Even out loudness for YouTube, Instagram &amp; Spotify (-14 LUFS)
               </label>
-              <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;">
+              <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;" title="Sidechain ducking: voice on A1/A2 lowers music on A3/A4">
                 <input type="checkbox" id="enableDuckingCheck" checked />
-                Enable <strong>sidechaincompress</strong> Auto Music Ducking under Dialogue (A1/A2 &rarr; A3/A4)
+                Lower the music automatically while someone talks
               </label>
               <div class="field-row">
-                <label for="musicDuckingSlider">Ducking Depth</label>
+                <label for="musicDuckingSlider" title="Ducking depth">Music drop</label>
                 <input type="range" id="musicDuckingSlider" min="-24" max="-4" step="1" value="-14" />
                 <span class="field-val" id="musicDuckingVal">-14 dB</span>
               </div>
             </div>
 
             <div class="inspector-section">
-              <h4>Track Console (A1 – A6)</h4>
+              <h4>Track Volumes (A1 – A6)</h4>
               <div class="mixer-grid" id="audioMixerGrid"></div>
             </div>
           </div>

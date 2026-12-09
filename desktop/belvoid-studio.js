@@ -190,10 +190,10 @@ export function installBelvoidStudio(baseHost) {
       }, { reason: "audio-toggle", trackManualAction: "audioEdits" });
       host.showToast(`${label}: ${store.edl[key] ? "ON" : "OFF"}`);
     }, { checked: () => Boolean(store.edl[key]) });
-  toggleAudio("enableLoudnorm", "Loudness Normalize (-14 LUFS)");
+  toggleAudio("enableLoudnorm", "Even Out Loudness (-14 LUFS)");
   toggleAudio("enableSidechainDucking", "Auto-Duck Music under Voice");
-  toggleAudio("noiseGate", "Noise Gate");
-  toggleAudio("deHum", "De-Hum");
+  toggleAudio("noiseGate", "Cut Hiss Between Words (noise gate)");
+  toggleAudio("deHum", "Remove Hum (de-hum)");
 
   // Transport
   reg("transport.playPause", "Play / Pause", "Playback", () => host.togglePlayPause());

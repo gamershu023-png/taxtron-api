@@ -120,7 +120,7 @@ export function installTimelineTools(host, registry) {
     host.$("bvSnapBtn").classList.toggle("btn-active", Boolean(edl.snapping));
     slip.classList.toggle("btn-active", host.state.activeTool === "slip");
     const badge = host.$("magneticBadge");
-    if (badge) badge.textContent = `Magnetic V1: ON · Ripple: ${edl.rippleEdit ? "ON" : "OFF"}`;
+    if (badge) badge.textContent = `No gaps on V1 · Ripple: ${edl.rippleEdit ? "on" : "off"}`;
   };
   host.store.subscribe(sync);
   document.addEventListener("belvoid:tool", sync);

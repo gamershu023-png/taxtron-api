@@ -75,10 +75,10 @@ export function installAudioChain(host) {
     extra.innerHTML = `
       <div class="field-row"><label for="bvLufsTarget">Loudness Target</label>
         <select id="bvLufsTarget" style="grid-column:2 / span 2;">${LOUDNESS_TARGETS.map((t) => `<option value="${t.value}">${t.label}</option>`).join("")}</select></div>
-      <label class="bv-check"><input type="checkbox" id="bvNoiseGate"/> Noise Gate on dialogue (removes room hiss between words)</label>
-      <div class="field-row"><label for="bvGateDb">Gate Threshold</label><input type="range" id="bvGateDb" min="-60" max="-20" step="1" value="-42"/><span class="field-val" id="bvGateDbVal">-42 dB</span></div>
-      <label class="bv-check"><input type="checkbox" id="bvDeHum"/> De-Hum (mains notch + rumble high-pass)</label>
-      <div class="field-row"><label for="bvHumFreq">Mains Frequency</label>
+      <label class="bv-check" title="Noise gate on dialogue tracks"><input type="checkbox" id="bvNoiseGate"/> Silence room hiss between words</label>
+      <div class="field-row"><label for="bvGateDb" title="Noise gate threshold: sound quieter than this is muted">Hiss level</label><input type="range" id="bvGateDb" min="-60" max="-20" step="1" value="-42"/><span class="field-val" id="bvGateDbVal">-42 dB</span></div>
+      <label class="bv-check" title="De-hum: mains notch filter + rumble high-pass"><input type="checkbox" id="bvDeHum"/> Remove electrical hum and low rumble</label>
+      <div class="field-row"><label for="bvHumFreq" title="Mains frequency">Power in your country</label>
         <select id="bvHumFreq" style="grid-column:2 / span 2;"><option value="50">50 Hz (India, EU, UK)</option><option value="60">60 Hz (US, Canada)</option></select></div>`;
     master.appendChild(extra);
     const commit = (fn, reason) => store.commit(fn, { reason, trackManualAction: "audioEdits" });
@@ -98,8 +98,8 @@ export function installAudioChain(host) {
     sec.innerHTML = `<h4>Audio Polish</h4>
       <div class="field-row"><label for="bvQuickLufs">Loudness</label>
         <select id="bvQuickLufs" style="grid-column:2 / span 2;"><option value="off">Off</option>${LOUDNESS_TARGETS.map((t) => `<option value="${t.value}">${t.label}</option>`).join("")}</select></div>
-      <label class="bv-check"><input type="checkbox" id="bvQuickGate"/> Noise gate</label>
-      <label class="bv-check"><input type="checkbox" id="bvQuickHum"/> De-hum</label>
+      <label class="bv-check" title="Noise gate"><input type="checkbox" id="bvQuickGate"/> Cut hiss between words</label>
+      <label class="bv-check" title="De-hum"><input type="checkbox" id="bvQuickHum"/> Remove hum</label>
       <label class="bv-check"><input type="checkbox" id="bvQuickDuck"/> Auto-duck music under voice</label>`;
     insp.appendChild(sec);
     sec.querySelector("#bvQuickLufs").addEventListener("change", (e) => {
