@@ -189,7 +189,9 @@ export default async function handler(req, res) {
       stage: modalData.stage || initialJob.stage,
       progress: Number(modalData.progress) || 15,
       message: modalData.message || initialJob.message,
-      modalCallId: modalData.callId || null
+      modalCallId: modalData.callId || null,
+      // Clip settings this cloud worker understands (older workers send none and ignore them).
+      workerFeatures: Array.isArray(modalData.features) ? modalData.features.map(String).slice(0, 20) : []
     });
   } catch (err) {
     console.error("[cloud-render] Error:", err);

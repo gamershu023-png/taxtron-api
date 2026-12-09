@@ -48,7 +48,6 @@ render_image = (
         "fonts-dejavu-core",
         "fonts-liberation",
         "fonts-noto-core",
-        "fonts-lohit-devanagari",
         "libnss3",
         "libatk1.0-0",
         "libatk-bridge2.0-0",
@@ -399,7 +398,7 @@ def _snap_cuts_to_beats(
         dur = (out_sec - in_sec) / speed
         target_end = cursor + dur
 
-        if idx < len(cuts) - 1:
+        if idx < len(cuts) - 1 and not cut.get("freeze"):
             nearest = min(beat_times, key=lambda b: abs(b - target_end))
             delta = nearest - target_end
             if abs(delta) <= 0.22:
@@ -511,15 +510,23 @@ def _normalize_edl_for_cloud(
         max_out = max(0.25, dur - pad)
         in_raw = cut.get("inSec") if cut.get("inSec") is not None else cut.get("startSec")
         out_raw = cut.get("outSec") if cut.get("outSec") is not None else cut.get("endSec")
-        in_sec = max(0.0, min(float(in_raw or 0.0), max(0.0, max_out - 0.25)))
-        out_sec = max(in_sec + 0.25, min(float(out_raw or max_out), max_out))
-        speed = max(0.65, min(1.75, float(cut.get("speed") or 1.0)))
+        clip_layout = _clean_clip_layout(cut)
+        if clip_layout["freeze"]:
+            # Freeze frame: hold one source frame for the clip's length (not limited by the source length).
+            hold = max(0.1, min(30.0, float(out_raw or 0.0) - float(in_raw or 0.0)))
+            in_sec = max(0.0, min(float(in_raw or 0.0), max(0.0, dur - 0.1)))
+            out_sec = in_sec + hold
+        else:
+            in_sec = max(0.0, min(float(in_raw or 0.0), max(0.0, max_out - 0.25)))
+            out_sec = max(in_sec + 0.25, min(float(out_raw or max_out), max_out))
+        speed = 1.0 if clip_layout["freeze"] else max(0.65, min(1.75, float(cut.get("speed") or 1.0)))
         transition = str(cut.get("transition") or "cut")
         if transition not in {"cut", "whip_pan", "zoom_in", "glitch", "dissolve", "shake"}:
             transition = "cut"
         clean_cuts.append(
             {
                 **cut,
+                **clip_layout,
                 "clipId": clip_id,
                 "inSec": round(in_sec, 3),
                 "outSec": round(out_sec, 3),
@@ -647,7 +654,7 @@ def _build_ass_subtitles(
     # Auto-select Devanagari-capable font whenever Hindi/Marathi script appears in captions
     all_caption_text = " ".join(str(c.get("text") or "") for c in captions)
     has_devanagari = any("\u0900" <= ch <= "\u097F" for ch in all_caption_text)
-    font_name = "Lohit Devanagari" if has_devanagari else "Noto Sans"
+    font_name = "Noto Sans Devanagari" if has_devanagari else "Noto Sans"
 
     header = f"""[Script Info]
 ScriptType: v4.00+
@@ -719,6 +726,44 @@ XFADE_TRANSITION_MAP = {
 }
 
 
+CLIP_FIT_MODES = ("fill", "fit", "blur")
+CLOUD_CLIP_FEATURES = ["fitMode", "flip", "freeze", "muteAudio"]
+
+
+def _clean_clip_layout(cut: dict[str, Any]) -> dict[str, Any]:
+    """Desktop clip framing fields: fitMode fill|fit|blur, flipH/flipV mirror, freeze (hold one frame), muteAudio."""
+    fit_mode = str(cut.get("fitMode") or "fill").strip().lower()
+    return {
+        "fitMode": fit_mode if fit_mode in CLIP_FIT_MODES else "fill",
+        "flipH": bool(cut.get("flipH")),
+        "flipV": bool(cut.get("flipV")),
+        "freeze": bool(cut.get("freeze")),
+        "muteAudio": bool(cut.get("muteAudio")) or bool(cut.get("freeze")),
+    }
+
+
+def build_frame_fit_vf(width: int, height: int, fit_mode: str = "fill") -> str:
+    """Fit the picture into width x height the same way Belvoid Studio's local export does.
+
+    fill: crop to fill the frame. fit: whole picture with dark bars. blur: whole picture over a soft blurred copy.
+    """
+    if fit_mode == "fit":
+        return (
+            f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
+            f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=0x080B12"
+        )
+    if fit_mode == "blur":
+        radius = int(max(4, min(60, round(min(width, height) / 40))))
+        return (
+            "split=2[fitbg][fitfg];"
+            f"[fitbg]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},"
+            f"boxblur={radius}:2,eq=brightness=-0.06:saturation=0.9[fitbg2];"
+            f"[fitfg]scale={width}:{height}:force_original_aspect_ratio=decrease[fitfg2];"
+            "[fitbg2][fitfg2]overlay=(W-w)/2:(H-h)/2"
+        )
+    return f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}"
+
+
 def get_zoom_scale(cut_or_flag: Any, local_time_sec: float) -> float:
     """Shared cubic ease-out zoom punch curve (1.0 -> 1.12 over 0.45s), matching TaxtronEDL.getZoomScale."""
     if isinstance(cut_or_flag, dict):
@@ -739,10 +784,29 @@ def build_zoompan_vf_parts(
     fps: int,
     speed: float = 1.0,
     zoom_punch: bool = True,
+    fit_mode: str = "fill",
+    flip_h: bool = False,
+    flip_v: bool = False,
+    freeze_hold_sec: float = 0.0,
 ) -> list[str]:
-    """Build deterministic FFmpeg filter stages matching Canvas 2D cover crop and cubic zoompan (1.0 -> 1.12 over 0.45s)."""
+    """Build deterministic FFmpeg filter stages matching Canvas 2D cover crop and cubic zoompan (1.0 -> 1.12 over 0.45s).
+
+    Also applies the desktop clip settings: mirror/flip, Fill/Fit/Blur framing and freeze frames.
+    """
     safe_fps = max(1, int(fps))
     safe_speed = max(0.65, min(1.75, float(speed or 1.0)))
+    prefix: list[str] = []
+    if freeze_hold_sec > 0:
+        # Keep the first frame at the cut's in-point and hold it.
+        prefix += [
+            "trim=end_frame=1",
+            f"tpad=stop_mode=clone:stop_duration={freeze_hold_sec + 0.1:.3f}",
+        ]
+        safe_speed = 1.0
+    if flip_h:
+        prefix.append("hflip")
+    if flip_v:
+        prefix.append("vflip")
     if zoom_punch:
         pre_w = int(round(width * 1.14))
         pre_h = int(round(height * 1.14))
@@ -753,8 +817,8 @@ def build_zoompan_vf_parts(
             f"(1-pow(1-min(1,(on/{safe_fps})/{ZOOM_PUNCH_RAMP_SEC:.2f}),3))"
         )
         return [
-            f"scale={pre_w}:{pre_h}:force_original_aspect_ratio=increase",
-            f"crop={pre_w}:{pre_h}",
+            *prefix,
+            build_frame_fit_vf(pre_w, pre_h, fit_mode),
             f"setpts=PTS/{safe_speed:.4f}",
             f"fps={safe_fps}",
             "setsar=1",
@@ -765,8 +829,8 @@ def build_zoompan_vf_parts(
             ),
         ]
     return [
-        f"scale={width}:{height}:force_original_aspect_ratio=increase",
-        f"crop={width}:{height}",
+        *prefix,
+        build_frame_fit_vf(width, height, fit_mode),
         f"setpts=PTS/{safe_speed:.4f}",
         f"fps={safe_fps}",
         "setsar=1",
@@ -827,8 +891,10 @@ def _concat_cuts_ffmpeg(
     for idx, cut in enumerate(cuts):
         src = clip_paths[cut["clipId"]]
         in_sec = float(cut["inSec"])
-        dur_sec = max(0.25, float(cut["outSec"]) - in_sec)
-        speed = max(0.65, min(1.75, float(cut.get("speed") or 1.0)))
+        layout = _clean_clip_layout(cut)
+        freeze_hold = max(0.1, float(cut["outSec"]) - in_sec) if layout["freeze"] else 0.0
+        dur_sec = 0.5 if freeze_hold else max(0.25, float(cut["outSec"]) - in_sec)
+        speed = 1.0 if freeze_hold else max(0.65, min(1.75, float(cut.get("speed") or 1.0)))
         zoom_punch = (
             bool(cut["zoomPunch"])
             if "zoomPunch" in cut and cut["zoomPunch"] is not None
@@ -836,13 +902,24 @@ def _concat_cuts_ffmpeg(
         )
         seg_out = work_dir / f"seg_{idx:03d}.mp4"
 
-        vf_parts = build_zoompan_vf_parts(width, height, fps, speed=speed, zoom_punch=zoom_punch)
+        vf_parts = build_zoompan_vf_parts(
+            width,
+            height,
+            fps,
+            speed=speed,
+            zoom_punch=zoom_punch,
+            fit_mode=layout["fitMode"],
+            flip_h=layout["flipH"],
+            flip_v=layout["flipV"],
+            freeze_hold_sec=freeze_hold,
+        )
+        out_len_args = ["-t", f"{freeze_hold:.3f}"] if freeze_hold else []
         if grade_vf:
             vf_parts.append(grade_vf)
         vf_parts.append("format=yuv420p")
         vf = ",".join(vf_parts)
 
-        if _has_audio_stream(src):
+        if _has_audio_stream(src) and not layout["muteAudio"]:
             atempo = max(0.5, min(2.0, speed))
             cmd = [
                 "ffmpeg",
@@ -871,7 +948,7 @@ def _concat_cuts_ffmpeg(
                 str(seg_out),
             ]
         else:
-            out_dur = dur_sec / speed
+            out_dur = freeze_hold or dur_sec / speed
             cmd = [
                 "ffmpeg",
                 "-y",
@@ -893,6 +970,7 @@ def _concat_cuts_ffmpeg(
                 "0:v:0",
                 "-map",
                 "1:a:0",
+                *out_len_args,
                 "-shortest",
                 *encoder_args,
                 "-pix_fmt",
@@ -910,7 +988,7 @@ def _concat_cuts_ffmpeg(
 
         subprocess.run(cmd, check=True, capture_output=True)
         segment_files.append(seg_out)
-        seg_durations.append(dur_sec / speed)
+        seg_durations.append(freeze_hold or dur_sec / speed)
 
     has_xfade = len(segment_files) >= 2 and any(
         str(c.get("transition") or "cut") != "cut" for c in cuts[1:]
@@ -2231,6 +2309,7 @@ def trigger_render(payload: dict[str, Any]) -> dict[str, Any]:
         "progress": 15,
         "message": "Queued on Taxtron Cloud T4 GPU worker..." if is_pro_1080 else "Queued on Taxtron Cloud CPU worker...",
         "callId": getattr(call, "object_id", None),
+        "features": CLOUD_CLIP_FEATURES,
     }
 
 

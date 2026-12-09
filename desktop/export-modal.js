@@ -78,8 +78,26 @@ export function buildCloudCuts(edl) {
       endSec: Number(c.endSec) || 0,
       speed: Math.max(0.65, Math.min(1.75, Number(c.speed) || 1)),
       transition: map[c.transition] || "cut",
-      zoomPunch: Boolean(c.zoomPunch)
+      zoomPunch: Boolean(c.zoomPunch),
+      fitMode: ["fit", "blur"].includes(c.fitMode) ? c.fitMode : "fill",
+      flipH: Boolean(c.flipH),
+      flipV: Boolean(c.flipV),
+      freeze: Boolean(c.freeze),
+      muteAudio: Boolean(c.muteAudio)
     }));
+}
+
+/**
+ * Clip settings used on the timeline that the cloud worker reported it can't render,
+ * in plain words, so the user hears about it instead of getting a silently different video.
+ */
+export function cloudUnsupportedSettings(cuts, workerFeatures) {
+  const has = new Set(Array.isArray(workerFeatures) ? workerFeatures : []);
+  const out = [];
+  if (!has.has("fitMode") && cuts.some((c) => c.fitMode && c.fitMode !== "fill")) out.push("Fit / Blurred background framing (clips will fill the frame instead)");
+  if (!has.has("flip") && cuts.some((c) => c.flipH || c.flipV)) out.push("Mirror / Flip");
+  if (!has.has("freeze") && cuts.some((c) => c.freeze)) out.push("Freeze frames (they will play as normal video)");
+  return out;
 }
 
 function mimeFor(media) {
@@ -296,6 +314,8 @@ export function installExportModal(host) {
     const renderData = await renderRes.json().catch(() => ({}));
     if (!renderRes.ok) throw new Error(renderData.error || `cloud-render failed (HTTP ${renderRes.status}).`);
     if (!renderData.cloudConfigured) throw new Error(renderData.reason || "Cloud worker unavailable right now.");
+    const skipped = cloudUnsupportedSettings(cuts, renderData.workerFeatures);
+    if (skipped.length) onStage(`Heads up: the cloud server can't do ${skipped.join(", ")} yet. Render on this PC to keep them.`, 34);
 
     const jobId = renderData.jobId;
     const started = Date.now();
@@ -308,7 +328,7 @@ export function installExportModal(host) {
       const job = st?.job;
       if (job) {
         onStage(`${job.message || job.stage} (${job.stage})`, 35 + (Number(job.progress) || 0) * 0.65);
-        if (job.stage === "ready" && (job.downloadUrl || job.outputUrl)) return { jobId, downloadUrl: job.downloadUrl || job.outputUrl };
+        if (job.stage === "ready" && (job.downloadUrl || job.outputUrl)) return { jobId, downloadUrl: job.downloadUrl || job.outputUrl, skipped };
         if (job.stage === "failed") throw new Error(job.error || "Cloud render failed.");
       }
       if (Date.now() - started > 25 * 60 * 1000) throw new Error("Cloud render timed out after 25 minutes.");
@@ -345,7 +365,7 @@ export function installExportModal(host) {
         <div class="bv-export-status" id="bvExStatus">${desktop ? `Local render · 0 credits · ${total.toFixed(1)}s timeline` : "Browser preview: export a PNG frame here, or render in the cloud (sign-in required, ≤180s)."}</div>
         <div class="bv-export-cloud" id="bvExCloudBox">
           <strong>Cloud render fallback</strong>
-          <p>Uploads your V1 clips (≤150 MB each) and renders cuts, captions and grade on the Belvoid cloud GPU. Keyframes, overlays and motion graphics render locally only.</p>
+          <p>Uploads your main video clips (up to 150 MB each) and renders cuts, captions, color, framing (Fill / Fit / Blurred background), mirror and freeze frames on the Belvoid cloud. Photos, extra video layers, animations and text graphics only come out in a render on this PC.</p>
         </div>
       </div>`;
     const m = openModal({
@@ -486,7 +506,10 @@ export function installExportModal(host) {
         });
         setProgress(100, "Cloud render ready.");
         const box = q("bvExCloudBox");
-        box.innerHTML = `<strong>Cloud render ready</strong><p><a href="#" id="bvExCloudLink">Download the MP4</a> (job ${host.escapeHtml(result.jobId)})</p>`;
+        const skippedNote = result.skipped?.length
+          ? `<p class="bv-export-warn">Not included in this cloud video: ${result.skipped.map((t) => host.escapeHtml(t)).join("; ")}. Use Render MP4 on this PC to keep them.</p>`
+          : "";
+        box.innerHTML = `<strong>Cloud render ready</strong><p><a href="#" id="bvExCloudLink">Download the MP4</a> (job ${host.escapeHtml(result.jobId)})</p>${skippedNote}`;
         box.querySelector("#bvExCloudLink").addEventListener("click", (e) => {
           e.preventDefault();
           if (desktop) openExternalUrl(result.downloadUrl).catch((err) => host.showToast(`Could not open link: ${err}`, "error"));

@@ -1149,6 +1149,10 @@ body.bv-minimap-on .bv-minimap {
 .bv-export-cloud strong {
   color: var(--text);
 }
+.bv-export-cloud .bv-export-warn {
+  color: #ffcf66;
+  margin-top: 6px;
+}
 .bv-export-cloud a {
   color: var(--accent);
 }
