@@ -64,7 +64,7 @@ export default async function handler(req, res) {
     const effectiveDuration = Math.max(Number(edl.totalDuration) || 0, computedDuration);
     if (effectiveDuration > 180.5) {
       return res.status(400).json({
-        error: `Timeline duration (${Math.round(effectiveDuration)}s) exceeds the 3-minute (180s) Web Cloud render cap. Download Belvoid Studio (v2.1.1) for unlimited 0-credit local 4K exports with no duration cap.`
+        error: `Timeline duration (${Math.round(effectiveDuration)}s) exceeds the 3-minute (180s) Web Cloud render cap. Download Belvoid Studio (v2.1.2) for unlimited 0-credit local 4K exports with no duration cap.`
       });
     }
 

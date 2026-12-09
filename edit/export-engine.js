@@ -1457,7 +1457,7 @@
           const MAX_CLOUD_BYTES = 150 * 1024 * 1024;
           if (edl && Number(edl.totalDuration) > 180.5) {
             throw new Error(
-              `Timeline duration (${Math.round(edl.totalDuration)}s) exceeds the 3-minute (180s) Web Cloud cap. Download Belvoid Studio (v2.1.1) for unlimited 0-credit local 4K exports with no duration limit.`
+              `Timeline duration (${Math.round(edl.totalDuration)}s) exceeds the 3-minute (180s) Web Cloud cap. Download Belvoid Studio (v2.1.2) for unlimited 0-credit local 4K exports with no duration limit.`
             );
           }
 
@@ -1469,7 +1469,7 @@
             }
             if ((clip.file.size || 0) > MAX_CLOUD_BYTES) {
               throw new Error(
-                `Clip "${clip.fileName || slot.clipId}" exceeds the 150 MB Web Cloud upload limit. Use Belvoid Studio (v2.1.1) for unlimited 0-credit local multi-GB 4K editing.`
+                `Clip "${clip.fileName || slot.clipId}" exceeds the 150 MB Web Cloud upload limit. Use Belvoid Studio (v2.1.2) for unlimited 0-credit local multi-GB 4K editing.`
               );
             }
             const basePct = 8 + Math.round((i / uploadData.uploads.length) * 18);

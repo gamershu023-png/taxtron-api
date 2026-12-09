@@ -1,20 +1,17 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.1.1",
+  "latestVersion": "2.1.2",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-09",
-  "title": "Belvoid Studio 2.1.1",
+  "title": "Belvoid Studio 2.1.2",
   "highlights": [
-    "Creator Pop captions keep the space after the highlighted word (no more \"GOLDENHOUR\")",
-    "Long captions wrap onto a second line in the exported video instead of running off the edges, and the preview now matches the export's caption size",
-    "Cloud render now keeps Fill / Fit / Blurred background framing, mirror and flip, and freeze frames",
-    "If the cloud can't do a setting, the app tells you in plain words instead of quietly dropping it",
-    "Pro Editor speaks plainer: technical terms moved into tooltips and \"Show details\"",
-    "Clearer export choices (Standard MP4 or smaller HEVC file) and plain cloud progress messages"
+    "AI Auto-Cut no longer stops with a JSON error on longer edits: if the AI's plan comes back cut off, it asks again with more room and keeps the finished part",
+    "When Auto-Cut can't finish, you get a plain message and any unused credits go back to your wallet",
+    "Cloud AI waits up to 2 minutes for big edits instead of giving up after 68 seconds"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.1.1_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.1.2_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }
