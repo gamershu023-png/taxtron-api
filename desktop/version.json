@@ -1,17 +1,18 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.1.2",
+  "latestVersion": "2.1.3",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-09",
-  "title": "Belvoid Studio 2.1.2",
+  "title": "Belvoid Studio 2.1.3",
   "highlights": [
-    "AI Auto-Cut no longer stops with a JSON error on longer edits: if the AI's plan comes back cut off, it asks again with more room and keeps the finished part",
-    "When Auto-Cut can't finish, you get a plain message and any unused credits go back to your wallet",
-    "Cloud AI waits up to 2 minutes for big edits instead of giving up after 68 seconds"
+    "The web editor accepts videos recorded in a browser (screen recorders, WhatsApp Web) instead of refusing them as \"over 5 minutes\"",
+    "The export window shows the real length of your video, and says when music or titles past the end are left out",
+    "On phones, the web editor's top bar no longer hides the logo",
+    "New status page (taxtron.in/status) shows at a glance whether the app, the AI and the download are working"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.1.2_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.1.3_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

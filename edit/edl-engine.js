@@ -1585,7 +1585,7 @@
         } else if (credits <= 0) {
           checks.exportFormat.ok = false;
           checks.exportFormat.detail = "0-Credit 1080p/4K local exports available in Belvoid Studio";
-          warnings.push("Download Belvoid Studio (v2.1.2) for unlimited 0-credit local 1080p/4K GPU exports.");
+          warnings.push("Download Belvoid Studio (v2.1.3) for unlimited 0-credit local 1080p/4K GPU exports.");
         } else {
           checks.exportFormat.detail = `MP4 H.264/AAC 48kHz (${expectedDims.width}×${expectedDims.height}) • ${credits} credit${credits === 1 ? "" : "s"} ready`;
         }
