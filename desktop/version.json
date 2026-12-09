@@ -1,21 +1,24 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.0.1",
+  "latestVersion": "2.1.0",
   "minSupportedVersion": "1.0.0",
-  "releaseDate": "2026-12-08",
-  "title": "Belvoid Studio 2.0.1",
+  "releaseDate": "2026-12-09",
+  "title": "Belvoid Studio 2.1.0",
   "highlights": [
-    "Fixed the top bar overlapping on 1280-1366 px screens and 125-150% Windows scaling",
-    "File, Edit, View and Help menus and the + Graphic menu now open properly",
-    "Preview no longer goes black after cuts while playing",
-    "Remove Silence (free) is now in Creator Mode",
-    "Plain-language Creator Mode with simple clip controls (zoom, speed, volume, fades)",
-    "New projects pick an editing style that matches their shape (16:9, 9:16)",
-    "Pro timeline keeps V1 in view; tabs numbered in order"
+    "Right-click menu on clips with every everyday edit in one place",
+    "Fill, Fit or Fit with blurred background: put landscape clips in Shorts and Reels without cutting off the sides",
+    "Mirror and flip clips",
+    "Freeze frame (Shift+F)",
+    "Copy, paste at the playhead and duplicate (Ctrl+C, Ctrl+V, Ctrl+D)",
+    "Detach a clip's audio to move it on its own",
+    "Timeline markers (M) and one-click YouTube chapters",
+    "Record a voiceover from your microphone right onto the timeline",
+    "Fit music to the video length with a fade-out",
+    "Importing several clips at once puts them all on the timeline"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.0.1_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.1.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }
