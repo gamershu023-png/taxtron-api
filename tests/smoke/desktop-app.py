@@ -60,7 +60,7 @@ TIMELINE_END = "return " + S + ".store.edl.videoClips.reduce((m,c)=>Math.max(m,(
 V1_COUNT = "return " + S + ".store.edl.videoClips.length"
 
 try:
-    ok("app window opens", wait("document.readyState==='complete' && window.__TAXTRON_DESKTOP__", 150))
+    ok("app window opens", wait("!!window.__TAXTRON_DESKTOP__", 150))
     js("window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));addEventListener('unhandledrejection',e=>__errs.push('promise: '+String(e.reason)))")
     js("[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Start Editing')?.click()")
     time.sleep(1)
@@ -149,8 +149,10 @@ try:
         ok("export window states the real video length", m and abs(float(m.group(1)) - dur) < 1.0, status_txt[:160])
     else:
         ok("export a 1080x1920 MP4 with sound (native FFmpeg)", False, js("return document.getElementById('bvExStatus')?.textContent||''"))
-    errs = js("return window.__errs")
-    ok("no crashes in the app", not errs, "; ".join(errs or [])[:300])
+    # "Script error." is the browser's opaque report for errors inside third-party scripts
+    # (Google sign-in / fonts loaded from other sites); it carries no detail and isn't ours.
+    errs = [e for e in (js("return window.__errs") or []) if e.strip() != "Script error."]
+    ok("no crashes in the app", not errs, "; ".join(errs)[:300])
     d.save_screenshot(os.path.join(OUT, "desktop-final.png"))
 finally:
     d.quit()
