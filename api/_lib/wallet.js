@@ -649,3 +649,78 @@ export async function updateStyleProfile(db, uid, styleUpdate = {}) {
     return mergedProfile;
   });
 }
+
+/**
+ * Atomically take back the credits of a refunded credit-pack payment.
+ * Idempotent on `refundId` (one `refund_<refundId>` transaction doc per Razorpay refund).
+ * A partial refund removes credits in proportion to the refunded amount.
+ * The balance never goes below 0: credits already spent are recorded as `uncoveredCredits`.
+ */
+export async function reverseWalletTopUp(db, uid, packIdOrObj, refundMeta = {}) {
+  if (!db || typeof db.runTransaction !== "function") {
+    const err = new Error("Valid Firestore Admin db instance is required for reverseWalletTopUp.");
+    err.statusCode = 500;
+    throw err;
+  }
+  const safeUid = String(uid || "").trim().replace(/[^a-zA-Z0-9_.:-]/g, "").slice(0, 128);
+  const pack = resolveCreditPack(packIdOrObj);
+  if (!safeUid || !pack) {
+    const err = new Error("uid and a known credit pack are required to reverse a top-up.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const paymentId = sanitizeId(refundMeta.paymentId, "pay");
+  const refundId = sanitizeId(refundMeta.refundId, "rfnd");
+  const refundPaise = Math.max(0, Math.round(Number(refundMeta.amountPaise) || pack.amountPaise));
+  const share = Math.min(1, refundPaise / pack.amountPaise);
+  const creditsToRemove = Math.min(pack.credits, Math.round(pack.credits * share));
+
+  const walletRef = getWalletDocRef(db, safeUid);
+  const topupRef = getTransactionDocRef(db, safeUid, `topup_${paymentId}`);
+  const refundRef = getTransactionDocRef(db, safeUid, `refund_${refundId}`);
+
+  return db.runTransaction(async (tx) => {
+    const walletSnap = await tx.get(walletRef);
+    const topupSnap = await tx.get(topupRef);
+    const refundSnap = await tx.get(refundRef);
+    const nowIso = new Date().toISOString();
+    const walletData = walletSnap && walletSnap.exists ? walletSnap.data() || {} : {};
+    const balance = Number.isFinite(Number(walletData.balance)) ? Number(walletData.balance) : 0;
+
+    if (refundSnap && refundSnap.exists) {
+      const prev = refundSnap.data() || {};
+      return { alreadyReversed: true, creditsRemoved: Number(prev.creditsRemoved || 0), balanceAfter: balance };
+    }
+
+    if (!topupSnap || !topupSnap.exists) {
+      // Never credited (refund before verification): record it so a late credit is skipped.
+      tx.set(refundRef, {
+        type: "refund_payment", packId: pack.id, paymentId, refundId, refundPaise,
+        creditsRemoved: 0, status: "no_topup", createdAt: nowIso, updatedAt: nowIso
+      });
+      return { alreadyReversed: false, creditsRemoved: 0, balanceAfter: balance, noTopUp: true };
+    }
+
+    const removed = Math.min(balance, creditsToRemove);
+    const newBalance = balance - removed;
+    tx.set(walletRef, { balance: newBalance, updatedAt: nowIso }, { merge: true });
+    tx.set(topupRef, { refundedPaise: refundPaise, refundedAt: nowIso, updatedAt: nowIso }, { merge: true });
+    tx.set(refundRef, {
+      type: "refund_payment",
+      packId: pack.id,
+      paymentId,
+      refundId,
+      refundPaise,
+      amount: -removed,
+      creditsRemoved: removed,
+      uncoveredCredits: creditsToRemove - removed,
+      status: "completed",
+      balanceBefore: balance,
+      balanceAfter: newBalance,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    });
+    return { alreadyReversed: false, creditsRemoved: removed, uncoveredCredits: creditsToRemove - removed, balanceAfter: newBalance };
+  });
+}

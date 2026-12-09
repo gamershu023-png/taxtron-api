@@ -164,6 +164,33 @@ async function initReleaseNotes() {
 }
 
 /* ---------- 6. Google sign-in + wallet ---------- */
+let accountPromise = null;
+/** Load Firebase once; resolves to { fb, auth, db, provider } or null when it cannot load. */
+function loadAccount() {
+  if (accountPromise) return accountPromise;
+  accountPromise = (async () => {
+    try {
+      const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
+      const [appMod, authMod, storeMod] = await Promise.all([
+        import(`${base}/firebase-app.js`),
+        import(`${base}/firebase-auth.js`),
+        import(`${base}/firebase-firestore.js`)
+      ]);
+      const fb = { ...appMod, ...authMod, ...storeMod };
+      const app = fb.initializeApp(firebaseConfig);
+      const auth = fb.getAuth(app);
+      const db = fb.getFirestore(app);
+      const provider = new fb.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      return { fb, auth, db, provider };
+    } catch (err) {
+      console.warn("[Belvoid] Sign-in unavailable:", err && err.message);
+      return null;
+    }
+  })();
+  return accountPromise;
+}
+
 async function initAccount() {
   const signInBtn = $("#homeSignInBtn");
   const chip = $("#homeAuthChip");
@@ -173,27 +200,13 @@ async function initAccount() {
   const signOutBtn = $("#homeSignOutBtn");
   if (!signInBtn || !chip) return;
 
-  let fb;
-  try {
-    const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
-    const [appMod, authMod, storeMod] = await Promise.all([
-      import(`${base}/firebase-app.js`),
-      import(`${base}/firebase-auth.js`),
-      import(`${base}/firebase-firestore.js`)
-    ]);
-    fb = { ...appMod, ...authMod, ...storeMod };
-  } catch (err) {
-    console.warn("[Belvoid] Sign-in unavailable:", err && err.message);
+  const acct = await loadAccount();
+  if (!acct) {
     signInBtn.disabled = true;
     signInBtn.title = "Sign-in could not load. Check your connection or content blocker.";
     return;
   }
-
-  const app = fb.initializeApp(firebaseConfig);
-  const auth = fb.getAuth(app);
-  const db = fb.getFirestore(app);
-  const provider = new fb.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
+  const { fb, auth, db, provider } = acct;
 
   signInBtn.addEventListener("click", async () => {
     signInBtn.disabled = true;
@@ -243,6 +256,175 @@ async function initAccount() {
   });
 }
 
+/* ---------- 6b. Buy credit packs (Razorpay) ----------
+   The server fixes the price and the buyer when it creates the order, checks the
+   payment signature and asks Razorpay for the payment before it adds credits.
+   A webhook adds them too, so closing the tab after paying never loses credits. */
+const PACK_NAMES = {
+  starter_200: "Starter (200 credits)",
+  creator_550: "Creator (550 credits)",
+  studio_pro_1800: "Studio Pro (1,800 credits)",
+  agency_5200: "Agency (5,200 credits)"
+};
+let checkoutScript = null;
+function loadRazorpayCheckout() {
+  if (window.Razorpay) return Promise.resolve();
+  if (checkoutScript) return checkoutScript;
+  checkoutScript = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => {
+      checkoutScript = null;
+      reject(new Error("Razorpay checkout could not load. Turn off any ad blocker for this page and try again."));
+    };
+    document.head.appendChild(s);
+  });
+  return checkoutScript;
+}
+
+async function postJson(path, body, token) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+function initCreditPacks() {
+  const buttons = $$("[data-buy-pack]");
+  const status = $("#packStatus");
+  if (!buttons.length) return;
+  const say = (msg, kind = "") => {
+    if (!status) return;
+    status.textContent = msg;
+    status.classList.toggle("is-error", kind === "error");
+    status.classList.toggle("is-ok", kind === "ok");
+  };
+  loadAccount(); // warm up so the sign-in popup opens straight from the click
+
+  // Arriving from the desktop app: /studio/?buy=creator_550#buy-credits
+  const wanted = new URLSearchParams(location.search).get("buy");
+  const wantedBtn = wanted && buttons.find((b) => b.dataset.buyPack === wanted);
+  if (wanted) {
+    $("#buy-credits")?.scrollIntoView({ block: "center" });
+    (wantedBtn || buttons[0]).focus({ preventScroll: true });
+    say("Pick a pack. Credits you buy here show up in Belvoid Studio right away when you use the same Google account.");
+  }
+
+  let busy = false;
+  const setBusy = (on) => {
+    busy = on;
+    buttons.forEach((b) => (b.disabled = on));
+  };
+
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (busy) return;
+      const packId = btn.dataset.buyPack;
+      const packName = PACK_NAMES[packId] || packId;
+      setBusy(true);
+      try {
+        const acct = await loadAccount();
+        if (!acct) throw new Error("Sign-in could not load. Check your connection or content blocker.");
+        const { fb, auth, provider } = acct;
+        let user = auth.currentUser;
+        if (!user) {
+          say("Sign in with Google so the credits go to your wallet.");
+          try {
+            user = (await fb.signInWithPopup(auth, provider)).user;
+          } catch (err) {
+            if (err && (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request")) {
+              say("Sign-in was closed. You were not charged.");
+              return;
+            }
+            throw new Error("Google sign-in did not finish. Allow pop-ups for this site and try again.");
+          }
+        }
+
+        say(`Starting checkout for ${packName}...`);
+        const token = await user.getIdToken();
+        const [order] = await Promise.all([
+          postJson("/api/create-export-order", { packId }, token),
+          loadRazorpayCheckout()
+        ]);
+        if (!order.ok) throw new Error(order.data.error || `Could not start checkout (HTTP ${order.status}).`);
+
+        const paid = await new Promise((resolve, reject) => {
+          let done = false;
+          const rzp = new window.Razorpay({
+            key: order.data.keyId,
+            order_id: order.data.orderId,
+            amount: order.data.amount,
+            currency: order.data.currency || "INR",
+            name: "Belvoid",
+            description: order.data.label || packName,
+            image: `${location.origin}/∫.png`,
+            prefill: { name: user.displayName || "", email: user.email || "" },
+            notes: { packId },
+            theme: { color: "#d6aa5c" },
+            handler: (resp) => {
+              done = true;
+              resolve(resp);
+            },
+            modal: {
+              ondismiss: () => {
+                if (!done) {
+                  done = true;
+                  resolve(null);
+                }
+              }
+            }
+          });
+          rzp.on("payment.failed", (resp) => {
+            // Razorpay keeps its window open so the buyer can retry another method; we only report it.
+            say(`Payment failed: ${resp?.error?.description || "please try another method"}. You were not charged.`, "error");
+          });
+          try {
+            rzp.open();
+          } catch (err) {
+            reject(err);
+          }
+        });
+
+        if (!paid) {
+          say("Checkout closed. You were not charged.");
+          return;
+        }
+
+        say("Payment received. Adding credits to your wallet...");
+        const fresh = await user.getIdToken();
+        let verify = await postJson("/api/verify-export-payment", paid, fresh);
+        if (!verify.ok && verify.status >= 500) {
+          await new Promise((r) => setTimeout(r, 2000));
+          verify = await postJson("/api/verify-export-payment", paid, fresh);
+        }
+        if (verify.ok && verify.data.verified) {
+          const bal = Number(verify.data.balance);
+          say(
+            `${verify.data.alreadyCredited ? "Already added" : "Done"}: ${packName}${verify.data.ultraUnlocked ? ", Ultra unlocked" : ""}. ` +
+              (Number.isFinite(bal) ? `Your balance is ${bal.toLocaleString("en-IN")} credits. ` : "") +
+              `Payment ID ${paid.razorpay_payment_id}.`,
+            "ok"
+          );
+        } else {
+          say(
+            `${verify.data.error || "We could not confirm the payment yet."} If money left your account, the credits are added automatically within a few minutes. Payment ID ${paid.razorpay_payment_id}.`,
+            "error"
+          );
+        }
+      } catch (err) {
+        say((err && err.message) || "Checkout could not start. Please try again.", "error");
+      } finally {
+        setBusy(false);
+      }
+    });
+  });
+}
+
 /* ---------- 7. Copy buttons ---------- */
 function initCopyButtons() {
   $$("[data-copy]").forEach((btn) => {
@@ -270,3 +452,4 @@ window.__belvoidHomeReady = true;
 initDownloads();
 initReleaseNotes();
 initAccount();
+initCreditPacks();
