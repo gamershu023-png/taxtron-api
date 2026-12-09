@@ -48,6 +48,38 @@ export function captionWordTimings(cap) {
   }));
 }
 
+/**
+ * Split word widths into lines no wider than `maxW`, balanced like libass smart wrapping
+ * (WrapStyle 0: lines of similar width, the upper one a little wider). Returns arrays of word indexes.
+ */
+export function wrapCaptionLines(widths, spaceW, fullW, maxW) {
+  const all = widths.map((_, i) => i);
+  if (fullW <= maxW || widths.length < 2) return [all];
+  const count = Math.min(widths.length, Math.ceil(fullW / maxW));
+  const target = fullW / count;
+  const lines = [];
+  let cur = [];
+  let curW = 0;
+  widths.forEach((wd, i) => {
+    const add = cur.length ? spaceW + wd : wd;
+    if (cur.length && curW + add > maxW) {
+      lines.push(cur);
+      cur = [];
+      curW = 0;
+    }
+    curW += cur.length ? spaceW + wd : wd;
+    cur.push(i);
+    const wordsLeft = widths.length - 1 - i;
+    if (curW >= target && wordsLeft > 0 && lines.length < count - 1) {
+      lines.push(cur);
+      cur = [];
+      curW = 0;
+    }
+  });
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
 function hexToRgba(hex, alpha) {
   const m = String(hex || "").replace("#", "").match(/^([0-9a-f]{6})$/i);
   const v = m ? parseInt(m[1], 16) : 0;
@@ -95,7 +127,15 @@ export function drawCaptions(ctx, edl, sec, w, h) {
   }
 
   ctx.save();
-  ctx.font = `${st.bold !== false ? "800" : "500"} ${fontPx}px "${st.fontName || "Arial"}", sans-serif`;
+  const fontCss = (px) => `${st.bold !== false ? "800" : "500"} ${px}px "${st.fontName || "Arial"}", sans-serif`;
+  ctx.font = fontCss(fontPx);
+  {
+    // libass treats a style's font size as the font's full line height (ascent + descent), while
+    // canvas treats it as the em size, which draws ~10-15% bigger. Match the exported size.
+    const m = ctx.measureText("Hg");
+    const lineBox = (m.fontBoundingBoxAscent || 0) + (m.fontBoundingBoxDescent || 0);
+    if (lineBox > fontPx * 0.8 && lineBox < fontPx * 1.6) ctx.font = fontCss(Math.round((fontPx * fontPx) / lineBox));
+  }
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
   const spaceW = ctx.measureText(" ").width;
@@ -111,15 +151,14 @@ export function drawCaptions(ctx, edl, sec, w, h) {
   const widths = texts.map((t, i) => ctx.measureText(t).width * scales[i]);
   const fullW = widths.reduce((a, b) => a + b, 0) + Math.max(0, texts.length - 1) * spaceW;
   const maxW = w * (preset === "lowerthird" ? 0.8 : 0.9);
-  const fit = fullW > maxW ? maxW / fullW : 1;
-  const yPct = Math.max(15, Math.min(92, Number(st.yPct) || 78));
+  // Long captions wrap onto extra lines (upper line a little wider), the same way libass
+  // smart-wraps them on export, instead of shrinking here and running off the frame there.
+  const lines = wrapCaptionLines(widths, spaceW, fullW, maxW);
+  const lineH = fontPx; // libass line height == style font size
+  const yPct = Math.max(15, Math.min(90, Number(st.yPct) || 78)); // same clamp as the Rust export
   const y = (yPct / 100) * h;
   const padX = fontPx * 0.45;
   const padY = fontPx * 0.3;
-
-  ctx.translate(preset === "lowerthird" ? w * 0.06 : w / 2, y);
-  ctx.scale(fit, fit);
-  const originX = preset === "lowerthird" ? 0 : -fullW / 2;
 
   // Lower-third / pill fade in-out (180ms)
   if (preset === "lowerthird") {
@@ -128,37 +167,49 @@ export function drawCaptions(ctx, edl, sec, w, h) {
     ctx.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut));
   }
 
-  if (st.bgPill || preset === "lowerthird") {
-    ctx.fillStyle = hexToRgba(st.bgColor || "#000000", num(st.bgOpacity, 0.6));
-    roundRect(ctx, originX - padX, -fontPx / 2 - padY, fullW + padX * 2, fontPx + padY * 2, (fontPx + padY * 2) / 2);
-    ctx.fill();
-  }
-
-  let x = originX;
-  tokens.forEach((tk, i) => {
-    const text = texts[i];
-    const isActive = preset === "pop" && i === activeIdx;
-    const color = isActive || (preset !== "pop" && tk.highlight) ? st.highlightColor || "#38d6c4" : st.primaryColor || "#ffffff";
+  lines.forEach((line, li) => {
+    const lineW = line.reduce((a, i) => a + widths[i], 0) + Math.max(0, line.length - 1) * spaceW;
+    const fit = lineW > maxW ? maxW / lineW : 1; // only a single very long word still needs shrinking
     ctx.save();
-    ctx.translate(x + widths[i] / 2, 0);
-    if (scales[i] !== 1) ctx.scale(scales[i], scales[i]); // \fscx118 -> 100 over 90ms
-    ctx.textAlign = "center";
-    if (shadow > 0) {
-      ctx.shadowColor = "rgba(0,0,0,0.55)";
-      ctx.shadowOffsetX = shadow;
-      ctx.shadowOffsetY = shadow;
-      ctx.shadowBlur = shadow;
+    // Like libass (bottom-aligned, MarginV from yPct): the bottom line ends at y, extra lines stack upwards.
+    ctx.translate(preset === "lowerthird" ? w * 0.06 : w / 2, y - lineH / 2 - (lines.length - 1 - li) * lineH);
+    ctx.scale(fit, fit);
+    const originX = preset === "lowerthird" ? 0 : -lineW / 2;
+
+    if (st.bgPill || preset === "lowerthird") {
+      ctx.fillStyle = hexToRgba(st.bgColor || "#000000", num(st.bgOpacity, 0.6));
+      roundRect(ctx, originX - padX, -fontPx / 2 - padY, lineW + padX * 2, fontPx + padY * 2, (fontPx + padY * 2) / 2);
+      ctx.fill();
     }
-    if (stroke > 0 && !(st.bgPill || preset === "lowerthird")) {
-      ctx.lineWidth = stroke;
-      ctx.strokeStyle = st.outlineColor || "#0b1426";
-      ctx.strokeText(text, 0, 0);
-      ctx.shadowColor = "transparent";
-    }
-    ctx.fillStyle = color;
-    ctx.fillText(text, 0, 0);
+
+    let x = originX;
+    line.forEach((i) => {
+      const tk = tokens[i];
+      const text = texts[i];
+      const isActive = preset === "pop" && i === activeIdx;
+      const color = isActive || (preset !== "pop" && tk.highlight) ? st.highlightColor || "#38d6c4" : st.primaryColor || "#ffffff";
+      ctx.save();
+      ctx.translate(x + widths[i] / 2, 0);
+      if (scales[i] !== 1) ctx.scale(scales[i], scales[i]); // \fscx118 -> 100 over 90ms
+      ctx.textAlign = "center";
+      if (shadow > 0) {
+        ctx.shadowColor = "rgba(0,0,0,0.55)";
+        ctx.shadowOffsetX = shadow;
+        ctx.shadowOffsetY = shadow;
+        ctx.shadowBlur = shadow;
+      }
+      if (stroke > 0 && !(st.bgPill || preset === "lowerthird")) {
+        ctx.lineWidth = stroke;
+        ctx.strokeStyle = st.outlineColor || "#0b1426";
+        ctx.strokeText(text, 0, 0);
+        ctx.shadowColor = "transparent";
+      }
+      ctx.fillStyle = color;
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+      x += widths[i] + spaceW;
+    });
     ctx.restore();
-    x += widths[i] + spaceW;
   });
   ctx.restore();
 }
