@@ -1642,12 +1642,12 @@
         </div>
       </article>
 
-      <!-- BENTO CARD 3: TAXTRON STUDIO PC (v1.1.0) SYNC & CREATOR DNA -->
+      <!-- BENTO CARD 3: BELVOID STUDIO PC SYNC & CREATOR DNA -->
       <article class="bento-card span-6">
         <div style="display:flex;flex-direction:column;gap:15px;">
           <div class="card-top-bar">
             <span class="card-kicker">03 · Studio &amp; Creator DNA</span>
-            <span id="studioSyncPill" class="badge-pill">v1.1.0 Ready</span>
+            <span id="studioSyncPill" class="badge-pill">For Windows</span>
           </div>
 
           <div class="studio-sync-banner">
@@ -1660,7 +1660,7 @@
               href="/studio#download"
               class="btn btn-primary btn-sm"
             >
-              Download v1.1.0 ↓
+              Download for Windows ↓
             </a>
           </div>
 
@@ -1853,7 +1853,7 @@
           btn.href = exe.browser_download_url;
           btn.target = "_blank";
           btn.rel = "noopener";
-          const tag = release.tag_name || "v1.1.0";
+          const tag = release.tag_name || "latest";
           const mb = exe.size ? ` · ${(exe.size / (1024 * 1024)).toFixed(1)} MB` : "";
           btn.textContent = `Download ${tag} ↓`;
           if (desc) desc.textContent = `Direct Windows x64 installer (${tag}${mb}) • 0-Credit Local GPU Exports`;

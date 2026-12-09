@@ -3796,3 +3796,114 @@ body::before {
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Layout polish (Dec 2026): keep the timeline header on one line on laptops
+   (1280-1500 px), where the stats text and the policy links used to wrap.
+   --------------------------------------------------------------------------- */
+.timeline-header { gap: 12px; min-width: 0; }
+.timeline-header-left { min-width: 0; flex: 1 1 auto; }
+.timeline-header-right { flex: 0 0 auto; }
+.timeline-title,
+.timeline-summary,
+.desktop-timeline-chip { white-space: nowrap; }
+.timeline-summary { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.timeline-legal { white-space: nowrap; }
+@media (max-width: 1599px) {
+  /* The same links are already in the right-hand panel; drop the duplicate row. */
+  .studio-legal-links.timeline-legal { display: none !important; }
+}
+.brand-name { white-space: nowrap; }
+
+/* Toasts: click to close; errors read as alerts. */
+.toast { cursor: pointer; }
+.toast.error { max-width: min(460px, calc(100vw - 32px)); }
+
+/* ---------------------------------------------------------------------------
+   Creator kit (edit/creator-kit.js): AI recipes, shortcuts sheet, first-edit steps
+   --------------------------------------------------------------------------- */
+.recipe-block { margin: 2px 0 12px; }
+.recipe-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+.recipe-title {
+  font-size: 10.5px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text);
+}
+.recipe-sub { font-size: 11.5px; color: var(--text-m); }
+.recipe-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.recipe-chip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 10px;
+  min-height: 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+.recipe-chip:hover { border-color: var(--accent); color: var(--accent-hi); }
+.recipe-chip.last-used { border-style: dashed; border-color: var(--border-hi); }
+.recipe-chip.active,
+.recipe-chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent-hi);
+}
+.recipe-chip:focus-visible,
+.kit-shortcuts-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.recipe-does { margin-top: 8px; font-size: 11.5px; line-height: 1.45; color: var(--text-m); }
+@keyframes recipe-nudge {
+  0% { box-shadow: 0 0 0 0 rgba(56, 214, 196, 0.55); }
+  100% { box-shadow: 0 0 0 12px rgba(56, 214, 196, 0); }
+}
+.btn-ai.recipe-nudge { animation: recipe-nudge 0.9s ease-out 2; }
+@media (prefers-reduced-motion: reduce) { .btn-ai.recipe-nudge { animation: none; } }
+@media (max-width: 768px) {
+  .recipe-grid { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .recipe-grid::-webkit-scrollbar { display: none; }
+  .recipe-chip { flex: 0 0 auto; min-height: 36px; }
+}
+
+.empty-steps { text-align: left; line-height: 1.5; }
+.empty-steps > strong { display: block; color: var(--text); margin-bottom: 4px; }
+.empty-steps ol { margin: 0 0 6px 18px; padding: 0; }
+.empty-steps li { margin: 2px 0; }
+.empty-steps-tip { font-size: 11px; color: var(--text-d); }
+.empty-steps kbd,
+.kit-shortcuts kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-hi);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.kit-shortcuts-btn { min-width: 24px; font-weight: 800; }
+.kit-dialog {
+  margin: auto;
+  width: min(460px, calc(100vw - 24px));
+  background: var(--bg-el);
+  color: var(--text);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--r);
+  padding: 18px 20px 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.kit-dialog::backdrop { background: rgba(3, 6, 12, 0.66); }
+.kit-dialog-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.kit-dialog-head h2 { font-family: var(--display); font-size: 16px; font-weight: 800; }
+.kit-close { font-size: 18px; line-height: 1; }
+.kit-shortcuts { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.kit-shortcuts td { padding: 7px 0; border-top: 1px solid var(--border); vertical-align: middle; }
+.kit-shortcuts td:first-child { white-space: nowrap; padding-right: 16px; color: var(--text-m); }
+.kit-dialog-foot { margin-top: 10px; font-size: 11.5px; color: var(--text-d); }
+.empty-hint.empty-steps { padding: 10px 12px; font-size: 11.5px; }
+
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}

@@ -307,16 +307,73 @@
   /* --------------------------------------------------------------------------
      Utilities
      -------------------------------------------------------------------------- */
+  /**
+   * Turns technical failure text (browser network errors, HTTP codes, Firebase codes,
+   * server stack messages) into a plain sentence a creator can act on.
+   * Messages that are already plain pass through unchanged.
+   */
+  function friendlyErrorText(message) {
+    const raw = String(message == null ? "" : message).trim();
+    const m = raw.toLowerCase();
+    if (!raw) return "Something went wrong. Please try again.";
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return "You're offline. Check your internet connection, then try again.";
+    }
+    if (/failed to fetch|networkerror|network error|load failed|err_internet|err_network|network request failed/.test(m)) {
+      return "Couldn't reach Belvoid. Check your internet connection and try again.";
+    }
+    if (/\b429\b|too many requests|rate.?limit|resource.?exhausted/.test(m)) {
+      return "Lots of people are using the AI right now. Wait a minute, then try again.";
+    }
+    if (/\b402\b|insufficient (credits|balance)|not enough credits/.test(m)) {
+      return "You don't have enough credits for this. Add credits or pick a cheaper option.";
+    }
+    if (/\b401\b|\b403\b|unauthori[sz]ed|forbidden|auth\/(id-token-expired|user-token-expired)/.test(m)) {
+      return "Your sign-in has expired. Sign in again, then retry.";
+    }
+    if (/auth\/popup-blocked/.test(m)) return "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again.";
+    if (/auth\/network-request-failed/.test(m)) return "Sign-in couldn't reach Google. Check your internet and try again.";
+    if (/\b(504|408)\b|timeout|timed out|function_invocation_timeout/.test(m)) {
+      return "The AI took too long to answer. Try again, or use a shorter clip.";
+    }
+    if (/\b(500|502|503)\b|internal server error|service unavailable|bad gateway|not served/.test(m)) {
+      return "Belvoid's AI is having a hiccup. Your edit is safe. Try again in a minute.";
+    }
+    if (/quotaexceeded|quota.?exceeded.*storage|storage.*full/.test(m)) {
+      return "Your browser's storage is full. Delete old exports in My Exports, then try again.";
+    }
+    if (/unexpected token|unexpected end of json|expected ',' or|is not valid json/.test(m)) {
+      return "The AI sent back an incomplete answer. Press the button again, it usually works the second time.";
+    }
+    if (/notallowederror|permission denied/.test(m)) return "Your browser blocked this. Allow the permission in the address bar, then try again.";
+    if (/notsupportederror|no supported source|media_err|decode/.test(m)) {
+      return "This browser can't read that video. Try an MP4 (H.264) file, or use Belvoid Studio for PC.";
+    }
+    return raw;
+  }
+
   function showToast(message, variant) {
+    const isError = variant === "error";
+    const text = isError ? friendlyErrorText(message) : String(message == null ? "" : message);
     const el = document.createElement("div");
     el.className = "toast" + (variant ? " " + variant : "");
-    el.textContent = message;
-    dom.toastStack.appendChild(el);
-    setTimeout(() => {
+    el.textContent = text;
+    if (isError) {
+      el.setAttribute("role", "alert");
+      if (text !== String(message)) el.title = `Details: ${message}`;
+    }
+    let gone = false;
+    const dismiss = () => {
+      if (gone) return;
+      gone = true;
       el.style.opacity = "0";
       el.style.transition = "opacity 0.25s ease";
       setTimeout(() => el.remove(), 260);
-    }, 3400);
+    };
+    el.addEventListener("click", dismiss);
+    dom.toastStack.appendChild(el);
+    // Errors stay longer so there is time to read what to do next; click any toast to close it.
+    setTimeout(dismiss, isError ? 7000 : 3400);
   }
 
   function escapeHtml(str) {
@@ -666,7 +723,7 @@
       showToast(`${tpl.label} template applied across cuts, captions & motion graphics!`);
     } else {
       renderPreviewFrame();
-      showToast(`${tpl.label} template selected — upload clips or click Try Demo to preview.`, "gold");
+      showToast(`${tpl.label} template selected — upload clips or click ✦ Try Sample Reel to preview.`, "gold");
     }
   }
 
@@ -1406,12 +1463,23 @@
      True One-Click Auto-Edit + Automated Self-Review & Repair Loop
      (POST https://project-0wxuy.vercel.app/api/auto-edit -> reviewAndRepairEdit)
      -------------------------------------------------------------------------- */
+  // What each Auto-Direct step means, in plain words (the technical detail stays in the tooltip).
+  const PLAIN_DIRECTOR_STEPS = {
+    "1/6": "Listening to your video...",
+    "2/6": "Planning cuts, captions and effects...",
+    "3/6": "Lining cuts up with pauses and beats...",
+    "4/6": "Checking the edit for mistakes...",
+    "5/6": "Fixing a few small issues...",
+    "6/6": "Putting the edit on your timeline..."
+  };
+
   function setDirectorStage(stepTag, statusMsg, btnLabel) {
     if (dom.directorStepPill && stepTag) {
       dom.directorStepPill.textContent = stepTag;
     }
     if (dom.directorStatusText && statusMsg) {
-      dom.directorStatusText.textContent = statusMsg;
+      dom.directorStatusText.textContent = PLAIN_DIRECTOR_STEPS[stepTag] || statusMsg;
+      dom.directorStatusText.title = statusMsg;
     }
     if (dom.autoEditBtnLabel && btnLabel) {
       dom.autoEditBtnLabel.textContent = btnLabel;
@@ -1531,7 +1599,7 @@
   async function runAiDirector() {
     if (state.isAiRunning) return;
     if (state.clips.length === 0) {
-      showToast("Upload at least one video clip (or click Try Demo) first.", "error");
+      showToast("Add a video first: upload a clip, or click ✦ Try Sample Reel to practise.", "error");
       return;
     }
 
@@ -2040,7 +2108,11 @@
   function renderClipList() {
     if (state.clips.length === 0) {
       dom.clipList.innerHTML =
-        '<div class="empty-hint">No footage loaded yet. Upload clips or click <strong>Try Demo</strong> to explore the studio immediately.</div>';
+        '<div class="empty-hint empty-steps"><strong>Make your first edit in 3 steps</strong>' +
+        '<ol><li>Upload a clip, or try the sample reel.</li>' +
+        '<li>Pick an <strong>AI recipe</strong> below.</li>' +
+        '<li>Press <strong>Auto-Direct</strong>, then <strong>Export</strong>.</li></ol>' +
+        '<span class="empty-steps-tip">Press <kbd>?</kbd> for keyboard shortcuts.</span></div>';
       return;
     }
 
@@ -3448,7 +3520,7 @@
           runAiDirector();
         } else {
           dom.directorPrompt.focus();
-          showToast("Brand & PR (Viral + Finance) preset loaded! Upload a clip or click Try Demo to run.", "gold");
+          showToast("Brand & PR (Viral + Finance) preset loaded! Upload a clip or click ✦ Try Sample Reel to run.", "gold");
         }
       });
     }
