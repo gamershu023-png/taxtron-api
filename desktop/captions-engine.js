@@ -100,7 +100,15 @@ export function drawCaptions(ctx, edl, sec, w, h) {
   ctx.lineJoin = "round";
   const spaceW = ctx.measureText(" ").width;
   const texts = tokens.map((tk) => caseFn(tk.text));
-  const widths = texts.map((t) => ctx.measureText(t).width);
+  // The active "pop" word is drawn up to 118% size. Give it that much room in the layout
+  // (libass reflows the line the same way on export) so it never covers the spaces beside it.
+  const popScale = (i) => {
+    if (preset !== "pop" || i !== activeIdx) return 1;
+    const p = Math.max(0, Math.min(1, (sec - words[i].startSec) / 0.09));
+    return 1.18 - 0.18 * p;
+  };
+  const scales = texts.map((_, i) => popScale(i));
+  const widths = texts.map((t, i) => ctx.measureText(t).width * scales[i]);
   const fullW = widths.reduce((a, b) => a + b, 0) + Math.max(0, texts.length - 1) * spaceW;
   const maxW = w * (preset === "lowerthird" ? 0.8 : 0.9);
   const fit = fullW > maxW ? maxW / fullW : 1;
@@ -133,12 +141,7 @@ export function drawCaptions(ctx, edl, sec, w, h) {
     const color = isActive || (preset !== "pop" && tk.highlight) ? st.highlightColor || "#38d6c4" : st.primaryColor || "#ffffff";
     ctx.save();
     ctx.translate(x + widths[i] / 2, 0);
-    if (isActive) {
-      // \fscx118 -> 100 over 90ms
-      const p = Math.max(0, Math.min(1, (sec - words[i].startSec) / 0.09));
-      const s = 1.18 - 0.18 * p;
-      ctx.scale(s, s);
-    }
+    if (scales[i] !== 1) ctx.scale(scales[i], scales[i]); // \fscx118 -> 100 over 90ms
     ctx.textAlign = "center";
     if (shadow > 0) {
       ctx.shadowColor = "rgba(0,0,0,0.55)";

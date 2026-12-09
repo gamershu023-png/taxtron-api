@@ -438,7 +438,9 @@
       const isSpoken = editedTime >= w.startSec;
       const wordElapsed = isActive ? Math.max(0, editedTime - w.startSec) : 0;
       const activeProg = isActive ? clamp(wordElapsed / Math.max(0.08, w.endSec - w.startSec), 0, 1) : 0;
-      return { word: w, text, width, isActive, isSpoken, wordElapsed, activeProg };
+      const popScale = getCaptionWordSpringScale(isActive, Boolean(w.highlight), wordElapsed, theme);
+      // Lay out popped words at their drawn size so they never cover the gap to the next word.
+      return { word: w, text, width: width * popScale, textWidth: width, popScale, isActive, isSpoken, wordElapsed, activeProg };
     });
 
     const lines = [];
@@ -496,7 +498,7 @@
 
       for (const item of line.items) {
         const cx = x + item.width / 2;
-        const popScale = getCaptionWordSpringScale(item.isActive, Boolean(item.word.highlight), item.wordElapsed, theme);
+        const popScale = item.popScale;
 
         ctx.save();
         ctx.translate(cx, y);
@@ -506,7 +508,7 @@
           const tiltY = item.isActive ? -0.045 : -0.025;
           ctx.transform(1, tiltY, -0.09, 1, 0, 0);
         }
-        ctx.translate(-item.width / 2, 0);
+        ctx.translate(-item.textWidth / 2, 0);
 
         const isPower = item.word.highlight;
 
@@ -514,7 +516,7 @@
         if (theme === "kinetic_pop" && item.isActive) {
           const px = fontSize * 0.24;
           const py = fontSize * 0.18;
-          roundRectPath(ctx, -px, -fontSize * 0.54 - py * 0.4, item.width + px * 2, fontSize * 1.08 + py * 0.8, fontSize * 0.24);
+          roundRectPath(ctx, -px, -fontSize * 0.54 - py * 0.4, item.textWidth + px * 2, fontSize * 1.08 + py * 0.8, fontSize * 0.24);
           ctx.fillStyle = isPower ? "#f5a524" : "#38d6c4";
           ctx.shadowColor = hexToRgba(isPower ? "#f5a524" : "#38d6c4", 0.5);
           ctx.shadowBlur = fontSize * 0.45;
@@ -523,7 +525,7 @@
         } else if (theme === "vlog_natural" && item.isActive) {
           const px = fontSize * 0.2;
           const py = fontSize * 0.12;
-          roundRectPath(ctx, -px, -fontSize * 0.5 - py * 0.4, item.width + px * 2, fontSize * 1.0 + py * 0.8, fontSize * 0.28);
+          roundRectPath(ctx, -px, -fontSize * 0.5 - py * 0.4, item.textWidth + px * 2, fontSize * 1.0 + py * 0.8, fontSize * 0.28);
           ctx.fillStyle = isPower ? "rgba(245, 165, 36, 0.26)" : "rgba(56, 214, 196, 0.24)";
           ctx.fill();
         }
