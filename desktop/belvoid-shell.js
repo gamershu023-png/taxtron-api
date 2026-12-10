@@ -123,6 +123,10 @@ const MENUS = [
     items: ["clip.freeze", "clip.detachAudio", "-", "clip.fit.fill", "clip.fit.fit", "clip.fit.blur", "clip.fitAllBlur", "-", "clip.flipH", "clip.flipV", "-", "voiceover.record", "audio.fitMusic"]
   },
   {
+    label: "AI",
+    items: ["ai.transcript", "ai.transcribe", "-", "ai.fillers", "ai.pauses", "ai.captions", "-", "ai.highlights", "ai.reframe"]
+  },
+  {
     label: "Templates",
     items: ["templates.open", "templates.text", "templates.ideas", "-", "graphic.add.intro", "graphic.add.callout", "graphic.add.lowerthird", "graphic.add.list", "graphic.add.counter", "graphic.add.endcard", "graphic.add.progress", "-", "templates.refit"]
   },

@@ -19,6 +19,7 @@ import { installTimelineTools } from "./timeline-tools.js";
 import { installExportModal } from "./export-modal.js";
 import { installClipActions } from "./clip-actions.js";
 import { installTemplateStudio } from "./template-studio.js";
+import { installAiStudio } from "./ai-studio.js";
 import { installUpdateChecker, installWebDownloadBanner } from "./update-checker.js";
 import { MG_TEMPLATES } from "./transitions-mg.js";
 import { getAppVersion, openExternalUrl, APP_VERSION, isTauriRuntime } from "./tauri-bridge.js";
@@ -225,6 +226,10 @@ export function installBelvoidStudio(baseHost) {
 
   // Everyday clip actions: copy/paste/duplicate, freeze, detach audio, mirror, framing, markers, voiceover
   installClipActions(host, registry);
+  // AI on real speech: transcript editor, fillers, captions, best clips, smart reframe.
+  const ai = installAiStudio(host, registry);
+  host.ai = ai;
+  baseHost.ai = ai;
 
   // Templates & ideas: the shared template library (same 42 looks as the web editor)
   const templates = installTemplateStudio(host, registry);

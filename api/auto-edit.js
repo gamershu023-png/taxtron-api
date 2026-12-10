@@ -566,6 +566,43 @@ function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
 
+/**
+ * Word-timed transcript sent by Belvoid Studio (`[{ clipId, words: [[text, startSec, endSec]] }]`,
+ * source seconds per clip) as compact lines the director can cut on: "clipId 12.40-15.10: words…".
+ */
+export function formatTimedTranscript(raw, maxChars = 14000) {
+  if (!Array.isArray(raw)) return "";
+  const lines = [];
+  let used = 0;
+  for (const entry of raw.slice(0, 12)) {
+    const clipId = String(entry?.clipId || "").replace(/[^a-zA-Z0-9_.:-]/g, "").slice(0, 64);
+    const words = Array.isArray(entry?.words) ? entry.words : [];
+    if (!clipId || !words.length) continue;
+    let cur = [];
+    const flush = () => {
+      if (!cur.length) return;
+      const line = `${clipId} ${cur[0][1].toFixed(2)}-${cur[cur.length - 1][2].toFixed(2)}: ${cur.map((w) => w[0]).join(" ")}`;
+      cur = [];
+      if (used + line.length > maxChars) return;
+      used += line.length + 1;
+      lines.push(line);
+    };
+    for (const w of words.slice(0, 4000)) {
+      if (!Array.isArray(w)) continue;
+      const t = String(w[0] || "").slice(0, 40);
+      const st = Number(w[1]);
+      const en = Number(w[2]);
+      if (!t || !Number.isFinite(st) || !Number.isFinite(en)) continue;
+      const prev = cur[cur.length - 1];
+      if (prev && (st - prev[2] > 0.6 || cur.length >= 14)) flush();
+      cur.push([t, st, en]);
+      if (/[.?!।]$/.test(t)) flush();
+    }
+    flush();
+  }
+  return lines.join("\n");
+}
+
 export function sanitizeListenAnalysisForDirector(listenAnalysis) {
   if (!listenAnalysis || typeof listenAnalysis !== "object") return null;
   const silenceGaps = Array.isArray(listenAnalysis.silenceGaps)
@@ -615,7 +652,10 @@ export function sanitizeListenAnalysisForDirector(listenAnalysis) {
         }))
     : [];
 
+  const timedTranscript = formatTimedTranscript(listenAnalysis.timedTranscript);
+
   return {
+    ...(timedTranscript ? { timedTranscript } : {}),
     topic: String(listenAnalysis.topic || "general").slice(0, 40),
     tone: String(listenAnalysis.tone || "conversational").slice(0, 32),
     script: String(listenAnalysis.script || "latin").slice(0, 24),
@@ -1457,7 +1497,10 @@ export default async function handler(req, res) {
         : `AUDIO NOTE: Clips have no extracted audio track (silent or visual B-roll, total duration ${totalRawDuration.toFixed(2)}s). Design rhythmic visual cuts, high-impact hook captions, and Motion FX spanning 100% of the stitched timeline from 0.0s to the final cut's end.`,
       `COVERAGE & PACING REQUIREMENT: Ensure captions and Motion FX overlays span ALL cuts from 0.0s through the final second of the stitched timeline (sum of all cut durations). NEVER exceed ${MAX_STATIC_SHOT_SEC}s on any static shot without a cut, zoomPunch/transition, overlay, or B-roll pattern interrupt. Aspect Ratio: ${aspectRatio}.`,
       cleanListen
-        ? `AGENT 1 AUDIO LISTENER SIGNALS (USE FOR JUMP CUTS, HOOKS & ENTITY-ALIGNED OVERLAYS):\n${JSON.stringify(cleanListen)}`
+        ? `AGENT 1 AUDIO LISTENER SIGNALS (USE FOR JUMP CUTS, HOOKS & ENTITY-ALIGNED OVERLAYS):\n${JSON.stringify({ ...cleanListen, timedTranscript: undefined })}`
+        : "",
+      cleanListen?.timedTranscript
+        ? `EXACT WORD-TIMED TRANSCRIPT (source seconds inside each clipId, measured from the real audio). Cut ONLY at the gaps between these lines/words so no word is clipped; drop fillers, repeats and dead air; start on the strongest hook line:\n${cleanListen.timedTranscript}`
         : "",
       cleanTemplates.length > 0
         ? `AVAILABLE TEMPLATES LIBRARY (${cleanTemplates.length}):\n${JSON.stringify(cleanTemplates)}`
