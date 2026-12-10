@@ -245,6 +245,80 @@ export async function reserveCredits(db, uid, tier = "essential", runId = "") {
 }
 
 /**
+ * Reserve a fixed number of credits for a single AI action (transcription, highlight finder,
+ * smart reframe). Same ledger as `reserveCredits`, so `settleOrRefundRun(db, uid, runId, 0, 1)`
+ * refunds it in full when the action fails.
+ */
+export async function reserveCreditAmount(db, uid, amount, runId = "", kind = "ai_tool") {
+  if (!db || typeof db.runTransaction !== "function") {
+    const err = new Error("Valid Firestore Admin db instance is required for reserveCreditAmount.");
+    err.statusCode = 500;
+    err.status = 500;
+    throw err;
+  }
+  const safeUid = String(uid || "").trim().replace(/[^a-zA-Z0-9_.:-]/g, "").slice(0, 128);
+  if (!safeUid) {
+    const err = new Error("Please sign in to use this AI tool.");
+    err.statusCode = 401;
+    err.status = 401;
+    throw err;
+  }
+  const required = Math.max(0, Math.min(500, Math.floor(Number(amount) || 0)));
+  const safeKind = String(kind || "ai_tool").replace(/[^a-z0-9_]/gi, "").slice(0, 32) || "ai_tool";
+  const safeRunId = sanitizeId(runId, safeKind);
+  const walletRef = getWalletDocRef(db, safeUid);
+  const txRef = getTransactionDocRef(db, safeUid, safeRunId);
+
+  return db.runTransaction(async (tx) => {
+    const walletSnap = await tx.get(walletRef);
+    const existingTxSnap = await tx.get(txRef);
+    const nowIso = new Date().toISOString();
+    if (existingTxSnap && existingTxSnap.exists) {
+      const err = new Error("This AI action was already started. Please try again.");
+      err.code = "RUN_ID_REUSED";
+      err.statusCode = 409;
+      err.status = 409;
+      throw err;
+    }
+    const walletExists = Boolean(walletSnap && walletSnap.exists);
+    const walletData = walletExists ? walletSnap.data() || {} : null;
+    const currentBalance = walletExists
+      ? (Number.isFinite(Number(walletData.balance)) ? Number(walletData.balance) : 0)
+      : SIGNUP_FREE_CREDITS;
+    if (currentBalance < required) {
+      throw createInsufficientCreditsError(required, currentBalance, safeKind);
+    }
+    const newBalance = currentBalance - required;
+    if (!walletExists) {
+      tx.set(walletRef, {
+        balance: newBalance,
+        lifetimePurchased: 0,
+        ultraUnlocked: false,
+        styleProfile: {},
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+    } else {
+      tx.set(walletRef, { balance: newBalance, updatedAt: nowIso }, { merge: true });
+    }
+    tx.set(txRef, {
+      runId: safeRunId,
+      type: "debit",
+      tier: safeKind,
+      kind: safeKind,
+      amount: -required,
+      reservedCredits: required,
+      status: "reserved",
+      balanceBefore: currentBalance,
+      balanceAfter: newBalance,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    });
+    return { runId: safeRunId, uid: safeUid, kind: safeKind, required, balanceBefore: currentBalance, balanceAfter: newBalance };
+  });
+}
+
+/**
  * Atomically settle an AI run or proportionally refund unexecuted agent credits
  * back to `users/{uid}/wallet/main` if `agentsSucceeded < totalAgents`,
  * logging a dedicated `type: "refund"` transaction doc.

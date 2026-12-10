@@ -4,6 +4,7 @@ import { getAgentModelChain, getAgentGenerationConfig, TIER1_MODELS } from "../l
 import { setCors } from "./_lib/cors.js";
 import { enforceRateLimit } from "./_lib/security.js";
 import { createJobCostLedger, estimateTokensFromParts, extractTokenUsage } from "./_lib/cost-controller.js";
+import { handleTranscribe, handleAssist } from "./_lib/ai-tools.js";
 
 const LISTEN_CACHE = globalThis.__TAXTRON_LISTEN_CACHE__ || new Map();
 globalThis.__TAXTRON_LISTEN_CACHE__ = LISTEN_CACHE;
@@ -684,7 +685,7 @@ async function tryFasterWhisperTranscribe(audioBase64, audioMimeType) {
 }
 
 export const config = {
-  maxDuration: 45
+  maxDuration: 60
 };
 
 export default async function handler(req, res) {
@@ -692,6 +693,11 @@ export default async function handler(req, res) {
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
+
+  // Word-by-word transcription and the AI assist tools share this function (Hobby plan: 12 functions max).
+  const action = String(req.query?.action || "").toLowerCase();
+  if (action === "transcribe") return handleTranscribe(req, res);
+  if (action === "assist") return handleAssist(req, res);
 
   try {
     const {

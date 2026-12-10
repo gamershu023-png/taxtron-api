@@ -1564,6 +1564,16 @@ fn clip_needs_composite(clip: &VideoClipItem) -> bool {
         || (clip.crop_l + clip.crop_r + clip.crop_t + clip.crop_b) > 0.001
         || clip.opacity < 0.999
         || clip_fit_mode(clip) != "fill"
+        || clip_pans(clip)
+}
+
+/// True when a clip is moved off-centre (static position or position keyframes).
+/// Such clips go through the composite path so the move reveals the rest of the shot.
+fn clip_pans(clip: &VideoClipItem) -> bool {
+    clip.pos_x.abs() > 0.5
+        || clip.pos_y.abs() > 0.5
+        || clip_kf(clip, "posX").is_some()
+        || clip_kf(clip, "posY").is_some()
 }
 
 /// Normalised fit mode: "fill" | "fit" | "blur".
@@ -1909,7 +1919,12 @@ fn build_timeline_graph(
             let src_label = format!("v1_src_{idx}");
             let bg_label = format!("v1_bg_{idx}");
             let fit_mode = clip_fit_mode(clip);
-            let frame_fit = if fit_mode == "fill" {
+            let frame_fit = if fit_mode == "fill" && clip_pans(clip) {
+                // Panned fill (Smart Reframe / manual position): keep the whole cover-scaled picture
+                // so moving it reveals the rest of the shot, exactly like the preview. The overlay
+                // onto the canvas does the cropping.
+                format!("scale={out_w}:{out_h}:force_original_aspect_ratio=increase")
+            } else if fit_mode == "fill" {
                 format!("scale={out_w}:{out_h}:force_original_aspect_ratio=increase,crop={out_w}:{out_h}")
             } else {
                 format!("scale={out_w}:{out_h}:force_original_aspect_ratio=decrease")
@@ -2715,6 +2730,61 @@ async fn extract_audio_and_peaks(
         peaks_per_sec,
         audio_base64,
     })
+}
+
+/// One piece of a file's audio as a 16 kHz mono MP3 (base64) for cloud transcription of long
+/// videos: the app sends ~2-minute pieces so every request stays small and fast (0 credits).
+#[tauri::command]
+async fn extract_audio_chunk(
+    app: AppHandle,
+    input_path: String,
+    start_sec: f64,
+    dur_sec: f64,
+) -> Result<String, String> {
+    let src_path = PathBuf::from(input_path.trim());
+    if !src_path.exists() {
+        return Err(format!("Source file does not exist: {}", src_path.display()));
+    }
+    let start = if start_sec.is_finite() { start_sec.max(0.0) } else { 0.0 };
+    let dur = if dur_sec.is_finite() { dur_sec.clamp(0.2, 185.0) } else { 120.0 };
+    let tmp_dir = taxtron_storage_dir("audio")?;
+    let tmp_path = tmp_dir.join(format!("chunk_{}_{}.mp3", std::process::id(), (start * 1000.0).round() as u64));
+    let tmp_str = tmp_path.to_string_lossy().to_string();
+    let _guard = TempFileGuard::new(tmp_path.clone());
+    let args = vec![
+        "-y".to_string(),
+        "-hide_banner".to_string(),
+        "-loglevel".to_string(),
+        "error".to_string(),
+        "-ss".to_string(),
+        format!("{start:.3}"),
+        "-t".to_string(),
+        format!("{dur:.3}"),
+        "-i".to_string(),
+        input_path.clone(),
+        "-vn".to_string(),
+        "-ac".to_string(),
+        "1".to_string(),
+        "-ar".to_string(),
+        "16000".to_string(),
+        "-c:a".to_string(),
+        "libmp3lame".to_string(),
+        "-b:a".to_string(),
+        "32k".to_string(),
+        tmp_str,
+    ];
+    let (code, _, stderr) = run_ffmpeg_output(&app, &args).await?;
+    if code != Some(0) {
+        return Err(format!(
+            "Could not read the audio at {start:.1}s: {}",
+            stderr.lines().rev().take(3).collect::<Vec<_>>().join(" | ")
+        ));
+    }
+    let raw = fs::read(&tmp_path).map_err(|e| format!("Could not read the audio piece: {e}"))?;
+    if raw.is_empty() {
+        return Err("The audio piece was empty.".to_string());
+    }
+    Ok(base64_encode(&raw))
 }
 
 /// Compile a multi-track NLE EDL (`V1-V6`, `A1-A6`), burned-in `.ass` captions,
@@ -4521,6 +4591,7 @@ pub fn run() {
             get_desktop_info,
             generate_proxy,
             extract_audio_and_peaks,
+            extract_audio_chunk,
             render_timeline_edl,
             create_sample_project_clip,
             save_temp_audio_asset,
@@ -4881,6 +4952,67 @@ mod tests {
         if std::env::var("BELVOID_KEEP_TEST_OUT").is_err() {
             let _ = fs::remove_dir_all(&dir);
         }
+    }
+
+    #[test]
+    fn test_reframe_pan_reveals_side_of_wide_shot_with_real_ffmpeg() {
+        use std::process::Command;
+        if Command::new("ffmpeg").arg("-version").output().is_err() {
+            eprintln!("ffmpeg not found; skipping reframe integration test");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("belvoid_reframe_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let vid = dir.join("wide.mp4");
+        // 16:9 shot: red on the left half, blue on the right half.
+        let st = Command::new("ffmpeg")
+            .args(["-y", "-hide_banner", "-f", "lavfi", "-i", "color=c=red:s=320x360:d=3:r=30", "-f", "lavfi", "-i", "color=c=blue:s=320x360:d=3:r=30", "-filter_complex", "[0:v][1:v]hstack=inputs=2[v]", "-map", "[v]", "-c:v", "libx264", "-pix_fmt", "yuv420p", vid.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+        let v = vid.to_string_lossy().replace('\\', "\\\\");
+        // Clip 1 pans to the right side (posX < 0), clip 2 eases from the left side to the right.
+        let json = format!(r##"{{
+          "width":360,"height":640,"fps":30,"refWidth":1080,
+          "videoClips":[
+            {{"sourcePath":"{v}","track":"V1","startSec":0,"endSec":1,"timelineStartSec":0,"posX":-1000}},
+            {{"sourcePath":"{v}","track":"V1","startSec":1,"endSec":3,"timelineStartSec":1,"keyframes":{{"posX":[{{"t":0,"v":1000}},{{"t":0.5,"v":1000,"ease":"easeOut"}},{{"t":1.2,"v":-1000}}]}}}}
+          ],
+          "audioClips":[]
+        }}"##);
+        let edl: TimelineEdl = serde_json::from_str(&json).expect("edl parses");
+        assert!(clip_pans(&edl.video_clips[0]) && clip_needs_composite(&edl.video_clips[0]));
+        let real = v.replace("\\\\", "\\");
+        let mut idx_map = HashMap::new();
+        idx_map.insert(real.clone(), 0usize);
+        let mut probes = HashMap::new();
+        probes.insert(real.clone(), MediaProbe { duration_sec: 3.0, width: 640, height: 360, has_audio: false, has_video: true });
+        let mut audio = edl.audio_clips.clone();
+        let graph = build_timeline_graph(&edl, edl.video_clips.clone(), &mut audio, &idx_map, &probes, 360, 640, 30, None).expect("graph builds");
+        let joined = graph.filter_parts.join(";");
+        let out = dir.join("out.mp4");
+        let mut args: Vec<String> = vec!["-y".into(), "-hide_banner".into(), "-loglevel".into(), "error".into(), "-i".into(), real.clone()];
+        args.extend(["-filter_complex".into(), joined.clone(), "-map".into(), "[vout]".into()]);
+        args.extend(encoder_args_for_deliver_bitrate("libx264", 0));
+        args.push(out.to_string_lossy().to_string());
+        let res = Command::new("ffmpeg").args(&args).output().unwrap();
+        assert!(res.status.success(), "render failed: {}\nGRAPH: {}", String::from_utf8_lossy(&res.stderr), graph.filter_parts.join(";\n"));
+        let px = |t: f64| -> (u8, u8, u8) {
+            let o = Command::new("ffmpeg")
+                .args(["-hide_banner", "-loglevel", "error", "-ss", &format!("{t:.2}"), "-i", out.to_str().unwrap(), "-frames:v", "1", "-vf", "crop=2:2:179:319", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+                .output()
+                .unwrap();
+            assert!(o.stdout.len() >= 3, "pixel grab failed: {}", String::from_utf8_lossy(&o.stderr));
+            (o.stdout[0], o.stdout[1], o.stdout[2])
+        };
+        let right = px(0.5);
+        assert!(right.2 > 150 && right.0 < 80, "posX<0 should show the right (blue) side, got {right:?}");
+        let left = px(1.3);
+        assert!(left.0 > 150 && left.2 < 80, "posX>0 should show the left (red) side, got {left:?}");
+        let moved = px(2.7);
+        assert!(moved.2 > 150 && moved.0 < 80, "keyframes should pan back to blue, got {moved:?}");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

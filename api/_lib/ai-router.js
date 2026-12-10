@@ -20,7 +20,8 @@ import { estimateTokensFromParts, extractTokenUsage } from "./cost-controller.js
 
 export const AI_TIERS = Object.freeze(["essential", "pro", "ultra"]);
 export const FRONTIER_AGENT_NUMBERS = new Set([2, 3, 4, 5, 6, 8]);
-export const DEFAULT_CLAUDE_SONNET_MODEL = "claude-sonnet-4-20250514";
+// Claude Sonnet 5.5: stronger edit planning than Sonnet 4 at a lower price ($2 / $10 per 1M tokens).
+export const DEFAULT_CLAUDE_SONNET_MODEL = "claude-sonnet-5-5";
 export const GEMINI_PRO_MODEL = TIER1_MODELS.PRO_PREVIEW;
 
 const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
@@ -392,6 +393,31 @@ export function extractJsonObject(rawText, { allowRepair = false } = {}) {
   );
 }
 
+/** True for Claude 5-generation models, which reject `temperature` and take `output_config.effort`. */
+export function isClaude5Model(model) {
+  return /^claude-(sonnet|opus|haiku|fable|mythos)-5/i.test(String(model || "").trim());
+}
+
+/**
+ * Request body for the Messages API. Claude 5 models think adaptively (thinking counts toward
+ * max_tokens, so leave room) and reject sampling parameters; older ids keep `temperature`.
+ */
+export function buildAnthropicBody({ model, maxOutputTokens = 8192, temperature = 0.35, effort = "medium", system = "", userPrompt = "" }) {
+  const body = {
+    model,
+    max_tokens: maxOutputTokens,
+    system,
+    messages: [{ role: "user", content: String(userPrompt || "") }]
+  };
+  if (isClaude5Model(model)) {
+    body.max_tokens = Math.max(16000, Number(maxOutputTokens) || 0);
+    body.output_config = { effort: ["low", "medium", "high"].includes(effort) ? effort : "medium" };
+  } else {
+    body.temperature = temperature;
+  }
+  return body;
+}
+
 /**
  * Call Anthropic Claude Messages API (`claude-sonnet-*`) expecting strict JSON output.
  */
@@ -403,6 +429,7 @@ export async function callAnthropicJson({
   temperature = 0.35,
   maxOutputTokens = 8192,
   timeoutMs = 45000,
+  effort = "medium",
   fetchImpl = globalThis.fetch
 }) {
   const cleanKey = String(apiKey || "").trim();
@@ -432,13 +459,7 @@ export async function callAnthropicJson({
           "x-api-key": cleanKey,
           "anthropic-version": ANTHROPIC_VERSION
         },
-        body: JSON.stringify({
-          model,
-          max_tokens: maxOutputTokens,
-          temperature,
-          system: systemWithJsonGuard,
-          messages: [{ role: "user", content: String(userPrompt || "") }]
-        }),
+        body: JSON.stringify(buildAnthropicBody({ model, maxOutputTokens, temperature, effort, system: systemWithJsonGuard, userPrompt })),
         signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout
           ? AbortSignal.timeout(timeoutMs)
           : undefined
@@ -706,6 +727,9 @@ export async function runRoutedAgentJson({
         userPrompt: dnaBlock ? `${textPrompt}\n\n${dnaBlock}` : textPrompt,
         temperature,
         maxOutputTokens,
+        // Low effort keeps the edit plan inside the 2-minute request window; Gemini still backs it up.
+        effort: "low",
+        timeoutMs: 70000,
         fetchImpl
       });
       assertValid(claudeRes.parsed);
@@ -773,6 +797,7 @@ export async function runRoutedAgentJson({
         userPrompt: polishPrompt,
         temperature: Math.min(0.35, temperature),
         maxOutputTokens,
+        effort: "low",
         timeoutMs: 25000,
         fetchImpl
       });

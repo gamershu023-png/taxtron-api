@@ -23,6 +23,14 @@
     {
       "source": "/api/credit-packs",
       "destination": "/api/export-payment?action=packs"
+    },
+    {
+      "source": "/api/transcribe",
+      "destination": "/api/listen-analyze?action=transcribe"
+    },
+    {
+      "source": "/api/ai-assist",
+      "destination": "/api/listen-analyze?action=assist"
     }
   ],
   "functions": {

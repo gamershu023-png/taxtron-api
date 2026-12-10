@@ -93,6 +93,9 @@ const state = {
   timelineInitialScrolled: false
 };
 
+// Host object shared with the Belvoid Studio modules (`studioHost.ai` = AI Studio, set on install).
+let studioHost = null;
+
 const TIER_META = {
   essential: { label: "Essential • 12 cr", cost: 12 },
   pro: { label: "Pro Studio • 45 cr", cost: 45 },
@@ -3071,7 +3074,8 @@ async function runCloudAiAutoEdit(promptOverride = null) {
       audioMimeType: "audio/mpeg",
       audioSampleRate: 16000,
       audioDurationSec: firstAudioClip ? firstAudioClip.durationSec : offset,
-      ...(tier === "ultra" ? { editDeltaSummary, styleProfile: walletClient.wallet.styleProfile } : {})
+      ...(tier === "ultra" ? { editDeltaSummary, styleProfile: walletClient.wallet.styleProfile } : {}),
+      ...(studioHost?.ai?.directorTranscript() ? { listenAnalysis: { timedTranscript: studioHost.ai.directorTranscript() } } : {})
     };
 
     const callAutoEdit = async (bearer) => {
@@ -3145,6 +3149,8 @@ async function runCloudAiAutoEdit(promptOverride = null) {
           d.captionStyle.fontName = "Noto Sans Devanagari";
         }, { reason: "devanagari-font", skipUndo: true });
       }
+      // With a word-by-word transcript, captions follow the real voice instead of the AI's guess.
+      const voiceCaptions = Boolean(studioHost?.ai?.afterAutoCut());
       state.lastAiRunId = runId;
       state.hasRunAiCut = true;
       state.playheadSec = 0;
@@ -3155,7 +3161,7 @@ async function runCloudAiAutoEdit(promptOverride = null) {
       }
       renderPreviewNow();
       showToast(
-        `AI Cut applied (${data.model || tier})${data.usedCreatorDna ? " + Creator DNA synced" : ""}!`
+        `AI Cut applied (${data.model || tier})${data.usedCreatorDna ? " + Creator DNA synced" : ""}${voiceCaptions ? ". Captions follow your voice word by word" : ""}!`
       );
       if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = `Done (${data.model || tier})`;
     }
@@ -3319,7 +3325,19 @@ async function runAiTool(toolId) {
       state.playheadSec = 0;
       renderPreviewNow();
       updateOnboardingAndJourneyUi("Free offline cut applied. Check it, then Export.");
-      showToast("AI Cut & Auto-Reframe applied (dead-air trim + 1.12x hook punch).");
+      showToast("Free quick trim applied (trimmed edges + zoom-in hook). Sign in for the full AI Auto-Cut.");
+      return;
+    }
+
+    if (toolId === "stt" && studioHost?.ai) {
+      // Word-by-word transcript (any length) in the Transcript editor.
+      studioHost.ai.openDrawer();
+      if (!studioHost.ai.hasTranscript()) await studioHost.ai.transcribeAll();
+      const words = studioHost.ai.timelineWords();
+      if (words.length) {
+        state.lastTranscript = words.map((w) => w.t).join(" ");
+        if ($("aiTranscriptBox")) $("aiTranscriptBox").textContent = state.lastTranscript;
+      }
       return;
     }
 
@@ -3436,6 +3454,20 @@ async function runAiTool(toolId) {
       return;
     }
 
+    if (toolId === "captions" && studioHost?.ai) {
+      // Captions come from the real voice (word timing), never from the prompt text.
+      if (!store.edl.videoClips.length) {
+        showToast("Add a video with speech to the timeline first.", "error");
+        return;
+      }
+      if (!studioHost.ai.hasTranscript()) {
+        studioHost.ai.openDrawer();
+        if (!(await studioHost.ai.transcribeAll())) return;
+      }
+      studioHost.ai.makeCaptions();
+      return;
+    }
+
     if (toolId === "captions") {
       const total = Math.max(2.5, store.getTotalDuration());
       const promptSeed = ($("copilotPromptInput")?.value || $("aiCutPromptInput")?.value || state.lastTranscript || "").trim();
@@ -3521,8 +3553,23 @@ async function runAiTool(toolId) {
       }
 
       if (!audioBlob) {
-        audioBlob = buildSynthesizedVoiceoverWavBlob(Math.max(2.0, Math.min(6.0, scriptText.length * 0.06)));
-        audioB64 = await blobToBase64(audioBlob);
+        // No fake tone track: tell the creator what happened instead.
+        if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "Voiceover failed";
+        showToast(
+          navigator.onLine === false
+            ? "AI Voiceover needs the internet. You can record your own voice with Clip → Record Voiceover."
+            : "AI Voiceover could not be made right now. Please try again, or record your own voice with Clip → Record Voiceover.",
+          "error"
+        );
+        return;
+      }
+      let voDurationSec = Math.max(1, Math.min(60, scriptText.length * 0.065));
+      try {
+        const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const decoded = await new Ctx(1, 22050, 22050).decodeAudioData(await audioBlob.arrayBuffer());
+        if (decoded.duration > 0.2) voDurationSec = decoded.duration;
+      } catch {
+        // keep the estimate
       }
 
       let diskAudioPath = voLabel;
@@ -3545,8 +3592,8 @@ async function runAiTool(toolId) {
         playbackUrl: objectUrl,
         audioPath: diskAudioPath,
         audioBase64: null,
-        durationSec: 2.6,
-        durationProbed: false,
+        durationSec: voDurationSec,
+        durationProbed: true,
         width: 0,
         height: 0,
         hasAudio: true,
@@ -4469,7 +4516,7 @@ async function bootstrap() {
   }
 
   // Belvoid Studio modules: shell, command palette, shortcuts, pro tools, projects, export, updates
-  installBelvoidStudio({
+  installBelvoidStudio(studioHost = {
     store,
     state,
     walletClient,

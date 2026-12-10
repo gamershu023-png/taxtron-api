@@ -1,19 +1,21 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.2.0",
+  "latestVersion": "2.3.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-10",
-  "title": "Belvoid Studio 2.2.0",
+  "title": "Belvoid Studio 2.3.0",
   "highlights": [
-    "Templates (Ctrl+T): 42 ready-made looks for Shorts, YouTube, podcasts, shop offers, festivals and Hinglish. Type your words and captions, colour, transitions and text are set in one step",
-    "Text & titles: 60 one-click hooks, calls to action, ₹ offers, lists and festival wishes",
-    "Ideas & hooks: hooks, titles, a 60-second plan and hashtags for any topic, even offline",
-    "New graphics: list cards, counting numbers and end cards, and template text re-fits itself after AI Auto-Cut",
-    "Fixes: badge subtitles readable in exports, Clean Studio colour look on PC"
+    "Edit by text (AI menu → Transcript Editor): your video becomes words. Select words and press Delete to cut them from the video",
+    "Word-by-word transcripts for long videos in Hindi, Hinglish (in English letters if you like) and English. 1 credit per minute",
+    "One-click clean-up, free: remove um, uh, hmm, repeated words and long pauses",
+    "Captions now follow your real voice word by word, and stay in sync after every cut",
+    "Find best clips: picks the strongest Shorts from a long video, with a hook and a score",
+    "Smart Reframe: wide 16:9 videos in a 9:16 frame follow the speaker automatically",
+    "AI Auto-Cut uses your exact transcript and the newer Claude Sonnet 5.5 for Pro"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.2.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.3.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

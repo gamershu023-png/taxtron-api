@@ -126,6 +126,10 @@ const MENUS = [
     items: ["clip.freeze", "clip.detachAudio", "-", "clip.fit.fill", "clip.fit.fit", "clip.fit.blur", "clip.fitAllBlur", "-", "clip.flipH", "clip.flipV", "-", "voiceover.record", "audio.fitMusic"]
   },
   {
+    label: "AI",
+    items: ["ai.transcript", "ai.transcribe", "-", "ai.fillers", "ai.pauses", "ai.captions", "-", "ai.highlights", "ai.reframe"]
+  },
+  {
     label: "Templates",
     items: ["templates.open", "templates.text", "templates.ideas", "-", "graphic.add.intro", "graphic.add.callout", "graphic.add.lowerthird", "graphic.add.list", "graphic.add.counter", "graphic.add.endcard", "graphic.add.progress", "-", "templates.refit"]
   },
@@ -235,7 +239,7 @@ function buildMenuBar(host, registry) {
 // ---------------------------------------------------------------------------
 
 export function showAbout(host) {
-  const v = host.appVersion || "2.2.0";
+  const v = host.appVersion || "2.3.0";
   openModal({
     title: "About Belvoid Studio",
     bodyHtml: `
@@ -285,7 +289,7 @@ export function showWelcome(host) {
     : `<div class="bv-empty">No recent projects yet. Projects save as <code>.belvoid</code> files.</div>`;
   const modal = openModal({
     title: "Welcome to Belvoid Studio",
-    subtitle: `v${esc(host.appVersion || "2.2.0")} · Taxtron Engine`,
+    subtitle: `v${esc(host.appVersion || "2.3.0")} · Taxtron Engine`,
     wide: true,
     className: "bv-welcome",
     bodyHtml: `
