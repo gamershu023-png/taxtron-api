@@ -1306,7 +1306,8 @@ body.belvoid .bv-save-status {
 }
 @media (max-width: 1279px) {
   .spasta-btn .bv-long,
-  #topImportBtn .bv-long {
+  #topImportBtn .bv-long,
+  #bvTemplatesBtn .bv-long {
     display: none;
   }
   body.belvoid .bv-save-status {
@@ -1526,4 +1527,305 @@ body.mode-creator #bvRampDetails {
 /* Creator Mode keeps Export simple: bitrate and codec stay in Pro */
 body.mode-creator .bv-export .bv-ex-adv {
   display: none;
+}
+
+/* ---------------------------------------------------------------- templates & ideas (2.2.0) */
+.bv-tpl-btn {
+  border-color: rgba(245, 165, 36, 0.55);
+  color: var(--gold);
+}
+#bvTemplatesBtn .bv-long {
+  margin-left: 4px;
+}
+.bv-tpl-btn:hover {
+  background: var(--gold-dim);
+}
+.bv-tpl .bv-modal.wide {
+  width: min(1060px, calc(100vw - 32px));
+  height: min(760px, calc(100vh - 40px));
+}
+.bv-tpl .bv-modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  padding-bottom: 16px;
+}
+.bv-tpl-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.bv-tpl-tab {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font: 600 13px var(--font-ui);
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.bv-tpl-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.bv-tpl-tab:focus-visible,
+.bv-tpl-card:focus-visible,
+.bv-tpl-chip:focus-visible,
+.bv-tpl-cat:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.bv-tpl-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 4px;
+}
+.bv-tpl-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  background: #10151f;
+  padding-bottom: 6px;
+  z-index: 1;
+}
+.bv-tpl-search {
+  width: 100%;
+}
+.bv-tpl-cats,
+.bv-tpl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bv-tpl-cat {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font: 600 11.5px var(--font-ui);
+  cursor: pointer;
+}
+.bv-tpl-cat.active {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--accent-dim);
+}
+.bv-tpl-count {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.bv-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.bv-tpl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  background: var(--bg-panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px;
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+.bv-tpl-card:hover {
+  border-color: var(--accent);
+}
+.bv-tpl-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 128px;
+  background: #070b12;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.bv-tpl-thumb canvas {
+  max-width: 100%;
+  max-height: 128px;
+}
+.bv-tpl-aspect {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  font-size: 10px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.bv-tpl-name {
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.bv-tpl-does {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.bv-tpl-used {
+  font-size: 10px;
+  color: var(--gold);
+  font-weight: 700;
+}
+.bv-tpl-detail {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(260px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.bv-tpl-preview {
+  display: grid;
+  place-items: center;
+  background: #070b12;
+  border-radius: 10px;
+  padding: 8px;
+}
+.bv-tpl-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.bv-tpl-side > * {
+  max-width: 100%;
+}
+.bv-tpl-title {
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+.bv-tpl-facts {
+  font-size: 11.5px;
+  color: var(--accent);
+  margin: 0 !important;
+}
+.bv-tpl-fields {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.bv-tpl-fields input,
+.bv-tpl-custom input,
+.bv-tpl-ideaform input {
+  width: 100%;
+}
+.bv-tpl-mini {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.bv-tpl-scenes {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.bv-tpl-when {
+  display: inline-block;
+  min-width: 44px;
+  color: var(--gold);
+  font-weight: 700;
+}
+.bv-tpl-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.bv-tpl-note {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.bv-tpl-pack {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.bv-tpl-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  background: var(--bg-panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 5px 9px;
+  font: 600 12px var(--font-ui);
+  cursor: pointer;
+}
+.bv-tpl-chip:hover {
+  border-color: var(--gold);
+}
+.bv-tpl-chip-type {
+  font-size: 9.5px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+.bv-tpl-ideaform {
+  display: grid;
+  gap: 8px;
+}
+.bv-tpl-idearow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bv-tpl-ideas {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.bv-tpl-ideas li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  background: var(--bg-panel-alt);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+.bv-tpl-ideabtns {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.bv-tpl-outline {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+}
+.bv-tpl-outline td {
+  border-top: 1px solid var(--border);
+  padding: 4px 6px;
+  vertical-align: top;
+}
+.bv-tpl-outline td:first-child {
+  color: var(--gold);
+  white-space: nowrap;
+}
+.bv-tpl-desc {
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .bv-tpl-detail {
+    grid-template-columns: 1fr;
+  }
 }

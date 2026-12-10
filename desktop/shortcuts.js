@@ -18,6 +18,7 @@ export const KEYMAP = [
   ["ctrl+e", "export.video", true],
   ["ctrl+shift+e", "export.frame", false],
   ["ctrl+i", "media.import", false],
+  ["ctrl+t", "templates.open", true],
   ["ctrl+z", "edit.undo", false],
   ["ctrl+y", "edit.redo", false],
   ["ctrl+shift+z", "edit.redo", false],

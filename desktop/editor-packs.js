@@ -11,7 +11,8 @@ const VALID_COLOR_GRADES = new Set([
   "warm_vlog",
   "punchy_brand",
   "noir_contrast",
-  "film_grain"
+  "film_grain",
+  "clean_studio"
 ]);
 
 const VALID_ASPECT_RATIOS = new Set(["9:16", "16:9", "1:1"]);

@@ -106,6 +106,17 @@ try:
       const before=D.store.edl.audioClips.length; D.addClipAndPreview(m,'A2'); return [before, D.store.edl.audioClips.length]""")
     ok("music goes on an audio track", added and added[1] == added[0] + 1, f"audio clips {added[0]} -> {added[1]}")
 
+    # Templates & ideas (2.2.0): pick a ready-made look like a creator, fill in a word, use it.
+    js("document.getElementById('bvTemplatesBtn').click()")
+    ok("Templates window opens with the shared library", wait("document.querySelectorAll('.bv-tpl-card').length>=40", 10), js("return document.querySelectorAll('.bv-tpl-card').length"))
+    js("document.querySelector('.bv-tpl-card[data-tpl=\"viral-hook\"]').click()"); time.sleep(0.6)
+    fld = d.find_element(By.CSS_SELECTOR, "[data-field='hook']"); fld.clear(); fld.send_keys("Robot test hook")
+    js("document.querySelector('[data-use]').click()"); time.sleep(1)
+    tg = js("return " + S + ".store.edl.motionGraphics.filter(m=>m.templateId==='viral-hook').map(m=>[m.type,m.text,m.startSec,m.endSec])")
+    ok("template adds its text, captions and look in one step", tg and len(tg) >= 2 and tg[0][1] == "Robot test hook" and js("return " + S + ".store.edl.captionStyle.preset") == "pop", tg)
+    js(S + ".store.undo()"); tu = js("return " + S + ".store.edl.motionGraphics.filter(m=>m.templateId).length"); js(S + ".store.redo()")
+    ok("one Ctrl+Z takes the template off", tu == 0 and js("return " + S + ".store.edl.motionGraphics.filter(m=>m.templateId).length") == len(tg))
+
     proj = os.path.join(OUT, "e2e-project.belvoid"); outmp4 = os.path.join(OUT, "e2e-export.mp4")
     for f in (proj, outmp4):
         if os.path.exists(f): os.remove(f)
@@ -131,6 +142,9 @@ try:
     ai = js("const e=window.__TAXTRON_DESKTOP__.store.edl;return [e.videoClips.filter(c=>c.track==='V1').length,e.captions.length]")
     ok("AI Auto-Cut applies the AI's plan", badge and badge.startswith("Done") and ai[0] == 5 and ai[1] >= 6, f"{badge}; {ai[0]} cuts, {ai[1]} captions")
     durAi = js(TIMELINE_END)
+    time.sleep(0.5)
+    tg2 = js("return " + S + ".store.edl.motionGraphics.filter(m=>m.templateId==='viral-hook').map(m=>[m.startSec,m.endSec])")
+    ok("template text re-fits the AI's new cut", tg2 and all(e <= durAi + 0.01 for _, e in tg2) and len(tg2) >= 2, f"{tg2} in {durAi:.2f}s")
 
     js("window.__savePath=arguments[0]", outmp4)
     js("document.getElementById('bvExportBtn').click()"); time.sleep(1.5)
@@ -145,6 +159,10 @@ try:
         dur = float(pj["format"]["duration"]); kinds = [x["codec_type"] for x in pj["streams"]]
         vid = next((x for x in pj["streams"] if x["codec_type"] == "video"), {})
         ok("export a 1080x1920 MP4 with sound (native FFmpeg)", vid.get("width") == 1080 and vid.get("height") == 1920 and "audio" in kinds and abs(dur - durAi) < 1.0, f"{dur:.2f}s file for a {durAi:.2f}s edit, {vid.get('width')}x{vid.get('height')}, {kinds}")
+        frame = os.path.join(OUT, "template-frame.png")
+        hook_t = (tg2[0][0] + tg2[0][1]) / 2 if tg2 else 1.0
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{hook_t:.2f}", "-i", outmp4, "-frames:v", "1", frame])
+        ok("template title is burned into the export", os.path.exists(frame) and os.path.getsize(frame) > 1000, f"frame at {hook_t:.2f}s saved")
         m = __import__("re").search(r"([\d.]+)s video", status_txt)
         ok("export window states the real video length", m and abs(float(m.group(1)) - dur) < 1.0, status_txt[:160])
     else:

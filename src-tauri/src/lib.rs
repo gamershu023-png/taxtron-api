@@ -192,7 +192,7 @@ struct Keyframe {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct MotionGraphicItem {
-    /// "intro" | "callout" | "lowerthird" | "progress"
+    /// "intro" | "callout" | "lowerthird" | "progress" | "list" | "counter" | "endcard"
     #[serde(default, rename = "type")]
     kind: String,
     #[serde(default)]
@@ -209,6 +209,18 @@ struct MotionGraphicItem {
     accent: String,
     #[serde(default)]
     position: String,
+    /// "list": up to 5 bullet lines under the title
+    #[serde(default)]
+    bullets: Vec<String>,
+    /// "counter": counts from `from_value` to `to_value` with prefix / suffix (e.g. "₹", "% OFF")
+    #[serde(default)]
+    from_value: f64,
+    #[serde(default)]
+    to_value: f64,
+    #[serde(default)]
+    prefix: String,
+    #[serde(default)]
+    suffix: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1107,6 +1119,13 @@ Style: MGBox,{font},{mg_body},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,-1,0,0
         } else {
             format!("\\N{{\\fs{}\\c{acc}}}{sub}", (mg_title as f64 * 0.45).round())
         };
+        // Boxed graphics (callout, lower third) sit on an accent-coloured box: their subtitle
+        // uses the text colour at body size, or it would vanish into the box.
+        let box_sub_line = if sub.is_empty() {
+            String::new()
+        } else {
+            format!("\\N{{\\fs{:.0}\\b0\\c{col}}}{sub}", (mg_body as f64 * 0.8).round())
+        };
         match mg.kind.as_str() {
             "intro" => {
                 ass.push_str(&format!(
@@ -1119,12 +1138,94 @@ Style: MGBox,{font},{mg_body},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,-1,0,0
                 let y = h * 0.80;
                 let x = w * 0.06;
                 ass.push_str(&format!(
-                    "Dialogue: 2,{start},{end},MGBox,,0,0,0,,{{\\an1\\move({:.0},{y:.0},{x:.0},{y:.0},0,320)\\fad(0,250)\\3c{acc}\\c{col}}}{text}{sub_line}\n",
+                    "Dialogue: 2,{start},{end},MGBox,,0,0,0,,{{\\an1\\move({:.0},{y:.0},{x:.0},{y:.0},0,320)\\fad(0,250)\\3c{acc}\\c{col}}}{text}{box_sub_line}\n",
                     -w * 0.5
+                ));
+            }
+            "list" => {
+                // Title + bullet lines in one accent box (libass draws the box per line).
+                let body_fs = (mg_body as f64).round();
+                let bullets: Vec<String> = mg
+                    .bullets
+                    .iter()
+                    .map(|b| escape_ass_text(b.trim()))
+                    .filter(|b| !b.is_empty())
+                    .take(5)
+                    .map(|b| format!("\\N{{\\fs{:.0}\\b0}}•  {b}{{\\b1}}", body_fs * 0.86))
+                    .collect();
+                let sub_small = if sub.is_empty() {
+                    String::new()
+                } else {
+                    format!("\\N{{\\fs{:.0}\\b0}}{sub}", body_fs * 0.72)
+                };
+                let (an, px, py) = mg_anchor(&mg.position, w, h, "center");
+                ass.push_str(&format!(
+                    "Dialogue: 2,{start},{end},MGBox,,0,0,0,,{{\\an{an}\\pos({px:.0},{py:.0})\\3c{acc}\\c{col}\\fad(160,200)\\fscx85\\fscy85\\t(0,220,\\fscx100\\fscy100)}}{text}{}{sub_small}\n",
+                    bullets.join("")
+                ));
+            }
+            "counter" => {
+                // Count up in ~16 steps over the first 0.9 s (ease-out), then hold the final value.
+                let dur = mg.end_sec - mg.start_sec;
+                let count_len = (dur * 0.6).clamp(0.3, 0.9);
+                let steps = 16usize;
+                let (an, px, py) = mg_anchor(&mg.position, w, h, "center");
+                let title_line = if text.is_empty() {
+                    String::new()
+                } else {
+                    format!("{{\\fs{:.0}\\c{col}}}{text}\\N", (mg_title as f64 * 0.45).round())
+                };
+                let sub_tail = if sub.is_empty() {
+                    String::new()
+                } else {
+                    format!("\\N{{\\fs{:.0}\\c{col}}}{sub}", (mg_title as f64 * 0.36).round())
+                };
+                let prefix = escape_ass_text(&mg.prefix);
+                let suffix = escape_ass_text(&mg.suffix);
+                let indian = mg.prefix.contains('₹');
+                for k in 0..=steps {
+                    let p = k as f64 / steps as f64;
+                    let eased = 1.0 - (1.0 - p).powi(3);
+                    let value = mg.from_value + (mg.to_value - mg.from_value) * eased;
+                    let t0 = mg.start_sec + count_len * p;
+                    let t1 = if k == steps { mg.end_sec } else { mg.start_sec + count_len * ((k + 1) as f64 / steps as f64) };
+                    if t1 <= t0 {
+                        continue;
+                    }
+                    let fade = if k == 0 {
+                        "\\fad(120,0)"
+                    } else if k == steps {
+                        "\\fad(0,220)"
+                    } else {
+                        ""
+                    };
+                    let num = format_counter_value(value, mg.from_value, mg.to_value, indian);
+                    ass.push_str(&format!(
+                        "Dialogue: 2,{},{},MGTitle,,0,0,0,,{{\\an{an}\\pos({px:.0},{py:.0}){fade}}}{title_line}{{\\c{acc}}}{prefix}{num}{suffix}{sub_tail}\n",
+                        format_ass_time(t0),
+                        format_ass_time(t1)
+                    ));
+                }
+            }
+            "endcard" => {
+                // Full-screen dim layer + centred title, for the last seconds of a video.
+                ass.push_str(&format!(
+                    "Dialogue: 1,{start},{end},MGBox,,0,0,0,,{{\\an7\\pos(0,0)\\bord0\\shad0\\1c&H000000&\\1a&H48&\\fad(300,250)\\p1}}m 0 0 l {w:.0} 0 {w:.0} {h:.0} 0 {h:.0}{{\\p0}}\n"
+                ));
+                let end_sub = if sub.is_empty() {
+                    String::new()
+                } else {
+                    format!("\\N{{\\fs{}\\c{acc}}}{sub}", (mg_title as f64 * 0.42).round())
+                };
+                ass.push_str(&format!(
+                    "Dialogue: 2,{start},{end},MGTitle,,0,0,0,,{{\\an5\\pos({:.0},{:.0})\\c{col}\\fad(350,250)\\fscx85\\fscy85\\t(0,400,\\fscx100\\fscy100)}}{text}{end_sub}\n",
+                    w / 2.0,
+                    h * 0.46
                 ));
             }
             _ => {
                 let (an, px, py) = match mg.position.as_str() {
+                    "top" => (8, w * 0.5, h * 0.12),
                     "top-left" => (7, w * 0.08, h * 0.12),
                     "top-right" => (9, w * 0.92, h * 0.12),
                     "bottom" => (2, w * 0.5, h * 0.70),
@@ -1133,13 +1234,55 @@ Style: MGBox,{font},{mg_body},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,-1,0,0
                     _ => (5, w * 0.5, h * 0.40),
                 };
                 ass.push_str(&format!(
-                    "Dialogue: 2,{start},{end},MGBox,,0,0,0,,{{\\an{an}\\pos({px:.0},{py:.0})\\3c{acc}\\c{col}\\fad(120,150)\\fscx40\\fscy40\\t(0,180,\\fscx108\\fscy108)\\t(180,260,\\fscx100\\fscy100)}}{text}{sub_line}\n"
+                    "Dialogue: 2,{start},{end},MGBox,,0,0,0,,{{\\an{an}\\pos({px:.0},{py:.0})\\3c{acc}\\c{col}\\fad(120,150)\\fscx40\\fscy40\\t(0,180,\\fscx108\\fscy108)\\t(180,260,\\fscx100\\fscy100)}}{text}{box_sub_line}\n"
                 ));
             }
         }
     }
 
     ass
+}
+
+/// Anchor (ASS alignment, x, y) for a boxed motion graphic at a named position.
+fn mg_anchor(position: &str, w: f64, h: f64, default: &str) -> (u8, f64, f64) {
+    let pos = if position.is_empty() { default } else { position };
+    match pos {
+        "top" => (8, w * 0.5, h * 0.12),
+        "top-left" => (7, w * 0.08, h * 0.12),
+        "top-right" => (9, w * 0.92, h * 0.12),
+        "bottom" => (2, w * 0.5, h * 0.70),
+        "bottom-left" => (1, w * 0.08, h * 0.70),
+        "bottom-right" => (3, w * 0.92, h * 0.70),
+        _ => (5, w * 0.5, h * 0.42),
+    }
+}
+
+/// Number shown by a counter graphic: whole numbers get thousands separators
+/// (Indian lakh grouping when the prefix is ₹), others one decimal place.
+fn format_counter_value(value: f64, from: f64, to: f64, indian: bool) -> String {
+    let is_int = from.fract() == 0.0 && to.fract() == 0.0;
+    if !is_int {
+        return format!("{value:.1}");
+    }
+    let n = value.round() as i64;
+    let neg = n < 0;
+    let digits = n.unsigned_abs().to_string();
+    let mut groups: Vec<String> = Vec::new();
+    let mut rest = digits.as_str();
+    if rest.len() > 3 {
+        let (head, tail) = rest.split_at(rest.len() - 3);
+        groups.push(tail.to_string());
+        rest = head;
+        let size = if indian { 2 } else { 3 };
+        while rest.len() > size {
+            let (h2, t2) = rest.split_at(rest.len() - size);
+            groups.push(t2.to_string());
+            rest = h2;
+        }
+    }
+    groups.push(rest.to_string());
+    groups.reverse();
+    format!("{}{}", if neg { "-" } else { "" }, groups.join(","))
 }
 
 fn escape_ffmpeg_filter_path(path: &Path) -> String {
@@ -1194,6 +1337,9 @@ fn build_color_filter(grade: &str, adj: &ColorAdjust) -> Option<String> {
         }
         "noir_contrast" => {
             parts.push("eq=contrast=1.28:saturation=0.18:brightness=-0.02".to_string());
+        }
+        "clean_studio" => {
+            parts.push("eq=contrast=1.05:saturation=1.06:brightness=0.02".to_string());
         }
         "film_grain" => {
             parts.push("eq=contrast=1.06:saturation=0.92".to_string());
@@ -4531,6 +4677,62 @@ mod tests {
         assert!(ass.contains("MGTitle"));
         assert!(ass.contains("\\move("));
         assert!(ass.contains("\\an9"));
+    }
+
+    /// Template graphics from the shared template library (2.2.0): list cards, counters,
+    /// end cards and the "top" position all reach the .ass layer; libass accepts the file.
+    #[test]
+    fn test_ass_template_graphics() {
+        let json = r##"{
+          "captions":[],
+          "colorGrade":"clean_studio",
+          "motionGraphics":[
+            {"type":"list","text":"Quick recap","subtext":"Save & share","bullets":["Cut the pauses","Hook in {2} seconds",""],"startSec":0,"endSec":2,"accent":"#F5A524"},
+            {"type":"counter","text":"NOW ONLY","prefix":"₹","toValue":149999,"startSec":1,"endSec":3},
+            {"type":"counter","text":"Rating","toValue":4.5,"suffix":" / 5","startSec":0.2,"endSec":2.2},
+            {"type":"endcard","text":"Follow for more","subtext":"@yourname","startSec":2,"endSec":4},
+            {"type":"callout","text":"TIP 1","subtext":"Cut the pauses","startSec":0.5,"endSec":1.5,"position":"top"}
+          ]
+        }"##;
+        let edl: TimelineEdl = serde_json::from_str(json).unwrap();
+        let ass = build_ass_subtitles(&edl, 1080, 1920);
+        assert!(ass.contains("•  Cut the pauses"));
+        assert!(ass.contains("Hook in \\{2\\} seconds"), "braces escaped");
+        assert_eq!(ass.matches("•  ").count(), 2, "empty bullets dropped");
+        assert!(ass.contains("₹1,49,999"), "Indian grouping for rupees");
+        assert!(ass.contains("4.5 / 5"));
+        assert!(ass.matches("NOW ONLY").count() >= 10, "counter steps");
+        assert!(ass.contains("\\p1}m 0 0 l 1080 0 1080 1920 0 1920"), "end card dim layer");
+        assert!(ass.contains("\\an8\\pos(540,230)"), "top position is top-centre");
+        assert!(ass.contains("TIP 1\\N{\\fs39\\b0\\c&H00FFFFFF}Cut the pauses"), "badge subtitle readable on its box");
+        assert!(build_color_filter("clean_studio", &ColorAdjust::default()).is_some());
+        assert_eq!(format_counter_value(1234567.0, 0.0, 1234567.0, false), "1,234,567");
+        assert_eq!(format_counter_value(1234567.0, 0.0, 1234567.0, true), "12,34,567");
+        assert_eq!(format_counter_value(999.0, 0.0, 999.0, true), "999");
+        assert_eq!(format_counter_value(-5000.0, 0.0, -5000.0, false), "-5,000");
+
+        use std::process::Command;
+        if Command::new("ffmpeg").arg("-version").output().is_err() {
+            eprintln!("ffmpeg not found; skipping libass check");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("belvoid_tpl_ass_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let ass_path = dir.join("t.ass");
+        fs::write(&ass_path, &ass).unwrap();
+        let out = dir.join("f.png");
+        let vf = format!("ass=filename={}", escape_ffmpeg_filter_path(&ass_path));
+        let st = Command::new("ffmpeg")
+            .args(["-y", "-hide_banner", "-f", "lavfi", "-i", "color=c=gray:s=540x960:d=4:r=10", "-vf"])
+            .arg(vf.replace("\\\\:", "\\:"))
+            .args(["-ss", "2.5", "-frames:v", "1"])
+            .arg(&out)
+            .output()
+            .unwrap();
+        assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+        assert!(out.exists());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     /// End-to-end: build real filter graphs (transitions, keyframes, crop, fades, overlays,

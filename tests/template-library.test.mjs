@@ -30,6 +30,7 @@ win.window = win;
 const ctx = vm.createContext({ window: win, document: doc, console, Math, Number, String, Object, Array, Set, Map, JSON, Date, URLSearchParams });
 vm.runInContext(read("edl-engine.js"), ctx);
 vm.runInContext(read("template-library-data.js"), ctx);
+vm.runInContext(read("template-core.js"), ctx);
 vm.runInContext(read("template-library.js"), ctx);
 
 const EDL = win.TaxtronEDL;

@@ -1,18 +1,19 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.1.4",
+  "latestVersion": "2.2.0",
   "minSupportedVersion": "1.0.0",
-  "releaseDate": "2026-12-09",
-  "title": "Belvoid Studio 2.1.4",
+  "releaseDate": "2026-12-10",
+  "title": "Belvoid Studio 2.2.0",
   "highlights": [
-    "The web editor accepts videos recorded in a browser (screen recorders, WhatsApp Web) instead of refusing them as \"over 5 minutes\"",
-    "The export window shows the real length of your video, and says when music or titles past the end are left out",
-    "On phones, the web editor's top bar no longer hides the logo",
-    "New status page (taxtron.in/status) shows at a glance whether the app, the AI and the download are working"
+    "Templates (Ctrl+T): 42 ready-made looks for Shorts, YouTube, podcasts, shop offers, festivals and Hinglish. Type your words and captions, colour, transitions and text are set in one step",
+    "Text & titles: 60 one-click hooks, calls to action, ₹ offers, lists and festival wishes",
+    "Ideas & hooks: hooks, titles, a 60-second plan and hashtags for any topic, even offline",
+    "New graphics: list cards, counting numbers and end cards, and template text re-fits itself after AI Auto-Cut",
+    "Fixes: badge subtitles readable in exports, Clean Studio colour look on PC"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.1.4_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.2.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

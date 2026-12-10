@@ -123,6 +123,10 @@ const MENUS = [
     items: ["clip.freeze", "clip.detachAudio", "-", "clip.fit.fill", "clip.fit.fit", "clip.fit.blur", "clip.fitAllBlur", "-", "clip.flipH", "clip.flipV", "-", "voiceover.record", "audio.fitMusic"]
   },
   {
+    label: "Templates",
+    items: ["templates.open", "templates.text", "templates.ideas", "-", "graphic.add.intro", "graphic.add.callout", "graphic.add.lowerthird", "graphic.add.list", "graphic.add.counter", "graphic.add.endcard", "graphic.add.progress", "-", "templates.refit"]
+  },
+  {
     label: "View",
     items: ["mode.creator", "mode.pro", "-", "aspect.16:9", "aspect.9:16", "aspect.1:1", "aspect.4:5", "-", "view.safeGuides", "view.beforeAfter", "view.zoomFit", "-", "layout.toggleMedia", "layout.toggleInspector", "layout.reset"]
   },
@@ -228,7 +232,7 @@ function buildMenuBar(host, registry) {
 // ---------------------------------------------------------------------------
 
 export function showAbout(host) {
-  const v = host.appVersion || "2.1.4";
+  const v = host.appVersion || "2.2.0";
   openModal({
     title: "About Belvoid Studio",
     bodyHtml: `
@@ -278,7 +282,7 @@ export function showWelcome(host) {
     : `<div class="bv-empty">No recent projects yet. Projects save as <code>.belvoid</code> files.</div>`;
   const modal = openModal({
     title: "Welcome to Belvoid Studio",
-    subtitle: `v${esc(host.appVersion || "2.1.4")} · Taxtron Engine`,
+    subtitle: `v${esc(host.appVersion || "2.2.0")} · Taxtron Engine`,
     wide: true,
     className: "bv-welcome",
     bodyHtml: `
@@ -294,6 +298,7 @@ export function showWelcome(host) {
           </div>
           <div class="bv-welcome-actions">
             <button type="button" class="btn" data-act="open">Open Project…</button>
+            <button type="button" class="btn btn-primary" data-act="templates">✦ Start from a Template</button>
             <button type="button" class="btn" data-act="sample">Try the Sample Clip</button>
             <button type="button" class="btn" data-act="mode">${host.state.uiMode === "pro" ? "Switch to Creator Mode" : "Switch to Pro Editor"}</button>
           </div>
@@ -324,6 +329,10 @@ export function showWelcome(host) {
   body.querySelector('[data-act="open"]')?.addEventListener("click", () => {
     modal.close();
     host.openProjectDialog?.();
+  });
+  body.querySelector('[data-act="templates"]')?.addEventListener("click", () => {
+    modal.close();
+    host.openTemplates?.("templates");
   });
   body.querySelector('[data-act="sample"]')?.addEventListener("click", () => {
     modal.close();

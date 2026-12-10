@@ -27,6 +27,18 @@ export const ASPECT_PRESETS = {
 };
 
 export const TRANSITION_TYPES = ["cut", "dissolve", "dip", "whip", "slide", "zoom"];
+
+/**
+ * The web editor, the cloud AI and the shared templates name transitions differently
+ * (whip_pan, zoom_in, glitch, shake). Map them onto the desktop set instead of dropping
+ * them to a hard cut.
+ */
+const TRANSITION_ALIASES = { whip_pan: "whip", whippan: "whip", zoom_in: "zoom", zoomin: "zoom", glitch: "zoom", shake: "zoom", crossfade: "dissolve", fade: "dissolve" };
+export function desktopTransition(name) {
+  const key = String(name || "cut").toLowerCase().trim();
+  if (TRANSITION_TYPES.includes(key)) return key;
+  return TRANSITION_ALIASES[key] || "cut";
+}
 export const KEYFRAME_PROPS = ["posX", "posY", "scale", "rotation", "opacity", "cropL", "cropR", "cropT", "cropB"];
 
 export function createInitialEdl() {
@@ -133,7 +145,7 @@ function normalizeClip(clip, isAudio) {
     }
   }
   if (!isAudio && (!clip.keyframes || typeof clip.keyframes !== "object")) clip.keyframes = {};
-  if (!isAudio && !TRANSITION_TYPES.includes(clip.transition)) clip.transition = "cut";
+  if (!isAudio) clip.transition = desktopTransition(clip.transition);
   if (!isAudio && !FIT_MODES.includes(clip.fitMode)) clip.fitMode = "fill";
   clip.speed = Math.max(0.25, Math.min(4, Number(clip.speed) || 1));
   return clip;
@@ -920,7 +932,7 @@ export class EdlStore {
               bgRemoval: Boolean(cut.bgRemoval ?? prevFx.bgRemoval),
               faceMask: Boolean(cut.faceMask ?? prevFx.faceMask),
               peaks: media.peaks || [],
-              transition: cut.transition || "cut",
+              transition: desktopTransition(cut.transition),
               provisionalDuration: false,
               userLocked: Boolean(cut.userLocked)
             });
@@ -1058,7 +1070,12 @@ export class EdlStore {
         endSec: Number(m.endSec) || 0,
         color: m.color || "#FFFFFF",
         accent: m.accent || "#38D6C4",
-        position: m.position || "center"
+        position: m.position || "center",
+        bullets: Array.isArray(m.bullets) ? m.bullets.map((b) => String(b || "")).filter((b) => b.trim()).slice(0, 5) : [],
+        fromValue: Number(m.fromValue) || 0,
+        toValue: Number(m.toValue) || 0,
+        prefix: String(m.prefix || ""),
+        suffix: String(m.suffix || "")
       })),
       videoClips: edl.videoClips
         .filter((c) => videoTrackOn(c.track))

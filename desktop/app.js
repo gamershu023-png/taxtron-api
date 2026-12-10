@@ -212,7 +212,8 @@ const GRADE_LABELS = {
   warm_vlog: "Warm Vlog",
   punchy_brand: "Punchy Brand",
   noir_contrast: "Noir Contrast",
-  film_grain: "35mm Film Grain"
+  film_grain: "35mm Film Grain",
+  clean_studio: "Clean Studio"
 };
 
 /** Friendly name for a color grade id (punchy_brand -> "Punchy Brand"). */
@@ -263,6 +264,11 @@ function buildCssColorFilter(grade, adj) {
       cMul *= 1.06;
       sMul *= 0.92;
       extra = " sepia(0.08)";
+      break;
+    case "clean_studio":
+      bMul *= 1.02;
+      cMul *= 1.05;
+      sMul *= 1.06;
       break;
     default:
       break;
@@ -427,6 +433,11 @@ class ProgramViewerRenderer {
           } else if (uGrade == 5) { // film_grain
             col = (col - 0.5) * 1.06 + 0.5;
             col *= vec3(0.99, 0.98, 0.94);
+          } else if (uGrade == 6) { // clean_studio
+            col += 0.02;
+            col = (col - 0.5) * 1.05 + 0.5;
+            float lg = dot(col, vec3(0.2126, 0.7152, 0.0722));
+            col = mix(vec3(lg), col, 1.06);
           }
           col *= pow(2.0, uExposure);
           col += uBrightness;
@@ -586,7 +597,8 @@ class ProgramViewerRenderer {
       warm_vlog: 2,
       punchy_brand: 3,
       noir_contrast: 4,
-      film_grain: 5
+      film_grain: 5,
+      clean_studio: 6
     };
     return map[name] ?? 0;
   }

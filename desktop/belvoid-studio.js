@@ -18,6 +18,7 @@ import { installInspectorPro } from "./inspector-pro.js";
 import { installTimelineTools } from "./timeline-tools.js";
 import { installExportModal } from "./export-modal.js";
 import { installClipActions } from "./clip-actions.js";
+import { installTemplateStudio } from "./template-studio.js";
 import { installUpdateChecker, installWebDownloadBanner } from "./update-checker.js";
 import { MG_TEMPLATES } from "./transitions-mg.js";
 import { getAppVersion, openExternalUrl, APP_VERSION, isTauriRuntime } from "./tauri-bridge.js";
@@ -225,6 +226,10 @@ export function installBelvoidStudio(baseHost) {
   // Everyday clip actions: copy/paste/duplicate, freeze, detach audio, mirror, framing, markers, voiceover
   installClipActions(host, registry);
 
+  // Templates & ideas: the shared template library (same 42 looks as the web editor)
+  const templates = installTemplateStudio(host, registry);
+  host.openTemplates = (tab, id) => templates.open(tab, id);
+
   // ---------------------------------------------------------------- UI installs
   const shell = installShell(host, registry);
   const palette = installCommandPalette(host, registry);
@@ -271,6 +276,8 @@ export function installBelvoidStudio(baseHost) {
   $("bvPaletteBtn")?.addEventListener("click", () => palette.open());
   $("bvSaveStatus")?.addEventListener("click", () => registry.run("project.save"));
   $("bvExportBtn")?.addEventListener("click", () => registry.run("export.video"));
+  $("bvTemplatesBtn")?.addEventListener("click", () => registry.run("templates.open"));
+  $("creatorTemplatesBtn")?.addEventListener("click", () => registry.run("templates.open"));
   $("bvViewerSplitBtn")?.addEventListener("click", () => registry.run("view.beforeAfter"));
   store.subscribe(updateWindowTitle);
   document.addEventListener("belvoid:command-error", (e) => {
@@ -293,5 +300,5 @@ export function installBelvoidStudio(baseHost) {
     if (!recovered && shouldShowWelcome() && !store.edl.videoClips.length) openWelcome();
   })();
 
-  return { registry, host, projects, exporter, updates, palette };
+  return { registry, host, projects, exporter, updates, palette, templates };
 }

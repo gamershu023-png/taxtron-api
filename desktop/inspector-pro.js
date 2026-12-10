@@ -301,6 +301,14 @@ export function installInspectorPro(host) {
       <select id="bvMgType" style="grid-column:2 / span 2;">${Object.entries(MG_TEMPLATES).map(([k, t]) => `<option value="${k}">${t.label}</option>`).join("")}</select></div>
     <label class="bv-stack">Title<input type="text" id="bvMgText" maxlength="80" /></label>
     <label class="bv-stack">Subtitle<input type="text" id="bvMgSub" maxlength="80" /></label>
+    <label class="bv-stack" id="bvMgBulletsRow">List lines (one per line)<textarea id="bvMgBullets" rows="3" maxlength="240"></textarea></label>
+    <div id="bvMgCounterRow">
+      <label class="bv-stack">Number it counts up to<input type="number" id="bvMgTo" step="any" /></label>
+      <div class="bv-grid2">
+        <label class="bv-stack">Text before<input type="text" id="bvMgPrefix" maxlength="6" placeholder="₹" /></label>
+        <label class="bv-stack">Text after<input type="text" id="bvMgSuffix" maxlength="10" placeholder="% OFF" /></label>
+      </div>
+    </div>
     <div class="bv-grid2">
       <label class="bv-stack">Start (s)<input type="number" id="bvMgStart" min="0" step="0.1" /></label>
       <label class="bv-stack">End (s)<input type="number" id="bvMgEnd" min="0.2" step="0.1" /></label>
@@ -643,6 +651,10 @@ export function installInspectorPro(host) {
   mgField("bvMgColor", "color", (v) => v.toUpperCase());
   mgField("bvMgAccent", "accent", (v) => v.toUpperCase());
   mgField("bvMgPos", "position", (v) => v, "change");
+  mgField("bvMgBullets", "bullets", (v) => String(v).split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 5));
+  mgField("bvMgTo", "toValue", (v) => (Number.isFinite(Number(v)) && String(v).trim() !== "" ? Number(v) : null));
+  mgField("bvMgPrefix", "prefix");
+  mgField("bvMgSuffix", "suffix");
   $("bvMgStart").addEventListener("change", (e) => {
     const v = Math.max(0, Number(e.target.value) || 0);
     mutateSelected((g) => {
@@ -675,7 +687,9 @@ export function installInspectorPro(host) {
         endSec: round3(end),
         color: tpl.color,
         accent: tpl.accent,
-        position: tpl.position
+        position: tpl.position,
+        ...(Array.isArray(tpl.bullets) ? { bullets: [...tpl.bullets] } : {}),
+        ...(type === "counter" ? { fromValue: tpl.fromValue, toValue: tpl.toValue, prefix: tpl.prefix, suffix: tpl.suffix } : {})
       });
     }, { reason: "add-graphic", trackManualAction: "captionEdits" });
     state.selectedItemId = id;
@@ -865,6 +879,12 @@ export function installInspectorPro(host) {
       setIfIdle($("bvMgColor"), String(g.color || "#FFFFFF").toLowerCase());
       setIfIdle($("bvMgAccent"), String(g.accent || "#38D6C4").toLowerCase());
       setIfIdle($("bvMgPos"), g.position || "center");
+      setIfIdle($("bvMgBullets"), (Array.isArray(g.bullets) ? g.bullets : []).join("\n"));
+      setIfIdle($("bvMgTo"), String(Number(g.toValue) || 0));
+      setIfIdle($("bvMgPrefix"), g.prefix || "");
+      setIfIdle($("bvMgSuffix"), g.suffix || "");
+      $("bvMgBulletsRow").style.display = g.type === "list" ? "" : "none";
+      $("bvMgCounterRow").style.display = g.type === "counter" ? "" : "none";
       const isProgress = g.type === "progress";
       $("bvMgText").disabled = isProgress;
       $("bvMgSub").disabled = isProgress;
