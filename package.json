@@ -1,6 +1,6 @@
 {
   "name": "taxtron-api",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Gemini AI backend for Blogger",
   "main": "api/generate.js",
   "type": "module",
