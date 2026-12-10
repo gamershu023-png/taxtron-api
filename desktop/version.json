@@ -1,20 +1,20 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.4.0",
+  "latestVersion": "2.5.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-10",
-  "title": "Belvoid Studio 2.4.0",
+  "title": "Belvoid Studio 2.5.0",
   "highlights": [
-    "Drag videos, music and photos straight from your folders into the app, or drop them on a track to place them right there",
-    "Drag clips from your media bin onto any track, at the exact spot under your mouse",
-    "Picture thumbnails in the media bin and along every clip on the timeline; hover a video in the bin to scrub through it",
-    "New Effects tab: transitions with moving previews, titles, 26 stickers (Subscribe, Like, arrows, sale tags, emoji), colour looks shown on your own footage, and one-click speed ramps",
-    "Export presets: YouTube, YouTube 4K, Shorts / Reels / TikTok, Instagram feed, square and WhatsApp in one click",
-    "Preferences (Ctrl+,): interface size, start mode, timeline thumbnails, reduce motion. Plus Q / W trim to playhead, search in the media bin, and a top bar that always fits"
+    "One drag is one Undo, a slider drag is one Undo, and clicking a clip no longer wipes Redo. Press Esc to cancel a drag halfway",
+    "Drag clips up or down to another track. Ctrl+drag a clip edge to move a cut (roll), Ctrl+drag a main-video clip to slide it, Alt+Left/Right nudges by one frame",
+    "Ctrl+Shift+K splits every track at the playhead. Cuts land exactly on frames, clips never pile on top of each other, and locked tracks stay locked",
+    "Smoother playback: the next piece of the same recording is loaded in advance, so cuts (for example after Remove Silence) play without a stall, and sound stays in sync with the picture",
+    "Safer work: auto-save 4 seconds after you stop editing, and every save keeps a .bak copy of the previous version",
+    "Safer exports: a failed or cancelled export never deletes your previous video, and audio cuts no longer click"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.4.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.5.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

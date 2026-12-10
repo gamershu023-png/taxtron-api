@@ -85,7 +85,7 @@ export function installUiPolish(host, registry) {
     }
     const id = host.addClipAndPreview(asset, trackKey);
     if (!id) return null;
-    const snapped = Math.round(sec * 1000) / 1000;
+    const snapped = Math.round((typeof store.frame === "function" ? store.frame(sec) : sec) * 1000) / 1000;
     store.commit(
       (d) => {
         const list = asset.kind === "audio" ? d.audioClips : d.videoClips;
@@ -97,6 +97,8 @@ export function installUiPolish(host, registry) {
           clip.timelineStartSec = before ? Math.max(0, (before.timelineStartSec || 0) - 0.0005) : 1e6;
         } else {
           clip.timelineStartSec = snapped;
+          // Overwrite edit, like a moved clip: the dropped clip cuts away what it covers on its track
+          store.resolveOverlaps?.(id, d);
         }
       },
       { reason: "drop-place", skipUndo: true }

@@ -13,7 +13,7 @@ const MANIFEST_URL = new URL("../desktop/version.json", import.meta.url);
 // Last-resort copy so the endpoint never 500s if the static file is missing from the bundle.
 const FALLBACK_MANIFEST = Object.freeze({
   product: "Belvoid Studio",
-  latestVersion: "2.4.0",
+  latestVersion: "2.5.0",
   minSupportedVersion: "1.0.0",
   releaseDate: "",
   title: "Belvoid Studio",
