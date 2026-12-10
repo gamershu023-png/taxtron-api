@@ -16,6 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230b1020'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='40' font-weight='800' fill='%2338d6c4'%3EB%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="belvoid.css" />
+  <link rel="stylesheet" href="polish.css" />
 </head>
 <body class="mode-creator belvoid">
   <div class="bv-web-banner" id="bvWebBanner" hidden>
@@ -239,8 +240,9 @@
           <div class="panel-header">
             <div class="dock-tabs">
               <button type="button" class="dock-tab active" data-dock="pool">Media</button>
+              <button type="button" class="dock-tab" data-dock="effects" title="Transitions, text, stickers, looks and speed ramps">Effects</button>
               <button type="button" class="dock-tab" data-dock="copilot">AI Cut</button>
-              <button type="button" class="dock-tab" data-dock="packs">Packs &amp; Stock</button>
+              <button type="button" class="dock-tab" data-dock="packs" title="Style packs, stock video and sound effects">Stock</button>
             </div>
             <button type="button" class="btn btn-xs btn-primary" id="editImportBtn">+ Import</button>
           </div>
@@ -262,12 +264,24 @@
                 <span id="poolCountLabel">No files yet</span>
                 <button type="button" class="btn btn-xs" id="addCaptionBtn">+ Caption</button>
               </div>
+              <div class="bv-bin-filter" id="bvBinFilter" hidden>
+                <input type="search" id="bvBinSearch" placeholder="Search your media…" aria-label="Search your media" />
+                <div class="bv-chips" role="group" aria-label="Show">
+                  <button type="button" class="bv-chip active" data-kind="all">All</button>
+                  <button type="button" class="bv-chip" data-kind="video">Video</button>
+                  <button type="button" class="bv-chip" data-kind="audio">Audio</button>
+                  <button type="button" class="bv-chip" data-kind="image">Photos</button>
+                </div>
+              </div>
               <div class="media-list" id="editMediaPoolList">
                 <div style="padding:18px 10px;text-align:center;color:var(--text-dim);border:1px dashed var(--border);border-radius:8px;">
                   Click <strong>+ Import</strong> to open MP4, MOV, MP3, WAV, or PNG files locally (0 credits).
                 </div>
               </div>
             </div>
+
+            <!-- Sub-pane: Effects browser (filled by effects-browser.js) -->
+            <div class="dock-pane" id="dock-effects"></div>
 
             <!-- Sub-pane B: Taxtron AI Copilot Dock -->
             <div class="dock-pane" id="dock-copilot">

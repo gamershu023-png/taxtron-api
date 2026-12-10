@@ -116,7 +116,7 @@ const MENUS = [
   },
   {
     label: "Edit",
-    items: ["edit.undo", "edit.redo", "-", "edit.copy", "edit.paste", "edit.duplicate", "-", "edit.split", "edit.rippleDelete", "edit.silence", "-", "marker.add", "marker.chapters", "marker.clear", "-", "edit.toggleRipple", "edit.toggleSnap", "tool.select", "tool.blade", "tool.slip"]
+    items: ["edit.undo", "edit.redo", "-", "edit.copy", "edit.paste", "edit.duplicate", "-", "edit.split", "edit.trimStart", "edit.trimEnd", "edit.rippleDelete", "edit.silence", "-", "marker.add", "marker.chapters", "marker.clear", "-", "edit.toggleRipple", "edit.toggleSnap", "tool.select", "tool.blade", "tool.slip", "-", "app.preferences"]
   },
   {
     label: "Clip",
@@ -128,7 +128,7 @@ const MENUS = [
   },
   {
     label: "Templates",
-    items: ["templates.open", "templates.text", "templates.ideas", "-", "graphic.add.intro", "graphic.add.callout", "graphic.add.lowerthird", "graphic.add.list", "graphic.add.counter", "graphic.add.endcard", "graphic.add.progress", "-", "templates.refit"]
+    items: ["templates.open", "templates.text", "templates.ideas", "-", "graphic.add.intro", "graphic.add.callout", "graphic.add.lowerthird", "graphic.add.list", "graphic.add.counter", "graphic.add.endcard", "graphic.add.progress", "-", "effects.open", "sticker.subscribe", "sticker.like", "sticker.arrow", "-", "templates.refit"]
   },
   {
     label: "View",

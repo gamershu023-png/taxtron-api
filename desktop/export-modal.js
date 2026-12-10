@@ -37,6 +37,24 @@ export const BITRATE_PRESETS = {
   high: { label: "Highest quality (big file, for archiving)", kbps: { 720: 8000, 1080: 16000, 2160: 60000 } },
   small: { label: "Small file (quick share)", kbps: { 720: 2500, 1080: 5000, 2160: 16000 } }
 };
+/**
+ * One-click "made for" presets. `aspect: null` keeps the project's shape.
+ * Picking a preset with another shape changes the canvas (clips re-fit to it).
+ */
+export const PLATFORM_PRESETS = [
+  { id: "youtube", label: "YouTube", sub: "16:9 · 1080p HD", aspect: "16:9", res: 1080, fps: 30, bitrate: "quality", icon: "▶" },
+  { id: "youtube4k", label: "YouTube 4K", sub: "16:9 · 2160p", aspect: "16:9", res: 2160, fps: 30, bitrate: "high", icon: "4K" },
+  { id: "shorts", label: "Shorts · Reels · TikTok", sub: "9:16 · 1080p", aspect: "9:16", res: 1080, fps: 30, bitrate: "social", icon: "▮" },
+  { id: "feed", label: "Instagram feed", sub: "4:5 · 1080p", aspect: "4:5", res: 1080, fps: 30, bitrate: "social", icon: "▭" },
+  { id: "square", label: "Square post", sub: "1:1 · 1080p", aspect: "1:1", res: 1080, fps: 30, bitrate: "social", icon: "■" },
+  { id: "share", label: "WhatsApp · quick share", sub: "Same shape · 720p small", aspect: null, res: 720, fps: 30, bitrate: "small", icon: "↗" }
+];
+
+/** The preset these settings match, if any. */
+export function matchPlatformPreset(s, aspect) {
+  return PLATFORM_PRESETS.find((p) => p.res === s.res && p.fps === s.fps && p.bitrate === s.bitrate && (!p.aspect || p.aspect === aspect)) || null;
+}
+
 const SETTINGS_KEY = "belvoid_export_settings";
 /** Plain-language progress for the cloud worker's stages (its own messages are technical). */
 const CLOUD_STAGE_WORDS = {
@@ -138,6 +156,40 @@ export function installExportModal(host) {
       </select>`;
     fpsRow.after(row);
   }
+  // Deliver page: the same one-click "made for" presets as the Export window.
+  const videoSection = $("deliverResolution")?.closest(".inspector-section");
+  if (videoSection && !$("bvDeliverPresets")) {
+    const box = document.createElement("div");
+    box.className = "inspector-section";
+    box.innerHTML = `<h4>Made for</h4><div class="bv-ex-presets compact" id="bvDeliverPresets">${PLATFORM_PRESETS.map((p) => `<button type="button" data-preset="${p.id}" title="${p.label}: ${p.sub}"><i>${p.icon}</i><b>${p.label}</b><small>${p.sub}</small></button>`).join("")}</div><div class="bv-ex-preset-note" id="bvDeliverPresetNote"></div>`;
+    videoSection.before(box);
+    const mark = () => {
+      const cur = { res: Number($("deliverResolution").value), fps: Number($("deliverFps").value), bitrate: Object.keys(BITRATE_PRESETS).find((k) => String(BITRATE_PRESETS[k].kbps[Number($("deliverResolution").value)]) === String($("deliverBitrate")?.value || 0)) || "quality" };
+      const hit = matchPlatformPreset(cur, store.edl.aspectRatio);
+      box.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.preset === hit?.id));
+    };
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-preset]");
+      if (!b) return;
+      const p = PLATFORM_PRESETS.find((x) => x.id === b.dataset.preset);
+      const before = store.edl.aspectRatio;
+      if (p.aspect && p.aspect !== before) host.setAspect?.(p.aspect);
+      $("deliverResolution").value = String(p.res);
+      $("deliverFps").value = String(p.fps);
+      const kbps = BITRATE_PRESETS[p.bitrate].kbps[p.res];
+      if ($("deliverBitrate")) {
+        ensureOption($("deliverBitrate"), kbps, `${(kbps / 1000).toFixed(1)} Mbps`);
+        $("deliverBitrate").value = String(kbps);
+      }
+      saveSettings({ ...loadSettings(), res: p.res, fps: p.fps, bitrate: p.bitrate });
+      $("bvDeliverPresetNote").textContent = p.aspect && p.aspect !== before ? `Canvas changed from ${before} to ${p.aspect}. Check the preview on the Edit page.` : `${p.label}: ${p.sub}, ${p.fps} fps.`;
+      mark();
+    });
+    for (const id of ["deliverResolution", "deliverFps", "deliverBitrate"]) $(id)?.addEventListener("change", mark);
+    store.subscribe(mark);
+    setTimeout(mark, 0);
+  }
+
   const ensureOption = (sel, value, label) => {
     if (sel && ![...sel.options].some((o) => o.value === String(value))) sel.add(new Option(label, String(value)));
   };
@@ -362,6 +414,9 @@ export function installExportModal(host) {
     const trimmedTail = desktop && v1Total > 0 && timelineTotal > v1Total + 0.5 ? timelineTotal - v1Total : 0;
     const bodyHtml = `
       <div class="bv-export">
+        <div class="bv-field"><span>Made for</span>
+          <div class="bv-ex-presets" id="bvExPresets">${PLATFORM_PRESETS.map((p) => `<button type="button" data-preset="${p.id}" title="${p.label}: ${p.sub}"><i>${p.icon}</i><b>${p.label}</b><small>${p.sub}</small></button>`).join("")}</div>
+          <div class="bv-ex-preset-note" id="bvExPresetNote"></div></div>
         <div class="bv-export-grid">
           <div class="bv-field"><span>Resolution</span>
             <div class="bv-seg" id="bvExRes">${RESOLUTIONS.map((r) => `<button type="button" data-v="${r.value}" class="${r.value === s.res ? "active" : ""}">${r.label}</button>`).join("")}</div></div>
@@ -418,7 +473,34 @@ export function installExportModal(host) {
       q("bvExProgress").style.width = `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`;
       if (text) q("bvExStatus").textContent = text;
     };
+    const markPreset = () => {
+      const hit = matchPlatformPreset(cur, store.edl.aspectRatio);
+      q("bvExPresets").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.preset === hit?.id));
+    };
+    const syncSegs = () => {
+      q("bvExRes").querySelectorAll("button").forEach((x) => x.classList.toggle("active", Number(x.dataset.v) === cur.res));
+      q("bvExFps").querySelectorAll("button").forEach((x) => x.classList.toggle("active", Number(x.dataset.v) === cur.fps));
+      q("bvExBitrate").value = cur.bitrate;
+    };
+    q("bvExPresets").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-preset]");
+      if (!b || busy) return;
+      const p = PLATFORM_PRESETS.find((x) => x.id === b.dataset.preset);
+      const before = store.edl.aspectRatio;
+      Object.assign(cur, { res: p.res, fps: p.fps, bitrate: p.bitrate });
+      if (p.aspect && p.aspect !== before) {
+        host.setAspect?.(p.aspect);
+        q("bvExPresetNote").textContent = `Canvas changed from ${before} to ${p.aspect} for ${p.label}. Check the preview behind this window: clips fill the new shape. Undo with View › Aspect ${before}.`;
+        const sub = m.el.querySelector(".bv-modal-sub");
+        if (sub) sub.textContent = `${store.edl.projectTitle || "Untitled"} · ${store.edl.aspectRatio}`;
+      } else {
+        q("bvExPresetNote").textContent = `${p.label}: ${p.sub}, ${p.fps} fps, ${BITRATE_PRESETS[p.bitrate].label.toLowerCase()}.`;
+      }
+      syncSegs();
+      summary();
+    });
     const summary = () => {
+      markPreset();
       const d = dims(cur.res);
       const kbps = BITRATE_PRESETS[cur.bitrate]?.kbps[cur.res] || 0;
       const mb = estimateSizeMb(kbps, cur.res, total);

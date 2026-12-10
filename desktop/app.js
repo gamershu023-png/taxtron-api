@@ -1696,12 +1696,9 @@ function renderMediaViews() {
       for (const item of assets) {
         const card = document.createElement("div");
         card.className = `media-card${state.selectedMediaId === item.id ? " selected" : ""}`;
-        card.draggable = true;
+        // Dragging to the timeline is handled with pointer events in ui-polish.js (works in WebView2 too).
         card.dataset.mediaId = item.id;
-        card.addEventListener("dragstart", (ev) => {
-          ev.dataTransfer?.setData("text/taxtron-media-id", item.id);
-          ev.dataTransfer?.setData("text/plain", item.id);
-        });
+        card.dataset.kind = item.kind;
         const safeName = escapeHtml(item.name);
         const safeSub = escapeHtml(
           item.proxyStatus === "generating" ? "Preparing preview…" : item.proxyStatus === "source-direct" ? "Ready" : state.uiMode === "pro" ? item.encoder || item.proxyStatus : "Ready"
@@ -1741,7 +1738,9 @@ function renderMediaViews() {
     }
     for (const item of assets) {
       const tile = document.createElement("div");
-      tile.className = "media-tile";
+      tile.className = `media-tile${state.selectedMediaId === item.id ? " selected" : ""}`;
+      tile.dataset.mediaId = item.id;
+      tile.dataset.kind = item.kind;
       const safeName = escapeHtml(item.name);
       tile.innerHTML = `
         <div class="media-tile-preview">
