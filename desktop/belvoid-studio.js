@@ -230,6 +230,7 @@ export function installBelvoidStudio(baseHost) {
   const ai = installAiStudio(host, registry);
   host.ai = ai;
   baseHost.ai = ai;
+  if (window.__TAXTRON_DESKTOP__) window.__TAXTRON_DESKTOP__.ai = ai;
 
   // Templates & ideas: the shared template library (same 42 looks as the web editor)
   const templates = installTemplateStudio(host, registry);

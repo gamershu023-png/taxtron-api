@@ -108,6 +108,7 @@ async function decodeToMono16k(arrayBuffer) {
 const AI_STUDIO_CSS = `
 .bv-ai-drawer{position:fixed;top:44px;right:0;bottom:40px;width:min(400px,92vw);z-index:850;display:flex;flex-direction:column;background:#0f131d;border-left:1px solid var(--border-strong,#2f3b55);box-shadow:-18px 0 40px rgba(0,0,0,.45);transform:translateX(105%);transition:transform .18s ease-out;color:#dbe4f3;font-size:12.5px}
 .bv-ai-drawer.open{transform:none}
+body.bv-has-banner .bv-ai-drawer{top:74px}
 .bv-ai-head{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px 10px;border-bottom:1px solid var(--border,#212a3d)}
 .bv-ai-title{font-weight:700;font-size:14px}
 .bv-ai-sub,.bv-ai-muted{color:#8d9ab3}
@@ -364,7 +365,7 @@ export function installAiStudio(host, registry) {
       }
       walletClient.refreshWallet?.().catch?.(() => {});
       const n = tlWords().length;
-      showToast(n ? `Transcribed ${fmt(totalSec)} of speech (${n} words, about ${cost} credits).` : "No speech was found in this video.");
+      showToast(n ? `Transcribed ${fmt(totalSec)} of speech: ${n} words, ${cost} credit${cost === 1 ? "" : "s"}.` : "No speech was found in this video. Nothing useful to cut by text.");
       return true;
     } catch (err) {
       if (!err.silent) showToast(plainError(err, "Transcription"), "error");
@@ -914,7 +915,7 @@ export function installAiStudio(host, registry) {
                 notes: root.querySelector("[data-hl=notes]").value,
                 runId: Date.now().toString(36)
               }, { timeoutMs: 75_000 });
-              results = sanitizeHighlights(data.clips, sentences, { minSec: Math.max(5, minSec - 8), maxSec: maxSec + 10 });
+              results = sanitizeHighlights(data.clips, sentences, { minSec: Math.max(3, minSec - 10), maxSec: maxSec + 10 });
               walletClient.refreshWallet?.().catch?.(() => {});
               box.innerHTML = results.length
                 ? results
@@ -985,7 +986,7 @@ export function installAiStudio(host, registry) {
     return reframeTargets().map((c) => {
       const srcLen = Math.max(0.1, c.endSec - c.startSec);
       const n = Math.max(2, Math.min(90, Math.round(srcLen / 1.0)));
-      return { clip: c, n, batches: Math.ceil(n / 30) };
+      return { clip: c, n };
     });
   }
 
@@ -995,7 +996,7 @@ export function installAiStudio(host, registry) {
       showToast("Smart Reframe is for wide videos in a taller frame. Switch the project to 9:16 (View → Aspect 9:16) with a 16:9 video on V1.", "error");
       return;
     }
-    const cost = plan.reduce((n, p) => n + p.batches, 0) * AI_PRICES.reframePer30Frames;
+    const cost = Math.max(1, Math.ceil(plan.reduce((n, p) => n + p.n, 0) / 30)) * AI_PRICES.reframePer30Frames;
     openModal({
       title: "Smart Reframe",
       subtitle: `Keep the speaker in a ${store.edl.aspectRatio} frame`,
@@ -1048,24 +1049,32 @@ export function installAiStudio(host, registry) {
   async function runReframe(plan, cost) {
     if (!creditCheck(cost, "Smart Reframe")) return;
     if (!(await bearer())) return;
-    let done = 0;
     const results = [];
     showToast("Smart Reframe: looking at the video…");
     try {
+      // 1) Sample frames from every clip, 2) send them in shared batches of 30 (1 credit each).
+      const all = [];
       for (const p of plan) {
         const media = state.mediaPool.get(p.clip.mediaId);
         const srcLen = p.clip.endSec - p.clip.startSec;
         const times = Array.from({ length: p.n }, (_, i) => p.clip.startSec + (srcLen * (i + 0.5)) / p.n);
         const frames = await grabFrames(media, times);
-        const points = [];
-        for (let b = 0; b < frames.length; b += 30) {
-          const batch = frames.slice(b, b + 30).map((jpegBase64, k) => ({ t: times[b + k], jpegBase64 }));
-          const data = await postAi("ai-assist", { task: "reframe", frames: batch, runId: `${p.clip.id}_${b}_${Date.now().toString(36)}` });
-          points.push(...(data.points || []));
-          done += 1;
-        }
+        frames.forEach((jpegBase64, k) => all.push({ plan: p, t: times[k], jpegBase64 }));
+      }
+      const points = new Array(all.length).fill(null);
+      for (let b = 0; b < all.length; b += 30) {
+        const batch = all.slice(b, b + 30);
+        const data = await postAi("ai-assist", { task: "reframe", frames: batch.map((f) => ({ t: f.t, jpegBase64: f.jpegBase64 })), runId: `${Date.now().toString(36)}_${b}` });
+        (data.points || []).forEach((pt, k) => {
+          if (b + k < points.length) points[b + k] = pt;
+        });
+      }
+      for (const p of plan) {
+        const media = state.mediaPool.get(p.clip.mediaId);
         const sp = Math.max(0.25, Number(p.clip.speed) || 1);
-        const samples = points.map((pt) => ({ t: (pt.t - p.clip.startSec) / sp, x: pt.x }));
+        const samples = all
+          .map((f, k) => (f.plan === p ? { t: (f.t - p.clip.startSec) / sp, x: points[k]?.x ?? null } : null))
+          .filter(Boolean);
         const scale = Math.max(1, Number(p.clip.scale) || 1) * (p.clip.zoomPunch ? 1.12 : 1);
         const r = reframeKeyframes(samples, {
           srcW: Number(media.width) || 1920,
