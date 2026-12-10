@@ -267,7 +267,19 @@ export function installMediaThumbs(host) {
   store.subscribe(scheduleDecorate);
   scheduleDecorate();
 
+  /** Draw a poster frame of a media item into `canvas` (cover). False when not ready yet. */
+  const drawPoster = (canvas, mediaId) => {
+    const asset = state.mediaPool.get(mediaId);
+    const s = stripFor(asset);
+    if (!s?.canvas || !s.times.length) return false;
+    const idx = Math.min(s.times.length - 1, Math.floor(s.times.length * 0.25));
+    canvas.getContext("2d").drawImage(s.canvas, idx * s.frameW, 0, s.frameW, STRIP_H, 0, 0, canvas.width, canvas.height);
+    return true;
+  };
+  host.drawMediaPoster = drawPoster;
+
   return {
+    drawPoster,
     setEnabled(on) {
       enabled = Boolean(on);
       localStorage.setItem("belvoid_pref_filmstrips", enabled ? "1" : "0");

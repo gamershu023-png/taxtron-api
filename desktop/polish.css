@@ -917,19 +917,24 @@ body.belvoid :focus-visible {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  gap: 2px;
-  overflow: hidden;
+  gap: 1px;
 }
 .edit-zone-left .dock-tab {
-  flex: 0 1 auto;
-  min-width: 0;
-  padding-left: 6px;
-  padding-right: 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 0 0 auto;
+  padding-left: 5px;
+  padding-right: 5px;
+  letter-spacing: 0;
 }
 #editImportBtn {
-  padding-left: 7px;
-  padding-right: 7px;
+  flex: 0 0 auto;
+  width: 26px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 22px;
+}
+.bv-fx-nav {
+  top: -10px;
+  margin-top: -10px;
+  padding-top: 10px;
 }

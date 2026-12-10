@@ -424,12 +424,6 @@ export function installEffectsBrowser(host, registry) {
     if (a.temperature < 0) parts.push(`hue-rotate(${Math.round(a.temperature * 40)}deg)`);
     return parts.join(" ") || "none";
   };
-  const posterSource = () => {
-    const c = v1Sorted()[0];
-    if (!c) return null;
-    const strip = document.querySelector(`.timeline-clip[data-item-id="${c.id}"] canvas.bv-filmstrip`);
-    return strip || null;
-  };
 
   // ---------------------------------------------------------------- render
   const SECTIONS = [
@@ -502,19 +496,15 @@ export function installEffectsBrowser(host, registry) {
       drawSticker(cv, scaled);
     });
     if (section === "looks") {
-      const src = posterSource();
-      if (src) {
+      const first = v1Sorted()[0];
+      if (first && host.drawMediaPoster) {
         pane.querySelectorAll("[data-look-prev]").forEach((el) => {
           const cv = document.createElement("canvas");
           cv.width = 160;
           cv.height = 90;
-          try {
-            const fw = Math.min(src.width, Math.round(src.height * (16 / 9)));
-            cv.getContext("2d").drawImage(src, 0, 0, fw, src.height, 0, 0, 160, 90);
+          if (host.drawMediaPoster(cv, first.mediaId)) {
             el.appendChild(cv);
             el.classList.add("has-frame");
-          } catch {
-            // keep the gradient swatch
           }
         });
       }
