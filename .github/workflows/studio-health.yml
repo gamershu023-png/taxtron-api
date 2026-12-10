@@ -84,6 +84,7 @@ jobs:
           node tests/security.test.mjs
           node tests/razorpay-payments.test.mjs
           node tests/ai-director-json.test.mjs
+          node tests/template-library.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg

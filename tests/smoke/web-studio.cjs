@@ -93,6 +93,27 @@ async function webLiteFlow(browser, vp) {
   ok(`${tag} AI Auto-Direct cuts and captions the clip`, /^([2-9]|\d\d+) cuts .* ([1-9]\d*) captions/.test(summary), summary || "no edit applied");
   await page.screenshot({ path: path.join(OUT, `web-${vp.name}-after-ai.png`) });
 
+  // Ready-made template on top of the AI edit: fill in a word, apply, check the graphics.
+  await page.evaluate(() => document.getElementById("tplLibOpenBtn")?.click());
+  await page.locator('[data-tpl="shop-offer"]').click({ timeout: 10000 }).catch(() => {});
+  await page.locator('[data-field="shop"]').fill("Robot Sweets", { timeout: 10000 }).catch(() => {});
+  await page.locator(".tpl-use").click({ timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  const tplState = await page.evaluate(() => {
+    const ov = window.BelvoidStudioBridge ? window.BelvoidStudioBridge.getOverlays() : [];
+    return {
+      titles: ov.map((o) => o.title),
+      grade: document.getElementById("colorGradeSelect")?.value,
+      prompt: (document.getElementById("directorPrompt")?.value || "").includes("Robot Sweets")
+    };
+  });
+  ok(
+    `${tag} ready-made template adds its text graphics`,
+    tplState.titles.includes("NOW ONLY") && tplState.titles.includes("DM TO ORDER") && tplState.grade === "punchy_brand" && tplState.prompt,
+    tplState.titles.join(", ")
+  );
+  await page.screenshot({ path: path.join(OUT, `web-${vp.name}-template.png`) });
+
   await page.evaluate(() => (document.getElementById("openExportBtn")?.offsetParent ? document.getElementById("openExportBtn").click() : document.querySelector('[data-sheet="export"]')?.click()));
   await page.waitForTimeout(800);
   await page.evaluate(() => document.getElementById("export720Btn").click());

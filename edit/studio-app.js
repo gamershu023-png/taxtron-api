@@ -5458,7 +5458,97 @@
   /* --------------------------------------------------------------------------
      Bootstrap
      -------------------------------------------------------------------------- */
+  /* --------------------------------------------------------------------------
+     Small, read-mostly bridge for add-on panels (edit/template-library.js).
+     Every change goes through setEdl, so the cross-check, undo history and
+     export paths stay exactly the same as a manual edit.
+     -------------------------------------------------------------------------- */
+  function overlayKey(ov) {
+    return [ov.type, ov.title, ov.subtitle || "", Math.round((Number(ov.startSec) || 0) * 10)].join("|");
+  }
+
+  function installStudioBridge() {
+    window.BelvoidStudioBridge = Object.freeze({
+      hasClips: () => state.clips.length > 0,
+      getDuration: () => (state.edl ? Number(state.edl.totalDuration) || 0 : 0),
+      getCurrentTime: () => Number(state.currentTime) || 0,
+      getAspect: () => state.aspectRatio,
+      getOverlays: () => (state.edl ? EDL.serializeEdlForApi(state.edl).overlays : []),
+      overlayKey,
+      loadSample: () => loadDemoReel(),
+      toast: (msg, variant) => showToast(msg, variant),
+      seek: (sec) => seekTo(Number(sec) || 0),
+      /**
+       * Apply a ready-made look in one undo step.
+       * look: { aspect, family, caption: {theme, yPct, scale}, colorGrade, vignette,
+       *         transition, brandCornerTag, prompt, overlays: [...], removeOverlayKeys: [...] }
+       */
+      applyLook(look) {
+        const L = look && typeof look === "object" ? look : {};
+        if (L.aspect && PREVIEW_SIZES[L.aspect] && L.aspect !== state.aspectRatio) setAspectRatio(L.aspect);
+        let tpl = null;
+        if (L.family && Templates) {
+          tpl = Templates.getTemplate(L.family);
+          syncTemplateUI(tpl.id);
+          if (tpl.presetName) {
+            state.selectedPreset = tpl.presetName;
+            if (dom.presetStrip) {
+              dom.presetStrip.querySelectorAll(".preset-pill").forEach((p) => {
+                p.classList.toggle("active", p.dataset.preset === tpl.presetName);
+              });
+            }
+          }
+        }
+        if (L.caption && typeof L.caption === "object") {
+          state.captionOptions = { ...state.captionOptions, ...L.caption };
+          syncCaptionControlsUI();
+        }
+        if (typeof L.prompt === "string" && L.prompt && dom.directorPrompt) {
+          dom.directorPrompt.value = L.prompt;
+          dom.directorPrompt.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        if (!state.edl || state.clips.length === 0) {
+          renderPreviewFrame();
+          return { applied: false, overlays: [] };
+        }
+        const next = EDL.serializeEdlForApi(state.edl);
+        if (tpl) {
+          next.templateId = tpl.id;
+          next.activeCloudTemplateId = "";
+          if (tpl.presetName) next.stylePreset = tpl.presetName;
+        }
+        if (L.colorGrade) next.colorGrade = String(L.colorGrade);
+        if (typeof L.vignette === "boolean") next.vignette = L.vignette;
+        if (typeof L.brandCornerTag === "string") next.brandCornerTag = L.brandCornerTag.slice(0, 24);
+        if (L.transition) {
+          next.cuts = (next.cuts || []).map((c, idx) => ({ ...c, transition: idx === 0 ? "cut" : String(L.transition) }));
+        }
+        const drop = new Set(Array.isArray(L.removeOverlayKeys) ? L.removeOverlayKeys : []);
+        // A template replaces the automatic graphics and its own earlier graphics; anything
+        // the creator added or edited by hand (userLocked) stays.
+        let kept = (next.overlays || []).filter((ov) => !drop.has(overlayKey(ov)));
+        if (L.replaceAutoOverlays !== false) kept = kept.filter((ov) => ov.userLocked);
+        const added = (Array.isArray(L.overlays) ? L.overlays : []).map((ov) => ({ ...ov, userLocked: true }));
+        next.overlays = [...kept, ...added];
+        if (dom.colorGradeSelect) dom.colorGradeSelect.value = next.colorGrade || "none";
+        if (L.transition && dom.defaultTransitionSelect) dom.defaultTransitionSelect.value = String(L.transition);
+        setEdl(next, true, { turnType: "manual_edit", notifyFixes: false });
+        return { applied: true, overlays: EDL.serializeEdlForApi(state.edl).overlays };
+      },
+      /** Add text graphics (already timed in seconds) in one undo step. */
+      addOverlays(list) {
+        if (!state.edl || state.clips.length === 0) return { applied: false, overlays: [] };
+        const next = EDL.serializeEdlForApi(state.edl);
+        const added = (Array.isArray(list) ? list : []).map((ov) => ({ ...ov, userLocked: true }));
+        next.overlays = [...(next.overlays || []), ...added];
+        setEdl(next, true, { turnType: "manual_edit", notifyFixes: false });
+        return { applied: true, overlays: EDL.serializeEdlForApi(state.edl).overlays };
+      }
+    });
+  }
+
   function init() {
+    installStudioBridge();
     updateAuthUI();
     updateCreditsUI();
     updateHistoryButtons();
