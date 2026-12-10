@@ -170,22 +170,13 @@ export async function reserveCredits(db, uid, tier = "essential", runId = "") {
     const nowIso = new Date().toISOString();
 
     if (existingTxSnap && existingTxSnap.exists) {
-      const prevTx = existingTxSnap.data() || {};
-      const walletData = walletSnap && walletSnap.exists ? walletSnap.data() || {} : {};
-      return {
-        runId: safeRunId,
-        uid: safeUid,
-        tier: prevTx.tier || normalizedTier,
-        required: Number(prevTx.reservedCredits ?? required),
-        balanceBefore: Number(prevTx.balanceBefore ?? walletData.balance ?? 0),
-        balanceAfter: Number(walletData.balance ?? prevTx.balanceAfter ?? 0),
-        ultraUnlocked: Boolean(walletData.ultraUnlocked),
-        styleProfile: walletData.styleProfile && typeof walletData.styleProfile === "object"
-          ? walletData.styleProfile
-          : {},
-        alreadyReserved: true,
-        initialized: false
-      };
+      // A run id pays for exactly one AI run. Re-sending a used id (finished or still running)
+      // used to skip the charge, which allowed unlimited free paid-tier runs.
+      const err = new Error("This AI run was already started. Please run Auto-Cut again.");
+      err.code = "RUN_ID_REUSED";
+      err.statusCode = 409;
+      err.status = 409;
+      throw err;
     }
 
     const walletExists = Boolean(walletSnap && walletSnap.exists);

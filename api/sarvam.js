@@ -1,4 +1,5 @@
 import { setCors } from "./_lib/cors.js";
+import { enforceRateLimit } from "./_lib/security.js";
 
 export default async function handler(req, res) {
   setCors(req, res);
@@ -21,6 +22,12 @@ export default async function handler(req, res) {
     if (!message) {
       return res.status(400).json({ error: "Message is required" });
     }
+    if (
+      await enforceRateLimit(req, res, [
+        { name: "sarvam", limit: 20, windowSec: 600 },
+        { name: "sarvam-day", limit: 150, windowSec: 86400 }
+      ])
+    ) return;
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000);
@@ -64,9 +71,7 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    return res.status(500).json({
-      error: "Server error",
-      details: error.message
-    });
+    console.error("[sarvam] Error:", error);
+    return res.status(500).json({ error: "Server error" });
   }
 }

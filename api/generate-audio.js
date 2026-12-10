@@ -1,4 +1,6 @@
 import { setCors } from "./_lib/cors.js";
+import { enforceRateLimit } from "./_lib/security.js";
+import { resolveVerifiedUid } from "./_lib/firebase-admin.js";
 
 /**
  * Taxtron AI Video Studio — Zero-Bleed Audio Engine
@@ -95,6 +97,14 @@ export default async function handler(req, res) {
     const body = req.body || {};
     const mode = String(body.mode || "music").toLowerCase();
 
+    if (
+      mode !== "music" &&
+      (await enforceRateLimit(req, res, [
+        { name: "tts", limit: 20, windowSec: 600 },
+        { name: "tts-day", limit: 120, windowSec: 86400 }
+      ]))
+    ) return;
+
     if (mode === "tts_sarvam") {
       const sarvamKey = (process.env.SARVAM_API_KEY || "").trim();
       if (!sarvamKey) {
@@ -141,7 +151,8 @@ export default async function handler(req, res) {
             body: JSON.stringify({
               text: cleanText,
               voice: voiceName,
-              userId: String(body.userId || "guest").slice(0, 48),
+              // Files land under this user's folder: only trust a verified sign-in.
+              userId: (await resolveVerifiedUid(req).catch(() => ({ uid: "" }))).uid || "guest",
               webhookSecret: (process.env.MODAL_WEBHOOK_SECRET || "").trim()
             })
           });

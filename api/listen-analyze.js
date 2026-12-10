@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { getAgentModelChain, getAgentGenerationConfig, TIER1_MODELS } from "../lib/gemini-models.js";
 import { setCors } from "./_lib/cors.js";
+import { enforceRateLimit } from "./_lib/security.js";
 import { createJobCostLedger, estimateTokensFromParts, extractTokenUsage } from "./_lib/cost-controller.js";
 
 const LISTEN_CACHE = globalThis.__TAXTRON_LISTEN_CACHE__ || new Map();
@@ -759,6 +760,14 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({ ...cached.payload, cached: true, costTelemetry: cachedLedger.getSummary() });
     }
+
+    if (
+      safeAudioB64 &&
+      (await enforceRateLimit(req, res, [
+        { name: "listen", limit: 15, windowSec: 600 },
+        { name: "listen-day", limit: 80, windowSec: 86400 }
+      ]))
+    ) return;
 
     // Optional faster-whisper pre-transcription when configured
     const whisperData = safeAudioB64 ? await tryFasterWhisperTranscribe(safeAudioB64, safeAudioMime) : null;

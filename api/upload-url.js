@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { setCors } from "./_lib/cors.js";
+import { resolveVerifiedUid } from "./_lib/firebase-admin.js";
 
 const DEFAULT_FIREBASE_BUCKET = "taxtron-ai.firebasestorage.app";
 
@@ -31,7 +32,9 @@ export default async function handler(req, res) {
     }
 
     const { userId = "guest", jobId = "", files = [] } = req.body || {};
-    const safeUid = String(userId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || "guest";
+    // Prefer the verified sign-in so paths always point into the caller's own folder.
+    const verified = await resolveVerifiedUid(req).catch(() => ({ uid: "" }));
+    const safeUid = String(verified.uid || userId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128) || "guest";
     const safeJobId =
       String(jobId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) ||
       `job_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
@@ -80,6 +83,6 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error("[upload-url] Error:", err);
-    return res.status(500).json({ error: "Failed to prepare Firebase Storage upload paths: " + err.message });
+    return res.status(500).json({ error: "Failed to prepare cloud upload. Please try again." });
   }
 }

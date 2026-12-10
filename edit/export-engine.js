@@ -58,6 +58,23 @@
     return loadLegacyWallet().credits;
   }
 
+  /** JSON headers plus the signed-in user's Firebase ID token (cloud render, Pro AI images). */
+  async function getAuthHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    const fbUser = global.TaxtronFirebase && typeof global.TaxtronFirebase.getCurrentUser === "function"
+      ? global.TaxtronFirebase.getCurrentUser()
+      : authUser;
+    if (fbUser && typeof fbUser.getIdToken === "function") {
+      try {
+        const token = await fbUser.getIdToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+      } catch {
+        // Signed-out or offline: the server treats the call as anonymous.
+      }
+    }
+    return headers;
+  }
+
   function getUserId() {
     const fbUser = global.TaxtronFirebase && typeof global.TaxtronFirebase.getCurrentUser === "function"
       ? global.TaxtronFirebase.getCurrentUser()
@@ -205,6 +222,20 @@
     }
 
     if (typeof onStatus === "function") onStatus("Saving receipt & syncing credits to your account...");
+
+    // Newer servers record the purchase themselves (the browser can no longer add credits).
+    if (verifyData.serverRecorded) {
+      syncedFirestoreCredits = Math.max(0, Number(verifyData.totalCredits) || syncedFirestoreCredits);
+      return {
+        verified: true,
+        isWalletPack: false,
+        alreadyRecorded: Boolean(verifyData.alreadyRecorded),
+        addedCredits: Number(verifyData.creditsAdded) || 0,
+        totalCredits: syncedFirestoreCredits,
+        orderId: verifyData.orderId || paymentResponse.razorpay_order_id,
+        paymentId: verifyData.paymentId || paymentResponse.razorpay_payment_id
+      };
+    }
 
     const plan = verifyData.tier === "creator_pack" || tier === "creator_pack" ? "creator_pack" : "single_reel";
     const amountInr = Number(verifyData.amountInr) || (plan === "creator_pack" ? 199 : 50);
@@ -1425,9 +1456,10 @@
         emitStage("uploading", 6, "Preparing Firebase Storage cloud render...", "Cloud 1080p 60fps");
 
         const fb = global.TaxtronFirebase;
+        const authHeaders = await getAuthHeaders();
         const uploadUrlRes = await fetch(`${API_BASE}/upload-url`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: authHeaders,
           signal,
           body: JSON.stringify({
             userId,
@@ -1500,7 +1532,7 @@
 
           const renderRes = await fetch(`${API_BASE}/cloud-render`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: await getAuthHeaders(),
             signal,
             body: JSON.stringify({
               jobId,
@@ -1554,7 +1586,7 @@
                   try {
                     const pollRes = await fetch(
                       `${API_BASE}/render-status?jobId=${encodeURIComponent(jobId)}&userId=${encodeURIComponent(userId)}`,
-                      { signal }
+                      { signal, headers: await getAuthHeaders() }
                     );
                     const pollData = await pollRes.json().catch(() => ({}));
                     if (pollData && pollData.job) {
@@ -1664,6 +1696,7 @@
     isSignedIn,
     getCredits,
     getUserId,
+    getAuthHeaders,
     getStarterExportsUsed,
     getRemainingStarterExports,
     markStarterExportUsed,

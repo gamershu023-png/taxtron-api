@@ -3,6 +3,7 @@ import { SchemaType } from "@google/generative-ai";
 import { sanitizeTemplateSpec } from "./generate-template.js";
 import { setCors } from "./_lib/cors.js";
 import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
+import { enforceRateLimit } from "./_lib/security.js";
 import {
   reserveCredits,
   settleOrRefundRun,
@@ -1391,6 +1392,20 @@ export default async function handler(req, res) {
       });
     }
 
+    // Abuse guard: anonymous runs are free, so cap them per IP; signed-in runs also pay credits.
+    if (
+      await enforceRateLimit(
+        req,
+        res,
+        uid
+          ? [{ name: "auto-edit-user", key: `uid:${uid}`, limit: 20, windowSec: 600 }]
+          : [
+              { name: "auto-edit-anon", limit: 6, windowSec: 600 },
+              { name: "auto-edit-anon-day", limit: 25, windowSec: 86400 }
+            ]
+      )
+    ) return;
+
     const cleanTemplates = sanitizeAvailableTemplates(availableTemplates, String(aspectRatio || "9:16"));
     const cleanMusic = sanitizeAvailableMusic(availableMusic);
     const cleanListen = sanitizeListenAnalysisForDirector(listenAnalysis);
@@ -2062,6 +2077,7 @@ export default async function handler(req, res) {
  */
 export function friendlyAutoEditError(err, status = 500) {
   const msg = String(err?.message || "");
+  if (err?.code === "RUN_ID_REUSED" || status === 401) return msg;
   if (err?.code === "AI_BAD_JSON" || err?.name === "SyntaxError" || /JSON|cut off|missing required cuts/i.test(msg)) {
     return "The AI couldn't finish planning this edit. Please run Auto-Cut again. Any unused credits go back to your wallet.";
   }

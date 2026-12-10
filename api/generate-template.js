@@ -9,6 +9,7 @@ import {
 import { setCors } from "./_lib/cors.js";
 import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
 import { getStyleProfile, updateStyleProfile } from "./_lib/wallet.js";
+import { enforceRateLimit } from "./_lib/security.js";
 import {
   normalizeTier,
   runRoutedAgentJson,
@@ -625,7 +626,29 @@ async function handleAgent3Synthesize(req, res) {
     return res.status(400).json({ error: "listenAnalysis object is required for Agent 3 style-pack synthesis." });
   }
 
-  const tier = normalizeTier(rawTier || req.headers?.["x-taxtron-tier"] || "essential");
+  let tier = normalizeTier(rawTier || req.headers?.["x-taxtron-tier"] || "essential");
+
+  // Pro / Ultra route to paid frontier models: only for signed-in users.
+  let verifiedUid = "";
+  try {
+    verifiedUid = (await resolveVerifiedUid(req)).uid;
+  } catch (authErr) {
+    if (authErr?.statusCode === 401) return res.status(401).json({ error: authErr.message });
+  }
+  if (!verifiedUid && tier !== "essential") tier = "essential";
+
+  if (
+    await enforceRateLimit(
+      req,
+      res,
+      verifiedUid
+        ? [{ name: "style-pack-user", key: `uid:${verifiedUid}`, limit: 30, windowSec: 600 }]
+        : [
+            { name: "style-pack-anon", limit: 15, windowSec: 600 },
+            { name: "style-pack-anon-day", limit: 80, windowSec: 86400 }
+          ]
+    )
+  ) return;
 
   const la = {
     topic: String(listenAnalysis.topic || "general").slice(0, 48),
@@ -879,9 +902,16 @@ export default async function handler(req, res) {
       adminUid = ""
     } = req.body || {};
 
-    // Admin UID gate matching /bhilai
-    if (String(adminUid || "").trim() !== ADMIN_UID) {
-      return res.status(403).json({ error: "Forbidden: Admin UID required." });
+    // Admin gate for /bhilai: the admin uid is public, so it must come from a verified
+    // Firebase ID token, never from the request body alone.
+    let callerUid = "";
+    try {
+      callerUid = (await resolveVerifiedUid(req)).uid;
+    } catch {
+      callerUid = "";
+    }
+    if (callerUid !== ADMIN_UID || String(adminUid || ADMIN_UID).trim() !== ADMIN_UID) {
+      return res.status(403).json({ error: "Forbidden: sign in with the admin account." });
     }
 
     const cleanTopic = String(topic || "").trim();

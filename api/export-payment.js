@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { setCors } from "./_lib/cors.js";
 import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
+import { enforceRateLimit } from "./_lib/security.js";
 import {
   CREDIT_PACKS,
   TIER_CREDIT_COSTS,
@@ -311,6 +312,22 @@ async function handleVerifyPayment(req, body, res) {
     issuedAt: now,
     expiresAt: now + 1000 * 60 * 60 * 24 * 30
   };
+  // Record the legacy purchase on the server (the browser used to write it itself, which the
+  // Firestore rules could not tell apart from a forged receipt). Idempotent per payment id.
+  const legacyUid = (await verifiedUid(req).catch(() => "")) || cleanUid(notes.userId);
+  let serverRecord = null;
+  if (legacyUid) {
+    const db = await getAdminDb(req);
+    if (db) {
+      serverRecord = await recordLegacyPurchase(db, legacyUid, {
+        orderId,
+        paymentId,
+        tier: legacyTier,
+        credits: meta.credits,
+        amountInr: meta.amountInr
+      });
+    }
+  }
   const payloadB64 = Buffer.from(JSON.stringify(tokenPayload)).toString("base64url");
   const tokenSig = hmacHex(process.env.EXPORT_TOKEN_SECRET || keySecret, payloadB64);
   return res.status(200).json({
@@ -320,7 +337,55 @@ async function handleVerifyPayment(req, body, res) {
     amountInr: meta.amountInr,
     orderId,
     paymentId,
-    exportToken: `${payloadB64}.${tokenSig}`
+    exportToken: `${payloadB64}.${tokenSig}`,
+    ...(serverRecord
+      ? {
+          serverRecorded: true,
+          alreadyRecorded: serverRecord.alreadyRecorded,
+          creditsAdded: serverRecord.creditsAdded,
+          totalCredits: serverRecord.totalCredits
+        }
+      : {})
+  });
+}
+
+/**
+ * Legacy per-export packs: add `videoExportCredits` once per Razorpay payment id.
+ * `legacy_payments/{paymentId}` (server-only) stops the same payment counting twice,
+ * even for a different account.
+ */
+async function recordLegacyPurchase(db, uid, { orderId, paymentId, tier, credits, amountInr }) {
+  const now = new Date().toISOString();
+  const guardRef = db.doc(`legacy_payments/${String(paymentId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64)}`);
+  const userRef = db.doc(`users/${uid}`);
+  const receiptRef = db.doc(`users/${uid}/payments/${String(paymentId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64)}`);
+  return db.runTransaction(async (tx) => {
+    const [guardSnap, userSnap] = await Promise.all([tx.get(guardRef), tx.get(userRef)]);
+    const current = userSnap && userSnap.exists ? Math.max(0, Number(userSnap.data()?.videoExportCredits) || 0) : 0;
+    if (guardSnap && guardSnap.exists) {
+      return { alreadyRecorded: true, creditsAdded: 0, totalCredits: current };
+    }
+    tx.set(guardRef, { uid, orderId, paymentId, tier, credits, amountInr, createdAt: now });
+    tx.set(receiptRef, {
+      orderId,
+      paymentId,
+      plan: tier,
+      amountInr,
+      creditsAdded: credits,
+      status: "paid",
+      recordedBy: "server",
+      createdAt: now
+    });
+    tx.set(
+      userRef,
+      {
+        videoExportCredits: current + credits,
+        lastPaymentId: paymentId,
+        updatedAt: now
+      },
+      { merge: true }
+    );
+    return { alreadyRecorded: false, creditsAdded: credits, totalCredits: current + credits };
   });
 }
 
@@ -449,6 +514,13 @@ export default async function handler(req, res) {
     if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
     const body = req.body && typeof req.body === "object" ? req.body : {};
     const action = resolveAction(req, body);
+
+    if (
+      await enforceRateLimit(req, res, [
+        { name: "pay", limit: 30, windowSec: 600 },
+        { name: "pay-day", limit: 200, windowSec: 86400 }
+      ])
+    ) return;
 
     switch (action) {
       case "create-order":

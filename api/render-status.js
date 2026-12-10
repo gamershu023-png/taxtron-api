@@ -1,4 +1,6 @@
 import { setCors } from "./_lib/cors.js";
+import { safeEqual } from "./_lib/security.js";
+import { resolveVerifiedUid } from "./_lib/firebase-admin.js";
 
 const VALID_STAGES = [
   "uploading",
@@ -50,12 +52,15 @@ export default async function handler(req, res) {
   // POST: Callback from Modal worker updating live render progress & Firebase Storage download URL
   if (req.method === "POST") {
     try {
-      const expectedSecret = process.env.MODAL_WEBHOOK_SECRET || "";
-      if (expectedSecret) {
-        const provided = req.headers["x-taxtron-webhook-secret"] || req.body?.webhookSecret || "";
-        if (provided !== expectedSecret) {
-          return res.status(403).json({ error: "Invalid webhook secret." });
-        }
+      // Only the Modal worker may report progress. Without a configured secret nobody can
+      // (otherwise anyone could mark a job "ready" with a download link of their choosing).
+      const expectedSecret = String(process.env.MODAL_WEBHOOK_SECRET || "").trim();
+      if (!expectedSecret) {
+        return res.status(503).json({ error: "Render callbacks are disabled: MODAL_WEBHOOK_SECRET is not set." });
+      }
+      const provided = String(req.headers["x-taxtron-webhook-secret"] || req.body?.webhookSecret || "").trim();
+      if (!safeEqual(provided, expectedSecret)) {
+        return res.status(403).json({ error: "Invalid webhook secret." });
       }
 
       const body = req.body || {};
@@ -91,10 +96,10 @@ export default async function handler(req, res) {
         error: body.error ? String(body.error).slice(0, 300) : null
       });
 
-      return res.status(200).json({ ok: true, job: updated });
+      return res.status(200).json({ ok: true, jobId: updated.jobId, stage: updated.stage });
     } catch (err) {
       console.error("[render-status POST] Error:", err);
-      return res.status(500).json({ error: "Failed to update render status: " + err.message });
+      return res.status(500).json({ error: "Failed to update render status." });
     }
   }
 
@@ -119,7 +124,17 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(200).json({ ok: true, job });
+    // Download links and storage paths only go to the signed-in owner of the job.
+    let callerUid = "";
+    try {
+      callerUid = (await resolveVerifiedUid(req)).uid;
+    } catch {
+      callerUid = "";
+    }
+    const isOwner = Boolean(job.userId && callerUid && callerUid === job.userId);
+    if (isOwner) return res.status(200).json({ ok: true, job });
+    const { downloadUrl, outputUrl, storagePath, userId, qaReport, ...publicJob } = job;
+    return res.status(200).json({ ok: true, job: publicJob });
   }
 
   return res.status(405).json({ error: "Method Not Allowed" });

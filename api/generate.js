@@ -1,6 +1,10 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getGeneralModelChain } from "../lib/gemini-models.js";
 import { setCors } from "./_lib/cors.js";
+import { enforceRateLimit } from "./_lib/security.js";
+
+const MAX_TOPIC_CHARS = 20000;
+const MAX_IMAGE_B64_CHARS = 6_000_000;
 
 export default async function handler(req, res) {
   setCors(req, res);
@@ -14,6 +18,21 @@ export default async function handler(req, res) {
 
     if (!apiKey) return res.status(500).json({ error: "API Key is missing in Vercel settings." });
     if (!topic && !image) return res.status(400).json({ error: "Topic/Prompt or image is required." });
+    if ((topic && typeof topic !== "string") || (image && typeof image !== "string")) {
+      return res.status(400).json({ error: "Topic and image must be text." });
+    }
+    if (topic && topic.length > MAX_TOPIC_CHARS) {
+      return res.status(413).json({ error: "That prompt is too long. Please shorten it." });
+    }
+    if (image && image.length > MAX_IMAGE_B64_CHARS) {
+      return res.status(413).json({ error: "That image is too large. Please use one under 4 MB." });
+    }
+    if (
+      await enforceRateLimit(req, res, [
+        { name: "generate", limit: 20, windowSec: 600 },
+        { name: "generate-day", limit: 150, windowSec: 86400 }
+      ])
+    ) return;
 
     const parts = [];
     if (image) {
@@ -45,6 +64,8 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error("Server Error:", err);
     const status = err.status || 500;
-    return res.status(status).json({ error: "[GoogleGenerativeAI Error]: " + err.message });
+    return res.status(status >= 400 && status <= 599 ? status : 500).json({
+      error: status === 429 || status === 503 ? "The AI is busy right now. Please try again in a minute." : "The AI could not answer that. Please try again."
+    });
   }
 }

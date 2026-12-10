@@ -2120,15 +2120,15 @@
       .map(
         (clip, idx) => `
       <div class="clip-card" data-clip-id="${escapeHtml(clip.clipId)}">
-        <img class="clip-thumb" src="${clip.thumbUrl || "/∫.png"}" alt="${escapeHtml(clip.fileName)}" />
+        <img class="clip-thumb" src="${escapeHtml(clip.thumbUrl || "/∫.png")}" alt="${escapeHtml(clip.fileName)}" />
         <div class="clip-info">
           <div class="clip-name" title="${escapeHtml(clip.fileName)}">${escapeHtml(clip.fileName)}</div>
-          <div class="clip-meta">${clip.clipId} • ${clip.durationSec.toFixed(1)}s • ${clip.width}×${clip.height}</div>
+          <div class="clip-meta">${escapeHtml(clip.clipId)} • ${clip.durationSec.toFixed(1)}s • ${clip.width}×${clip.height}</div>
         </div>
         <div class="clip-actions">
-          <button type="button" class="clip-mini-btn" data-clip-move="up" data-clip-id="${clip.clipId}" title="Move up" ${idx === 0 ? "disabled" : ""}>↑</button>
-          <button type="button" class="clip-mini-btn" data-clip-move="down" data-clip-id="${clip.clipId}" title="Move down" ${idx === state.clips.length - 1 ? "disabled" : ""}>↓</button>
-          <button type="button" class="clip-mini-btn del" data-clip-del="${clip.clipId}" title="Remove clip">✕</button>
+          <button type="button" class="clip-mini-btn" data-clip-move="up" data-clip-id="${escapeHtml(clip.clipId)}" title="Move up" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" class="clip-mini-btn" data-clip-move="down" data-clip-id="${escapeHtml(clip.clipId)}" title="Move down" ${idx === state.clips.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" class="clip-mini-btn del" data-clip-del="${escapeHtml(clip.clipId)}" title="Remove clip">✕</button>
         </div>
       </div>`
       )
@@ -2316,11 +2316,11 @@
             <div class="field-grid">
               <div class="field-row">
                 <label>From</label>
-                <input type="number" class="studio-input mono" value="${ov.fromValue}" data-ov-field="fromValue" data-ov-idx="${i}" />
+                <input type="number" class="studio-input mono" value="${escapeHtml(String(ov.fromValue ?? ""))}" data-ov-field="fromValue" data-ov-idx="${i}" />
               </div>
               <div class="field-row">
                 <label>To</label>
-                <input type="number" class="studio-input mono" value="${ov.toValue}" data-ov-field="toValue" data-ov-idx="${i}" />
+                <input type="number" class="studio-input mono" value="${escapeHtml(String(ov.toValue ?? ""))}" data-ov-field="toValue" data-ov-idx="${i}" />
               </div>
             </div>
             <div class="field-grid">
@@ -2620,7 +2620,7 @@
           style="left:${left}px;width:${width}px;border-color:${escapeHtml(ov.accentColor || "#f5a524")}"
           data-tl-select="overlay:${i}"
           data-tl-time="${ov.startSec + 0.25}"
-          title="${escapeHtml(ov.title)} (${ov.type})${ov.userLocked ? " [User-Locked]" : ""}">
+          title="${escapeHtml(ov.title)} (${escapeHtml(ov.type)})${ov.userLocked ? " [User-Locked]" : ""}">
           ${ov.userLocked ? "🔒 " : ""}✦ ${escapeHtml(ov.title)}
         </div>`;
       })
@@ -4956,9 +4956,13 @@
 
     try {
       const endpoint = mode === "stock" ? `${API_BASE}/stock-broll` : `${API_BASE}/generate-broll`;
+      const brollHeaders =
+        mode === "pro_ai" && Exporter && typeof Exporter.getAuthHeaders === "function"
+          ? await Exporter.getAuthHeaders()
+          : { "Content-Type": "application/json" };
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: brollHeaders,
         body: JSON.stringify({
           prompt,
           mode,

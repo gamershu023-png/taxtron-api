@@ -5,12 +5,6 @@
   "windows": [
     "main"
   ],
-  "remote": {
-    "urls": [
-      "https://belvoid.com/*",
-      "https://taxtron.in/*"
-    ]
-  },
   "permissions": [
     "core:default",
     "core:window:allow-set-title",

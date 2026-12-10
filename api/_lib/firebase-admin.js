@@ -118,38 +118,29 @@ export async function getAdminAuth(req = null) {
 
 /**
  * Resolve the acting user's UID from a request.
- * - If an `Authorization: Bearer <idToken>` header is present and Admin Auth is available,
- *   verifies the token cryptographically (throwing 401 on invalid/expired token).
- * - Otherwise falls back to `req.body.uid || req.body.userId` (ignoring empty/"guest").
+ * Only a verified `Authorization: Bearer <Firebase ID token>` counts. A uid in the request body
+ * is never trusted (it let anyone spend another account's credits), so without a valid token the
+ * caller is anonymous: `{ uid: "", verified: false }`. A bad or expired token throws 401.
  */
 export async function resolveVerifiedUid(req) {
   const authHeader = String(req?.headers?.authorization || "").trim();
   const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+  if (!bearerMatch) return { uid: "", verified: false };
 
-  if (bearerMatch) {
-    const token = bearerMatch[1].trim();
-    const adminAuth = await getAdminAuth(req);
-    if (adminAuth) {
-      try {
-        const decoded = await adminAuth.verifyIdToken(token);
-        if (decoded && decoded.uid) {
-          return { uid: String(decoded.uid), verified: true };
-        }
-      } catch (err) {
-        const authErr = new Error("Invalid or expired Firebase authentication token.");
-        authErr.statusCode = 401;
-        authErr.status = 401;
-        authErr.cause = err;
-        throw authErr;
-      }
+  const token = bearerMatch[1].trim();
+  const adminAuth = await getAdminAuth(req);
+  if (!adminAuth) return { uid: "", verified: false };
+  try {
+    const decoded = await adminAuth.verifyIdToken(token);
+    if (decoded && decoded.uid) {
+      return { uid: String(decoded.uid), verified: true };
     }
+  } catch (err) {
+    const authErr = new Error("Invalid or expired sign-in. Please sign in again.");
+    authErr.statusCode = 401;
+    authErr.status = 401;
+    authErr.cause = err;
+    throw authErr;
   }
-
-  const rawUid = String(req?.body?.uid || req?.body?.userId || "").trim();
-  if (!rawUid || rawUid.toLowerCase() === "guest") {
-    return { uid: "", verified: false };
-  }
-
-  const safeUid = rawUid.replace(/[^a-zA-Z0-9_.:-]/g, "").slice(0, 128);
-  return { uid: safeUid, verified: false };
+  return { uid: "", verified: false };
 }

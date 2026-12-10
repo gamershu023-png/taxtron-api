@@ -34,33 +34,40 @@ service cloud.firestore {
         && (request.auth.uid == uid || isAdmin())
         && !("credits" in request.resource.data)
         && !("proCredits" in request.resource.data)
+        && !("lastPaymentId" in request.resource.data)
         && (!("videoExportCredits" in request.resource.data)
             || (request.resource.data.videoExportCredits is int
                 && request.resource.data.videoExportCredits >= 0
                 && request.resource.data.videoExportCredits <= 5));
 
+      // Clients may never raise their own credits. Purchases are recorded by the server
+      // (Admin SDK). Allowed client changes to videoExportCredits:
+      //   - spend exactly 1 credit, or
+      //   - the one-time move of up to 5 browser guest credits into a new account
+      //     (migratedGuestCredits goes from unset/false to true, and never back).
       allow update: if isAdmin() || (
         isSignedIn()
         && request.auth.uid == uid
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["credits", "proCredits"])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["credits", "proCredits", "lastPaymentId"])
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(["migratedGuestCredits"])
+          || (
+            resource.data.get("migratedGuestCredits", false) != true
+            && request.resource.data.migratedGuestCredits == true
+          )
+        )
         && (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(["videoExportCredits"])
           || (
             request.resource.data.videoExportCredits is int
             && request.resource.data.videoExportCredits >= 0
             && (
-              // Allow 1-credit deduction after verified 1080p export
               request.resource.data.videoExportCredits == resource.data.get("videoExportCredits", 0) - 1
-              // Or verified Razorpay tier increment (1 or 5 credits) backed by a paid receipt in the same transaction
+              || request.resource.data.videoExportCredits == resource.data.get("videoExportCredits", 0)
               || (
-                request.resource.data.videoExportCredits <= resource.data.get("videoExportCredits", 0) + 5
-                && (
-                  request.resource.data.get("migratedGuestCredits", false) == true
-                  || (
-                    "lastPaymentId" in request.resource.data
-                    && existsAfter(/databases/$(database)/documents/users/$(uid)/payments/$(request.resource.data.lastPaymentId))
-                  )
-                )
+                resource.data.get("migratedGuestCredits", false) != true
+                && request.resource.data.get("migratedGuestCredits", false) == true
+                && request.resource.data.videoExportCredits <= resource.data.get("videoExportCredits", 0) + 5
               )
             )
           )
@@ -71,11 +78,8 @@ service cloud.firestore {
 
       match /payments/{paymentId} {
         allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
-        allow create: if isSignedIn()
-          && request.auth.uid == uid
-          && request.resource.data.status == "paid"
-          && request.resource.data.paymentId == paymentId;
-        allow update, delete: if false;
+        // Receipts are written only by the server after it checks the payment with Razorpay.
+        allow create, update, delete: if false;
       }
     }
 
@@ -89,7 +93,11 @@ service cloud.firestore {
     match /edit_jobs/{jobId} {
       allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
-      allow update: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+      );
       allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
     }
 

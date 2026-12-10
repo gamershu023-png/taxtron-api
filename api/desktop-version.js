@@ -48,7 +48,7 @@ export async function loadManifest() {
 }
 
 export default async function handler(req, res) {
-  setCors(req, res, { methods: "GET, HEAD, OPTIONS", maxAge: 3600 });
+  setCors(req, res, { methods: "GET, HEAD, OPTIONS", maxAge: 3600, anyOrigin: true });
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "GET" && req.method !== "HEAD") {
     return res.status(405).json({ error: "Method Not Allowed" });

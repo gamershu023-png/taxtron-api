@@ -1,6 +1,40 @@
 import crypto from "node:crypto";
 import { upsertJobState } from "./render-status.js";
 import { setCors } from "./_lib/cors.js";
+import { resolveVerifiedUid } from "./_lib/firebase-admin.js";
+import { enforceRateLimit, isSafeFetchUrl } from "./_lib/security.js";
+
+const CALLBACK_HOSTS = /^(([a-z0-9-]+\.)?belvoid\.com|([a-z0-9-]+\.)?taxtron\.in|project-0wxuy(-[a-z0-9-]+)?\.vercel\.app)$/i;
+
+/** Where the worker reports progress. Never built from an arbitrary Host header. */
+function resolveCallbackUrl(req) {
+  const forwarded = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim().toLowerCase();
+  const host = CALLBACK_HOSTS.test(forwarded) ? forwarded : "project-0wxuy.vercel.app";
+  return `https://${host}/api/render-status`;
+}
+
+/** Keep only storage paths inside this user's own folders. */
+function ownPath(raw, uid) {
+  const p = String(raw || "").trim().replace(/^\/+/, "").slice(0, 220);
+  if (!p || p.includes("..")) return "";
+  return /^edit-(uploads|assets|renders)\//.test(p) && p.split("/")[1] === uid ? p : "";
+}
+
+function safeUrl(raw) {
+  const u = String(raw || "").trim().slice(0, 600);
+  return isSafeFetchUrl(u) ? u : "";
+}
+
+function cleanMap(obj, fn) {
+  const out = {};
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+  for (const [k, v] of Object.entries(obj).slice(0, 20)) {
+    const key = String(k).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
+    const val = fn(v);
+    if (key && val) out[key] = val;
+  }
+  return out;
+}
 
 const DEFAULT_FIREBASE_BUCKET = "taxtron-ai.firebasestorage.app";
 
@@ -52,7 +86,28 @@ export default async function handler(req, res) {
       enableGeminiQa = true
     } = req.body || {};
 
-    if (!edl || !Array.isArray(edl.cuts) || edl.cuts.length === 0) {
+    // Cloud renders use paid GPU time: signed-in users only, and their own files only.
+    let verifiedUid = "";
+    try {
+      verifiedUid = (await resolveVerifiedUid(req)).uid;
+    } catch {
+      verifiedUid = "";
+    }
+    if (!verifiedUid) {
+      return res.status(200).json({
+        cloudConfigured: false,
+        fallback: "browser",
+        reason: "Sign in with Google to use cloud rendering; rendering in your browser instead."
+      });
+    }
+    if (
+      await enforceRateLimit(req, res, [
+        { name: "cloud-render", key: `uid:${verifiedUid}`, limit: 8, windowSec: 3600 },
+        { name: "cloud-render-day", key: `uid:${verifiedUid}`, limit: 30, windowSec: 86400 }
+      ])
+    ) return;
+
+    if (!edl || typeof edl !== "object" || !Array.isArray(edl.cuts) || edl.cuts.length === 0 || edl.cuts.length > 500) {
       return res.status(400).json({ error: "Valid EDL with at least one cut is required for cloud rendering." });
     }
 
@@ -71,11 +126,8 @@ export default async function handler(req, res) {
     const jobId =
       String(rawJobId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) ||
       `job_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
-    const safeUid = String(userId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || "guest";
-
-    const hostHeader = req.headers["x-forwarded-host"] || req.headers.host || "project-0wxuy.vercel.app";
-    const proto = req.headers["x-forwarded-proto"] || "https";
-    const callbackUrl = `${proto}://${hostHeader}/api/render-status`;
+    const safeUid = verifiedUid;
+    const callbackUrl = resolveCallbackUrl(req);
 
     const initialJob = upsertJobState(jobId, {
       jobId,
@@ -99,12 +151,13 @@ export default async function handler(req, res) {
       webhookHeaders["X-Taxtron-Webhook-Secret"] = process.env.MODAL_WEBHOOK_SECRET;
     }
 
-    const resolvedBucket = String(clientBucket || storageBucket).trim().replace(/^gs:\/\//, "").replace(/\/+$/, "");
+    // Always the project's own bucket; a client-chosen bucket is ignored.
+    const resolvedBucket = storageBucket;
 
     const cleanBroll = Array.isArray(brollAssets)
       ? brollAssets.slice(0, 12).map((b) => ({
-          url: String(b?.url || "").slice(0, 600),
-          storagePath: String(b?.storagePath || "").slice(0, 220),
+          url: safeUrl(b?.url),
+          storagePath: ownPath(b?.storagePath, safeUid),
           layerMode: b?.layerMode === "overlay" ? "overlay" : "fullscreen",
           xPct: Math.max(5, Math.min(95, Number(b?.xPct) || 50)),
           yPct: Math.max(5, Math.min(95, Number(b?.yPct) || 50)),
@@ -127,16 +180,16 @@ export default async function handler(req, res) {
       projectTitle: String(projectTitle).slice(0, 80),
       edl,
       captionOptions,
-      aspectRatio,
-      quality,
-      fps: Number(fps) || 60,
+      aspectRatio: String(aspectRatio || "9:16").slice(0, 8),
+      quality: String(quality || "1080p").slice(0, 8),
+      fps: Math.max(1, Math.min(60, Number(fps) || 60)),
       watermark: Boolean(watermark),
       storageBucket: resolvedBucket,
-      inputPaths,
-      inputUrls,
+      inputPaths: cleanMap(inputPaths, (v) => ownPath(v, safeUid)),
+      inputUrls: cleanMap(inputUrls, safeUrl),
       outputPath: `edit-renders/${safeUid}/${jobId}/output.mp4`,
-      musicUrl: String(musicUrl || "").slice(0, 600),
-      voiceoverUrl: String(voiceoverUrl || "").slice(0, 600),
+      musicUrl: safeUrl(musicUrl),
+      voiceoverUrl: safeUrl(voiceoverUrl),
       brollAssets: cleanBroll,
       colorGrade: String(colorGrade || edl?.colorGrade || "none").slice(0, 32),
       vignette: Boolean(req.body?.vignette ?? edl?.vignette),
@@ -148,7 +201,8 @@ export default async function handler(req, res) {
       musicMood: String(req.body?.musicMood || "modern_upbeat").slice(0, 32),
       templateId: String(templateId || edl?.activeCloudTemplateId || edl?.templateId || "").slice(0, 60),
       enableGeminiQa: Boolean(enableGeminiQa),
-      creditPreDeducted: Boolean(req.body?.creditPreDeducted),
+      // Never taken from the client: a forged "true" made failed jobs refund credits that were never paid.
+      creditPreDeducted: false,
       callbackUrl,
       webhookSecret: process.env.MODAL_WEBHOOK_SECRET || ""
     };

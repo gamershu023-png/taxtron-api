@@ -1,6 +1,25 @@
 import crypto from "node:crypto";
 import { getAgentModelChain, getAgentGenerationConfig } from "../lib/gemini-models.js";
 import { setCors } from "./_lib/cors.js";
+import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
+import { enforceRateLimit } from "./_lib/security.js";
+
+const ADMIN_UID = "VxlPIeqMleUaw0cXuFM9TBbuhqt2";
+
+/** Pro AI images cost GPU time: check the signed-in user's real balance on the server. */
+async function hasServerVerifiedProCredits(req, uid) {
+  if (!uid) return false;
+  if (uid === ADMIN_UID) return true;
+  const db = await getAdminDb(req);
+  if (!db) return false;
+  const [walletSnap, userSnap] = await Promise.all([
+    db.doc(`users/${uid}/wallet/main`).get(),
+    db.doc(`users/${uid}`).get()
+  ]);
+  const balance = walletSnap && walletSnap.exists ? Number(walletSnap.data()?.balance) || 0 : 0;
+  const legacy = userSnap && userSnap.exists ? Number(userSnap.data()?.videoExportCredits) || 0 : 0;
+  return balance > 0 || legacy > 0;
+}
 
 /**
  * Taxtron AI Video Studio — Consolidated B-Roll & Stock Visuals Router (`/api/broll`)
@@ -299,15 +318,13 @@ async function handleStockAction(body, res) {
 /**
  * Action: "generate" (preserves /api/generate-broll dual-mode pro_ai + free stock contract)
  */
-async function handleGenerateAction(body, res) {
+async function handleGenerateAction(req, body, res) {
   const {
     mode = "stock",
     prompt = "",
     assetType = "broll",
     aspectRatio = "9:16",
     kenBurns = "zoom_in",
-    userId = "guest",
-    hasProCredits = false
   } = body;
 
   const cleanPrompt = String(prompt || "").trim().slice(0, 400);
@@ -317,8 +334,23 @@ async function handleGenerateAction(body, res) {
 
   const safeMotion = KEN_BURNS_PRESETS.includes(kenBurns) ? kenBurns : "zoom_in";
 
+  let verifiedUid = "";
   if (mode === "pro_ai") {
-    if (!hasProCredits) {
+    try {
+      verifiedUid = (await resolveVerifiedUid(req)).uid;
+    } catch {
+      verifiedUid = "";
+    }
+    if (!verifiedUid) {
+      return res.status(401).json({ error: "Sign in to use Pro AI images, or use Instant Free Stock mode for $0." });
+    }
+    if (
+      await enforceRateLimit(req, res, [
+        { name: "broll-pro", key: `uid:${verifiedUid}`, limit: 20, windowSec: 3600 },
+        { name: "broll-pro-day", key: `uid:${verifiedUid}`, limit: 60, windowSec: 86400 }
+      ])
+    ) return;
+    if (!(await hasServerVerifiedProCredits(req, verifiedUid).catch(() => false))) {
       return res.status(403).json({
         error: "Pro AI Image generation requires an active Unified Cloud Wallet balance (sign in for 30 free AI credits or top up from ₹199). Use Instant Free Stock mode for $0!"
       });
@@ -340,7 +372,7 @@ async function handleGenerateAction(body, res) {
           method: "POST",
           headers,
           body: JSON.stringify({
-            userId: String(userId).slice(0, 64),
+            userId: verifiedUid,
             prompt: cleanPrompt,
             assetType,
             aspectRatio,
@@ -416,6 +448,13 @@ export default async function handler(req, res) {
     const body = req.body || {};
     const action = resolveAction(req, body);
 
+    if (
+      await enforceRateLimit(req, res, [
+        { name: "broll", limit: 60, windowSec: 600 },
+        { name: "broll-day", limit: 400, windowSec: 86400 }
+      ])
+    ) return;
+
     switch (action) {
       case "stock":
       case "stock-broll":
@@ -423,7 +462,7 @@ export default async function handler(req, res) {
 
       case "generate":
       case "generate-broll":
-        return await handleGenerateAction(body, res);
+        return await handleGenerateAction(req, body, res);
 
       default:
         return res.status(400).json({
@@ -433,6 +472,6 @@ export default async function handler(req, res) {
     }
   } catch (err) {
     console.error("[broll] Error:", err);
-    return res.status(500).json({ error: "B-roll request failed: " + err.message });
+    return res.status(500).json({ error: "B-roll request failed. Please try again." });
   }
 }
