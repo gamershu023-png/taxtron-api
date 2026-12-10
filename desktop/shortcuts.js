@@ -63,7 +63,10 @@ export const KEYMAP = [
   ["alt+k", "keyframe.add", false],
   ["?", "help.shortcuts", false],
   ["shift+?", "help.shortcuts", false],
-  ["f1", "help.shortcuts", true]
+  ["f1", "help.shortcuts", true],
+  ["q", "edit.trimStart", false],
+  ["w", "edit.trimEnd", false],
+  ["ctrl+,", "app.preferences", true]
 ];
 
 export function comboFromEvent(e) {
@@ -81,7 +84,7 @@ export function comboFromEvent(e) {
 export function prettyCombo(combo) {
   return combo
     .split("+")
-    .map((p) => ({ ctrl: "Ctrl", shift: "Shift", alt: "Alt", " ": "Space", arrowleft: "←", arrowright: "→", arrowup: "↑", arrowdown: "↓", delete: "Del", backspace: "⌫", home: "Home", end: "End", f1: "F1" }[p] || p.toUpperCase()))
+    .map((p) => ({ ctrl: "Ctrl", shift: "Shift", alt: "Alt", " ": "Space", arrowleft: "←", arrowright: "→", arrowup: "↑", arrowdown: "↓", delete: "Del", backspace: "⌫", home: "Home", end: "End", f1: "F1", ",": "," }[p] || p.toUpperCase()))
     .join("+");
 }
 

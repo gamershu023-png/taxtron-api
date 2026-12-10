@@ -20,6 +20,10 @@ import { installExportModal } from "./export-modal.js";
 import { installClipActions } from "./clip-actions.js";
 import { installTemplateStudio } from "./template-studio.js";
 import { installAiStudio } from "./ai-studio.js";
+import { installUiPolish } from "./ui-polish.js";
+import { installMediaThumbs } from "./media-thumbs.js";
+import { installEffectsBrowser } from "./effects-browser.js";
+import { installSettings } from "./settings.js";
 import { installUpdateChecker, installWebDownloadBanner } from "./update-checker.js";
 import { MG_TEMPLATES } from "./transitions-mg.js";
 import { getAppVersion, openExternalUrl, APP_VERSION, isTauriRuntime } from "./tauri-bridge.js";
@@ -262,6 +266,13 @@ export function installBelvoidStudio(baseHost) {
   // Templates & ideas: the shared template library (same 42 looks as the web editor)
   const templates = installTemplateStudio(host, registry);
   host.openTemplates = (tab, id) => templates.open(tab, id);
+
+  // Workspace polish: top bar fit, drag & drop import, bin → timeline drag, Q/W trims,
+  // thumbnails + filmstrips, the Effects browser and Preferences.
+  installUiPolish(host, registry);
+  const thumbs = installMediaThumbs(host);
+  installEffectsBrowser(host, registry);
+  installSettings(host, registry, { thumbs });
 
   // ---------------------------------------------------------------- UI installs
   const shell = installShell(host, registry);

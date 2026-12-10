@@ -1,21 +1,20 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.3.0",
+  "latestVersion": "2.4.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-10",
-  "title": "Belvoid Studio 2.3.0",
+  "title": "Belvoid Studio 2.4.0",
   "highlights": [
-    "Edit by text (AI menu → Transcript Editor): your video becomes words. Select words and press Delete to cut them from the video",
-    "Word-by-word transcripts for long videos in Hindi, Hinglish (in English letters if you like) and English. 1 credit per minute",
-    "One-click clean-up, free: remove um, uh, hmm, repeated words and long pauses",
-    "Captions now follow your real voice word by word, and stay in sync after every cut",
-    "Find best clips: picks the strongest Shorts from a long video, with a hook and a score",
-    "Smart Reframe: wide 16:9 videos in a 9:16 frame follow the speaker automatically",
-    "AI Auto-Cut uses your exact transcript and the newer Claude Sonnet 5.5 for Pro"
+    "Drag videos, music and photos straight from your folders into the app, or drop them on a track to place them right there",
+    "Drag clips from your media bin onto any track, at the exact spot under your mouse",
+    "Picture thumbnails in the media bin and along every clip on the timeline; hover a video in the bin to scrub through it",
+    "New Effects tab: transitions with moving previews, titles, 26 stickers (Subscribe, Like, arrows, sale tags, emoji), colour looks shown on your own footage, and one-click speed ramps",
+    "Export presets: YouTube, YouTube 4K, Shorts / Reels / TikTok, Instagram feed, square and WhatsApp in one click",
+    "Preferences (Ctrl+,): interface size, start mode, timeline thumbnails, reduce motion. Plus Q / W trim to playhead, search in the media bin, and a top bar that always fits"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.3.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.4.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

@@ -11,11 +11,12 @@
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Belvoid Studio — Desktop NLE v2.3.0</title>
+  <title>Belvoid Studio — Desktop NLE v2.4.0</title>
   <meta name="description" content="Belvoid Studio: professional AI-assisted desktop video editor, powered by the Taxtron Engine." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230b1020'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='40' font-weight='800' fill='%2338d6c4'%3EB%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="belvoid.css" />
+  <link rel="stylesheet" href="polish.css" />
 </head>
 <body class="mode-creator belvoid">
   <div class="bv-web-banner" id="bvWebBanner" hidden>
@@ -30,7 +31,7 @@
         <div class="bv-brand" title="Belvoid Studio · Taxtron Engine">
           <span class="bv-brand-logo" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="bvgTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38d6c4"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="#0b1020"/><path d="M18 14h17c8 0 13 4 13 10.5 0 4.3-2.4 7.2-6 8.4 4.6 1.1 7.5 4.5 7.5 9.4C49.5 49.6 44 54 35.4 54H18z" fill="none" stroke="url(#bvgTop)" stroke-width="5" stroke-linejoin="round"/></svg></span>
           <span class="bv-brand-text"><strong>Belvoid Studio</strong><small>Taxtron Engine</small></span>
-          <button type="button" class="bv-ver" id="bvVersionBadge" title="Check for updates">v2.3.0</button>
+          <button type="button" class="bv-ver" id="bvVersionBadge" title="Check for updates">v2.4.0</button>
         </div>
         <nav class="bv-menubar" id="bvMenuBar" aria-label="Application menu"></nav>
         <input
@@ -239,10 +240,11 @@
           <div class="panel-header">
             <div class="dock-tabs">
               <button type="button" class="dock-tab active" data-dock="pool">Media</button>
+              <button type="button" class="dock-tab" data-dock="effects" title="Transitions, text, stickers, looks and speed ramps">Effects</button>
               <button type="button" class="dock-tab" data-dock="copilot">AI Cut</button>
-              <button type="button" class="dock-tab" data-dock="packs">Packs &amp; Stock</button>
+              <button type="button" class="dock-tab" data-dock="packs" title="Style packs, stock video and sound effects">Stock</button>
             </div>
-            <button type="button" class="btn btn-xs btn-primary" id="editImportBtn">+ Import</button>
+            <button type="button" class="btn btn-xs btn-primary" id="editImportBtn" title="Import media (Ctrl+I)" aria-label="Import media">+</button>
           </div>
           <div class="panel-body">
             <!-- Sub-pane A: Local Media Pool -->
@@ -262,12 +264,24 @@
                 <span id="poolCountLabel">No files yet</span>
                 <button type="button" class="btn btn-xs" id="addCaptionBtn">+ Caption</button>
               </div>
+              <div class="bv-bin-filter" id="bvBinFilter" hidden>
+                <input type="search" id="bvBinSearch" placeholder="Search your media…" aria-label="Search your media" />
+                <div class="bv-chips" role="group" aria-label="Show">
+                  <button type="button" class="bv-chip active" data-kind="all">All</button>
+                  <button type="button" class="bv-chip" data-kind="video">Video</button>
+                  <button type="button" class="bv-chip" data-kind="audio">Audio</button>
+                  <button type="button" class="bv-chip" data-kind="image">Photos</button>
+                </div>
+              </div>
               <div class="media-list" id="editMediaPoolList">
                 <div style="padding:18px 10px;text-align:center;color:var(--text-dim);border:1px dashed var(--border);border-radius:8px;">
                   Click <strong>+ Import</strong> to open MP4, MOV, MP3, WAV, or PNG files locally (0 credits).
                 </div>
               </div>
             </div>
+
+            <!-- Sub-pane: Effects browser (filled by effects-browser.js) -->
+            <div class="dock-pane" id="dock-effects"></div>
 
             <!-- Sub-pane B: Taxtron AI Copilot Dock -->
             <div class="dock-pane" id="dock-copilot">

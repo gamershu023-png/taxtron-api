@@ -119,7 +119,7 @@ const MENUS = [
   },
   {
     label: "Edit",
-    items: ["edit.undo", "edit.redo", "-", "edit.copy", "edit.paste", "edit.duplicate", "-", "edit.split", "edit.rippleDelete", "edit.silence", "-", "marker.add", "marker.chapters", "marker.clear", "-", "edit.toggleRipple", "edit.toggleSnap", "tool.select", "tool.blade", "tool.slip"]
+    items: ["edit.undo", "edit.redo", "-", "edit.copy", "edit.paste", "edit.duplicate", "-", "edit.split", "edit.trimStart", "edit.trimEnd", "edit.rippleDelete", "edit.silence", "-", "marker.add", "marker.chapters", "marker.clear", "-", "edit.toggleRipple", "edit.toggleSnap", "tool.select", "tool.blade", "tool.slip", "-", "app.preferences"]
   },
   {
     label: "Clip",
@@ -131,7 +131,7 @@ const MENUS = [
   },
   {
     label: "Templates",
-    items: ["templates.open", "templates.text", "templates.ideas", "-", "graphic.add.intro", "graphic.add.callout", "graphic.add.lowerthird", "graphic.add.list", "graphic.add.counter", "graphic.add.endcard", "graphic.add.progress", "-", "templates.refit"]
+    items: ["templates.open", "templates.text", "templates.ideas", "-", "graphic.add.intro", "graphic.add.callout", "graphic.add.lowerthird", "graphic.add.list", "graphic.add.counter", "graphic.add.endcard", "graphic.add.progress", "-", "effects.open", "sticker.subscribe", "sticker.like", "sticker.arrow", "-", "templates.refit"]
   },
   {
     label: "View",
@@ -239,7 +239,7 @@ function buildMenuBar(host, registry) {
 // ---------------------------------------------------------------------------
 
 export function showAbout(host) {
-  const v = host.appVersion || "2.3.0";
+  const v = host.appVersion || "2.4.0";
   openModal({
     title: "About Belvoid Studio",
     bodyHtml: `
@@ -289,7 +289,7 @@ export function showWelcome(host) {
     : `<div class="bv-empty">No recent projects yet. Projects save as <code>.belvoid</code> files.</div>`;
   const modal = openModal({
     title: "Welcome to Belvoid Studio",
-    subtitle: `v${esc(host.appVersion || "2.3.0")} · Taxtron Engine`,
+    subtitle: `v${esc(host.appVersion || "2.4.0")} · Taxtron Engine`,
     wide: true,
     className: "bv-welcome",
     bodyHtml: `

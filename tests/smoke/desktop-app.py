@@ -146,8 +146,19 @@ try:
     tg2 = js("return " + S + ".store.edl.motionGraphics.filter(m=>m.templateId==='viral-hook').map(m=>[m.startSec,m.endSec])")
     ok("template text re-fits the AI's new cut", tg2 and all(e <= durAi + 0.01 for _, e in tg2) and len(tg2) >= 2, f"{tg2} in {durAi:.2f}s")
 
+    # Effects browser: drop a Subscribe sticker at 0.6 s (saved as a real PNG on this PC)
+    js(S + ".state.playheadSec=0.6; " + S + ".switchPage('edit')")
+    js("document.querySelector('.dock-tab[data-dock=\"effects\"]').click()"); time.sleep(0.4)
+    js("document.querySelector('[data-sec=\"stickers\"]').click()"); time.sleep(0.4)
+    js("document.querySelector('[data-sticker=\"subscribe\"]').click()")
+    st = wait("(()=>{const c=" + S + ".store.edl.videoClips.find(c=>/sticker_subscribe/.test(c.name));return c&&[c.track,c.timelineStartSec,c.scale,c.sourcePath]})()", 15)
+    ok("Effects: a sticker lands on an overlay track at the playhead", st and st[0] == "V2" and abs(st[1] - 0.6) < 0.01 and os.path.exists(st[3]), st)
+    js(S + ".state.selectedItemId=null")
+
     js("window.__savePath=arguments[0]", outmp4)
     js("document.getElementById('bvExportBtn').click()"); time.sleep(1.5)
+    js("document.querySelector('#bvExPresets [data-preset=\"shorts\"]')?.click()"); time.sleep(0.3)
+    ok("Export: the Shorts / Reels preset picks 1080p 30 fps", js("return document.querySelector('#bvExPresets .active')?.dataset.preset") == "shorts" and "30 fps" in js("return document.getElementById('bvExSummary').textContent"), js("return document.getElementById('bvExSummary').textContent"))
     status_txt = js("return document.getElementById('bvExStatus')?.textContent||''")
     js("const p=document.getElementById('bvExPath'); if(p&&!p.value){p.value=arguments[0];p.dispatchEvent(new Event('input',{bubbles:true}));p.dispatchEvent(new Event('change',{bubbles:true}))}", outmp4)
     js("document.getElementById('bvExRender').click()")
@@ -163,6 +174,12 @@ try:
         hook_t = (tg2[0][0] + tg2[0][1]) / 2 if tg2 else 1.0
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{hook_t:.2f}", "-i", outmp4, "-frames:v", "1", frame])
         ok("template title is burned into the export", os.path.exists(frame) and os.path.getsize(frame) > 1000, f"frame at {hook_t:.2f}s saved")
+        if st:
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", "1.6", "-i", outmp4, "-frames:v", "1", "-vf", "crop=240:60:420:1467", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+            px = [raw[i:i + 3] for i in range(0, len(raw) - 2, 3)]
+            # The test video is only red/green/blue/yellow bars, so white pixels there are the sticker's "SUBSCRIBE" text.
+            white = sum(1 for p in px if p[0] > 200 and p[1] > 200 and p[2] > 200) / max(1, len(px))
+            ok("the sticker is in the exported video (transparent PNG over the footage)", white > 0.06, f"{white:.0%} of the spot shows the sticker's white text")
         m = __import__("re").search(r"([\d.]+)s video", status_txt)
         ok("export window states the real video length", m and abs(float(m.group(1)) - dur) < 1.0, status_txt[:160])
     else:
