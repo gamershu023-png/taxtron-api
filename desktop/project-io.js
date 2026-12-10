@@ -2,7 +2,8 @@
  * Belvoid Studio — Projects, Auto-Save & Crash Recovery (`desktop/project-io.js`)
  *
  * - `.belvoid` JSON project files (format "belvoid-project", schema v1) saved atomically on disk
- * - Auto-save every 60 seconds while there are unsaved changes (disk in Tauri, localStorage on web)
+ * - Auto-save a few seconds after you stop editing (and at least every 30 s while editing), disk in Tauri,
+ *   localStorage on web; every manual save also keeps the previous version as `<name>.belvoid.bak`
  * - Crash-recovery prompt on startup when an auto-save survives an unclean exit
  * - Recent projects list, unsaved-changes guard on New / Open / window close
  * - Missing-media relink dialog (locate one file and the rest of that folder is matched automatically)
@@ -31,6 +32,9 @@ const RECENTS_KEY = "belvoid_recent_projects";
 const SESSION_KEY = "belvoid_session_open";
 const WEB_AUTOSAVE_KEY = "belvoid_autosave";
 const AUTOSAVE_MS = 60_000;
+/** Quiet time after the last edit before an auto-save, and the longest an edit waits while you keep editing. */
+const AUTOSAVE_IDLE_MS = 4_000;
+const AUTOSAVE_MAX_WAIT_MS = 30_000;
 
 function round3(n) {
   return Math.round(Number(n) * 1000) / 1000;
@@ -131,6 +135,26 @@ export function installProjectIO(host) {
     document.title = `${store.dirty ? "• " : ""}${store.edl.projectTitle || "Untitled"} — Belvoid Studio`;
   };
   store.subscribe(() => updateStatus());
+
+  // Debounced auto-save: a crash loses seconds of work, not a minute
+  let idleTimer = null;
+  let firstPendingAt = 0;
+  store.subscribe((_edl, reason) => {
+    if (!store.dirty || reason === "replace") return;
+    const now = Date.now();
+    if (!firstPendingAt) firstPendingAt = now;
+    clearTimeout(idleTimer);
+    const wait = Math.max(0, Math.min(AUTOSAVE_IDLE_MS, firstPendingAt + AUTOSAVE_MAX_WAIT_MS - now));
+    idleTimer = setTimeout(() => {
+      firstPendingAt = 0;
+      // Never write half a drag: try again once the mouse is released
+      if (store.gestureActive) {
+        idleTimer = setTimeout(() => doAutosave(), AUTOSAVE_IDLE_MS);
+        return;
+      }
+      doAutosave();
+    }, wait);
+  });
 
   // ---------------------------------------------------------------- autosave
   const doAutosave = async () => {

@@ -4,10 +4,13 @@ import {
   AUDIO_TRACKS,
   MAX_UNDO_STEPS,
   ASPECT_PRESETS,
-  nextId
+  nextId,
+  rollInPlace,
+  slideInPlace
 } from "./edl-store.js";
 import { resolveClipProps, clipTimelineDuration, allKeyTimes, setKeyframe, clipLocalTime } from "./keyframes.js";
 import { transitionVisual, drawMotionGraphics } from "./transitions-mg.js";
+import { createDeckPool } from "./playback-decks.js";
 import { drawCaptions } from "./captions-engine.js";
 import { installBelvoidStudio } from "./belvoid-studio.js";
 import {
@@ -722,14 +725,14 @@ class ProgramViewerRenderer {
     const h = this.glCanvas.height;
     const primaryClip = activeClips[0] || null;
     const primaryAsset = primaryClip ? state.mediaPool.get(primaryClip.mediaId) : null;
-    const sourceEl = primaryClip ? state.mediaElements.get(primaryClip.mediaId) : null;
+    const sourceEl = primaryClip ? mediaElementForClip(primaryClip) : null;
     const hasDrawable = isMediaDrawable(sourceEl);
     // While a video seeks (e.g. jumping over a cut) it is briefly not drawable: keep showing the
-    // last frame uploaded from that same element instead of flashing black / "Loading...".
+    // last frame uploaded from that same media (any of its decks) instead of flashing black.
     const holdFrame =
       !hasDrawable &&
       Boolean(sourceEl && sourceEl.tagName === "VIDEO" && sourceEl.videoWidth > 0 && !sourceEl.error) &&
-      this.lastGlSource === sourceEl;
+      (this.lastGlSource === sourceEl || (primaryClip && this.lastGlMediaId === primaryClip.mediaId));
     let tv = null;
     if (primaryClip) {
       const v1Sorted = edl.videoClips
@@ -756,6 +759,7 @@ class ProgramViewerRenderer {
           if (hasDrawable) {
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceEl);
             this.lastGlSource = sourceEl;
+            this.lastGlMediaId = primaryClip?.mediaId || "";
           }
           const tf = this.computeCoverTransform(sourceEl, w, h, primaryClip, null, tv);
           const pr = tf.props;
@@ -871,7 +875,7 @@ class ProgramViewerRenderer {
     const refToCanvas = w / Math.max(1, Number(edl.width) || w);
     for (let i = 1; i < activeClips.length; i++) {
       const ov = activeClips[i];
-      const ovEl = state.mediaElements.get(ov.mediaId);
+      const ovEl = mediaElementForClip(ov);
       if (!isMediaDrawable(ovEl)) continue;
       const pr = resolveClipProps(ov, playheadSec);
       const { nw, nh } = getNaturalMediaDims(ovEl);
@@ -1002,6 +1006,15 @@ class ProgramViewerRenderer {
 }
 
 let viewerRenderer = null;
+// Extra decoders per media file so cuts within one recording play without a seek stall
+const playbackDecks = createDeckPool({
+  getPrimary: (mediaId) => state.mediaElements.get(mediaId),
+  createExtra: (mediaId) => {
+    const asset = state.mediaPool.get(mediaId);
+    return asset ? createMediaElement(asset, { disableCors: Boolean(asset.force2d) }) : null;
+  },
+  dispose: (el) => disposeMediaElement(el)
+});
 
 // ============================================================================
 // Media Ingest (Native Dialog + Zero-Credit 720p Proxy + 16kHz Audio & Peaks)
@@ -1212,6 +1225,7 @@ function hotSwapProxyVideoElement(asset, proxyUrl) {
     asset.playbackUrl = proxyUrl;
     state.mediaElements.set(asset.id, staging);
     disposeMediaElement(oldEl);
+    playbackDecks.release(asset.id); // extra decks reopen on the proxy next time they are needed
     syncMediaMetadataIntoTimeline(asset);
     if (wasPlaying && state.shuttleSpeed > 0) {
       staging.play().catch(() => {});
@@ -1240,6 +1254,7 @@ function hotSwapProxyVideoElement(asset, proxyUrl) {
 
 /** Remove every media asset and its decoder element (new project / open project). */
 function clearMediaPool() {
+  playbackDecks.release();
   for (const el of state.mediaElements.values()) disposeMediaElement(el);
   state.mediaElements.clear();
   state.mediaPool.clear();
@@ -2169,6 +2184,7 @@ function buildClipElement(clip, isAudio) {
 
   el.addEventListener("mousedown", (ev) => {
     ev.stopPropagation();
+    if (ev.button !== 0) return;
     const trkLocked = store.edl.tracks[clip.track]?.locked;
     if (state.activeTool === "blade") {
       if (trkLocked) {
@@ -2176,11 +2192,12 @@ function buildClipElement(clip, isAudio) {
         return;
       }
       const rect = $("timelineTracksContainer").getBoundingClientRect();
-      const clickSec = Math.max(0, (ev.clientX - rect.left) / state.pxPerSec);
+      let clickSec = Math.max(0, (ev.clientX - rect.left) / state.pxPerSec);
+      if (store.edl.snapping && !ev.shiftKey) clickSec = snapEdgeSec(clickSec, clip.id);
       const rightId = store.bladeSplitClip(clip.id, clickSec);
       if (rightId) {
         state.selectedItemId = rightId;
-        showToast(`Blade split at ${clickSec.toFixed(2)}s`);
+        showToast(`Blade split at ${formatTimecode(store.frame(clickSec), store.edl.fps || 30)}`);
       }
       return;
     }
@@ -2190,91 +2207,199 @@ function buildClipElement(clip, isAudio) {
     renderTimeline();
 
     if (trkLocked) return;
-
-    const trimSide = ev.target?.dataset?.trim;
-    const fadeSide = ev.target?.dataset?.fade;
-    const isSlip = !trimSide && !fadeSide && (ev.altKey || state.activeTool === "slip");
-    const startX = ev.clientX;
-    const origStart = clip.startSec;
-    const origEnd = clip.endSec;
-    const origTlStart = clip.timelineStartSec || 0;
-    const origFadeIn = Number(clip.fadeInSec) || 0;
-    const origFadeOut = Number(clip.fadeOutSec) || 0;
-    const origTlDur = (origEnd - origStart) / speed;
-    const rippleFollowers = (store.edl.rippleEdit && clip.track !== "V1"
-      ? (isAudio ? store.edl.audioClips : store.edl.videoClips).filter(
-          (c) => c.track === clip.track && c.id !== clip.id && (c.timelineStartSec || 0) >= origTlStart + origTlDur - 0.001
-        )
-      : []
-    ).map((c) => ({ c, t0: c.timelineStartSec || 0 }));
-    let moved = false;
-
-    const onMove = (moveEv) => {
-      const dxSec = (moveEv.clientX - startX) / state.pxPerSec;
-      if (Math.abs(dxSec) < 0.03) return;
-      moved = true;
-      const targetList = isAudio ? store.edl.audioClips : store.edl.videoClips;
-      const liveClip = targetList.find((c) => c.id === clip.id);
-      if (!liveClip) return;
-
-      if (fadeSide === "in") {
-        liveClip.fadeInSec = Math.round(Math.max(0, Math.min(origTlDur / 2, origFadeIn + dxSec)) * 100) / 100;
-      } else if (fadeSide === "out") {
-        liveClip.fadeOutSec = Math.round(Math.max(0, Math.min(origTlDur / 2, origFadeOut - dxSec)) * 100) / 100;
-      } else if (isSlip) {
-        const media = state.mediaPool.get(liveClip.mediaId);
-        const maxDur = media && media.kind !== "image" ? media.durationSec : origEnd + 3600;
-        const len = origEnd - origStart;
-        const nextStart = Math.max(0, Math.min(maxDur - len, origStart + dxSec * speed));
-        liveClip.startSec = Math.round(nextStart * 1000) / 1000;
-        liveClip.endSec = Math.round((nextStart + len) * 1000) / 1000;
-        showToast(`Slip: in ${liveClip.startSec.toFixed(2)}s · out ${liveClip.endSec.toFixed(2)}s`);
-      } else if (trimSide === "left") {
-        const nextStart = Math.max(0, Math.min(origEnd - 0.25, origStart + dxSec * speed));
-        liveClip.startSec = Math.round(nextStart * 1000) / 1000;
-        if (liveClip.track !== "V1") {
-          liveClip.timelineStartSec = Math.max(0, Math.round((origTlStart + (nextStart - origStart) / speed) * 1000) / 1000);
-        }
-      } else if (trimSide === "right") {
-        const media = state.mediaPool.get(liveClip.mediaId);
-        const maxDur = media ? media.durationSec : 300;
-        const nextEnd = Math.max(origStart + 0.25, Math.min(maxDur, origEnd + dxSec * speed));
-        liveClip.endSec = Math.round(nextEnd * 1000) / 1000;
-        // Ripple trim: following clips on this track move with the new out point
-        const deltaTl = (liveClip.endSec - origEnd) / speed;
-        for (const f of rippleFollowers) f.c.timelineStartSec = Math.max(0, Math.round((f.t0 + deltaTl) * 1000) / 1000);
-      } else {
-        let nextT = Math.max(0, origTlStart + dxSec);
-        if (store.edl.snapping && !moveEv.shiftKey) nextT = snapTimelineSec(nextT, origTlDur, clip.id);
-        liveClip.timelineStartSec = Math.round(nextT * 1000) / 1000;
-      }
-
-      if (liveClip.track === "V1") store.compactMagneticV1();
-      renderTimeline();
-    };
-
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      if (moved) {
-        // Push undo snapshot cleanly via commit with current state preserved
-        store.commit(
-          (edl) => {
-            const list = isAudio ? edl.audioClips : edl.videoClips;
-            const c = list.find((x) => x.id === clip.id);
-            if (c) c.userLocked = true;
-          },
-          { reason: "drag-trim", trackManualAction: "cutsTrimmed" }
-        );
-      }
-    };
-
-    store.snapshotForUndo();
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    beginClipGesture(ev, clip, isAudio);
   });
 
   return el;
+}
+
+/** Length of a media file in source seconds for trim limits (images / stills: unlimited). */
+function mediaDurationFor(clip) {
+  const media = state.mediaPool.get(clip.mediaId);
+  if (!media || media.kind === "image" || clip.freeze) return Infinity;
+  const d = Number(media.durationSec);
+  return Number.isFinite(d) && d > 0 ? d : Infinity;
+}
+
+/** Snap a single edge time (trim / blade) to playhead, clip edges and markers, then to the frame grid. */
+function snapEdgeSec(sec, selfId) {
+  const snapped = snapTimelineSec(sec, 0, selfId);
+  const markers = (store.edl.markers || []).map((m) => m.t);
+  const tol = 8 / Math.max(1, state.pxPerSec);
+  let best = snapped;
+  if (Math.abs(snapped - sec) < 1e-9) {
+    for (const t of markers) if (Math.abs(t - sec) < tol) best = t;
+  }
+  return store.frame(best);
+}
+
+/** The clip touching `clip` on the given side on the same track (for roll edits), if any. */
+function touchingNeighbour(clip, side) {
+  const list = (clip.track.startsWith("A") ? store.edl.audioClips : store.edl.videoClips).filter((c) => c.track === clip.track && c.id !== clip.id);
+  const t0 = clip.timelineStartSec || 0;
+  const t1 = t0 + clipTimelineDuration(clip);
+  return side === "right"
+    ? list.find((c) => Math.abs((c.timelineStartSec || 0) - t1) < 0.02) || null
+    : list.find((c) => Math.abs((c.timelineStartSec || 0) + clipTimelineDuration(c) - t0) < 0.02) || null;
+}
+
+/**
+ * One mouse gesture on a timeline clip, recorded as a single Undo step:
+ * - drag body: move (and up / down to another track of the same kind; overlaps are overwritten on drop)
+ * - Ctrl+drag body on V1: slide between neighbours · Alt+drag or Slip tool: slip
+ * - drag an edge: trim (ripple on overlay tracks when Ripple is on) · Ctrl+drag an edge: roll the cut
+ * - drag a corner dot: fade · Esc while dragging: cancel · Shift: no snapping
+ */
+function beginClipGesture(ev, clip, isAudio) {
+  const speed = Math.max(0.25, Number(clip.speed) || 1);
+  const trimSide = ev.target?.dataset?.trim;
+  const fadeSide = ev.target?.dataset?.fade;
+  const isSlip = !trimSide && !fadeSide && (ev.altKey || state.activeTool === "slip");
+  const isSlide = !trimSide && !fadeSide && !isSlip && ev.ctrlKey && clip.track === "V1";
+  const rollNb = trimSide && ev.ctrlKey ? touchingNeighbour(clip, trimSide) : null;
+  const rollWith = rollNb
+    ? { id: rollNb.id, startSec: rollNb.startSec, endSec: rollNb.endSec, timelineStartSec: rollNb.timelineStartSec, keyframes: JSON.parse(JSON.stringify(rollNb.keyframes || {})) }
+    : null;
+  const startX = ev.clientX;
+  const origStart = clip.startSec;
+  const origEnd = clip.endSec;
+  const origTrack = clip.track;
+  const origTlStart = clip.timelineStartSec || 0;
+  const origFadeIn = Number(clip.fadeInSec) || 0;
+  const origFadeOut = Number(clip.fadeOutSec) || 0;
+  const origTlDur = (origEnd - origStart) / speed;
+  const origKf = JSON.stringify(clip.keyframes || {});
+  const listOf = (edl) => (isAudio ? edl.audioClips : edl.videoClips);
+  const rippleFollowers = (store.edl.rippleEdit && clip.track !== "V1"
+    ? listOf(store.edl).filter((c) => c.track === clip.track && c.id !== clip.id && (c.timelineStartSec || 0) >= origTlStart + origTlDur - 0.001)
+    : []
+  ).map((c) => ({ id: c.id, t0: c.timelineStartSec || 0 }));
+  const sameKindTracks = isAudio ? ["A1", "A2", "A3", "A4", "A5", "A6"] : ["V1", "V2", "V3", "V4", "V5", "V6"];
+  let moved = false;
+  let snapshotTaken = false;
+
+  const finish = (commit) => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    window.removeEventListener("keydown", onKey, true);
+    document.body.classList.remove("bv-dragging");
+    if (!snapshotTaken) return;
+    if (!commit) {
+      store.cancelGesture();
+      showToast("Edit cancelled.");
+      return;
+    }
+    store.endGesture(moved, {
+      reason: "drag-trim",
+      trackManualAction: "cutsTrimmed",
+      mutator: (edl) => {
+        const c = listOf(edl).find((x) => x.id === clip.id);
+        if (!c) return;
+        c.userLocked = true;
+        // Overwrite edit: whatever the moved / trimmed clip now covers on its track is cut away
+        if (!isSlip && !fadeSide && !rollWith) store.resolveOverlaps(clip.id, edl);
+      }
+    });
+  };
+  const onUp = () => finish(true);
+  const onKey = (k) => {
+    if (k.key === "Escape") {
+      k.preventDefault();
+      k.stopPropagation();
+      finish(false);
+    }
+  };
+
+  const onMove = (moveEv) => {
+    const dxSec = (moveEv.clientX - startX) / state.pxPerSec;
+    const laneTrack = isSlip || trimSide || fadeSide || isSlide ? null : document.elementFromPoint(moveEv.clientX, moveEv.clientY)?.closest?.(".track-lane")?.dataset?.track;
+    const wantsTrack = laneTrack && sameKindTracks.includes(laneTrack) && laneTrack !== origTrack && !store.edl.tracks[laneTrack]?.locked ? laneTrack : null;
+    if (!moved && Math.abs(dxSec) < 0.03 && !wantsTrack) return;
+    if (!snapshotTaken) {
+      store.beginGesture();
+      snapshotTaken = true;
+      document.body.classList.add("bv-dragging");
+    }
+    moved = true;
+    const liveClip = listOf(store.edl).find((c) => c.id === clip.id);
+    if (!liveClip) return;
+    const noSnap = !store.edl.snapping || moveEv.shiftKey;
+
+    if (fadeSide === "in") {
+      liveClip.fadeInSec = Math.round(Math.max(0, Math.min(origTlDur / 2, origFadeIn + dxSec)) * 100) / 100;
+    } else if (fadeSide === "out") {
+      liveClip.fadeOutSec = Math.round(Math.max(0, Math.min(origTlDur / 2, origFadeOut - dxSec)) * 100) / 100;
+    } else if (isSlip) {
+      const maxDur = mediaDurationFor(liveClip);
+      const len = origEnd - origStart;
+      const cap = Number.isFinite(maxDur) ? maxDur - len : origStart + 3600;
+      const nextStart = Math.max(0, Math.min(cap, origStart + store.frame(dxSec) * speed));
+      liveClip.startSec = Math.round(nextStart * 1000) / 1000;
+      liveClip.endSec = Math.round((nextStart + len) * 1000) / 1000;
+      showToast(`Slip: in ${liveClip.startSec.toFixed(2)}s · out ${liveClip.endSec.toFixed(2)}s`);
+    } else if (rollWith) {
+      // Reset both sides, then roll the cut by the (snapped) distance
+      const live = store.findItem(rollWith.id)?.item;
+      if (!live) return;
+      Object.assign(liveClip, { startSec: origStart, endSec: origEnd, timelineStartSec: origTlStart, keyframes: JSON.parse(origKf) });
+      Object.assign(live, { startSec: rollWith.startSec, endSec: rollWith.endSec, timelineStartSec: rollWith.timelineStartSec, keyframes: JSON.parse(JSON.stringify(rollWith.keyframes)) });
+      const cut0 = trimSide === "right" ? origTlStart + origTlDur : origTlStart;
+      const cut = noSnap ? store.frame(cut0 + dxSec) : snapEdgeSec(cut0 + dxSec, clip.id);
+      const [leftId, rightId] = trimSide === "right" ? [clip.id, rollWith.id] : [rollWith.id, clip.id];
+      rollInPlace(store.edl, leftId, rightId, cut - cut0, mediaDurationFor);
+      showToast(`Roll: cut at ${formatTimecode(cut, store.edl.fps || 30)}`);
+    } else if (isSlide) {
+      const live = listOf(store.edl);
+      // Start from the original V1 state each move so the slide is exact
+      const before = store._gesture?.before;
+      if (before) {
+        for (const c of live) {
+          const b = before.videoClips.find((x) => x.id === c.id);
+          if (b && c.track === "V1") Object.assign(c, { startSec: b.startSec, endSec: b.endSec, timelineStartSec: b.timelineStartSec, keyframes: JSON.parse(JSON.stringify(b.keyframes || {})) });
+        }
+      }
+      const d = noSnap ? store.frame(dxSec) : snapEdgeSec(origTlStart + dxSec, clip.id) - origTlStart;
+      slideInPlace(store.edl, clip.id, d, mediaDurationFor);
+    } else if (trimSide === "left") {
+      let edge = origTlStart + dxSec;
+      edge = noSnap ? store.frame(edge) : snapEdgeSec(edge, clip.id);
+      const nextStart = Math.max(0, Math.min(origEnd - 0.1 * speed, origStart + (edge - origTlStart) * speed));
+      if (liveClip.freeze) {
+        liveClip.endSec = Math.round(Math.max(origStart + 0.1, origEnd - (edge - origTlStart)) * 1000) / 1000;
+      } else {
+        liveClip.startSec = Math.round(nextStart * 1000) / 1000;
+      }
+      if (liveClip.track !== "V1") {
+        const realShift = liveClip.freeze ? origEnd - liveClip.endSec : (liveClip.startSec - origStart) / speed;
+        liveClip.timelineStartSec = Math.max(0, Math.round((origTlStart + realShift) * 1000) / 1000);
+      }
+    } else if (trimSide === "right") {
+      const maxDur = mediaDurationFor(liveClip);
+      let edge = origTlStart + origTlDur + dxSec;
+      edge = noSnap ? store.frame(edge) : snapEdgeSec(edge, clip.id);
+      const nextEnd = Math.max(origStart + 0.1 * speed, Math.min(maxDur, origStart + (edge - origTlStart) * speed));
+      liveClip.endSec = Math.round(nextEnd * 1000) / 1000;
+      // Ripple trim: following clips on this track move with the new out point
+      const deltaTl = (liveClip.endSec - origEnd) / speed;
+      for (const f of rippleFollowers) {
+        const c = listOf(store.edl).find((x) => x.id === f.id);
+        if (c) c.timelineStartSec = Math.max(0, Math.round((f.t0 + deltaTl) * 1000) / 1000);
+      }
+    } else {
+      let nextT = Math.max(0, origTlStart + dxSec);
+      nextT = noSnap ? store.frame(nextT) : store.frame(snapTimelineSec(nextT, origTlDur, clip.id));
+      liveClip.timelineStartSec = Math.round(nextT * 1000) / 1000;
+      if (wantsTrack || laneTrack === origTrack) liveClip.track = wantsTrack || origTrack;
+    }
+
+    if (liveClip.track === "V1" || origTrack === "V1") store.compactMagneticV1();
+    renderTimeline();
+    renderPreviewNow();
+  };
+
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+  window.addEventListener("keydown", onKey, true);
 }
 
 function findSelectedItem() {
@@ -2578,17 +2703,55 @@ function seekMediaElementToward(el, target, isPlaying, tolerance, maxSec) {
   }
 }
 
+/** Seekable timeline clips (video files and audio), for the deck planner. */
+function seekableTimelineClips() {
+  const out = [];
+  for (const c of store.edl.videoClips) {
+    if (!isTrackAudible(c.track)) continue;
+    const m = state.mediaPool.get(c.mediaId);
+    if (m && m.kind !== "image") out.push(c);
+  }
+  for (const c of store.edl.audioClips) {
+    if (!c.mute && isTrackAudible(c.track)) out.push(c);
+  }
+  return out;
+}
+
+/** The decoder element that plays `clip` right now (a pre-rolled deck after a cut). */
+function mediaElementForClip(clip) {
+  if (!clip) return null;
+  return playbackDecks ? playbackDecks.elementFor(clip) || state.mediaElements.get(clip.mediaId) : state.mediaElements.get(clip.mediaId);
+}
+
+/**
+ * Keep a playing element locked to the timeline clock. Small drift is corrected by nudging the
+ * playback rate (inaudible, no stutter); only a large jump seeks.
+ */
+function steerPlayback(el, targetSrcSec, baseRate, maxSec) {
+  const drift = targetSrcSec - (el.currentTime || 0); // > 0: element is behind
+  if (Math.abs(drift) > 0.35 || el.paused) {
+    seekMediaElementToward(el, targetSrcSec, true, 0.35, maxSec);
+    el.playbackRate = baseRate;
+    return;
+  }
+  const correction = Math.abs(drift) > 0.025 ? Math.max(-0.06, Math.min(0.06, drift * 0.5)) : 0;
+  el.playbackRate = Math.min(4, Math.max(0.25, baseRate * (1 + correction)));
+}
+
 function syncMediaPlaybackAt(sec, isPlaying) {
   const activeVideo = getActiveVideoClipsAt(sec);
   const activeAudio = getActiveAudioClipsAt(sec);
-  const activeMediaIds = new Set([
-    ...activeVideo.map((c) => c.mediaId),
-    ...activeAudio.map((c) => c.mediaId)
-  ]);
+  const total = store.getTotalDuration();
+  const lookupSec = total > 0 && sec >= total ? Math.max(0, total - 0.001) : Math.max(0, sec);
+  const forward = isPlaying && state.shuttleSpeed > 0;
+  const seekable = playbackDecks ? seekableTimelineClips() : [];
+  if (playbackDecks) playbackDecks.update(seekable, lookupSec, forward);
+  const usedEls = new Set();
 
   for (const clip of activeVideo) {
-    const el = state.mediaElements.get(clip.mediaId);
+    const el = mediaElementForClip(clip);
     if (!el || el.tagName !== "VIDEO") continue;
+    usedEls.add(el);
     const speed = Math.max(0.25, Number(clip.speed) || 1);
     const clipStart = clip.timelineStartSec || 0;
     const relSec = Math.max(0, sec - clipStart);
@@ -2596,28 +2759,29 @@ function syncMediaPlaybackAt(sec, isPlaying) {
     const maxSrc = Number.isFinite(el.duration) && el.duration > 0 ? Math.max(0, el.duration - 0.02) : clip.endSec;
     const targetSrcSec = Math.max(0, Math.min(rawTarget, Math.min(clip.endSec, maxSrc)));
 
-    seekMediaElementToward(el, targetSrcSec, isPlaying, isPlaying ? 0.28 : 0.05, Math.min(clip.endSec, maxSrc));
     const trkGain = clip.track === "V1" ? store.edl.tracks.A1?.gainDb || 0 : -6;
     el.volume = Math.max(0, Math.min(1, dbToLinearGain((clip.gainDb || 0) + trkGain) * clipFadeGain(clip, sec)));
     el.muted = Boolean(clip.muteAudio || clip.freeze || state.voRecording || (clip.track === "V1" && !isTrackAudible("A1")) || state.shuttleSpeed <= 0);
     if ("preservesPitch" in el) el.preservesPitch = clip.preservePitch !== false;
     if (clip.freeze) {
+      seekMediaElementToward(el, targetSrcSec, false, 0.05, Math.min(clip.endSec, maxSrc));
       if (!el.paused) el.pause();
-    } else if (isPlaying && state.shuttleSpeed > 0) {
-      el.playbackRate = Math.min(4, Math.max(0.25, speed * state.shuttleSpeed));
+    } else if (forward) {
+      steerPlayback(el, targetSrcSec, Math.min(4, Math.max(0.25, speed * state.shuttleSpeed)), Math.min(clip.endSec, maxSrc));
       if (el.paused) el.play().catch(() => {});
-    } else if (!el.paused) {
-      el.pause();
+    } else {
+      seekMediaElementToward(el, targetSrcSec, isPlaying, isPlaying ? 0.28 : 0.05, Math.min(clip.endSec, maxSrc));
+      if (!el.paused) el.pause();
     }
   }
 
   // Sync independent A1-A6 audio tracks (voiceover, music, SFX)
   for (const aclip of activeAudio) {
-    const el = state.mediaElements.get(aclip.mediaId);
+    const el = mediaElementForClip(aclip);
     if (!el || (el.tagName !== "AUDIO" && el.tagName !== "VIDEO")) continue;
+    usedEls.add(el);
     const speed = Math.max(0.25, Number(aclip.speed) || 1);
     const targetSrcSec = Math.max(0, aclip.startSec + (sec - (aclip.timelineStartSec || 0)) * speed);
-    seekMediaElementToward(el, targetSrcSec, isPlaying, isPlaying ? 0.28 : 0.08, aclip.endSec);
     const trkCfg = store.edl.tracks[aclip.track] || {};
     // Auto-ducking: lower music only while dialogue/voiceover is actually speaking (peak-gated)
     const isMusic = trkCfg.role === "music" || aclip.role === "music";
@@ -2633,22 +2797,56 @@ function syncMediaPlaybackAt(sec, isPlaying) {
     el.volume = Math.max(0, Math.min(1, dbToLinearGain((aclip.gainDb || 0) + (trkCfg.gainDb || 0) + duckBonus) * clipFadeGain(aclip, sec)));
     el.muted = Boolean(aclip.mute || state.voRecording || !isTrackAudible(aclip.track) || state.shuttleSpeed <= 0);
     if ("preservesPitch" in el) el.preservesPitch = aclip.preservePitch !== false;
-    if (isPlaying && state.shuttleSpeed > 0) {
-      el.playbackRate = Math.min(4, Math.max(0.25, speed * state.shuttleSpeed));
+    if (forward) {
+      steerPlayback(el, targetSrcSec, Math.min(4, Math.max(0.25, speed * state.shuttleSpeed)), aclip.endSec);
       if (el.paused) el.play().catch(() => {});
-    } else if (!el.paused) {
-      el.pause();
+    } else {
+      seekMediaElementToward(el, targetSrcSec, isPlaying, isPlaying ? 0.28 : 0.08, aclip.endSec);
+      if (!el.paused) el.pause();
     }
   }
 
-  // Pause non-active video/audio elements
-  for (const [mediaId, el] of state.mediaElements.entries()) {
-    if ((el.tagName === "VIDEO" || el.tagName === "AUDIO") && !activeMediaIds.has(mediaId) && !el.paused) {
-      el.pause();
+  // Park the decks of clips that start within the pre-roll window on their first frame
+  if (playbackDecks && forward) {
+    for (const up of playbackDecks.upcomingClips(seekable)) {
+      const el = mediaElementForClip(up);
+      if (!el || usedEls.has(el)) continue;
+      usedEls.add(el);
+      el.muted = true;
+      if (!el.paused) el.pause();
+      seekMediaElementToward(el, Math.max(0, up.startSec), false, 0.04, up.endSec);
+    }
+  }
+
+  // Pause every element that is not playing a clip right now
+  for (const el of state.mediaElements.values()) {
+    if ((el.tagName === "VIDEO" || el.tagName === "AUDIO") && !usedEls.has(el) && !el.paused) el.pause();
+  }
+  if (playbackDecks) {
+    for (const { el } of playbackDecks.allExtras()) {
+      if (!usedEls.has(el) && !el.paused) el.pause();
     }
   }
 
   return activeVideo;
+}
+
+/**
+ * While playing forward, follow the main picture's own clock so the playhead never drifts away
+ * from what is on screen (the frame clock alone drifts on a busy PC).
+ */
+function masterClockSec(fallbackSec) {
+  if (state.shuttleSpeed <= 0) return fallbackSec;
+  const primary = getActiveVideoClipsAt(fallbackSec).find((c) => c.track === "V1" && !c.freeze);
+  if (!primary) return fallbackSec;
+  const el = mediaElementForClip(primary);
+  if (!el || el.tagName !== "VIDEO" || el.paused || el.seeking || el.readyState < 3) return fallbackSec;
+  const speed = Math.max(0.25, Number(primary.speed) || 1);
+  const src = el.currentTime || 0;
+  if (src < primary.startSec - 0.01 || src > primary.endSec + 0.01) return fallbackSec;
+  const tl = (primary.timelineStartSec || 0) + (src - primary.startSec) / speed;
+  // Only trust it when it is close (a fresh cut / seek is handled by the frame clock)
+  return Math.abs(tl - fallbackSec) < 0.15 ? fallbackSec + (tl - fallbackSec) * 0.5 : fallbackSec;
 }
 
 function animationTick(ts) {
@@ -2658,7 +2856,7 @@ function animationTick(ts) {
 
   const total = store.getTotalDuration();
   if (state.shuttleSpeed !== 0 && total > 0) {
-    state.playheadSec += dt * state.shuttleSpeed;
+    state.playheadSec = masterClockSec(state.playheadSec + dt * state.shuttleSpeed);
     if (state.playheadSec >= total) {
       state.playheadSec = total;
       state.shuttleSpeed = 0;
@@ -3735,9 +3933,13 @@ function wireEvents() {
 
   $("splitAtPlayheadBtn").addEventListener("click", () => {
     const active = findSelectedItem();
-    let targetId = active && (active.kind === "video" || active.kind === "audio") ? active.item.id : null;
+    const t = state.playheadSec;
+    const covers = (c) => t > (c.timelineStartSec || 0) + 0.12 && t < (c.timelineStartSec || 0) + clipTimelineDuration(c) - 0.12;
+    // The selected clip when the playhead is over it, else the top unlocked video clip there, else an audio clip
+    let targetId = active && (active.kind === "video" || active.kind === "audio") && covers(active.item) && !store.isItemLocked(active.item.id) ? active.item.id : null;
     if (!targetId) {
-      const under = getActiveVideoClipsAt(state.playheadSec)[0];
+      const under = [...getActiveVideoClipsAt(t)].reverse().find((c) => covers(c) && !store.isItemLocked(c.id)) ||
+        getActiveAudioClipsAt(t).find((c) => covers(c) && !store.isItemLocked(c.id));
       if (under) targetId = under.id;
     }
     if (!targetId) {
@@ -4289,6 +4491,7 @@ async function bootstrap() {
     updatePlayheadUi,
     updateOnboardingAndJourneyUi,
     findSelectedItem,
+    mediaDurationFor,
     getActiveVideoClipsAt,
     getActiveAudioClipsAt,
     clipPeakAt,

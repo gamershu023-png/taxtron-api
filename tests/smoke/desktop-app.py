@@ -167,6 +167,84 @@ try:
         ok("export window states the real video length", m and abs(float(m.group(1)) - dur) < 1.0, status_txt[:160])
     else:
         ok("export a 1080x1920 MP4 with sound (native FFmpeg)", False, js("return document.getElementById('bvExStatus')?.textContent||''"))
+    # ---- Pro edit engine: real mouse events on real timeline clips (2.3)
+    js("""window.__drag=(id,dx,dy,mods={},part)=>{const el=document.querySelector(`.timeline-clip[data-item-id="${id}"]`);
+        const t=part?el.querySelector(part):el; const r=t.getBoundingClientRect(); const x=r.left+r.width/2, y=r.top+r.height/2;
+        const o=(cx,cy)=>({bubbles:true,clientX:cx,clientY:cy,button:0,ctrlKey:!!mods.ctrl,altKey:!!mods.alt,shiftKey:!!mods.shift});
+        t.dispatchEvent(new MouseEvent('mousedown',o(x,y)));
+        for(let i=1;i<=6;i++) window.dispatchEvent(new MouseEvent('mousemove',o(x+dx*i/6,y+dy*i/6)));
+        window.dispatchEvent(new MouseEvent('mouseup',o(x+dx,y+dy)));};
+""")
+    from selenium.webdriver.common.action_chains import ActionChains
+    def key(k, ctrl=False, alt=False, shift=False):  # real key presses
+        ch = ActionChains(d)
+        mods = [m for m, on in ((Keys.CONTROL, ctrl), (Keys.ALT, alt), (Keys.SHIFT, shift)) if on]
+        for m in mods: ch = ch.key_down(m)
+        ch = ch.send_keys(k)
+        for m in reversed(mods): ch = ch.key_up(m)
+        ch.perform(); time.sleep(0.3)
+    js("document.activeElement&&document.activeElement.blur&&document.activeElement.blur()")
+    # close the export window (and any other dialog) first, like a user would
+    for _ in range(4):
+        if not js("return !!document.querySelector('.bv-modal-backdrop')"): break
+        js("const b=document.querySelector('.bv-modal-backdrop'); const c=b.querySelector('.bv-modal-close,[data-close],button[aria-label=Close]')||[...b.querySelectorAll('button')].find(x=>/close|done|cancel/i.test(x.innerText)); c?c.click():b.remove()")
+        time.sleep(0.5)
+    js(S + ".applyUiMode('pro')"); js(S + ".switchPage('edit')"); time.sleep(0.8)
+    st = S + ".store"
+    mus = js("const a=" + st + ".edl.audioClips.find(c=>c.track==='A3'); " + S + ".store.edl.snapping=false; return a&&a.id")
+    depth0 = js("return " + st + ".undoStack.length")
+    t0 = js("return " + st + ".edl.audioClips.find(c=>c.id===arguments[0]).timelineStartSec", mus)
+    js("__drag(arguments[0], 130, 0)", mus); time.sleep(0.4)
+    t1 = js("return " + st + ".edl.audioClips.find(c=>c.id===arguments[0]).timelineStartSec", mus)
+    depth1 = js("return " + st + ".undoStack.length")
+    fps = js("return " + st + ".edl.fps")
+    on_grid = abs(t1 * fps - round(t1 * fps)) < 0.06
+    ok("drag a clip = one Undo step, lands on a frame", t1 > t0 + 0.5 and depth1 == depth0 + 1 and on_grid, f"{t0:.3f}s -> {t1:.3f}s, undo steps +{depth1-depth0}, fps {fps}")
+    key('z', ctrl=True)
+    t2 = js("return " + st + ".edl.audioClips.find(c=>c.id===arguments[0]).timelineStartSec", mus)
+    ok("one Ctrl+Z undoes the whole drag", abs(t2 - t0) < 1e-6, f"{t2}")
+    js("__drag(arguments[0], 0, 0)", mus); time.sleep(0.3)
+    ok("a plain click keeps Redo available", js("return " + st + ".canRedo()"))
+    key('y', ctrl=True)
+    # Up/down to another track of the same kind
+    js("document.querySelector('.track-lane[data-track=\"A4\"]')?.scrollIntoView({block:'center'})"); time.sleep(0.3)
+    lane = js("const l=document.querySelector('.track-lane[data-track=\"A4\"]'); const c=document.querySelector(`.timeline-clip[data-item-id=\"${arguments[0]}\"]`); return l&&c? l.getBoundingClientRect().top+l.getBoundingClientRect().height/2 - (c.getBoundingClientRect().top+c.getBoundingClientRect().height/2) : null", mus)
+    if lane is not None:
+        js("__drag(arguments[0], 0, arguments[1])", mus, lane); time.sleep(0.4)
+        trk = js("return " + st + ".edl.audioClips.find(c=>c.id===arguments[0]).track", mus)
+        ok("drag a clip down to another track", trk == "A4", trk)
+    else:
+        ok("drag a clip down to another track", False, "A4 lane not shown")
+    # Nudge with Alt+Arrow (one frame)
+    js(S + ".state.selectedItemId=arguments[0]", mus)
+    tn0 = js("return " + st + ".edl.audioClips.find(c=>c.id===arguments[0]).timelineStartSec", mus)
+    key(Keys.ARROW_RIGHT, alt=True)
+    tn1 = js("return " + st + ".edl.audioClips.find(c=>c.id===arguments[0]).timelineStartSec", mus)
+    ok("Alt+Right nudges one frame", abs((tn1 - tn0) - 1 / fps) < 0.002, f"{tn0:.3f}s -> {tn1:.3f}s")
+    # Roll the first cut on V1 with Ctrl+drag on its right edge: program length unchanged
+    v1 = js("return " + st + ".edl.videoClips.filter(c=>c.track==='V1').sort((a,b)=>a.timelineStartSec-b.timelineStartSec).map(c=>[c.id,c.endSec])")
+    total0 = js(TIMELINE_END)
+    js("__drag(arguments[0], -40, 0, {ctrl:true}, '.clip-trim-handle.right')", v1[0][0]); time.sleep(0.4)
+    v1b = js("return " + st + ".edl.videoClips.filter(c=>c.track==='V1').sort((a,b)=>a.timelineStartSec-b.timelineStartSec).map(c=>[c.id,c.endSec,c.startSec])")
+    ok("Ctrl+drag an edge rolls the cut (length unchanged)", v1b[0][1] < v1[0][1] - 0.1 and abs(js(TIMELINE_END) - total0) < 0.01, f"cut {v1[0][1]:.2f}s -> {v1b[0][1]:.2f}s, length {total0:.2f}s")
+    # Split every track at the playhead with Ctrl+Shift+K, one Undo
+    js(S + ".state.playheadSec=1.5")
+    n0 = js("return " + st + ".edl.videoClips.length+" + st + ".edl.audioClips.length")
+    key('k', ctrl=True, shift=True)
+    n1 = js("return " + st + ".edl.videoClips.length+" + st + ".edl.audioClips.length")
+    key('z', ctrl=True)
+    n2 = js("return " + st + ".edl.videoClips.length+" + st + ".edl.audioClips.length")
+    ok("Ctrl+Shift+K splits all tracks; one Undo restores", n1 >= n0 + 2 and n2 == n0, f"{n0} -> {n1} -> {n2} clips")
+    # Playback: two cuts from one recording play on separate decoders (no seek stall at the cut)
+    cut_t = js("const v=" + st + ".edl.videoClips.filter(c=>c.track==='V1').sort((a,b)=>a.timelineStartSec-b.timelineStartSec); return v[1]?v[1].timelineStartSec:null")
+    if cut_t:
+        js(S + ".state.playheadSec=Math.max(0,arguments[0]-0.6); " + S + ".state.shuttleSpeed=1", cut_t)
+        time.sleep(0.25)
+        decks = js("return document.querySelectorAll('video').length")
+        time.sleep(1.2)
+        js(S + ".state.shuttleSpeed=0")
+        ok("next cut is pre-rolled on a standby decoder", decks >= 2, f"{decks} video decoders while playing over the cut")
+
     # "Script error." is the browser's opaque report for errors inside third-party scripts
     # (Google sign-in / fonts loaded from other sites); it carries no detail and isn't ours.
     errs = [e for e in (js("return window.__errs") or []) if e.strip() != "Script error."]

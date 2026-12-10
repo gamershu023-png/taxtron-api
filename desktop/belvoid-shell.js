@@ -100,6 +100,9 @@ export function openModal({ title, subtitle = "", bodyHtml = "", actions = [], d
 }
 
 export function isModalOpen() {
+  // Trust the page, not only the counter: a dialog removed some other way must not leave every
+  // keyboard shortcut switched off for the rest of the session.
+  if (modalStackDepth > 0 && !document.querySelector(".bv-modal-backdrop")) modalStackDepth = 0;
   return modalStackDepth > 0;
 }
 

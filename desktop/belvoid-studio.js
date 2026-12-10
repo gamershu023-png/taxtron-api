@@ -116,6 +116,33 @@ export function installBelvoidStudio(baseHost) {
   reg("edit.redo", "Redo", "Edit", () => store.redo() || host.showToast("Nothing to redo."), { enabled: () => store.canRedo() });
   reg("edit.split", "Split at Playhead", "Edit", () => host.splitAtPlayhead(), { keywords: "blade cut razor" });
   reg(
+    "edit.splitAll",
+    "Split All Tracks at Playhead",
+    "Edit",
+    () => {
+      const ids = store.splitAllAt(state.playheadSec);
+      host.showToast(ids.length ? `Split ${ids.length} clip${ids.length === 1 ? "" : "s"} at the playhead.` : "No unlocked clip under the playhead.");
+    },
+    { keywords: "blade cut razor every track" }
+  );
+  const nudge = (frames) => {
+    const sel = host.findSelectedItem();
+    if (!sel) {
+      host.showToast("Select a clip, caption or graphic to nudge.");
+      return;
+    }
+    if (store.isItemLocked(sel.item.id)) {
+      host.showToast(`Track ${sel.item.track} is locked.`, "error");
+      return;
+    }
+    const moved = store.nudgeItems([sel.item.id], frames, host.mediaDurationFor);
+    if (!moved && sel.item.track === "V1") host.showToast("This clip can't slide further (it needs room in the clips next to it).");
+  };
+  reg("edit.nudgeBack", "Nudge Selected 1 Frame Earlier", "Edit", () => nudge(-1), { enabled: hasSelection, keywords: "move slide frame" });
+  reg("edit.nudgeFwd", "Nudge Selected 1 Frame Later", "Edit", () => nudge(1), { enabled: hasSelection, keywords: "move slide frame" });
+  reg("edit.nudgeBack10", "Nudge Selected 10 Frames Earlier", "Edit", () => nudge(-10), { enabled: hasSelection, keywords: "move slide" });
+  reg("edit.nudgeFwd10", "Nudge Selected 10 Frames Later", "Edit", () => nudge(10), { enabled: hasSelection, keywords: "move slide" });
+  reg(
     "edit.rippleDelete",
     "Delete Selected (Ripple)",
     "Edit",
@@ -252,7 +279,7 @@ export function installBelvoidStudio(baseHost) {
       .join("");
     openModal({
       title: "Keyboard Shortcuts",
-      subtitle: "Alt+drag a clip to slip · drag clip corners for fades · Ctrl+K finds any command",
+      subtitle: "Drag a clip up/down to change track · Ctrl+drag an edge to roll a cut · Ctrl+drag a main-video clip to slide it · Alt+drag to slip · Esc cancels a drag · Shift turns snapping off",
       wide: true,
       bodyHtml: `<div class="bv-keys">${html}</div>`,
       actions: [{ label: "Close", kind: "primary" }]

@@ -112,6 +112,49 @@ function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
+/**
+ * Undo snapshot clone: a full copy of the EDL except waveform `peaks` arrays, which are shared by
+ * reference (they are never changed in place). Keeps 100 undo steps cheap on long projects where
+ * every clip carries thousands of waveform buckets.
+ */
+export function cloneEdlForHistory(value, key = "") {
+  if (key === "peaks") return value;
+  if (Array.isArray(value)) return value.map((v) => cloneEdlForHistory(v));
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const k of Object.keys(value)) {
+      const v = value[k];
+      if (v !== undefined && typeof v !== "function") out[k] = cloneEdlForHistory(v, k);
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Edits that arrive as a stream (slider drags, typing a title) are merged into one Undo step
+ * when the same kind of edit repeats within this window with nothing else in between.
+ */
+export const COALESCE_WINDOW_MS = 1200;
+const CONTINUOUS_REASONS = new Set([
+  "mixer-gain",
+  "ducking-db",
+  "color-adj",
+  "color-adjust",
+  "caption-style",
+  "title",
+  "inspector",
+  "caption-edit",
+  "clip-prop"
+]);
+
+/** Snap seconds to the nearest frame boundary of `fps` (kept to microseconds). */
+export function snapToFrame(sec, fps = 30) {
+  const f = Math.max(1, Number(fps) || 30);
+  const t = Math.max(0, Number(sec) || 0);
+  return Math.round(Math.round(t * f) / f * 1e6) / 1e6;
+}
+
 const CLIP_DEFAULTS = {
   speed: 1.0,
   scale: 1.0,
@@ -226,15 +269,61 @@ export class EdlStore {
   }
 
   snapshotForUndo() {
-    this.undoStack.push(deepClone(this.edl));
+    this.undoStack.push(cloneEdlForHistory(this.edl));
     if (this.undoStack.length > MAX_UNDO_STEPS) {
       this.undoStack.shift();
     }
     this.redoStack.length = 0;
+    this._coalesce = null;
   }
 
-  commit(mutator, { reason = "edit", trackManualAction = null, skipUndo = false, markDirty = true } = {}) {
-    if (!skipUndo) {
+  /**
+   * Start a mouse gesture (drag, trim, fade handle). The EDL may be changed live while the mouse
+   * moves; `endGesture(true)` turns the whole gesture into exactly one Undo step, and a click
+   * that changed nothing leaves the Undo / Redo history untouched.
+   */
+  beginGesture() {
+    if (this._gesture) return;
+    this._gesture = { before: cloneEdlForHistory(this.edl), at: Date.now() };
+  }
+
+  get gestureActive() {
+    return Boolean(this._gesture);
+  }
+
+  endGesture(changed, { mutator = null, reason = "drag", trackManualAction = null } = {}) {
+    const g = this._gesture;
+    this._gesture = null;
+    if (!g) return false;
+    if (!changed) return false;
+    this.undoStack.push(g.before);
+    if (this.undoStack.length > MAX_UNDO_STEPS) this.undoStack.shift();
+    this.redoStack.length = 0;
+    this._coalesce = null;
+    this.commit(mutator || (() => {}), { reason, trackManualAction, skipUndo: true });
+    return true;
+  }
+
+  /** Abort a gesture (Esc): put the EDL back exactly as it was when the gesture started. */
+  cancelGesture() {
+    const g = this._gesture;
+    this._gesture = null;
+    if (!g) return false;
+    this.edl = g.before;
+    this.revision += 1;
+    this.emit("gesture-cancel");
+    return true;
+  }
+
+  commit(mutator, { reason = "edit", trackManualAction = null, skipUndo = false, markDirty = true, coalesce = null } = {}) {
+    const key = coalesce === true ? reason : coalesce || (CONTINUOUS_REASONS.has(reason) ? reason : null);
+    const now = Date.now();
+    // A gesture whose mouse-up never arrived (lost focus, error) must not swallow later Undo steps
+    if (this._gesture && now - this._gesture.at > 120000) this._gesture = null;
+    const c = this._coalesce;
+    const merge =
+      Boolean(key) && c && c.key === key && c.rev === this.revision && now - c.at < COALESCE_WINDOW_MS && this.undoStack.length > 0;
+    if (!skipUndo && !merge && !this._gesture) {
       this.snapshotForUndo();
     }
     mutator(this.edl);
@@ -244,6 +333,9 @@ export class EdlStore {
     this.compactMagneticV1();
     if (markDirty) this.dirty = true;
     this.revision += 1;
+    if (key && !skipUndo) this._coalesce = { key, at: now, rev: this.revision };
+    else if (skipUndo && this._coalesce) this._coalesce.rev = this.revision; // background syncs don't break a merge
+    else this._coalesce = null;
 
     if (this.aiBaseline && trackManualAction) {
       this.manualDeltaCounters.manualEditsCount += 1;
@@ -264,7 +356,9 @@ export class EdlStore {
 
   undo() {
     if (!this.undoStack.length) return false;
-    this.redoStack.push(deepClone(this.edl));
+    this._gesture = null;
+    this._coalesce = null;
+    this.redoStack.push(cloneEdlForHistory(this.edl));
     if (this.redoStack.length > MAX_UNDO_STEPS) {
       this.redoStack.shift();
     }
@@ -277,7 +371,9 @@ export class EdlStore {
 
   redo() {
     if (!this.redoStack.length) return false;
-    this.undoStack.push(deepClone(this.edl));
+    this._gesture = null;
+    this._coalesce = null;
+    this.undoStack.push(cloneEdlForHistory(this.edl));
     if (this.undoStack.length > MAX_UNDO_STEPS) {
       this.undoStack.shift();
     }
@@ -416,6 +512,8 @@ export class EdlStore {
    */
   bladeSplitClip(clipId, timelineSec) {
     let rightId = null;
+    if (this.isItemLocked(clipId)) return null;
+    timelineSec = this.frame(timelineSec);
     this.commit(
       (edl) => {
         const vIdx = edl.videoClips.findIndex((c) => c.id === clipId);
@@ -476,6 +574,7 @@ export class EdlStore {
   }
 
   deleteItem(itemId) {
+    if (this.isItemLocked(itemId)) return false;
     this.commit(
       (edl) => {
         edl.videoClips = edl.videoClips.filter((c) => c.id !== itemId);
@@ -485,6 +584,7 @@ export class EdlStore {
       },
       { reason: "delete-item", trackManualAction: "cutsDeleted" }
     );
+    return true;
   }
 
   /**
@@ -493,6 +593,7 @@ export class EdlStore {
    */
   rippleDeleteItem(itemId) {
     let removed = false;
+    if (this.isItemLocked(itemId)) return false;
     this.commit(
       (edl) => {
         const rippleList = (list, getStart, getDur, setStart, filterFn) => {
@@ -543,6 +644,7 @@ export class EdlStore {
    * Slip edit: move the source in/out window under a clip without changing its timeline slot.
    */
   slipClip(clipId, deltaSourceSec, mediaDurationSec = Infinity) {
+    if (this.isItemLocked(clipId)) return;
     this.commit(
       (edl) => {
         const c = edl.videoClips.find((x) => x.id === clipId) || edl.audioClips.find((x) => x.id === clipId);
@@ -866,6 +968,178 @@ export class EdlStore {
     return removedCount;
   }
 
+
+  // ------------------------------------------------------------ pro edit engine (2.3)
+
+  isTrackLocked(track) {
+    return Boolean(this.edl.tracks?.[track]?.locked);
+  }
+
+  /** True when the clip sits on a locked track (captions and graphics are never locked). */
+  isItemLocked(itemId) {
+    const f = this.findItem(itemId);
+    return Boolean(f && (f.kind === "video" || f.kind === "audio") && this.isTrackLocked(f.item.track));
+  }
+
+  /** Snap seconds to this project's frame grid. */
+  frame(sec) {
+    return snapToFrame(sec, this.edl.fps);
+  }
+
+  /**
+   * Overwrite edit: after clip `clipId` was moved / trimmed / pasted onto an overlay or audio track,
+   * cut away whatever it now covers on that track (trim, split around it, or remove), the way pro
+   * editors do. V1 is magnetic and never overlaps. Works on `edl` (pass the draft inside a commit).
+   */
+  resolveOverlaps(clipId, edl = this.edl) {
+    for (const key of ["videoClips", "audioClips"]) {
+      const winner = edl[key].find((c) => c.id === clipId);
+      if (!winner) continue;
+      if (winner.track === "V1") return 0;
+      const before = edl[key].length;
+      edl[key] = carveTrack(edl[key], winner, key === "videoClips" ? "vclip" : "aclip");
+      return Math.abs(edl[key].length - before);
+    }
+    return 0;
+  }
+
+  /** Move a clip to another track of the same kind at `timelineStartSec` (one Undo step). */
+  moveClip(clipId, { track, timelineStartSec } = {}) {
+    const f = this.findItem(clipId);
+    if (!f || (f.kind !== "video" && f.kind !== "audio")) return false;
+    const allowed = f.kind === "video" ? VIDEO_TRACKS : AUDIO_TRACKS;
+    const to = track && allowed.includes(track) ? track : f.item.track;
+    if (this.isTrackLocked(f.item.track) || this.isTrackLocked(to)) return false;
+    this.commit(
+      (edl) => {
+        const c = this.findItem(clipId, edl)?.item;
+        if (!c) return;
+        c.track = to;
+        if (Number.isFinite(Number(timelineStartSec))) c.timelineStartSec = Math.round(this.frame(timelineStartSec) * 1000) / 1000;
+        c.userLocked = true;
+        if (to === "V1") {
+          c.transition = desktopTransition(c.transition);
+        }
+        this.resolveOverlaps(clipId, edl);
+      },
+      { reason: "move-clip", trackManualAction: "cutsTrimmed" }
+    );
+    return true;
+  }
+
+  /**
+   * Roll edit: move the cut between two touching clips by `deltaSec` (timeline seconds) — the left
+   * clip's out point and the right clip's in point change together, total length stays the same.
+   * Returns the delta actually applied (clamped to media and minimum-length limits).
+   */
+  rollEdit(leftId, rightId, deltaSec, mediaDurOf = () => Infinity) {
+    let applied = 0;
+    this.commit(
+      (edl) => {
+        applied = rollInPlace(edl, leftId, rightId, deltaSec, mediaDurOf);
+      },
+      { reason: "roll-edit", trackManualAction: "cutsTrimmed" }
+    );
+    if (!applied) this._dropNoopStep();
+    return applied;
+  }
+
+  /**
+   * Slide edit on V1: move a clip earlier / later between its neighbours without changing its own
+   * content or the program length (the left neighbour's out and right neighbour's in absorb it).
+   */
+  slideClip(clipId, deltaSec, mediaDurOf = () => Infinity) {
+    let applied = 0;
+    this.commit(
+      (edl) => {
+        applied = slideInPlace(edl, clipId, deltaSec, mediaDurOf);
+      },
+      { reason: "slide-edit", trackManualAction: "cutsTrimmed" }
+    );
+    if (!applied) this._dropNoopStep();
+    return applied;
+  }
+
+  /**
+   * Nudge items by whole frames (Alt+← / Alt+→). Overlay/audio clips, captions and graphics move;
+   * a V1 clip slides between its neighbours. Locked tracks are skipped. Returns how many moved.
+   */
+  nudgeItems(itemIds, frames, mediaDurOf = () => Infinity) {
+    const fps = Math.max(1, Number(this.edl.fps) || 30);
+    const delta = (Number(frames) || 0) / fps;
+    if (!delta || !Array.isArray(itemIds) || !itemIds.length) return 0;
+    let moved = 0;
+    this.commit(
+      (edl) => {
+        for (const id of itemIds) {
+          const f = this.findItem(id, edl);
+          if (!f) continue;
+          const { kind, item } = f;
+          if (kind === "caption" || kind === "graphic") {
+            const d = Math.max(-(Number(item.startSec) || 0), delta);
+            if (!d) continue;
+            item.startSec = Math.round(((Number(item.startSec) || 0) + d) * 1000) / 1000;
+            item.endSec = Math.round(((Number(item.endSec) || 0) + d) * 1000) / 1000;
+            if (Array.isArray(item.words)) {
+              for (const w of item.words) {
+                if (Number.isFinite(Number(w.startSec))) w.startSec = Math.round((Number(w.startSec) + d) * 1000) / 1000;
+                if (Number.isFinite(Number(w.endSec))) w.endSec = Math.round((Number(w.endSec) + d) * 1000) / 1000;
+              }
+            }
+            moved += 1;
+            continue;
+          }
+          if (this.isTrackLocked(item.track)) continue;
+          if (item.track === "V1") {
+            if (slideInPlace(edl, id, delta, mediaDurOf)) moved += 1;
+            continue;
+          }
+          const t0 = Number(item.timelineStartSec) || 0;
+          const next = Math.max(0, t0 + delta);
+          if (Math.abs(next - t0) < 1e-6) continue;
+          item.timelineStartSec = Math.round(next * 1000) / 1000;
+          item.userLocked = true;
+          this.resolveOverlaps(id, edl);
+          moved += 1;
+        }
+      },
+      { reason: "nudge", trackManualAction: "cutsTrimmed", coalesce: "nudge" }
+    );
+    if (!moved) this._dropNoopStep();
+    return moved;
+  }
+
+  /**
+   * Split every unlocked clip under the playhead on all tracks (Ctrl+Shift+K) as one Undo step.
+   * Returns the ids of the new right-hand pieces.
+   */
+  splitAllAt(timelineSec) {
+    const t = this.frame(timelineSec);
+    const targets = [...this.edl.videoClips, ...this.edl.audioClips]
+      .filter((c) => !this.isTrackLocked(c.track))
+      .filter((c) => {
+        const t0 = Number(c.timelineStartSec) || 0;
+        return t > t0 + 0.12 && t < t0 + clipTimelineDur(c) - 0.12;
+      })
+      .map((c) => c.id);
+    if (!targets.length) return [];
+    const depth = this.undoStack.length;
+    const ids = [];
+    for (const id of targets) {
+      const r = this.bladeSplitClip(id, t);
+      if (r) ids.push(r);
+    }
+    // Keep only the first snapshot so one Undo restores every track
+    if (this.undoStack.length > depth + 1) this.undoStack.length = depth + 1;
+    return ids;
+  }
+
+  /** Remove the Undo step a commit just pushed when that commit turned out to change nothing. */
+  _dropNoopStep() {
+    if (this.undoStack.length) this.undoStack.pop();
+    this._coalesce = null;
+  }
+
   /**
    * Replace the whole EDL (open project / crash recovery). Clears history.
    */
@@ -1158,4 +1432,139 @@ function splitKeyframes(left, right, splitTl) {
   }
   left.keyframes = lk;
   right.keyframes = rk;
+}
+
+
+const EDGE_EPS = 0.001;
+const MIN_CLIP_TL = 0.1;
+const r3 = (n) => Math.round(Number(n) * 1000) / 1000;
+const clipSpeed = (c) => Math.max(0.25, Number(c.speed) || 1);
+const clipStartTl = (c) => Number(c.timelineStartSec) || 0;
+
+/** Shift a clip's keyframes by `-cutTl` (keys before the new start are dropped). */
+function shiftKeyframesForHeadTrim(clip, cutTl) {
+  if (!clip.keyframes || typeof clip.keyframes !== "object") return;
+  const out = {};
+  for (const [prop, keys] of Object.entries(clip.keyframes)) {
+    if (!Array.isArray(keys)) continue;
+    const moved = keys.map((k) => ({ ...k, t: r3((Number(k.t) || 0) - cutTl) })).filter((k) => k.t >= -EDGE_EPS);
+    if (moved.length) out[prop] = moved.map((k) => ({ ...k, t: Math.max(0, k.t) }));
+  }
+  clip.keyframes = out;
+}
+
+/**
+ * Remove (`cutTl` > 0) or restore (`cutTl` < 0) timeline seconds at the head of a clip, keeping its
+ * content in place on the timeline. Freeze clips keep their held frame and only get shorter/longer.
+ */
+export function trimClipHead(clip, cutTl) {
+  const speed = clipSpeed(clip);
+  if (clip.freeze) clip.endSec = r3(clip.endSec - cutTl * speed);
+  else clip.startSec = r3(clip.startSec + cutTl * speed);
+  clip.timelineStartSec = r3(clipStartTl(clip) + cutTl);
+  if (cutTl) shiftKeyframesForHeadTrim(clip, cutTl);
+  clip.fadeInSec = Math.min(Number(clip.fadeInSec) || 0, clipTimelineDur(clip) / 2);
+}
+
+/** Make a clip `keepTl` timeline seconds long by moving its out point. */
+export function trimClipTail(clip, keepTl) {
+  const speed = clipSpeed(clip);
+  clip.endSec = r3(clip.startSec + Math.max(MIN_CLIP_TL / 2, keepTl) * speed);
+  clip.fadeOutSec = Math.min(Number(clip.fadeOutSec) || 0, clipTimelineDur(clip) / 2);
+}
+
+/** Cut whatever `winner` covers on its own track out of the other clips of `list` (overwrite edit). */
+export function carveTrack(list, winner, idPrefix = "clip") {
+  const a = clipStartTl(winner);
+  const b = a + clipTimelineDur(winner);
+  const out = [];
+  for (const c of list) {
+    if (c === winner || c.id === winner.id || c.track !== winner.track) {
+      out.push(c);
+      continue;
+    }
+    const s = clipStartTl(c);
+    const e = s + clipTimelineDur(c);
+    if (e <= a + EDGE_EPS || s >= b - EDGE_EPS) {
+      out.push(c);
+      continue;
+    }
+    if (s >= a - EDGE_EPS && e <= b + EDGE_EPS) continue; // fully covered: removed
+    if (s < a && e > b) {
+      const right = cloneEdlForHistory(c);
+      right.id = nextId(idPrefix);
+      trimClipTail(c, a - s);
+      c.fadeOutSec = 0;
+      trimClipHead(right, b - s);
+      right.fadeInSec = 0;
+      if (right.transition !== undefined) right.transition = "cut";
+      out.push(c, right);
+      continue;
+    }
+    if (s < a) trimClipTail(c, a - s);
+    else trimClipHead(c, b - s);
+    out.push(c);
+  }
+  return out;
+}
+
+function findClipIn(edl, id) {
+  return edl.videoClips.find((c) => c.id === id) || edl.audioClips.find((c) => c.id === id) || null;
+}
+
+/** Allowed timeline-delta range for extending `clip`'s tail by d (d>0 grows it). */
+function tailLimits(clip, mediaDur) {
+  const speed = clipSpeed(clip);
+  const min = -(clipTimelineDur(clip) - MIN_CLIP_TL);
+  const max = clip.freeze || !Number.isFinite(mediaDur) ? 3600 : (mediaDur - clip.endSec) / speed;
+  return [Math.min(0, min), Math.max(0, max)];
+}
+
+/** Allowed timeline-delta range for trimming `clip`'s head by d (d>0 shortens, d<0 reveals earlier source). */
+function headLimits(clip) {
+  const speed = clipSpeed(clip);
+  const max = clipTimelineDur(clip) - MIN_CLIP_TL;
+  const min = clip.freeze ? -3600 : -(Number(clip.startSec) || 0) / speed;
+  return [Math.min(0, min), Math.max(0, max)];
+}
+
+const clampTo = (v, [lo, hi]) => Math.max(lo, Math.min(hi, v));
+
+export function rollInPlace(edl, leftId, rightId, deltaSec, mediaDurOf = () => Infinity) {
+  const left = findClipIn(edl, leftId);
+  const right = findClipIn(edl, rightId);
+  if (!left || !right || left.track !== right.track) return 0;
+  if (edl.tracks?.[left.track]?.locked) return 0;
+  const leftEnd = clipStartTl(left) + clipTimelineDur(left);
+  if (Math.abs(leftEnd - clipStartTl(right)) > 0.02) return 0; // only touching clips roll
+  const [tl0, tl1] = tailLimits(left, Number(mediaDurOf(left)));
+  const [hl0, hl1] = headLimits(right);
+  const d = clampTo(clampTo(Number(deltaSec) || 0, [tl0, tl1]), [hl0, hl1]);
+  if (Math.abs(d) < 1e-4) return 0;
+  trimClipTail(left, clipTimelineDur(left) + d);
+  trimClipHead(right, d);
+  left.userLocked = true;
+  right.userLocked = true;
+  return r3(d);
+}
+
+export function slideInPlace(edl, clipId, deltaSec, mediaDurOf = () => Infinity) {
+  const clip = findClipIn(edl, clipId);
+  if (!clip || clip.track !== "V1" || edl.tracks?.V1?.locked) return 0;
+  const v1 = edl.videoClips.filter((c) => c.track === "V1").sort((a, b) => clipStartTl(a) - clipStartTl(b));
+  const i = v1.findIndex((c) => c.id === clipId);
+  const prev = v1[i - 1];
+  const next = v1[i + 1];
+  if (!prev || !next) return 0; // the first / last clip has nothing to slide against
+  let d = Number(deltaSec) || 0;
+  d = clampTo(d, tailLimits(prev, Number(mediaDurOf(prev))));
+  d = clampTo(d, headLimits(next));
+  if (Math.abs(d) < 1e-4) return 0;
+  trimClipTail(prev, clipTimelineDur(prev) + d);
+  trimClipHead(next, d);
+  clip.timelineStartSec = r3(clipStartTl(clip) + d);
+  prev.userLocked = true;
+  next.userLocked = true;
+  clip.userLocked = true;
+  return r3(d);
 }

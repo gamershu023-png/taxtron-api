@@ -1720,14 +1720,20 @@ struct TimelineGraph {
     used_loudnorm: bool,
 }
 
+/// Length of the tiny fade every audio clip gets at a hard cut, so cuts never click or pop.
+const DECLICK_SEC: f64 = 0.004;
+
 fn build_audio_fades(fade_in: f64, fade_out: f64, dur: f64) -> Vec<String> {
     let mut out = Vec::new();
     let fi = fade_in.clamp(0.0, dur * 0.5);
     let fo = fade_out.clamp(0.0, dur * 0.5);
-    if fi > 0.01 {
+    // A cut in the middle of a waveform is a step = an audible click. Pro editors ramp a few ms.
+    let fi = if fi > 0.01 { fi } else { DECLICK_SEC.min(dur * 0.25) };
+    let fo = if fo > 0.01 { fo } else { DECLICK_SEC.min(dur * 0.25) };
+    if fi > 0.0005 {
         out.push(format!("afade=t=in:st=0:d={fi:.3}"));
     }
-    if fo > 0.01 {
+    if fo > 0.0005 {
         out.push(format!("afade=t=out:st={:.3}:d={fo:.3}", (dur - fo).max(0.0)));
     }
     out
@@ -2757,6 +2763,13 @@ async fn render_timeline_edl(
                 .map_err(|e| format!("Failed to create output folder {}: {e}", parent.display()))?;
         }
     }
+    // Render into `<name>.partial.<ext>` and only replace the real file once FFmpeg succeeds, so a
+    // failed or cancelled export never destroys the previous good export.
+    let partial_path = {
+        let stem = out_path_buf.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "export".to_string());
+        let ext = out_path_buf.extension().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "mp4".to_string());
+        out_path_buf.with_file_name(format!("{stem}.partial.{ext}")).to_string_lossy().to_string()
+    };
     let out_canonical = out_path_buf
         .parent()
         .and_then(|p| fs::canonicalize(p).ok())
@@ -2909,7 +2922,7 @@ async fn render_timeline_edl(
             "+faststart".to_string(),
             "-progress".to_string(),
             "pipe:1".to_string(),
-            output_path.clone(),
+            partial_path.clone(),
         ]);
         args
     };
@@ -3047,14 +3060,14 @@ async fn render_timeline_edl(
     {
         Ok(code) => Ok(code),
         Err(_first_err) if state.cancel_requested.load(Ordering::SeqCst) => {
-            let _ = fs::remove_file(&output_path);
+            let _ = fs::remove_file(&partial_path);
             Err("Render canceled by user.".to_string())
         }
         Err(first_err) if used_encoder != "libx264" => {
             let failed_enc = used_encoder.clone();
             mark_hw_encoder_failed(state.inner(), &failed_enc);
             used_encoder = "libx264".to_string();
-            let _ = fs::remove_file(&output_path);
+            let _ = fs::remove_file(&partial_path);
             let _ = app.emit(
                 "ffmpeg-progress",
                 FfmpegProgressPayload {
@@ -3079,16 +3092,23 @@ async fn render_timeline_edl(
             {
                 Ok(code) => Ok(code),
                 Err(fb_err) => {
-                    let _ = fs::remove_file(&output_path);
+                    let _ = fs::remove_file(&partial_path);
                     Err(fb_err)
                 }
             }
         }
         Err(err) => {
-            let _ = fs::remove_file(&output_path);
+            let _ = fs::remove_file(&partial_path);
             Err(err)
         }
     }?;
+
+    if let Err(e) = fs::rename(&partial_path, &output_path) {
+        let _ = fs::remove_file(&partial_path);
+        return Err(format!(
+            "The video rendered but could not be saved as {output_path} ({e}). Is the file open in another app?"
+        ));
+    }
 
     Ok(EdlRenderOutcome {
         output_path,
@@ -4039,10 +4059,37 @@ fn atomic_write_text(target: &Path, contents: &str) -> Result<(), String> {
             .map_err(|e| format!("Failed to write {}: {e}", tmp.display()))?;
         let _ = f.sync_all();
     }
-    if target.exists() {
-        let _ = fs::remove_file(target);
+    // `fs::rename` replaces an existing file in one step (MoveFileExW REPLACE_EXISTING on Windows),
+    // so the old project stays intact until the new one is fully on disk.
+    match fs::rename(&tmp, target) {
+        Ok(()) => Ok(()),
+        Err(first) => {
+            // Rare (e.g. target locked by a sync tool): move the old file aside, then retry.
+            let aside = target.with_extension("replace-old");
+            if target.exists() && fs::rename(target, &aside).is_ok() {
+                match fs::rename(&tmp, target) {
+                    Ok(()) => {
+                        let _ = fs::remove_file(&aside);
+                        return Ok(());
+                    }
+                    Err(e) => {
+                        let _ = fs::rename(&aside, target);
+                        let _ = fs::remove_file(&tmp);
+                        return Err(format!("Failed to finalize {}: {e}", target.display()));
+                    }
+                }
+            }
+            let _ = fs::remove_file(&tmp);
+            Err(format!("Failed to finalize {}: {first}", target.display()))
+        }
     }
-    fs::rename(&tmp, target).map_err(|e| format!("Failed to finalize {}: {e}", target.display()))
+}
+
+/// `project.belvoid` -> `project.belvoid.bak` (the previous save, kept as a safety copy).
+fn project_backup_path(target: &Path) -> PathBuf {
+    let mut name = target.file_name().map(|n| n.to_os_string()).unwrap_or_default();
+    name.push(".bak");
+    target.with_file_name(name)
 }
 
 fn validate_project_json(contents: &str) -> Result<(), String> {
@@ -4069,6 +4116,14 @@ fn save_project_file(path: String, contents: String) -> Result<String, String> {
     if target.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()) != Some("belvoid".to_string()) {
         target.set_extension("belvoid");
     }
+    // Keep the previous good save as `<name>.belvoid.bak` before replacing it.
+    if target.is_file() {
+        if let Ok(prev) = fs::read_to_string(&target) {
+            if validate_project_json(&prev).is_ok() {
+                let _ = atomic_write_text(&project_backup_path(&target), &prev);
+            }
+        }
+    }
     atomic_write_text(&target, &contents)?;
     Ok(target.to_string_lossy().to_string())
 }
@@ -4082,7 +4137,16 @@ fn read_project_file(path: String) -> Result<String, String> {
         return Err("Project file is larger than 64 MB.".to_string());
     }
     let contents = fs::read_to_string(&p).map_err(|e| format!("Cannot read project {}: {e}", p.display()))?;
-    validate_project_json(&contents)?;
+    if let Err(err) = validate_project_json(&contents) {
+        let bak = project_backup_path(&p);
+        if bak.is_file() {
+            return Err(format!(
+                "{err} A backup of the previous save is at {} (open that file instead).",
+                bak.display()
+            ));
+        }
+        return Err(err);
+    }
     Ok(contents)
 }
 
@@ -4890,6 +4954,99 @@ mod tests {
         if std::env::var("BELVOID_KEEP_TEST_OUT").is_err() {
             let _ = fs::remove_dir_all(&dir);
         }
+    }
+
+    #[test]
+    fn test_audio_cuts_get_declick_fades() {
+        let f = build_audio_fades(0.0, 0.0, 2.0);
+        assert_eq!(f.len(), 2, "hard cuts still get tiny in/out ramps: {f:?}");
+        assert!(f[0].contains("afade=t=in:st=0:d=0.004"));
+        assert!(f[1].contains("afade=t=out:st=1.996:d=0.004"));
+        let f = build_audio_fades(0.5, 1.0, 4.0);
+        assert!(f[0].contains("d=0.500") && f[1].contains("st=3.000:d=1.000"), "user fades unchanged: {f:?}");
+        // very short clip: ramps never exceed a quarter of it
+        let f = build_audio_fades(0.0, 0.0, 0.008);
+        assert!(f.iter().all(|x| x.contains("d=0.002")), "{f:?}");
+    }
+
+    #[test]
+    fn test_project_save_keeps_backup_and_replaces_atomically() {
+        let dir = std::env::temp_dir().join(format!("belvoid_save_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("My Cut.belvoid");
+        let v1 = r#"{"format":"belvoid-project","n":1}"#;
+        let v2 = r#"{"format":"belvoid-project","n":2}"#;
+        save_project_file(path.to_string_lossy().to_string(), v1.to_string()).unwrap();
+        assert!(!project_backup_path(&path).exists(), "no backup on first save");
+        save_project_file(path.to_string_lossy().to_string(), v2.to_string()).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), v2);
+        assert_eq!(fs::read_to_string(project_backup_path(&path)).unwrap(), v1);
+        assert_eq!(project_backup_path(&path).file_name().unwrap().to_string_lossy(), "My Cut.belvoid.bak");
+        // no temp files left behind
+        let leftovers: Vec<_> = fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| n.contains("tmp")).collect();
+        assert!(leftovers.is_empty(), "{leftovers:?}");
+        // a damaged project points the user at the backup
+        fs::write(&path, "{not json").unwrap();
+        let err = read_project_file(path.to_string_lossy().to_string()).unwrap_err();
+        assert!(err.contains(".bak"), "{err}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_cut_audio_has_no_click_with_real_ffmpeg() {
+        use std::process::Command;
+        if Command::new("ffmpeg").arg("-version").output().is_err() {
+            eprintln!("ffmpeg not found; skipping declick test");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("belvoid_declick_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let vid = dir.join("tone.mp4");
+        let st = Command::new("ffmpeg")
+            .args(["-y", "-hide_banner", "-f", "lavfi", "-i", "color=c=gray:s=320x180:d=5:r=30", "-f", "lavfi", "-i", "sine=f=440:d=5:sample_rate=48000", "-af", "volume=6", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", dir.join("tone.mov").to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+        fs::rename(dir.join("tone.mov"), &vid).unwrap();
+        let v = vid.to_string_lossy().replace('\\', "\\\\");
+        // Two cuts from one tone with a phase jump at 1.0 s (0.4 of a cycle)
+        let json = format!(r##"{{
+          "width":320,"height":180,"fps":30,"enableLoudnorm":false,"enableSidechainDucking":false,
+          "videoClips":[
+            {{"sourcePath":"{v}","track":"V1","startSec":0,"endSec":1,"timelineStartSec":0}},
+            {{"sourcePath":"{v}","track":"V1","startSec":2.31,"endSec":3.31,"timelineStartSec":1}}
+          ],
+          "audioClips":[]
+        }}"##);
+        let edl: TimelineEdl = serde_json::from_str(&json).expect("edl parses");
+        let real = v.replace("\\\\", "\\");
+        let mut idx_map = HashMap::new();
+        idx_map.insert(real.clone(), 0usize);
+        let mut probes = HashMap::new();
+        probes.insert(real.clone(), MediaProbe { duration_sec: 5.0, width: 320, height: 180, has_audio: true, has_video: true });
+        let mut audio = edl.audio_clips.clone();
+        let graph = build_timeline_graph(&edl, edl.video_clips.clone(), &mut audio, &idx_map, &probes, 320, 180, 30, None).expect("graph builds");
+        let out = dir.join("out.wav");
+        let res = Command::new("ffmpeg")
+            .args(["-y", "-hide_banner", "-loglevel", "error", "-i", &real, "-filter_complex", &graph.filter_parts.join(";"), "-map", "[aout]", "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", out.to_str().unwrap(), "-map", "[vout]", "-f", "null", "-"])
+            .output()
+            .unwrap();
+        assert!(res.status.success(), "{}", String::from_utf8_lossy(&res.stderr));
+        let raw = Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-i", out.to_str().unwrap(), "-f", "s16le", "-ac", "1", "-ar", "48000", "-"])
+            .output()
+            .unwrap()
+            .stdout;
+        let samples: Vec<i32> = raw.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as i32).collect();
+        assert!(samples.len() > 90_000, "got {} samples", samples.len());
+        let max_step = |a: usize, b: usize| samples[a..b].windows(2).map(|w| (w[1] - w[0]).abs()).max().unwrap_or(0);
+        let normal = max_step(10_000, 20_000); // inside the first clip
+        let at_cut = max_step(48_000 - 400, 48_000 + 400);
+        assert!(normal > 200, "tone too quiet to test ({normal})");
+        assert!(at_cut <= normal + normal / 4, "cut at 1.0 s clicks: step {at_cut} vs normal {normal}");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
