@@ -325,7 +325,7 @@ export function createJobCostLedger(options = {}) {
           selectedPrimary: desiredPrimary,
           downgraded: false,
           reason: selectionReason,
-          allowClaude: isProTier && estimateCall("claude-sonnet-4-20250514", estInputTokens, estOutputTokens).withinCeiling
+          allowClaude: isProTier && estimateCall("claude-sonnet-5-5", estInputTokens, estOutputTokens).withinCeiling
         };
       }
       // Downgrade Pro -> Hydrogen if within target
