@@ -78,6 +78,8 @@ export function installAudioChain(host) {
       <label class="bv-check" title="Noise gate on dialogue tracks"><input type="checkbox" id="bvNoiseGate"/> Silence room hiss between words</label>
       <div class="field-row"><label for="bvGateDb" title="Noise gate threshold: sound quieter than this is muted">Hiss level</label><input type="range" id="bvGateDb" min="-60" max="-20" step="1" value="-42"/><span class="field-val" id="bvGateDbVal">-42 dB</span></div>
       <label class="bv-check" title="De-hum: mains notch filter + rumble high-pass"><input type="checkbox" id="bvDeHum"/> Remove electrical hum and low rumble</label>
+      <div class="field-row"><label for="bvDenoise" title="Clear voice: removes steady background noise (fan, AC, traffic) under speech. Heard in the export.">Clear voice</label>
+        <select id="bvDenoise" style="grid-column:2 / span 2;"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Strong</option></select></div>
       <div class="field-row"><label for="bvHumFreq" title="Mains frequency">Power in your country</label>
         <select id="bvHumFreq" style="grid-column:2 / span 2;"><option value="50">50 Hz (India, EU, UK)</option><option value="60">60 Hz (US, Canada)</option></select></div>`;
     master.appendChild(extra);
@@ -86,6 +88,7 @@ export function installAudioChain(host) {
     extra.querySelector("#bvNoiseGate").addEventListener("change", (e) => commit((d) => { d.noiseGate = e.target.checked; }, "gate"));
     extra.querySelector("#bvGateDb").addEventListener("input", (e) => commit((d) => { d.noiseGateDb = Number(e.target.value); }, "gate-db"));
     extra.querySelector("#bvDeHum").addEventListener("change", (e) => commit((d) => { d.deHum = e.target.checked; }, "dehum"));
+    extra.querySelector("#bvDenoise").addEventListener("change", (e) => commit((d) => { d.voiceDenoise = Number(e.target.value); }, "denoise"));
     extra.querySelector("#bvHumFreq").addEventListener("change", (e) => commit((d) => { d.humFreq = Number(e.target.value); }, "hum-freq"));
   }
 
@@ -100,6 +103,7 @@ export function installAudioChain(host) {
         <select id="bvQuickLufs" style="grid-column:2 / span 2;"><option value="off">Off</option>${LOUDNESS_TARGETS.map((t) => `<option value="${t.value}">${t.label}</option>`).join("")}</select></div>
       <label class="bv-check" title="Noise gate"><input type="checkbox" id="bvQuickGate"/> Cut hiss between words</label>
       <label class="bv-check" title="De-hum"><input type="checkbox" id="bvQuickHum"/> Remove hum</label>
+      <label class="bv-check" title="Clear voice: removes fan, AC and traffic noise under speech (in the export)"><input type="checkbox" id="bvQuickDenoise"/> Clear voice (remove background noise)</label>
       <label class="bv-check"><input type="checkbox" id="bvQuickDuck"/> Auto-duck music under voice</label>`;
     insp.appendChild(sec);
     sec.querySelector("#bvQuickLufs").addEventListener("change", (e) => {
@@ -111,6 +115,7 @@ export function installAudioChain(host) {
     });
     sec.querySelector("#bvQuickGate").addEventListener("change", (e) => store.commit((d) => { d.noiseGate = e.target.checked; }, { reason: "gate" }));
     sec.querySelector("#bvQuickHum").addEventListener("change", (e) => store.commit((d) => { d.deHum = e.target.checked; }, { reason: "dehum" }));
+    sec.querySelector("#bvQuickDenoise").addEventListener("change", (e) => store.commit((d) => { d.voiceDenoise = e.target.checked ? Math.max(2, Number(d.voiceDenoise) || 0) : 0; }, { reason: "denoise" }));
     sec.querySelector("#bvQuickDuck").addEventListener("change", (e) => store.commit((d) => { d.enableSidechainDucking = e.target.checked; }, { reason: "duck" }));
   }
 
@@ -131,6 +136,8 @@ export function installAudioChain(host) {
     set("bvQuickGate", "checked", Boolean(e.noiseGate));
     set("bvQuickHum", "checked", Boolean(e.deHum));
     set("bvQuickDuck", "checked", Boolean(e.enableSidechainDucking));
+    set("bvDenoise", "value", String(Math.max(0, Math.min(3, Number(e.voiceDenoise) || 0))));
+    set("bvQuickDenoise", "checked", Number(e.voiceDenoise) > 0);
   };
   store.subscribe(sync);
   sync();

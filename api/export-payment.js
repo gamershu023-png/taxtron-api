@@ -10,6 +10,7 @@ import {
   creditWalletTopUp,
   reverseWalletTopUp
 } from "./_lib/wallet.js";
+import { BYOK_PASS, isByokPassId, grantByokPass, revokeByokPass } from "./_lib/byok-pass.js";
 
 /**
  * Belvoid / Taxtron — Razorpay payments and credit wallet (`/api/export-payment`)
@@ -27,6 +28,9 @@ import {
  *     order and payment back from Razorpay and credit exactly what that order says.
  *   - Crediting is idempotent per payment id (`topup_<paymentId>`), so verify + webhook + retries
  *     credit once. Refund webhooks take the credits back once per refund id.
+ *   - The "Your own AI" pass (packId byok_pass_3m, ₹200 / 90 days, api/_lib/byok-pass.js) uses the
+ *     same order -> verify/webhook path; granting is idempotent per payment id and a refund takes
+ *     the 90 days back once.
  *
  * Env (Vercel): RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET,
  *               FIREBASE_SERVICE_ACCOUNT (already used by the AI endpoints).
@@ -135,7 +139,14 @@ function packsPayload() {
       amountInr: p.amountInr,
       ultraUnlocked: p.ultraUnlocked,
       label: p.label
-    }))
+    })),
+    byokPass: {
+      id: BYOK_PASS.id,
+      name: BYOK_PASS.name,
+      amountInr: BYOK_PASS.amountInr,
+      days: BYOK_PASS.days,
+      label: BYOK_PASS.label
+    }
   };
 }
 
@@ -144,6 +155,8 @@ function packsPayload() {
 async function handleCreateOrder(req, body, res) {
   const { keyId, testMode } = razorpayKeys();
   const { tier = "", packId = "", pack = "", projectTitle = "Belvoid Studio" } = body;
+
+  if (isByokPassId(packId || pack)) return handleCreatePassOrder(req, res, { keyId, testMode });
 
   const creditPack = resolveCreditPack(packId || pack || tier || "starter_200");
   const legacyTier = !creditPack && EXPORT_TIERS[tier] ? tier : "";
@@ -194,6 +207,60 @@ async function handleCreateOrder(req, body, res) {
     displayInr: selected.displayInr,
     label: selected.label
   });
+}
+
+async function handleCreatePassOrder(req, res, { keyId, testMode }) {
+  const uid = await verifiedUid(req);
+  if (!uid) {
+    return res.status(401).json({
+      error: "Sign in with Google before buying the pass, so it is linked to your account.",
+      code: "AUTH_REQUIRED"
+    });
+  }
+  const receipt = `bv_byok_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
+  const order = await razorpayApi(req, "POST", "/orders", {
+    amount: BYOK_PASS.amountPaise,
+    currency: "INR",
+    receipt,
+    notes: { product: BYOK_PASS.product, packId: BYOK_PASS.id, packName: BYOK_PASS.name, uid, userId: uid, days: String(BYOK_PASS.days) }
+  });
+  return res.status(200).json({
+    orderId: order.id,
+    amount: order.amount,
+    currency: order.currency,
+    keyId,
+    testMode,
+    packId: BYOK_PASS.id,
+    packName: BYOK_PASS.name,
+    kind: "byok_pass",
+    days: BYOK_PASS.days,
+    displayInr: BYOK_PASS.displayInr,
+    label: BYOK_PASS.label
+  });
+}
+
+/** Grant the pass for a paid pass order, using only what Razorpay reports. */
+async function grantPassFromOrder(req, order, payment) {
+  const notes = order.notes || {};
+  if (notes.product !== BYOK_PASS.product || !isByokPassId(notes.packId)) return { skipped: "not_a_pass_order" };
+  if (Number(order.amount) !== BYOK_PASS.amountPaise || String(order.currency || "INR") !== "INR") {
+    throw httpError(409, "Order amount does not match the pass price; not granting.");
+  }
+  const uid = cleanUid(notes.uid || notes.userId);
+  if (!uid) throw httpError(409, "Order has no buyer account; not granting.");
+  if (payment.order_id !== order.id) throw httpError(409, "Payment does not belong to this order.");
+  if (Number(payment.amount) !== BYOK_PASS.amountPaise) throw httpError(409, "Payment amount does not match the pass price.");
+  let status = payment.status;
+  if (status === "authorized") {
+    const captured = await razorpayApi(req, "POST", `/payments/${encodeURIComponent(payment.id)}/capture`, { amount: BYOK_PASS.amountPaise, currency: "INR" });
+    status = captured.status;
+  }
+  if (status !== "captured") return { skipped: `payment_${status || "unknown"}`, uid };
+  if (Number(payment.amount_refunded) > 0 || payment.refund_status) return { skipped: "payment_refunded", uid };
+  const db = await getAdminDb(req);
+  if (!db) throw httpError(503, "Firebase Admin is not configured on Vercel; cannot grant the pass.");
+  const pass = await grantByokPass(db, uid, { paymentId: payment.id, orderId: order.id });
+  return { uid, pass };
 }
 
 /* ------------------------------------------------------------------ crediting */
@@ -259,6 +326,36 @@ async function handleVerifyPayment(req, body, res) {
   ]);
 
   const notes = order.notes || {};
+  if (notes.product === BYOK_PASS.product) {
+    const callerUid = await verifiedUid(req).catch(() => "");
+    const ownerUid = cleanUid(notes.uid || notes.userId);
+    if (callerUid && ownerUid && callerUid !== ownerUid) {
+      return res.status(403).json({ verified: false, error: "This payment belongs to a different account." });
+    }
+    const result = await grantPassFromOrder(req, order, payment);
+    if (!result.pass) {
+      const reason = result.skipped || "not_granted";
+      return res.status(reason === "payment_refunded" ? 409 : 402).json({
+        verified: false,
+        reason,
+        error:
+          reason === "payment_refunded"
+            ? "This payment was refunded, so the pass was not added."
+            : "Razorpay has not confirmed this payment yet. If money left your account, the pass is added automatically within a few minutes."
+      });
+    }
+    return res.status(200).json({
+      verified: true,
+      kind: "byok_pass",
+      packId: BYOK_PASS.id,
+      packName: BYOK_PASS.name,
+      amountInr: BYOK_PASS.amountInr,
+      pass: { active: result.pass.active, expiresAt: result.pass.expiresAt, daysLeft: result.pass.daysLeft },
+      alreadyGranted: Boolean(result.pass.alreadyGranted),
+      orderId,
+      paymentId
+    });
+  }
   if (notes.product === WALLET_PRODUCT || resolveCreditPack(notes.packId)) {
     const callerUid = await verifiedUid(req).catch(() => "");
     const ownerUid = cleanUid(notes.uid || notes.userId);
@@ -442,6 +539,17 @@ async function handleWebhook(req, res) {
     const order = payload.order?.entity?.notes ? payload.order.entity : await razorpayApi(req, "GET", `/orders/${encodeURIComponent(orderId)}`);
     // Re-read the payment so refunds that happened since the event are seen.
     const payment = await razorpayApi(req, "GET", `/payments/${encodeURIComponent(paymentEntity.id)}`);
+    if (order.notes?.product === BYOK_PASS.product) {
+      const granted = await grantPassFromOrder(req, order, payment);
+      return res.status(200).json({
+        ok: true,
+        event: type,
+        kind: "byok_pass",
+        granted: Boolean(granted.pass && !granted.pass.alreadyGranted),
+        alreadyGranted: Boolean(granted.pass?.alreadyGranted),
+        skipped: granted.skipped || undefined
+      });
+    }
     const result = await creditFromOrder(req, order, payment);
     return res.status(200).json({
       ok: true,
@@ -460,6 +568,14 @@ async function handleWebhook(req, res) {
     if (!paymentId || !refund?.id) return res.status(200).json({ ok: true, ignored: "no_payment" });
     const payment = paymentEntity && paymentEntity.order_id ? paymentEntity : await razorpayApi(req, "GET", `/payments/${encodeURIComponent(paymentId)}`);
     const order = await razorpayApi(req, "GET", `/orders/${encodeURIComponent(payment.order_id)}`);
+    if (order.notes?.product === BYOK_PASS.product) {
+      const passUid = cleanUid(order.notes?.uid || order.notes?.userId);
+      if (!passUid) return res.status(200).json({ ok: true, ignored: "no_buyer" });
+      const pdb = await getAdminDb(req);
+      if (!pdb) throw httpError(503, "Firebase Admin is not configured on Vercel.");
+      const revoked = await revokeByokPass(pdb, passUid, { paymentId, refundId: refund.id });
+      return res.status(200).json({ ok: true, event: type, kind: "byok_pass", ...revoked });
+    }
     const pack = resolveCreditPack(order.notes?.packId);
     const uid = cleanUid(order.notes?.uid || order.notes?.userId);
     if (!pack || !uid) return res.status(200).json({ ok: true, ignored: "not_a_wallet_order" });

@@ -1,20 +1,19 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.7.0",
+  "latestVersion": "2.8.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-11",
-  "title": "Belvoid Studio 2.7.0",
+  "title": "Belvoid Studio 2.8.0",
   "highlights": [
-    "New: Autopilot (⚡ button or Ctrl+Shift+A). Pick YouTube Short, Instagram Reel, YouTube video, Ad or Festival greeting, and Studio does the whole edit: best part, no pauses or ums, the right shape, big captions, a hook title, pictures, music and even loudness",
-    "You see the price first: only a missing transcript costs credits (1 per minute). The edit, captions, pictures and music are free. The result opens as a preview, and Apply is one Undo",
-    "Quality check with a score: are captions readable and clear of the app's buttons, is the sound at -14 LUFS, does music stay under your voice, is there a hook in the first 3 seconds. Fix all is one click",
-    "New Web tab: search free photos, video clips and music from Pexels, Pixabay, Openverse and Wikimedia, all allowed in business videos. + Add puts it on the timeline; Studio keeps the credits and Copy credits writes them for your description",
-    "Paste a link to a picture, video or web page to add it. Links to your own network are blocked for safety, and only real picture, video and music files are saved",
-    "Copilot now finds B-roll, music and stickers itself instead of skipping them, and Make Shorts has Export all to save every Short in one go"
+    "New: Your own AI pass. Connect your own OpenRouter, Claude or Gemini account and Copilot thinks with it instead of Belvoid credits. ₹200 for 3 months, one-time, no auto-renewal",
+    "Connect OpenRouter with one sign-in, no key to copy, and set your own spend limit there. Or paste a Claude or Gemini API key; it stays in Windows Credential Manager and is never sent to Belvoid",
+    "Same Copilot, same safety: you see the cost before it runs, a plan with reasons, red and gold preview, one Undo. Monthly and per-run ₹ limits stop a run before it can overspend",
+    "New: Clear voice removes fan, AC and traffic noise from your voice (Light, Medium, Strong) in Audio, or ask Copilot",
+    "New: Auto zoom punch-ins put Shorts-style zooms on sentence starts in one click (Ctrl+K, Auto zoom)"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.7.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.8.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

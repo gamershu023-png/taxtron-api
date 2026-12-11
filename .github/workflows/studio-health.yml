@@ -95,6 +95,7 @@ jobs:
           node tests/edit-ops.test.mjs
           node tests/media-finder.test.mjs
           node tests/autopilot.test.mjs
+          node tests/byok.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
@@ -112,6 +113,9 @@ jobs:
       - name: Desktop Copilot robot (ask, plan, preview, apply, one undo)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-copilot.cjs
+      - name: Desktop Your own AI robot (pass, connect, run Copilot on own key, spend guard)
+        if: github.event_name == 'push'
+        run: node tests/smoke/desktop-byok.cjs
       - name: Desktop app Web media + Autopilot robot test (search, add, credits, Autopilot, quality check)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-autopilot.cjs

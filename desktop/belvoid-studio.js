@@ -21,6 +21,7 @@ import { installClipActions } from "./clip-actions.js";
 import { installTemplateStudio } from "./template-studio.js";
 import { installAiStudio } from "./ai-studio.js";
 import { installCopilotPanel } from "./copilot-panel.js";
+import { installByok } from "./byok-panel.js";
 import { installUiPolish } from "./ui-polish.js";
 import { installMediaThumbs } from "./media-thumbs.js";
 import { installEffectsBrowser } from "./effects-browser.js";
@@ -29,6 +30,7 @@ import { installAutopilot } from "./autopilot-panel.js";
 import { installSettings } from "./settings.js";
 import { installUpdateChecker, installWebDownloadBanner } from "./update-checker.js";
 import { MG_TEMPLATES } from "./transitions-mg.js";
+import { EDIT_OPS_VERSION } from "./edit-ops.js";
 import { getAppVersion, openExternalUrl, APP_VERSION, isTauriRuntime } from "./tauri-bridge.js";
 
 const WEBSITE_URL = "https://belvoid.com/";
@@ -262,6 +264,7 @@ export function installBelvoidStudio(baseHost) {
   installClipActions(host, registry);
   // AI on real speech: transcript editor, fillers, captions, best clips, smart reframe.
   const ai = installAiStudio(host, registry);
+  installByok(host, registry);
   installCopilotPanel(host, registry, { ai });
   host.ai = ai;
   baseHost.ai = ai;
@@ -280,6 +283,15 @@ export function installBelvoidStudio(baseHost) {
   installWebMedia(host, registry);
   // One-click Autopilot: pick a goal, get a finished, checked edit (preview + one Undo).
   installAutopilot(host, registry);
+  // One-click upgrades (also Edit Ops for Copilot, CLI and MCP): auto zoom punch-ins, clear voice.
+  const quickOp = (step, done, none) => {
+    if (!store.edl.videoClips.some((c) => c.track === "V1")) return host.showToast("Add a video first.", "error");
+    const out = store.applyEditPlan({ version: EDIT_OPS_VERSION, steps: [step] }, { transcripts: store.edl.transcripts }, { reason: step.op });
+    const skipped = out.ok && out.report?.skipped?.length;
+    host.showToast(!out.ok ? (out.validation?.errors?.[0]?.message || "Couldn't do that here.") : skipped ? none : done, !out.ok || skipped ? "error" : undefined);
+  };
+  reg("ai.autoZoom", "Auto zoom punch-ins (Shorts style)", "AI", () => quickOp({ op: "add_zoom_punches", args: {} }, "Added zoom punch-ins on sentence starts. Ctrl+Z to undo.", "No new place for a zoom (clips are locked or already zoomed there)."), { keywords: "zoom punch in auto zoom shorts reels retention keyframe scale" });
+  reg("audio.clearVoice", "Clear voice: remove background noise", "Audio", () => quickOp({ op: "set_audio", args: { clearVoice: 2 } }, "Clear voice is on (medium). You'll hear it in the export. Change the strength in Color & Audio.", ""), { keywords: "noise reduction denoise fan ac traffic hiss studio sound voice enhance" });
   installSettings(host, registry, { thumbs });
 
   // ---------------------------------------------------------------- UI installs

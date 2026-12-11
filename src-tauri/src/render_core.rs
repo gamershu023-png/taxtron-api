@@ -87,6 +87,9 @@ struct TimelineEdl {
     de_hum: bool,
     #[serde(default = "default_hum_freq")]
     hum_freq: f64,
+    /// "Clear voice": FFT noise reduction on dialogue (fans, AC, street noise), 0 = off, 1-3 = strength.
+    #[serde(default)]
+    voice_denoise: u8,
     #[serde(default)]
     motion_graphics: Vec<MotionGraphicItem>,
 }
@@ -2004,6 +2007,16 @@ fn build_timeline_graph(
                 clean.push("highpass=f=70".to_string());
                 clean.push(format!("bandreject=f={hz:.0}:width_type=q:w=8"));
                 clean.push(format!("bandreject=f={:.0}:width_type=q:w=8", hz * 2.0));
+            }
+            if edl.voice_denoise > 0 {
+                // afftdn learns the noise floor and removes steady noise under speech;
+                // stronger levels remove more but can sound slightly "underwater".
+                let (nr, nf) = match edl.voice_denoise.min(3) {
+                    1 => (10, -45),
+                    2 => (16, -40),
+                    _ => (24, -35),
+                };
+                clean.push(format!("afftdn=nr={nr}:nf={nf}:tn=1"));
             }
             if edl.noise_gate {
                 let thr = 10f64.powf(edl.noise_gate_db.clamp(-70.0, -10.0) / 20.0);

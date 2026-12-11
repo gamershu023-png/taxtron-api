@@ -67,6 +67,7 @@ export function createInitialEdl() {
     noiseGate: false,
     noiseGateDb: -42,
     deHum: false,
+    voiceDenoise: 0,
     humFreq: 50,
     rippleEdit: true,
     snapping: true,
@@ -1353,6 +1354,7 @@ export class EdlStore {
       noiseGateDb: Number(edl.noiseGateDb) || -42,
       deHum: Boolean(edl.deHum),
       humFreq: Number(edl.humFreq) === 60 ? 60 : 50,
+      voiceDenoise: Math.max(0, Math.min(3, Math.round(Number(edl.voiceDenoise) || 0))),
       burnCaptions: overrideOpts.burnCaptions ?? edl.burnCaptions,
       captionStyle: edl.captionStyle,
       motionGraphics: (edl.motionGraphics || []).map((m) => ({

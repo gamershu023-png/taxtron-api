@@ -58,6 +58,7 @@ Times are seconds. "T" = timeline seconds in base time. Required args in **bold*
 | `delete_clip` | **clipId** | Deletes a clip, caption, title or marker. A V1 clip's span is removed from the video (like `cut_range`); other items go without moving anything. |
 | `move_clip` | **clipId**, toSec, track | Moves an overlay (V2-V6) or audio clip; overwrites what it lands on. V1 clips cannot move. |
 | `set_speed` | **clipId**, **speed** 0.25-4 | Changes speed; on V1 everything after the clip moves with it. |
+| `add_zoom_punches` | atSecs (list of seconds, max 40), everySec 2-30, strength 1.03-1.4, holdSec 0.3-4 | Auto zoom: fast punch-in, hold, ease back, as `scale` keyframes on V1 clips. Without atSecs the app picks sentence starts from the transcript (at least everySec apart, default 5), or a steady rhythm without a transcript. Clips that already have scale keyframes near a moment are left alone. |
 | `freeze_frame` | **atSec**, durationSec (2), clipId | Holds the V1 frame at `atSec`; inserts time. |
 | `set_clip` | **clipId**, gainDb, opacity, fitMode, scale, posX, posY, rotation, flipH, flipV, fadeInSec, fadeOutSec, muteAudio, zoomPunch | Changes a clip's settings. |
 | `set_transition` | **type** (cut, dissolve, dip, whip, slide, zoom), clipId, durationSec (0.5) | Transition into a V1 clip; without `clipId`, every cut. |
@@ -77,7 +78,7 @@ Times are seconds. "T" = timeline seconds in base time. Required args in **bold*
 | Op | Args | What it does |
 | --- | --- | --- |
 | `set_look` | lookId (neutral, teal_orange, moody_film, clean_bright, golden_hour, vintage_fade, bw_punch, cool_tech), adjust `{brightness, contrast, saturation, exposure, temperature, tint, vignette, sharpen}` | Colour for the whole video. Looks match `desktop/color-fx.js`. |
-| `set_audio` | targetLufs, loudnorm, noiseGate, noiseGateDb, deHum, humFreq (50/60), duck, duckingDb | Whole-video audio clean-up. |
+| `set_audio` | targetLufs, loudnorm, noiseGate, noiseGateDb, deHum, humFreq (50/60), clearVoice 0-3, duck, duckingDb | Whole-video audio clean-up. clearVoice = FFT noise reduction under speech (fan, AC, traffic) in the export. |
 | `add_music` | mediaId or mood, gainDb (-8), duck (true), atSec (0), fadeOutSec (1.5) | Music bed on A3, trimmed and faded at the end of the video. |
 | `add_voiceover_tts` | **text**, **atSec**, voice, language, mediaId | Stock-voice voiceover on A2 (Sarvam). Generated before apply. |
 | `add_broll` | **atSec**, **durationSec**, query or mediaId | B-roll on V2, muted. In Studio a `query` is filled with free stock from the web (Media Finder, see `docs/media-finder.md`). |

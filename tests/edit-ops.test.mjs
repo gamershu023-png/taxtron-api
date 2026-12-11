@@ -413,4 +413,29 @@ test("summary", () => {
   assert.equal(sum.audio[0].role, "music");
 });
 
+// 20. auto zoom punch-ins and clear voice
+test("zoom punches + clear voice", () => {
+  const auto = Ops.applyPlan(fixture(), plan([{ op: "add_zoom_punches", args: { everySec: 3 } }])).edl;
+  const a = auto.videoClips.find((c) => c.id === "A");
+  const keys = a.keyframes.scale;
+  assert.ok(keys.length >= 8 && keys.length % 4 === 0, `punches from sentence starts (${keys.length} keys)`);
+  assert.ok(keys.some((k) => k.v > 1.1), "zooms in");
+  assert.equal(keys[0].v, 1, "starts at the clip's own scale");
+  near(Ops.videoDuration(auto), 20, 1e-6, "zoom never changes the length");
+  // Explicit times are base seconds: after a cut, they move with the edit.
+  const cut = Ops.applyPlan(fixture(), plan([{ op: "cut_range", args: { startSec: 1, endSec: 3 } }, { op: "add_zoom_punches", args: { atSecs: [12], strength: 1.2 } }])).edl;
+  const b = cut.videoClips.find((c) => c.id === "B");
+  near(b.keyframes.scale[0].t, 2, 1e-3, "base 12 s = 2 s into clip B, which now starts at 8 s");
+  near(b.keyframes.scale[1].v, 1.2);
+  // A second pass over the same spot is left alone; bad args are refused.
+  const twice = Ops.applyPlan(cut, plan([{ op: "add_zoom_punches", args: { atSecs: [10] } }]));
+  assert.equal(twice.edl.videoClips.find((c) => c.id === "B").keyframes.scale.length, 4);
+  assert.equal(Ops.validatePlan(fixture(), plan([{ op: "add_zoom_punches", args: { strength: 3 } }])).ok, false);
+  assert.equal(Ops.validatePlan(fixture(), plan([{ op: "add_zoom_punches", args: { atSecs: [99] } }])).ok, false);
+  const audio = Ops.applyPlan(fixture(), plan([{ op: "set_audio", args: { clearVoice: 2 } }])).edl;
+  assert.equal(audio.voiceDenoise, 2);
+  const shape = Ops.validatePlan(fixture(), plan([{ op: "set_audio", args: { clearVoice: 5 } }]));
+  assert.equal(shape.ok, false);
+});
+
 console.log(`edit-ops: ${n} groups passed`);

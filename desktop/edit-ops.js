@@ -133,6 +133,16 @@ export const OP_SPECS = Object.freeze({
       zoomPunch: { type: "boolean" }
     }
   },
+  add_zoom_punches: {
+    group: "clip",
+    desc: "Auto zoom: quick punch-in zooms on the main video to keep viewers watching (Shorts/Reels style). Give atSecs, or leave it out and the app picks sentence starts from the transcript (or every everySec seconds). Each punch zooms in fast, holds, and eases back.",
+    params: {
+      atSecs: { type: "array", items: "number", desc: "Timeline seconds to punch in at (max 40). Leave out to pick automatically." },
+      everySec: { type: "number", min: 2, max: 30, desc: "Gap between automatic punches. Default 5." },
+      strength: { type: "number", min: 1.03, max: 1.4, desc: "How far to zoom. Default 1.15 (15%)." },
+      holdSec: { type: "number", min: 0.3, max: 4, desc: "How long each punch holds. Default 1.2." }
+    }
+  },
   set_transition: {
     group: "clip",
     desc: "Set the transition INTO a V1 clip. Without clipId it is set on every cut of V1.",
@@ -223,7 +233,7 @@ export const OP_SPECS = Object.freeze({
   },
   set_audio: {
     group: "look",
-    desc: "Audio clean-up for the whole video: loudness target, noise gate, de-hum, music ducking.",
+    desc: "Audio clean-up for the whole video: loudness target, noise gate, de-hum, clear voice (noise reduction), music ducking.",
     params: {
       targetLufs: { type: "number", min: -30, max: -8, desc: "-14 for YouTube/Instagram." },
       loudnorm: { type: "boolean" },
@@ -231,6 +241,7 @@ export const OP_SPECS = Object.freeze({
       noiseGateDb: { type: "number", min: -80, max: -20 },
       deHum: { type: "boolean" },
       humFreq: { type: "enum", values: [50, 60] },
+      clearVoice: { type: "integer", min: 0, max: 3, desc: "Remove steady background noise (fan, AC, traffic) under speech: 0 off, 1 light, 2 medium, 3 strong." },
       duck: { type: "boolean", desc: "Lower music under speech." },
       duckingDb: { type: "number", min: -30, max: 0 }
     }
@@ -586,6 +597,60 @@ export function transcriptWords(edl, transcripts = edl?.transcripts) {
   return out;
 }
 const hasTranscript = (edl) => transcriptWords(edl).length > 0;
+
+/**
+ * Auto zoom punch-ins as `scale` keyframes on V1 clips (times = current timeline seconds).
+ * Without explicit times: sentence starts from the transcript, at least `everySec` apart, else
+ * a steady rhythm. Clips that already have scale keyframes near a moment are left alone.
+ * Returns how many punches were added.
+ */
+export function zoomPunchMoments(edl, { everySec = 5, transcripts } = {}) {
+  const gap = Math.max(2, num(everySec, 5));
+  const dur = videoDuration(edl);
+  const words = transcriptWords(edl, transcripts || edl?.transcripts);
+  const out = [];
+  if (words.length) {
+    let last = -Infinity;
+    for (let i = 0; i < words.length; i++) {
+      const prev = words[i - 1];
+      const starts = !prev || /[.!?।]$/.test(prev.text.trim()) || words[i].ts - prev.te > 0.6;
+      if (!starts || words[i].ts < 0.4 || words[i].ts - last < gap) continue;
+      out.push(words[i].ts);
+      last = words[i].ts;
+    }
+  }
+  // Fill long stretches with no sentence start (or no transcript) with a steady rhythm.
+  for (let t = 1; t < dur - 1; t += gap) {
+    if (!out.some((x) => Math.abs(x - t) < gap * 0.75)) out.push(r3(t));
+  }
+  return out.sort((x, y) => x - y).slice(0, 40);
+}
+
+function addZoomPunches(draft, a, at, transcripts) {
+  const strength = Math.min(1.4, Math.max(1.03, num(a.strength, 1.15)));
+  const hold = Math.min(4, Math.max(0.3, num(a.holdSec, 1.2)));
+  const moments = (at || zoomPunchMoments(draft, { everySec: a.everySec, transcripts })).filter((t) => Number.isFinite(t)).sort((x, y) => x - y);
+  const v1 = draft.videoClips.filter((c) => c.track === "V1" && !c.userLocked);
+  let added = 0;
+  for (const t of moments) {
+    const c = v1.find((x) => t >= startOf(x) && t < endOf(x) - 0.4);
+    if (!c) continue;
+    const local = r3(t - startOf(c));
+    const len = clipDuration(c);
+    const inEnd = Math.min(local + 0.18, len);
+    const holdEnd = Math.min(local + 0.18 + hold, len - 0.05);
+    const outEnd = Math.min(holdEnd + 0.35, len);
+    if (holdEnd <= inEnd) continue;
+    c.keyframes = { ...(c.keyframes || {}) };
+    const keys = Array.isArray(c.keyframes.scale) ? [...c.keyframes.scale] : [];
+    if (keys.some((k) => num(k.t) > local - 0.3 && num(k.t) < outEnd + 0.3)) continue;
+    const base = num(c.scale, 1) || 1;
+    keys.push({ t: local, v: base, ease: "easeOut" }, { t: r3(inEnd), v: r3(base * strength), ease: "linear" }, { t: r3(holdEnd), v: r3(base * strength), ease: "easeOut" }, { t: r3(outEnd), v: base, ease: "linear" });
+    c.keyframes.scale = keys.sort((x, y) => x.t - y.t);
+    added += 1;
+  }
+  return added;
+}
 const normWord = (t) => String(t || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 function fillerRanges(words, fillers, padSec) {
@@ -934,6 +999,7 @@ function checkParam(name, p, v, errs, at) {
       if (!Array.isArray(v)) return bad("must be a list");
       for (const x of v) {
         if (p.items === "string" && typeof x !== "string") return bad("must be a list of text");
+        if (p.items === "number" && !(typeof x === "number" && Number.isFinite(x) && x >= 0)) return bad("must be a list of seconds");
         if (p.items === "caption" && !(x && Number.isFinite(x.startSec) && Number.isFinite(x.endSec) && x.endSec > x.startSec && typeof x.text === "string"))
           return bad("each caption needs startSec < endSec and text");
         if (p.items === "chapter" && !(x && Number.isFinite(x.atSec) && x.atSec >= 0 && typeof x.title === "string" && x.title.trim()))
@@ -1111,6 +1177,11 @@ export function validatePlan(edl, input, ctx = {}) {
       case "set_clip":
         clipCheck(a.clipId);
         break;
+      case "add_zoom_punches":
+        if (a.atSecs && a.atSecs.length > 40) err("BAD_ARG", "Give at most 40 zoom moments.");
+        if (a.atSecs && a.atSecs.every((t) => t >= dur)) err("OUT_OF_RANGE", "All zoom moments are after the end of the video.");
+        if (!base.videoClips.some((c) => c.track === "V1")) err("NO_VIDEO", "Add a video first.");
+        break;
       case "set_transition":
         if (a.clipId) {
           const f = clipCheck(a.clipId, { kinds: ["video"] });
@@ -1250,6 +1321,8 @@ export function describeStep(step) {
       return "Delete a clip";
     case "set_speed":
       return `Set speed to ${a.speed}x`;
+    case "add_zoom_punches":
+      return a.atSecs?.length ? `Add ${a.atSecs.length} zoom punch-ins` : "Add auto zoom punch-ins";
     case "freeze_frame":
       return `Freeze the frame at ${fmt(a.atSec)} for ${a.durationSec ?? 2}s`;
     case "add_captions":
@@ -1473,6 +1546,11 @@ export function applyPlanInPlace(draft, input, ctx = {}) {
           for (const [k, v] of Object.entries(a)) if (k !== "clipId" && OP_SPECS.set_clip.params[k]) f.item[k] = v;
           break;
         }
+        case "add_zoom_punches": {
+          const n = addZoomPunches(draft, a, a.atSecs ? a.atSecs.map((t) => tm.map(t)) : null, draft.transcripts || ctx.transcripts);
+          if (!n) skip("no place to add a zoom");
+          break;
+        }
         case "set_transition": {
           const v1 = draft.videoClips.filter((c) => c.track === "V1").sort((x, y) => startOf(x) - startOf(y));
           const targets = a.clipId ? v1.filter((c) => c.id === a.clipId) : v1.slice(1);
@@ -1542,7 +1620,7 @@ export function applyPlanInPlace(draft, input, ctx = {}) {
           break;
         }
         case "set_audio": {
-          const map = { targetLufs: "targetLufs", loudnorm: "enableLoudnorm", noiseGate: "noiseGate", noiseGateDb: "noiseGateDb", deHum: "deHum", humFreq: "humFreq", duck: "enableSidechainDucking", duckingDb: "musicDuckingDb" };
+          const map = { targetLufs: "targetLufs", loudnorm: "enableLoudnorm", noiseGate: "noiseGate", noiseGateDb: "noiseGateDb", deHum: "deHum", humFreq: "humFreq", clearVoice: "voiceDenoise", duck: "enableSidechainDucking", duckingDb: "musicDuckingDb" };
           for (const [k, field] of Object.entries(map)) if (a[k] !== undefined) draft[field] = a[k];
           break;
         }

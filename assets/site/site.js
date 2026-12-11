@@ -264,7 +264,8 @@ const PACK_NAMES = {
   starter_200: "Starter (200 credits)",
   creator_550: "Creator (550 credits)",
   studio_pro_1800: "Studio Pro (1,800 credits)",
-  agency_5200: "Agency (5,200 credits)"
+  agency_5200: "Agency (5,200 credits)",
+  byok_pass_3m: "Your own AI pass (3 months)"
 };
 let checkoutScript = null;
 function loadRazorpayCheckout() {
@@ -309,7 +310,11 @@ function initCreditPacks() {
   // Arriving from the desktop app: /studio/?buy=creator_550#buy-credits
   const wanted = new URLSearchParams(location.search).get("buy");
   const wantedBtn = wanted && buttons.find((b) => b.dataset.buyPack === wanted);
-  if (wanted) {
+  if (wanted === "byok_pass_3m") {
+    $("#your-own-ai")?.scrollIntoView({ block: "center" });
+    wantedBtn?.focus({ preventScroll: true });
+    say("Buy the pass with the same Google account you use in Belvoid Studio, then press \"I bought it, check again\" in the app.");
+  } else if (wanted) {
     $("#buy-credits")?.scrollIntoView({ block: "center" });
     (wantedBtn || buttons[0]).focus({ preventScroll: true });
     say("Pick a pack. Credits you buy here show up in Belvoid Studio right away when you use the same Google account.");
@@ -402,7 +407,10 @@ function initCreditPacks() {
           await new Promise((r) => setTimeout(r, 2000));
           verify = await postJson("/api/verify-export-payment", paid, fresh);
         }
-        if (verify.ok && verify.data.verified) {
+        if (verify.ok && verify.data.verified && verify.data.kind === "byok_pass") {
+          const end = verify.data.pass?.expiresAt ? new Date(verify.data.pass.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+          say(`${verify.data.alreadyGranted ? "Already added" : "Done"}: Your own AI pass${end ? `, active until ${end}` : ""}. In Belvoid Studio open Copilot › Your own AI and connect OpenRouter, Claude or Gemini. Payment ID ${paid.razorpay_payment_id}.`, "ok");
+        } else if (verify.ok && verify.data.verified) {
           const bal = Number(verify.data.balance);
           say(
             `${verify.data.alreadyCredited ? "Already added" : "Done"}: ${packName}${verify.data.ultraUnlocked ? ", Ultra unlocked" : ""}. ` +

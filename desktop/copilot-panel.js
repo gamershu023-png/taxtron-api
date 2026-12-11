@@ -10,6 +10,8 @@
  *  - Export is never automatic: it is a separate button after Apply.
  *
  * Server contract: POST {AI_API_BASE}/ai-assist {task:"copilot", action:"estimate"|"start"|"continue"}.
+ * "Your own AI" (byok-panel.js / byok-core.js) runs the same contract on this PC with the user's
+ * OpenRouter, Claude or Gemini account: pick it in the "thinks with" menu; 0 credits are spent.
  * Edits go through the shared Belvoid Edit Ops v1 (`edit-ops.js`): validate, preview on a copy,
  * then `store.applyEditPlan` (one Undo). Recipe chips come from `belvoid-recipes.js` when loaded.
  */
@@ -201,6 +203,16 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     }
   }
 
+  /** Belvoid credits (server) or the user's own AI (local loop), chosen when the run starts. */
+  async function callCopilot(body, opts) {
+    if (ui.runEngine && ui.runEngine !== "credits") {
+      if (!ui.byokCall) throw Object.assign(new Error("Please ask again."), { status: 409 });
+      return ui.byokCall(body);
+    }
+    return callServer(body, opts);
+  }
+  const currentEngine = () => (host.byok ? host.byok.prefs.engine : "credits");
+
   async function callServer(body, { timeoutMs = 120_000 } = {}) {
     const token = await bearer(false);
     if (!token) {
@@ -233,6 +245,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
   function plainError(err) {
     const s = err?.status;
     const d = err?.data || {};
+    if (String(err?.code || "").startsWith("BYOK") || (ui.runEngine && ui.runEngine !== "credits" && err?.message && err?.name !== "AbortError")) return String(err.message);
     if (s === 401) return "Please sign in first (top right). New accounts get 30 free credits.";
     if (s === 402 || err?.code === "INSUFFICIENT_CREDITS") return `This needs ${d.required ?? "more"} credits and you have ${d.balance ?? 0}. Buy a credit pack, then try again.`;
     if (s === 429) return `You've asked a lot in a short time. Please try again in ${Math.ceil((d.retryAfterSec || 60) / 60)} min.`;
@@ -261,6 +274,12 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     const minutes = needsTranscriptFor(ui.request) ? transcriptMinutesNeeded(store.edl, state.mediaPool, transcripts()) : 0;
     const server = ui.serverEstimate[mode]?.data || null;
     ui.estimate = estimateCredits({ mode, transcriptMinutes: minutes, server, firstPlanFree: !firstPlanUsed() });
+    const engine = currentEngine();
+    if (engine !== "credits" && host.byok) {
+      const own = host.byok.estimateText({ engine, mode, transcriptMinutes: minutes });
+      const transcribe = minutes > 0 ? ` (+ transcript ${minutes} credit${minutes === 1 ? "" : "s"} if not done yet)` : "";
+      ui.estimate = { ...ui.estimate, mode, credits: 0, byok: true, text: `${own}${transcribe}` };
+    }
     return ui.estimate;
   }
   async function refreshServerEstimate(mode) {
@@ -339,7 +358,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
         const results = await runTools(reply.calls || []);
         if (ui.cancelled) return;
         pushProgress("Planning the edit");
-        reply = await callServer({ action: "continue", runId: ui.runId, state: ui.serverState, results });
+        reply = await callCopilot({ action: "continue", runId: ui.runId, state: ui.serverState, results });
         continue;
       }
       if (reply.status === "plan") {
@@ -360,6 +379,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
 
   function noteCredits(c) {
     ui.credits = c;
+    if (c.byok) return;
     if (Number.isFinite(Number(c.balance)) && walletClient?.wallet) walletClient.wallet.balance = Number(c.balance);
     if (c.free || Number(c.charged) > 0) {
       try {
@@ -392,8 +412,21 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       server: ui.serverEstimate[mode]?.data || null,
       firstPlanFree: !firstPlanUsed()
     });
+    const engine = currentEngine();
+    let byokCall = null;
+    if (engine !== "credits" && host.byok) {
+      try {
+        byokCall = await host.byok.transportFor(engine);
+      } catch (err) {
+        ui.phase = "error";
+        ui.error = String(err?.message || err);
+        ui.errorCode = err?.code || "BYOK";
+        render();
+        return;
+      }
+    }
     const bal = Number(walletClient?.wallet?.balance);
-    if (Number.isFinite(bal) && est.credits > bal) {
+    if (!byokCall && Number.isFinite(bal) && est.credits > bal) {
       ui.phase = "error";
       ui.error = `This needs about ${est.credits} credits and you have ${bal}. Buy a credit pack, then try again.`;
       render();
@@ -409,7 +442,10 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     ui.runId = newRunId();
     ui.serverState = null;
     ui.mode_used = mode;
-    pushProgress("Sending your request");
+    ui.runEngine = byokCall ? engine : "credits";
+    ui.byokCall = byokCall;
+    ui.errorCode = "";
+    pushProgress(byokCall ? `Asking your ${host.byok.engineLabel(engine).replace(/^My /, "")}` : "Sending your request");
     try {
       const project = (await runLookTool("get_project", {}, await lookCtx())) || null;
       const body = { action: "start", mode, runId: ui.runId, request, project };
@@ -417,13 +453,14 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
         body.recipeId = rs.recipeId;
         body.recipeBrief = rs.recipeBrief;
       }
-      const data = await callServer(body);
+      const data = await callCopilot(body);
       await handleReply(data);
     } catch (err) {
       if (ui.cancelled) return;
       ui.phase = "error";
+      ui.errorCode = err?.code || "";
       ui.error = plainError(err);
-      if (err?.status === 402) document.querySelector("[data-buy-credits]")?.click?.();
+      if (err?.status === 402 && ui.runEngine === "credits") document.querySelector("[data-buy-credits]")?.click?.();
       render();
     }
   }
@@ -443,7 +480,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     ui.progress = [];
     pushProgress("Changing the plan");
     try {
-      const data = await callServer({ action: "continue", runId: ui.runId, state: ui.serverState, results: [], reply });
+      const data = await callCopilot({ action: "continue", runId: ui.runId, state: ui.serverState, results: [], reply });
       await handleReply(data);
     } catch (err) {
       ui.phase = "error";
@@ -706,6 +743,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
               <option value="plan">Plan (20)</option>
               <option value="pro">Pro plan (60)</option>
             </select>
+            <select data-cp="engine" aria-label="Copilot thinks with" title="Belvoid credits, or your own OpenRouter / Claude / Gemini account"></select>
             <button type="button" class="btn btn-xs btn-primary bv-cp-send" data-cp="send">Send</button>
           </div>
           <div class="bv-cp-est" data-cp="est"></div>
@@ -746,6 +784,15 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     const t = e.target;
     if (t.dataset.cp === "mode") {
       ui.mode = t.value;
+      renderEstimate();
+    } else if (t.dataset.cp === "engine") {
+      if (t.value === "__setup") {
+        t.value = currentEngine();
+        host.byok?.open();
+        return;
+      }
+      host.byok?.setEngine(t.value);
+      if (t.value !== "credits") host.byok?.refreshPass();
       renderEstimate();
     } else if (t.dataset.step) {
       const s = ui.plan?.steps.find((x) => x.id === t.dataset.step);
@@ -843,6 +890,9 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       case "signin":
         document.getElementById("authActionBtn")?.click();
         break;
+      case "own-ai":
+        host.byok?.open();
+        break;
       default:
         break;
     }
@@ -862,8 +912,9 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     const est = computeEstimate();
     const el = panel.querySelector('[data-cp="est"]');
     const disabled = ui.serverEstimate[est.mode]?.disabled;
-    el.textContent = disabled ? "Copilot is switched off for a short while." : `${est.text} · ${COPILOT_MODES[est.mode].model}`;
-    refreshServerEstimate(est.mode);
+    el.textContent = est.byok ? est.text : disabled ? "Copilot is switched off for a short while." : `${est.text} · ${COPILOT_MODES[est.mode].model}`;
+    if (!est.byok) refreshServerEstimate(est.mode);
+    renderEngineSelect();
     const bal = Number(walletClient?.wallet?.balance);
     panel.querySelector('[data-cp="bal"]').textContent = Number.isFinite(bal) ? `${bal} credits` : "";
   }
@@ -1039,6 +1090,25 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       </div>`;
   }
 
+  function renderEngineSelect() {
+    const sel = panel?.querySelector('[data-cp="engine"]');
+    if (!sel) return;
+    if (!host.byok) {
+      sel.hidden = true;
+      return;
+    }
+    const cur = currentEngine();
+    const opts = [["credits", "Belvoid credits"]];
+    for (const p of ["openrouter", "anthropic", "gemini"]) if (host.byok.keys[p]?.saved || cur === p) opts.push([p, host.byok.engineLabel(p)]);
+    opts.push(["__setup", "Your own AI…"]);
+    const html = opts.map(([v, l]) => `<option value="${v}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("");
+    if (sel.dataset.html !== html) {
+      sel.innerHTML = html;
+      sel.dataset.html = html;
+    }
+    sel.disabled = ui.phase === "running";
+  }
+
   function stageHtml() {
     switch (ui.phase) {
       case "running":
@@ -1056,7 +1126,8 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       case "error": {
         const signin = /sign in/i.test(ui.error);
         const buy = /credit pack/i.test(ui.error);
-        return `${chatHtml()}<div class="bv-cp-card"><div class="bv-cp-warn">${esc(ui.error)}</div><div class="bv-cp-btns">${signin ? `<button type="button" class="btn btn-xs btn-primary" data-cp="signin">Sign in</button>` : ""}${buy ? `<button type="button" class="btn btn-xs btn-gold" data-cp="buy">Buy credits</button>` : ""}<button type="button" class="btn btn-xs" data-cp="again">OK</button></div></div>`;
+        const own = String(ui.errorCode || "").startsWith("BYOK") || /your own ai|pass|Your own AI/i.test(ui.error);
+        return `${chatHtml()}<div class="bv-cp-card"><div class="bv-cp-warn">${esc(ui.error)}</div><div class="bv-cp-btns">${signin ? `<button type="button" class="btn btn-xs btn-primary" data-cp="signin">Sign in</button>` : ""}${buy ? `<button type="button" class="btn btn-xs btn-gold" data-cp="buy">Buy credits</button>` : ""}${own ? `<button type="button" class="btn btn-xs btn-gold" data-cp="own-ai">Your own AI…</button>` : ""}<button type="button" class="btn btn-xs" data-cp="again">OK</button></div></div>`;
       }
       default:
         return store.edl.videoClips.length
@@ -1150,6 +1221,10 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       keywords: `copilot recipe ${r.hint}`
     });
   }
+
+  host.byok?.onChange(() => {
+    if (panel && ui.open) renderEstimate();
+  });
 
   const api = { open, close, isOpen, send, revise, startPreview, endPreview, apply, discard, setView, showPlan, exportAll, render, hooks, ui, get preview() { return preview; } };
   host.copilot = api;

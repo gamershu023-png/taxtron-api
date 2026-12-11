@@ -26,6 +26,7 @@ pub struct RenderState {
 include!("render_core.rs");
 
 mod web_media;
+mod byok;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -2492,7 +2493,14 @@ pub fn run() {
             detect_silence,
             save_text_export,
             read_text_import,
-            web_media::download_web_media
+            web_media::download_web_media,
+            byok::byok_key_status,
+            byok::byok_save_key,
+            byok::byok_clear_key,
+            byok::byok_call,
+            byok::byok_list_models,
+            byok::byok_openrouter_connect,
+            byok::byok_openrouter_cancel
         ])
         .run(tauri::generate_context!())
         .expect("error while running Belvoid Studio desktop");
