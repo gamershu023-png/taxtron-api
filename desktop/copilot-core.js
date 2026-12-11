@@ -335,7 +335,7 @@ export function panelDiff(before, after, opsDiff, validation) {
     const w = SETTING_WORDS[k];
     if (w && !changes.includes(w)) changes.push(w);
   }
-  const capsAdded = (after.captions || []).filter((c) => d.addedIds.includes(c.id)).length;
+  const capsAdded = (after.captions || []).filter((c) => (d.addedIds || []).includes(c.id)).length;
   if (capsAdded) changes.push(`${capsAdded} caption line${capsAdded === 1 ? "" : "s"}`);
   const mk = (after.markers || []).length - (before.markers || []).length;
   if (mk > 0) changes.push(`${mk} chapter marker${mk === 1 ? "" : "s"}`);
@@ -344,10 +344,19 @@ export function panelDiff(before, after, opsDiff, validation) {
   const removedSec = Number.isFinite(Number(validation?.removedSec))
     ? Number(validation.removedSec)
     : (d.removed || []).filter((r) => r.track === "V1").reduce((s, r) => s + r.tlEnd - r.tlStart, 0);
+  // Pieces of a clip that a cut split in two are not "new": only truly added items turn gold.
+  const beforeClips = [...(before.videoClips || []), ...(before.audioClips || [])];
+  const afterClips = new Map([...(after.videoClips || []), ...(after.audioClips || [])].map((c) => [c.id, c]));
+  const addedIds = (d.addedIds || []).filter((id) => {
+    const x = afterClips.get(id);
+    if (!x) return true;
+    const mid = (Number(x.startSec) + Number(x.endSec)) / 2;
+    return !beforeClips.some((c) => c.mediaId === x.mediaId && c.track === x.track && mid >= c.startSec && mid <= c.endSec);
+  });
   return {
     removed: (d.removed || []).map((r) => ({ track: r.track, tlStart: r.tlStart, tlEnd: r.tlEnd, itemId: r.clipId })),
     removedItemIds: d.removedIds || [],
-    addedIds: d.addedIds || [],
+    addedIds,
     changedIds: d.changedIds || [],
     removedSec: round3(removedSec),
     beforeSec: round3(beforeSec),

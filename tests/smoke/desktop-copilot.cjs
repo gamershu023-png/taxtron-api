@@ -136,6 +136,7 @@ function apiStub(route, u) {
   await page.keyboard.type(" s");
   const clipsAfterTyping = await page.evaluate(() => window.__TAXTRON_DESKTOP__.store.edl.videoClips.length);
   ok("typing in Copilot doesn't trigger editor shortcuts", clipsAfterTyping === clipsBefore);
+  await page.fill('[data-cp="input"]', "Clean up my video: remove pauses and filler words, add captions");
 
   await page.click('[data-cp="send"]');
   await page.waitForSelector('[data-cp-card="plan"]', { timeout: 30000 });
@@ -158,8 +159,8 @@ function apiStub(route, u) {
     await page.evaluate(() => {
       const d = window.__TAXTRON_DESKTOP__;
       d.state.playheadSec = 0.6;
-      d.updatePlayheadUi();
-      d.renderPreviewNow();
+      d.updatePlayheadUi?.();
+      d.renderPreviewNow?.();
     });
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(SHOTS, "3-preview-after-gold.png") });

@@ -106,6 +106,7 @@ const plan = (steps, extra = {}) => C.normalizePlan({ title: 'Test', steps, ...e
   assert.ok(c.result.motionGraphics.some((g) => d.addedIds.includes(g.id) && g.text === 'My talk'), 'title is gold');
   assert.ok(c.result.captions.length > 0 && c.result.captions.every((x) => d.addedIds.includes(x.id)), 'captions are gold');
   assert.ok(d.changes.includes('New colour look'), d.changes.join());
+  for (const id of d.addedIds) assert.ok(!c.result.videoClips.some((v) => v.id === id), 'split pieces are not gold');
   assert.equal(c.needsConfirm, false);
   const capText = c.result.captions.map((x) => x.text).join(' ').toLowerCase();
   assert.ok(!/\bum\b|\buh\b/.test(capText), capText);
