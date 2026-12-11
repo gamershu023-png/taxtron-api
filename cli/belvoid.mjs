@@ -38,6 +38,7 @@ Output (free, runs on this PC)
   belvoid frame <project.belvoid> <seconds> [out.png] [--variant N] [--max-width 720]
   belvoid captions-srt <project.belvoid> [out.srt] [--variant N]
 
+  belvoid setup      get the render engine (Windows: downloads it once) and check FFmpeg
   belvoid mcp        run the MCP server on stdio (same as belvoid-mcp)
   belvoid version    versions and where the engine and FFmpeg were found
 
@@ -102,6 +103,12 @@ async function main() {
     case "version":
     case "--version":
       return out(await T.version());
+    case "setup": {
+      const { setupEngine } = await import("./lib/engine.mjs");
+      const r = await setupEngine({ log, force: Boolean(flags.force) });
+      if (!r.ffmpeg) log("FFmpeg was not found. Install Belvoid Studio (it ships FFmpeg) or put ffmpeg on PATH.");
+      return out(r);
+    }
     case "mcp":
       return import("./belvoid-mcp.mjs");
     case "probe":

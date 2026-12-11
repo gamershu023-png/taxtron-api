@@ -4,7 +4,7 @@
  * JSON object on stdout; render progress arrives as JSON lines on stderr.
  */
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,8 +32,8 @@ export function findEngine(env = process.env) {
   const hit = engineCandidates(env).find((p) => p && existsSync(p));
   if (!hit) {
     const err = new Error(
-      "belvoid-engine was not found. Install Belvoid Studio 2.6.0 or newer (it ships the engine), " +
-        "or build it once from the repo: cargo build --release --manifest-path cli/engine/Cargo.toml. " +
+      "belvoid-engine was not found. Run `belvoid setup` once (Windows: downloads it from the Belvoid release), " +
+        "or build it from the repo: cargo build --release --manifest-path cli/engine/Cargo.toml. " +
         "You can also point BELVOID_ENGINE at the program."
     );
     err.code = "ENGINE_MISSING";
@@ -90,4 +90,34 @@ export function runEngine(args, { input = null, onProgress = null, signal = null
     if (input != null) child.stdin.end(typeof input === "string" ? input : JSON.stringify(input));
     else child.stdin.end();
   });
+}
+
+export const ENGINE_DOWNLOAD_URL = "https://github.com/gamershu023-png/taxtron-api/releases/latest/download/belvoid-engine-windows-x64.exe";
+
+/**
+ * `belvoid setup`: make sure the engine is there. On Windows, download the released
+ * belvoid-engine into cli/bin/ (FFmpeg comes from the installed Belvoid Studio app).
+ */
+export async function setupEngine({ log = () => {}, force = false } = {}) {
+  if (!force) {
+    try {
+      const at = findEngine();
+      return { engine: at, downloaded: false, ...(await runEngine(["version"])) };
+    } catch (e) {
+      if (e.code !== "ENGINE_MISSING") throw e;
+    }
+  }
+  if (process.platform !== "win32") {
+    throw new Error("Build the engine once with: cargo build --release --manifest-path cli/engine/Cargo.toml (needs Rust), and install ffmpeg.");
+  }
+  const dest = path.join(CLI_DIR, "bin", EXE);
+  await fs.mkdir(path.dirname(dest), { recursive: true });
+  log(`Downloading belvoid-engine from ${ENGINE_DOWNLOAD_URL} ...`);
+  const res = await fetch(ENGINE_DOWNLOAD_URL, { redirect: "follow" });
+  if (!res.ok) throw new Error(`Download failed (${res.status}). The release may not have the engine yet; build it with cargo instead.`);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length < 100_000 || bytes[0] !== 0x4d || bytes[1] !== 0x5a) throw new Error("The download is not a Windows program; not saved.");
+  await fs.writeFile(`${dest}.tmp`, bytes);
+  await fs.rename(`${dest}.tmp`, dest);
+  return { engine: dest, downloaded: true, bytes: bytes.length, ...(await runEngine(["version"])) };
 }

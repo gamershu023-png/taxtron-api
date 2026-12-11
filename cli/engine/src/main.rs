@@ -37,10 +37,12 @@ fn resolve_ffmpeg(flag: Option<&str>) -> Result<PathBuf, String> {
         return Ok(p);
     }
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
-        for name in ["ffmpeg.exe", "ffmpeg-x86_64-pc-windows-msvc.exe"] {
-            let p = PathBuf::from(&local).join("Belvoid Studio").join(name);
-            if p.is_file() {
-                return Ok(p);
+        for app_dir in ["Belvoid Studio", "Taxtron Studio"] {
+            for name in ["ffmpeg.exe", "ffmpeg-x86_64-pc-windows-msvc.exe"] {
+                let p = PathBuf::from(&local).join(app_dir).join(name);
+                if p.is_file() {
+                    return Ok(p);
+                }
             }
         }
     }
