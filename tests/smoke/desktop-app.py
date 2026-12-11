@@ -262,6 +262,43 @@ try:
         js(S + ".state.shuttleSpeed=0")
         ok("next cut is pre-rolled on a standby decoder", decks >= 2, f"{decks} video decoders while playing over the cut")
 
+    # ---- Copilot (2.6.0): ask -> plan -> preview -> Apply as ONE Undo -> Ctrl+Z. Server faked in-page
+    # with the real contract (task "copilot": estimate / start -> tool_calls / continue -> plan).
+    js("""document.querySelectorAll('.bv-modal-backdrop').forEach(m=>m.remove());
+      const D=window.__TAXTRON_DESKTOP__; D.walletClient.getBearerToken=async()=>'tok_test'; D.walletClient.refreshWallet=async()=>{};
+      if(D.walletClient.wallet) D.walletClient.wallet.balance=120; else D.walletClient.wallet={balance:120};
+      window.__cp={tools:{}}; const prev=window.fetch;
+      window.fetch=async(u,o)=>{ const b=(()=>{try{return JSON.parse(o&&o.body||'{}')}catch(e){return {}}})();
+        if(!/\\/ai-assist$/.test(String(u))||b.task!=='copilot') return prev(u,o);
+        const R=(x)=>new Response(JSON.stringify(x),{status:200,headers:{'content-type':'application/json'}});
+        const cr={charged:0,balance:120,free:true};
+        if(b.action==='estimate') return R({ok:true,enabled:true,mode:b.mode,credits:20,free:true});
+        if(b.action==='start'){ window.__cp.start=b; return R({ok:true,status:'tool_calls',runId:b.runId,state:'s1',credits:cr,
+          calls:[{id:'p',name:'get_project',input:{},label:'Looking at your project'},{id:'f',name:'find_silences',input:{minSec:0.5},label:'Finding pauses'}]}); }
+        for(const r of b.results||[]) window.__cp.tools[r.id]=r.output;
+        const end=(window.__cp.tools.p||{}).durationSec||6;
+        return R({ok:true,status:'plan',runId:b.runId,state:'s2',credits:cr,plan:{title:'Tidy up',summary:'Trim the end and add a title.',
+          steps:[{id:'cut',text:'Cut the last second',reason:'It trails off',op:{op:'cut_range',startSec:end-1,endSec:end}},
+                 {id:'t',text:'Add a title',reason:'Hook',op:{op:'add_title',type:'intro',text:'Copilot test',atSec:0}}]}}); };""")
+    js("document.querySelectorAll('input,textarea').forEach(e=>e.blur())")
+    key('j', ctrl=True)
+    ok("Ctrl+J opens Copilot", wait("document.querySelector('.bv-cp.open')", 10))
+    cp_len0 = js(TIMELINE_END); cp_undo0 = js("return " + st + ".undoStack.length")
+    js("const t=document.querySelector('[data-cp=input]'); t.value='Trim the end and add a title'; t.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('[data-cp=send]').click()")
+    ok("Copilot runs the look tools and shows a plan", wait("document.querySelector('[data-cp-card=plan]')", 30), str(js("return Object.keys(window.__cp.tools)")))
+    js("document.querySelector('[data-cp=preview]').click()"); time.sleep(0.6)
+    gold = js("return document.querySelectorAll('.bv-cp-added').length")
+    prev_len = js(TIMELINE_END)
+    ok("preview shows the edit with gold marks, before anything is applied", gold >= 1 and prev_len < cp_len0 - 0.5 and js("return " + st + ".undoStack.length") == cp_undo0, f"{gold} gold, {cp_len0:.2f}s -> {prev_len:.2f}s")
+    js("document.querySelector('.bv-cp-card [data-cp=apply]').click()"); time.sleep(0.6)
+    cp_undo1 = js("return " + st + ".undoStack.length"); cp_len1 = js(TIMELINE_END)
+    ok("Apply is one Undo step", cp_undo1 == cp_undo0 + 1 and abs(cp_len1 - prev_len) < 0.05, f"undo {cp_undo0} -> {cp_undo1}")
+    js("document.querySelectorAll('input,textarea').forEach(e=>e.blur())")
+    key('z', ctrl=True)
+    ok("one Ctrl+Z undoes everything Copilot did", abs(js(TIMELINE_END) - cp_len0) < 0.05 and not js("return " + st + ".edl.motionGraphics.some(g=>g.text==='Copilot test')"))
+    d.save_screenshot(os.path.join(OUT, "desktop-copilot.png"))
+    js("document.querySelector('[data-cp=close]')?.click()")
+
     # "Script error." is the browser's opaque report for errors inside third-party scripts
     # (Google sign-in / fonts loaded from other sites); it carries no detail and isn't ours.
     errs = [e for e in (js("return window.__errs") or []) if e.strip() != "Script error."]
