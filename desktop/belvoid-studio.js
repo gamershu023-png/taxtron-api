@@ -20,6 +20,7 @@ import { installExportModal } from "./export-modal.js";
 import { installClipActions } from "./clip-actions.js";
 import { installTemplateStudio } from "./template-studio.js";
 import { installAiStudio } from "./ai-studio.js";
+import { installCopilotPanel } from "./copilot-panel.js";
 import { installUiPolish } from "./ui-polish.js";
 import { installMediaThumbs } from "./media-thumbs.js";
 import { installEffectsBrowser } from "./effects-browser.js";
@@ -259,6 +260,7 @@ export function installBelvoidStudio(baseHost) {
   installClipActions(host, registry);
   // AI on real speech: transcript editor, fillers, captions, best clips, smart reframe.
   const ai = installAiStudio(host, registry);
+  installCopilotPanel(host, registry, { ai });
   host.ai = ai;
   baseHost.ai = ai;
   if (window.__TAXTRON_DESKTOP__) window.__TAXTRON_DESKTOP__.ai = ai;

@@ -19,6 +19,7 @@ export const KEYMAP = [
   ["ctrl+shift+e", "export.frame", false],
   ["ctrl+i", "media.import", false],
   ["ctrl+t", "templates.open", true],
+  ["ctrl+j", "copilot.toggle", true],
   ["ctrl+z", "edit.undo", false],
   ["ctrl+y", "edit.redo", false],
   ["ctrl+shift+z", "edit.redo", false],
