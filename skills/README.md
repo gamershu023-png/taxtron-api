@@ -6,7 +6,7 @@ Six editing recipes that let an AI agent edit videos with Belvoid Studio's own e
 |---|---|---|---|
 | `belvoid-shorts-pack` | "Make 3 Shorts from this video" | Best moments, 9:16, captions, hook title, one file per Short | Transcript (1/min, cached) |
 | `belvoid-podcast-clips` | "Clip my podcast" | Tightens pauses, 3–8 clips with speaker-safe framing, YouTube chapters | Transcript |
-| `belvoid-festival-offer` | "Diwali sale video for my shop, 20% off" | Festival template, offer text, voiceover, music, 9:16 + 16:9 | None from an agent |
+| `belvoid-festival-offer` | "Diwali sale video for my shop, 20% off" | Festival template, offer text, voiceover, music, 9:16 + 16:9 | None (voiceover at its usual price) |
 | `belvoid-hinglish-captions` | "Add Hinglish captions" | Roman-script Hinglish word-pop captions + .srt | Transcript (Devanagari converts free) |
 | `belvoid-clean-talking-head` | "Clean up my video" | Fillers, pauses, loudness, de-hum, hiss gate, light look | Transcript |
 | `belvoid-youtube-chapters` | "Add chapters" | Chapter markers + description text, YouTube's rules | Transcript |
@@ -74,6 +74,7 @@ Open the `.belvoid` file in Studio to adjust anything; Ctrl+Z there undoes a who
 ## For developers
 
 - Recipes: `edit/belvoid-recipes.js` (copied to `desktop/` by `node scripts/sync-shared.mjs`). In Node: `await import("./edit/belvoid-recipes.js")`, then `globalThis.BelvoidRecipes`.
+- Copilot: `copilotStart(id, ctx, params)` gives `{mode, recipeId, recipeBrief}` for the server's start call; `toCopilotSteps(plan)` converts to the server's `{id, text, reason, op:{op, ...fields}}` steps. Modes: quick (free), plan (20), pro (60).
 - API: `listRecipes()`, `matchRecipe(text)`, `paramsFromText(id, text)`, `resolveParams(id, params)`, `estimateCredits(id, ctx, {via})`, `buildPlan(id, ctx, params, {via})`, `recipeBrief(id, params)`, `romanizeHinglish(text)`, `chapterPlan(ctx)`, `pickMoments(ctx)`.
 - `ctx`: `{ durationSec, words: [{t, ts, te}], highlights: [{ts, te, title, hook, score}], chapters: [{t, label}], hasTranscript }`, times in timeline seconds.
 - Tests: `node tests/belvoid-recipes.test.mjs` (also checks every SKILL.md and that every op name exists in Edit Ops v1).

@@ -57,10 +57,12 @@
   const PRICES = Object.freeze({
     transcribePerMin: 1,
     highlightsPer20Min: 3,
-    copilotPlan: 20,
     copilotQuick: 0,
-    templateText: 10
+    copilotPlan: 20,
+    copilotPro: 60
   });
+  // Copilot server modes (docs/copilot-api.md): quick = Haiku, plan = Sonnet, pro = Opus.
+  const MODE_PRICE = Object.freeze({ quick: PRICES.copilotQuick, plan: PRICES.copilotPlan, pro: PRICES.copilotPro });
 
   const r3 = (n) => Math.round(n * 1000) / 1000;
   const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
@@ -406,14 +408,15 @@
     return { style: params.captionStyle || "pop", script: params.script || "auto", aspect: aspect || undefined };
   }
 
-  function creditsFor(recipe, ctx, { via = "copilot" } = {}) {
+  function creditsFor(recipe, ctx, opts) {
+    const via = opts?.via || "copilot";
     const min = Math.max(1, Math.ceil(totalSec(ctx) / 60));
     const hasTranscript = !!(ctx?.hasTranscript || (Array.isArray(ctx?.words) && ctx.words.length));
     const transcript = recipe.needs.includes("transcript") && !hasTranscript ? min * PRICES.transcribePerMin : 0;
     let ai = 0;
-    if (via === "copilot") ai = recipe.copilotCredits;
+    if (via === "copilot") ai = MODE_PRICE[opts?.mode || recipe.mode] ?? MODE_PRICE.plan;
     else if (recipe.needs.includes("best_moments") && !(ctx?.highlights || []).length) ai = Math.max(1, Math.ceil(totalSec(ctx) / 1200)) * PRICES.highlightsPer20Min;
-    return { transcript, ai, total: transcript + ai, via, note: recipe.creditNote };
+    return { transcript, ai, total: transcript + ai, via, mode: via === "copilot" ? opts?.mode || recipe.mode : null, note: recipe.creditNote };
   }
 
   const RECIPES = [
@@ -427,7 +430,7 @@
       keywords: ["short", "shorts", "reel", "reels", "clips for instagram", "vertical", "9:16", "tiktok"],
       summary: "Finds the best moments, cuts each to a 15–59 s vertical Short with captions and a hook title, and renders them.",
       needs: ["transcript", "best_moments"],
-      copilotCredits: PRICES.copilotPlan,
+      mode: "plan",
       creditNote: "Transcript (1 per minute, cached) + plan. Rendering is free.",
       params: [
         { key: "count", label: "How many Shorts", type: "int", min: 1, max: 5, def: 3 },
@@ -472,7 +475,7 @@
       keywords: ["podcast", "interview", "episode", "conversation", "guest", "clip my"],
       summary: "Cleans pauses in the full episode, finds 5–8 clip-worthy moments with speaker-safe framing, and writes YouTube chapters.",
       needs: ["transcript", "best_moments", "silences"],
-      copilotCredits: PRICES.copilotPlan,
+      mode: "plan",
       creditNote: "Transcript (1 per minute, cached) + plan. Rendering is free.",
       params: [
         { key: "count", label: "Clips", type: "int", min: 3, max: 8, def: 6 },
@@ -516,8 +519,8 @@
       keywords: ["diwali", "holi", "festival", "offer", "sale", "discount", "% off", "christmas", "new year", "independence", "tyohar", "tyohaar"],
       summary: "Picks a festival template, fills in the offer text (Hindi or English), adds a voiceover and music, and makes 9:16 and 16:9 versions.",
       needs: ["templates"],
-      copilotCredits: PRICES.templateText,
-      creditNote: "About 10 credits for the AI text; template, voiceover, music and rendering are free.",
+      mode: "quick",
+      creditNote: "Free quick Copilot edit; template, music and rendering are free. Voiceover uses its usual price.",
       params: [
         { key: "festival", label: "Festival", type: "enum", values: ["diwali", "holi", "independence", "newyear", "christmas"], def: "diwali" },
         { key: "shop", label: "Shop name", type: "text", def: "" },
@@ -560,7 +563,7 @@
       keywords: ["hinglish", "roman hindi", "subtitles", "captions", "caption", "subtitle"],
       summary: "Word-timed captions in Roman-script Hinglish with the word-pop style, plus an .srt file.",
       needs: ["transcript"],
-      copilotCredits: PRICES.copilotQuick,
+      mode: "quick",
       creditNote: "Transcript only (1 per minute, cached). Devanagari transcripts are converted free on your PC.",
       params: [
         { key: "captionStyle", label: "Caption style", type: "enum", values: ["pop", "classic", "lowerthird", "typewriter"], def: "pop" },
@@ -587,7 +590,7 @@
       keywords: ["clean", "cleanup", "clean up", "um", "umm", "filler", "pause", "silence", "dead air", "saaf", "talking head"],
       summary: "Removes long pauses and filler words, evens the loudness, removes hum and room hiss, and adds a light clean look.",
       needs: ["transcript", "silences"],
-      copilotCredits: PRICES.copilotPlan,
+      mode: "plan",
       creditNote: "Transcript (1 per minute, cached) + plan. Cleanup itself is free.",
       params: [
         { key: "fillers", label: "Remove ums and ahs", type: "bool", def: true },
@@ -623,8 +626,8 @@
       keywords: ["chapter", "chapters", "timestamps", "timestamp", "description", "sections"],
       summary: "Chapter markers and description text (0:00 Intro …) from the transcript, following YouTube's rules.",
       needs: ["transcript"],
-      copilotCredits: 3,
-      creditNote: "Transcript (1 per minute, cached) + 3 credits for chapter titles in Copilot. Free from an outside agent.",
+      mode: "quick",
+      creditNote: "Transcript (1 per minute, cached). Chapter titles are a free quick Copilot edit.",
       params: [{ key: "everySec", label: "About one chapter every (s)", type: "int", min: 30, max: 900, def: 120 }],
       brief:
         "Add YouTube chapters. Read the transcript and find where the topic changes; the first chapter is 0:00, at least 3 chapters, each at least 10 seconds (aim for about one every {everySec} s). Titles are 2 to 5 words in the speaker's language, like a table of contents, not clickbait. Pass your chapters to the recipe as ctx.chapters; the recipe enforces YouTube's rules.",
@@ -659,7 +662,7 @@
   function listRecipes() {
     return RECIPES.map((r) => ({
       id: r.id, name: r.name, chip: r.chip, chipHi: r.chipHi, icon: r.icon, summary: r.summary,
-      says: r.says.slice(), needs: r.needs.slice(), creditNote: r.creditNote,
+      says: r.says.slice(), needs: r.needs.slice(), mode: r.mode, creditNote: r.creditNote,
       params: r.params.map((x) => ({ ...x, values: x.values ? x.values.slice() : undefined }))
     }));
   }
@@ -764,6 +767,43 @@
     return r.brief.replace(/\{(\w+)\}/g, (m, k) => (vals[k] != null && vals[k] !== "" ? String(vals[k]) : m));
   }
 
+  /**
+   * Plan steps in the Copilot server's shape (docs/copilot-api.md):
+   * `[{ id, text, reason, op: { op, ...fields } }]`. Variant steps are converted the same way.
+   */
+  function toCopilotSteps(planOrSteps) {
+    const steps = Array.isArray(planOrSteps) ? planOrSteps : planOrSteps?.steps || [];
+    let n = 0;
+    const conv = (st, prefix) =>
+      st.map((s) => {
+        const id = `${prefix}${++n}`;
+        const fields = { ...(s.args || {}) };
+        if (s.op === OP.makeVariants && Array.isArray(fields.variants)) {
+          fields.variants = fields.variants.map((v) => ({ ...v, steps: conv(v.steps || [], `${id}.`) }));
+        }
+        return { id, text: s.text || s.why, reason: s.why, op: { op: s.op, ...fields } };
+      });
+    return conv(steps, "s");
+  }
+
+  /** The recipe part of a Copilot `start` request: `{ mode, recipeId, recipeBrief }` (brief <= 20,000 chars). */
+  function copilotStart(id, ctx, rawParams) {
+    const r = getRecipe(id);
+    if (!r) throw new Error(`Unknown recipe: ${id}`);
+    const params = resolveParams(r, rawParams);
+    const brief = recipeBrief(id, params);
+    let baseline = "";
+    try {
+      const plan = buildPlan(id, ctx || {}, params);
+      baseline = JSON.stringify({ title: plan.title, steps: toCopilotSteps(plan), notes: plan.notes });
+    } catch (e) {
+      baseline = "";
+    }
+    const head = `${brief}\n\nRecipe settings: ${JSON.stringify(params)}`;
+    const full = baseline ? `${head}\n\nBaseline plan from the recipe (refine it, keep the same op shapes, fix times from the transcript):\n${baseline}` : head;
+    return { mode: r.mode, recipeId: r.id, recipeBrief: full.length <= 20000 ? full : head.slice(0, 20000) };
+  }
+
   /** Every op name a recipe can emit (tests check them against Edit Ops v1). */
   function opNames() {
     return Object.values(OP);
@@ -771,8 +811,8 @@
 
   const api = {
     version: RECIPES_VERSION,
-    OP, LOOK, PRICES,
-    listRecipes, getRecipe, resolveParams, matchRecipe, paramsFromText, estimateCredits, buildPlan, recipeBrief, opNames,
+    OP, LOOK, PRICES, MODE_PRICE,
+    listRecipes, getRecipe, resolveParams, matchRecipe, paramsFromText, estimateCredits, buildPlan, recipeBrief, opNames, toCopilotSteps, copilotStart,
     romanizeHinglish, pickMoments, chapterPlan, pausesFromWords, formatChapterTime, detectFestival, parseOffer
   };
   global.BelvoidRecipes = api;

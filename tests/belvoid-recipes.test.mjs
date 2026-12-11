@@ -228,6 +228,36 @@ assert.deepEqual(
   { transcript: 10, ai: 20, total: 30 }
 );
 assert.equal(R.estimateCredits("shorts-pack", { durationSec: 600 }, { via: "agent" }).ai, 3);
+// Copilot server prices per mode: quick 0, plan 20, pro 60.
+assert.deepEqual(R.listRecipes().map((r) => r.mode), ["plan", "plan", "quick", "quick", "plan", "quick"]);
+assert.equal(R.estimateCredits("youtube-chapters", { durationSec: 600, hasTranscript: true }).total, 0);
+assert.equal(R.estimateCredits("festival-offer", {}).total, 0);
+assert.equal(R.estimateCredits("shorts-pack", { durationSec: 600, hasTranscript: true }, { mode: "pro" }).total, 60);
+
+// Copilot server shape: [{id, text, reason, op:{op, ...fields}}], variants converted too.
+{
+  const plan = R.buildPlan("shorts-pack", ctx, { count: 2 });
+  const cs = R.toCopilotSteps(plan);
+  assert.equal(cs.length, 1);
+  assert.equal(cs[0].op.op, R.OP.makeVariants);
+  assert.ok(cs[0].id && cs[0].text && cs[0].reason);
+  const inner = cs[0].op.variants[0].steps;
+  assert.equal(inner[0].op.op, R.OP.keepRanges);
+  assert.deepEqual(inner[0].op.ranges, plan.steps[0].args.variants[0].steps[0].args.ranges);
+  assert.ok(!("args" in inner[0]) && !("args" in inner[0].op));
+  const ids = new Set();
+  const walk = (st) => st.forEach((s) => { assert.ok(!ids.has(s.id), "unique step ids"); ids.add(s.id); if (s.op.variants) s.op.variants.forEach((v) => walk(v.steps)); });
+  walk(cs);
+  const flat = R.toCopilotSteps(R.buildPlan("clean-talking-head", ctx, {}));
+  assert.deepEqual(flat[2].op, { op: R.OP.setAudio, loudnessLufs: -14, deHum: true, noiseGate: true, noiseGateDb: -42 });
+  const start = R.copilotStart("shorts-pack", ctx, { count: 3 });
+  assert.equal(start.mode, "plan");
+  assert.equal(start.recipeId, "shorts-pack");
+  assert.ok(start.recipeBrief.length <= 20000 && start.recipeBrief.includes("Baseline plan") && start.recipeBrief.includes('"op":"make_variants"'));
+  // A 3-hour transcript still fits: the baseline is dropped before the brief is cut.
+  const long = R.copilotStart("podcast-clips", { ...talk(20), durationSec: 10800 }, {});
+  assert.ok(long.recipeBrief.length <= 20000);
+}
 assert.equal(R.estimateCredits("shorts-pack", { durationSec: 600, hasTranscript: true, highlights: [{}] }, { via: "agent" }).total, 0);
 // Recipe prices match the AI Studio price list.
 const core = read("desktop/transcript-core.js");
