@@ -86,6 +86,8 @@ jobs:
           node tests/ai-director-json.test.mjs
           node tests/template-library.test.mjs
           node tests/desktop-templates.test.mjs
+          node tests/ai-tools.test.mjs
+          node tests/copilot.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
