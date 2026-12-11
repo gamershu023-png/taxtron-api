@@ -12,6 +12,7 @@ import { resolveClipProps, clipTimelineDuration, allKeyTimes, setKeyframe, clipL
 import { transitionVisual, drawMotionGraphics } from "./transitions-mg.js";
 import { createDeckPool } from "./playback-decks.js";
 import { drawCaptions } from "./captions-engine.js";
+import { normalizeBgKey, rgbToUv, hexToRgb, keyImageData } from "./bg-key-core.js";
 import { installBelvoidStudio } from "./belvoid-studio.js";
 import {
   isTauriRuntime,
@@ -374,6 +375,12 @@ class ProgramViewerRenderer {
         uniform int uGrade;
         uniform float uOpacity;
         uniform float uBgRemoval;
+        uniform float uKeyOn;     // background removal (chroma key), mirrors ffmpeg chromakey
+        uniform vec2 uKeyUV;      // key colour chroma, 0..255
+        uniform float uKeySim;
+        uniform float uKeyBlend;
+        uniform float uKeyDespill; // 1 green, 2 blue
+        uniform vec3 uKeyBack;     // what shows where the background was
         uniform float uFaceMask;
         uniform float uExposure;
         uniform float uTemp;
@@ -410,6 +417,17 @@ class ProgramViewerRenderer {
             c = texture(uTex, vUv);
           }
           vec3 col = c.rgb;
+          float keyA = 1.0;
+          if (uKeyOn > 0.5 && uBlur < 0.5) {
+            vec3 c255 = c.rgb * 255.0;
+            float ku = -0.168736 * c255.r - 0.331264 * c255.g + 0.5 * c255.b + 128.0;
+            float kv = 0.5 * c255.r - 0.418688 * c255.g - 0.081312 * c255.b + 128.0;
+            vec2 d = vec2(ku, kv) - uKeyUV;
+            float diff = sqrt(dot(d, d) / (255.0 * 255.0 * 2.0));
+            keyA = uKeyBlend > 0.0001 ? clamp((diff - uKeySim) / uKeyBlend, 0.0, 1.0) : step(uKeySim, diff);
+            if (keyA < 1.0 && uKeyDespill > 1.5) col.b = min(col.b, max(col.r, col.g));
+            else if (keyA < 1.0 && uKeyDespill > 0.5) col.g = min(col.g, max(col.r, col.b));
+          }
           vec2 screenUv = gl_FragCoord.xy / max(uViewport, vec2(1.0));
           bool before = uSplit > 0.0 && screenUv.x < uSplit;
           if (before) {
@@ -460,14 +478,8 @@ class ProgramViewerRenderer {
             col *= 1.0 - smoothstep(0.25, 0.85, vd) * uVignette * 0.85;
           }
 
-          // Non-destructive AI Background Isolation studio backdrop preview
-          if (uBgRemoval > 0.5) {
-            vec2 centered = (vScreenUv - vec2(0.5, 0.48)) * vec2(1.45, 1.15);
-            float dist = length(centered);
-            float fgMask = 1.0 - smoothstep(0.42, 0.76, dist);
-            vec3 studioBackdrop = mix(vec3(0.04, 0.08, 0.15), vec3(0.09, 0.20, 0.26), vScreenUv.y);
-            col = mix(studioBackdrop, col * 1.05, fgMask);
-          }
+          // Background removal: what shows where the background was (export: chromakey + backdrop)
+          if (keyA < 1.0) col = mix(uKeyBack, col, keyA);
 
           // Non-destructive AI Object / Face Mask subject focus vignette
           if (uFaceMask > 0.5) {
@@ -536,6 +548,12 @@ class ProgramViewerRenderer {
         uGrade: gl.getUniformLocation(prog, "uGrade"),
         uOpacity: gl.getUniformLocation(prog, "uOpacity"),
         uBgRemoval: gl.getUniformLocation(prog, "uBgRemoval"),
+        uKeyOn: gl.getUniformLocation(prog, "uKeyOn"),
+        uKeyUV: gl.getUniformLocation(prog, "uKeyUV"),
+        uKeySim: gl.getUniformLocation(prog, "uKeySim"),
+        uKeyBlend: gl.getUniformLocation(prog, "uKeyBlend"),
+        uKeyDespill: gl.getUniformLocation(prog, "uKeyDespill"),
+        uKeyBack: gl.getUniformLocation(prog, "uKeyBack"),
         uFaceMask: gl.getUniformLocation(prog, "uFaceMask"),
         uRot: gl.getUniformLocation(prog, "uRot"),
         uAspect: gl.getUniformLocation(prog, "uAspect"),
@@ -704,13 +722,6 @@ class ProgramViewerRenderer {
         ctx.fillRect(0, 0, w, h);
       }
 
-      if (primaryClip?.bgRemoval) {
-        const grad = ctx.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.24, w * 0.5, h * 0.48, Math.max(w, h) * 0.58);
-        grad.addColorStop(0, "rgba(10, 18, 32, 0)");
-        grad.addColorStop(1, "rgba(11, 24, 38, 0.82)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-      }
 
       if (primaryClip?.faceMask) {
         const grad = ctx.createRadialGradient(w * 0.5, h * 0.44, Math.min(w, h) * 0.2, w * 0.5, h * 0.44, Math.max(w, h) * 0.62);
@@ -721,6 +732,35 @@ class ProgramViewerRenderer {
       }
     }
     ctx.restore();
+  }
+
+  /** A V2-V6 frame with its background removed (preview at up to 640 px wide; export uses ffmpeg). */
+  keyedFrame(el, nw, nh, key, cacheId) {
+    try {
+      const scale = Math.min(1, 640 / Math.max(1, nw));
+      const cw = Math.max(2, Math.round(nw * scale));
+      const ch = Math.max(2, Math.round(nh * scale));
+      this.keyCanvases = this.keyCanvases || new Map();
+      let cv = this.keyCanvases.get(cacheId);
+      if (!cv) {
+        cv = document.createElement("canvas");
+        this.keyCanvases.set(cacheId, cv);
+        if (this.keyCanvases.size > 8) this.keyCanvases.delete(this.keyCanvases.keys().next().value);
+      }
+      if (cv.width !== cw || cv.height !== ch) {
+        cv.width = cw;
+        cv.height = ch;
+      }
+      const kctx = cv.getContext("2d", { willReadFrequently: true });
+      kctx.clearRect(0, 0, cw, ch);
+      kctx.drawImage(el, 0, 0, cw, ch);
+      const img = kctx.getImageData(0, 0, cw, ch);
+      keyImageData(img.data, key);
+      kctx.putImageData(img, 0, 0);
+      return cv;
+    } catch {
+      return null; // tainted or not ready: draw the plain frame
+    }
   }
 
   renderFrame(activeClips, edl, playheadSec) {
@@ -795,7 +835,18 @@ class ProgramViewerRenderer {
           );
           gl.uniform1i(this.uniforms.uGrade, this.gradeIndex(edl.colorGrade));
           gl.uniform1f(this.uniforms.uOpacity, opacity);
-          gl.uniform1f(this.uniforms.uBgRemoval, primaryClip?.bgRemoval ? 1.0 : 0.0);
+          gl.uniform1f(this.uniforms.uBgRemoval, 0.0); // old look-only flag; real removal is bgKey
+          const bgKey = normalizeBgKey(primaryClip?.bgKey);
+          gl.uniform1f(this.uniforms.uKeyOn, bgKey ? 1.0 : 0.0);
+          if (bgKey) {
+            const [ku, kv] = rgbToUv(...hexToRgb(bgKey.color));
+            gl.uniform2f(this.uniforms.uKeyUV, ku, kv);
+            gl.uniform1f(this.uniforms.uKeySim, bgKey.similarity);
+            gl.uniform1f(this.uniforms.uKeyBlend, bgKey.blend);
+            gl.uniform1f(this.uniforms.uKeyDespill, bgKey.mode === "green" ? 1 : bgKey.mode === "blue" ? 2 : 0);
+            const back = bgKey.backdrop === "color" ? hexToRgb(bgKey.backdropColor) : [8, 11, 18];
+            gl.uniform3f(this.uniforms.uKeyBack, back[0] / 255, back[1] / 255, back[2] / 255);
+          }
           gl.uniform1f(this.uniforms.uFaceMask, primaryClip?.faceMask ? 1.0 : 0.0);
           if (bgTf) {
             // Blurred, full-frame copy behind the whole picture (sampled from small mip levels)
@@ -912,9 +963,12 @@ class ProgramViewerRenderer {
       ctx.scale(ov.flipH ? -1 : 1, ov.flipV ? -1 : 1);
       if (ov.flipH) [cl, cr] = [cr, cl];
       if (ov.flipV) [ct, cb] = [cb, ct];
+      const ovKey = normalizeBgKey(ov.bgKey);
+      const ovSrc = ovKey ? this.keyedFrame(ovEl, nw, nh, ovKey, ov.id) : null;
+      const sx = ovSrc ? ovSrc.width / Math.max(1, nw) : 1;
       ctx.drawImage(
-        ovEl,
-        nw * cl, nh * ct, Math.max(1, nw * (1 - cl - cr)), Math.max(1, nh * (1 - ct - cb)),
+        ovSrc || ovEl,
+        nw * cl * sx, nh * ct * sx, Math.max(1, nw * (1 - cl - cr) * sx), Math.max(1, nh * (1 - ct - cb) * sx),
         -drawW / 2 + drawW * cl, -drawH / 2 + drawH * ct,
         drawW * (1 - cl - cr), drawH * (1 - ct - cb)
       );
@@ -928,10 +982,9 @@ class ProgramViewerRenderer {
     drawCaptions(ctx, edl, playheadSec, w, h);
 
     // Active AI visual effect badge indicator (subtle non-blocking HUD corner)
-    if (primaryClip && (primaryClip.bgRemoval || primaryClip.faceMask)) {
+    if (primaryClip && primaryClip.faceMask) {
       ctx.save();
       const tags = [];
-      if (primaryClip.bgRemoval) tags.push("AI BG ISOLATION");
       if (primaryClip.faceMask) tags.push("AI FACE MASK");
       const label = tags.join(" · ");
       ctx.font = "700 10px ui-monospace, monospace";
@@ -3267,7 +3320,7 @@ function syncAiToolButtonStates() {
   const clip = getTargetVideoClipForTool();
   const edl = store.edl;
   const activeMap = {
-    bg_removal: Boolean(clip?.bgRemoval),
+    bg_removal: Boolean(clip?.bgKey?.mode),
     face_mask: Boolean(clip?.faceMask),
     color_assist: edl.colorGrade !== "none",
     audio_enhance: Boolean(edl.enableLoudnorm && edl.enableSidechainDucking),
@@ -3280,6 +3333,10 @@ function syncAiToolButtonStates() {
 }
 
 async function runAiTool(toolId) {
+  // 2.9.0: real AI voiceover (Sarvam + Gemini, on credits) and background removal have their own panels.
+  const bvModules = window.__TAXTRON_DESKTOP__ || {};
+  if (toolId === "voiceover" && bvModules.voiceover?.open) return bvModules.voiceover.open($("copilotPromptInput")?.value || "");
+  if (toolId === "bg_removal" && bvModules.bgRemove?.open) return bvModules.bgRemove.open();
   if (state.isAiRunning) {
     showToast("Another AI action is currently running...");
     return;

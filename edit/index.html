@@ -611,22 +611,25 @@
             <div class="ai-asset-card">
               <div class="ai-asset-head">
                 <strong>AI Voiceover</strong>
-                <span class="asset-tag">Edge-TTS EN + Sarvam IN</span>
+                <span class="asset-tag">Indian voices on credits · free English</span>
               </div>
               <select id="aiVoiceEngineSelect" class="studio-select" aria-label="Voiceover engine and language">
-                <option value="tts_sarvam:hi-IN">Sarvam AI — Hindi (हिन्दी)</option>
-                <option value="tts_sarvam:en-IN">Sarvam AI — Indian English</option>
-                <option value="tts_sarvam:mr-IN">Sarvam AI — Marathi (मराठी)</option>
-                <option value="tts_sarvam:ta-IN">Sarvam AI — Tamil (தமிழ்)</option>
-                <option value="tts_sarvam:te-IN">Sarvam AI — Telugu (తెలుగు)</option>
-                <option value="tts_sarvam:bn-IN">Sarvam AI — Bengali (বাংলা)</option>
-                <option value="tts_sarvam:gu-IN">Sarvam AI — Gujarati (ગુજરાતી)</option>
+                <option value="tts_sarvam:hi-IN">AI voice — Hindi / Hinglish (हिन्दी)</option>
+                <option value="tts_sarvam:en-IN">AI voice — Indian English</option>
+                <option value="tts_sarvam:mr-IN">AI voice — Marathi (मराठी)</option>
+                <option value="tts_sarvam:ta-IN">AI voice — Tamil (தமிழ்)</option>
+                <option value="tts_sarvam:te-IN">AI voice — Telugu (తెలుగు)</option>
+                <option value="tts_sarvam:bn-IN">AI voice — Bengali (বাংলা)</option>
+                <option value="tts_sarvam:gu-IN">AI voice — Gujarati (ગુજરાતી)</option>
+                <option value="tts_sarvam:kn-IN">AI voice — Kannada (ಕನ್ನಡ)</option>
+                <option value="tts_sarvam:ml-IN">AI voice — Malayalam (മലയാളം)</option>
+                <option value="tts_sarvam:pa-IN">AI voice — Punjabi (ਪੰਜਾਬੀ)</option>
                 <option value="tts_edge:en-US-JennyNeural">Edge-TTS Neural — English US Female ($0)</option>
                 <option value="tts_edge:en-US-GuyNeural">Edge-TTS Neural — English US Male ($0)</option>
                 <option value="tts_edge:en-IN-NeerjaNeural">Edge-TTS Neural — English India Female ($0)</option>
                 <option value="tts_free:en-US">Browser Instant Preview — English ($0)</option>
               </select>
-              <textarea id="aiVoiceScript" aria-label="Voiceover script" class="studio-input" rows="2" placeholder="Write voiceover script (Hindi, Hinglish, or English)..." maxlength="500"></textarea>
+              <textarea id="aiVoiceScript" aria-label="Voiceover script" class="studio-input" rows="2" placeholder="Write voiceover script (Hindi, Hinglish, or English)..." maxlength="600"></textarea>
               <button type="button" id="generateVoiceBtn" class="btn btn-primary compact-btn full-width">✦ Generate Voiceover</button>
               <div id="aiVoiceStatus" class="asset-status hidden"></div>
               <div id="activeVoiceBar" class="active-media-bar hidden">

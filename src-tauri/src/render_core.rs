@@ -215,6 +215,7 @@ struct VideoClipItem {
     #[allow(dead_code)]
     has_audio: Option<bool>,
     #[serde(default)]
+    #[allow(dead_code)]
     bg_removal: bool,
     #[serde(default)]
     face_mask: bool,
@@ -255,6 +256,84 @@ struct VideoClipItem {
     /// Freeze frame: hold the source frame at `start_sec` for the clip's length (no audio).
     #[serde(default)]
     freeze: bool,
+    /// Background removal (green/blue screen or any solid colour), see desktop/bg-key-core.js.
+    #[serde(default)]
+    bg_key: Option<BgKey>,
+}
+
+/// Background removal settings for one clip (chroma key + what shows behind it).
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BgKey {
+    #[serde(default)]
+    mode: String,
+    #[serde(default)]
+    color: String,
+    #[serde(default)]
+    similarity: f64,
+    #[serde(default)]
+    blend: f64,
+    #[serde(default)]
+    backdrop: String,
+    #[serde(default)]
+    backdrop_color: String,
+}
+
+fn clean_hex(c: &str, fallback: &str) -> String {
+    let t = c.trim().trim_start_matches('#');
+    if t.len() == 6 && t.chars().all(|ch| ch.is_ascii_hexdigit()) {
+        t.to_ascii_uppercase()
+    } else {
+        fallback.to_string()
+    }
+}
+
+/// The clip's chroma key, cleaned like normalizeBgKey() in desktop/bg-key-core.js.
+fn bg_key_of(clip: &VideoClipItem) -> Option<BgKey> {
+    let k = clip.bg_key.as_ref()?;
+    let mode = k.mode.trim();
+    if !matches!(mode, "green" | "blue" | "color") {
+        return None;
+    }
+    let default_color = match mode {
+        "blue" => "0047BB",
+        _ => "00B140",
+    };
+    let backdrop = match k.backdrop.trim() {
+        "color" | "dark" | "none" => k.backdrop.trim().to_string(),
+        _ => "none".to_string(),
+    };
+    Some(BgKey {
+        mode: mode.to_string(),
+        color: clean_hex(&k.color, default_color),
+        similarity: if k.similarity > 0.0 { k.similarity.clamp(0.05, 0.6) } else { 0.15 },
+        blend: if k.blend.is_finite() { k.blend.clamp(0.0, 0.3) } else { 0.08 },
+        backdrop,
+        backdrop_color: clean_hex(&k.backdrop_color, "101826"),
+    })
+}
+
+/// ffmpeg filters that turn the key colour see-through (same text as ffmpegKeyFilter() in JS).
+fn bg_key_filter(k: &BgKey) -> String {
+    let despill = match k.mode.as_str() {
+        "green" => ",despill=type=green",
+        "blue" => ",despill=type=blue",
+        _ => "",
+    };
+    format!(
+        "format=yuva444p,chromakey=color=0x{}:similarity={}:blend={}{despill},format=rgba",
+        k.color,
+        fmt_num(k.similarity),
+        fmt_num(k.blend)
+    )
+}
+
+/// Shortest decimal text for a number (0.22 -> "0.22", 0.1 -> "0.1"), like JS String(n).
+fn fmt_num(v: f64) -> String {
+    let r = (v * 1000.0).round() / 1000.0;
+    let s = format!("{r:.3}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    if s.is_empty() { "0".to_string() } else { s.to_string() }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1345,6 +1424,7 @@ fn clip_needs_composite(clip: &VideoClipItem) -> bool {
         || clip.opacity < 0.999
         || clip_fit_mode(clip) != "fill"
         || clip_pans(clip)
+        || bg_key_of(clip).is_some()
 }
 
 /// True when a clip is moved off-centre (static position or position keyframes).
@@ -1675,9 +1755,9 @@ fn build_timeline_graph(
         if clip.face_mask {
             extra_fx.push_str(",vignette=PI/5");
         }
-        if clip.bg_removal {
-            extra_fx.push_str(",eq=contrast=1.06:saturation=1.04");
-        }
+        // `bg_removal` (old flag) was a look only; real background removal is `bg_key`.
+        let key = bg_key_of(clip);
+        let key_fx = key.as_ref().map(|k| format!(",{}", bg_key_filter(k))).unwrap_or_default();
 
         let fi = clip.fade_in_sec.clamp(0.0, clip_dur * 0.5);
         let fo = clip.fade_out_sec.clamp(0.0, clip_dur * 0.5);
@@ -1719,16 +1799,20 @@ fn build_timeline_graph(
                     "[{blur_src}]scale={out_w}:{out_h}:force_original_aspect_ratio=increase,crop={out_w}:{out_h},setsar=1,boxblur={blur_r}:2,eq=brightness=-0.06:saturation=0.9,format=rgba[{bg_label}]"
                 ));
                 filter_parts.push(format!(
-                    "[{main_src}]{frame_fit},setsar=1{extra_fx},format=rgba{}[{src_label}]",
+                    "[{main_src}]{frame_fit},setsar=1{extra_fx}{key_fx},format=rgba{}[{src_label}]",
                     build_clip_transform_block(clip, head, punch)
                 ));
             } else {
                 filter_parts.push(format!(
-                    "{src_chain},{frame_fit},setsar=1{extra_fx},format=rgba{}[{src_label}]",
+                    "{src_chain},{frame_fit},setsar=1{extra_fx}{key_fx},format=rgba{}[{src_label}]",
                     build_clip_transform_block(clip, head, punch)
                 ));
+                let back = match key.as_ref() {
+                    Some(k) if k.backdrop == "color" => k.backdrop_color.clone(),
+                    _ => "080B12".to_string(),
+                };
                 filter_parts.push(format!(
-                    "color=c=0x080B12:s={out_w}x{out_h}:r={fps}:d={seg_len:.3},format=rgba[{bg_label}]"
+                    "color=c=0x{back}:s={out_w}x{out_h}:r={fps}:d={seg_len:.3},format=rgba[{bg_label}]"
                 ));
             }
             let px = pos_expr(clip, "posX", clip.pos_x, head, pos_mul);
@@ -1862,8 +1946,9 @@ fn build_timeline_graph(
             )
         };
         filter_parts.push(format!(
-            "[{in_idx}:v]{img_loop_prefix}{ov_trim}{},scale={ov_w}:{ov_h}:force_original_aspect_ratio=decrease,format=rgba{transform}{fades}[{ov_label}]",
-            flip_filters(ov)
+            "[{in_idx}:v]{img_loop_prefix}{ov_trim}{},scale={ov_w}:{ov_h}:force_original_aspect_ratio=decrease{},format=rgba{transform}{fades}[{ov_label}]",
+            flip_filters(ov),
+            bg_key_of(ov).map(|k| format!(",{}", bg_key_filter(&k))).unwrap_or_default()
         ));
         let px = pos_expr(ov, "posX", ov.pos_x, t0, pos_mul);
         let py = pos_expr(ov, "posY", ov.pos_y, t0, pos_mul);

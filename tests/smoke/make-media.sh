@@ -3,6 +3,7 @@
 #   talk.mp4  12 s, 1280x720, a tone with two silent gaps (3-5 s and 8-9.5 s) like pauses in speech
 #   music.wav 20 s background tone
 #   web-photo.jpg / web-clip.mp4 / web-song.mp3  stand-ins for Media Finder downloads
+#   greenscreen.mp4  6 s green screen with a red box (background removal)
 set -euo pipefail
 out="${1:-$(dirname "$0")/.media}"
 mkdir -p "$out"
@@ -13,4 +14,7 @@ ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=523:duration=20" -af "volu
 ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=size=1080x1920:rate=1" -frames:v 1 "$out/web-photo.jpg"
 ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=720x1280:rate=30:duration=5" -c:v libx264 -pix_fmt yuv420p "$out/web-clip.mp4"
 ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=440:duration=40" -af "volume=0.4" -c:a libmp3lame -b:a 96k "$out/web-song.mp3"
+# Green screen: a red "person" box moving over a studio-green background (background removal)
+ffmpeg -loglevel error -y -f lavfi -i "color=c=0x00B140:size=1280x720:rate=30:duration=6,drawbox=x='520+t*20':y=200:w=240:h=320:color=red:t=fill" \
+  -c:v libx264 -pix_fmt yuv420p "$out/greenscreen.mp4"
 echo "$out"

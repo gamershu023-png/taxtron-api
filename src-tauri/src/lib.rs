@@ -3072,6 +3072,80 @@ mod tests {
     }
 
     #[test]
+    fn test_green_screen_key_renders_with_real_ffmpeg() {
+        use std::process::Command;
+        if Command::new("ffmpeg").arg("-version").output().is_err() {
+            eprintln!("ffmpeg not found; skipping green screen test");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("belvoid_key_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        // "Person" = a red box in the middle of a green screen; background = solid blue.
+        let gs = dir.join("greenscreen.mp4");
+        let bg = dir.join("blue.mp4");
+        for (out, src) in [
+            (&gs, "color=c=0x00B140:s=320x180:d=3:r=30,drawbox=x=120:y=50:w=80:h=80:color=red:t=fill"),
+            (&bg, "color=c=blue:s=320x180:d=3:r=30"),
+        ] {
+            let st = Command::new("ffmpeg")
+                .args(["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", src, "-c:v", "libx264", "-pix_fmt", "yuv420p", out.to_str().unwrap()])
+                .output()
+                .unwrap();
+            assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+        }
+        let g = gs.to_string_lossy().replace('\\', "\\\\");
+        let b = bg.to_string_lossy().replace('\\', "\\\\");
+        // 0-1 s: blue V1 with the keyed clip on V2 (blue shows through). 1-2 s: keyed clip on V1 with an orange backdrop.
+        let json = format!(r##"{{
+          "width":320,"height":180,"fps":30,"enableLoudnorm":false,"enableSidechainDucking":false,
+          "videoClips":[
+            {{"sourcePath":"{b}","track":"V1","startSec":0,"endSec":1,"timelineStartSec":0}},
+            {{"sourcePath":"{g}","track":"V1","startSec":1,"endSec":2,"timelineStartSec":1,"bgKey":{{"mode":"green","color":"#00B140","similarity":0.2,"blend":0.05,"backdrop":"color","backdropColor":"#FF8800"}}}},
+            {{"sourcePath":"{g}","track":"V2","startSec":0,"endSec":1,"timelineStartSec":0,"bgKey":{{"mode":"green","similarity":0.2,"blend":0.05,"backdrop":"none"}}}}
+          ],
+          "audioClips":[]
+        }}"##);
+        let edl: TimelineEdl = serde_json::from_str(&json).expect("edl parses");
+        let (rg, rb) = (g.replace("\\\\", "\\"), b.replace("\\\\", "\\"));
+        let mut idx_map = HashMap::new();
+        idx_map.insert(rb.clone(), 0usize);
+        idx_map.insert(rg.clone(), 1usize);
+        let mut probes = HashMap::new();
+        for p in [&rb, &rg] {
+            probes.insert(p.clone(), MediaProbe { duration_sec: 3.0, width: 320, height: 180, has_audio: false, has_video: true });
+        }
+        let mut audio = edl.audio_clips.clone();
+        let graph = build_timeline_graph(&edl, edl.video_clips.clone(), &mut audio, &idx_map, &probes, 320, 180, 30, None).expect("graph builds");
+        let joined = graph.filter_parts.join(";");
+        assert!(joined.contains("chromakey=color=0x00B140:similarity=0.2:blend=0.05,despill=type=green"), "{joined}");
+        assert!(joined.contains("color=c=0xFF8800"), "{joined}");
+        let out = dir.join("out.mp4");
+        let res = Command::new("ffmpeg")
+            .args(["-y", "-hide_banner", "-loglevel", "error", "-i", &rb, "-i", &rg, "-filter_complex", &joined, "-map", "[vout]", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", out.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert!(res.status.success(), "render failed: {}\nGRAPH: {}", String::from_utf8_lossy(&res.stderr), graph.filter_parts.join(";\n"));
+        let px = |t: f64, x: u32, y: u32| -> (u8, u8, u8) {
+            let o = Command::new("ffmpeg")
+                .args(["-hide_banner", "-loglevel", "error", "-ss", &format!("{t:.2}"), "-i", out.to_str().unwrap(), "-frames:v", "1", "-vf", &format!("crop=2:2:{x}:{y}"), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+                .output()
+                .unwrap();
+            assert!(o.stdout.len() >= 3, "pixel grab failed: {}", String::from_utf8_lossy(&o.stderr));
+            (o.stdout[0], o.stdout[1], o.stdout[2])
+        };
+        let corner = px(0.5, 20, 20);
+        assert!(corner.2 > 180 && corner.1 < 80, "green should be gone and blue V1 show through, got {corner:?}");
+        let person = px(0.5, 160, 90);
+        assert!(person.0 > 180 && person.1 < 80 && person.2 < 80, "the red 'person' stays, got {person:?}");
+        let backdrop = px(1.5, 20, 20);
+        assert!(backdrop.0 > 200 && backdrop.1 > 100 && backdrop.1 < 170 && backdrop.2 < 60, "orange backdrop on V1, got {backdrop:?}");
+        let person2 = px(1.5, 160, 90);
+        assert!(person2.0 > 180 && person2.1 < 80, "person on V1 stays, got {person2:?}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn test_parse_silencedetect_output() {
         let log = "[silencedetect @ 0x1] silence_start: 1.2\n[silencedetect @ 0x1] silence_end: 2.5 | silence_duration: 1.3\n[silencedetect @ 0x1] silence_start: 7.75\n";
         let r = parse_silencedetect(log, 9.0);

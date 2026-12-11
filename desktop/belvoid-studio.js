@@ -20,6 +20,8 @@ import { installExportModal } from "./export-modal.js";
 import { installClipActions } from "./clip-actions.js";
 import { installTemplateStudio } from "./template-studio.js";
 import { installAiStudio } from "./ai-studio.js";
+import { installVoiceover } from "./voiceover-panel.js";
+import { installBgRemove } from "./bg-remove-panel.js";
 import { installCopilotPanel } from "./copilot-panel.js";
 import { installByok } from "./byok-panel.js";
 import { installUiPolish } from "./ui-polish.js";
@@ -264,6 +266,10 @@ export function installBelvoidStudio(baseHost) {
   installClipActions(host, registry);
   // AI on real speech: transcript editor, fillers, captions, best clips, smart reframe.
   const ai = installAiStudio(host, registry);
+  // AI voiceover on credits: Sarvam voices, Gemini stands in (2.9.0).
+  host.voiceover = installVoiceover(host, registry);
+  // Remove background: green/blue screen or plain colour, live preview, free (2.9.0).
+  host.bgRemove = installBgRemove(host, registry);
   installByok(host, registry);
   installCopilotPanel(host, registry, { ai });
   host.ai = ai;

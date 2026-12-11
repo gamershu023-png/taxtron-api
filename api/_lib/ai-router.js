@@ -402,12 +402,13 @@ export function isClaude5Model(model) {
  * Request body for the Messages API. Claude 5 models think adaptively (thinking counts toward
  * max_tokens, so leave room) and reject sampling parameters; older ids keep `temperature`.
  */
-export function buildAnthropicBody({ model, maxOutputTokens = 8192, temperature = 0.35, effort = "medium", system = "", userPrompt = "" }) {
+export function buildAnthropicBody({ model, maxOutputTokens = 8192, temperature = 0.35, effort = "medium", system = "", userPrompt = "", userContent = null }) {
   const body = {
     model,
     max_tokens: maxOutputTokens,
     system,
-    messages: [{ role: "user", content: String(userPrompt || "") }]
+    // userContent: optional content blocks (e.g. images + text) instead of a plain prompt.
+    messages: [{ role: "user", content: Array.isArray(userContent) && userContent.length ? userContent : String(userPrompt || "") }]
   };
   if (isClaude5Model(model)) {
     body.max_tokens = Math.max(16000, Number(maxOutputTokens) || 0);
@@ -426,6 +427,7 @@ export async function callAnthropicJson({
   model = DEFAULT_CLAUDE_SONNET_MODEL,
   systemInstruction = "",
   userPrompt = "",
+  userContent = null,
   temperature = 0.35,
   maxOutputTokens = 8192,
   timeoutMs = 45000,
@@ -459,7 +461,7 @@ export async function callAnthropicJson({
           "x-api-key": cleanKey,
           "anthropic-version": ANTHROPIC_VERSION
         },
-        body: JSON.stringify(buildAnthropicBody({ model, maxOutputTokens, temperature, effort, system: systemWithJsonGuard, userPrompt })),
+        body: JSON.stringify(buildAnthropicBody({ model, maxOutputTokens, temperature, effort, system: systemWithJsonGuard, userPrompt, userContent })),
         signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout
           ? AbortSignal.timeout(timeoutMs)
           : undefined

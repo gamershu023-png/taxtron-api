@@ -9,6 +9,7 @@
  * - Manual post-AI edit-delta tracking for Ultra Creator DNA (`styleProfile`) learning
  */
 import { applyPlanInPlace, validatePlan } from "./edit-ops.js";
+import { normalizeBgKey } from "./bg-key-core.js";
 
 export const VIDEO_TRACKS = ["V1", "V2", "V3", "V4", "V5", "V6"];
 export const AUDIO_TRACKS = ["A1", "A2", "A3", "A4", "A5", "A6"];
@@ -1188,7 +1189,7 @@ export class EdlStore {
 
         if (Array.isArray(aiEdl.cuts) && aiEdl.cuts.length > 0) {
           const prevV1 = edl.videoClips.filter((c) => c.track === "V1");
-          const prevFxByMedia = new Map(prevV1.map((c) => [c.mediaId, { bgRemoval: Boolean(c.bgRemoval), faceMask: Boolean(c.faceMask) }]));
+          const prevFxByMedia = new Map(prevV1.map((c) => [c.mediaId, { bgRemoval: Boolean(c.bgRemoval), faceMask: Boolean(c.faceMask), bgKey: normalizeBgKey(c.bgKey) }]));
           const nonV1 = edl.videoClips.filter((c) => c.track !== "V1");
           const newV1 = [];
           let cursor = 0;
@@ -1225,6 +1226,7 @@ export class EdlStore {
               hasAudio: Boolean(media.hasAudio),
               bgRemoval: Boolean(cut.bgRemoval ?? prevFx.bgRemoval),
               faceMask: Boolean(cut.faceMask ?? prevFx.faceMask),
+              ...(prevFx.bgKey ? { bgKey: { ...prevFx.bgKey } } : {}),
               peaks: media.peaks || [],
               transition: desktopTransition(cut.transition),
               provisionalDuration: false,
@@ -1405,7 +1407,8 @@ export class EdlStore {
           flipH: Boolean(c.flipH),
           flipV: Boolean(c.flipV),
           fitMode: FIT_MODES.includes(c.fitMode) ? c.fitMode : "fill",
-          freeze: Boolean(c.freeze)
+          freeze: Boolean(c.freeze),
+          bgKey: normalizeBgKey(c.bgKey)
         })),
       audioClips: edl.audioClips
         .filter((a) => !a.mute && audioTrackOn(a.track))

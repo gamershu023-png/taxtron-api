@@ -42,14 +42,15 @@ async function generateSarvamTts({ text, languageCode, speaker, pace, apiKey }) 
         "Content-Type": "application/json"
       },
       signal: controller.signal,
+      // Bulbul v3 request shape (v2's `inputs` / `target_language_code` were retired).
       body: JSON.stringify({
-        inputs: [cleanText],
-        target_language_code: targetLang,
-        speaker: String(speaker || "anushka").slice(0, 32),
+        text: cleanText,
+        language_code: targetLang,
+        speaker: /^[a-z]{2,20}$/.test(String(speaker || "")) && speaker !== "anushka" ? speaker : "priya",
         pace: Math.max(0.6, Math.min(1.6, Number(pace) || 1.05)),
         speech_sample_rate: 22050,
         enable_preprocessing: true,
-        model: "bulbul:v2"
+        model: String(process.env.SARVAM_TTS_MODEL || "bulbul:v3")
       })
     });
   } catch (fetchErr) {
@@ -76,7 +77,7 @@ async function generateSarvamTts({ text, languageCode, speaker, pace, apiKey }) 
   return {
     ok: true,
     mode: "tts_sarvam",
-    model: "sarvam-bulbul-v2",
+    model: "sarvam-bulbul",
     languageCode: targetLang,
     mimeType: "audio/wav",
     audioBase64

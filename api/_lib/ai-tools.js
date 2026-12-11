@@ -15,6 +15,19 @@ import { getAdminDb, resolveVerifiedUid } from "./firebase-admin.js";
 import { enforceRateLimit } from "./security.js";
 import { reserveCreditAmount, settleOrRefundRun } from "./wallet.js";
 import { handleCopilot, COPILOT_MODES } from "./copilot.js";
+import { runWithFallback, providerKey, describeFallbacks } from "./ai-fallback.js";
+import {
+  VOICE_PRICES,
+  voiceoverCost,
+  voiceOptions,
+  parseVoiceoverInput,
+  parseTranslateInput,
+  parseScriptInput,
+  runVoiceover,
+  runTranslate,
+  runVoiceScript,
+  sarvamChatJson
+} from "./voice-tools.js";
 
 export const AI_TOOL_PRICES = Object.freeze({
   transcribePerMin: 1,
@@ -280,35 +293,50 @@ async function runHighlights(req, { sentences, count, minSec, maxSec, notes }) {
     .filter(Boolean)
     .join("\n\n");
 
-  const anthropicKey = String(process.env.ANTHROPIC_API_KEY || "").trim();
-  if (anthropicKey) {
-    try {
+  // Claude Sonnet first, then Gemini Flash, then Sarvam 105B (see ai-fallback.js).
+  const runners = {
+    claude: async () => {
       const r = await callAnthropicJson({
-        apiKey: anthropicKey,
+        apiKey: providerKey("claude"),
         model: String(process.env.ANTHROPIC_SONNET_MODEL || DEFAULT_CLAUDE_SONNET_MODEL),
         systemInstruction: HIGHLIGHTS_SYSTEM,
         userPrompt,
         maxOutputTokens: 16000,
         effort: "low",
-        timeoutMs: 50000
+        timeoutMs: 50000,
+        fetchImpl: req._fetch || globalThis.fetch
       });
-      if (Array.isArray(r.parsed?.clips)) return { clips: r.parsed.clips, model: r.model };
-    } catch (err) {
-      console.warn("[ai-assist] Claude highlights failed, using Gemini:", err?.message || err);
+      if (!Array.isArray(r.parsed?.clips) || !r.parsed.clips.length) throw httpError(502, "Claude found no clips.");
+      return { clips: r.parsed.clips, model: r.model };
+    },
+    gemini: async () => {
+      const g = await callGeminiJson({
+        apiKey: providerKey("gemini"),
+        genAI: req._genAI || null,
+        models: [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
+        agentKey: "agent1",
+        systemInstruction: HIGHLIGHTS_SYSTEM,
+        parts: [{ text: userPrompt }],
+        temperature: 0.4,
+        maxOutputTokens: 12000
+      });
+      if (!Array.isArray(g.parsed?.clips) || !g.parsed.clips.length) throw httpError(502, "Gemini found no clips.");
+      return { clips: g.parsed.clips, model: g.model };
+    },
+    sarvam: async () => {
+      const p = await sarvamChatJson({ system: HIGHLIGHTS_SYSTEM, user: userPrompt, apiKey: providerKey("sarvam"), fetchImpl: req._fetch || globalThis.fetch });
+      if (!Array.isArray(p?.clips) || !p.clips.length) throw httpError(502, "Sarvam found no clips.");
+      return { clips: p.clips, model: "sarvam-105b" };
     }
-  }
-  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
-  const g = await callGeminiJson({
-    apiKey,
-    genAI: req._genAI || null,
-    models: [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
-    agentKey: "agent1",
-    systemInstruction: HIGHLIGHTS_SYSTEM,
-    parts: [{ text: userPrompt }],
-    temperature: 0.4,
-    maxOutputTokens: 12000
-  });
-  return { clips: Array.isArray(g.parsed?.clips) ? g.parsed.clips : [], model: g.model };
+  };
+  const out = await runWithFallback("highlights", runners, { keys: geminiKeys(req) });
+  return { ...out.result, provider: out.provider };
+}
+
+/** Tests inject a fake Gemini client instead of a key; count it as "configured". */
+function geminiKeys(req) {
+  if (!req?._genAI) return null;
+  return { gemini: true, claude: providerKey("claude"), sarvam: providerKey("sarvam") };
 }
 
 // ---------------------------------------------------------------- smart reframe
@@ -360,17 +388,34 @@ export async function handleAssist(req, res) {
   try {
     if (task === "prices") {
       const copilot = Object.fromEntries(Object.entries(COPILOT_MODES).map(([k, v]) => [k, v.credits]));
-      return res.status(200).json({ ok: true, prices: AI_TOOL_PRICES, copilot });
+      return res.status(200).json({ ok: true, prices: AI_TOOL_PRICES, copilot, voice: voiceOptions(), fallbacks: describeFallbacks() });
     }
     // Belvoid Copilot (agent loop) has its own sign-in, credits and limits: see copilot.js.
     if (task === "copilot") return handleCopilot(req, res);
-    if (task !== "highlights" && task !== "reframe") throw httpError(400, "Unknown AI task.");
+    if (!["highlights", "reframe", "voiceover", "translate", "voice_script"].includes(task)) throw httpError(400, "Unknown AI task.");
+    // Check the input before anything is charged.
+    const voiceInput =
+      task === "voiceover" ? parseVoiceoverInput(body) : task === "translate" ? parseTranslateInput(body) : task === "voice_script" ? parseScriptInput(body) : null;
     const { uid, db } = await requireUser(req);
+    const limits = { reframe: [120, 600], voiceover: [60, 400], translate: [40, 300], voice_script: [30, 200] }[task] || [20, 200];
     if (
       await enforceRateLimit(req, res, [
-        { name: `assist-${task}`, key: `uid:${uid}`, limit: task === "reframe" ? 120 : 20, windowSec: 600 }
+        { name: `assist-${task}`, key: `uid:${uid}`, limit: limits[0], windowSec: 600 },
+        { name: `assist-${task}-day`, key: `uid:${uid}`, limit: limits[1], windowSec: 86400 }
       ])
     ) return;
+
+    if (voiceInput) {
+      const amount =
+        task === "voiceover" ? voiceoverCost(voiceInput.text) : task === "translate" ? VOICE_PRICES.translatePerRun : VOICE_PRICES.scriptPerRun;
+      const run = task === "voiceover" ? runVoiceover : task === "translate" ? runTranslate : runVoiceScript;
+      const { result, reservation } = await withCredits(
+        { db, uid, amount, runId: cleanRunId(body.runId, task === "voiceover" ? "vo" : task === "translate" ? "tl" : "vs"), kind: task },
+        () => run(req, voiceInput)
+      );
+      if (result.fellBack?.length) console.warn(`[ai-assist:${task}] ${result.provider} stood in for ${result.fellBack.join(", ")}`);
+      return res.status(200).json({ ok: true, ...result, creditsCharged: reservation?.required || 0, balanceAfter: reservation?.balanceAfter });
+    }
 
     if (task === "highlights") {
       const sentences = sanitizeSentenceInput(body.sentences);
@@ -384,9 +429,7 @@ export async function handleAssist(req, res) {
       const { result, reservation } = await withCredits(
         { db, uid, amount, runId: cleanRunId(body.runId, "hl"), kind: "highlights" },
         async () => {
-          const r = await runHighlights(req, { sentences, count, minSec, maxSec, notes });
-          if (!r.clips.length) throw httpError(502, "The AI did not find clips.");
-          return r;
+          return runHighlights(req, { sentences, count, minSec, maxSec, notes });
         }
       );
       return res.status(200).json({
@@ -404,28 +447,53 @@ export async function handleAssist(req, res) {
       .map((f) => ({ t: Number(f?.t) || 0, data: String(f?.jpegBase64 || "").replace(/^data:[^,]+,/, "") }))
       .filter((f) => f.data && f.data.length < 200_000);
     if (!frames.length) throw httpError(400, "No video frames were sent.");
-    const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
     const { result, reservation } = await withCredits(
       { db, uid, amount: AI_TOOL_PRICES.reframePerBatch, runId: cleanRunId(body.runId, "rf"), kind: "reframe" },
       async () => {
-        const parts = [];
-        frames.forEach((f, i) => {
-          parts.push({ text: `Frame ${i}:` });
-          parts.push({ inlineData: { data: f.data, mimeType: "image/jpeg" } });
-        });
-        parts.push({ text: `Return the subject box for each of the ${frames.length} frames.` });
-        const g = await callGeminiJson({
-          apiKey,
-          genAI: req._genAI || null,
-          models: [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
-          agentKey: "agent3",
-          systemInstruction: REFRAME_SYSTEM,
-          parts,
-          responseSchema: REFRAME_SCHEMA,
-          temperature: 0.1,
-          maxOutputTokens: 8000
-        });
-        return { points: framesToPoints(frames, g.parsed?.frames), model: g.model };
+        const ask = `Return the subject box for each of the ${frames.length} frames.`;
+        const runners = {
+          gemini: async () => {
+            const parts = [];
+            frames.forEach((f, i) => {
+              parts.push({ text: `Frame ${i}:` });
+              parts.push({ inlineData: { data: f.data, mimeType: "image/jpeg" } });
+            });
+            parts.push({ text: ask });
+            const g = await callGeminiJson({
+              apiKey: providerKey("gemini"),
+              genAI: req._genAI || null,
+              models: [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
+              agentKey: "agent3",
+              systemInstruction: REFRAME_SYSTEM,
+              parts,
+              responseSchema: REFRAME_SCHEMA,
+              temperature: 0.1,
+              maxOutputTokens: 8000
+            });
+            return { points: framesToPoints(frames, g.parsed?.frames), model: g.model };
+          },
+          claude: async () => {
+            const content = [];
+            frames.forEach((f, i) => {
+              content.push({ type: "text", text: `Frame ${i}:` });
+              content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: f.data } });
+            });
+            content.push({ type: "text", text: `${ask} Return JSON: {"frames":[{"i":int,"found":bool,"box_2d":[ymin,xmin,ymax,xmax]}]} on a 0-1000 scale.` });
+            const r = await callAnthropicJson({
+              apiKey: providerKey("claude"),
+              model: String(process.env.ANTHROPIC_SONNET_MODEL || DEFAULT_CLAUDE_SONNET_MODEL),
+              systemInstruction: REFRAME_SYSTEM,
+              userContent: content,
+              maxOutputTokens: 16000,
+              effort: "low",
+              timeoutMs: 50000,
+              fetchImpl: req._fetch || globalThis.fetch
+            });
+            return { points: framesToPoints(frames, r.parsed?.frames), model: r.model };
+          }
+        };
+        const out = await runWithFallback("reframe", runners, { keys: geminiKeys(req) });
+        return { ...out.result, provider: out.provider };
       }
     );
     return res.status(200).json({

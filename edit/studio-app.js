@@ -4855,18 +4855,30 @@
         (Exporter && typeof Exporter.getUserId === "function" && Exporter.getUserId()) ||
         (state.user && state.user.uid) ||
         "guest";
-      const payload = isEdge
-        ? { mode: "tts_edge", text, voiceName: param || "en-US-JennyNeural", userId }
-        : { mode: "tts_sarvam", text, languageCode: param || "hi-IN" };
-
-      const res = await fetch(`${API_BASE}/generate-audio`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Voiceover generation failed (HTTP ${res.status})`);
+      let data;
+      if (isEdge) {
+        const res = await fetch(`${API_BASE}/generate-audio`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: "tts_edge", text, voiceName: param || "en-US-JennyNeural", userId })
+        });
+        data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Voiceover generation failed (HTTP ${res.status})`);
+      } else {
+        // Indian AI voices run on Belvoid credits: Sarvam first, Gemini stands in if Sarvam is down.
+        const auth = Exporter && typeof Exporter.getAuthHeaders === "function" ? await Exporter.getAuthHeaders().catch(() => ({})) : {};
+        if (!auth || !auth.Authorization) {
+          throw new Error("Sign in with Google to use AI voices (new accounts get 30 free credits). The English Edge-TTS voices are free.");
+        }
+        const res = await fetch(`${API_BASE}/ai-assist`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...auth },
+          body: JSON.stringify({ task: "voiceover", text: text.slice(0, 600), language: param || "hi-IN", voice: "priya", runId: `web${Date.now().toString(36)}` })
+        });
+        data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Voiceover generation failed (HTTP ${res.status})`);
+        if (data.provider && data.provider !== "sarvam") data.model = `${data.provider} voice (Sarvam was busy)`;
+        if (data.creditsCharged) data.model = `${data.model || data.provider}, ${data.creditsCharged} credit${data.creditsCharged === 1 ? "" : "s"}`;
       }
 
       if (data.clientSynthesize && !data.audioUrl && !data.audioBase64) {
@@ -4905,10 +4917,10 @@
       setEdl(next, true, { turnType: "manual_edit" });
       setAssetStatus(
         dom.aiVoiceStatus,
-        `✓ Voiceover ready (${data.model || (isEdge ? "edge-tts-neural" : "sarvam:bulbul:v2")}) — auto-ducks music & normalizes to -14 LUFS`,
+        `✓ Voiceover ready (${data.model || (isEdge ? "edge-tts-neural" : "sarvam")}) — auto-ducks music & normalizes to -14 LUFS`,
         false
       );
-      showToast(`${isEdge ? "Edge-TTS Neural ($0)" : "Sarvam AI"} voiceover attached!`, "gold");
+      showToast(`${isEdge ? "Edge-TTS Neural ($0)" : "AI"} voiceover attached!`, "gold");
     } catch (err) {
       setAssetStatus(dom.aiVoiceStatus, err.message || "Voiceover generation failed.", true);
     } finally {
@@ -5406,6 +5418,18 @@
     }
 
     if (dom.generateVoiceBtn) dom.generateVoiceBtn.addEventListener("click", handleGenerateVoiceover);
+    // Show the price before running: AI voices cost 1 credit per 300 characters, Edge/browser voices are free.
+    const updateVoicePrice = () => {
+      if (!dom.generateVoiceBtn) return;
+      const sel = (dom.aiVoiceEngineSelect && dom.aiVoiceEngineSelect.value) || "";
+      const n = ((dom.aiVoiceScript && dom.aiVoiceScript.value) || "").trim().length;
+      const paid = sel.startsWith("tts_sarvam");
+      const cost = Math.max(1, Math.ceil(n / 300));
+      dom.generateVoiceBtn.textContent = paid ? (n ? `✦ Generate Voiceover (${cost} credit${cost === 1 ? "" : "s"})` : "✦ Generate Voiceover (1 credit / 300 characters)") : "✦ Generate Voiceover (free)";
+    };
+    if (dom.aiVoiceScript) dom.aiVoiceScript.addEventListener("input", updateVoicePrice);
+    if (dom.aiVoiceEngineSelect) dom.aiVoiceEngineSelect.addEventListener("change", updateVoicePrice);
+    updateVoicePrice();
     if (dom.clearVoiceBtn) {
       dom.clearVoiceBtn.addEventListener("click", () => {
         if (!state.edl) return;
