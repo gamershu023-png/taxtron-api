@@ -18,6 +18,7 @@ import { cloneEdlForHistory } from "./edl-store.js";
 import { materializeVariant } from "./edit-ops.js";
 import { applyTemplateToDraft } from "./template-studio.js";
 import { AI_API_BASE } from "./firebase-wallet.js";
+import { isTauriRuntime, pickExportOutputPath, revealInExplorer } from "./tauri-bridge.js";
 import { STICKERS } from "./effects-browser.js";
 import {
   COPILOT_MODES,
@@ -188,6 +189,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     abort: null
   };
   let preview = null; // { base, baseDirty, view: "after"|"before", result, diff }
+  const hooks = {}; // afterApplyHtml(applied) -> extra HTML on the Done card (Autopilot quality check)
   let internal = false;
 
   // ------------------------------------------------------------ server
@@ -341,8 +343,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
         continue;
       }
       if (reply.status === "plan") {
-        for (const p of ui.progress) p.done = true;
-        setPlan(normalizePlan(reply.plan));
+        await setPlan(normalizePlan(reply.plan));
         return;
       }
       if (reply.status === "message") {
@@ -430,6 +431,11 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
   /** "Change the plan" / answer a question: continue the same run, no extra charge. */
   async function revise(text) {
     const reply = String(text || "").trim().slice(0, 2000);
+    if (reply && !ui.runId && ui.source === "autopilot") {
+      // An Autopilot plan was made in the app: hand the change to Copilot as a new request.
+      send(`${ui.plan?.title || "Autopilot plan"}, but: ${reply}`);
+      return;
+    }
     if (!reply || !ui.runId || !ui.serverState) return;
     endPreview({ silent: true });
     ui.chat.push({ who: "you", text: reply });
@@ -461,13 +467,59 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     return ui.check;
   }
 
-  function setPlan(plan) {
+  const MEDIA_OPS = new Set(["add_broll", "add_music", "add_sticker"]);
+  const needsWebMedia = (plan) => (plan?.steps || []).some((s) => s.enabled && s.op && MEDIA_OPS.has(s.op.op) && !s.op.mediaId);
+
+  /** Fill B-roll / music / sticker steps with real media (free stock from the web) before preview. */
+  async function resolveMedia(plan) {
+    if (!host.webMedia || !needsWebMedia(plan)) return { failed: [] };
+    ui.phase = "running";
+    pushProgress("Finding free B-roll and music online");
+    const out = await host.webMedia.resolvePlanSteps(plan.steps, (label) => {
+      if (!ui.cancelled) pushProgress(label);
+    });
+    ui.mediaFailed = out.failed || [];
+    return out;
+  }
+
+  async function setPlan(plan, { source = "copilot" } = {}) {
     ui.plan = plan;
+    ui.source = source;
+    ui.mediaFailed = [];
+    try {
+      await resolveMedia(plan);
+    } catch (err) {
+      console.warn("[copilot] media resolve failed", err);
+    }
+    if (ui.cancelled) return;
+    for (const p of ui.progress) p.done = true;
     ui.phase = "plan";
     ui.guardOk = plan.allowLargeRemoval; // the user asked for a big cut in words; the box still shows
     ui.chat.push({ who: "ai", text: plan.summary || plan.title });
+    if (ui.mediaFailed.length) plan.warnings = [...(plan.warnings || []), `${ui.mediaFailed.length} B-roll or music step${ui.mediaFailed.length === 1 ? "" : "s"} found nothing online and will be skipped. Check your internet, or add them by hand from the Web tab.`];
     checkPlan();
     render();
+  }
+
+  /**
+   * Show a plan made in the app (Autopilot) with the same preview / Apply / one-Undo flow.
+   * `request` is what the chat shows as the user's ask.
+   */
+  async function showPlan(rawPlan, { request = "", source = "autopilot" } = {}) {
+    open({ focus: false });
+    endPreview({ silent: true });
+    ui.cancelled = false;
+    ui.runId = null;
+    ui.serverState = null;
+    ui.credits = null;
+    ui.error = "";
+    ui.check = null;
+    ui.progress = [];
+    ui.chat = request ? [{ who: "you", text: request }] : [];
+    ui.phase = "running";
+    render();
+    await setPlan(normalizePlan(rawPlan), { source });
+    return ui.check;
   }
 
   function guardBlocks() {
@@ -563,8 +615,9 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       return;
     }
     ui.phase = "applied";
-    ui.applied = { diff: check.diff, steps: check.editPlan.steps.length, skipped: check.unresolved, variants: check.variants };
+    ui.applied = { diff: check.diff, steps: check.editPlan.steps.length, skipped: check.unresolved, variants: check.variants, source: ui.source || "copilot", baseEdl: check.variants.length ? cloneEdlForHistory(store.edl) : null };
     host.renderPreviewNow();
+    document.dispatchEvent(new CustomEvent("belvoid:copilot-applied", { detail: { source: ui.applied.source, steps: ui.applied.steps } }));
     showToast("Copilot's edit is in. Press Ctrl+Z to undo everything it did.");
     render();
   }
@@ -781,6 +834,12 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       case "buy":
         document.querySelector("[data-buy-credits]")?.click?.();
         break;
+      case "credits":
+        host.webMedia?.copyCredits();
+        break;
+      case "export-all":
+        exportAll();
+        break;
       case "signin":
         document.getElementById("authActionBtn")?.click();
         break;
@@ -834,11 +893,76 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
   /** Results shelf: one card per separate video (e.g. 3 Shorts from make_variants). */
   function shelfHtml(variants, applied) {
     if (!variants.length) return "";
-    return `<div class="bv-cp-muted bv-cp-small">${variants.length} separate video${variants.length === 1 ? "" : "s"}${applied ? ". Open one to check it and export it; Ctrl+Z comes back here." : ", kept next to your edit."}</div><div class="bv-cp-results">${variants
+    const ex = ui.exporting;
+    const all = applied && variants.length > 1 && ui.applied?.baseEdl
+      ? `<div class="bv-cp-btns"><button type="button" class="btn btn-xs btn-gold" data-cp="export-all" ${ex ? "disabled" : ""} title="Save every video as its own MP4 file, one after the other">${ex ? `Exporting ${Math.min(ex.done + 1, ex.total)} of ${ex.total}…` : `Export all ${variants.length}`}</button></div>`
+      : "";
+    return all + `<div class="bv-cp-muted bv-cp-small">${variants.length} separate video${variants.length === 1 ? "" : "s"}${applied ? ". Open one to check it and export it; Ctrl+Z comes back here." : ", kept next to your edit."}</div><div class="bv-cp-results">${variants
       .map(
         (v) => `<div class="bv-cp-result"><b>${esc(v.name || `Video ${v.index + 1}`)}</b><span class="bv-cp-muted bv-cp-small">${fmt(v.startSec)} · ${Math.round(v.durationSec)} s</span><div class="bv-cp-btns"><button type="button" class="btn btn-xs" data-cp-seek="${Number(v.startSec) || 0}">▶ Play</button>${applied ? `<button type="button" class="btn btn-xs" data-cp-variant="${v.index}" title="Turn the timeline into this video so you can check and export it. Ctrl+Z comes back.">Open</button>` : ""}</div></div>`
       )
       .join("")}</div>`;
+  }
+
+  /**
+   * Export every video on the shelf in one go: pick the first file name, the rest follow
+   * (name_1.mp4, name_2.mp4, ...). Each one is rendered from the edit as it was applied, then the
+   * timeline is put back exactly as it was (nothing is added to Undo).
+   */
+  async function exportAll() {
+    const variants = ui.applied?.variants || [];
+    const base = ui.applied?.baseEdl;
+    if (!variants.length || !base) return;
+    if (!isTauriRuntime()) {
+      showToast("Exporting MP4 files needs the Belvoid Studio app on your PC.", "error");
+      return;
+    }
+    if (ui.exporting) return;
+    const title = (store.edl.projectTitle || "Belvoid").replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 40) || "Belvoid";
+    const first = await pickExportOutputPath(`${title}_Short_1.mp4`);
+    if (!first) return;
+    const stem = String(first).replace(/\.mp4$/i, "").replace(/_1$/, "");
+    const original = store.edl;
+    const dirty = store.dirty;
+    const done = [];
+    ui.exporting = { done: 0, total: variants.length, failed: 0 };
+    render();
+    try {
+      for (let k = 0; k < variants.length; k++) {
+        const v = variants[k];
+        let edl;
+        try {
+          edl = materializeVariant(base, v.index, opCtx());
+        } catch (err) {
+          ui.exporting.failed += 1;
+          continue;
+        }
+        swapIn(edl, "copilot-export-all");
+        host.renderPreviewNow();
+        const outputPath = `${stem}_${k + 1}.mp4`;
+        try {
+          const out = await host.startLocalDeliverRender({ outputPath, burnCaptions: true });
+          if (out) done.push(out.outputPath || outputPath);
+          else ui.exporting.failed += 1;
+        } catch (err) {
+          ui.exporting.failed += 1;
+          console.warn("[copilot] export-all failed", err);
+        }
+        ui.exporting.done = k + 1;
+        render();
+      }
+    } finally {
+      swapIn(original, "copilot-export-all-end");
+      store.dirty = dirty;
+      const failed = ui.exporting?.failed || 0;
+      ui.exporting = null;
+      host.renderPreviewNow();
+      render();
+      if (done.length) {
+        showToast(`Exported ${done.length} video${done.length === 1 ? "" : "s"}${failed ? ` (${failed} failed)` : ""}. They are next to ${done[0]}.`);
+        revealInExplorer(done[0]).catch(() => {});
+      } else showToast("No video was exported.", "error");
+    }
   }
 
   function openVariant(i) {
@@ -927,7 +1051,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
         return `${chatHtml()}${planHtml()}`;
       case "applied": {
         const d = ui.applied?.diff;
-        return `<div class="bv-cp-card" data-cp-card="applied"><h4><span class="bv-cp-spark">✦</span> Done</h4>${d ? `<div class="bv-cp-diff">${diffTags(d)}</div>` : ""}${ui.applied?.skipped?.length ? `<div class="bv-cp-warn">${ui.applied.skipped.length} step${ui.applied.skipped.length === 1 ? "" : "s"} that need music, voice or stickers from the internet were skipped in this version. Add those by hand from the Stock and Effects tabs.</div>` : ""}${shelfHtml(ui.applied?.variants || [], true)}<p>Tip: press <b>Ctrl+Z</b> to undo everything Copilot did, in one step.</p><div class="bv-cp-btns"><button type="button" class="btn btn-xs" data-cp="undo">Undo</button><button type="button" class="btn btn-xs btn-gold" data-cp="export">Export…</button><button type="button" class="btn btn-xs" data-cp="again">Ask again</button></div></div>`;
+        return `<div class="bv-cp-card" data-cp-card="applied"><h4><span class="bv-cp-spark">✦</span> Done</h4>${d ? `<div class="bv-cp-diff">${diffTags(d)}</div>` : ""}${ui.applied?.skipped?.length ? `<div class="bv-cp-warn">${ui.applied.skipped.length} step${ui.applied.skipped.length === 1 ? "" : "s"} (voiceover, or media that wasn't found online) ${ui.applied.skipped.length === 1 ? "was" : "were"} skipped. Add ${ui.applied.skipped.length === 1 ? "it" : "them"} by hand from the Web and Effects tabs.</div>` : ""}${(globalThis.BelvoidMediaFinder?.needsCredit(store.edl) || []).length ? `<div class="bv-cp-muted bv-cp-small">Some pictures or music from the web need a credit. <button type="button" class="btn btn-xs" data-cp="credits">Copy credits</button></div>` : ""}${typeof hooks.afterApplyHtml === "function" ? hooks.afterApplyHtml(ui.applied) || "" : ""}${shelfHtml(ui.applied?.variants || [], true)}<p>Tip: press <b>Ctrl+Z</b> to undo everything Copilot did, in one step.</p><div class="bv-cp-btns"><button type="button" class="btn btn-xs" data-cp="undo">Undo</button><button type="button" class="btn btn-xs btn-gold" data-cp="export">Export…</button><button type="button" class="btn btn-xs" data-cp="again">Ask again</button></div></div>`;
       }
       case "error": {
         const signin = /sign in/i.test(ui.error);
@@ -1027,7 +1151,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     });
   }
 
-  const api = { open, close, isOpen, send, revise, startPreview, endPreview, apply, discard, setView, ui, get preview() { return preview; } };
+  const api = { open, close, isOpen, send, revise, startPreview, endPreview, apply, discard, setView, showPlan, exportAll, render, hooks, ui, get preview() { return preview; } };
   host.copilot = api;
   if (typeof window !== "undefined") window.__belvoidCopilot = api;
   return api;

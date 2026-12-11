@@ -9,6 +9,14 @@
       "destination": "/api/broll?action=stock"
     },
     {
+      "source": "/api/media-search",
+      "destination": "/api/broll?action=search"
+    },
+    {
+      "source": "/api/media-resolve",
+      "destination": "/api/broll?action=resolve"
+    },
+    {
       "source": "/api/create-export-order",
       "destination": "/api/export-payment?action=create-order"
     },

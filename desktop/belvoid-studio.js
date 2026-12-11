@@ -24,6 +24,8 @@ import { installCopilotPanel } from "./copilot-panel.js";
 import { installUiPolish } from "./ui-polish.js";
 import { installMediaThumbs } from "./media-thumbs.js";
 import { installEffectsBrowser } from "./effects-browser.js";
+import { installWebMedia } from "./web-media.js";
+import { installAutopilot } from "./autopilot-panel.js";
 import { installSettings } from "./settings.js";
 import { installUpdateChecker, installWebDownloadBanner } from "./update-checker.js";
 import { MG_TEMPLATES } from "./transitions-mg.js";
@@ -274,6 +276,10 @@ export function installBelvoidStudio(baseHost) {
   installUiPolish(host, registry);
   const thumbs = installMediaThumbs(host);
   installEffectsBrowser(host, registry);
+  // Free photos / videos / music from the internet + "paste a link"; also fills Copilot media steps.
+  installWebMedia(host, registry);
+  // One-click Autopilot: pick a goal, get a finished, checked edit (preview + one Undo).
+  installAutopilot(host, registry);
   installSettings(host, registry, { thumbs });
 
   // ---------------------------------------------------------------- UI installs

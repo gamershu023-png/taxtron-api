@@ -2,10 +2,15 @@
 # Makes the two test files the smoke tests import:
 #   talk.mp4  12 s, 1280x720, a tone with two silent gaps (3-5 s and 8-9.5 s) like pauses in speech
 #   music.wav 20 s background tone
+#   web-photo.jpg / web-clip.mp4 / web-song.mp3  stand-ins for Media Finder downloads
 set -euo pipefail
 out="${1:-$(dirname "$0")/.media}"
 mkdir -p "$out"
 ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1280x720:rate=30:duration=12" -f lavfi -i "sine=frequency=300:duration=12" \
   -af "volume='if(between(t,3,5)+between(t,8,9.5),0,1)':eval=frame" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$out/talk.mp4"
 ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=523:duration=20" -af "volume=0.3" "$out/music.wav"
+# Web media fixtures (served as if they came from stock sites): a tall photo, a short clip, a song
+ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=size=1080x1920:rate=1" -frames:v 1 "$out/web-photo.jpg"
+ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=720x1280:rate=30:duration=5" -c:v libx264 -pix_fmt yuv420p "$out/web-clip.mp4"
+ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=440:duration=40" -af "volume=0.4" -c:a libmp3lame -b:a 96k "$out/web-song.mp3"
 echo "$out"

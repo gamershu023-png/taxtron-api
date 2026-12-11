@@ -3,6 +3,7 @@ import { getAgentModelChain, getAgentGenerationConfig } from "../lib/gemini-mode
 import { setCors } from "./_lib/cors.js";
 import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
 import { enforceRateLimit } from "./_lib/security.js";
+import { searchMedia, resolveMediaLink } from "./_lib/media-finder.js";
 
 const ADMIN_UID = "VxlPIeqMleUaw0cXuFM9TBbuhqt2";
 
@@ -422,6 +423,51 @@ async function handleGenerateAction(req, body, res) {
   });
 }
 
+/**
+ * Action: "search" (POST /api/media-search) — Media Finder: free pictures, clips and music from
+ * Pexels / Pixabay (server keys) + Openverse + Wikimedia, with licence and credit for each item.
+ */
+async function handleSearchAction(req, body, res) {
+  if (
+    await enforceRateLimit(req, res, [
+      { name: "media-search", limit: 40, windowSec: 300 },
+      { name: "media-search-day", limit: 600, windowSec: 86400 }
+    ])
+  ) return;
+  // A sentence instead of search words (e.g. a Hindi line from the transcript): turn it into 2-3
+  // English picture words with the free Gemini Flash-Lite helper this file already uses.
+  let input = body;
+  if (!String(body.q || "").trim() && String(body.scene || "").trim()) {
+    input = { ...body, q: await extractKeywordsFree(String(body.scene).slice(0, 300), 3) };
+  }
+  const out = await searchMedia(input, { fetchImpl: req._fetch || globalThis.fetch, env: req._env || process.env });
+  if (!out.ok) return res.status(400).json(out);
+  res.setHeader("Cache-Control", "private, max-age=300");
+  return res.status(200).json(out);
+}
+
+/**
+ * Action: "resolve" (POST /api/media-resolve) — "Paste a link". Signed-in users only. Checks the
+ * link with the SSRF guard and returns the direct media address. Never returns file bytes.
+ */
+async function handleResolveAction(req, body, res) {
+  let uid = "";
+  try {
+    uid = (await resolveVerifiedUid(req)).uid;
+  } catch {
+    uid = "";
+  }
+  if (!uid) return res.status(401).json({ error: "Sign in to add pictures or videos from a link.", code: "SIGN_IN" });
+  if (
+    await enforceRateLimit(req, res, [
+      { name: "media-resolve", key: `uid:${uid}`, limit: 30, windowSec: 600 },
+      { name: "media-resolve-day", key: `uid:${uid}`, limit: 200, windowSec: 86400 }
+    ])
+  ) return;
+  const out = await resolveMediaLink(String(body.url || "").slice(0, 2048), { lookup: req._lookup, requestImpl: req._request });
+  return res.status(out.ok ? 200 : 422).json(out);
+}
+
 function resolveAction(req, body) {
   const queryAction = typeof req.query?.action === "string" ? req.query.action.trim().toLowerCase() : "";
   if (queryAction) return queryAction;
@@ -430,6 +476,8 @@ function resolveAction(req, body) {
   if (bodyAction) return bodyAction;
 
   const urlStr = String(req.url || "").toLowerCase();
+  if (urlStr.includes("media-search")) return "search";
+  if (urlStr.includes("media-resolve")) return "resolve";
   if (urlStr.includes("stock-broll")) return "stock";
   if (urlStr.includes("generate-broll")) return "generate";
 
@@ -460,6 +508,14 @@ export default async function handler(req, res) {
       case "stock-broll":
         return await handleStockAction(body, res);
 
+      case "search":
+      case "media-search":
+        return await handleSearchAction(req, body, res);
+
+      case "resolve":
+      case "media-resolve":
+        return await handleResolveAction(req, body, res);
+
       case "generate":
       case "generate-broll":
         return await handleGenerateAction(req, body, res);
@@ -467,7 +523,7 @@ export default async function handler(req, res) {
       default:
         return res.status(400).json({
           error: `Unsupported broll action "${action}".`,
-          supportedActions: ["generate", "stock"]
+          supportedActions: ["generate", "stock", "search", "resolve"]
         });
     }
   } catch (err) {

@@ -25,6 +25,16 @@ the editors or the Firebase rules. `node tests/security.test.mjs` checks most of
 - `/api/render-status` POST needs `MODAL_WEBHOOK_SECRET`; GET only shows download links to the
   signed-in owner of the job.
 
+## Fetching things from the internet (Web media, 2.7.0)
+- `/api/media-search` only calls fixed stock APIs (Pexels, Pixabay, Openverse, Wikimedia); their keys
+  stay on the server and never reach the app. Rate limited per IP.
+- `/api/media-resolve` (paste a link) needs a sign-in, is rate limited per user and NEVER returns the
+  file's bytes, so it can't be used as an open proxy. https only, default port, no `user:pass@`, no IP
+  literals / internal names; every DNS answer must be a public address (checked in the socket's own
+  lookup, so DNS rebinding can't switch it); redirects followed by hand and re-checked; real file type
+  checked from the first bytes. Same rules in the desktop downloader (`src-tauri/src/web_media.rs`),
+  which also pins the connection to the checked address and caps the size while streaming.
+
 ## Browser side
 - CORS answers only belvoid.com, taxtron.in, this project's own `project-0wxuy*.vercel.app` URLs,
   localhost and the desktop app. Public read-only endpoints pass `{ anyOrigin: true }`.

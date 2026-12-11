@@ -1,20 +1,20 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.6.0",
+  "latestVersion": "2.7.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-11",
-  "title": "Belvoid Studio 2.6.0",
+  "title": "Belvoid Studio 2.7.0",
   "highlights": [
-    "New: Copilot (✦ button or Ctrl+J). Type what you want in Hindi, English or Hinglish, or tap Make Shorts, Clean my video, Hinglish captions or Festival offer",
-    "You see the credit price before anything is spent, then a numbered plan with a reason for every step. Untick steps or type a change like \"keep the intro\". Your first plan is free",
-    "Preview before you apply: parts that will be cut show as red stripes, new captions and titles get a gold outline. Nothing changes until you press Apply",
-    "Apply is one Undo: one Ctrl+Z takes back everything Copilot did. Export always stays your own click, and cutting more than 40% of a video asks you first",
-    "Make Shorts gives a shelf of separate videos you can play and open one by one",
-    "For power users: a belvoid command-line tool and MCP server, plus 6 ready-made skills, so Claude Code can edit with Studio's own engine and leave a project you can open here"
+    "New: Autopilot (⚡ button or Ctrl+Shift+A). Pick YouTube Short, Instagram Reel, YouTube video, Ad or Festival greeting, and Studio does the whole edit: best part, no pauses or ums, the right shape, big captions, a hook title, pictures, music and even loudness",
+    "You see the price first: only a missing transcript costs credits (1 per minute). The edit, captions, pictures and music are free. The result opens as a preview, and Apply is one Undo",
+    "Quality check with a score: are captions readable and clear of the app's buttons, is the sound at -14 LUFS, does music stay under your voice, is there a hook in the first 3 seconds. Fix all is one click",
+    "New Web tab: search free photos, video clips and music from Pexels, Pixabay, Openverse and Wikimedia, all allowed in business videos. + Add puts it on the timeline; Studio keeps the credits and Copy credits writes them for your description",
+    "Paste a link to a picture, video or web page to add it. Links to your own network are blocked for safety, and only real picture, video and music files are saved",
+    "Copilot now finds B-roll, music and stickers itself instead of skipping them, and Make Shorts has Export all to save every Short in one go"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.6.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.7.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

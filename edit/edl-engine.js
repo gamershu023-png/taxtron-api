@@ -708,6 +708,10 @@
               storagePath: String(b.storagePath || ""),
               prompt: String(b.prompt || "Image / B-Roll").slice(0, 120),
               source: String(b.source || ""),
+              // Web media: who made it and whether the licence asks for a credit (kept for "Copy credits")
+              credit: String(b.credit || "").slice(0, 200),
+              creditRequired: Boolean(b.creditRequired),
+              sourcePageUrl: /^https:\/\//.test(String(b.sourcePageUrl || "")) ? String(b.sourcePageUrl).slice(0, 400) : "",
               layerMode: b.layerMode === "overlay" ? "overlay" : "fullscreen",
               xPct: round3(clamp(Number(b.xPct) || 50, 5, 95)),
               yPct: round3(clamp(Number(b.yPct) || 50, 5, 95)),

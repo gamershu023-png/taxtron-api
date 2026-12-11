@@ -25,6 +25,8 @@ pub struct RenderState {
 // Pure render types and graph builders live in render_core.rs (shared with the headless CLI).
 include!("render_core.rs");
 
+mod web_media;
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderOutcome {
@@ -2489,7 +2491,8 @@ pub fn run() {
             export_frame_png,
             detect_silence,
             save_text_export,
-            read_text_import
+            read_text_import,
+            web_media::download_web_media
         ])
         .run(tauri::generate_context!())
         .expect("error while running Belvoid Studio desktop");

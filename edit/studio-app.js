@@ -5535,6 +5535,45 @@
         setEdl(next, true, { turnType: "manual_edit", notifyFixes: false });
         return { applied: true, overlays: EDL.serializeEdlForApi(state.edl).overlays };
       },
+      /**
+       * Web media (edit/media-finder.js): put a picture from the web on the timeline as a
+       * full-screen B-roll slide with a gentle Ken Burns move, in one undo step.
+       * item = { url, title, source, credit, creditRequired, sourcePageUrl, durationSec }
+       */
+      addBroll(item) {
+        if (!state.edl || state.clips.length === 0) return { applied: false };
+        const it = item && typeof item === "object" ? item : {};
+        if (!/^https:\/\//.test(String(it.url || ""))) return { applied: false };
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.brollAssets = Array.isArray(next.brollAssets) ? next.brollAssets : [];
+        if (next.brollAssets.length >= 12) return { applied: false, error: "This video already has 12 pictures (the most for the web editor)." };
+        const total = Math.max(1, Number(state.edl.totalDuration) || 1);
+        const dur = Math.min(Math.max(1.2, Number(it.durationSec) || 3), total);
+        const startSec = Number(Math.min(Math.max(0, Number(it.startSec ?? state.currentTime) || 0), Math.max(0, total - dur)).toFixed(2));
+        next.brollAssets.push({
+          id: `web_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+          url: String(it.url),
+          storagePath: "",
+          prompt: String(it.title || "Web picture").slice(0, 120),
+          source: String(it.source || "web"),
+          credit: String(it.credit || ""),
+          creditRequired: Boolean(it.creditRequired),
+          sourcePageUrl: String(it.sourcePageUrl || ""),
+          layerMode: "fullscreen",
+          startSec,
+          endSec: Number((startSec + dur).toFixed(2)),
+          kenBurns: it.kenBurns || "zoom_in",
+          opacity: 1.0,
+          userLocked: true
+        });
+        setEdl(next, true, { turnType: "manual_edit" });
+        seekTo(startSec + 0.3);
+        return { applied: true, startSec, endSec: startSec + dur };
+      },
+      getCaptions: () => (state.edl && Array.isArray(state.edl.captions) ? state.edl.captions.map((c) => ({ text: String(c.text || (Array.isArray(c.words) ? c.words.map((w) => w.text).join(" ") : "")), startSec: Number(c.startSec) || 0, endSec: Number(c.endSec) || 0 })) : []),
+      getBrolls: () => (state.edl && Array.isArray(state.edl.brollAssets) ? state.edl.brollAssets.map((b) => ({ ...b })) : []),
+      getAuthHeaders: () => (Exporter && typeof Exporter.getAuthHeaders === "function" ? Exporter.getAuthHeaders() : Promise.resolve({ "Content-Type": "application/json" })),
+      apiBase: API_BASE,
       /** Add text graphics (already timed in seconds) in one undo step. */
       addOverlays(list) {
         if (!state.edl || state.clips.length === 0) return { applied: false, overlays: [] };

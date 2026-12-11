@@ -80,7 +80,7 @@ Times are seconds. "T" = timeline seconds in base time. Required args in **bold*
 | `set_audio` | targetLufs, loudnorm, noiseGate, noiseGateDb, deHum, humFreq (50/60), duck, duckingDb | Whole-video audio clean-up. |
 | `add_music` | mediaId or mood, gainDb (-8), duck (true), atSec (0), fadeOutSec (1.5) | Music bed on A3, trimmed and faded at the end of the video. |
 | `add_voiceover_tts` | **text**, **atSec**, voice, language, mediaId | Stock-voice voiceover on A2 (Sarvam). Generated before apply. |
-| `add_broll` | **atSec**, **durationSec**, query or mediaId | B-roll on V2, muted. |
+| `add_broll` | **atSec**, **durationSec**, query or mediaId | B-roll on V2, muted. In Studio a `query` is filled with free stock from the web (Media Finder, see `docs/media-finder.md`). |
 | `add_sticker` | **atSec**, durationSec (3), stickerId or mediaId, scale, posX, posY | Sticker on a free overlay track. |
 
 The last four are **media ops**. Without `mediaId` they are valid but *unresolved* (`validatePlan().unresolved` lists them). Before applying, the app or CLI runs `resolvePlan(plan, resolvers, media)`, which calls `resolvers[op](args)` and fills in `mediaId`. Applying an unresolved plan throws, unless `ctx.allowUnresolved` (preview), which skips those steps.

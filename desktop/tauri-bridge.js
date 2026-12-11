@@ -7,7 +7,7 @@
  */
 
 /** Fallback app version used in browser preview (Tauri reads the real one from tauri.conf.json). */
-export const APP_VERSION = "2.6.0";
+export const APP_VERSION = "2.7.0";
 export const APP_NAME = "Belvoid Studio";
 
 function getTauriGlobal() {
@@ -236,6 +236,17 @@ export async function saveCachedAsset(fileName, dataBase64, cacheKey = null) {
     return { localPath: fileName, cached: false, sizeBytes: 0 };
   }
   return invokeCommand("save_cached_asset", { fileName, dataBase64, cacheKey });
+}
+
+/**
+ * Download a picture / video / music file from the internet into the local asset cache
+ * (Rust `download_web_media`: https only, private networks blocked, real file type checked,
+ * size cap). A web page link downloads the page's main picture or video.
+ * Returns { localPath, cached, sizeBytes, kind, ext, finalUrl, pageUrl }.
+ */
+export async function downloadWebMedia(url, fileName = null, maxMb = null, cacheKey = null) {
+  if (!isTauriRuntime()) throw new Error("Downloading from the internet needs the Belvoid Studio app.");
+  return invokeCommand("download_web_media", { url, fileName, maxMb, cacheKey });
 }
 
 /**
