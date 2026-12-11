@@ -1488,16 +1488,19 @@ export function applyPlanInPlace(draft, input, ctx = {}) {
           break;
         case "add_captions": {
           const vertical = ["9:16", "4:5"].includes(draft.aspectRatio);
-          const lines = a.captions
-            ? a.captions.map((c) => ({ startSec: c.startSec, endSec: c.endSec, text: String(c.text) }))
-            : captionsFromWords(words, { vertical, maxWords: a.maxWords });
+          // From the transcript: the words still heard NOW (after earlier cuts), already in current time.
+          const fromWords = !a.captions;
+          const lines = fromWords
+            ? captionsFromWords(transcriptWords(draft, draft.transcripts || ctx.transcripts), { vertical, maxWords: a.maxWords })
+            : a.captions.map((c) => ({ startSec: c.startSec, endSec: c.endSec, text: String(c.text) }));
+          const at = fromWords ? (t) => r3(t) : (t) => tm.map(t);
           if (!a.keepExisting) draft.captions = [];
           for (const ln of lines) {
-            const s = tm.map(ln.startSec);
-            const e = tm.map(ln.endSec);
+            const s = at(ln.startSec);
+            const e = at(ln.endSec);
             if (e - s < 0.15) continue;
             const cap = { id: newId("cap"), startSec: s, endSec: e, text: ln.text };
-            if (ln.words) cap.words = ln.words.map((w) => ({ ...w, startSec: tm.map(w.startSec), endSec: tm.map(w.endSec) })).filter((w) => w.endSec > w.startSec);
+            if (ln.words) cap.words = ln.words.map((w) => ({ ...w, startSec: at(w.startSec), endSec: at(w.endSec) })).filter((w) => w.endSec > w.startSec);
             if (a.language) cap.language = a.language;
             draft.captions.push(cap);
           }
