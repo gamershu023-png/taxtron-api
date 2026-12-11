@@ -80,7 +80,8 @@ try:
     ok("import a real MP4 (probe, proxy, waveform)", wait(S + ".state.mediaPool.size>=1", 60))
     if not wait(S + ".store.edl.videoClips.length", 10):
         js("document.getElementById('mediaAddAllV1Btn')?.click()")
-    wait("(()=>{const D=window.__TAXTRON_DESKTOP__;const m=[...D.state.mediaPool.values()][0];const c=D.store.edl.videoClips[0];return m&&c&&m.durationSec>0&&Math.abs(c.endSec-m.durationSec)<0.05})()", 60)
+    wait("(()=>{const D=window.__TAXTRON_DESKTOP__;const m=[...D.state.mediaPool.values()][0];const c=D.store.edl.videoClips[0];return m&&c&&m.durationProbed&&m.durationSec>0&&Math.abs(c.endSec-m.durationSec)<0.05})()", 60)
+    # A clip first lands with a provisional length until FFmpeg has probed the file; wait for the real one.
     dur0 = js(TIMELINE_END)
     ok("clip lands on the timeline", abs(dur0 - 12) < 0.1, f"{js(V1_COUNT)} clip, {dur0:.2f}s")
 

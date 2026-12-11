@@ -124,7 +124,10 @@ function apiStub(route, u) {
     const d = window.__TAXTRON_DESKTOP__;
     d.walletClient.getBearerToken = async () => "tok_test";
     d.walletClient.refreshWallet = async () => {};
-    d.walletClient.wallet.balance = 120;
+    // Pin the test wallet: when the real Firebase SDK loads (CI can reach it), its signed-out
+    // listener would otherwise reset the balance to empty in the middle of the test.
+    const pinned = Object.assign({}, d.walletClient.wallet, { balance: 120 });
+    Object.defineProperty(d.walletClient, "wallet", { configurable: true, get: () => pinned, set: (v) => { Object.assign(pinned, v || {}, { balance: pinned.balance }); } });
     localStorage.removeItem("belvoid_byok_v1");
     localStorage.removeItem("belvoid_byok_spend_v1");
     localStorage.removeItem("belvoid_byok_brain_v1");

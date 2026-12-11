@@ -98,7 +98,10 @@ function apiStub(route, u) {
     const d = window.__TAXTRON_DESKTOP__;
     d.walletClient.getBearerToken = async () => "tok_test";
     d.walletClient.refreshWallet = async () => {};
-    d.walletClient.wallet.balance = 120;
+    // Pin the test wallet: when the real Firebase SDK loads (CI can reach it), its signed-out
+    // listener would otherwise reset the balance to empty in the middle of the test.
+    const pinned = Object.assign({}, d.walletClient.wallet, { balance: 120 });
+    Object.defineProperty(d.walletClient, "wallet", { configurable: true, get: () => pinned, set: (v) => { Object.assign(pinned, v || {}, { balance: pinned.balance }); } });
     localStorage.removeItem("belvoid_copilot_first_plan_used");
     document.querySelector(".bv-welcome-backdrop, .bv-welcome")?.remove();
     document.body.classList.remove("bv-welcome-open");
@@ -139,7 +142,14 @@ function apiStub(route, u) {
   await page.fill('[data-cp="input"]', "Clean up my video: remove pauses and filler words, add captions");
 
   await page.click('[data-cp="send"]');
-  await page.waitForSelector('[data-cp-card="plan"]', { timeout: 30000 });
+  await page.waitForSelector('[data-cp-card="plan"]', { timeout: 30000 }).catch(async (e) => {
+    // Say why there is no plan (the panel's own words, page errors, what the fake server saw).
+    const panel = await page.evaluate(() => (document.querySelector(".bv-cp")?.innerText || "").slice(-1500)).catch(() => "");
+    console.log("Copilot panel says:\n" + panel);
+    console.log("page errors:", errors.slice(0, 5));
+    console.log("server saw:", JSON.stringify({ estimate: seen.estimate, start: Boolean(seen.start), continues: seen.continues.length, toolResults: Object.fromEntries(Object.entries(seen.toolResults).map(([k, v]) => [k, v.isError ? String(v.output).slice(0, 200) : "ok"])) }));
+    throw e;
+  });
   ok("server asked for look tools and got real results",
     seen.start?.project?.video?.length === 1 && seen.toolResults.c1?.output?.video?.length === 1 && seen.toolResults.c2?.output?.words === SCRIPT.length && (seen.toolResults.c3?.output?.silences || []).length >= 2,
     `transcript words ${seen.toolResults.c2?.output?.words}, pauses ${(seen.toolResults.c3?.output?.silences || []).length}`);
