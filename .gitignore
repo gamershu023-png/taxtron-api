@@ -8,3 +8,4 @@ tests/smoke/.media/
 tests/smoke/.out/
 src-tauri/binaries/ffmpeg-*-linux-gnu
 tests/smoke/__pycache__/
+cli/engine/target/
