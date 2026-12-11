@@ -5,7 +5,7 @@
 // if the copies ever drift apart.
 import fs from "node:fs";
 
-export const SHARED_FILES = ["template-library-data.js", "template-core.js"];
+export const SHARED_FILES = ["template-library-data.js", "template-core.js", "belvoid-recipes.js"];
 
 const root = new URL("../", import.meta.url);
 let changed = 0;
