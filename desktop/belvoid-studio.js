@@ -22,6 +22,8 @@ import { installTemplateStudio } from "./template-studio.js";
 import { installAiStudio } from "./ai-studio.js";
 import { installVoiceover } from "./voiceover-panel.js";
 import { installBgRemove } from "./bg-remove-panel.js";
+import { installBrandKit } from "./brand-kit-panel.js";
+import { installBeatSync } from "./beat-sync-panel.js";
 import { installCopilotPanel } from "./copilot-panel.js";
 import { installByok } from "./byok-panel.js";
 import { installUiPolish } from "./ui-polish.js";
@@ -270,6 +272,10 @@ export function installBelvoidStudio(baseHost) {
   host.voiceover = installVoiceover(host, registry);
   // Remove background: green/blue screen or plain colour, live preview, free (2.9.0).
   host.bgRemove = installBgRemove(host, registry);
+  // Brand kit: name, colours, font, logo on every video and template (2.9.0).
+  host.brandKit = installBrandKit(host, registry);
+  // Beat sync: cuts on the music's beat, or every N beats (2.9.0).
+  host.beatSync = installBeatSync(host, registry);
   installByok(host, registry);
   installCopilotPanel(host, registry, { ai });
   host.ai = ai;
@@ -279,6 +285,7 @@ export function installBelvoidStudio(baseHost) {
   // Templates & ideas: the shared template library (same 42 looks as the web editor)
   const templates = installTemplateStudio(host, registry);
   host.openTemplates = (tab, id) => templates.open(tab, id);
+  if (window.__TAXTRON_DESKTOP__) window.__TAXTRON_DESKTOP__.templates = templates;
 
   // Workspace polish: top bar fit, drag & drop import, bin → timeline drag, Q/W trims,
   // thumbnails + filmstrips, the Effects browser and Preferences.

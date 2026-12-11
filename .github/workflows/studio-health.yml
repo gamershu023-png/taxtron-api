@@ -98,6 +98,8 @@ jobs:
           node tests/byok.test.mjs
           node tests/ai-fallback.test.mjs
           node tests/bg-key.test.mjs
+          node tests/brand-kit.test.mjs
+          node tests/beat-sync.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
@@ -121,6 +123,9 @@ jobs:
       - name: Desktop AI voiceover + remove background robot (price first, parts joined, green screen key)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-voice-bg.cjs
+      - name: Desktop brand kit + beat sync robot (logo, colours, template prefill, cuts on beats)
+        if: github.event_name == 'push'
+        run: node tests/smoke/desktop-brand-beat.cjs
       - name: Desktop app Web media + Autopilot robot test (search, add, credits, Autopilot, quality check)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-autopilot.cjs

@@ -222,7 +222,7 @@ export function normalizeEdl(raw) {
   edl.motionGraphics = Array.isArray(edl.motionGraphics) ? edl.motionGraphics : [];
   edl.markers = (Array.isArray(edl.markers) ? edl.markers : [])
     .filter((m) => m && Number.isFinite(Number(m.t)))
-    .map((m) => ({ id: m.id || nextId("mk"), t: Math.max(0, Number(m.t)), label: String(m.label || "") }))
+    .map((m) => ({ id: m.id || nextId("mk"), t: Math.max(0, Number(m.t)), label: String(m.label || ""), ...(m.beat ? { beat: true } : {}) }))
     .sort((a, b) => a.t - b.t);
   return edl;
 }

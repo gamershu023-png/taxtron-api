@@ -123,7 +123,7 @@ const MENUS = [
   },
   {
     label: "Clip",
-    items: ["clip.freeze", "clip.detachAudio", "-", "clip.fit.fill", "clip.fit.fit", "clip.fit.blur", "clip.fitAllBlur", "-", "clip.flipH", "clip.flipV", "-", "voiceover.record", "audio.fitMusic"]
+    items: ["clip.freeze", "clip.detachAudio", "-", "clip.fit.fill", "clip.fit.fit", "clip.fit.blur", "clip.fitAllBlur", "-", "clip.flipH", "clip.flipV", "-", "voiceover.record", "audio.fitMusic", "audio.beatSync"]
   },
   {
     label: "AI",
@@ -131,7 +131,7 @@ const MENUS = [
   },
   {
     label: "Templates",
-    items: ["templates.open", "templates.text", "templates.ideas", "-", "graphic.add.intro", "graphic.add.callout", "graphic.add.lowerthird", "graphic.add.list", "graphic.add.counter", "graphic.add.endcard", "graphic.add.progress", "-", "effects.open", "sticker.subscribe", "sticker.like", "sticker.arrow", "-", "templates.refit"]
+    items: ["templates.open", "templates.text", "templates.ideas", "-", "brand.kit", "brand.apply", "-", "graphic.add.intro", "graphic.add.callout", "graphic.add.lowerthird", "graphic.add.list", "graphic.add.counter", "graphic.add.endcard", "graphic.add.progress", "-", "effects.open", "sticker.subscribe", "sticker.like", "sticker.arrow", "-", "templates.refit"]
   },
   {
     label: "View",

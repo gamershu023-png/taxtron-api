@@ -229,6 +229,8 @@ export function installTemplateStudio(host, registry) {
     store.commit(
       (d) => {
         count = applyTemplateToDraft(d, tpl, values, { getAspectDimensions: host.getAspectDimensions });
+        // Brand kit on: brand colour on every text graphic, captions and the logo (same Undo step).
+        if (host.brandKit?.active?.()) host.brandKit.applyToDraft(d);
       },
       { reason: "template-apply", trackManualAction: "captionEdits" }
     );
@@ -276,6 +278,7 @@ export function installTemplateStudio(host, registry) {
         d.motionGraphics = (d.motionGraphics || []).filter((m) => m.templateId !== tpl.id);
         d.motionGraphics.push(...templateGraphics(tpl, look.values || {}, D));
         d.templateLook = { ...look, duration: Math.round(D * 1000) / 1000, pending: false };
+        if (d.brandKit && host.brandKit?.active?.()) host.brandKit.applyToDraft(d); // keep brand colours + logo length
       },
       { reason: "template-refit", trackManualAction: "captionEdits", skipUndo }
     );
@@ -548,7 +551,7 @@ export function installTemplateStudio(host, registry) {
     const C = core();
     const L = C.labels;
     const footage = hasFootage();
-    const saved = ui.savedFields[tpl.id] || (store.edl.templateLook?.id === tpl.id ? store.edl.templateLook.values : null) || {};
+    const saved = { ...(host.brandKit?.fieldDefaults?.(tpl) || {}), ...(ui.savedFields[tpl.id] || (store.edl.templateLook?.id === tpl.id ? store.edl.templateLook.values : null) || {}) };
     const aspectNote = tpl.aspect !== store.edl.aspectRatio && footage ? ` Your project changes from ${store.edl.aspectRatio} to ${tpl.aspect}.` : "";
     el.innerHTML = `
       <div class="bv-tpl-detail">

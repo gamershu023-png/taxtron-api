@@ -4,6 +4,7 @@
 #   music.wav 20 s background tone
 #   web-photo.jpg / web-clip.mp4 / web-song.mp3  stand-ins for Media Finder downloads
 #   greenscreen.mp4  6 s green screen with a red box (background removal)
+#   beat-music.wav   20 s, 120 BPM kick drum (beat sync)
 set -euo pipefail
 out="${1:-$(dirname "$0")/.media}"
 mkdir -p "$out"
@@ -17,4 +18,6 @@ ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=440:duration=40" -af "volu
 # Green screen: a red "person" box moving over a studio-green background (background removal)
 ffmpeg -loglevel error -y -f lavfi -i "color=c=0x00B140:size=1280x720:rate=30:duration=6,drawbox=x='520+t*20':y=200:w=240:h=320:color=red:t=fill" \
   -c:v libx264 -pix_fmt yuv420p "$out/greenscreen.mp4"
+# Beat music: 120 BPM kick drum from 0.1 s plus a pad (beat sync)
+ffmpeg -loglevel error -y -f lavfi -i "aevalsrc='0.8*exp(-30*mod(t-0.1\,0.5))*sin(2*PI*60*mod(t-0.1\,0.5))*gte(t\,0.1)+0.12*sin(2*PI*220*t)':s=44100:d=20" "$out/beat-music.wav"
 echo "$out"
