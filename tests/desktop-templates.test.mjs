@@ -33,8 +33,9 @@ const { MG_TEMPLATES, formatCounterValue } = await import(D + "transitions-mg.js
 const { CAPTION_PRESETS } = await import(D + "captions-engine.js");
 const T = await import(D + "template-studio.js");
 
-// Kinds and grades the Rust exporter knows (read from lib.rs so the test follows the code).
-const rust = read("src-tauri/src/lib.rs");
+// Kinds and grades the Rust exporter knows (read from the Rust source so the test follows the code).
+// The pure renderer lives in render_core.rs (shared with the headless belvoid-engine), included by lib.rs.
+const rust = read("src-tauri/src/lib.rs") + "\n" + (fs.existsSync(new URL("../src-tauri/src/render_core.rs", import.meta.url)) ? read("src-tauri/src/render_core.rs") : "");
 const rustGrades = [...rust.split("fn build_color_filter")[1].split("exposure")[0].matchAll(/"([a-z_]+)" =>/g)].map((m) => m[1]);
 const MG_KINDS = Object.keys(MG_TEMPLATES);
 for (const k of ["list", "counter", "endcard"]) {
