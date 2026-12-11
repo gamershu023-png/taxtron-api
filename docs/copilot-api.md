@@ -4,7 +4,7 @@ Copilot thinks on the server and edits in the app. The server runs the model loo
 the look tools against the open project and applies the final plan as one Undo.
 
 Code: `api/_lib/copilot.js` (loop, credits, limits, cost log), `api/_lib/copilot-ops.js`
-(Edit Ops v1 shape check). Route: `POST /api/ai-assist` with `task: "copilot"` (a rewrite to
+(shape check built on the shared Edit Ops v1 spec in `edit/edit-ops.js`, see `docs/edit-ops-v1.md`). Route: `POST /api/ai-assist` with `task: "copilot"` (a rewrite to
 `api/listen-analyze.js?action=assist`, so no new Vercel function). Tests: `tests/copilot.test.mjs`.
 
 ## Modes and prices
@@ -27,7 +27,7 @@ Continue calls are limited to 160 per 10 minutes per user.
 Every success: `{ok, status, runId, state, turn, turnsLeft, mode, credits:{charged, runPrice, free, balance}, message?}` plus:
 
 - `status:"tool_calls"`: `calls:[{id, name, input, label}]`. `label` is progress text ("Reading the transcript").
-- `status:"plan"`: `plan:{title, summary, steps:[{id, text, reason, op}], warnings}`; `op` is one Edit Ops v1 object `{op, ...fields}`. The app's validator (clip exists, locked tracks, 40% guard) still runs before preview.
+- `status:"plan"`: `plan:{title, summary, steps:[{id, text, reason, op}], warnings}`; `op` is one Edit Ops v1 object `{op, ...args}` (only fields the spec lists; `normalizePlan` in edit/edit-ops.js reads this step shape). The app's validator (clip exists, locked tracks, 40% guard) still runs before preview.
 - `status:"message"`: a question or answer in words; continue with `reply`.
 
 Look tools the app runs: `get_project`, `get_media_info{mediaId}`, `get_transcript{clipId?, fromSec?, toSec?}`,
