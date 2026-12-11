@@ -59,7 +59,7 @@ const goodPlan = {
   summary: "Removes two long pauses. The video goes from 5:12 to 5:04.",
   steps: [
     { text: "Keep 0:00 to 0:41 and 0:47 to 5:12", reason: "Long pause after the intro", op: { op: "keep_ranges", clipId: "c3", ranges: [[0, 41.2], [47, 312.5]] } },
-    { text: "Add yellow word-pop captions", reason: "You asked for captions", op: { op: "add_captions", style: "word-pop", language: "hinglish" } }
+    { text: "Add yellow word-pop captions", reason: "You asked for captions", op: { op: "add_captions", style: "pop", language: "hi-Latn", script: "latin" } }
   ]
 };
 
@@ -93,11 +93,20 @@ const balance = (db, u = "alice") => db.store.get(`users/${u}/wallet/main`).bala
   assert.match(ops.validateEditOp({ op: "export", preset: "shorts" }).error, /not allowed/);
   assert.match(ops.validateEditOp({ op: "make_coffee" }).error, /unknown op/);
   assert.match(ops.validateEditOp({ op: "split_at", clipId: "c1" }).error, /atSec is missing/);
-  assert.match(ops.validateEditOp({ op: "split_at", clipId: "../x", atSec: 3 }).error, /short id/);
+  assert.match(ops.validateEditOp({ op: "split_at", clipId: "../x", atSec: 3 }).error, /an id from the project/);
   assert.match(ops.validateEditOp({ op: "cut_range", startSec: 5, endSec: 5 }).error, /after startSec/);
-  assert.equal(ops.validateEditOp({ op: "reframe", aspect: "9:16", extraField: 1 }).op.extraField, 1, "extra fields are kept for the app validator");
+  assert.match(ops.validateEditOp({ op: "reframe", aspect: "9:16", extraField: 1 }).error, /no field "extraField"/);
+  assert.equal(ops.validateEditOp({ op: "reframe", aspect: "9:16", say: "for Shorts" }).op.say, undefined, "say is folded into text/reason");
+  assert.match(ops.validateEditOp({ op: "set_speed", clipId: "c1", speed: 9 }).error, /at most 4/);
+  assert.match(ops.validateEditOp({ op: "add_title", type: "intro", text: "Hi", atSec: 0, color: "red" }).error, /colour/);
+  assert.match(ops.validateEditOp({ op: "add_music", gainDb: -8 }).error, /mood or mediaId/);
+  assert.equal(ops.validateEditOp({ op: "add_chapters", chapters: [{ atSec: 0, title: "Intro" }, { atSec: 60, title: "Tips" }] }).ok, true);
   assert.equal(ops.validateEditOp({ op: "make_variants", variants: [{ title: "Short 1", ranges: [[10, 40]] }] }).ok, true);
   const p = ops.validatePlan(goodPlan);
+  // the shared app-side normalizer reads our step shape
+  const shared = await import("../edit/edit-ops.js");
+  const norm = shared.normalizePlan(p.plan);
+  assert.deepEqual(norm.steps[0], { id: "s1", say: `${goodPlan.steps[0].text} — ${goodPlan.steps[0].reason}`, op: "keep_ranges", args: { clipId: "c3", ranges: [[0, 41.2], [47, 312.5]] } });
   assert.equal(p.ok, true);
   assert.deepEqual(p.plan.steps.map((s) => s.id), ["s1", "s2"]);
   assert.equal(p.plan.steps[0].op.op, "keep_ranges");
@@ -411,7 +420,7 @@ function aliceStateParts(tok) {
   assert.equal(balance(db), 30, "no plan made -> credits back");
   assert.equal(claude.requests.length, 8, "never a 9th model call");
 
-  const q = fakeClaude([{ stop_reason: "tool_use", content: [toolUse("q1", "submit_plan", { title: "Yellow captions", summary: "Captions turn yellow.", steps: [{ text: "Make captions yellow", reason: "You asked", op: { op: "add_captions", style: "yellow" } }] })] }]);
+  const q = fakeClaude([{ stop_reason: "tool_use", content: [toolUse("q1", "submit_plan", { title: "Yellow captions", summary: "Captions turn yellow.", steps: [{ text: "Make captions yellow", reason: "You asked", op: { op: "set_caption_style", primaryColor: "#FFD400" } }] })] }]);
   r = await call({ task: "copilot", action: "start", mode: "quick", runId: "q", request: "captions yellow" }, { db, claude: q });
   assert.equal(r.body.status, "plan");
   assert.equal(q.requests[0].body.model, "claude-haiku-5-5");

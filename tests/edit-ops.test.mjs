@@ -208,6 +208,16 @@ test("fillers and pauses", () => {
   near(Ops.videoDuration(out), 20 - v.removedSec, 0.01, "validator removal matches the result");
 });
 
+// 8b. captions after cuts use only the words still heard
+test("captions after cuts", () => {
+  const out = Ops.applyOps(fixture(), plan([{ op: "remove_fillers", args: {} }, { op: "cut_range", args: { startSec: 2, endSec: 3 } }, { op: "add_captions", args: {} }]));
+  const capWords = out.captions.flatMap((c) => c.text.split(" "));
+  assert.deepEqual(capWords, Ops.transcriptWords(out).map((w) => w.text));
+  assert.ok(!capWords.includes("um") && !capWords.includes("today"));
+  const tw = Ops.transcriptWords(out);
+  near(out.captions[0].words[0].startSec, tw[0].ts);
+});
+
 // 9. keep_ranges with clipId (source seconds, like applyKeepRanges)
 test("keep_ranges clip", () => {
   const e = fixture();

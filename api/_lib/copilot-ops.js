@@ -1,55 +1,24 @@
 /**
- * Belvoid Edit Ops v1: server-side shape check for Copilot plan steps.
+ * Server-side shape check for Copilot plan steps, built on the shared Belvoid Edit Ops v1 spec
+ * (edit/edit-ops.js, docs/edit-ops-v1.md). One op list for Copilot, the app, the CLI and MCP.
  *
- * The real validator (clip exists, times inside the media, locked tracks, the 40% removal guard)
- * runs in the app against the edit store, because only the app has the project. This file only
- * makes sure every step the model returns is a known op with sane field types, so the app never
- * receives junk, and it rejects ops that must stay a user's click (export, upload).
- *
- * Keep the op names in step with docs/edit-ops-v1.md (thread A). Unknown extra fields are kept,
- * so a newer app validator can use fields this file does not know yet.
+ * The full validator (clip exists, times inside the media, locked tracks, the 40% removal guard)
+ * runs in the app with the project's EDL. Here we only check that every step is a known op with
+ * the right field types, so a bad step goes straight back to the model to fix, and we refuse ops
+ * that must stay a button the user presses (export, upload).
  */
+import { OP_SPECS, OP_NAMES, REFUSED_OPS, MAX_STEPS } from "../../edit/edit-ops.js";
 
+export { OP_SPECS };
+export const EDIT_OP_NAMES = OP_NAMES;
+export const FORBIDDEN_PLAN_OPS = REFUSED_OPS;
+
+const COLOR_RX = /^#[0-9A-Fa-f]{6}$/;
+const SAFE_ID_RX = /^[A-Za-z0-9_.:-]{1,120}$/;
 const MAX_SEC = 6 * 3600;
-const ID_RX = /^[A-Za-z0-9_.:-]{1,80}$/;
+const PLAN_STEP_LIMIT = Math.min(60, MAX_STEPS);
 
-const num = (min = 0, max = MAX_SEC) => ({ type: "number", min, max });
-const id = () => ({ type: "id" });
-const str = (max = 200) => ({ type: "string", max });
-const ranges = () => ({ type: "ranges" });
-
-/** field -> spec; a leading "?" marks an optional field. */
-export const EDIT_OPS_V1 = Object.freeze({
-  keep_ranges: { clipId: id(), ranges: ranges() },
-  cut_range: { "?clipId": id(), startSec: num(), endSec: num() },
-  remove_fillers: { "?clipId": id(), "?words": { type: "strings", max: 40 } },
-  remove_pauses: { "?clipId": id(), "?minSec": num(0.1, 10) },
-  split_at: { clipId: id(), atSec: num() },
-  delete_clip: { clipId: id() },
-  move_clip: { clipId: id(), toSec: num(), "?track": str(40) },
-  set_speed: { clipId: id(), speed: num(0.1, 16) },
-  freeze_frame: { clipId: id(), atSec: num(), durationSec: num(0.1, 60) },
-  add_captions: { "?style": str(60), "?language": str(20), "?script": str(20), "?position": str(20) },
-  add_title: { text: str(300), atSec: num(), "?durationSec": num(0.1, 600), "?style": str(60) },
-  apply_template: { templateId: id(), "?fields": { type: "object" } },
-  add_sticker: { stickerId: id(), atSec: num(), "?durationSec": num(0.1, 600) },
-  set_look: { lookId: id(), "?clipId": id(), "?intensity": num(0, 1) },
-  add_music: { "?trackId": id(), "?mood": str(60), "?duck": { type: "boolean" }, "?volume": num(0, 2) },
-  add_voiceover_tts: { text: str(3000), "?voice": str(60), "?language": str(20), "?atSec": num() },
-  add_broll: { query: str(120), atSec: num(), durationSec: num(0.5, 120) },
-  reframe: { aspect: { type: "enum", values: ["9:16", "1:1", "16:9", "4:5"] }, "?smart": { type: "boolean" } },
-  add_chapters: { chapters: { type: "chapters" } },
-  make_variants: { variants: { type: "variants" } }
-});
-
-/** Ops a plan may never contain: these stay behind a button the user presses. */
-export const FORBIDDEN_PLAN_OPS = Object.freeze(["export", "export_captions", "upload", "publish", "delete_project"]);
-
-export const EDIT_OP_NAMES = Object.freeze(Object.keys(EDIT_OPS_V1));
-
-function isNum(v) {
-  return typeof v === "number" && Number.isFinite(v);
-}
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 function checkRanges(v) {
   if (!Array.isArray(v) || v.length === 0 || v.length > 400) return "must be a list of [startSec, endSec] pairs";
@@ -60,72 +29,102 @@ function checkRanges(v) {
   return null;
 }
 
-function checkField(spec, v) {
-  switch (spec.type) {
-    case "number":
-      if (!isNum(v)) return "must be a number";
-      if (v < spec.min || v > spec.max) return `must be between ${spec.min} and ${spec.max}`;
-      return null;
-    case "id":
-      return typeof v === "string" && ID_RX.test(v) ? null : "must be a short id from the project";
+function checkArrayItem(kind, x) {
+  switch (kind) {
     case "string":
-      if (typeof v !== "string" || !v.trim()) return "must be text";
-      return v.length > spec.max ? `must be at most ${spec.max} characters` : null;
-    case "strings":
-      return Array.isArray(v) && v.length <= spec.max && v.every((s) => typeof s === "string" && s.length <= 40) ? null : "must be a short list of words";
-    case "boolean":
-      return typeof v === "boolean" ? null : "must be true or false";
-    case "object":
-      return v && typeof v === "object" && !Array.isArray(v) && JSON.stringify(v).length <= 4000 ? null : "must be a small object";
-    case "enum":
-      return spec.values.includes(v) ? null : `must be one of ${spec.values.join(", ")}`;
-    case "ranges":
-      return checkRanges(v);
-    case "chapters":
-      if (!Array.isArray(v) || !v.length || v.length > 100) return "must be a list of {atSec, title}";
-      return v.every((c) => c && isNum(c.atSec) && c.atSec >= 0 && typeof c.title === "string" && c.title.trim() && c.title.length <= 100)
-        ? null
-        : "each chapter needs atSec and a title";
-    case "variants":
-      if (!Array.isArray(v) || !v.length || v.length > 10) return "must be a list of 1 to 10 variants";
-      for (const x of v) {
-        if (!x || typeof x.title !== "string" || !x.title.trim() || x.title.length > 120) return "each variant needs a title";
-        const err = checkRanges(x.ranges);
-        if (err) return `variant ranges ${err}`;
+      return typeof x === "string" && x.length <= 200 ? null : "items must be short text";
+    case "caption":
+      return x && isNum(x.startSec) && isNum(x.endSec) && x.endSec > x.startSec && typeof x.text === "string" ? null : "items need startSec < endSec and text";
+    case "chapter":
+      return x && isNum(x.atSec) && x.atSec >= 0 && typeof x.title === "string" && x.title.trim() ? null : "items need atSec and title";
+    case "variant": {
+      if (!x || typeof x !== "object") return "items must be objects";
+      if (!(typeof x.title === "string" && x.title.trim()) && !(typeof x.name === "string" && x.name.trim())) return "each variant needs a title";
+      if (x.ranges !== undefined) return checkRanges(x.ranges);
+      if (x.range && typeof x.range === "object") {
+        const a = x.range.startSec ?? x.range.start;
+        const b = x.range.endSec ?? x.range.end;
+        return isNum(a) && isNum(b) && b > a && a >= 0 ? null : "variant range must have start < end";
       }
-      return null;
+      return "each variant needs ranges";
+    }
     default:
-      return "unknown field type";
+      return null;
   }
 }
 
-/** Check one Edit Op object. Returns { ok, op, error }. */
+function checkParam(p, v) {
+  switch (p.type) {
+    case "number":
+    case "integer":
+      if (!isNum(v)) return "must be a number";
+      if (p.type === "integer" && !Number.isInteger(v)) return "must be a whole number";
+      if (p.min !== undefined && v < p.min) return `must be at least ${p.min}`;
+      if (p.max !== undefined && v > p.max) return `must be at most ${p.max}`;
+      if (v > MAX_SEC * 10) return "is too large";
+      return null;
+    case "string":
+      if (typeof v !== "string") return "must be text";
+      return v.length > (p.maxLength || 4000) ? `must be at most ${p.maxLength || 4000} characters` : null;
+    case "boolean":
+      return typeof v === "boolean" ? null : "must be true or false";
+    case "enum":
+      return p.values.includes(v) ? null : `must be one of ${p.values.join(", ")}`;
+    case "color":
+      return typeof v === "string" && COLOR_RX.test(v) ? null : "must be a colour like #FFD400";
+    case "ranges":
+      return checkRanges(v);
+    case "array": {
+      if (!Array.isArray(v) || v.length > 2000) return "must be a list";
+      if (p.items === "variant" && (v.length < 1 || v.length > 10)) return "must have 1 to 10 variants";
+      for (const x of v) {
+        const err = checkArrayItem(p.items, x);
+        if (err) return err;
+      }
+      return null;
+    }
+    case "object":
+      return v && typeof v === "object" && !Array.isArray(v) && JSON.stringify(v).length <= 20000 ? null : "must be a small object";
+    default:
+      return null;
+  }
+}
+
+/** Check one Edit Op object {op, ...args}. Returns { ok, op, error }. */
 export function validateEditOp(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, error: "op must be an object" };
   const name = String(raw.op || "");
-  if (FORBIDDEN_PLAN_OPS.includes(name)) return { ok: false, error: `${name} is not allowed in a plan; the user starts it with a button` };
-  const spec = EDIT_OPS_V1[name];
+  if (REFUSED_OPS.includes(name)) return { ok: false, error: `${name} is not allowed in a plan; the user starts it with a button` };
+  const spec = OP_SPECS[name];
   if (!spec) return { ok: false, error: `unknown op "${name}"` };
-  for (const [key, fieldSpec] of Object.entries(spec)) {
-    const optional = key.startsWith("?");
-    const field = optional ? key.slice(1) : key;
-    const v = raw[field];
-    if (v === undefined || v === null) {
-      if (optional) continue;
-      return { ok: false, error: `${name}.${field} is missing` };
-    }
-    const err = checkField(fieldSpec, v);
-    if (err) return { ok: false, error: `${name}.${field} ${err}` };
+  const { op: _op, say: _say, ...args } = raw;
+  for (const key of Object.keys(args)) {
+    if (!spec.params[key]) return { ok: false, error: `${name} has no field "${key}" (fields: ${Object.keys(spec.params).join(", ")})` };
   }
-  if (name === "cut_range" && !(raw.endSec > raw.startSec)) return { ok: false, error: "cut_range.endSec must be after startSec" };
-  const op = JSON.parse(JSON.stringify(raw));
-  if (JSON.stringify(op).length > 20000) return { ok: false, error: `${name} is too large` };
+  for (const [key, p] of Object.entries(spec.params)) {
+    const v = args[key];
+    if (v === undefined || v === null) {
+      if (p.required) return { ok: false, error: `${name}.${key} is missing` };
+      continue;
+    }
+    const err = checkParam(p, v);
+    if (err) return { ok: false, error: `${name}.${key} ${err}` };
+    if (key === "clipId" || key === "mediaId" || key === "templateId" || key === "stickerId") {
+      if (!SAFE_ID_RX.test(v)) return { ok: false, error: `${name}.${key} must be an id from the project` };
+    }
+  }
+  if (name === "cut_range" && !(args.endSec > args.startSec)) return { ok: false, error: "cut_range.endSec must be after startSec" };
+  if (name === "add_sticker" && !args.stickerId && !args.mediaId) return { ok: false, error: "add_sticker needs stickerId" };
+  if (name === "add_broll" && !args.query && !args.mediaId) return { ok: false, error: "add_broll needs query or mediaId" };
+  if (name === "add_music" && !args.mood && !args.mediaId) return { ok: false, error: "add_music needs mood or mediaId" };
+  const op = JSON.parse(JSON.stringify({ op: name, ...args }));
+  if (JSON.stringify(op).length > 60000) return { ok: false, error: `${name} is too large` };
   return { ok: true, op };
 }
 
 /**
  * Check a whole plan from the model's submit_plan call.
- * Returns { ok, plan, errors } where plan = { title, summary, steps:[{id, text, reason, op}], warnings }.
+ * Returns { ok, plan, errors } where plan = { title, summary, steps:[{id, text, reason, op}], warnings, allowLargeRemoval }.
  */
 export function validatePlan(input) {
   const errors = [];
@@ -135,9 +134,9 @@ export function validatePlan(input) {
   const rawSteps = Array.isArray(src.steps) ? src.steps : [];
   if (!title) errors.push("title is missing");
   if (!rawSteps.length) errors.push("steps is empty");
-  if (rawSteps.length > 60) errors.push("a plan can have at most 60 steps");
+  if (rawSteps.length > PLAN_STEP_LIMIT) errors.push(`a plan can have at most ${PLAN_STEP_LIMIT} steps`);
   const steps = [];
-  rawSteps.slice(0, 60).forEach((s, i) => {
+  rawSteps.slice(0, PLAN_STEP_LIMIT).forEach((s, i) => {
     const n = i + 1;
     const text = String(s?.text || "").trim();
     const reason = String(s?.reason ?? s?.why ?? "").trim();
@@ -152,5 +151,20 @@ export function validatePlan(input) {
     .filter(Boolean)
     .slice(0, 8);
   if (errors.length) return { ok: false, errors };
-  return { ok: true, plan: { title, summary, steps, warnings } };
+  return { ok: true, plan: { title, summary, steps, warnings, allowLargeRemoval: src.allowLargeRemoval === true } };
+}
+
+/** Op reference for the system prompt, generated from the shared spec (stable text, so it caches). */
+export function describeOpsForPrompt() {
+  return OP_NAMES.filter((n) => !REFUSED_OPS.includes(n))
+    .map((name) => {
+      const spec = OP_SPECS[name];
+      const fields = Object.entries(spec.params).map(([k, p]) => {
+        const type = p.type === "enum" ? p.values.join("|") : p.type === "array" ? `array of ${p.items}` : p.type;
+        const range = p.min !== undefined || p.max !== undefined ? ` ${p.min ?? ""}..${p.max ?? ""}` : "";
+        return `${k}${p.required ? "" : "?"}: ${type}${range}`;
+      });
+      return `- ${name} { ${fields.join(", ")} }: ${spec.desc}`;
+    })
+    .join("\n");
 }
