@@ -610,11 +610,21 @@ fn cmd_frame(ffmpeg: &Path, a: &Args) -> Result<serde_json::Value, String> {
         args.push("-i".to_string());
         args.push(p.clone());
     }
+    // A smaller preview (for agents to look at) is scaled inside the same graph.
+    let mut graph = pg.graph.filter_parts.join(";");
+    let mut map = "[vout]".to_string();
+    if let Some(w) = a.num("max-width") {
+        let w = (w.clamp(64.0, 3840.0) as u32 / 2) * 2;
+        if w < pg.out_w {
+            graph.push_str(&format!(";[vout]scale={w}:-2[vsmall]"));
+            map = "[vsmall]".to_string();
+        }
+    }
     args.extend([
         "-filter_complex".to_string(),
-        pg.graph.filter_parts.join(";"),
+        graph,
         "-map".to_string(),
-        "[vout]".to_string(),
+        map,
         "-ss".to_string(),
         format!("{at:.3}"),
         "-frames:v".to_string(),
@@ -622,12 +632,6 @@ fn cmd_frame(ffmpeg: &Path, a: &Args) -> Result<serde_json::Value, String> {
         "-update".to_string(),
         "1".to_string(),
     ]);
-    if let Some(w) = a.num("max-width") {
-        let w = (w.clamp(64.0, 3840.0) as u32 / 2) * 2;
-        if w < pg.out_w {
-            args.extend(["-vf".to_string(), format!("scale={w}:-2")]);
-        }
-    }
     args.push(out.clone());
     let (code, stderr) = run_ffmpeg(ffmpeg, &args)?;
     if code != Some(0) || !Path::new(&out).is_file() {

@@ -50,7 +50,7 @@ export function runEngine(args, { input = null, onProgress = null, signal = null
   const exe = findEngine(env);
   const extra = env.BELVOID_FFMPEG ? ["--ffmpeg", env.BELVOID_FFMPEG] : [];
   return new Promise((resolve, reject) => {
-    const child = spawn(exe, [...args, ...extra], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true, signal });
+    const child = spawn(exe, [...args, ...extra], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true, ...(signal ? { signal } : {}) });
     let out = "";
     let errBuf = "";
     const errLines = [];

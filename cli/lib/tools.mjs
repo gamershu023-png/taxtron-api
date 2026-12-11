@@ -18,17 +18,16 @@ import {
   writeProject,
   createProject,
   addMedia,
-  projectSummary,
   renderPayload,
   renderLength,
   setAspect,
   aspectDimensions,
-  mediaDurations,
   CLI_VERSION
 } from "./project.mjs";
 import { findPreset, PLATFORM_PRESETS, BITRATE_PRESETS } from "./presets.mjs";
 import { transcribeProject, transcriptEstimate, readTranscript } from "./transcribe.mjs";
-import { loadEditOps, normalizePlan, validatePlan, applyPlan, variantEdl, listVariants } from "./ops.mjs";
+import { loadEditOps, runPlan, variantEdl, listVariants } from "./ops.mjs";
+import { mediaEntry } from "./project.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const round3 = (n) => Math.round(Number(n) * 1000) / 1000;
@@ -106,8 +105,24 @@ export async function probe({ media }) {
   return runEngine(["probe", path.resolve(need(media, "media file"))]);
 }
 
+/** get_project: Edit Ops' projectSummary (the ids and times Copilot sees) plus the media pool and variants. */
+export async function summarize(proj) {
+  const ed = await loadEditOps();
+  const transcripts = proj.edl.transcripts || {};
+  return {
+    project: proj.file || "",
+    ...ed.projectSummary(proj.edl),
+    width: proj.edl.width,
+    height: proj.edl.height,
+    exportLengthSec: renderLength(proj.edl),
+    media: proj.media.map((m) => ({ id: m.id, name: m.name, kind: m.kind, durationSec: m.durationSec, width: m.width, height: m.height, hasAudio: m.hasAudio, transcribed: Boolean(transcripts[m.id]?.words?.length), sourcePath: m.sourcePath })),
+    variants: listVariants(proj.edl).map(({ index, name, ranges }) => ({ index, name, ranges })),
+    timeNote: "startSec/endSec are timeline seconds; inSec/outSec are seconds of the source file. Plans use timeline seconds of this version of the project."
+  };
+}
+
 export async function getProject({ project }) {
-  return projectSummary(await readProject(need(project, "project")));
+  return summarize(await readProject(need(project, "project")));
 }
 
 /** Silences per V1 clip, in timeline seconds (what remove_pauses and the recipes use) and source seconds. */
@@ -175,7 +190,7 @@ export async function newProject({ media, output = "", aspect = "", title = "" }
   if (existsSync(out)) throw new Error(`${out} already exists. Pick another output name (projects are never overwritten by new_project).`);
   const { edl, media: pool } = await createProject(files, { aspect, title });
   const saved = await writeProject(out, { edl, media: pool });
-  return { project: saved, ...projectSummary({ file: saved, edl, media: pool }) };
+  return summarize({ file: saved, edl, media: pool });
 }
 
 export async function addMediaTool({ project, media, track = null }) {
@@ -196,8 +211,6 @@ async function lookContext(proj, { highlights = null, chapters = null, silences 
     highlights: Array.isArray(highlights) ? highlights : [],
     chapters: Array.isArray(chapters) ? chapters : [],
     silences: Array.isArray(silences) ? silences : [],
-    transcripts: proj.edl.transcripts || {},
-    mediaDurOf: mediaDurations(proj)
   };
 }
 
@@ -217,11 +230,25 @@ export async function planRecipe({ recipe, project, params = {}, highlights = nu
   return plan;
 }
 
+function validationReport(v) {
+  return {
+    ok: v.ok,
+    errors: v.errors || [],
+    warnings: v.warnings || [],
+    ...(v.needsConfirm ? { needsConfirm: true, note: "This plan removes more than 40% of the video. Ask the user; if they agree, run it again with allowLargeRemoval." } : {}),
+    removedSec: v.removedSec,
+    removedFraction: v.removedFraction,
+    lengthBeforeSec: v.baseDurationSec,
+    lengthAfterSec: v.newDurationSec,
+    unresolved: v.unresolved || [],
+    steps: v.steps
+  };
+}
+
 export async function validatePlanTool({ project, plan, allowLargeRemoval = false }) {
   const proj = await readProject(need(project, "project"));
-  const ops = normalizePlan(await readJsonArg(plan, "plan"));
-  const ctx = await lookContext(proj);
-  return validatePlan(proj.edl, ops, { ...ctx, allowLargeRemoval: Boolean(allowLargeRemoval) });
+  const { validation } = await runPlan(proj, await readJsonArg(plan, "plan"), { allowLargeRemoval, probeFile: mediaEntry });
+  return validationReport(validation);
 }
 
 /**
@@ -230,24 +257,26 @@ export async function validatePlanTool({ project, plan, allowLargeRemoval = fals
  */
 export async function applyPlanTool({ project, plan, allowLargeRemoval = false, dryRun = false, output = "" }) {
   const proj = await readProject(need(project, "project"));
-  const ops = normalizePlan(await readJsonArg(plan, "plan"));
-  const ctx = { ...(await lookContext(proj)), allowLargeRemoval: Boolean(allowLargeRemoval) };
-  const check = await validatePlan(proj.edl, ops, ctx);
-  if (!check.ok) return { applied: false, ...check };
-  if (dryRun) return { applied: false, dryRun: true, ...check };
+  const r = await runPlan(proj, await readJsonArg(plan, "plan"), { allowLargeRemoval, apply: !dryRun, probeFile: mediaEntry });
+  const report = validationReport(r.validation);
+  if (!r.validation.ok) return { applied: false, ...report };
+  if (dryRun) return { applied: false, dryRun: true, ...report };
   const before = renderLength(proj.edl);
-  proj.edl = await applyPlan(proj.edl, ops, ctx);
+  proj.edl = r.edl;
   const saved = await writeProject(output || proj.file, proj);
   return {
     applied: true,
     project: saved,
-    steps: ops.length,
-    warnings: check.warnings || [],
-    removedFraction: check.removedFraction ?? null,
+    steps: r.plan.steps.length,
+    warnings: report.warnings,
+    removedSec: report.removedSec,
+    removedFraction: report.removedFraction,
     lengthBeforeSec: before,
     lengthAfterSec: renderLength(proj.edl),
-    variants: listVariants(proj.edl),
-    undo: output ? "The original project was not changed." : `The previous version is saved as ${path.basename(saved)}.bak`
+    addedIds: r.report?.addedIds || [],
+    skipped: r.report?.skipped || [],
+    variants: listVariants(proj.edl).map(({ index, name }) => ({ index, name })),
+    undo: output ? "The original project was not changed." : `The previous version is saved next to it as ${path.basename(saved)}.bak (open it in Studio to go back).`
   };
 }
 
@@ -286,7 +315,7 @@ function outputSettings(edl, { preset = "", res = null, fps = null, bitrate = ""
 
 async function edlForOutput(proj, { variant = null, preset = "", res = null, fps = null, bitrate = "", burnCaptions }) {
   let edl = proj.edl;
-  if (variant !== null && variant !== undefined && variant !== "") edl = await variantEdl(edl, variant, await lookContext(proj));
+  if (variant !== null && variant !== undefined && variant !== "") edl = await variantEdl(proj, variant);
   edl = JSON.parse(JSON.stringify(edl));
   const s = outputSettings(edl, { preset, res, fps, bitrate });
   if (s.aspect !== edl.aspectRatio) setAspect(edl, s.aspect); // clips re-fit to the new shape, as in the app
@@ -316,7 +345,7 @@ export async function previewFrame({ project, atSec = 0, output = "", variant = 
 export async function exportCaptions({ project, output = "", variant = null }) {
   const proj = await readProject(need(project, "project"));
   let edl = proj.edl;
-  if (variant !== null && variant !== undefined && variant !== "") edl = await variantEdl(edl, variant, await lookContext(proj));
+  if (variant !== null && variant !== undefined && variant !== "") edl = await variantEdl(proj, variant);
   if (!edl.captions?.length) throw new Error("This project has no captions yet. Add them with an add_captions step first.");
   const out = path.resolve(output || defaultOut(proj.file, ".srt"));
   await fs.writeFile(out, captionsToSrt(edl.captions), "utf8");
