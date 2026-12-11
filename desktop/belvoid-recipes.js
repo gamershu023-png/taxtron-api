@@ -80,9 +80,9 @@
     "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
     "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
     "य": "y", "र": "r", "ल": "l", "व": "v", "श": "sh", "ष": "sh", "स": "s", "ह": "h",
-    "क़": "q", "ख़": "kh", "ग़": "g", "ज़": "z", "ड़": "r", "ढ़": "rh", "फ़": "f", "य़": "y", "ऱ": "r", "ऴ": "l"
+    "क़": "q", "ख़": "kh", "ग़": "g", "ज़": "z", "ड़": "d", "ढ़": "dh", "फ़": "f", "य़": "y", "ऱ": "r", "ऴ": "l"
   };
-  const NUKTA_CONS = { "क": "q", "ख": "kh", "ग": "g", "ज": "z", "ड": "r", "ढ": "rh", "फ": "f", "य": "y" };
+  const NUKTA_CONS = { "क": "q", "ख": "kh", "ग": "g", "ज": "z", "ड": "d", "ढ": "dh", "फ": "f", "य": "y" };
   const DEV_VOWELS = { "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ऋ": "ri", "ऍ": "e", "ऑ": "o" };
   const DEV_MATRAS = { "ा": "aa", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ृ": "ri", "ॅ": "e", "ॉ": "o" };
   const DEV_DIGITS = "०१२३४५६७८९";
@@ -257,9 +257,14 @@
   function snapToSentences(words, ts, te, { maxSec = 59 } = {}) {
     let i = words.findIndex((w) => w.te > ts);
     if (i < 0) return [ts, te];
-    // Walk back up to 3 s to a sentence start so the clip does not open mid-thought.
-    for (let k = i; k > 0 && words[i].ts - words[k].ts < 3; k--) {
-      if (/[.?!।॥]$/.test(words[k - 1].t) || words[k].ts - words[k - 1].te > 0.6) { i = k; break; }
+    // Open on a sentence start so the clip does not begin mid-thought: the nearest one within
+    // 6 s back, else within 6 s forward.
+    const isStart = (k) => k === 0 || /[.?!।॥]$/.test(words[k - 1].t) || words[k].ts - words[k - 1].te > 0.6;
+    if (!isStart(i)) {
+      let found = -1;
+      for (let k = i; k >= 0 && words[i].ts - words[k].ts <= 6; k--) if (isStart(k)) { found = k; break; }
+      if (found < 0) for (let k = i + 1; k < words.length && words[k].ts - words[i].ts <= 6; k++) if (isStart(k)) { found = k; break; }
+      if (found >= 0) i = found;
     }
     const a = Math.max(0, words[i].ts - 0.15);
     let j = i;
@@ -483,7 +488,7 @@
         { key: "maxSec", label: "Longest Short (s)", type: "int", min: 15, max: 90, def: 59 },
         { key: "captionStyle", label: "Caption style", type: "enum", values: ["pop", "classic", "lowerthird", "typewriter"], def: "pop" },
         { key: "script", label: "Caption letters", type: "enum", values: ["auto", "latin", "devanagari"], def: "auto" },
-        { key: "preset", label: "Export preset", type: "enum", values: ["shorts", "reels"], def: "shorts" }
+        { key: "preset", label: "Export preset", type: "enum", values: ["shorts", "share"], def: "shorts" }
       ],
       brief:
         "Make {count} vertical Shorts. Look at the transcript and best moments first. Each Short starts on a strong first line (a question, a number, a bold claim), ends on a finished sentence, and is 15 to {maxSec} seconds. Reframe to 9:16 following the speaker, add {captionStyle} captions and a 2-second hook title in the speaker's language. Do not reuse the same moment twice. Render one file per Short only when the user presses Export.",
@@ -499,6 +504,7 @@
             ranges: [[m.ts, m.te]],
             say: `${formatChapterTime(m.ts)}–${formatChapterTime(m.te)} (${Math.round(m.te - m.ts)} s): ${m.hook || m.title || "one of the most talk-dense parts"}`,
             steps: [
+              step(OP.removeFillers, {}, "Remove um and uh"),
               step(OP.removePauses, { minSec: 0.6, keepSec: 0.25 }, "Tighten pauses so the Short moves"),
               step(OP.reframe, { aspect: "9:16", fit: "fill" }, "Vertical 9:16"),
               captionStep(words, p, "9:16", [m.ts, m.te]),
@@ -519,7 +525,7 @@
       icon: "🎙️",
       says: ["Clip my podcast", "podcast se clips nikalo", "find the best parts of this interview"],
       keywords: ["podcast", "interview", "episode", "conversation", "guest", "clip my"],
-      summary: "Cleans pauses in the full episode, finds 5–8 clip-worthy moments with speaker-safe framing, and writes YouTube chapters.",
+      summary: "Cleans ums and pauses in the full episode, finds 5–8 clip-worthy moments with speaker-safe framing, and writes YouTube chapters.",
       needs: ["transcript", "best_moments", "silences"],
       mode: "plan",
       creditNote: "Transcript (1 per minute, cached) + plan. Rendering is free.",
@@ -536,7 +542,10 @@
         const words = wordsOf(ctx);
         // Main steps use base time of the full episode; the applier maps the clip ranges
         // and chapters through the pause cuts. Variant steps use clip seconds.
-        const steps = [step(OP.removePauses, { minSec: 1.0, keepSec: 0.4 }, "Shorten pauses over 1 s in the full episode")];
+        const steps = [
+          step(OP.removeFillers, {}, "Remove um and uh in the full episode"),
+          step(OP.removePauses, { minSec: 1.0, keepSec: 0.4 }, "Shorten pauses over 1 s in the full episode")
+        ];
         if (p.chapters) {
           const ch = chapterPlan(ctx, { targetEverySec: 240, minGapSec: 60 });
           if (ch.chapters.length >= 3) steps.push(step(OP.addChapters, { chapters: ch.chapters.map((c) => ({ atSec: c.t, title: c.label })) }, `${ch.chapters.length} YouTube chapters for the full episode`));
@@ -557,7 +566,7 @@
           ]
         }));
         if (variants.length) steps.push(step(OP.makeVariants, { variants }, `${variants.length} clips from the episode`));
-        return { steps, outputs: variants.map((v) => ({ variant: v.title, preset: p.aspect === "16:9" ? "youtube" : "shorts" })), notes: [] };
+        return { steps, outputs: variants.map((v) => ({ variant: v.title, preset: p.aspect === "16:9" ? "youtube" : p.aspect === "1:1" ? "square" : "shorts" })), notes: [] };
       }
     },
     {
@@ -579,12 +588,18 @@
         { key: "contact", label: "How to order", type: "text", def: "" },
         { key: "language", label: "Language", type: "enum", values: ["hi", "en", "hinglish"], def: "hinglish" },
         { key: "voiceover", label: "Voiceover", type: "bool", def: true },
-        { key: "wide", label: "Also make 16:9", type: "bool", def: true }
+        { key: "wide", label: "Also make 16:9", type: "bool", def: true },
+        { key: "musicFile", label: "Music file (CLI)", type: "text", def: "" },
+        { key: "voiceFile", label: "Voiceover file (CLI)", type: "text", def: "" }
       ],
       brief:
         "Make a {festival} video for {shop}{offer}. Use the matching festival template from list_templates, fill its fields with short text in {language} (under 6 words per line, Devanagari for hi, Roman script for hinglish), add a warm 10 to 15 second voiceover with a stock voice that says the offer and how to order, festive music ducked under the voice, then a 9:16 version and, if asked, a 16:9 version. Never invent a phone number or address: leave the field for the user if it is missing.",
-      build(ctx, p) {
+      build(ctx, p, opts) {
         const fest = FESTIVALS.find((f) => f.key === p.festival) || FESTIVALS[0];
+        // In the app, Copilot makes the voiceover (Sarvam) and picks music before apply. From the
+        // CLI/MCP there is no generator: media steps need a local file, else they are left out.
+        const agent = opts?.via === "agent";
+        const notes = [];
         const offer = !!p.discount;
         const templateId = (offer && fest.offer) || fest.wish;
         const values = { shop: p.shop || "", discount: p.discount || "", contact: p.contact || "", name: p.shop || "" };
@@ -594,13 +609,14 @@
         if (offer && !fest.offer) {
           steps.push(step(OP.addTitle, { type: "callout", text: `${p.discount}% OFF`, atSec: 1, durationSec: 3 }, "This festival's template has no offer card, so add one"));
         }
-        if (p.voiceover) {
-          steps.push(step(OP.addVoiceover, { text: festivalVoiceLine(fest, p), atSec: 0.5, language: p.language === "en" ? "en-IN" : "hi-IN" }, "Short voiceover with the offer and how to order"));
-        }
-        steps.push(step(OP.addMusic, { mood: "festive", duck: true }, "Festive music, lowered under the voice"));
-        const outputs = [{ preset: "reels", aspect: "9:16" }];
+        const voiceText = festivalVoiceLine(fest, p);
+        if (p.voiceover && (!agent || p.voiceFile)) {
+          steps.push(step(OP.addVoiceover, { text: voiceText, atSec: 0.5, language: p.language === "en" ? "en-IN" : "hi-IN", path: p.voiceFile || undefined }, "Short voiceover with the offer and how to order"));
+        } else if (p.voiceover) notes.push(`No voiceover file given, so no voiceover step. Script to record: "${voiceText}" (then pass it as voiceFile).`);
+        if (!agent || p.musicFile) steps.push(step(OP.addMusic, { mood: "festive", duck: true, path: p.musicFile || undefined }, "Festive music, lowered under the voice"));
+        else notes.push("No music file given, so no music step. Pass a music file as musicFile to add one.");
+        const outputs = [{ preset: "shorts", aspect: "9:16" }];
         if (p.wide) outputs.push({ preset: "youtube", aspect: "16:9" });
-        const notes = [];
         if (!p.shop) notes.push("Shop name is empty: type it on the template card.");
         if (!p.contact) notes.push("How to order is empty: add a phone number or 'Order on WhatsApp'.");
         return { steps, outputs, notes };
@@ -735,7 +751,7 @@
         v = clamp(v, p.min ?? -Infinity, p.max ?? Infinity);
       } else if (p.type === "bool") v = v === true || v === "true" || v === 1 || v === "1" || v === "yes";
       else if (p.type === "enum") v = p.values.find((x) => String(x) === String(v)) ?? p.def;
-      else v = String(v).slice(0, 120);
+      else v = String(v).slice(0, p.key.endsWith("File") ? 400 : 120);
       out[p.key] = v;
     }
     return out;
@@ -792,7 +808,7 @@
     if (!r) throw new Error(`Unknown recipe: ${id}`);
     const c = ctx || {};
     const params = resolveParams(r, rawParams);
-    const built = r.build(c, params);
+    const built = r.build(c, params, opts || {});
     let n = 0;
     const withIds = (steps) => steps.map((st) => ({ id: `s${++n}`, ...st }));
     return {

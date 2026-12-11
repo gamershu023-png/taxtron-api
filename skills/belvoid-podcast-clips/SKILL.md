@@ -11,9 +11,9 @@ This skill is the same recipe as the "Podcast clips" chip in Belvoid Studio's Co
 
 ## Before you start
 
-1. Check the tools are there: the `belvoid` MCP server (tools such as `get_project`, `plan_recipe`, `apply_plan`), or the `belvoid` command (`belvoid whoami`). If neither is there, point the user to skills/README.md and stop.
+1. Check the tools are there: the `belvoid` MCP server (tools such as `get_project`, `plan_recipe`, `apply_plan`), or the `belvoid` command (`belvoid version` shows `"editOps": true` and an engine). If neither is there, point the user to docs/belvoid-cli.md in the Belvoid repo and stop.
 2. Work on a Belvoid project file (`*.belvoid`). If the user gave a video file, make one: MCP `new_project {media:[path]}` or `belvoid new <video> -o <name>.belvoid`. Never edit or overwrite the user's original video.
-3. AI steps (transcript, best moments) spend the user's Belvoid credits. Tell the user the estimate from the plan's `credits` field before the first paid step and wait for a yes. Transcripts are cached, so a second run on the same video does not pay again. Rendering is always free and runs on the user's PC.
+3. Transcripts spend the user's Belvoid credits (1 per minute). Call `transcribe` without a limit first: it only returns `needsConfirmation` and `estimatedCredits` (CLI: prints the estimate and exits with code 2). Tell the user the number, wait for a yes, then call it again with `maxCredits` set to that number (CLI: `--max-credits N`, or `--yes`). Transcripts are cached, so a second run on the same video is free. Everything else here, rendering included, is free and runs on the user's PC.
 
 ## Steps
 

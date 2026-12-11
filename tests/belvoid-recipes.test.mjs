@@ -109,7 +109,7 @@ for (const id of IDS) {
 // ---- Podcast clips: pauses first, chapters on the full episode, then clips
 {
   const plan = R.buildPlan("podcast-clips", ctx, { count: 4 });
-  assert.equal(plan.steps[0].op, R.OP.removePauses);
+  assert.deepEqual(plan.steps.slice(0, 2).map((s) => s.op), [R.OP.removeFillers, R.OP.removePauses]);
   const ch = plan.steps.find((s) => s.op === R.OP.addChapters);
   assert.ok(ch && ch.args.chapters[0].atSec === 0 && ch.args.chapters.length >= 3 && ch.args.chapters[0].title);
   const mv = plan.steps.find((s) => s.op === R.OP.makeVariants);
@@ -140,6 +140,13 @@ for (const id of IDS) {
   assert.ok(holi.steps.some((s) => s.op === R.OP.addTitle && s.args.text === "15% OFF"));
   const wish = R.buildPlan("festival-offer", {}, { festival: "diwali", shop: "Sharma family" });
   assert.equal(wish.steps[0].args.templateId, "diwali-wishes");
+  // From an agent (CLI/MCP) there is no voice/music generator: those steps need local files.
+  const ag = R.buildPlan("festival-offer", {}, p, { via: "agent" });
+  assert.deepEqual(ag.steps.map((s) => s.op), [R.OP.applyTemplate]);
+  assert.ok(ag.notes.some((n) => n.includes("Script to record")) && ag.notes.some((n) => /music file/.test(n)));
+  const agf = R.buildPlan("festival-offer", {}, { ...p, musicFile: "C:/m/festive.mp3", voiceFile: "C:/m/vo.wav" }, { via: "agent" });
+  assert.equal(agf.steps.find((s) => s.op === R.OP.addMusic).args.path, "C:/m/festive.mp3");
+  assert.equal(agf.steps.find((s) => s.op === R.OP.addVoiceover).args.path, "C:/m/vo.wav");
   // Template ids exist in the shared template library.
   const lib = read("edit/template-library-data.js");
   for (const id of ["diwali-offer", "diwali-wishes", "holi", "independence", "new-year", "xmas-sale"]) assert.ok(lib.includes(`id: "${id}"`), `template ${id}`);
@@ -158,6 +165,8 @@ for (const id of IDS) {
     "भारत": "bharat",
     "काम": "kaam",
     "पानी": "pani",
+    "बड़ी गलती": "badi galti",
+    "पढ़ना": "padhna",
     "हिंदी": "hindi",
     "ज़िंदगी": "zindagi",
     "नमस्ते दोस्तों": "namaste doston",
@@ -258,8 +267,8 @@ assert.equal(R.estimateCredits("shorts-pack", { durationSec: 600, hasTranscript:
   assert.equal(cs[0].op.op, R.OP.makeVariants);
   assert.ok(cs[0].id && cs[0].text && cs[0].reason);
   const inner = cs[0].op.variants[0].steps;
-  assert.equal(inner[0].op.op, R.OP.removePauses);
-  assert.deepEqual(inner[0].op, { op: R.OP.removePauses, ...plan.steps[0].args.variants[0].steps[0].args });
+  assert.equal(inner[0].op.op, R.OP.removeFillers);
+  assert.deepEqual(inner[1].op, { op: R.OP.removePauses, ...plan.steps[0].args.variants[0].steps[1].args });
   assert.ok(!("args" in inner[0]) && !("args" in inner[0].op));
   const ids = new Set();
   const walk = (st) => st.forEach((s) => { assert.ok(!ids.has(s.id), "unique step ids"); ids.add(s.id); if (s.op.variants) s.op.variants.forEach((v) => walk(v.steps)); });

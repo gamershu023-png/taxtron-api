@@ -11,9 +11,9 @@ This skill is the same recipe as the "Shorts pack" chip in Belvoid Studio's Copi
 
 ## Before you start
 
-1. Check the tools are there: the `belvoid` MCP server (tools such as `get_project`, `plan_recipe`, `apply_plan`), or the `belvoid` command (`belvoid whoami`). If neither is there, point the user to skills/README.md and stop.
+1. Check the tools are there: the `belvoid` MCP server (tools such as `get_project`, `plan_recipe`, `apply_plan`), or the `belvoid` command (`belvoid version` shows `"editOps": true` and an engine). If neither is there, point the user to docs/belvoid-cli.md in the Belvoid repo and stop.
 2. Work on a Belvoid project file (`*.belvoid`). If the user gave a video file, make one: MCP `new_project {media:[path]}` or `belvoid new <video> -o <name>.belvoid`. Never edit or overwrite the user's original video.
-3. AI steps (transcript, best moments) spend the user's Belvoid credits. Tell the user the estimate from the plan's `credits` field before the first paid step and wait for a yes. Transcripts are cached, so a second run on the same video does not pay again. Rendering is always free and runs on the user's PC.
+3. Transcripts spend the user's Belvoid credits (1 per minute). Call `transcribe` without a limit first: it only returns `needsConfirmation` and `estimatedCredits` (CLI: prints the estimate and exits with code 2). Tell the user the number, wait for a yes, then call it again with `maxCredits` set to that number (CLI: `--max-credits N`, or `--yes`). Transcripts are cached, so a second run on the same video is free. Everything else here, rendering included, is free and runs on the user's PC.
 
 ## Steps
 
@@ -24,7 +24,7 @@ This skill is the same recipe as the "Shorts pack" chip in Belvoid Studio's Copi
 5. Check one frame of each Short (`preview_frame` / `belvoid frame`) for framing and caption placement.
 6. Render each Short: MCP `render {project, variant, preset:"shorts"}` / `belvoid render talk.belvoid "Short 1.mp4" --preset shorts --variant 1`.
 
-Recipe settings (`params`): `count` (1–5, default 3), `maxSec` (15–90, default 59), `captionStyle` (pop, classic, lowerthird, typewriter), `script` (auto, latin for Roman Hinglish, devanagari), `preset` (shorts, reels).
+Recipe settings (`params`): `count` (1–5, default 3), `maxSec` (15–90, default 59), `captionStyle` (pop, classic, lowerthird, typewriter), `script` (auto, latin for Roman Hinglish, devanagari), `preset` (shorts, or share for a small WhatsApp file).
 
 ## Rules
 

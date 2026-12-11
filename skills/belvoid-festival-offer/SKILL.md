@@ -11,22 +11,23 @@ This skill is the same recipe as the "Festival offer video" chip in Belvoid Stud
 
 ## Before you start
 
-1. Check the tools are there: the `belvoid` MCP server (tools such as `get_project`, `plan_recipe`, `apply_plan`), or the `belvoid` command (`belvoid whoami`). If neither is there, point the user to skills/README.md and stop.
+1. Check the tools are there: the `belvoid` MCP server (tools such as `get_project`, `plan_recipe`, `apply_plan`), or the `belvoid` command (`belvoid version` shows `"editOps": true` and an engine). If neither is there, point the user to docs/belvoid-cli.md in the Belvoid repo and stop.
 2. Work on a Belvoid project file (`*.belvoid`). If the user gave a video file, make one: MCP `new_project {media:[path]}` or `belvoid new <video> -o <name>.belvoid`. Never edit or overwrite the user's original video.
-3. AI steps (transcript, best moments) spend the user's Belvoid credits. Tell the user the estimate from the plan's `credits` field before the first paid step and wait for a yes. Transcripts are cached, so a second run on the same video does not pay again. Rendering is always free and runs on the user's PC.
+3. Transcripts spend the user's Belvoid credits (1 per minute). Call `transcribe` without a limit first: it only returns `needsConfirmation` and `estimatedCredits` (CLI: prints the estimate and exits with code 2). Tell the user the number, wait for a yes, then call it again with `maxCredits` set to that number (CLI: `--max-credits N`, or `--yes`). Transcripts are cached, so a second run on the same video is free. Everything else here, rendering included, is free and runs on the user's PC.
 
 ## Steps
 
 1. Read the request for the festival, shop name, discount and how to order. Ask only for what is missing and needed: never invent a phone number, address or price.
+   From an agent there is no voice or music generator: pass local files as `voiceFile` (a recorded or TTS voiceover; the plan's `notes` give the script to record) and `musicFile` (a festive track the user owns or a royalty-free one). Without them the recipe leaves those steps out and says so.
 2. Look: `list_templates` (CLI `belvoid templates`) to confirm the template and its fields. The user's own photos or clips are optional: add them with `new_project {media:[...]}`; without them the template makes a text-and-motion video.
-3. Plan: MCP `plan_recipe {recipe:"festival-offer", project, params:{festival:"diwali", shop:"Sharma Sweets", discount:"20", contact:"Order on WhatsApp 98xxxxxx10", language:"hinglish"}}`. CLI: `belvoid recipe festival-offer shop.belvoid --set festival=diwali --set shop="Sharma Sweets" --set discount=20 -o plan.json`.
+3. Plan: MCP `plan_recipe {recipe:"festival-offer", project, params:{festival:"diwali", shop:"Sharma Sweets", discount:"20", contact:"Order on WhatsApp 98xxxxxx10", language:"hinglish", musicFile:"C:/Music/festive.mp3"}}`. CLI: `belvoid recipe festival-offer shop.belvoid --set festival=diwali --set shop="Sharma Sweets" --set discount=20 --set musicFile=C:/Music/festive.mp3 -o plan.json`.
 4. If you can write better text than the defaults (under 6 words a line; Devanagari for `hi`, Roman script for `hinglish`), edit the `fields` of the `apply_template` step and the voiceover `text` in the plan before applying.
-5. Apply (`apply_plan` / `belvoid apply`), check a frame, then render `reels` (9:16) and, if `wide`, `youtube` (16:9).
+5. Apply (`apply_plan` / `belvoid apply`), check a frame, then render `shorts` (9:16) and, if `wide`, `youtube` (16:9).
 6. Tell the user which fields were left empty (the plan's `notes`).
 
-If `apply_plan` answers `NEEDS_CONTEXT` for `apply_template`, this build of the command line cannot place templates: apply the rest, then tell the user to open the project in Studio and pick the template there (Templates, Ctrl+T) with the same text.
+A festival video needs a project to put the template on: start from the user's product photos or clips (`new_project {media:[...]}`), or any short clip of theirs.
 
-Recipe settings (`params`): `festival` (diwali, holi, independence, newyear, christmas), `shop`, `discount` (number only), `contact` (how to order), `language` (hi, en, hinglish), `voiceover` (true/false), `wide` (also 16:9).
+Recipe settings (`params`): `festival` (diwali, holi, independence, newyear, christmas), `shop`, `discount` (number only), `contact` (how to order), `language` (hi, en, hinglish), `voiceover` (true/false), `wide` (also 16:9), `voiceFile` and `musicFile` (local audio files, agents only).
 
 ## Rules
 
