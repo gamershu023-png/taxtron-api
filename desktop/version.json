@@ -1,19 +1,21 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.8.0",
+  "latestVersion": "2.9.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-11",
-  "title": "Belvoid Studio 2.8.0",
+  "title": "Belvoid Studio 2.9.0",
   "highlights": [
-    "New: Your own AI pass. Connect your own OpenRouter, Claude or Gemini account and Copilot thinks with it instead of Belvoid credits. ₹200 for 3 months, one-time, no auto-renewal",
-    "Connect OpenRouter with one sign-in, no key to copy, and set your own spend limit there. Or paste a Claude or Gemini API key; it stays in Windows Credential Manager and is never sent to Belvoid",
-    "Same Copilot, same safety: you see the cost before it runs, a plan with reasons, red and gold preview, one Undo. Monthly and per-run ₹ limits stop a run before it can overspend",
-    "New: Clear voice removes fan, AC and traffic noise from your voice (Light, Medium, Strong) in Audio, or ask Copilot",
-    "New: Auto zoom punch-ins put Shorts-style zooms on sentence starts in one click (Ctrl+K, Auto zoom)"
+    "New: AI voiceover in Hindi, Hinglish, English and 8 more Indian languages. Six voices, speed control, it lands on your timeline as a voice track. 1 credit per 300 characters, price shown before it runs",
+    "AI writes the voiceover script from one line (1 credit) and translates it to Hinglish or any Indian language (1 credit)",
+    "Never stuck on one AI: if Sarvam, Claude or Gemini is down, another one takes over the same job automatically",
+    "New: Background removal for green and blue screens, with a live preview and the same result in your export. Free",
+    "New: Brand kit. Save your logo, colours, font and @handle once; every template uses them and the logo sits in the corner of the whole video",
+    "New: Beat sync. Studio finds the music's beat and moves your cuts onto it, or cuts a montage every 1, 2 or 4 beats",
+    "New: Get top output. Pick what you're making and a look, see the price, press Make it: template, voiceover, Autopilot and beat sync in one go. Plus a short tour on first start"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.8.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.9.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

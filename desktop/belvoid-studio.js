@@ -31,6 +31,8 @@ import { installMediaThumbs } from "./media-thumbs.js";
 import { installEffectsBrowser } from "./effects-browser.js";
 import { installWebMedia } from "./web-media.js";
 import { installAutopilot } from "./autopilot-panel.js";
+import { installStarter } from "./starter-flow.js";
+import { installTour } from "./tour.js";
 import { installSettings } from "./settings.js";
 import { installUpdateChecker, installWebDownloadBanner } from "./update-checker.js";
 import { MG_TEMPLATES } from "./transitions-mg.js";
@@ -285,6 +287,7 @@ export function installBelvoidStudio(baseHost) {
   // Templates & ideas: the shared template library (same 42 looks as the web editor)
   const templates = installTemplateStudio(host, registry);
   host.openTemplates = (tab, id) => templates.open(tab, id);
+  host.templates = templates;
   if (window.__TAXTRON_DESKTOP__) window.__TAXTRON_DESKTOP__.templates = templates;
 
   // Workspace polish: top bar fit, drag & drop import, bin → timeline drag, Q/W trims,
@@ -296,6 +299,9 @@ export function installBelvoidStudio(baseHost) {
   installWebMedia(host, registry);
   // One-click Autopilot: pick a goal, get a finished, checked edit (preview + one Undo).
   installAutopilot(host, registry);
+  // "Get top output": the beginner's guided path (goal -> video -> look -> extras -> price -> Make it).
+  installStarter(host, registry);
+  const tour = installTour(host, registry);
   // One-click upgrades (also Edit Ops for Copilot, CLI and MCP): auto zoom punch-ins, clear voice.
   const quickOp = (step, done, none) => {
     if (!store.edl.videoClips.some((c) => c.track === "V1")) return host.showToast("Add a video first.", "error");
@@ -344,6 +350,10 @@ export function installBelvoidStudio(baseHost) {
       if (!document.querySelector(".bv-modal-backdrop.bv-welcome")) {
         document.body.classList.remove("bv-welcome-open");
         watch.disconnect();
+        // First run: a short tour once the welcome screen is out of the way (unless a dialog is open).
+        setTimeout(() => {
+          if (!document.querySelector(".bv-modal-backdrop")) tour.maybeStart();
+        }, 400);
       }
     });
     watch.observe(document.body, { childList: true });
@@ -355,6 +365,7 @@ export function installBelvoidStudio(baseHost) {
   $("bvExportBtn")?.addEventListener("click", () => registry.run("export.video"));
   $("bvTemplatesBtn")?.addEventListener("click", () => registry.run("templates.open"));
   $("creatorTemplatesBtn")?.addEventListener("click", () => registry.run("templates.open"));
+  $("creatorTopBtn")?.addEventListener("click", () => registry.run("start.topOutput"));
   $("bvViewerSplitBtn")?.addEventListener("click", () => registry.run("view.beforeAfter"));
   store.subscribe(updateWindowTitle);
   document.addEventListener("belvoid:command-error", (e) => {
@@ -375,6 +386,7 @@ export function installBelvoidStudio(baseHost) {
     installWebDownloadBanner(host).catch(() => {});
     const recovered = await projects.checkRecovery().catch(() => false);
     if (!recovered && shouldShowWelcome() && !store.edl.videoClips.length) openWelcome();
+    else if (!recovered) setTimeout(() => !document.querySelector(".bv-modal-backdrop") && tour.maybeStart(), 1200);
   })();
 
   return { registry, host, projects, exporter, updates, palette, templates };

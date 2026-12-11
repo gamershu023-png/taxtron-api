@@ -127,7 +127,7 @@ const MENUS = [
   },
   {
     label: "AI",
-    items: ["ai.transcript", "ai.transcribe", "-", "ai.fillers", "ai.pauses", "ai.captions", "-", "ai.highlights", "ai.reframe", "-", "ai.voiceover", "ai.bgRemove"]
+    items: ["start.topOutput", "-", "ai.transcript", "ai.transcribe", "-", "ai.fillers", "ai.pauses", "ai.captions", "-", "ai.highlights", "ai.reframe", "-", "ai.voiceover", "ai.bgRemove"]
   },
   {
     label: "Templates",
@@ -139,7 +139,7 @@ const MENUS = [
   },
   {
     label: "Help",
-    items: ["palette.open", "help.shortcuts", "-", "help.checkUpdates", "help.website", "help.about"]
+    items: ["help.tour", "palette.open", "help.shortcuts", "-", "help.checkUpdates", "help.website", "help.about"]
   }
 ];
 
@@ -159,6 +159,7 @@ function buildMenuBar(host, registry) {
     trigger.type = "button";
     trigger.className = "bv-menu-trigger";
     trigger.textContent = menu.label;
+    trigger.dataset.menu = menu.label;
     const list = document.createElement("div");
     list.className = "bv-menu-list";
     list.setAttribute("role", "menu");
@@ -239,7 +240,7 @@ function buildMenuBar(host, registry) {
 // ---------------------------------------------------------------------------
 
 export function showAbout(host) {
-  const v = host.appVersion || "2.8.0";
+  const v = host.appVersion || "2.9.0";
   openModal({
     title: "About Belvoid Studio",
     bodyHtml: `
@@ -289,7 +290,7 @@ export function showWelcome(host) {
     : `<div class="bv-empty">No recent projects yet. Projects save as <code>.belvoid</code> files.</div>`;
   const modal = openModal({
     title: "Welcome to Belvoid Studio",
-    subtitle: `v${esc(host.appVersion || "2.8.0")} · Taxtron Engine`,
+    subtitle: `v${esc(host.appVersion || "2.9.0")} · Taxtron Engine`,
     wide: true,
     className: "bv-welcome",
     bodyHtml: `
@@ -304,6 +305,7 @@ export function showWelcome(host) {
             <button type="button" class="bv-aspect" data-new="4:5"><span class="shape s45"></span>4:5<small>Feed</small></button>
           </div>
           <div class="bv-welcome-actions">
+            <button type="button" class="btn btn-primary" data-act="top">⚡ Get top output</button>
             <button type="button" class="btn" data-act="open">Open Project…</button>
             <button type="button" class="btn btn-primary" data-act="templates">✦ Start from a Template</button>
             <button type="button" class="btn" data-act="sample">Try the Sample Clip</button>
@@ -333,6 +335,10 @@ export function showWelcome(host) {
       if (r) host.openProjectPath?.(r.path);
     })
   );
+  body.querySelector('[data-act="top"]')?.addEventListener("click", () => {
+    modal.close();
+    host.starter?.open?.();
+  });
   body.querySelector('[data-act="open"]')?.addEventListener("click", () => {
     modal.close();
     host.openProjectDialog?.();

@@ -99,6 +99,7 @@ jobs:
           node tests/ai-fallback.test.mjs
           node tests/bg-key.test.mjs
           node tests/brand-kit.test.mjs
+          node tests/starter.test.mjs
           node tests/beat-sync.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
@@ -126,6 +127,9 @@ jobs:
       - name: Desktop brand kit + beat sync robot (logo, colours, template prefill, cuts on beats)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-brand-beat.cjs
+      - name: Desktop Get top output + first-run tour robot
+        if: github.event_name == 'push'
+        run: node tests/smoke/desktop-starter.cjs
       - name: Desktop app Web media + Autopilot robot test (search, add, credits, Autopilot, quality check)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-autopilot.cjs
