@@ -14,6 +14,7 @@ import { callGeminiJson, callAnthropicJson, DEFAULT_CLAUDE_SONNET_MODEL } from "
 import { getAdminDb, resolveVerifiedUid } from "./firebase-admin.js";
 import { enforceRateLimit } from "./security.js";
 import { reserveCreditAmount, settleOrRefundRun } from "./wallet.js";
+import { handleCopilot, COPILOT_MODES } from "./copilot.js";
 
 export const AI_TOOL_PRICES = Object.freeze({
   transcribePerMin: 1,
@@ -358,8 +359,11 @@ export async function handleAssist(req, res) {
   const task = String(body.task || "");
   try {
     if (task === "prices") {
-      return res.status(200).json({ ok: true, prices: AI_TOOL_PRICES });
+      const copilot = Object.fromEntries(Object.entries(COPILOT_MODES).map(([k, v]) => [k, v.credits]));
+      return res.status(200).json({ ok: true, prices: AI_TOOL_PRICES, copilot });
     }
+    // Belvoid Copilot (agent loop) has its own sign-in, credits and limits: see copilot.js.
+    if (task === "copilot") return handleCopilot(req, res);
     if (task !== "highlights" && task !== "reframe") throw httpError(400, "Unknown AI task.");
     const { uid, db } = await requireUser(req);
     if (
