@@ -4,14 +4,14 @@
  * Pure logic for the Copilot panel, testable in Node:
  *  - recipe chips and the credit estimate shown before anything is spent
  *  - the read-only "look" tools the server's agent loop asks the app to run
- *  - plan normalisation, a fallback Edit Ops applier/validator (used only until the shared
- *    `edit-ops.js` from Edit Ops v1 is present), and the preview diff (red removed / gold added)
+ *  - plan normalisation, and the check + preview of a plan through the shared Belvoid Edit Ops v1
+ *    (`edit-ops.js`): per-step errors, the 40% guard, red removed / gold added
  *
- * Nothing here touches the real edit store: every edit runs on a deep copy.
+ * Nothing here touches the real edit store: every edit runs on a copy.
  */
 
-import { EdlStore, normalizeEdl, nextId, cloneEdlForHistory } from "./edl-store.js";
-import { timelineWords, findFillerIndexes, removalRangesForWords, pauseRanges, keepRangesFromRemovals, buildCaptions, transcriptText } from "./transcript-core.js";
+import * as Ops from "./edit-ops.js";
+import { timelineWords, transcriptText } from "./transcript-core.js";
 import { peakSilenceRanges } from "./silence-remover.js";
 import { LOOK_PRESETS } from "./color-fx.js";
 import { CAPTION_PRESETS } from "./captions-engine.js";
@@ -231,8 +231,11 @@ export function templatesForTool(data, { category = null } = {}) {
 export async function runLookTool(name, input = {}, ctx) {
   const { edl, mediaPool, transcripts = {} } = ctx;
   switch (name) {
-    case "get_project":
-      return { ...projectSummary(edl, mediaPool, transcripts), captionStyles: captionStylesForTool(), titleTypes: Object.keys(MG_TEMPLATES) };
+    case "get_project": {
+      // Same summary the CLI / MCP give (Edit Ops v1), plus what only the app knows.
+      const mine = projectSummary(edl, mediaPool, transcripts);
+      return { ...Ops.projectSummary(edl), media: mine.media, captionStyle: mine.captions.style, captionStyles: captionStylesForTool(), titleTypes: Object.keys(MG_TEMPLATES) };
+    }
     case "get_media_info": {
       const m = mediaPool?.get?.(input.mediaId) || mediaPool?.[input.mediaId];
       if (!m) throw new Error(`No media with id ${input.mediaId}.`);
@@ -279,289 +282,120 @@ export function normalizePlan(raw) {
     summary: String(p.summary || "").slice(0, 600),
     steps,
     warnings: (Array.isArray(p.warnings) ? p.warnings : []).map((w) => String(w).slice(0, 300)).slice(0, 10),
-    results: Array.isArray(p.results) ? p.results.slice(0, 12) : []
+    allowLargeRemoval: p.allowLargeRemoval === true
   };
 }
-
-const fmtT = (s) => {
-  const v = Math.max(0, Number(s) || 0);
-  return `${Math.floor(v / 60)}:${(v % 60).toFixed(1).padStart(4, "0")}`;
-};
 
 /** Plain words for an op when the server sent none. */
 export function describeOp(op) {
   if (!op || typeof op !== "object") return "";
-  switch (op.op) {
-    case "cut_range":
-      return `Cut ${fmtT(op.startSec)} to ${fmtT(op.endSec)}`;
-    case "keep_ranges":
-      return `Keep ${(op.ranges || []).length} part${(op.ranges || []).length === 1 ? "" : "s"} of the video`;
-    case "remove_fillers":
-      return "Remove filler words (um, uh)";
-    case "remove_pauses":
-      return "Shorten long pauses";
-    case "add_captions":
-      return `Add captions${op.style ? ` (${op.style})` : ""}`;
-    case "add_title":
-      return `Add title "${op.text || ""}"`;
-    case "set_look":
-      return `Apply the ${LOOK_PRESETS[op.look]?.label || op.look} look`;
-    case "add_chapters":
-      return `Add ${(op.chapters || []).length} chapters`;
-    default:
-      return String(op.op || "").replace(/_/g, " ");
+  try {
+    const { op: name, ...args } = op;
+    return Ops.describeStep({ op: name, args });
+  } catch {
+    return String(op.op || "").replace(/_/g, " ");
   }
 }
 
-// ---------------------------------------------------------------- fallback Edit Ops (v1 subset)
+// ---------------------------------------------------------------- Edit Ops v1 (shared)
 
-/** Timeline range [a,b) on V1 -> source removal ranges per clip. */
-function v1RemovalsForTimelineRange(edl, a, b) {
-  const byClip = {};
-  for (const clip of edl.videoClips.filter((c) => c.track === "V1")) {
-    const t0 = Number(clip.timelineStartSec) || 0;
-    const t1 = t0 + clipDur(clip);
-    const lo = Math.max(a, t0);
-    const hi = Math.min(b, t1);
-    if (hi - lo < 0.03) continue;
-    const sp = clipSpeed(clip);
-    (byClip[clip.id] ||= []).push([round3(clip.startSec + (lo - t0) * sp), round3(clip.startSec + (hi - t0) * sp)]);
-  }
-  return byClip;
+/** The server's plan (enabled steps only) as a Belvoid Edit Ops v1 plan. */
+export function toEditPlan(plan, { allowLargeRemoval = false, skip = [] } = {}) {
+  const skipSet = new Set(skip);
+  return {
+    version: Ops.EDIT_OPS_VERSION,
+    title: plan?.title || "Copilot plan",
+    allowLargeRemoval: Boolean(allowLargeRemoval),
+    steps: (plan?.steps || []).filter((s) => s.enabled && s.op && !skipSet.has(s.id)).map((s) => ({ id: s.id, text: s.text, reason: s.reason, op: s.op }))
+  };
 }
 
-function applyRemovals(tmp, byClip) {
-  for (const [clipId, removals] of Object.entries(byClip)) {
-    const clip = tmp.edl.videoClips.find((c) => c.id === clipId) || tmp.edl.audioClips.find((c) => c.id === clipId);
-    if (!clip) continue;
-    const keeps = keepRangesFromRemovals(clip, removals);
-    if (!keeps.length) {
-      tmp.edl.videoClips = tmp.edl.videoClips.filter((c) => c.id !== clipId);
-      tmp.edl.audioClips = tmp.edl.audioClips.filter((c) => c.id !== clipId);
-      tmp.compactMagneticV1();
-    } else tmp.applyKeepRanges(clipId, keeps, { skipUndo: true });
-  }
-}
+const SETTING_WORDS = {
+  colorGrade: "New colour look",
+  colorAdjust: "New colour look",
+  captionStyle: "Caption style",
+  aspectRatio: "New video shape",
+  width: "New video shape",
+  height: "New video shape",
+  targetLufs: "Sound clean-up",
+  enableLoudnorm: "Sound clean-up",
+  noiseGate: "Sound clean-up",
+  deHum: "Sound clean-up",
+  enableSidechainDucking: "Music ducking",
+  musicDuckingDb: "Music ducking",
+  variants: "Separate videos to export",
+  burnCaptions: null
+};
 
-/** Apply several timeline-range cuts at once (latest first, so earlier times stay valid). */
-function cutTimelineRanges(tmp, ranges) {
-  const sorted = [...ranges].map(([a, b]) => [Math.min(a, b), Math.max(a, b)]).sort((x, y) => y[0] - x[0]);
-  for (const [a, b] of sorted) applyRemovals(tmp, v1RemovalsForTimelineRange(tmp.edl, a, b));
-}
-
-function opsCtxWords(tmp, ctx) {
-  return timelineWords(tmp.edl, { ...(ctx.transcripts || {}), ...(tmp.edl.transcripts || {}) });
-}
-
-function applyOneFallback(tmp, op, ctx) {
-  switch (op.op) {
-    case "cut_range":
-      cutTimelineRanges(tmp, [[Number(op.startSec), Number(op.endSec)]]);
-      return;
-    case "keep_ranges": {
-      const total = tmp.getTotalDuration();
-      const keep = (op.ranges || []).map((r) => (Array.isArray(r) ? r : [r.startSec, r.endSec])).map(([a, b]) => [Number(a), Number(b)]).sort((x, y) => x[0] - y[0]);
-      const cuts = [];
-      let cur = 0;
-      for (const [a, b] of keep) {
-        if (a > cur + 0.03) cuts.push([cur, a]);
-        cur = Math.max(cur, b);
-      }
-      if (total > cur + 0.03) cuts.push([cur, total]);
-      cutTimelineRanges(tmp, cuts);
-      return;
-    }
-    case "remove_fillers": {
-      const words = opsCtxWords(tmp, ctx);
-      const idx = findFillerIndexes(words, { soft: Boolean(op.soft) });
-      applyRemovals(tmp, removalRangesForWords(words, idx, tmp.edl));
-      return;
-    }
-    case "remove_pauses": {
-      const words = opsCtxWords(tmp, ctx);
-      applyRemovals(tmp, pauseRanges(words, tmp.edl, { minPauseSec: Number(op.minPauseSec) || 0.7, keepSec: Number(op.keepSec) || 0.3 }));
-      return;
-    }
-    case "add_captions": {
-      const words = opsCtxWords(tmp, ctx);
-      const caps = buildCaptions(words, { aspectRatio: tmp.edl.aspectRatio });
-      const preset = CAPTION_PRESETS[op.style] || null;
-      const e = tmp.edl;
-      const locked = (e.captions || []).filter((c) => c.userLocked);
-      e.captions = [...locked, ...caps.map((c) => ({ id: nextId("cap"), ...c, userLocked: false, fromTranscript: true }))].sort((a, b) => a.startSec - b.startSec);
-      e.burnCaptions = true;
-      if (preset) e.captionStyle = { ...e.captionStyle, ...preset.style };
-      return;
-    }
-    case "add_title": {
-      const type = MG_TEMPLATES[op.type] ? op.type : "intro";
-      const tpl = MG_TEMPLATES[type];
-      const start = Math.max(0, Number(op.atSec ?? op.startSec) || 0);
-      tmp.edl.motionGraphics.push({
-        id: nextId("mg"),
-        type,
-        text: String(op.text ?? tpl.text).slice(0, 120),
-        subtext: String(op.subtext ?? tpl.subtext ?? "").slice(0, 120),
-        startSec: round3(start),
-        endSec: round3(start + (Number(op.durSec) || tpl.dur || 2.5)),
-        color: tpl.color,
-        accent: tpl.accent,
-        position: tpl.position,
-        copilot: true
-      });
-      return;
-    }
-    case "set_look": {
-      const look = LOOK_PRESETS[op.look];
-      if (!look) throw new Error(`Unknown look ${op.look}.`);
-      tmp.edl.colorGrade = look.grade;
-      tmp.edl.colorAdjust = { ...tmp.edl.colorAdjust, ...look.adj };
-      return;
-    }
-    case "add_chapters":
-    case "add_markers":
-      for (const ch of op.chapters || op.markers || []) {
-        tmp.edl.markers.push({ id: nextId("mk"), t: round3(ch.t ?? ch.atSec), label: String(ch.label || ch.title || "").slice(0, 80) });
-      }
-      tmp.edl.markers.sort((a, b) => a.t - b.t);
-      return;
-    case "set_speed": {
-      const c = tmp.edl.videoClips.find((x) => x.id === op.clipId) || tmp.edl.audioClips.find((x) => x.id === op.clipId);
-      if (!c) throw new Error(`No clip ${op.clipId}.`);
-      c.speed = Math.max(0.25, Math.min(4, Number(op.speed) || 1));
-      tmp.compactMagneticV1();
-      return;
-    }
-    case "delete_clip":
-      tmp.edl.videoClips = tmp.edl.videoClips.filter((c) => c.id !== op.clipId);
-      tmp.edl.audioClips = tmp.edl.audioClips.filter((c) => c.id !== op.clipId);
-      tmp.compactMagneticV1();
-      return;
-    default:
-      throw new Error(`This version of Studio can't do "${op.op}" yet.`);
-  }
-}
-
-/** Fallback for Edit Ops v1: apply ops to a copy, return { edl, errors[] }. */
-export function applyOpsFallback(edl, ops, ctx = {}) {
-  const tmp = new EdlStore();
-  tmp.edl = normalizeEdl(cloneEdlForHistory(edl));
-  const errors = [];
-  for (const op of ops) {
-    try {
-      applyOneFallback(tmp, op, ctx);
-    } catch (err) {
-      errors.push({ op: op?.op, message: String(err?.message || err) });
-    }
-  }
-  return { edl: tmp.edl, errors };
-}
-
-const KNOWN_OPS = new Set(["cut_range", "keep_ranges", "remove_fillers", "remove_pauses", "add_captions", "add_title", "set_look", "add_chapters", "add_markers", "set_speed", "delete_clip"]);
-
-/** Fallback validator: clip exists, times inside the video, locked tracks untouched. */
-export function validateOpsFallback(edl, ops) {
-  const errors = [];
-  const total = Math.max(0, ...[...edl.videoClips, ...edl.audioClips].map((c) => (Number(c.timelineStartSec) || 0) + clipDur(c)));
-  const byId = new Map([...edl.videoClips, ...edl.audioClips].map((c) => [c.id, c]));
-  const locked = (track) => Boolean(edl.tracks?.[track]?.locked);
-  ops.forEach((op, i) => {
-    const at = `Step ${i + 1}`;
-    if (!op || !KNOWN_OPS.has(op.op)) return errors.push(`${at}: Studio doesn't know "${op?.op}".`);
-    if (op.clipId) {
-      const c = byId.get(op.clipId);
-      if (!c) errors.push(`${at}: that clip isn't in the project any more.`);
-      else if (locked(c.track)) errors.push(`${at}: track ${c.track} is locked.`);
-    }
-    if (op.op === "cut_range") {
-      if (!(Number(op.endSec) > Number(op.startSec))) errors.push(`${at}: the cut has no length.`);
-      if (Number(op.startSec) < -0.01 || Number(op.endSec) > total + 0.5) errors.push(`${at}: the cut is outside the video.`);
-    }
-    if (["cut_range", "keep_ranges", "remove_fillers", "remove_pauses"].includes(op.op) && locked("V1")) errors.push(`${at}: track V1 is locked.`);
-  });
-  return { ok: errors.length === 0, errors };
-}
-
-// ---------------------------------------------------------------- preview diff
-
-function v1Total(edl) {
-  return (edl.videoClips || []).filter((c) => c.track === "V1").reduce((s, c) => s + clipDur(c), 0);
-}
-
-function subtract(range, cover) {
-  let parts = [range];
-  for (const [a, b] of cover) {
-    const next = [];
-    for (const [x, y] of parts) {
-      if (b <= x || a >= y) next.push([x, y]);
-      else {
-        if (a > x) next.push([x, a]);
-        if (b < y) next.push([b, y]);
-      }
-    }
-    parts = next;
-  }
-  return parts.filter(([x, y]) => y - x > 0.02);
-}
-
-/**
- * What changed between `before` and `after`:
- *  - removed: [{ track, tlStart, tlEnd, itemId }] in BEFORE timeline seconds (red stripes)
- *  - removedItemIds: captions / graphics / clips that are gone
- *  - addedIds: items that are new in AFTER (gold outline); split pieces of old clips don't count
- *  - removedSec, removedFraction (of V1), changes: plain-word notes (look, captions, chapters)
- */
-export function diffEdl(before, after) {
-  const removed = [];
-  const removedItemIds = [];
-  const addedIds = [];
-  for (const key of ["videoClips", "audioClips"]) {
-    const afterList = after[key] || [];
-    for (const c of before[key] || []) {
-      const cover = afterList
-        .filter((x) => x.mediaId === c.mediaId && x.track === c.track)
-        .map((x) => [Math.max(c.startSec, x.startSec), Math.min(c.endSec, x.endSec)])
-        .filter(([a, b]) => b > a);
-      const gone = subtract([c.startSec, c.endSec], cover);
-      const t0 = Number(c.timelineStartSec) || 0;
-      const sp = clipSpeed(c);
-      for (const [a, b] of gone) removed.push({ track: c.track, itemId: c.id, tlStart: round3(t0 + (a - c.startSec) / sp), tlEnd: round3(t0 + (b - c.startSec) / sp) });
-      if (!afterList.some((x) => x.id === c.id) && !cover.length) removedItemIds.push(c.id);
-    }
-    const beforeList = before[key] || [];
-    for (const x of afterList) {
-      if (beforeList.some((c) => c.id === x.id)) continue;
-      const mid = (x.startSec + x.endSec) / 2;
-      const piece = beforeList.some((c) => c.mediaId === x.mediaId && c.track === x.track && mid >= c.startSec && mid <= c.endSec);
-      if (!piece) addedIds.push(x.id);
-    }
-  }
-  for (const key of ["captions", "motionGraphics"]) {
-    const a = new Set((after[key] || []).map((x) => x.id));
-    const b = new Set((before[key] || []).map((x) => x.id));
-    for (const x of before[key] || []) if (!a.has(x.id)) removedItemIds.push(x.id);
-    for (const x of after[key] || []) if (!b.has(x.id)) addedIds.push(x.id);
-  }
-  const removedSec = round3(removed.filter((r) => r.track === "V1").reduce((s, r) => s + r.tlEnd - r.tlStart, 0));
-  const base = v1Total(before);
+/** Edit Ops diff + validation -> what the panel draws (red removed, gold added, plain-word tags). */
+export function panelDiff(before, after, opsDiff, validation) {
+  const d = opsDiff || Ops.diffEdl(before, after);
   const changes = [];
-  if ((before.colorGrade || "none") !== (after.colorGrade || "none") || JSON.stringify(before.colorAdjust) !== JSON.stringify(after.colorAdjust)) changes.push("New colour look");
-  const capsAdded = (after.captions || []).filter((c) => addedIds.includes(c.id)).length;
+  for (const k of d.settings || []) {
+    const w = SETTING_WORDS[k];
+    if (w && !changes.includes(w)) changes.push(w);
+  }
+  const capsAdded = (after.captions || []).filter((c) => d.addedIds.includes(c.id)).length;
   if (capsAdded) changes.push(`${capsAdded} caption line${capsAdded === 1 ? "" : "s"}`);
   const mk = (after.markers || []).length - (before.markers || []).length;
   if (mk > 0) changes.push(`${mk} chapter marker${mk === 1 ? "" : "s"}`);
-  if (removedSec > 0) changes.push(`${removedSec.toFixed(1)} s removed`);
-  if (before.aspectRatio !== after.aspectRatio) changes.push(`Shape ${before.aspectRatio} → ${after.aspectRatio}`);
+  const beforeSec = Number(d.durationBefore) || 0;
+  const afterSec = Number(d.durationAfter) || 0;
+  const removedSec = Number.isFinite(Number(validation?.removedSec))
+    ? Number(validation.removedSec)
+    : (d.removed || []).filter((r) => r.track === "V1").reduce((s, r) => s + r.tlEnd - r.tlStart, 0);
   return {
-    removed,
-    removedItemIds,
-    addedIds,
-    removedSec,
-    beforeSec: round3(base),
-    afterSec: round3(v1Total(after)),
-    removedFraction: base > 0 ? Math.min(1, removedSec / base) : 0,
+    removed: (d.removed || []).map((r) => ({ track: r.track, tlStart: r.tlStart, tlEnd: r.tlEnd, itemId: r.clipId })),
+    removedItemIds: d.removedIds || [],
+    addedIds: d.addedIds || [],
+    changedIds: d.changedIds || [],
+    removedSec: round3(removedSec),
+    beforeSec: round3(beforeSec),
+    afterSec: round3(afterSec),
+    removedFraction: Number.isFinite(Number(validation?.removedFraction)) ? Number(validation.removedFraction) : beforeSec > 0 ? Math.min(1, removedSec / beforeSec) : 0,
     changes
   };
 }
 
-export const REMOVAL_GUARD = 0.4;
+/**
+ * Check a plan against the project and build the preview, in one call.
+ * Steps with errors are shown red and left out, so one bad step doesn't block the rest.
+ * The 40% guard never blocks the PREVIEW (the user must see it to decide); it blocks Apply.
+ * Returns { ok, editPlan, result, diff, stepErrors, planErrors, warnings, needsConfirm, unresolved, variants }.
+ */
+export function checkPlan(edl, plan, ctx = {}, { allowLargeRemoval = false } = {}) {
+  const pctx = { ...ctx, allowUnresolved: true };
+  const first = Ops.validatePlan(edl, toEditPlan(plan, { allowLargeRemoval: true }), pctx);
+  const stepErrors = {};
+  const planErrors = [];
+  for (const e of first.errors || []) {
+    if (e.stepId) stepErrors[e.stepId] = stepErrors[e.stepId] ? `${stepErrors[e.stepId]} ${e.message}` : e.message;
+    else planErrors.push(e.message);
+  }
+  const editPlan = toEditPlan(plan, { allowLargeRemoval: true, skip: Object.keys(stepErrors) });
+  const guard = Ops.validatePlan(edl, { ...editPlan, allowLargeRemoval: false }, pctx);
+  const needsConfirm = Boolean(guard.needsConfirm || (guard.errors || []).some((e) => e.code === "REMOVAL_GUARD"));
+  const empty = { ok: false, editPlan, result: edl, diff: panelDiff(edl, edl, null, null), stepErrors, planErrors, warnings: [], needsConfirm: false, unresolved: [], variants: [] };
+  if (!editPlan.steps.length) return { ...empty, planErrors: planErrors.length ? planErrors : ["None of the ticked steps can be done."] };
+  let pv;
+  try {
+    pv = Ops.previewPlan(edl, editPlan, pctx);
+  } catch (err) {
+    return { ...empty, planErrors: [...planErrors, String(err?.message || err)] };
+  }
+  if (!pv.ok) return { ...empty, planErrors: [...planErrors, ...(pv.validation?.errors || []).map((e) => e.message)] };
+  return {
+    ok: true,
+    editPlan: { ...editPlan, allowLargeRemoval: Boolean(allowLargeRemoval) },
+    result: pv.edl,
+    diff: panelDiff(edl, pv.edl, pv.diff, pv.validation),
+    stepErrors,
+    planErrors,
+    warnings: (pv.validation?.warnings || []).filter((w) => w.code !== "EXTRA_ARG").map((w) => w.message),
+    needsConfirm,
+    unresolved: (pv.validation?.unresolved || []).map((u) => u.stepId || u.id || u),
+    variants: Array.isArray(pv.edl?.variants) ? pv.edl.variants.map((v, i) => ({ index: i, id: v.id, name: v.name, ranges: v.ranges || [], startSec: (v.ranges?.[0] || [0])[0], durationSec: round3((v.ranges || []).reduce((s, [a, b]) => s + (b - a), 0)) })) : []
+  };
+}
+
+export const REMOVAL_GUARD = Ops.MAX_REMOVAL_FRACTION;

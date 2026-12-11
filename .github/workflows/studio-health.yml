@@ -89,6 +89,7 @@ jobs:
           node tests/ai-tools.test.mjs
           node tests/copilot.test.mjs
           node tests/belvoid-recipes.test.mjs
+          node tests/desktop-copilot.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
@@ -100,6 +101,9 @@ jobs:
       - name: Test this commit's web editor
         if: github.event_name == 'push'
         run: node tests/smoke/web-studio.cjs
+      - name: Desktop Copilot robot (ask, plan, preview, apply, one undo)
+        if: github.event_name == 'push'
+        run: node tests/smoke/desktop-copilot.cjs
       - name: Test the live web editor
         if: github.event_name != 'push'
         run: node tests/smoke/web-studio.cjs --live "$SITE"

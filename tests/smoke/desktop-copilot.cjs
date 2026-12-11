@@ -140,7 +140,7 @@ function apiStub(route, u) {
   await page.click('[data-cp="send"]');
   await page.waitForSelector('[data-cp-card="plan"]', { timeout: 30000 });
   ok("server asked for look tools and got real results",
-    seen.start?.project?.videoClips?.length === 1 && seen.toolResults.c1?.output?.videoClips?.length === 1 && seen.toolResults.c2?.output?.words === SCRIPT.length && (seen.toolResults.c3?.output?.silences || []).length >= 2,
+    seen.start?.project?.video?.length === 1 && seen.toolResults.c1?.output?.video?.length === 1 && seen.toolResults.c2?.output?.words === SCRIPT.length && (seen.toolResults.c3?.output?.silences || []).length >= 2,
     `transcript words ${seen.toolResults.c2?.output?.words}, pauses ${(seen.toolResults.c3?.output?.silences || []).length}`);
   ok("signed state echoed back on continue", seen.continues.length === 1 && !seen.staleState && seen.continues[0].runId === seen.start.runId);
   const nSteps = await page.$$eval(".bv-cp-plan li", (l) => l.length);
@@ -218,6 +218,23 @@ function apiStub(route, u) {
   await page.waitForSelector(".bv-cp-warn", { timeout: 5000 });
   const warn = await page.textContent(".bv-cp-warn");
   ok("not enough credits: plain message before any request", /needs about 60 credits and you have 2/.test(warn), warn.trim());
+
+  // Recipe chips come from the shared recipe file (skills / CLI) when it is loaded, and a chip
+  // sends its recipe brief so the server follows the recipe.
+  const hasRecipes = await page.evaluate(() => Boolean(window.BelvoidRecipes?.copilotStart));
+  if (hasRecipes) {
+    await page.click('[data-cp="again"]').catch(() => {});
+    await page.evaluate(() => {
+      window.__TAXTRON_DESKTOP__.walletClient.wallet.balance = 120;
+    });
+    await page.selectOption('[data-cp="mode"]', "auto");
+    const chipIds = await page.$$eval(".bv-cp-chip", (b) => b.map((x) => x.dataset.recipe));
+    ok("chips come from the shared recipes", chipIds.join(",") === "shorts-pack,clean-talking-head,hinglish-captions,festival-offer", chipIds.join(","));
+    seen.start = null;
+    await page.click('.bv-cp-chip[data-recipe="clean-talking-head"]');
+    await page.waitForSelector('[data-cp-card="plan"]', { timeout: 30000 });
+    ok("a chip sends its recipe brief and mode", seen.start?.recipeId === "clean-talking-head" && seen.start.recipeBrief.length > 50 && seen.start.mode === "plan", `${seen.start?.recipeId} ${seen.start?.mode}`);
+  }
 
   ok("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
   await browser.close();

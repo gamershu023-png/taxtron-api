@@ -10,10 +10,13 @@
  *  - Export is never automatic: it is a separate button after Apply.
  *
  * Server contract: POST {AI_API_BASE}/ai-assist {task:"copilot", action:"estimate"|"start"|"continue"}.
- * Edits use the shared Belvoid Edit Ops v1 (`edit-ops.js`) when present, else a built-in subset.
+ * Edits go through the shared Belvoid Edit Ops v1 (`edit-ops.js`): validate, preview on a copy,
+ * then `store.applyEditPlan` (one Undo). Recipe chips come from `belvoid-recipes.js` when loaded.
  */
 
 import { cloneEdlForHistory } from "./edl-store.js";
+import { materializeVariant } from "./edit-ops.js";
+import { applyTemplateToDraft } from "./template-studio.js";
 import { AI_API_BASE } from "./firebase-wallet.js";
 import { STICKERS } from "./effects-browser.js";
 import {
@@ -25,9 +28,7 @@ import {
   estimateCredits,
   runLookTool,
   normalizePlan,
-  applyOpsFallback,
-  validateOpsFallback,
-  diffEdl
+  checkPlan as checkPlanCore
 } from "./copilot-core.js";
 
 const FIRST_FREE_KEY = "belvoid_copilot_first_plan_used";
@@ -112,43 +113,58 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
   injectCss();
   const { store, state, showToast, escapeHtml: esc, walletClient } = host;
 
-  // ------------------------------------------------------------ shared Edit Ops v1 (when present)
-  let sharedOps = null;
-  import("./edit-ops.js")
-    .then((m) => {
-      sharedOps = m;
-    })
-    .catch(() => {
-      sharedOps = null;
-    });
-
   const transcripts = () => ({ ...(store.edl.transcripts || {}) });
-  const opCtx = () => ({ transcripts: transcripts(), mediaPool: state.mediaPool, fps: store.edl.fps });
 
-  function applyOps(edl, ops) {
-    if (sharedOps?.applyOps) {
+  // ------------------------------------------------------------ recipes (shared with skills / CLI)
+  const CHIP_IDS = ["shorts-pack", "clean-talking-head", "hinglish-captions", "festival-offer"];
+  const LOCAL_TO_SHARED = { shorts: "shorts-pack", clean: "clean-talking-head", hinglish: "hinglish-captions", festival: "festival-offer" };
+  const shared = () => globalThis.BelvoidRecipes || null;
+  /** Chips: the shared recipe file when loaded, else the built-in four. */
+  function chipList() {
+    const R = shared();
+    if (R?.listRecipes) {
       try {
-        const out = sharedOps.applyOps(cloneEdlForHistory(edl), ops, opCtx());
-        const next = out?.edl || out;
-        return { edl: next, errors: out?.errors || [] };
-      } catch (err) {
-        return { edl, errors: [{ message: String(err?.message || err) }] };
+        const all = R.listRecipes();
+        const chips = CHIP_IDS.map((id) => all.find((r) => r.id === id)).filter(Boolean);
+        if (chips.length) {
+          return chips.map((r) => {
+            const local = RECIPES.find((x) => LOCAL_TO_SHARED[x.id] === r.id);
+            return { id: r.id, label: r.chip || r.name, hint: r.chipHi || "", mode: r.mode || local?.mode || "plan", needsTranscript: (r.needs || []).includes("transcript") || Boolean(local?.needsTranscript), prompt: (r.says && r.says[0]) || local?.prompt || r.summary, summary: r.summary };
+          });
+        }
+      } catch {
+        // fall back to the built-in chips
       }
     }
-    return applyOpsFallback(edl, ops, opCtx());
+    return RECIPES.map((r) => ({ ...r }));
   }
-
-  function validateOps(edl, ops) {
-    if (sharedOps?.validatePlan) {
-      try {
-        const v = sharedOps.validatePlan(edl, ops, opCtx());
-        return { ok: v.ok !== false, errors: (v.errors || []).map((e) => (typeof e === "string" ? e : e.message || String(e))) };
-      } catch (err) {
-        return { ok: false, errors: [String(err?.message || err)] };
-      }
+  function recipeCtx() {
+    const words = ai?.timelineWords ? ai.timelineWords() : [];
+    return { edl: store.edl, durationSec: store.getTotalDuration(), words, hasTranscript: words.length > 0 };
+  }
+  /** {recipeId, recipeBrief, mode} for a chip or a typed request that clearly matches a recipe. */
+  function recipeStart(recipeId, text) {
+    const R = shared();
+    if (!R?.copilotStart) return null;
+    try {
+      const id = recipeId || R.matchRecipe?.(text);
+      if (!id || !R.getRecipe?.(id)) return null;
+      return R.copilotStart(id, recipeCtx(), R.paramsFromText ? R.paramsFromText(id, text) : {});
+    } catch {
+      return null;
     }
-    return validateOpsFallback(edl, ops);
   }
+  const templateById = (id) => (globalThis.BelvoidTemplateData?.TEMPLATES || []).find((t) => t.id === id) || null;
+  /** ctx for Edit Ops: media pool, transcripts, and how to apply one of the 42 templates. */
+  const opCtx = () => ({
+    media: state.mediaPool,
+    transcripts: transcripts(),
+    applyTemplate: (draft, templateId, fields) => {
+      const tpl = templateById(templateId);
+      if (!tpl) throw new Error(`No template ${templateId}.`);
+      return applyTemplateToDraft(draft, tpl, fields || {}, { getAspectDimensions: host.getAspectDimensions });
+    }
+  });
 
   // ------------------------------------------------------------ state
   const ui = {
@@ -366,7 +382,9 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     }
     endPreview({ silent: true });
     ui.request = request;
-    const mode = recipe?.mode && ui.mode === "auto" ? recipe.mode : effectiveMode();
+    const rs = recipeStart(recipe && shared()?.getRecipe?.(recipe.id) ? recipe.id : null, request);
+    const recipeMode = recipe?.mode || rs?.mode;
+    const mode = recipeMode && ui.mode === "auto" ? recipeMode : effectiveMode();
     const est = estimateCredits({
       mode,
       transcriptMinutes: recipe?.needsTranscript || needsTranscriptFor(request) ? transcriptMinutesNeeded(store.edl, state.mediaPool, transcripts()) : 0,
@@ -393,7 +411,12 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     pushProgress("Sending your request");
     try {
       const project = (await runLookTool("get_project", {}, await lookCtx())) || null;
-      const data = await callServer({ action: "start", mode, runId: ui.runId, request, project });
+      const body = { action: "start", mode, runId: ui.runId, request, project };
+      if (rs?.recipeId) {
+        body.recipeId = rs.recipeId;
+        body.recipeBrief = rs.recipeBrief;
+      }
+      const data = await callServer(body);
       await handleReply(data);
     } catch (err) {
       if (ui.cancelled) return;
@@ -433,33 +456,22 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
   const enabledOps = () => (ui.plan?.steps || []).filter((s) => s.enabled && s.op).map((s) => s.op);
 
   function checkPlan() {
-    const base = store.edl;
-    const ops = enabledOps();
-    const stepErrors = {};
-    // Per-step validation so a bad step can be shown and unticked, not block the rest.
-    ui.plan.steps.forEach((s) => {
-      if (!s.op) return;
-      const v = validateOps(base, [s.op]);
-      if (!v.ok) stepErrors[s.id] = v.errors.join(" ");
-    });
-    const v = validateOps(base, ops);
-    const { edl: result, errors } = applyOps(base, ops);
-    const diff = diffEdl(base, result);
-    ui.check = { result, diff, errors: [...(v.ok ? [] : v.errors), ...errors.map((e) => e.message || String(e))], stepErrors, revision: store.revision };
+    const c = checkPlanCore(store.edl, ui.plan, opCtx(), { allowLargeRemoval: ui.guardOk });
+    ui.check = { ...c, revision: store.revision, errors: [...c.planErrors, ...c.warnings] };
     return ui.check;
   }
 
   function setPlan(plan) {
     ui.plan = plan;
     ui.phase = "plan";
-    ui.guardOk = false;
+    ui.guardOk = plan.allowLargeRemoval; // the user asked for a big cut in words; the box still shows
     ui.chat.push({ who: "ai", text: plan.summary || plan.title });
     checkPlan();
     render();
   }
 
   function guardBlocks() {
-    return ui.check && ui.check.diff.removedFraction > REMOVAL_GUARD && !ui.guardOk;
+    return Boolean(ui.check?.needsConfirm && !ui.guardOk);
   }
 
   function swapIn(edl, reason) {
@@ -483,9 +495,9 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     }
     if (preview) endPreview({ silent: true });
     const check = checkPlan();
-    if (check.errors.length && !check.diff.addedIds.length && !check.diff.removed.length && !check.diff.changes.length) {
+    if (!check.ok) {
       render();
-      showToast("Copilot's plan couldn't be checked. Untick the red steps or change the plan.", "error");
+      showToast("Copilot's plan can't be done as it is. Untick the red steps or change the plan.", "error");
       return;
     }
     preview = { base: store.edl, baseDirty: store.dirty, view: "after", result: cloneEdlForHistory(check.result), diff: check.diff };
@@ -530,23 +542,28 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       showToast("Tick at least one step to apply.");
       return;
     }
-    const result = cloneEdlForHistory(check.result);
+    if (!check.ok) {
+      showToast("Copilot's plan can't be done as it is. Untick the red steps or change the plan.", "error");
+      render();
+      return;
+    }
+    let out;
     internal = true;
     try {
-      store.commit(
-        (d) => {
-          const keepTranscripts = d.transcripts;
-          for (const k of Object.keys(d)) delete d[k];
-          Object.assign(d, result);
-          if (keepTranscripts && !d.transcripts) d.transcripts = keepTranscripts;
-        },
-        { reason: "copilot-apply", trackManualAction: null }
-      );
+      out = store.applyEditPlan({ ...check.editPlan, allowLargeRemoval: ui.guardOk }, { ...opCtx(), allowUnresolved: true });
+    } catch (err) {
+      out = { ok: false, validation: { errors: [{ message: String(err?.message || err) }] } };
     } finally {
       internal = false;
     }
+    if (!out.ok) {
+      ui.check.errors = (out.validation?.errors || []).map((e) => e.message || String(e));
+      showToast("Copilot's plan couldn't be applied. Nothing was changed.", "error");
+      render();
+      return;
+    }
     ui.phase = "applied";
-    ui.applied = { diff: check.diff, steps: enabledOps().length };
+    ui.applied = { diff: check.diff, steps: check.editPlan.steps.length, skipped: check.unresolved, variants: check.variants };
     host.renderPreviewNow();
     showToast("Copilot's edit is in. Press Ctrl+Z to undo everything it did.");
     render();
@@ -626,9 +643,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
         <button type="button" class="bv-icon-btn" data-cp="close" aria-label="Close Copilot">✕</button>
       </div>
       <div class="bv-cp-body">
-        <div class="bv-cp-chips" data-cp="chips">${RECIPES.map(
-          (r) => `<button type="button" class="bv-cp-chip" data-recipe="${r.id}" title="${esc(r.prompt)}">${esc(r.label)}<small>${esc(r.hint)}</small></button>`
-        ).join("")}</div>
+        <div class="bv-cp-chips" data-cp="chips"></div>
         <div class="bv-cp-ask">
           <textarea data-cp="input" maxlength="2000" placeholder="e.g. Make 3 Shorts with Hinglish captions · पॉज़ हटा दो · cut the last 5 seconds"></textarea>
           <div class="bv-cp-row">
@@ -645,6 +660,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
         <div data-cp="stage" style="display:flex;flex-direction:column;gap:10px"></div>
       </div>`;
     document.body.appendChild(panel);
+    renderChips();
 
     bar = document.createElement("div");
     bar.className = "bv-cp-bar";
@@ -688,20 +704,25 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       } else render();
     } else if (t.dataset.cp === "guard") {
       ui.guardOk = t.checked;
+      checkPlan();
       render();
     }
   }
 
   function onClick(e) {
-    const b = e.target.closest("[data-cp],[data-recipe],[data-cp-seek]");
+    const b = e.target.closest("[data-cp],[data-recipe],[data-cp-seek],[data-cp-variant]");
     if (!b) return;
     if (b.dataset.recipe) {
-      const r = RECIPES.find((x) => x.id === b.dataset.recipe);
+      const r = chipList().find((x) => x.id === b.dataset.recipe);
       if (!r) return;
       const input = panel.querySelector('[data-cp="input"]');
       input.value = r.prompt;
       ui.request = r.prompt;
       send(r.prompt, { recipe: r });
+      return;
+    }
+    if (b.dataset.cpVariant != null) {
+      openVariant(Number(b.dataset.cpVariant));
       return;
     }
     if (b.dataset.cpSeek) {
@@ -768,6 +789,15 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     }
   }
 
+  function renderChips() {
+    const el = panel?.querySelector('[data-cp="chips"]');
+    if (!el) return;
+    const chips = chipList();
+    el.innerHTML = chips
+      .map((r) => `<button type="button" class="bv-cp-chip" data-recipe="${esc(r.id)}" title="${esc(r.summary || r.prompt)}">${esc(r.label)}${r.hint && r.hint !== r.label ? `<small>${esc(r.hint)}</small>` : ""}</button>`)
+      .join("");
+  }
+
   function renderEstimate() {
     if (!panel) return;
     const est = computeEstimate();
@@ -801,6 +831,45 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     return `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
   }
 
+  /** Results shelf: one card per separate video (e.g. 3 Shorts from make_variants). */
+  function shelfHtml(variants, applied) {
+    if (!variants.length) return "";
+    return `<div class="bv-cp-muted bv-cp-small">${variants.length} separate video${variants.length === 1 ? "" : "s"}${applied ? ". Open one to check it and export it; Ctrl+Z comes back here." : ", kept next to your edit."}</div><div class="bv-cp-results">${variants
+      .map(
+        (v) => `<div class="bv-cp-result"><b>${esc(v.name || `Video ${v.index + 1}`)}</b><span class="bv-cp-muted bv-cp-small">${fmt(v.startSec)} · ${Math.round(v.durationSec)} s</span><div class="bv-cp-btns"><button type="button" class="btn btn-xs" data-cp-seek="${Number(v.startSec) || 0}">▶ Play</button>${applied ? `<button type="button" class="btn btn-xs" data-cp-variant="${v.index}" title="Turn the timeline into this video so you can check and export it. Ctrl+Z comes back.">Open</button>` : ""}</div></div>`
+      )
+      .join("")}</div>`;
+  }
+
+  function openVariant(i) {
+    let next;
+    try {
+      next = materializeVariant(store.edl, i, opCtx());
+    } catch (err) {
+      showToast(`Couldn't open that video: ${err?.message || err}`, "error");
+      return;
+    }
+    next.variants = store.edl.variants; // keep the shelf so the next one can be opened too
+    internal = true;
+    try {
+      store.commit(
+        (d) => {
+          const keep = d.transcripts;
+          for (const k of Object.keys(d)) delete d[k];
+          Object.assign(d, next);
+          if (keep && !d.transcripts) d.transcripts = keep;
+        },
+        { reason: "copilot-variant" }
+      );
+    } finally {
+      internal = false;
+    }
+    state.playheadSec = 0;
+    host.updatePlayheadUi();
+    host.renderPreviewNow();
+    showToast(`Opened "${next.projectTitle}". Export it, then press Ctrl+Z to come back to all videos.`);
+  }
+
   function planHtml() {
     const p = ui.plan;
     const c = ui.check;
@@ -815,17 +884,11 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       })
       .join("");
     const guard =
-      c && c.diff.removedFraction > REMOVAL_GUARD
+      c && c.needsConfirm
         ? `<label class="bv-cp-warn"><input type="checkbox" data-cp="guard" ${ui.guardOk ? "checked" : ""}> Yes, remove ${Math.round(c.diff.removedFraction * 100)}% of the video (${c.diff.removedSec.toFixed(0)} s). That's a lot, so please check the preview.</label>`
         : "";
     const warnings = [...p.warnings, ...(c?.errors || [])].map((w) => `<div class="bv-cp-warn">${esc(w)}</div>`).join("");
-    const results = p.results.length
-      ? `<div class="bv-cp-results">${p.results
-          .map(
-            (r, i) => `<div class="bv-cp-result"><b>${esc(r.title || `Result ${i + 1}`)}</b><span class="bv-cp-muted bv-cp-small">${fmt(r.startSec)} – ${fmt(r.endSec)}</span><button type="button" class="btn btn-xs" data-cp-seek="${Number(r.startSec) || 0}">▶ Play</button></div>`
-          )
-          .join("")}</div>`
-      : "";
+    const results = shelfHtml(c?.variants || [], false);
     const charged = ui.credits ? (ui.credits.free ? "This plan was free." : Number(ui.credits.charged) > 0 ? `${ui.credits.charged} credits used.` : "") : "";
     const previewing = Boolean(preview);
     return `
@@ -864,7 +927,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
         return `${chatHtml()}${planHtml()}`;
       case "applied": {
         const d = ui.applied?.diff;
-        return `<div class="bv-cp-card" data-cp-card="applied"><h4><span class="bv-cp-spark">✦</span> Done</h4>${d ? `<div class="bv-cp-diff">${diffTags(d)}</div>` : ""}<p>Tip: press <b>Ctrl+Z</b> to undo everything Copilot did, in one step.</p><div class="bv-cp-btns"><button type="button" class="btn btn-xs" data-cp="undo">Undo</button><button type="button" class="btn btn-xs btn-gold" data-cp="export">Export…</button><button type="button" class="btn btn-xs" data-cp="again">Ask again</button></div></div>`;
+        return `<div class="bv-cp-card" data-cp-card="applied"><h4><span class="bv-cp-spark">✦</span> Done</h4>${d ? `<div class="bv-cp-diff">${diffTags(d)}</div>` : ""}${ui.applied?.skipped?.length ? `<div class="bv-cp-warn">${ui.applied.skipped.length} step${ui.applied.skipped.length === 1 ? "" : "s"} that need music, voice or stickers from the internet were skipped in this version. Add those by hand from the Stock and Effects tabs.</div>` : ""}${shelfHtml(ui.applied?.variants || [], true)}<p>Tip: press <b>Ctrl+Z</b> to undo everything Copilot did, in one step.</p><div class="bv-cp-btns"><button type="button" class="btn btn-xs" data-cp="undo">Undo</button><button type="button" class="btn btn-xs btn-gold" data-cp="export">Export…</button><button type="button" class="btn btn-xs" data-cp="again">Ask again</button></div></div>`;
       }
       case "error": {
         const signin = /sign in/i.test(ui.error);
@@ -956,8 +1019,9 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       title: `Copilot: ${r.label}`,
       group: "AI",
       run: () => {
-        open({ focus: false, text: r.prompt });
-        send(r.prompt, { recipe: r });
+        const chip = chipList().find((c) => c.id === r.id || c.id === LOCAL_TO_SHARED[r.id]) || r;
+        open({ focus: false, text: chip.prompt });
+        send(chip.prompt, { recipe: chip });
       },
       keywords: `copilot recipe ${r.hint}`
     });

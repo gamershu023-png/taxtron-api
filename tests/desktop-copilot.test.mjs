@@ -56,7 +56,8 @@ function project() {
   const { s, pool } = project();
   const ctx = { edl: s.edl, mediaPool: pool, transcripts: s.edl.transcripts, templateData: { TEMPLATES: [{ id: 'diwali', name: 'Diwali Sale', category: 'festival', fields: [{ key: 'offer' }] }] }, stickers: [{ id: 'like', label: 'Like', group: 'buttons' }] };
   const p = await C.runLookTool('get_project', {}, ctx);
-  assert.equal(p.videoClips.length, 1);
+  assert.equal(p.video.length, 1);
+  assert.equal(p.version, 'belvoid-edit-ops/1');
   assert.equal(p.media[0].transcribed, true);
   near(p.durationSec, 20);
   const tr = await C.runLookTool('get_transcript', {}, ctx);
@@ -76,81 +77,107 @@ function project() {
   const p = C.normalizePlan({ title: 'Clean up', steps: [{ op: { op: 'cut_range', startSec: 2.5, endSec: 6 } }, { text: 'Add captions', reason: 'Most people watch muted', op: { op: 'add_captions', style: 'pop' } }, { text: 'no op' }] });
   assert.equal(p.steps.length, 3);
   assert.equal(p.steps[0].id, 's1');
-  assert.match(p.steps[0].text, /Cut 0:02.5 to 0:06.0/);
+  assert.ok(p.steps[0].text.length > 3 && !/^Step/.test(p.steps[0].text), p.steps[0].text);
   assert.ok(p.steps.every((s) => s.enabled));
   assert.equal(p.steps[2].op, null);
   assert.deepEqual(C.normalizePlan(null).steps, []);
 }
 
-// --- fallback ops run on a copy and the diff shows red removed / gold added
+const plan = (steps, extra = {}) => C.normalizePlan({ title: 'Test', steps, ...extra });
+
+// --- checkPlan: Edit Ops v1 preview on a copy; red removed / gold added
 {
-  const { s } = project();
-  const before = cloneEdlForHistory(s.edl);
-  const ops = [
-    { op: 'cut_range', startSec: 2.5, endSec: 6.0 },
-    { op: 'remove_fillers' },
-    { op: 'add_captions', style: 'pop' },
-    { op: 'add_title', text: 'My talk', atSec: 0 },
-    { op: 'set_look', look: 'clean_bright' }
-  ];
-  assert.ok(C.validateOpsFallback(s.edl, ops).ok);
-  const { edl: after, errors } = C.applyOpsFallback(s.edl, ops, { transcripts: s.edl.transcripts });
-  assert.deepEqual(errors, []);
-  assert.equal(JSON.stringify(s.edl), JSON.stringify(before), 'the real project is untouched');
-  const d = C.diffEdl(before, after);
-  assert.ok(d.removedSec > 3.5 && d.removedSec < 4.5, `removed ${d.removedSec}`);
-  assert.ok(d.removed.some((r) => r.track === 'V1' && Math.abs(r.tlStart - 2.5) < 0.1), 'red stripe at the pause');
-  assert.ok(d.addedIds.length >= 2, 'captions + title are gold');
-  assert.ok(after.motionGraphics.some((g) => d.addedIds.includes(g.id) && g.text === 'My talk'));
-  assert.ok(d.changes.includes('New colour look'));
-  assert.ok(d.removedFraction < C.REMOVAL_GUARD);
-  // split pieces of the original clip are not "added"
-  for (const id of d.addedIds) assert.ok(!after.videoClips.some((c) => c.id === id));
-  // captions follow the cut words: "um" and "uh" are gone
-  const capText = after.captions.map((c) => c.text).join(' ').toLowerCase();
+  const { s, pool } = project();
+  const before = JSON.stringify(s.edl);
+  const p = plan([
+    { id: 'cut', text: 'Cut the pause', op: { op: 'cut_range', startSec: 2.6, endSec: 5.9 } },
+    { id: 'fill', text: 'Remove um and uh', op: { op: 'remove_fillers' } },
+    { id: 'caps', text: 'Captions', op: { op: 'add_captions', style: 'pop' } },
+    { id: 'title', text: 'Title', op: { op: 'add_title', type: 'intro', text: 'My talk', atSec: 0 } },
+    { id: 'look', text: 'Look', op: { op: 'set_look', lookId: 'clean_bright' } }
+  ]);
+  const c = C.checkPlan(s.edl, p, { media: pool });
+  assert.equal(c.ok, true, JSON.stringify(c.planErrors));
+  assert.deepEqual(c.stepErrors, {});
+  assert.equal(JSON.stringify(s.edl), before, 'the real project is untouched');
+  const d = c.diff;
+  assert.ok(d.removedSec > 3.3 && d.removedSec < 4.5, `removed ${d.removedSec}`);
+  assert.ok(d.removed.some((r) => r.track === 'V1' && Math.abs(r.tlStart - 2.6) < 0.1), 'red stripe at the pause');
+  assert.ok(c.result.motionGraphics.some((g) => d.addedIds.includes(g.id) && g.text === 'My talk'), 'title is gold');
+  assert.ok(c.result.captions.length > 0 && c.result.captions.every((x) => d.addedIds.includes(x.id)), 'captions are gold');
+  assert.ok(d.changes.includes('New colour look'), d.changes.join());
+  assert.equal(c.needsConfirm, false);
+  const capText = c.result.captions.map((x) => x.text).join(' ').toLowerCase();
   assert.ok(!/\bum\b|\buh\b/.test(capText), capText);
+  // only ticked steps run
+  p.steps.find((x) => x.id === 'title').enabled = false;
+  const c2 = C.checkPlan(s.edl, p, { media: pool });
+  assert.equal(c2.result.motionGraphics.length, 0);
+  assert.equal(c2.editPlan.steps.length, 4);
 }
 
-// --- keep_ranges and the 40% guard
+// --- a bad step is marked and left out; the rest still previews
 {
-  const { s } = project();
-  const { edl: after } = C.applyOpsFallback(s.edl, [{ op: 'keep_ranges', ranges: [[0, 5]] }], {});
-  const d = C.diffEdl(s.edl, after);
-  near(d.afterSec, 5);
-  assert.ok(d.removedFraction > C.REMOVAL_GUARD, 'guard trips at 75%');
+  const { s, pool } = project();
+  const c = C.checkPlan(s.edl, plan([
+    { id: 'ok', op: { op: 'cut_range', startSec: 2.6, endSec: 5.9 } },
+    { id: 'ghost', op: { op: 'set_speed', clipId: 'nope', speed: 2 } },
+    { id: 'exp', op: { op: 'export' } }
+  ]), { media: pool });
+  assert.equal(c.ok, true);
+  assert.ok(c.stepErrors.ghost && c.stepErrors.exp, JSON.stringify(c.stepErrors));
+  assert.deepEqual(c.editPlan.steps.map((x) => x.id), ['ok']);
+  const none = C.checkPlan(s.edl, plan([{ id: 'exp', op: { op: 'export' } }]), { media: pool });
+  assert.equal(none.ok, false);
 }
 
-// --- validator: locked track, outside the video, unknown op, missing clip
+// --- the 40% guard: preview still works, Apply needs the user's yes
 {
-  const { s } = project();
-  s.commit((d) => {
-    d.tracks.V1.locked = true;
-  });
-  const v = C.validateOpsFallback(s.edl, [{ op: 'cut_range', startSec: 1, endSec: 2 }, { op: 'cut_range', startSec: 30, endSec: 40 }, { op: 'rm_rf' }, { op: 'delete_clip', clipId: 'ghost' }]);
-  assert.equal(v.ok, false);
-  assert.ok(v.errors.some((e) => /locked/.test(e)));
-  assert.ok(v.errors.some((e) => /outside/.test(e)));
-  assert.ok(v.errors.some((e) => /doesn't know/.test(e)));
-  assert.ok(v.errors.some((e) => /isn't in the project/.test(e)));
+  const { s, pool } = project();
+  const p = plan([{ id: 'keep', op: { op: 'keep_ranges', ranges: [[0, 5]] } }]);
+  const c = C.checkPlan(s.edl, p, { media: pool });
+  assert.equal(c.ok, true);
+  assert.equal(c.needsConfirm, true);
+  assert.equal(c.editPlan.allowLargeRemoval, false);
+  near(c.diff.afterSec, 5);
+  assert.ok(c.diff.removedFraction > C.REMOVAL_GUARD);
+  const store = new EdlStore();
+  store.edl = cloneEdlForHistory(s.edl);
+  assert.equal(store.applyEditPlan(c.editPlan, { media: pool }).ok, false, 'blocked without a yes');
+  const yes = C.checkPlan(s.edl, p, { media: pool }, { allowLargeRemoval: true });
+  assert.equal(store.applyEditPlan(yes.editPlan, { media: pool }).ok, true, 'applies after a yes');
+  near(store.getTotalDuration(), 5);
+  // the server can say the user asked for it in words
+  assert.equal(C.normalizePlan({ steps: [], allowLargeRemoval: true }).allowLargeRemoval, true);
 }
 
-// --- Apply = one commit = one Undo (same mutator the panel uses)
+// --- make_variants: separate videos for the results shelf, main edit unchanged
 {
-  const { s } = project();
+  const { s, pool } = project();
+  const c = C.checkPlan(s.edl, plan([{ id: 'v', op: { op: 'make_variants', variants: [{ name: 'Short 1', ranges: [[0, 3]] }, { name: 'Short 2', ranges: [[5, 8]] }] } }]), { media: pool });
+  assert.equal(c.ok, true, JSON.stringify(c.planErrors));
+  assert.equal(c.variants.length, 2);
+  assert.equal(c.variants[1].name, 'Short 2');
+  near(c.variants[1].startSec, 5);
+  near(c.variants[1].durationSec, 3);
+  near(c.diff.afterSec, 20);
+}
+
+// --- Apply through the store = ONE Undo step
+{
+  const { s, pool } = project();
   s.commit((d) => {
     d.projectTitle = 'Mine';
   });
   const undoDepth = s.undoStack.length;
-  const before = cloneEdlForHistory(s.edl);
-  const { edl: result } = C.applyOpsFallback(s.edl, [{ op: 'cut_range', startSec: 2.5, endSec: 6 }, { op: 'add_captions' }], { transcripts: s.edl.transcripts });
-  s.commit((d) => {
-    for (const k of Object.keys(d)) delete d[k];
-    Object.assign(d, cloneEdlForHistory(result));
-  }, { reason: 'copilot-apply' });
+  const before = JSON.stringify(s.edl);
+  const c = C.checkPlan(s.edl, plan([{ id: 'a', op: { op: 'cut_range', startSec: 2.6, endSec: 5.9 } }, { id: 'b', op: { op: 'add_captions' } }]), { media: pool });
+  const out = s.applyEditPlan(c.editPlan, { media: pool });
+  assert.equal(out.ok, true);
   assert.equal(s.undoStack.length, undoDepth + 1);
   assert.ok(s.edl.captions.length > 0);
   s.undo();
-  assert.equal(JSON.stringify(s.edl), JSON.stringify(before), 'one Undo restores everything');
+  assert.equal(JSON.stringify(s.edl), before, 'one Undo restores everything');
 }
 
 console.log('desktop-copilot: all tests passed');
