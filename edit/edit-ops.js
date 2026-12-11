@@ -307,7 +307,7 @@ export const OP_SPECS = Object.freeze({
   },
   make_variants: {
     group: "output",
-    desc: "Make several separate videos (e.g. 3 Shorts) from this project. Each variant keeps its own ranges; all other steps of the plan apply to every variant. Must be the plan's only make_variants step.",
+    desc: "Make several separate videos (e.g. 3 Shorts) from this project. They are stored on the project; the main edit is not changed by this step. Each variant is built from the main edit (after the plan's other steps) by keeping its ranges (base timeline seconds) and then applying its own steps, whose times are seconds of the variant (0 = its first frame). One make_variants step per plan.",
     params: { variants: { type: "array", items: "variant", required: true, desc: "[{title, ranges:[[startSec,endSec],...]}], 1 to 10 variants." } }
   }
 });
