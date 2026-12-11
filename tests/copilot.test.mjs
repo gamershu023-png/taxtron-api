@@ -422,6 +422,17 @@ function aliceStateParts(tok) {
   assert.equal(balance(db), 30);
 }
 
+// ---------------------------------------------------------------- recipe brief from the app (thread E recipes)
+{
+  const db = fakeDb();
+  const claude = fakeClaude([{ stop_reason: "tool_use", content: [toolUse("rc1", "submit_plan", goodPlan)] }]);
+  let r = await call({ task: "copilot", action: "start", mode: "plan", runId: "rcp", request: "Make 3 Shorts", recipeId: "shorts-pack", recipeBrief: "Find 3 hooks. Baseline: [...]" }, { db, claude });
+  assert.equal(r.body.status, "plan");
+  assert.match(claude.requests[0].body.messages[0].content[0].text, /<recipe id="shorts-pack">\nFind 3 hooks/);
+  r = await call({ task: "copilot", action: "start", mode: "plan", runId: "rcp2", request: "x", recipeId: "bad id!", recipeBrief: "y" }, { db, claude: fakeClaude([]) });
+  assert.equal(r.status, 400);
+}
+
 // ---------------------------------------------------------------- model override + no key
 {
   process.env.COPILOT_PLAN_MODEL = "claude-sonnet-5";

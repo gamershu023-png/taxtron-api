@@ -445,9 +445,10 @@ async function freePlanAvailable(db, uid) {
 
 // ---------------------------------------------------------------- the loop
 
-function firstUserMessage({ request, project, mode }) {
+function firstUserMessage({ request, project, mode, recipe }) {
   const parts = [
     `<user_request>\n${request}\n</user_request>`,
+    recipe ? `<recipe id="${recipe.id}">\n${recipe.brief}\n</recipe>\nFollow this recipe; if a baseline plan is included, check it against the project and refine it rather than starting blank.` : "",
     project ? `<project_snapshot>\n${JSON.stringify(project)}\n</project_snapshot>` : "No project snapshot was sent; call get_project first.",
     mode === "quick"
       ? "This is a quick command: keep the plan small (usually 1 to 3 steps) and use as few tool calls as possible."
@@ -633,6 +634,14 @@ export async function handleCopilot(req, res) {
         if (JSON.stringify(body.project).length > MAX_PROJECT_CHARS) throw httpError(413, "The project snapshot is too large. Send a summary and let Copilot ask for details.");
         project = body.project;
       }
+      let recipe = null;
+      if (body.recipeId) {
+        const rid = String(body.recipeId);
+        const brief = String(body.recipeBrief || "").replace(/\r/g, "").trim();
+        if (!/^[a-z0-9_-]{1,40}$/i.test(rid)) throw httpError(400, "Unknown recipe.");
+        if (brief.length > 20000) throw httpError(413, "The recipe brief is too large.");
+        if (brief) recipe = { id: rid, brief };
+      }
       const rules =
         mode === "quick"
           ? [
@@ -659,7 +668,7 @@ export async function handleCopilot(req, res) {
           throw err;
         }
       }
-      messages = [firstUserMessage({ request, project, mode })];
+      messages = [firstUserMessage({ request, project, mode, recipe })];
       turn = 0;
     } else {
       const state = verifyState(body.state, secret);

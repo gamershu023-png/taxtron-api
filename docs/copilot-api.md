@@ -21,7 +21,7 @@ Continue calls are limited to 160 per 10 minutes per user.
 ## Calls (Firebase `Authorization: Bearer <idToken>`)
 
 1. Estimate: `{task:"copilot", action:"estimate", mode}` -> `{ok, enabled, mode, label, credits, free, balance, maxTurns, limits, prices}`. Works signed out (then `free` is false and `balance` null).
-2. Start: `{task:"copilot", action:"start", mode, runId, request, project?}`. `request` up to 2000 characters; `project` an optional snapshot object up to 200 KB.
+2. Start: `{task:"copilot", action:"start", mode, runId, request, project?}`. `request` up to 2000 characters; `project` an optional snapshot object up to 200 KB. Optional `recipeId` + `recipeBrief` (up to 20,000 characters: `BelvoidRecipes.recipeBrief(id, params)` plus, if wanted, the `buildPlan` baseline as JSON) are added to the first message so the model follows and refines the recipe. The run price is the mode's price whatever the recipe.
 3. Continue: `{task:"copilot", action:"continue", runId, state, results?:[{id, output, isError?}], reply?}`. Always send the latest `state`. Answer every call from the last `tool_calls` reply in one continue.
 
 Every success: `{ok, status, runId, state, turn, turnsLeft, mode, credits:{charged, runPrice, free, balance}, message?}` plus:
