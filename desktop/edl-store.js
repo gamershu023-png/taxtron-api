@@ -8,6 +8,7 @@
  * - 100-step Undo / Redo history over deep-cloned JSON EDL snapshots
  * - Manual post-AI edit-delta tracking for Ultra Creator DNA (`styleProfile`) learning
  */
+import { applyPlanInPlace, validatePlan } from "./edit-ops.js";
 
 export const VIDEO_TRACKS = ["V1", "V2", "V3", "V4", "V5", "V6"];
 export const AUDIO_TRACKS = ["A1", "A2", "A3", "A4", "A5", "A6"];
@@ -1132,6 +1133,24 @@ export class EdlStore {
     // Keep only the first snapshot so one Undo restores every track
     if (this.undoStack.length > depth + 1) this.undoStack.length = depth + 1;
     return ids;
+  }
+
+  /**
+   * Belvoid Edit Ops v1 (Copilot / CLI / MCP): validate a plan, then apply ALL its steps as ONE
+   * Undo step. Returns `{ok, validation, report}`; nothing changes when validation fails.
+   * `ctx` is passed to edit-ops (media pool, applyTemplate, allowUnresolved ...).
+   */
+  applyEditPlan(plan, ctx = {}, { reason = "copilot-apply" } = {}) {
+    const validation = validatePlan(this.edl, plan, ctx);
+    if (!validation.ok) return { ok: false, validation, report: null };
+    let report = null;
+    this.commit(
+      (edl) => {
+        report = applyPlanInPlace(edl, plan, { ...ctx, _skipValidate: true });
+      },
+      { reason, trackManualAction: null }
+    );
+    return { ok: true, validation, report };
   }
 
   /** Remove the Undo step a commit just pushed when that commit turned out to change nothing. */
