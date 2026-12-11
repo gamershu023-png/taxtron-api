@@ -7,7 +7,7 @@
  *  - the `belvoid` CLI / `belvoid-mcp` server and the Claude Code / Antigravity skills in skills/.
  *
  * Each recipe turns what the look tools found (transcript words, silences, best moments) into an
- * Edit Plan of Belvoid Edit Ops v1 steps: `{ op, args, why }`. Nothing here touches the project:
+ * Edit Plan in the Belvoid Edit Ops v1 shape (docs/edit-ops-v1.md): steps `{ id, op, args, say }`. Nothing here touches the project:
  * the plan still goes through the Edit Ops validator, preview and one-Undo apply.
  *
  * Same file runs in the browser (classic <script>, sets window.BelvoidRecipes), in the desktop app
@@ -39,10 +39,9 @@
     addVoiceover: "add_voiceover_tts",
     reframe: "reframe",
     addChapters: "add_chapters",
-    makeVariants: "make_variants",
-    exportVideo: "export",
-    exportCaptions: "export_captions"
+    makeVariants: "make_variants"
   });
+  const EDIT_OPS_VERSION = "belvoid-edit-ops/1";
 
   // Look tools (read-only) a recipe asks for before it plans.
   const LOOK = Object.freeze({
@@ -322,7 +321,7 @@
     let list;
     if (Array.isArray(ctx?.chapters) && ctx.chapters.length) {
       list = ctx.chapters
-        .map((c) => ({ t: num(c.t ?? c.startSec ?? c.start, NaN), label: String(c.label || c.title || "").trim() }))
+        .map((c) => ({ t: num(c.t ?? c.atSec ?? c.startSec ?? c.start, NaN), label: String(c.label || c.title || "").trim() }))
         .filter((c) => Number.isFinite(c.t) && c.t >= 0 && c.t < total - 10)
         .sort((a, b) => a.t - b.t);
     } else {
@@ -400,12 +399,59 @@
   // Plan building
   // ---------------------------------------------------------------------------
 
-  function step(op, args, why) {
-    return { op, args: args || {}, why: String(why || "") };
+  // Steps use the Edit Ops v1 plan shape: { op, args, say }.
+  function step(op, args, say) {
+    const clean = {};
+    for (const [k, v] of Object.entries(args || {})) if (v !== undefined) clean[k] = v;
+    return { op, args: clean, say: String(say || "") };
   }
 
-  function captionArgs(params, aspect) {
-    return { style: params.captionStyle || "pop", script: params.script || "auto", aspect: aspect || undefined };
+  const VERTICAL = new Set(["9:16", "4:5"]);
+
+  /**
+   * Caption lines `[{startSec, endSec, text}]` from words in [t0, t1), shifted by -shift.
+   * Used when the text must differ from the transcript (Roman Hinglish from a Devanagari
+   * transcript); otherwise add_captions builds lines from the transcript itself.
+   */
+  function captionLines(words, { t0 = 0, t1 = Infinity, shift = 0, maxWords = 3, romanize = false } = {}) {
+    const lines = [];
+    let cur = [];
+    const flush = () => {
+      if (!cur.length) return;
+      const a = cur[0].ts - shift;
+      const b = Math.min(Math.max(cur[cur.length - 1].te - shift, a + 0.5), t1 - shift);
+      const text = cur.map((w) => (romanize ? romanizeHinglish(w.t) : w.t)).join(" ").trim();
+      if (text && b > a) lines.push({ startSec: r3(Math.max(0, a)), endSec: r3(b), text: text.slice(0, 200) });
+      cur = [];
+    };
+    for (const w of words) {
+      if (w.ts < t0 || w.ts >= t1) continue;
+      const prev = cur[cur.length - 1];
+      if (prev && (w.ts - prev.te > 0.45 || cur.length >= maxWords)) flush();
+      cur.push(w);
+      if (/[.?!।॥]$/.test(w.t)) flush();
+    }
+    flush();
+    // No overlaps: a line ends where the next starts.
+    for (let i = 0; i + 1 < lines.length; i++) if (lines[i].endSec > lines[i + 1].startSec) lines[i].endSec = lines[i + 1].startSec;
+    return lines;
+  }
+
+  const hasDevanagari = (words) => words.some((w) => DEV_RE.test(w.t));
+
+  /**
+   * Caption step args. Roman Hinglish ("latin") from a Devanagari transcript needs the text
+   * written here (Edit Ops: "the caption tool writes it"), so it carries `captions`.
+   */
+  function captionStep(words, p, aspect, range) {
+    const maxWords = VERTICAL.has(aspect) ? 3 : 7;
+    const style = p.captionStyle || "pop";
+    if (p.script === "latin" && hasDevanagari(words)) {
+      const t0 = range ? range[0] : 0;
+      const t1 = range ? range[1] : Infinity;
+      return step(OP.addCaptions, { style, script: "latin", language: "hi-Latn", captions: captionLines(words, { t0, t1, shift: range ? t0 : 0, maxWords, romanize: true }) }, "Captions in Roman Hinglish (converted on your PC, free)");
+    }
+    return step(OP.addCaptions, { style, maxWords }, "Big word-by-word captions for silent viewing");
   }
 
   function creditsFor(recipe, ctx, opts) {
@@ -445,23 +491,23 @@
         const words = wordsOf(ctx);
         const moments = pickMoments(ctx, { count: p.count, minSec: 15, maxSec: p.maxSec });
         const steps = [];
+        // Variant steps use variant seconds (0 = the Short's first frame); there are no main cuts.
         const variants = moments.map((m, i) => {
           const title = hookTitle(m, words);
           return {
-            name: `Short ${i + 1} - ${title.replace(/[\\/:*?"<>|]+/g, "").slice(0, 40)}`,
-            range: { start: m.ts, end: m.te },
-            why: m.hook || m.title ? `Best moment: ${m.hook || m.title}` : "One of the most talk-dense parts",
+            title: `Short ${i + 1} - ${title.replace(/[\\/:*?"<>|]+/g, "").slice(0, 40)}`,
+            ranges: [[m.ts, m.te]],
+            say: `${formatChapterTime(m.ts)}–${formatChapterTime(m.te)} (${Math.round(m.te - m.ts)} s): ${m.hook || m.title || "one of the most talk-dense parts"}`,
             steps: [
-              step(OP.keepRanges, { ranges: [[m.ts, m.te]] }, `Keep ${formatChapterTime(m.ts)}–${formatChapterTime(m.te)} (${Math.round(m.te - m.ts)} s)`),
-              step(OP.removePauses, { minPauseSec: 0.6, keepSec: 0.25 }, "Tighten pauses so the Short moves"),
-              step(OP.reframe, { aspect: "9:16", follow: "speaker" }, "Vertical 9:16, camera follows the speaker"),
-              step(OP.addCaptions, captionArgs(p, "9:16"), "Big word-by-word captions for silent viewing"),
-              step(OP.addTitle, { text: title, kind: "intro", start: 0, duration: 2 }, "Hook title in the first 2 seconds")
+              step(OP.removePauses, { minSec: 0.6, keepSec: 0.25 }, "Tighten pauses so the Short moves"),
+              step(OP.reframe, { aspect: "9:16", fit: "fill" }, "Vertical 9:16"),
+              captionStep(words, p, "9:16", [m.ts, m.te]),
+              step(OP.addTitle, { type: "intro", text: title.slice(0, 120), atSec: 0, durationSec: 2 }, "Hook title in the first 2 seconds")
             ]
           };
         });
         if (variants.length) steps.push(step(OP.makeVariants, { variants }, `${variants.length} Shorts from one video`));
-        const outputs = variants.map((v) => ({ variant: v.name, preset: p.preset }));
+        const outputs = variants.map((v) => ({ variant: v.title, preset: p.preset }));
         return { steps, outputs, notes: variants.length ? [] : ["The video is too short for a Short (needs at least 15 s)."] };
       }
     },
@@ -488,25 +534,30 @@
         "This is a podcast or interview. First tighten pauses over 1 second in the full episode (keep 0.4 s so it stays natural). Then pick {count} clips of 20 to 90 seconds that stand alone: a question and its full answer, a story, or a strong opinion. Use speaker-safe framing (fit with blur, or reframe only when one person is on screen) and {captionStyle} captions. Add YouTube chapters to the full episode with short topic titles.",
       build(ctx, p) {
         const words = wordsOf(ctx);
-        const steps = [step(OP.removePauses, { minPauseSec: 1.0, keepSec: 0.4 }, "Shorten pauses over 1 s in the full episode")];
+        // Main steps use base time of the full episode; the applier maps the clip ranges
+        // and chapters through the pause cuts. Variant steps use clip seconds.
+        const steps = [step(OP.removePauses, { minSec: 1.0, keepSec: 0.4 }, "Shorten pauses over 1 s in the full episode")];
         if (p.chapters) {
           const ch = chapterPlan(ctx, { targetEverySec: 240, minGapSec: 60 });
-          if (ch.chapters.length >= 3) steps.push(step(OP.addChapters, { chapters: ch.chapters.map((c) => ({ t: c.t, label: c.label })) }, `${ch.chapters.length} YouTube chapters for the full episode`));
+          if (ch.chapters.length >= 3) steps.push(step(OP.addChapters, { chapters: ch.chapters.map((c) => ({ atSec: c.t, title: c.label })) }, `${ch.chapters.length} YouTube chapters for the full episode`));
         }
+        // Roman Hinglish from a Devanagari transcript: write the lines once on the full episode
+        // (base time), so every clip carries them through its cuts.
+        const romanMain = p.script === "latin" && hasDevanagari(words);
+        if (romanMain) steps.push(captionStep(words, p, p.aspect, null));
         const moments = pickMoments(ctx, { count: p.count, minSec: 20, maxSec: 90 });
         const variants = moments.map((m, i) => ({
-          name: `Clip ${i + 1} - ${hookTitle(m, words).replace(/[\\/:*?"<>|]+/g, "").slice(0, 40)}`,
-          range: { start: m.ts, end: m.te },
-          why: m.hook || m.title || "A stand-alone moment",
+          title: `Clip ${i + 1} - ${hookTitle(m, words).replace(/[\\/:*?"<>|]+/g, "").slice(0, 40)}`,
+          ranges: [[m.ts, m.te]],
+          say: `${formatChapterTime(m.ts)}–${formatChapterTime(m.te)}: ${m.hook || m.title || "a stand-alone moment"}`,
           steps: [
-            step(OP.keepRanges, { ranges: [[m.ts, m.te]] }, `Keep ${formatChapterTime(m.ts)}–${formatChapterTime(m.te)}`),
-            step(OP.reframe, { aspect: p.aspect, follow: "speaker", mode: "safe" }, p.aspect === "16:9" ? "Keep the wide two-person shot" : "Speaker-safe framing: follow one speaker, else fit with blur"),
-            step(OP.addCaptions, captionArgs(p, p.aspect), "Captions for silent viewing"),
-            step(OP.addTitle, { text: hookTitle(m, words), kind: "callout", start: 0, duration: 2.5 }, "Topic title on the first seconds")
+            step(OP.reframe, { aspect: p.aspect, fit: p.aspect === "16:9" ? "fit" : "blur" }, p.aspect === "16:9" ? "Keep the wide two-person shot" : "Speaker-safe framing: whole shot on a blurred background"),
+            ...(romanMain ? [] : [captionStep(words, { ...p, script: "auto" }, p.aspect, null)]),
+            step(OP.addTitle, { type: "callout", text: hookTitle(m, words).slice(0, 120), atSec: 0, durationSec: 2.5 }, "Topic title on the first seconds")
           ]
         }));
         if (variants.length) steps.push(step(OP.makeVariants, { variants }, `${variants.length} clips from the episode`));
-        return { steps, outputs: variants.map((v) => ({ variant: v.name, preset: p.aspect === "16:9" ? "youtube" : "shorts" })), notes: [] };
+        return { steps, outputs: variants.map((v) => ({ variant: v.title, preset: p.aspect === "16:9" ? "youtube" : "shorts" })), notes: [] };
       }
     },
     {
@@ -537,12 +588,14 @@
         const offer = !!p.discount;
         const templateId = (offer && fest.offer) || fest.wish;
         const values = { shop: p.shop || "", discount: p.discount || "", contact: p.contact || "", name: p.shop || "" };
-        const steps = [step(OP.applyTemplate, { id: templateId, values }, `${fest.label} template${offer ? " with the offer" : ""}`)];
+        const fields = {};
+        for (const [k, v] of Object.entries(values)) if (v) fields[k] = v;
+        const steps = [step(OP.applyTemplate, { templateId, fields }, `${fest.label} template${offer ? " with the offer" : ""}`)];
         if (offer && !fest.offer) {
-          steps.push(step(OP.addTitle, { text: `${p.discount}% OFF`, kind: "callout", start: 1, duration: 3 }, "This festival's template has no offer card, so add one"));
+          steps.push(step(OP.addTitle, { type: "callout", text: `${p.discount}% OFF`, atSec: 1, durationSec: 3 }, "This festival's template has no offer card, so add one"));
         }
         if (p.voiceover) {
-          steps.push(step(OP.addVoiceover, { text: festivalVoiceLine(fest, p), language: p.language === "en" ? "en-IN" : "hi-IN", voice: "stock" }, "Short voiceover with the offer and how to order"));
+          steps.push(step(OP.addVoiceover, { text: festivalVoiceLine(fest, p), atSec: 0.5, language: p.language === "en" ? "en-IN" : "hi-IN" }, "Short voiceover with the offer and how to order"));
         }
         steps.push(step(OP.addMusic, { mood: "festive", duck: true }, "Festive music, lowered under the voice"));
         const outputs = [{ preset: "reels", aspect: "9:16" }];
@@ -573,11 +626,11 @@
         "Add captions in Roman-script Hinglish (the way Indian creators type: 'kya baat hai', English words stay English). If the transcript is in Devanagari, convert it with romanize, do not buy a new transcript. Word-pop style, 2 to 3 words per line on vertical video. Save an .srt as well.",
       build(ctx, p) {
         const words = wordsOf(ctx);
-        const needsRoman = words.some((w) => DEV_RE.test(w.t));
         const aspect = ctx?.edl?.aspectRatio || "9:16";
-        const steps = [step(OP.addCaptions, { ...captionArgs({ captionStyle: p.captionStyle, script: "latin" }, aspect), romanize: needsRoman }, needsRoman ? "Captions in Roman Hinglish (converted from the Devanagari transcript, free)" : "Captions in Roman Hinglish")];
-        if (p.srt) steps.push(step(OP.exportCaptions, { format: "srt", script: "latin" }, "Save an .srt for YouTube or Instagram"));
-        return { steps, outputs: [], notes: [] };
+        const st = captionStep(words, { captionStyle: p.captionStyle, script: "latin" }, aspect, null);
+        if (!hasDevanagari(words)) st.say = "Captions in Roman Hinglish (from the transcript as written)";
+        // Saving the .srt is an output (Export Captions / belvoid captions-srt), never a plan step.
+        return { steps: [st], outputs: p.srt ? [{ captions: "srt" }] : [], notes: [] };
       }
     },
     {
@@ -602,10 +655,10 @@
         "Clean this talking-head video. Remove filler words (um, uh, matlab, basically when it is filler) and shorten pauses over {pauseSec} s to 0.3 s. Never cut more than 40% of the video; if the plan would, keep fewer cuts and say so. Even the loudness to {loudness} LUFS, turn on de-hum and the hiss gate, and apply the {look} look. Do not reorder anything.",
       build(ctx, p) {
         const steps = [];
-        if (p.fillers) steps.push(step(OP.removeFillers, { soft: false }, "Remove um, uh and other filler words"));
-        steps.push(step(OP.removePauses, { minPauseSec: p.pauseSec, keepSec: 0.3 }, `Shorten pauses over ${p.pauseSec} s to 0.3 s`));
-        steps.push(step(OP.setAudio, { loudnessLufs: Number(p.loudness), deHum: true, noiseGate: true, noiseGateDb: -42 }, `Even loudness to ${p.loudness} LUFS, remove hum and room hiss`));
-        steps.push(step(OP.setLook, { look: p.look }, "Light clean look"));
+        if (p.fillers) steps.push(step(OP.removeFillers, {}, "Remove um, uh and other filler words"));
+        steps.push(step(OP.removePauses, { minSec: p.pauseSec, keepSec: 0.3 }, `Shorten pauses over ${p.pauseSec} s to 0.3 s`));
+        steps.push(step(OP.setAudio, { targetLufs: Number(p.loudness), loudnorm: true, deHum: true, noiseGate: true, noiseGateDb: -42 }, `Even loudness to ${p.loudness} LUFS, remove hum and room hiss`));
+        steps.push(step(OP.setLook, { lookId: p.look }, "Light clean look"));
         const words = wordsOf(ctx);
         const notes = [];
         if (words.length) {
@@ -633,7 +686,7 @@
         "Add YouTube chapters. Read the transcript and find where the topic changes; the first chapter is 0:00, at least 3 chapters, each at least 10 seconds (aim for about one every {everySec} s). Titles are 2 to 5 words in the speaker's language, like a table of contents, not clickbait. Pass your chapters to the recipe as ctx.chapters; the recipe enforces YouTube's rules.",
       build(ctx, p) {
         const ch = chapterPlan(ctx, { targetEverySec: p.everySec, minGapSec: Math.min(30, p.everySec / 2) });
-        const steps = ch.chapters.length ? [step(OP.addChapters, { chapters: ch.chapters.map((c) => ({ t: c.t, label: c.label })), copyText: true }, `${ch.chapters.length} chapters; description text ready to copy`)] : [];
+        const steps = ch.chapters.length ? [step(OP.addChapters, { chapters: ch.chapters.map((c) => ({ atSec: c.t, title: c.label })) }, `${ch.chapters.length} chapters; description text ready to copy`)] : [];
         return { steps, outputs: [], notes: ch.problems, chaptersText: ch.text };
       }
     }
@@ -731,7 +784,7 @@
   }
 
   /**
-   * The Edit Plan for a recipe: `{ recipe, version, title, steps:[{op,args,why}], outputs, notes, credits }`.
+   * The Edit Plan for a recipe: `{ version, recipe, title, steps:[{id,op,args,say}], outputs, notes, credits }`, a valid Edit Ops v1 plan.
    * ctx: { edl?, durationSec?, words?, highlights?, silences?, chapters?, hasTranscript? }
    */
   function buildPlan(id, ctx, rawParams, opts) {
@@ -740,12 +793,15 @@
     const c = ctx || {};
     const params = resolveParams(r, rawParams);
     const built = r.build(c, params);
+    let n = 0;
+    const withIds = (steps) => steps.map((st) => ({ id: `s${++n}`, ...st }));
     return {
+      version: EDIT_OPS_VERSION,
       recipe: r.id,
-      version: RECIPES_VERSION,
+      recipeVersion: RECIPES_VERSION,
       title: r.name,
       params,
-      steps: built.steps,
+      steps: withIds(built.steps),
       outputs: built.outputs || [],
       notes: built.notes || [],
       ...(built.chaptersText ? { chaptersText: built.chaptersText } : {}),
@@ -776,12 +832,12 @@
     let n = 0;
     const conv = (st, prefix) =>
       st.map((s) => {
-        const id = `${prefix}${++n}`;
+        const id = s.id && prefix === "s" ? s.id : `${prefix}${++n}`;
         const fields = { ...(s.args || {}) };
         if (s.op === OP.makeVariants && Array.isArray(fields.variants)) {
           fields.variants = fields.variants.map((v) => ({ ...v, steps: conv(v.steps || [], `${id}.`) }));
         }
-        return { id, text: s.text || s.why, reason: s.why, op: { op: s.op, ...fields } };
+        return { id, text: s.say || s.why || "", reason: s.say || s.why || "", op: { op: s.op, ...fields } };
       });
     return conv(steps, "s");
   }
