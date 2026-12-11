@@ -6,7 +6,7 @@ Six editing recipes that let an AI agent edit videos with Belvoid Studio's own e
 |---|---|---|---|
 | `belvoid-shorts-pack` | "Make 3 Shorts from this video" | Best moments, 9:16, captions, hook title, one file per Short | Transcript (1/min, cached) |
 | `belvoid-podcast-clips` | "Clip my podcast" | Tightens pauses, 3–8 clips with speaker-safe framing, YouTube chapters | Transcript |
-| `belvoid-festival-offer` | "Diwali sale video for my shop, 20% off" | Festival template, offer text, voiceover, music, 9:16 + 16:9 | None (voiceover at its usual price) |
+| `belvoid-festival-offer` | "Diwali sale video for my shop, 20% off" | Festival template, offer text, your voiceover and music files, 9:16 + 16:9 | None |
 | `belvoid-hinglish-captions` | "Add Hinglish captions" | Roman-script Hinglish word-pop captions + .srt | Transcript (Devanagari converts free) |
 | `belvoid-clean-talking-head` | "Clean up my video" | Fillers, pauses, loudness, de-hum, hiss gate, light look | Transcript |
 | `belvoid-youtube-chapters` | "Add chapters" | Chapter markers + description text, YouTube's rules | Transcript |
@@ -15,37 +15,20 @@ When an outside agent runs a skill, that agent's own model does the thinking, so
 
 The same recipes are the one-tap chips in Studio's Copilot. Both use `edit/belvoid-recipes.js`, so a skill and a chip make the same edit.
 
-## 1. Install the belvoid tools
+## 1. Set up the belvoid tools and connect them
 
-The `belvoid` command and the `belvoid-mcp` server ship with Belvoid Studio 2.6.0 for Windows. Check in a terminal:
-
-```
-belvoid whoami
-```
-
-If it says you are signed out, run `belvoid login` once (needed only for transcripts).
-
-## 2. Connect the MCP server
-
-**Claude Code** (one line):
+Follow [docs/belvoid-cli.md](../docs/belvoid-cli.md) once: it gets the render engine, signs you in for transcripts, and has the exact MCP setup for Claude Code, Antigravity and Claude Desktop. The short version for Claude Code:
 
 ```
-claude mcp add belvoid -- belvoid-mcp
+cd /d C:\taxtron\taxtron-api
+git pull
+node cli\belvoid.mjs setup
+claude mcp add belvoid -- node C:\taxtron\taxtron-api\cli\belvoid-mcp.mjs
 ```
 
-**Antigravity**: add this to `%USERPROFILE%\.gemini\config\mcp_config.json` (the shared MCP config Antigravity reads; no comments allowed in the file), then restart Antigravity:
+The skills also work without MCP: they fall back to the `belvoid` command line (`node cli\belvoid.mjs ...`, or `belvoid ...` after `npm install -g .\cli`).
 
-```json
-{
-  "mcpServers": {
-    "belvoid": { "command": "belvoid-mcp", "args": [] }
-  }
-}
-```
-
-The skills also work without MCP: they fall back to the `belvoid` command line.
-
-## 3. Install the skills
+## 2. Install the skills
 
 Copy the six `belvoid-*` folders from this `skills/` folder:
 
@@ -54,10 +37,10 @@ Copy the six `belvoid-*` folders from this `skills/` folder:
 | Claude Code | `<project>\.claude\skills\` | `%USERPROFILE%\.claude\skills\` |
 | Antigravity | `<project>\.agents\skills\` | `%USERPROFILE%\.gemini\config\skills\` |
 
-On Windows (cmd), for every project:
+On Windows (cmd), for every project (Claude Code):
 
 ```
-xcopy /E /I /Y C:\taxtron\taxtron-api\skills\belvoid-* "%USERPROFILE%\.claude\skills\"
+for /d %d in (C:\taxtron\taxtron-api\skills\belvoid-*) do xcopy /E /I /Y "%d" "%USERPROFILE%\.claude\skills\%~nxd"
 ```
 
 Then ask in plain words, for example "Make 3 Shorts from C:\Videos\podcast.mp4 with Hinglish captions". In Claude Code you can also type `/belvoid-shorts-pack`.
