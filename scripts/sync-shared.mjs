@@ -1,11 +1,11 @@
 // Run: node scripts/sync-shared.mjs
-// The template library is shared by the web editor (edit/) and the desktop app (desktop/).
+// The template library and Belvoid Edit Ops are shared by the web editor (edit/) and the desktop app (desktop/).
 // Tauri only bundles files inside desktop/, so the shared files are kept as exact copies.
 // Edit the edit/ versions, then run this script. tests/desktop-templates.test.mjs fails
 // if the copies ever drift apart.
 import fs from "node:fs";
 
-export const SHARED_FILES = ["template-library-data.js", "template-core.js"];
+export const SHARED_FILES = ["template-library-data.js", "template-core.js", "edit-ops.js"];
 
 const root = new URL("../", import.meta.url);
 let changed = 0;
