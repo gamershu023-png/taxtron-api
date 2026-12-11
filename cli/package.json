@@ -1,0 +1,18 @@
+{
+  "name": "belvoid-cli",
+  "version": "2.6.0",
+  "description": "Belvoid Studio for AI agents: the belvoid command and the belvoid-mcp server, editing and rendering with Studio's own engine",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "belvoid": "belvoid.mjs",
+    "belvoid-mcp": "belvoid-mcp.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build-engine": "cargo build --release --manifest-path engine/Cargo.toml",
+    "test": "node --test ../tests/cli-*.test.mjs"
+  }
+}

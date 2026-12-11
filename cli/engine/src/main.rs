@@ -485,11 +485,19 @@ fn cmd_audio_chunk(ffmpeg: &Path, a: &Args) -> Result<serde_json::Value, String>
     let dur = a.num("dur").unwrap_or(120.0).clamp(0.2, 185.0);
     let args: Vec<String> = vec![
         "-y", "-hide_banner", "-loglevel", "error", "-ss", &format!("{start:.3}"), "-t", &format!("{dur:.3}"), "-i", &file,
-        "-vn", "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "32k", &out,
+        "-vn", "-ac", "1", "-ar", "16000",
     ]
     .iter()
     .map(|s| s.to_string())
     .collect();
+    let mut args = args;
+    // .wav = 16-bit PCM (for the speech mask); anything else = the small MP3 the AI route takes.
+    if out.to_ascii_lowercase().ends_with(".wav") {
+        args.extend(["-c:a".to_string(), "pcm_s16le".to_string()]);
+    } else {
+        args.extend(["-c:a".to_string(), "libmp3lame".to_string(), "-b:a".to_string(), "32k".to_string()]);
+    }
+    args.push(out.clone());
     let (code, stderr) = run_ffmpeg(ffmpeg, &args)?;
     if code != Some(0) || fs::metadata(&out).map(|m| m.len() == 0).unwrap_or(true) {
         return Err(format!("Could not read the audio at {start:.1}s: {}", stderr.lines().rev().take(3).collect::<Vec<_>>().join(" | ")));
