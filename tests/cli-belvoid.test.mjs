@@ -234,6 +234,8 @@ try {
   assert.equal(short.width, 1080);
   assert.equal(short.height, 1920);
   near(short.totalDurationSec, 2, 0.01, "preview window");
+  const head = await must("render", proj, path.join(dir, "head.mp4"), "--duration", "1.5", "--res", "720", "--encoder", "libx264");
+  near(head.totalDurationSec, 1.5, 0.01, "--duration alone starts at 0");
   ok("render --preset shorts re-fits to 9:16; --start/--duration renders a preview window");
 
   const frame = await must("frame", proj, "1", path.join(dir, "f.png"), "--max-width", "640");

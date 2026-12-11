@@ -538,7 +538,7 @@ fn cmd_render(ffmpeg: &Path, a: &Args) -> Result<serde_json::Value, String> {
     };
     let pg = prepare_graph(ffmpeg, &edl, Some(&out_path), false)?;
     // Optional preview window: --start / --duration render only part of the timeline.
-    let range = a.num("start").map(|s| {
+    let range = a.num("start").or_else(|| a.num("duration").map(|_| 0.0)).map(|s| {
         let s = s.clamp(0.0, (pg.graph.total_duration_sec - 0.05).max(0.0));
         (s, a.num("duration").unwrap_or(pg.graph.total_duration_sec - s).clamp(0.05, pg.graph.total_duration_sec - s))
     });
