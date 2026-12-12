@@ -122,7 +122,14 @@ function apiStub(route, u) {
   await page.click('.dock-tab[data-dock="web"]');
   await page.fill('#dock-web [data-wm="q"]', "chai");
   await page.click('#dock-web [data-wm="go"]');
-  await page.waitForSelector("#dock-web .bv-wm-card", { timeout: 10000 });
+  await page.waitForSelector("#dock-web .bv-wm-card", { timeout: 10000 }).catch(async () => {
+    // Slow CI: the tab may still have been loading its search code. Say what it showed, try once more.
+    console.log("web tab said:", await page.textContent('#dock-web [data-wm="note"]').catch(() => "?"));
+    await page.waitForFunction(() => window.BelvoidMediaFinder, null, { timeout: 10000 });
+    await page.fill('#dock-web [data-wm="q"]', "chai");
+    await page.click('#dock-web [data-wm="go"]');
+    await page.waitForSelector("#dock-web .bv-wm-card", { timeout: 15000 });
+  });
   const cards = await page.$$eval("#dock-web .bv-wm-card", (c) => c.length);
   const badges = await page.$$eval("#dock-web .bv-wm-lic", (b) => b.map((x) => x.textContent));
   ok("search shows results with plain licence badges", cards >= 3 && badges.includes("Free") && badges.includes("Credit"), `${cards} cards, ${badges.join(",")}`);

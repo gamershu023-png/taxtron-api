@@ -473,6 +473,10 @@ export function installWebMedia(host, registry) {
       }
     }
   });
+  // Keep what is typed in the search box, so a re-render (results, ideas, credits) never wipes it.
+  pane?.addEventListener("input", (e) => {
+    if (e.target.matches('[data-wm="q"]')) ui.q = e.target.value;
+  });
   pane?.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     if (e.target.matches('[data-wm="q"]')) runSearch();
