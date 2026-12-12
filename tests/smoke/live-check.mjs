@@ -95,7 +95,15 @@ await check(`Windows installer for v${latest} is downloadable`, async () => {
   const headers = { Accept: "application/vnd.github+json", "User-Agent": "belvoid-health-check" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const r = await get(`https://api.github.com/repos/${REPO}/releases/tags/v${latest}`, { headers });
-  if (r.status === 404) return { ok: false, detail: `no GitHub release v${latest} yet (tag not pushed, or the build is still running)` };
+  if (r.status === 404) {
+    // A version bump pushed to main starts the installer build at the same moment as this check,
+    // and the build takes ~20 minutes. While it is running that is expected, not a failure.
+    const b = await get(`https://api.github.com/repos/${REPO}/actions/workflows/build-desktop.yml/runs?per_page=5`, { headers }).catch(() => null);
+    const runs = b && b.status === 200 ? JSON.parse(b.text).workflow_runs || [] : [];
+    const building = runs.find((x) => x.status === "queued" || x.status === "in_progress");
+    if (building) return { ok: true, detail: `v${latest} installer is being built right now (run #${building.run_number})` };
+    return { ok: false, detail: `no GitHub release v${latest} and no installer build running` };
+  }
   const rel = JSON.parse(r.text);
   const asset = (rel.assets || []).find((a) => /x64-setup\.exe$/i.test(a.name));
   return {

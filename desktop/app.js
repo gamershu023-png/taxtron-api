@@ -2931,9 +2931,17 @@ function animationTick(ts) {
     updatePlayheadUi();
   }
 
-  const activeClips = syncMediaPlaybackAt(state.playheadSec, state.shuttleSpeed !== 0);
-  if (viewerRenderer) {
-    viewerRenderer.renderFrame(activeClips, store.edl, state.playheadSec);
+  // While paused and nothing changed, redraw a few times a second instead of every frame: a full
+  // GPU upload of the frame 60 times a second while idle kept the CPU busy on PCs without a fast
+  // GPU (and made the Library robot time out in CI). Seeks that settle later still show within 0.2 s.
+  const idleKey = state.shuttleSpeed === 0 ? `${state.playheadSec}|${store.revision}|${state.splitView ? state.splitPos : 0}|${state.selectedItemId || ""}` : "";
+  if (!idleKey || idleKey !== state.lastIdleKey || ts - (state.lastIdleDrawTs || 0) > 200) {
+    state.lastIdleKey = idleKey;
+    state.lastIdleDrawTs = ts;
+    const activeClips = syncMediaPlaybackAt(state.playheadSec, state.shuttleSpeed !== 0);
+    if (viewerRenderer) {
+      viewerRenderer.renderFrame(activeClips, store.edl, state.playheadSec);
+    }
   }
 
   requestAnimationFrame(animationTick);

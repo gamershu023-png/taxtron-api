@@ -84,7 +84,9 @@ async function webLiteFlow(browser, vp) {
   await page.locator("#fileInput").setInputFiles(path.join(MEDIA, "talk.mp4"));
   await page.waitForFunction(() => /1 cuts •[^•]*•[^•]*•[^•]*• 12\.00s/.test(document.body.textContent), null, { timeout: 30000 }).catch(() => {});
   ok(`${tag} import a 12 s MP4`, /1 cuts •[^•]*•[^•]*•[^•]*• 12\.00s/.test(await text(page)));
-  await page.waitForFunction(() => /2 silence gaps/.test(document.body.textContent), null, { timeout: 20000 }).catch(() => {});
+  // On the live site the first visit runs a real speech analysis (Whisper + Gemini, up to 60 s)
+  // before the cached answer is used, so give it time.
+  await page.waitForFunction(() => /2 silence gaps/.test(document.body.textContent), null, { timeout: LIVE ? 75000 : 20000 }).catch(() => {});
   ok(`${tag} finds the 2 pauses`, /2 silence gaps/.test(await text(page)));
 
   await page.evaluate(() => document.getElementById("autoEditBtn").click());

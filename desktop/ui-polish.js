@@ -45,6 +45,8 @@ export function installUiPolish(host, registry) {
       setFit(level);
     }
     document.body.dataset.bvFit = String(level);
+    // Our own bv-fit-* class changes must not queue another fit (that looped every frame).
+    bodyObserver.takeRecords();
   };
   const queueFit = () => {
     if (fitQueued) return;
@@ -52,7 +54,8 @@ export function installUiPolish(host, registry) {
     requestAnimationFrame(fitTopbar);
   };
   window.addEventListener("resize", queueFit);
-  new MutationObserver(queueFit).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  const bodyObserver = new MutationObserver(queueFit);
+  bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
   if (topbar) new MutationObserver(queueFit).observe(topbar, { childList: true, subtree: true, characterData: true });
   if (document.fonts?.ready) document.fonts.ready.then(queueFit).catch(() => {});
   queueFit();
