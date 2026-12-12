@@ -18,7 +18,7 @@ Code: `api/_lib/ai-fallback.js` (order table, circuit breaker, `runWithFallback`
 | Write a voiceover script (`voice_script`) | Claude Sonnet | Sarvam 105B | Gemini Flash | Claude writes best; Sarvam's chat model stands in. |
 | Find best clips (`highlights`) | Claude Sonnet | Gemini Flash | Sarvam 105B | Sarvam's chat model can do this text job too. |
 | Smart Reframe (`reframe`) | Gemini Flash | Claude Sonnet (vision) | — | Needs to see frames; Sarvam's models are text only. |
-| Transcribe with word timings (`transcribe`) | Gemini Flash → Flash-Lite | — | — | Only Gemini returns word timings today. Sarvam speech-to-text is a candidate once its word timestamps are checked. |
+| Transcribe with word timings (`transcribe`) | Gemini Flash → Flash-Lite | Sarvam saaras:v4 | — | Sarvam's REST speech-to-text takes up to ~30 s, so the server cuts the chunk (MP3 on frame boundaries, WAV on samples) into 25 s pieces, 3 at a time, with `timestamp_granularity=word`. Script choice maps to Sarvam modes: Latin = translit, Devanagari = transcribe, auto = codemix. Provider cost ₹0.49 per minute. |
 | Copilot (`copilot`) | Claude (Haiku / Sonnet / Opus) | — | — | Tool-use agent loop; Claude models fall back among themselves (server-side fallback). Users can also bring their own AI (2.8.0 pass). |
 | Library designs (`content_gen`) | Claude Sonnet | Gemini Flash | Sarvam 105B | Belvoid Library items (stickers, titles, 3D...). The reply is JSON checked by `validateSpec`; one repair round per provider. 2 credits, refunded if all fail. |
 

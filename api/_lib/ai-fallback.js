@@ -25,7 +25,7 @@ export const FALLBACK_ORDER = Object.freeze({
   voice_script: Object.freeze(["claude", "sarvam", "gemini"]),
   highlights: Object.freeze(["claude", "gemini", "sarvam"]),
   reframe: Object.freeze(["gemini", "claude"]), // vision: Sarvam text models can't see frames
-  transcribe: Object.freeze(["gemini"]), // word timings: only Gemini today (Flash, then Flash-Lite)
+  transcribe: Object.freeze(["gemini", "sarvam"]), // word timings: Gemini Flash (then Flash-Lite), Sarvam saaras:v4 on 25 s pieces
   copilot: Object.freeze(["claude"]), // tool-use agent loop: Claude models fall back among themselves
   content_gen: Object.freeze(["claude", "gemini", "sarvam"]) // Belvoid Library designs (JSON specs, checked by the validator)
 });

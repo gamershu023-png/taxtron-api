@@ -36,6 +36,7 @@ import {
 export { SCRIPT_RULES, transcribeSystemPrompt, sanitizeChunkWords, sanitizeSentenceInput, framesToPoints };
 import { handleCopilot, COPILOT_MODES } from "./copilot.js";
 import { runWithFallback, providerKey, describeFallbacks } from "./ai-fallback.js";
+import { splitAudio } from "./audio-split.js";
 import {
   VOICE_PRICES,
   voiceoverCost,
@@ -46,7 +47,8 @@ import {
   runVoiceover,
   runTranslate,
   runVoiceScript,
-  sarvamChatJson
+  sarvamChatJson,
+  sarvamTranscribe
 } from "./voice-tools.js";
 
 export const AI_TOOL_PRICES = Object.freeze({
@@ -164,36 +166,56 @@ export async function handleTranscribe(req, res) {
       return res.status(200).json({ ...cached.payload, cached: true, creditsCharged: 0 });
     }
 
-    const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
-    if (!apiKey && !req._genAI) throw httpError(503, "AI is not configured.");
+    const env = req._env || process.env;
+    const apiKey = String(env.GEMINI_API_KEY || "").trim();
+    const keys = { gemini: Boolean(apiKey || req._genAI), sarvam: providerKey("sarvam", env) };
+    if (!keys.gemini && !keys.sarvam) throw httpError(503, "AI is not configured.");
 
     const amount = transcribeChunkCost(durSec);
     const runId = cleanRunId(body.runId, "tr");
     const choice = aiChoice(body, "transcribe");
     const models = choice.provider === "gemini" ? [...new Set([choice.model, TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE])] : [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE];
     const { result, billing } = await billAction({ req, db, uid, task: "transcribe", estimateInput: { durationSec: durSec }, credits: amount, runId, kind: "transcribe", model: models[0] }, async () => {
-      const ai = await callGeminiJson({
-        apiKey,
-        genAI: req._genAI || null,
-        models,
-        agentKey: "agent2",
-        systemInstruction: transcribeSystemPrompt(scriptPref, vocab),
-        parts: [
-          { inlineData: { data: audio, mimeType: mime === "audio/mp3" ? "audio/mpeg" : mime } },
-          { text: transcribeUserText(durSec) }
-        ],
-        responseSchema: TRANSCRIBE_SCHEMA,
-        temperature: 0.1,
-        maxOutputTokens: transcribeMaxTokens(durSec),
-        allowJsonRepair: true
-      });
-      meter(req, { provider: "gemini", model: ai.model, usage: ai.usage, audioSec: durSec });
-      const words = sanitizeChunkWords(ai.parsed?.words, durSec);
+      // Gemini first (word timings for the whole chunk in one call); Sarvam saaras:v4 takes over
+      // when Gemini is down or has no key, on pieces of up to 25 s. Same credits either way.
+      const runners = {
+        gemini: async () => {
+          const ai = await callGeminiJson({
+            apiKey,
+            genAI: req._genAI || null,
+            models,
+            agentKey: "agent2",
+            systemInstruction: transcribeSystemPrompt(scriptPref, vocab),
+            parts: [
+              { inlineData: { data: audio, mimeType: mime === "audio/mp3" ? "audio/mpeg" : mime } },
+              { text: transcribeUserText(durSec) }
+            ],
+            responseSchema: TRANSCRIBE_SCHEMA,
+            temperature: 0.1,
+            maxOutputTokens: transcribeMaxTokens(durSec),
+            allowJsonRepair: true
+          }).catch((err) => {
+            // Gemini says the audio itself is bad: Sarvam would refuse it too, so don't fall back.
+            if (Number(err?.status) === 400) err.userError = true;
+            throw err;
+          });
+          meter(req, { provider: "gemini", model: ai.model, usage: ai.usage, audioSec: durSec });
+          return { words: ai.parsed?.words, language: ai.parsed?.language, model: ai.model, repaired: Boolean(ai.repaired) };
+        },
+        sarvam: async () => {
+          const pieces = splitAudio(Buffer.from(audio, "base64"), mime, { maxSec: 25, durationSec: durSec });
+          const r = await sarvamTranscribe({ pieces, mime, scriptPref, vocab, apiKey: providerKey("sarvam", env), fetchImpl: req._fetch || globalThis.fetch, onUsage: (u) => meter(req, u) });
+          return { ...r, repaired: false };
+        }
+      };
+      const out = await runWithFallback("transcribe", runners, { env, keys, prefer: choice.provider === "sarvam" ? "sarvam" : "" });
+      const r = out.result;
       return {
-        words,
-        language: String(ai.parsed?.language || "").slice(0, 16) || "unknown",
-        model: ai.model,
-        repaired: Boolean(ai.repaired)
+        words: sanitizeChunkWords(r.words, durSec),
+        language: String(r.language || "").slice(0, 16) || "unknown",
+        model: r.model,
+        provider: out.provider,
+        repaired: Boolean(r.repaired)
       };
     });
 
@@ -203,6 +225,7 @@ export async function handleTranscribe(req, res) {
       language: result.language,
       scriptPref,
       model: result.model,
+      provider: result.provider,
       durationSec: durSec
     };
     TRANSCRIBE_CACHE.set(cacheKey, { ts: Date.now(), payload });

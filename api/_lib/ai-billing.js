@@ -34,6 +34,10 @@ export function entryCost(e = {}) {
     const exact = Math.round(((Number(e.chars) || 0) / 1000) * per * 10_000) / 10_000;
     return { inr: exact, usd: r6(exact / USD_INR.rate), model: e.kind === "tts" ? "sarvam-bulbul-v3" : "sarvam-translate", provider, tokens: { chars: Number(e.chars) || 0 } };
   }
+  if (provider === "sarvam" && e.kind === "stt") {
+    const exact = Math.round(((Number(e.audioSec) || 0) / 60) * SARVAM.sttInrPerMin * 10_000) / 10_000;
+    return { inr: exact, usd: r6(exact / USD_INR.rate), model: "sarvam-saaras-v4", provider, tokens: { audioSec: Number(e.audioSec) || 0 } };
+  }
   const u = e.usage || {};
   // Raw provider usage blocks (Gemini usageMetadata / Anthropic usage) give the full picture.
   if (u.promptTokenCount !== undefined || u.candidatesTokenCount !== undefined) {

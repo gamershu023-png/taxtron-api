@@ -307,3 +307,80 @@ export function voiceOptions() {
     targets: translateTargets()
   };
 }
+
+// ---------------------------------------------------------------- speech to text (transcribe fallback)
+
+/** Sarvam STT modes for Studio's script choice: Hinglish in Latin letters, Devanagari, or mixed. */
+export const SARVAM_STT_MODES = Object.freeze({ latin: "translit", devanagari: "transcribe", auto: "codemix" });
+const LANG_SHORT = { "hi-IN": "hi", "en-IN": "en", "mr-IN": "mr", "ta-IN": "ta", "te-IN": "te", "bn-IN": "bn", "gu-IN": "gu", "pa-IN": "pa", "kn-IN": "kn", "ml-IN": "ml" };
+
+/** Fill words without times (Sarvam marks a few as null) between their timed neighbours. */
+export function fillWordTimes(words, durSec) {
+  const out = words.map((w) => ({ t: String(w.text ?? w.t ?? "").trim(), s: Number.isFinite(w.start) ? w.start : null, e: Number.isFinite(w.end) ? w.end : null })).filter((w) => w.t);
+  for (let i = 0; i < out.length; i++) {
+    if (out[i].s != null && out[i].e != null) continue;
+    let j = i;
+    while (j < out.length && (out[j].s == null || out[j].e == null)) j++;
+    const from = i > 0 ? out[i - 1].e : 0;
+    const to = j < out.length ? out[j].s : durSec;
+    const step = Math.max(0.01, (to - from) / (j - i));
+    for (let k = i; k < j; k++) {
+      out[k].s = Math.round((from + (k - i) * step) * 1000) / 1000;
+      out[k].e = Math.round((from + (k - i + 1) * step) * 1000) / 1000;
+    }
+    i = j - 1;
+  }
+  return out;
+}
+
+/**
+ * Word-timed transcript from Sarvam (saaras:v4, REST, pieces of at most 25 s run 3 at a time).
+ * pieces: [{ buf, startSec, durSec }] from splitAudio(). Returns { words:[{t,s,e}], language, model }.
+ */
+export async function sarvamTranscribe({ pieces, mime = "audio/mpeg", scriptPref = "auto", vocab = "", apiKey, fetchImpl = globalThis.fetch, onUsage = null, timeoutMs = 45_000 }) {
+  if (!pieces?.length) throw providerError("No audio for Sarvam.", 400);
+  if (pieces.some((p) => p.durSec > 30.5)) throw providerError("Sarvam takes pieces of up to 30 s and this audio could not be split.", 502);
+  const mode = SARVAM_STT_MODES[scriptPref] || "codemix";
+  const terms = String(vocab || "").split(/\s*,\s*/).map((x) => x.trim().slice(0, 64)).filter(Boolean).slice(0, 50);
+  const langs = [];
+  async function one(piece) {
+    const form = new FormData();
+    form.append("file", new Blob([piece.buf], { type: mime === "audio/mp3" ? "audio/mpeg" : mime }), /wav/.test(mime) ? "audio.wav" : "audio.mp3");
+    form.append("model", "saaras:v4");
+    form.append("mode", mode);
+    form.append("language_code", "unknown");
+    form.append("timestamp_granularity", "word");
+    if (terms.length) form.append("keyterms", JSON.stringify(terms));
+    const res = await fetchImpl("https://api.sarvam.ai/speech-to-text", {
+      method: "POST",
+      headers: { "api-subscription-key": apiKey },
+      body: form,
+      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = data?.error?.message || data?.message || (typeof data?.error === "string" ? data.error : "") || `HTTP ${res.status}`;
+      throw providerError(String(msg).slice(0, 200), res.status >= 500 || res.status === 429 ? 503 : 502);
+    }
+    onUsage?.({ provider: "sarvam", kind: "stt", audioSec: piece.durSec });
+    if (data.language_code) langs.push(data.language_code);
+    let words = Array.isArray(data.words) ? data.words : [];
+    if (!words.length && data.timestamps?.words) words = data.timestamps.words.map((t, i) => ({ text: t, start: data.timestamps.start_time_seconds?.[i], end: data.timestamps.end_time_seconds?.[i] }));
+    if (!words.length && data.transcript) words = String(data.transcript).split(/\s+/).map((text) => ({ text, start: null, end: null }));
+    return fillWordTimes(words, piece.durSec).map((w) => ({ t: w.t, s: Math.round((w.s + piece.startSec) * 1000) / 1000, e: Math.round((w.e + piece.startSec) * 1000) / 1000 }));
+  }
+  const results = new Array(pieces.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(3, pieces.length) }, async () => {
+      while (next < pieces.length) {
+        const i = next++;
+        results[i] = await one(pieces[i]);
+      }
+    })
+  );
+  const top = langs.sort((a, b) => langs.filter((x) => x === b).length - langs.filter((x) => x === a).length)[0] || "";
+  let language = LANG_SHORT[top] || (top ? top.slice(0, 2) : "unknown");
+  if (language === "hi" && mode !== "transcribe") language = "hinglish";
+  return { words: results.flat(), language, model: "sarvam-saaras-v4" };
+}

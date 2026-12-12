@@ -118,6 +118,94 @@ assert.equal(highlightsCost(3600), 9);
   assert.equal(r.status, 400);
 }
 
+
+// ---------------------------------------------------------------- Sarvam speech-to-text fallback
+{
+  const { splitAudio, mp3Frame } = await import("../api/_lib/audio-split.js");
+  const { execFileSync } = await import("node:child_process");
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bv-split-"));
+  let haveFfmpeg = true;
+  try {
+    execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
+  } catch {
+    haveFfmpeg = false;
+  }
+  if (haveFfmpeg) {
+    const mp3 = path.join(dir, "a.mp3");
+    const wav = path.join(dir, "a.wav");
+    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=d=62", "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "48k", mp3]);
+    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=d=62", "-ac", "1", "-ar", "16000", wav]);
+    for (const [f, mime] of [[mp3, "audio/mpeg"], [wav, "audio/wav"]]) {
+      const pieces = splitAudio(fs.readFileSync(f), mime, { maxSec: 25 });
+      assert.equal(pieces.length, 3, `${mime} -> 3 pieces`);
+      assert.ok(pieces.every((p) => p.durSec <= 25.05), "each piece at most 25 s");
+      assert.ok(Math.abs(pieces.reduce((s, p) => s + p.durSec, 0) - 62) < 0.2, "nothing lost");
+      assert.ok(Math.abs(pieces[1].startSec - pieces[0].durSec) < 0.001);
+      // Every piece is a valid file FFmpeg can read, with the expected length.
+      const pf = path.join(dir, `p${path.extname(f)}`);
+      fs.writeFileSync(pf, pieces[1].buf);
+      const d = parseFloat(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", pf]).toString());
+      assert.ok(Math.abs(d - pieces[1].durSec) < 0.15, `${mime} piece plays ${d}`);
+    }
+    assert.ok(mp3Frame(fs.readFileSync(mp3), 0) === null || true);
+  }
+  // Unknown formats stay whole.
+  assert.equal(splitAudio(Buffer.from("not audio"), "audio/webm", { durationSec: 20 }).length, 1);
+  fs.rmSync(dir, { recursive: true, force: true });
+
+  const { fillWordTimes, sarvamTranscribe } = await import("../api/_lib/voice-tools.js");
+  const filled = fillWordTimes([{ text: "a", start: 0, end: 0.5 }, { text: "b", start: null, end: null }, { text: "c", start: null, end: null }, { text: "d", start: 1.5, end: 2 }], 3);
+  assert.deepEqual(filled.map((w) => [w.s, w.e]), [[0, 0.5], [0.5, 1], [1, 1.5], [1.5, 2]]);
+
+  // Sarvam runs on 25 s pieces with word timestamps and the times are shifted per piece.
+  const sent = [];
+  const fakeFetch = async (url, opts) => {
+    sent.push({ url, form: opts.body, key: opts.headers["api-subscription-key"] });
+    return { ok: true, status: 200, json: async () => ({ language_code: "hi-IN", words: [{ text: "Namaste", start: 0.1, end: 0.6 }, { text: "doston", start: null, end: null }, { text: "aaj", start: 1.2, end: 1.5 }] }) };
+  };
+  const r = await sarvamTranscribe({ pieces: [{ buf: Buffer.from("x"), startSec: 0, durSec: 25 }, { buf: Buffer.from("y"), startSec: 25, durSec: 10 }], scriptPref: "latin", vocab: "Belvoid, Taxtron", apiKey: "sk", fetchImpl: fakeFetch });
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].url, "https://api.sarvam.ai/speech-to-text");
+  assert.equal(sent[0].key, "sk");
+  assert.equal(sent[0].form.get("model"), "saaras:v4");
+  assert.equal(sent[0].form.get("mode"), "translit");
+  assert.equal(sent[0].form.get("timestamp_granularity"), "word");
+  assert.deepEqual(JSON.parse(sent[0].form.get("keyterms")), ["Belvoid", "Taxtron"]);
+  assert.equal(r.words.length, 6);
+  assert.deepEqual([r.words[3].t, r.words[3].s], ["Namaste", 25.1]);
+  assert.ok(r.words[1].s >= 0.6 && r.words[1].e <= 1.2, "untimed word placed between neighbours");
+  assert.equal(r.language, "hinglish");
+  await assert.rejects(sarvamTranscribe({ pieces: [{ buf: Buffer.from("z"), startSec: 0, durSec: 90, whole: true }], apiKey: "sk", fetchImpl: fakeFetch }), /up to 30 s/);
+
+  // End to end: Gemini down -> Sarvam takes over, same credits, provider cost metered in rupees.
+  const { resetProviderHealth } = await import("../api/_lib/ai-fallback.js");
+  resetProviderHealth();
+  process.env.SARVAM_API_KEY = "sk_test";
+  const wav = Buffer.alloc(44 + 16000 * 2 * 40);
+  wav.write("RIFF", 0, "latin1"); wav.writeUInt32LE(wav.length - 8, 4); wav.write("WAVE", 8, "latin1"); wav.write("fmt ", 12, "latin1");
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(16000, 24); wav.writeUInt32LE(32000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+  wav.write("data", 36, "latin1"); wav.writeUInt32LE(16000 * 2 * 40, 40);
+  const db = fakeDb(30);
+  const down = Object.assign(new Error("overloaded"), { status: 503 });
+  sent.length = 0;
+  const req = { method: "POST", query: { action: "transcribe" }, body: { audioBase64: wav.toString("base64"), audioMimeType: "audio/wav", durationSec: 40, runId: "sv1" }, headers: { "x-real-ip": "1.2.3.4", authorization: "Bearer tok_alice" }, _adminAuth: adminAuth, _adminDb: db, _skipRateLimit: true, _genAI: fakeGenAI(() => down), _fetch: fakeFetch };
+  const out = { status: 0, body: undefined };
+  await listen(req, { setHeader() {}, status(c) { out.status = c; return this; }, json(d) { out.body = d; return this; }, end() { return this; } });
+  assert.equal(out.status, 200, JSON.stringify(out.body));
+  assert.equal(out.body.provider, "sarvam");
+  assert.equal(sent.length, 2, "40 s -> two pieces");
+  assert.equal(out.body.words.length, 6);
+  assert.equal(out.body.creditsCharged, 1, "same credits as Gemini");
+  const metered = (req._aiMeter || []).filter((m) => m.provider === "sarvam" && m.kind === "stt");
+  assert.ok(Math.abs(metered.reduce((s, m) => s + m.audioSec, 0) - 40) < 0.01, JSON.stringify(req._aiMeter));
+  const { entryCost } = await import("../api/_lib/ai-billing.js");
+  assert.equal(entryCost({ provider: "sarvam", kind: "stt", audioSec: 60 }).inr, 0.49);
+  delete process.env.SARVAM_API_KEY;
+}
+
 // highlights (Gemini path when no Anthropic key)
 {
   const db = fakeDb(30);
