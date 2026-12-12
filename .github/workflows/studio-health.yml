@@ -104,6 +104,7 @@ jobs:
           node tests/beat-sync.test.mjs
           node tests/content-library.test.mjs
           node tests/person-cutout.test.mjs
+          node tests/dub.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
@@ -159,6 +160,9 @@ jobs:
       - name: AI person cut-out robot (real MediaPipe on a real person video)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-person-cutout.cjs
+      - name: AI dubbing robot (listen, translate, voice lines in place)
+        if: github.event_name == 'push'
+        run: node tests/smoke/desktop-dub.cjs
       - name: Web pricing page robot (plans, roles, live price table, phone)
         if: github.event_name == 'push'
         run: node tests/smoke/web-pricing.cjs

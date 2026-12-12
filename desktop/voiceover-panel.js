@@ -410,7 +410,11 @@ export function installVoiceover(host, registry) {
     keywords: "tts text to speech narration voice over sarvam hindi hinglish dub speak"
   });
 
-  const api = { open, makeVoiceover, cost: scriptCost, partCost: voiceoverCost };
+  /** Translate text (Sarvam first, Claude/Gemini stand in). Used by Dub. */
+  async function translate(text, target) {
+    return postAssist({ task: "translate", text, target, runId: `tl${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}` });
+  }
+  const api = { open, makeVoiceover, translate, cost: scriptCost, partCost: voiceoverCost };
   if (window.__TAXTRON_DESKTOP__) window.__TAXTRON_DESKTOP__.voiceover = api;
   return api;
 }

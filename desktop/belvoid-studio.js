@@ -23,6 +23,7 @@ import { installAiStudio } from "./ai-studio.js";
 import { installVoiceover } from "./voiceover-panel.js";
 import { installBgRemove } from "./bg-remove-panel.js";
 import { installPersonCutout } from "./person-cutout.js";
+import { installDub } from "./dub-panel.js";
 import { installBrandKit } from "./brand-kit-panel.js";
 import { installBeatSync } from "./beat-sync-panel.js";
 import { installCopilotPanel } from "./copilot-panel.js";
@@ -285,6 +286,8 @@ export function installBelvoidStudio(baseHost) {
   installByok(host, registry);
   installCopilotPanel(host, registry, { ai });
   host.ai = ai;
+  // AI dubbing: translate + AI voice line by line, in time with the video (2.12.0).
+  installDub(host, registry);
   baseHost.ai = ai;
   // app.js reads the plan for AI Auto-Cut prices (2.12.0).
   baseHost.ownAi = host.ownAi;
