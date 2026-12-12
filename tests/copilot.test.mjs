@@ -153,6 +153,10 @@ const balance = (db, u = "alice") => db.store.get(`users/${u}/wallet/main`).bala
   r = await call({ task: "copilot", action: "estimate", mode: "pro" }, { db });
   assert.equal(r.body.free, false, "the free plan is a Sonnet plan, not Pro");
   assert.equal(r.body.credits, 60);
+  // Open pricing: the estimate always carries the real provider price of one run.
+  assert.equal(r.body.billing, "credits");
+  assert.equal(r.body.realCost.model, "claude-opus-5-5");
+  assert.ok(r.body.realCost.inr > 0 && r.body.realCost.lowInr < r.body.realCost.highInr, JSON.stringify(r.body.realCost));
 
   r = await call({ task: "copilot", action: "start", mode: "plan", request: "clean it" }, { db, signedIn: false, claude: fakeClaude([]) });
   assert.equal(r.status, 401);
@@ -215,6 +219,7 @@ const balance = (db, u = "alice") => db.store.get(`users/${u}/wallet/main`).bala
   assert.ok(sent.body.tools.every((t) => !("label" in t)));
   assert.match(sent.body.messages[0].content[0].text, /<user_request>\nClean my video, Hinglish captions\n<\/user_request>/);
   assert.match(sent.body.messages[0].content[0].text, /"durationSec":312.5/);
+  assert.doesNotMatch(sent.body.messages[0].content[0].text, /<app>/, "desktop runs get no web-editor limits");
 
   // app runs the tools and continues
   const firstState = r.body.state;
@@ -456,3 +461,15 @@ function aliceStateParts(tok) {
 }
 
 console.log("copilot tests passed");
+
+// ---------------------------------------------------------------- web editor hint
+{
+  const msg = copilot.__firstUserMessageForTest ? copilot.__firstUserMessageForTest({ request: "x", app: "web" }) : null;
+  if (msg) {
+    assert.match(msg.content[0].text, /<app>The user is in the web editor/);
+    assert.match(msg.content[0].text, /remove_fillers/);
+    assert.doesNotMatch(msg.content[0].text.split("Only use these ops:")[1].split(".")[0], /add_music/);
+  }
+  assert.ok(copilot.WEB_EDITOR_OPS.includes("add_title") && !copilot.WEB_EDITOR_OPS.includes("add_music"));
+  console.log("web editor hint ok");
+}

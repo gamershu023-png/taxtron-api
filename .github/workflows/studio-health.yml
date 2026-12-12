@@ -105,6 +105,7 @@ jobs:
           node tests/content-library.test.mjs
           node tests/person-cutout.test.mjs
           node tests/dub.test.mjs
+          node tests/copilot-web.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
@@ -154,6 +155,9 @@ jobs:
       - name: Library admin page robot (approve, hide, Pro, delete)
         if: github.event_name == 'push'
         run: node tests/smoke/web-library-admin.cjs
+      - name: Web editor Copilot robot (price first, look tools, plan, one Undo)
+        if: github.event_name == 'push'
+        run: node tests/smoke/web-copilot.cjs
       - name: Web editor brand kit robot (logo, colours, templates, one Undo)
         if: github.event_name == 'push'
         run: node tests/smoke/web-brand-kit.cjs

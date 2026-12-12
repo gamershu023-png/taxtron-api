@@ -24,7 +24,7 @@ import { enforceRateLimit } from "./security.js";
 import { reserveCreditAmount, settleOrRefundRun } from "./wallet.js";
 import { EDIT_OP_NAMES, describeOpsForPrompt, validatePlan } from "./copilot-ops.js";
 import { PLANS, getPassStatus, plansPayload } from "./byok-pass.js";
-import { costOf, priceTable, serverModelFor, ROLES, LEVELS, USD_INR } from "../../edit/ai-prices.js";
+import { costOf, priceTable, serverModelFor, estimateTask, ROLES, LEVELS, USD_INR } from "../../edit/ai-prices.js";
 import { getAiBalance, chargeAiCost } from "./ai-balance.js";
 import * as taskSpecs from "../../edit/ai-task-specs.js";
 
@@ -534,8 +534,14 @@ async function freePlanAvailable(db, uid) {
 
 // ---------------------------------------------------------------- the loop
 
-function firstUserMessage({ request, project, mode, recipe }) {
+/** Ops the web editor (belvoid.com/edit) can apply; the rest need Belvoid Studio on a PC. */
+export const WEB_EDITOR_OPS = Object.freeze(["cut_range", "keep_ranges", "remove_fillers", "remove_pauses", "split_at", "delete_clip", "move_clip", "set_speed", "add_zoom_punches", "set_transition", "add_captions", "set_caption_style", "add_title", "set_look", "reframe"]);
+
+function firstUserMessage({ request, project, mode, recipe, app }) {
   const parts = [
+    app === "web"
+      ? `<app>The user is in the web editor (browser). It has one video track (V1) and title overlays. Only use these ops: ${WEB_EDITOR_OPS.join(", ")}. No music, voiceover, B-roll, stickers, templates, freeze frames, chapters or variants here; if the request needs them, say in the plan summary that Belvoid Studio on PC can do it. Speeds must stay between 0.65 and 1.75.</app>`
+      : "",
     `<user_request>\n${request}\n</user_request>`,
     recipe ? `<recipe id="${recipe.id}">\n${recipe.brief}\n</recipe>\nFollow this recipe; if a baseline plan is included, check it against the project and refine it rather than starting blank.` : "",
     project ? `<project_snapshot>\n${JSON.stringify(project)}\n</project_snapshot>` : "No project snapshot was sent; call get_project first.",
@@ -547,6 +553,8 @@ function firstUserMessage({ request, project, mode, recipe }) {
   ].filter(Boolean);
   return { role: "user", content: [{ type: "text", text: parts.join("\n\n") }] };
 }
+
+export const __firstUserMessageForTest = firstUserMessage;
 
 /**
  * Run model turns until the app has work to do (tool calls), a plan is ready, or the model
@@ -669,23 +677,37 @@ export async function handleCopilot(req, res) {
       if (await enforceRateLimit(req, res, [{ name: "copilot-estimate", limit: 120, windowSec: 600 }], { persist: false })) return;
       let free = null;
       let balance = null;
+      let atCost = false;
+      let aiBalanceInr = null;
       const { uid } = await resolveVerifiedUid(req).catch(() => ({ uid: null }));
       if (uid) {
         const db = await getAdminDb(req);
-        if (db && mode0 === "plan") free = await freePlanAvailable(db, uid);
+        if (db) {
+          const pass = await getPassStatus(db, uid).catch(() => ({ atCost: false }));
+          atCost = Boolean(pass.atCost);
+          if (atCost) aiBalanceInr = (await getAiBalance(db, uid).catch(() => null))?.balanceInr ?? null;
+        }
+        if (db && mode0 === "plan" && !atCost) free = await freePlanAvailable(db, uid);
         if (db) {
           const w = await db.doc(`users/${uid}/wallet/main`).get();
           balance = w && w.exists ? Number(w.data()?.balance) || 0 : null;
         }
       }
+      // The real provider price first (open pricing): what one run of this mode usually costs.
+      const estModel = atCost && body.ai && typeof body.ai === "object" ? serverModelFor("director", body.ai) : copilotModel(mode0);
+      const est = estimateTask("copilot", { mode: mode0, transcriptMinutes: Math.max(0, Math.min(180, Number(body.transcriptMinutes) || 0)) }, { provider: "anthropic", model: estModel });
+      const realCost = { model: estModel, inr: est.inr, lowInr: est.lowInr, highInr: est.highInr, usd: est.usd };
       return res.status(200).json({
         ok: true,
         enabled: isCopilotEnabled(),
         mode: mode0,
         label: COPILOT_MODES[mode0].label,
-        credits: free ? 0 : COPILOT_MODES[mode0].credits,
+        credits: atCost || free ? 0 : COPILOT_MODES[mode0].credits,
         free: Boolean(free),
         balance,
+        billing: atCost ? "at_cost" : "credits",
+        aiBalanceInr,
+        realCost,
         maxTurns: COPILOT_MAX_TURNS,
         limits: COPILOT_LIMITS,
         prices: Object.fromEntries(Object.entries(COPILOT_MODES).map(([k, v]) => [k, v.credits]))
@@ -769,7 +791,7 @@ export async function handleCopilot(req, res) {
           throw err;
         }
       }
-      messages = [firstUserMessage({ request, project, mode, recipe })];
+      messages = [firstUserMessage({ request, project, mode, recipe, app: body.app === "web" ? "web" : "" })];
       turn = 0;
     } else {
       const state = verifyState(body.state, secret);

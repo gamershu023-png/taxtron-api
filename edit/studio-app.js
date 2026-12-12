@@ -5563,6 +5563,39 @@
         setEdl(next, true, { turnType: "manual_edit", notifyFixes: false });
         return { applied: true };
       },
+      /**
+       * Copilot (edit/copilot-web.js): everything Copilot needs to see the project, read-only.
+       * words are in the listen step's joined-audio time; offsets say where each clip starts there.
+       */
+      getCopilotContext() {
+        if (!state.edl || state.clips.length === 0) return null;
+        const offsets = state.lastAudioExtraction?.audioOffsets;
+        return {
+          edl: EDL.serializeEdlForApi(state.edl),
+          clips: state.clips.map((c) => ({ clipId: c.clipId, fileName: c.fileName, durationSec: Number(c.durationSec) || 0 })),
+          words: state.listenAnalysis && Array.isArray(state.listenAnalysis.words) ? state.listenAnalysis.words : [],
+          offsets: offsets instanceof Map ? Object.fromEntries(offsets) : offsets || {},
+          listening: Boolean(state.isListenRunning),
+          aspect: state.aspectRatio,
+          captionTheme: state.captionOptions.theme
+        };
+      },
+      /** Apply a checked Copilot result in one undo step: { edl, aspect, captionTheme, captionYPct, captionsOn }. */
+      applyCopilot(result) {
+        if (!state.edl || state.clips.length === 0) return { applied: false };
+        const r = result && typeof result === "object" ? result : {};
+        if (!r.edl || !Array.isArray(r.edl.cuts) || !r.edl.cuts.length) return { applied: false };
+        if (r.aspect && PREVIEW_SIZES[r.aspect] && r.aspect !== state.aspectRatio) setAspectRatio(r.aspect);
+        if (r.captionTheme) state.captionOptions = { ...state.captionOptions, theme: String(r.captionTheme) };
+        if (Number.isFinite(Number(r.captionYPct))) state.captionOptions = { ...state.captionOptions, yPct: Number(r.captionYPct) };
+        if (r.captionsOn && dom.toggleCaptions) {
+          state.showCaptions = true;
+          dom.toggleCaptions.checked = true;
+        }
+        if (dom.colorGradeSelect && r.edl.colorGrade) dom.colorGradeSelect.value = r.edl.colorGrade;
+        setEdl(r.edl, true, { turnType: "manual_edit", notifyFixes: false });
+        return { applied: true, durationSec: Number(state.edl.totalDuration) || 0 };
+      },
       /** Add text graphics (already timed in seconds) in one undo step. */
       addOverlays(list) {
         if (!state.edl || state.clips.length === 0) return { applied: false, overlays: [] };
