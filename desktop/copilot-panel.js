@@ -312,6 +312,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       transcripts: transcripts(),
       templateData: globalThis.BelvoidTemplateData,
       stickers: STICKERS,
+      searchLibrary: host.library?.copilotSearch ? (q, kind) => host.library.copilotSearch(q, kind) : null,
       edlNow: () => store.edl,
       transcriptsNow: transcripts,
       ensureTranscript: ai?.transcribeAll ? async () => Boolean(await ai.transcribeAll()) : null
@@ -349,7 +350,8 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
         find_silences: "Finding pauses",
         list_templates: "Picking a template",
         list_looks: "Choosing a look",
-        list_stickers: "Looking at stickers"
+        list_stickers: "Looking at stickers",
+        search_library: "Searching the Belvoid Library"
       }[name] || "Thinking"
     );
   }

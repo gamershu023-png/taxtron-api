@@ -247,6 +247,27 @@ function apiStub(route, u) {
     ok("a chip sends its recipe brief and mode", seen.start?.recipeId === "clean-talking-head" && seen.start.recipeBrief.length > 50 && seen.start.mode === "plan", `${seen.start?.recipeId} ${seen.start?.mode}`);
   }
 
+  // Belvoid Library in Copilot: search_library (the app's own search) + add_sticker {libraryId}.
+  {
+    const found = await page.evaluate(async () => {
+      const d = window.__TAXTRON_DESKTOP__;
+      const items = await d.library.copilotSearch("name lower third", "lower_third");
+      return items.map((i) => ({ id: i.id, kind: i.kind || i.spec.kind, pro: Boolean(i.spec.preview) }));
+    });
+    ok("Copilot's library search finds lower thirds (offline: built-in items)", found.length > 0 && found.every((i) => i.kind === "lower_third" && !i.pro), `${found.length} items`);
+    await page.click('[data-cp="again"]').catch(() => {});
+    await page.evaluate(async (libId) => {
+      await window.__belvoidCopilot.showPlan({ title: "Name card", summary: "Add a lower third with your name.", steps: [{ id: "lt", text: "Add a name lower third", reason: "Say who you are", op: { op: "add_sticker", libraryId: libId, values: { name: "Aman Verma" }, atSec: 1 } }] }, { request: "add my name Aman Verma as a lower third" });
+    }, found[0].id);
+    await page.waitForSelector('[data-cp-card="plan"]', { timeout: 30000 });
+    const chk = await page.evaluate(() => { const c = window.__belvoidCopilot.ui.check; const st = window.__belvoidCopilot.ui.plan.steps[0].op; return { ok: c.ok, mediaId: st.mediaId, scale: st.scale, posY: st.posY }; });
+    ok("the Library step is drawn on this PC and sized like the Library tab does", chk.ok && chk.mediaId && chk.scale > 0 && chk.posY > 0, JSON.stringify(chk));
+    await page.click('.bv-cp-card [data-cp="apply"]');
+    await page.waitForTimeout(500);
+    const clip = await page.evaluate(() => window.__TAXTRON_DESKTOP__.store.edl.videoClips.find((c) => c.libAsset));
+    ok("Apply puts the Library item on an overlay track with its spec (exact preview)", clip && clip.track !== "V1" && clip.libAsset.values.name === "Aman Verma" && Math.abs(clip.timelineStartSec - 1) < 0.05, clip ? `${clip.track} ${clip.timelineStartSec}` : "none");
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "copilot-library-lower-third.png") });
+  }
   ok("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
   await browser.close();
   const failed = results.filter((r) => !r.ok);

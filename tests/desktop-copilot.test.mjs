@@ -181,4 +181,33 @@ const plan = (steps, extra = {}) => C.normalizePlan({ title: 'Test', steps, ...e
   assert.equal(JSON.stringify(s.edl), before, 'one Undo restores everything');
 }
 
+// --- Belvoid Library in Copilot: search_library look tool + add_sticker {libraryId}
+{
+  await import(D + 'content-core.js');
+  const CC = globalThis.BelvoidContentCore;
+  const { s, pool } = project();
+  // No app search given: the starter catalogue answers (offline-safe).
+  const r = await C.runLookTool('search_library', { q: 'name lower third', kind: 'lower_third' }, { edl: s.edl, mediaPool: pool, transcripts: {} });
+  assert.ok(r.items.length > 0 && r.items.every((i) => i.kind === 'lower_third'), 'starter lower thirds found');
+  assert.ok(r.items[0].libraryId.startsWith('starter_') && Array.isArray(r.items[0].fields));
+  // The app's search wins when it has results; Pro items never reach Copilot from the panel.
+  const fake = [{ id: 'lib_x', kind: 'sticker', title: 'Subscribe button', spec: { ...CC.starterCatalog()[0].spec, title: 'Subscribe button' } }];
+  const r2 = await C.runLookTool('search_library', { q: 'subscribe' }, { edl: s.edl, mediaPool: pool, transcripts: {}, searchLibrary: async () => fake });
+  assert.equal(r2.items[0].libraryId, 'lib_x');
+  // add_sticker with a libraryId is a valid step; once resolved the clip carries the spec (exact preview).
+  const item = CC.starterCatalog().find((i) => i.kind === 'lower_third');
+  const plan = { version: 'belvoid-edit-ops/1', steps: [{ id: 's1', op: 'add_sticker', args: { atSec: 1, libraryId: item.id, values: { name: 'Aman' } } }] };
+  const Ops = await import(D + 'edit-ops.js');
+  const v = Ops.validatePlan(s.edl, plan, { media: pool, allowUnresolved: true });
+  assert.ok(!v.errors.some((e) => e.code === 'MISSING_ARG'), JSON.stringify(v.errors));
+  const bad = Ops.validatePlan(s.edl, { version: 'belvoid-edit-ops/1', steps: [{ id: 's1', op: 'add_sticker', args: { atSec: 1 } }] }, { media: pool });
+  assert.ok(bad.errors.some((e) => e.code === 'MISSING_ARG'));
+  pool.set('libimg', { id: 'libimg', kind: 'image', name: 'lt.png', sourcePath: '/lt.png', durationSec: item.spec.dur, durationProbed: true, hasAudio: false, library: { id: item.id, title: item.spec.title, spec: item.spec, values: { name: 'Aman' }, crop: null } });
+  const resolved = { version: 'belvoid-edit-ops/1', steps: [{ id: 's1', op: 'add_sticker', args: { atSec: 1, libraryId: item.id, mediaId: 'libimg', durationSec: item.spec.dur, scale: 0.9, posY: 360 } }] };
+  const out = s.applyEditPlan(resolved, { media: pool });
+  assert.equal(out.ok, true, JSON.stringify(out.errors || out));
+  const clip = s.edl.videoClips.find((c) => c.mediaId === 'libimg');
+  assert.ok(clip && clip.track !== 'V1' && clip.libAsset && clip.libAsset.values.name === 'Aman' && clip.scale === 0.9 && clip.posY === 360 && clip.fitMode === 'fit');
+}
+
 console.log('desktop-copilot: all tests passed');

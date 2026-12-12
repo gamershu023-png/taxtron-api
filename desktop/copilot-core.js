@@ -256,11 +256,44 @@ export async function runLookTool(name, input = {}, ctx) {
       return { looks: looksForTool() };
     case "list_stickers":
       return { stickers: (ctx.stickers || []).map((s) => ({ id: s.id, label: s.label, group: s.group })) };
+    case "search_library":
+      return { items: await libraryForTool(ctx, input) };
     case "list_caption_styles":
       return { styles: captionStylesForTool() };
     default:
       throw new Error(`Unknown tool ${name}.`);
   }
+}
+
+/**
+ * search_library: the app's own library search (cloud + starter items, offline-safe) when the panel
+ * gives one, else the built-in starter catalogue. Items need no brand-kit logo here.
+ */
+export async function libraryForTool(ctx, input = {}) {
+  const q = String(input.q || "").slice(0, 80);
+  const kind = String(input.kind || "");
+  let items = [];
+  if (typeof ctx.searchLibrary === "function") {
+    try {
+      items = (await ctx.searchLibrary(q, kind)) || [];
+    } catch {
+      items = [];
+    }
+  }
+  const C = globalThis.BelvoidContentCore;
+  if (!items.length && C) items = C.rankItems(C.starterCatalog(), q, { kind });
+  return items
+    .filter((it) => it && it.spec)
+    .slice(0, 12)
+    .map((it) => ({
+      libraryId: it.id,
+      title: it.title || it.spec.title,
+      kind: it.kind || it.spec.kind,
+      seconds: round3(it.spec.dur),
+      place: it.spec.place,
+      pro: Boolean(it.spec.preview || it.tier === "pro"),
+      fields: (it.spec.fields || []).map((f) => ({ key: f.key, label: f.label, default: f.def }))
+    }));
 }
 
 // ---------------------------------------------------------------- plans

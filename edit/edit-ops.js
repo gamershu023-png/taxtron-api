@@ -290,6 +290,8 @@ export const OP_SPECS = Object.freeze({
       atSec: T("Start.", { required: true }),
       durationSec: T("Default 3.", { min: 0.3, max: 30 }),
       stickerId: { type: "string", desc: "From list_stickers." },
+      libraryId: { type: "string", desc: "From search_library: a Belvoid Library item (sticker, lower third, title, callout, 3D…)." },
+      values: { type: "object", desc: "Fill-in text for a library item's fields, by key (from search_library)." },
       mediaId: { type: "string", desc: "Filled in by the app once drawn." },
       scale: { type: "number", min: 0.05, max: 2 },
       posX: { type: "number", min: -4000, max: 4000 },
@@ -1231,7 +1233,7 @@ export function validatePlan(edl, input, ctx = {}) {
         if (a.atSec !== undefined) timeCheck("atSec");
         if (!a.mediaId) {
           if (step.op === "add_broll" && !a.query) err("MISSING_ARG", "Give mediaId or query.");
-          if (step.op === "add_sticker" && !a.stickerId) err("MISSING_ARG", "Give mediaId or stickerId.");
+          if (step.op === "add_sticker" && !a.stickerId && !a.libraryId) err("MISSING_ARG", "Give mediaId, stickerId or libraryId.");
           unresolved.push(step.id);
         } else if (!mediaInfo(base, ctx, a.mediaId)) err("MEDIA_UNKNOWN", `Media ${a.mediaId} is not in the project.`);
         break;
@@ -1659,7 +1661,14 @@ export function applyPlanInPlace(draft, input, ctx = {}) {
           }
           const dur = a.durationSec ?? 3;
           const track = freeOverlayTrack(draft, tm.map(a.atSec), dur);
-          addClip(draft, tm, ctx, report, { mediaId: a.mediaId, track, atSec: a.atSec, durationSec: dur, fitMode: "fit", scale: a.scale ?? 0.3, posX: a.posX ?? 0, posY: a.posY ?? 0 }, a, { exactDur: dur, fadeOutSec: 0.25 });
+          const lib = mediaInfo(draft, ctx, a.mediaId)?.library;
+          const full = lib?.spec?.place === "full";
+          const cid = addClip(draft, tm, ctx, report, { mediaId: a.mediaId, track, atSec: a.atSec, durationSec: dur, fitMode: full ? "fill" : "fit", scale: a.scale ?? (full ? 1 : 0.3), posX: a.posX ?? 0, posY: a.posY ?? 0 }, a, { exactDur: dur, fadeOutSec: lib ? 0 : 0.25 });
+          // A Belvoid Library item: the preview draws the exact frame from its spec.
+          if (lib?.spec) {
+            const c = draft.videoClips.find((x) => x.id === cid);
+            if (c) c.libAsset = { id: String(lib.id || ""), title: String(lib.title || ""), spec: lib.spec, values: lib.values || {}, crop: lib.crop || null };
+          }
           break;
         }
         case "reframe": {

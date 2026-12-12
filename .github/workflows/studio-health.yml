@@ -149,6 +149,9 @@ jobs:
       - name: Web editor Library robot
         if: github.event_name == 'push'
         run: node tests/smoke/web-library.cjs
+      - name: Library admin page robot (approve, hide, Pro, delete)
+        if: github.event_name == 'push'
+        run: node tests/smoke/web-library-admin.cjs
       - name: Web pricing page robot (plans, roles, live price table, phone)
         if: github.event_name == 'push'
         run: node tests/smoke/web-pricing.cjs

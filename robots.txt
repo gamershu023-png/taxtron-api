@@ -3,6 +3,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin.html
 Disallow: /tools-admin
+Disallow: /library-admin
 Disallow: /login.html
 Disallow: /login2.html
 Disallow: /profile.html

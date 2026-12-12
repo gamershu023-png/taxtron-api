@@ -426,25 +426,11 @@ export function installContentLibrary(host, registry) {
     return best ? best.t : null;
   }
 
-  async function addItem(item, values = {}) {
-    const spec = item.spec;
-    if (spec.preview) {
-      // Pro item: pay once, get the clean design.
-      try {
-        const data = await api("use", { body: { id: item.id }, auth: true });
-        item = { ...item, spec: C.validateSpec(data.item.spec).spec };
-        if (data.creditsCharged) showToast(`Pro item unlocked (${data.creditsCharged} credit).`);
-      } catch (err) {
-        showToast(err?.status === 402 ? `${err.message}` : `Couldn't unlock this Pro item: ${err?.message || err}`, "error");
-        return null;
-      }
-    } else if (!/^(starter_|local_|own_)/.test(item.id)) {
-      api("use", { body: { id: item.id } }).catch(() => {});
-    }
+  /** Render an item to a PNG/APNG on this PC and put it in the media pool (not on the timeline). */
+  async function prepareAsset(item, values = {}) {
     const s = item.spec;
     const ref = host.getAspectDimensions(store.edl.aspectRatio, 1080);
     const images = await imagesFor(s);
-    showToast(C.isAnimated(s) ? `Preparing "${s.title}" animation…` : `Adding "${s.title}"…`);
     const file = await renderItemFile(s, {
       values,
       images,
@@ -465,12 +451,78 @@ export function installContentLibrary(host, registry) {
     Object.assign(entry, { kind: "image", durationSec: s.dur, durationProbed: true, width: file.w, height: file.h, hasAudio: false });
     const [asset] = await host.ingestMediaEntries([entry], { autoPlace: false });
     if (!asset) throw new Error("Studio couldn't open the saved item.");
-    asset.library = { id: item.id, title: s.title };
     // Pictures default to 5 s; the clip must start at the item's own length so placing it
     // (an overwrite edit on overlay tracks) never cuts into a neighbour.
     const clipLen = s.kind === "background" ? Math.max(s.dur, 5) : s.dur;
     asset.durationSec = clipLen;
     asset.durationProbed = true;
+    const place = placementFor(s, ref.height);
+    let scale = place.scale;
+    // A centred item keeps the size it had before the crop; lower thirds and titles may grow
+    // to the frame width, which is what makes them readable in 9:16.
+    if (s.place === "center" && file.crop) {
+      const fs = exportSize(s, ref.width, ref.height);
+      const f0 = Math.min(ref.width / fs.w, ref.height / fs.h);
+      const f1 = Math.min(ref.width / (fs.w * file.crop.w), ref.height / (fs.h * file.crop.h));
+      if (f1 > 0) scale = Math.round(place.scale * (f0 / f1) * 1000) / 1000;
+    }
+    asset.library = { id: item.id, title: s.title, spec: s, values, crop: file.crop || null };
+    return { asset, file, clipLen, scale, posY: place.posY };
+  }
+
+  // ---------------------------------------------------------------- Copilot (search_library / add_sticker {libraryId})
+  const copilotSeen = new Map();
+  /** Items for Copilot's search_library tool. Pro (paid) items are left out: a plan never spends. */
+  async function copilotSearch(q, kind = "") {
+    let items = [];
+    try {
+      const data = await api("search", { method: "GET", query: { q, kind, limit: "24" }, timeoutMs: 12000 });
+      items = (data.items || []).map((it) => {
+        const v = C.validateSpec(it.spec);
+        return v.ok ? { ...it, spec: { ...v.spec, preview: Boolean(it.spec?.preview) } } : null;
+      });
+    } catch {
+      items = localResults(q, kind);
+    }
+    items = items.filter((it) => it && !it.spec.preview && it.tier !== "pro");
+    if (!items.length) items = localResults(q, kind);
+    for (const it of items) copilotSeen.set(it.id, it);
+    return items;
+  }
+  /** Resolver for a Copilot add_sticker step with a libraryId: { mediaId, media, args }. */
+  async function copilotResolve(libraryId, values = {}) {
+    let item = copilotSeen.get(libraryId) || ui.mine.find((m) => m.id === libraryId) || C.starterCatalog().find((m) => m.id === libraryId) || null;
+    if (!item) {
+      const data = await api("use", { body: { id: libraryId } });
+      if (!data.item?.spec || data.creditsCharged) return null;
+      item = { ...data.item, spec: C.validateSpec(data.item.spec).spec };
+    }
+    if (!item?.spec || item.spec.preview) return null;
+    const vals = {};
+    for (const f of item.spec.fields || []) vals[f.key] = values && values[f.key] != null ? String(values[f.key]).slice(0, f.max || 80) : f.def;
+    const out = await prepareAsset(item, vals);
+    if (!/^(starter_|local_|own_)/.test(item.id)) api("use", { body: { id: item.id } }).catch(() => {});
+    return { mediaId: out.asset.id, media: out.asset, args: { durationSec: out.clipLen, scale: out.scale, posY: out.posY } };
+  }
+
+  async function addItem(item, values = {}) {
+    const spec = item.spec;
+    if (spec.preview) {
+      // Pro item: pay once, get the clean design.
+      try {
+        const data = await api("use", { body: { id: item.id }, auth: true });
+        item = { ...item, spec: C.validateSpec(data.item.spec).spec };
+        if (data.creditsCharged) showToast(`Pro item unlocked (${data.creditsCharged} credit).`);
+      } catch (err) {
+        showToast(err?.status === 402 ? `${err.message}` : `Couldn't unlock this Pro item: ${err?.message || err}`, "error");
+        return null;
+      }
+    } else if (!/^(starter_|local_|own_)/.test(item.id)) {
+      api("use", { body: { id: item.id } }).catch(() => {});
+    }
+    const s = item.spec;
+    showToast(C.isAnimated(s) ? `Preparing "${s.title}" animation…` : `Adding "${s.title}"…`);
+    const { asset, file, clipLen, scale, posY } = await prepareAsset(item, values);
 
     // Where: transitions centre on the nearest cut; backgrounds go on V1 when it's empty.
     let t0 = Math.max(0, state.playheadSec);
@@ -486,23 +538,14 @@ export function installContentLibrary(host, registry) {
     } else track = freeVideoTrackAt(t0, s.dur);
     const id = host.placeMediaAt(asset, track, t0);
     if (!id) return null;
-    const place = placementFor(s, ref.height);
     store.commit(
       (d) => {
         const c = d.videoClips.find((x) => x.id === id);
         if (!c) return;
         c.startSec = 0;
         c.endSec = clipLen;
-        c.scale = place.scale;
-        // A centred item keeps the size it had before the crop; lower thirds and titles may grow
-        // to the frame width, which is what makes them readable in 9:16.
-        if (s.place === "center" && file.crop) {
-          const fs = exportSize(s, ref.width, ref.height);
-          const f0 = Math.min(ref.width / fs.w, ref.height / fs.h);
-          const f1 = Math.min(ref.width / (fs.w * file.crop.w), ref.height / (fs.h * file.crop.h));
-          if (f1 > 0) c.scale = Math.round(place.scale * (f0 / f1) * 1000) / 1000;
-        }
-        c.posY = place.posY;
+        c.scale = scale;
+        c.posY = posY;
         c.fitMode = s.place === "full" ? "fill" : "fit";
         c.libAsset = { id: item.id, title: s.title, spec: s, values, crop: file.crop || null };
       },
@@ -758,7 +801,7 @@ export function installContentLibrary(host, registry) {
   });
 
   render();
-  const apiOut = { open: openTab, search: (q, kind = "") => ((ui.q = q), (ui.kind = kind), doSearch()), addItem, make, renderItemFile, get items() { return ui.items; }, ui };
+  const apiOut = { open: openTab, search: (q, kind = "") => ((ui.q = q), (ui.kind = kind), doSearch()), addItem, prepareAsset, copilotSearch, copilotResolve, make, renderItemFile, get items() { return ui.items; }, ui };
   host.library = apiOut;
   if (typeof window !== "undefined" && window.__TAXTRON_DESKTOP__) window.__TAXTRON_DESKTOP__.library = apiOut;
   return apiOut;

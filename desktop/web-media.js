@@ -270,6 +270,8 @@ export function installWebMedia(host, registry) {
       return { mediaId: asset.id, media: asset };
     },
     async add_sticker(a) {
+      // A Belvoid Library item (from Copilot's search_library): rendered on this PC from its spec.
+      if (a.libraryId && !a.stickerId) return host.library?.copilotResolve ? host.library.copilotResolve(a.libraryId, a.values || {}) : null;
       const s = STICKERS.find((x) => x.id === a.stickerId) || null;
       if (!s) return null;
       const canvas = document.createElement("canvas");
@@ -296,10 +298,14 @@ export function installWebMedia(host, registry) {
       if (!s.enabled || !s.op || s.op.mediaId) continue;
       const fn = resolvers[s.op.op];
       if (!fn) continue;
-      onStep(s.op.op === "add_music" ? "Finding free music online" : s.op.op === "add_sticker" ? "Drawing a sticker" : `Finding B-roll: ${s.op.query || "a matching picture"}`);
+      onStep(s.op.op === "add_music" ? "Finding free music online" : s.op.op === "add_sticker" ? (s.op.libraryId ? "Drawing a Library design" : "Drawing a sticker") : `Finding B-roll: ${s.op.query || "a matching picture"}`);
       try {
         const r = await fn({ ...s.op });
-        if (r?.mediaId) s.op = { ...s.op, mediaId: r.mediaId };
+        if (r?.mediaId) {
+          // Size/position hints (Library items) fill only what the plan left out.
+          const hints = Object.fromEntries(Object.entries(r.args || {}).filter(([k, v]) => s.op[k] === undefined && v !== undefined));
+          s.op = { ...s.op, ...hints, mediaId: r.mediaId };
+        }
         else failed.push(s.id);
       } catch (err) {
         console.warn("[web-media] resolve failed", s.op.op, err);
