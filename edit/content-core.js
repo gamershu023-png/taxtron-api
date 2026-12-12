@@ -131,7 +131,11 @@
   }
   /** Same picture = same hash, whatever the title, tags or key order. Used to skip duplicates. */
   function specHash(spec) {
-    const core = stable({ k: spec?.kind, w: spec?.w, h: spec?.h, d: spec?.dur, l: spec?.layers });
+    const base = { k: spec?.kind, w: spec?.w, h: spec?.h, d: spec?.dur, l: spec?.layers };
+    // the words often live in field defaults: two pills that say different things are different designs
+    const f = (Array.isArray(spec?.fields) ? spec.fields : []).map((x) => [x?.key, x?.def]);
+    if (f.length) base.f = f;
+    const core = stable(base);
     return fnv(core).toString(16).padStart(8, "0") + fnv(core, 0x01234567).toString(16).padStart(8, "0");
   }
   function rng(seed) {
@@ -1340,10 +1344,10 @@
       neon: (c, text) => ({ kind: "title", w: 1600, h: 600, title: `${text} neon sign`, tags: ["neon", "glow", "night"], fields: [{ key: "title", label: "Text", def: text }], layers: [
         { type: "text", x: 0.5, y: 0.5, w: 0.92, h: 0.6, text: "{{title}}", size: 0.28, fill: "#ffffff", weight: 800, font: "Hand", glow: 0.04, outline: { color: c[0], w: 0.01 }, enter: "fade", enterDur: 0.4, loopFx: "glow", loopSpeed: 1.3, exit: "fade", exitDur: 0.3 },
         { type: "rect", x: 0.5, y: 0.5, w: 0.96, h: 0.86, r: 0.12, stroke: c[3], sw: 0.008, glow: 0.03, enter: "wipe", enterDur: 0.8, exit: "fade", exitDur: 0.3, loopFx: "blink", loopSpeed: 0.6 }] }),
-      stack: (c, text) => ({ kind: "title", w: 1600, h: 700, title: `${text} stacked title`, tags: ["title", "stacked", "headline"], fields: [{ key: "top", label: "Small line", def: "THE TRUTH ABOUT" }, { key: "title", label: "Big line", def: text }], layers: [
+      stack: (c, text) => { const [top, big] = String(text).includes("|") ? String(text).split("|") : ["THE TRUTH ABOUT", text]; const name = String(text).includes("|") ? `${top} ${big}` : big; text = big; return { kind: "title", w: 1600, h: 700, title: `${name} stacked title`, tags: ["title", "stacked", "headline"], fields: [{ key: "top", label: "Small line", def: top }, { key: "title", label: "Big line", def: text }], layers: [
         { type: "text", x: 0.5, y: 0.32, w: 0.8, h: 0.2, text: "{{top}}", size: 0.1, fill: c[0], weight: 800, ls: 0.15, upper: true, outline: { color: c[1], w: 0.004 }, enter: "slide_down", enterDur: 0.4, exit: "fade", exitDur: 0.3 },
         { type: "rect", x: 0.5, y: 0.58, w: 0.9, h: 0.34, fill: c[0], enter: "wipe", enterDur: 0.45, delay: 0.15, exit: "wipe", exitDur: 0.3 },
-        { type: "text", x: 0.5, y: 0.58, w: 0.86, h: 0.32, text: "{{title}}", size: 0.22, fill: luminance(c[0]) > 0.5 ? "#0b1020" : "#ffffff", weight: 900, font: "Bebas", upper: true, enter: "slide_up", enterDur: 0.45, delay: 0.3, exit: "fade", exitDur: 0.3 }] })
+        { type: "text", x: 0.5, y: 0.58, w: 0.86, h: 0.32, text: "{{title}}", size: 0.22, fill: luminance(c[0]) > 0.5 ? "#0b1020" : "#ffffff", weight: 900, font: "Bebas", upper: true, enter: "slide_up", enterDur: 0.45, delay: 0.3, exit: "fade", exitDur: 0.3 }] }; }
     },
     callout: {
       circle: (c) => ({ kind: "callout", w: 700, h: 700, title: "Hand-drawn circle", tags: ["circle", "highlight", "callout"], layers: [
@@ -1464,6 +1468,61 @@
     return qualityCheck(v.spec).fixed;
   }
 
+  /**
+   * Indian creator pack (2.15.0): festivals, shop offers, Reels prompts and Hinglish lines, made
+   * from the same families with words and palettes chosen for India. [kind, family, palette, text, extra tags]
+   */
+  const INDIA_PACK = [
+    ["sticker", "burst", "diwali", "HAPPY DIWALI", ["diwali", "festival", "deepavali"]],
+    ["title", "neon", "diwali", "शुभ दीपावली", ["diwali", "hindi", "festival"]],
+    ["sticker", "pill", "diwali", "DHANTERAS OFFER", ["dhanteras", "offer", "festival", "sale"]],
+    ["sticker", "bubble", "holi", "HOLI HAI!", ["holi", "festival", "colour"]],
+    ["title", "pop", "holi", "HAPPY HOLI", ["holi", "festival"]],
+    ["sticker", "burst", "nature", "EID MUBARAK", ["eid", "festival", "ramzan"]],
+    ["title", "type", "royal", "Navratri ki shubhkamnayein", ["navratri", "garba", "festival", "hinglish"]],
+    ["sticker", "tag", "fire", "GARBA NIGHT", ["garba", "navratri", "dandiya", "event"]],
+    ["title", "stack", "gold", "GANPATI|BAPPA MORYA", ["ganesh", "ganpati", "chaturthi", "festival"]],
+    ["sticker", "pill", "love", "HAPPY RAKHI", ["rakhi", "raksha bandhan", "festival", "sister"]],
+    ["title", "pop", "fire", "HAPPY INDEPENDENCE DAY", ["independence", "15 august", "india", "tiranga"]],
+    ["title", "stack", "royal", "HAPPY|REPUBLIC DAY", ["republic", "26 january", "india"]],
+    ["sticker", "pill", "nature", "HAPPY PONGAL", ["pongal", "sankranti", "festival", "tamil"]],
+    ["sticker", "burst", "gold", "HAPPY ONAM", ["onam", "kerala", "festival"]],
+    ["sticker", "bubble", "fire", "LOHRI DI LAKH LAKH VADHAIYAN", ["lohri", "punjabi", "festival"]],
+    ["title", "neon", "xmas", "MERRY CHRISTMAS", ["christmas", "xmas", "festival"]],
+    ["title", "pop", "neon", "HAPPY NEW YEAR", ["new year", "party", "celebration"]],
+    ["sticker", "bubble", "love", "SHAADI SEASON", ["wedding", "shaadi", "season"]],
+    ["sticker", "tag", "sale", "50% OFF", ["sale", "offer", "discount", "shop"]],
+    ["sticker", "tag", "sale", "BUY 1 GET 1", ["sale", "offer", "bogo", "shop"]],
+    ["sticker", "pill", "nature", "FREE DELIVERY", ["delivery", "shop", "offer"]],
+    ["sticker", "pill", "ocean", "COD AVAILABLE", ["cod", "cash on delivery", "shop"]],
+    ["sticker", "burst", "fire", "LIMITED STOCK", ["stock", "hurry", "shop", "urgency"]],
+    ["sticker", "burst", "gold", "NEW ARRIVAL", ["new", "arrival", "shop", "launch"]],
+    ["callout", "box", "sale", "Order on WhatsApp", ["whatsapp", "order", "shop", "contact"]],
+    ["callout", "pointer", "gold", "Link in bio", ["link", "bio", "instagram", "reels"]],
+    ["callout", "pointer", "belvoid", "Price ₹499 only", ["price", "rupee", "shop", "offer"]],
+    ["lower_third", "bar", "sale", "Sharma Sweets", ["shop", "business", "name", "local"]],
+    ["lower_third", "glass", "royal", "Your Name", ["creator", "name", "intro"]],
+    ["lower_third", "underline", "gold", "Chef Riya", ["food", "chef", "recipe", "name"]],
+    ["sticker", "pill", "fire", "SUBSCRIBE", ["subscribe", "youtube", "cta"]],
+    ["sticker", "bubble", "belvoid", "LIKE & SHARE", ["like", "share", "cta", "reels"]],
+    ["sticker", "bubble", "neon", "FOLLOW FOR PART 2", ["follow", "part 2", "reels", "cta"]],
+    ["title", "type", "mono", "Wait for it...", ["wait", "hook", "reels"]],
+    ["title", "pop", "fire", "RUKO ZARA!", ["hinglish", "hook", "wait", "reels"]],
+    ["sticker", "bubble", "holi", "Kya baat hai!", ["hinglish", "reaction", "wow"]],
+    ["sticker", "bubble", "fire", "Bilkul sahi!", ["hinglish", "reaction", "correct"]],
+    ["title", "neon", "neon", "Dekho kya hua", ["hinglish", "hook", "story"]],
+    ["sticker", "burst", "neon", "OMG!", ["omg", "reaction", "wow"]],
+    ["title", "stack", "tech", "PAISA|KAISE BACHAYE?", ["finance", "money", "hinglish", "tips"]],
+    ["title", "stack", "nature", "SAVE THIS|3 TIPS", ["tips", "list", "education"]],
+    ["title", "type", "ocean", "Recipe in 60 seconds", ["recipe", "food", "cooking"]],
+    ["callout", "box", "ocean", "Save this for later", ["save", "tip", "reels"]],
+    ["sticker", "tag", "gold", "₹ PRICE DROP", ["price", "drop", "sale", "rupee"]],
+    ["object3d", "text3d", "diwali", "DIWALI SALE", ["diwali", "sale", "3d", "festival"]],
+    ["object3d", "text3d", "fire", "SALE", ["sale", "3d", "offer"]],
+    ["object3d", "text3d", "gold", "₹99", ["price", "rupee", "3d", "offer"]],
+    ["object3d", "text3d", "tech", "PART 2", ["part 2", "series", "3d"]]
+  ];
+
   /** The built-in starter library: every family in a few palettes. Never empty, works offline. */
   function starterCatalog() {
     const out = [];
@@ -1488,6 +1547,18 @@
         n++;
       }
     }
+    INDIA_PACK.forEach(([kind, fam, p, text, tags], i) => {
+      const make = FAMILIES[kind] && FAMILIES[kind][fam];
+      if (!make || !PALETTES[p]) return;
+      const v = validateSpec(make(PALETTES[p], text));
+      if (!v.ok) return;
+      const spec = qualityCheck(v.spec).fixed;
+      const h = specHash(spec);
+      if (hashes.has(h)) return;
+      hashes.add(h);
+      spec.tags = [...new Set([...spec.tags, ...tags, p, "india"])].slice(0, 12);
+      out.push({ id: `starter_in_${String(i + 1).padStart(2, "0")}`, kind, title: spec.title, tags: spec.tags, tier: "free", source: "starter", uses: 0, spec });
+    });
     return out;
   }
 

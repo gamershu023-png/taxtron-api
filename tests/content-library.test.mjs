@@ -113,6 +113,17 @@ const ok = (name) => {
     assert.ok(C.qualityCheck(it.spec).score >= 80, `${it.id} quality`);
   }
   assert.equal(new Set(cat.map((c) => C.specHash(c.spec))).size, cat.length, "no duplicate starter designs");
+  const india = cat.filter((c) => c.id.startsWith("starter_in_"));
+  assert.ok(india.length >= 40, `India pack has ${india.length} designs`);
+  for (const it of india) {
+    assert.ok(it.tags.includes("india"), `${it.id} tagged india`);
+    assert.ok(/"text"|"def"/.test(JSON.stringify(it.spec)), `${it.id} shows words`);
+  }
+  for (const [q, want] of [["ruko", /RUKO/], ["rakhi", /RAKHI/], ["ganpati", /GANPATI/], ["whatsapp order", /WhatsApp/], ["eid", /EID/], ["hinglish", /./]])
+    assert.match(C.rankItems(cat, q)[0]?.title || "", want, `search "${q}"`);
+  const pillA = C.validateSpec({ kind: "sticker", fields: [{ key: "t", def: "SALE" }], layers: [{ type: "text", text: "{{t}}" }] }).spec;
+  const pillB = C.validateSpec({ kind: "sticker", fields: [{ key: "t", def: "HAPPY HOLI" }], layers: [{ type: "text", text: "{{t}}" }] }).spec;
+  assert.notEqual(C.specHash(pillA), C.specHash(pillB), "same layout, different words = different designs");
   const s = C.proceduralFromPrompt('diwali sale sticker "50% OFF"');
   assert.equal(s.kind, "sticker");
   assert.ok(JSON.stringify(s).includes("50% OFF"));
