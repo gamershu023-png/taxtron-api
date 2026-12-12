@@ -482,6 +482,21 @@
     btn.style.cssText = "font-weight:700;border:1px solid #38d6c4;color:#38d6c4;background:rgba(56,214,196,.08);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px";
     btn.addEventListener("click", toggle);
     host.appendChild(btn);
+    // Phones hide the top bar's middle: a small ✦ button sits next to the credits instead.
+    const right = doc.querySelector(".topbar-right");
+    if (right && !doc.getElementById("bvwCopilotBtnPhone")) {
+      const st = doc.createElement("style");
+      st.textContent = "#bvwCopilotBtnPhone{display:none}@media (max-width:767px){#bvwCopilotBtnPhone{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;border:1px solid #38d6c4;color:#38d6c4;background:rgba(56,214,196,.08);font-size:16px;cursor:pointer;flex:none}}";
+      doc.head.appendChild(st);
+      const ph = doc.createElement("button");
+      ph.type = "button";
+      ph.id = "bvwCopilotBtnPhone";
+      ph.title = "Copilot: edit by asking";
+      ph.setAttribute("aria-label", "Copilot");
+      ph.textContent = "✦";
+      ph.addEventListener("click", toggle);
+      right.insertBefore(ph, right.firstChild);
+    }
   }
 
   doc.addEventListener("keydown", (e) => {

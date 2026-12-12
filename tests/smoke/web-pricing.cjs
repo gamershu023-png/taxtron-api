@@ -80,6 +80,13 @@ const ok = (name, pass, detail = "") => {
   const overflow = await pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok("phone: no sideways scrolling (tables scroll inside their box)", overflow <= 1, `${overflow}px`);
   if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, "web-pricing-phone.png"), fullPage: false });
+  const stacked = await pp.evaluate(() => {
+    const t = document.getElementById("compareTable");
+    const td = t.querySelector("tbody tr td:nth-child(3)");
+    const r = td.getBoundingClientRect();
+    return { cls: t.className, label: td.dataset.label, right: r.right, w: innerWidth };
+  });
+  ok("phone: plan comparison stacks into cards, plan 1 column fully on screen", /stack/.test(stacked.cls) && /AI at cost/.test(stacked.label) && stacked.right <= stacked.w, JSON.stringify(stacked));
 
   ok("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
   await browser.close();

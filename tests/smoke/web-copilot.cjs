@@ -133,7 +133,8 @@ async function apiStub(route, u) {
   await page.keyboard.press("Control+j");
   ok("Ctrl+J closes it", await page.evaluate(() => document.getElementById("bvwCopilot").hidden));
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.keyboard.press("Control+j");
+  ok("phone: ✦ button visible in the top bar", await page.isVisible("#bvwCopilotBtnPhone"));
+  await page.click("#bvwCopilotBtnPhone");
   const box = await page.$eval("#bvwCopilot", (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth }; });
   ok("fits a phone screen", box.l >= 0 && box.r <= box.w, JSON.stringify(box));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "web-copilot-4-phone.png") });

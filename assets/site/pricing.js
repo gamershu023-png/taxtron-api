@@ -116,12 +116,24 @@ function fillPrices() {
     src.innerHTML = `Sources: <a href="${esc(SOURCES.anthropic)}" rel="noopener">Anthropic</a> <a href="${esc(SOURCES.gemini)}" rel="noopener">Google Gemini</a> <a href="${esc(SOURCES.sarvam)}" rel="noopener">Sarvam</a> <a href="${esc(SOURCES.openrouter)}" rel="noopener">OpenRouter</a>. ${esc(FEES.openrouter.note)}`;
 }
 
+/** Phones: each table row becomes a small card ("1 · AI at cost: ₹0.66") instead of a 720 px wide table. */
+function stackTablesOnPhones() {
+  for (const id of ["compareTable", "rolesTable"]) {
+    const t = document.getElementById(id);
+    if (!t) continue;
+    const heads = [...t.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    for (const tr of t.querySelectorAll("tbody tr")) [...tr.children].forEach((td, i) => { if (i > 0 && heads[i]) td.dataset.label = heads[i]; });
+    t.classList.add("stack");
+  }
+}
+
 try {
   fillPlanExamples();
   fillCompare();
   fillLevels();
   fillRoles();
   fillPrices();
+  stackTablesOnPhones();
   document.documentElement.dataset.pricingReady = "1";
 } catch (err) {
   console.error("[Belvoid pricing]", err);

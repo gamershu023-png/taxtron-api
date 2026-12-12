@@ -684,6 +684,17 @@ section { padding: clamp(72px, 9vw, 120px) 0; }
 .cmp-table td { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); color: var(--muted); vertical-align: top; }
 .cmp-table td b { color: var(--text); font-weight: 500; }
 .cmp-table tr.total td { color: var(--text); border-bottom-color: var(--line-strong); }
+@media (max-width: 640px) {
+  .cmp-table.stack { min-width: 0; }
+  .cmp-table.stack thead { display: none; }
+  .cmp-table.stack, .cmp-table.stack tbody, .cmp-table.stack tr, .cmp-table.stack td { display: block; width: 100%; }
+  .cmp-table.stack tr { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .cmp-table.stack tr:last-child { border-bottom: 0; }
+  .cmp-table.stack td { border: 0; padding: 3px 0; }
+  .cmp-table.stack td:first-child { color: var(--text); padding-bottom: 6px; }
+  .cmp-table.stack td[data-label]::before { content: attr(data-label); display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  .cmp-table.stack td:empty { display: none; }
+}
 .cell-cost, .cell-why { display: block; font-size: 13px; color: var(--dim); margin-top: 3px; }
 .cell-why { max-width: 46ch; }
 .imp { color: var(--gold); letter-spacing: 2px; white-space: nowrap; }

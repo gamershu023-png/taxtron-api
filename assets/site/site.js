@@ -140,6 +140,14 @@ async function initReleaseNotes() {
     const res = await fetch("/desktop/version.json", { cache: "no-cache" });
     if (!res.ok) return;
     const m = await res.json();
+    // Same-origin and never rate limited: the version and the one-line "new in" first; GitHub's
+    // release (section 4) then fills the exact installer link, size and checksum.
+    const v = String(m.latestVersion || "");
+    if (/^\d+\.\d+\.\d+$/.test(v)) {
+      $$(".js-version-full").forEach((el) => (el.textContent = v));
+      $$(".js-version").forEach((el) => (el.textContent = v.split(".").slice(0, 2).join(".")));
+    }
+    if (m.tagline) $$(".js-tagline").forEach((el) => (el.textContent = String(m.tagline).slice(0, 90)));
     const list = $("#releaseHighlights");
     if (list && Array.isArray(m.highlights) && m.highlights.length) {
       list.replaceChildren(

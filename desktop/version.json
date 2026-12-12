@@ -1,19 +1,20 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.13.0",
+  "latestVersion": "2.14.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-13",
-  "title": "Belvoid Studio 2.13.0",
+  "title": "Belvoid Studio 2.14.0",
   "highlights": [
-    "New: dub a video into another language. Studio listens, translates and speaks every line in an Indian voice at the moment it was said, with the real provider price shown first (about ₹1 for a short clip)",
-    "New: cut out a person without a green screen. AI on your PC finds the person in every frame, so you can put anything behind them, and Restore original brings the clip back",
-    "Copilot can now add designs from the Belvoid Library: ask for a lower third or a sticker and it finds one and fills in your text",
-    "Web editor: Brand kit. Add your logo once and it sits on every frame, your brand colours recolour titles in one click, and templates fill in your name and handle",
-    "More reliable captions: if Gemini can't listen to your audio, Sarvam takes over automatically, at its real price"
+    "New: Copilot in the browser editor. Ask in words (Hindi or English) and it cuts pauses and filler words, adds captions, titles, zoom punch-ins and a look, shows its plan first and undoes in one step",
+    "Copilot shows the real AI price of a run before you ask (about ₹1 to ₹3 for most plans), and with the ₹150 plan you pay exactly that from your AI balance",
+    "Your brand kit logo now also appears in cloud exports from the browser editor, in the same corner and size as the preview",
+    "Pricing page on phones: the plan comparison is now easy-to-read cards instead of a wide table",
+    "Library: Make on this PC always keeps the words you typed"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.13.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.14.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
-  "mandatory": false
+  "mandatory": false,
+  "tagline": "Copilot in the browser, logo in cloud exports"
 }
