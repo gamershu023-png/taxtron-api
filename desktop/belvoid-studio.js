@@ -22,6 +22,7 @@ import { installTemplateStudio } from "./template-studio.js";
 import { installAiStudio } from "./ai-studio.js";
 import { installVoiceover } from "./voiceover-panel.js";
 import { installBgRemove } from "./bg-remove-panel.js";
+import { installPersonCutout } from "./person-cutout.js";
 import { installBrandKit } from "./brand-kit-panel.js";
 import { installBeatSync } from "./beat-sync-panel.js";
 import { installCopilotPanel } from "./copilot-panel.js";
@@ -275,6 +276,8 @@ export function installBelvoidStudio(baseHost) {
   host.voiceover = installVoiceover(host, registry);
   // Remove background: green/blue screen or plain colour, live preview, free (2.9.0).
   host.bgRemove = installBgRemove(host, registry);
+  // AI person cut-out without a green screen: MediaPipe on this PC + FFmpeg (2.12.0).
+  installPersonCutout(host, registry);
   // Brand kit: name, colours, font, logo on every video and template (2.9.0).
   host.brandKit = installBrandKit(host, registry);
   // Beat sync: cuts on the music's beat, or every N beats (2.9.0).

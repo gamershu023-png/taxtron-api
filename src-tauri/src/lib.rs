@@ -2330,6 +2330,97 @@ async fn export_frame_png(
 
 
 
+
+// ---------------------------------------------------------------- AI person cut-out (2.12.0)
+// The app finds the person in every frame on this PC (MediaPipe selfie segmenter in the WebView)
+// and sends one small grey mask picture per frame (white = person). FFmpeg then puts the original
+// pixels where the mask is white over a flat Belvoid green (#00B140), so the existing chroma-key
+// path (bgKey) removes it in the preview and the export. Photos become a PNG with real transparency.
+
+fn cutout_job_dir(job_id: &str) -> Result<PathBuf, String> {
+    let clean: String = job_id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-').take(48).collect();
+    if clean.is_empty() {
+        return Err("Missing cut-out job id.".to_string());
+    }
+    Ok(taxtron_storage_dir("cutout")?.join(clean))
+}
+
+/// Save mask picture `index` (PNG, grey) of a cut-out job.
+#[tauri::command]
+fn save_cutout_mask(job_id: String, index: u32, png_base64: String) -> Result<(), String> {
+    let dir = cutout_job_dir(&job_id)?;
+    fs::create_dir_all(&dir).map_err(|e| format!("Failed to create cut-out folder: {e}"))?;
+    let bytes = base64_decode(&png_base64)?;
+    if bytes.len() < 8 || &bytes[1..4] != b"PNG" {
+        return Err("Mask frames must be PNG pictures.".to_string());
+    }
+    fs::write(dir.join(format!("m_{index:06}.png")), bytes).map_err(|e| format!("Failed to save mask frame: {e}"))
+}
+
+/// FFmpeg arguments for a cut-out. Video: [start, start+dur) of `source` at `fps`, person over
+/// #00B140 green, original sound kept. Photo (`is_image`): PNG with transparency.
+fn person_cutout_args(source: &str, mask_pattern: &str, start_sec: f64, dur_sec: f64, fps: u32, soft_px: u32, is_image: bool, out: &str) -> Vec<String> {
+    let s = |v: &str| v.to_string();
+    let soft = if soft_px > 0 { format!(",boxblur={}:1", soft_px.min(8)) } else { String::new() };
+    if is_image {
+        return vec![
+            s("-y"), s("-hide_banner"), s("-nostats"), s("-i"), s(source), s("-i"), s(mask_pattern),
+            s("-filter_complex"),
+            format!("[1:v][0:v]scale2ref=flags=bicubic[m0][v0];[m0]format=gray{soft}[m1];[v0]format=rgba[v1];[v1][m1]alphamerge[out]"),
+            s("-map"), s("[out]"), s("-frames:v"), s("1"), s(out),
+        ];
+    }
+    let fps = fps.clamp(5, 60);
+    vec![
+        s("-y"), s("-hide_banner"), s("-nostats"),
+        s("-ss"), format!("{:.3}", start_sec.max(0.0)), s("-t"), format!("{:.3}", dur_sec.max(0.1)), s("-i"), s(source),
+        s("-framerate"), fps.to_string(), s("-start_number"), s("0"), s("-i"), s(mask_pattern),
+        s("-filter_complex"),
+        format!(
+            "[0:v]fps={fps},setpts=PTS-STARTPTS[v0];[1:v]setpts=PTS-STARTPTS[m0];[m0][v0]scale2ref=flags=bicubic[m1][v1];[m1]format=gray{soft}[m2];[v1]format=yuva444p[v2];[v2][m2]alphamerge[fg];color=c=0x00B140:r={fps}[g];[g][fg]scale2ref[g2][fg2];[g2][fg2]overlay=shortest=1,format=yuv420p[out]"
+        ),
+        s("-map"), s("[out]"), s("-map"), s("0:a?"),
+        s("-c:v"), s("libx264"), s("-preset"), s("veryfast"), s("-crf"), s("17"),
+        s("-c:a"), s("aac"), s("-b:a"), s("192k"), s("-shortest"), s(out),
+    ]
+}
+
+/// Build the cut-out file from the saved masks; returns its path. The mask folder is removed.
+#[tauri::command]
+async fn build_person_cutout(
+    app: AppHandle,
+    job_id: String,
+    source_path: String,
+    start_sec: f64,
+    dur_sec: f64,
+    fps: u32,
+    soft_px: u32,
+    is_image: bool,
+) -> Result<String, String> {
+    let src = source_path.trim().to_string();
+    if !Path::new(&src).is_file() {
+        return Err(format!("The clip's file is missing: {src}"));
+    }
+    let dir = cutout_job_dir(&job_id)?;
+    if !dir.join("m_000000.png").is_file() {
+        return Err("No mask frames were saved for this cut-out.".to_string());
+    }
+    let out_dir = taxtron_storage_dir("cutout")?;
+    let stem = sanitize_stem(Path::new(&src));
+    let hash = fnv1a_hex(&format!("{src}|{start_sec:.3}|{dur_sec:.3}|{job_id}"));
+    let out = out_dir.join(format!("{stem}_person_{hash}.{}", if is_image { "png" } else { "mp4" }));
+    let pattern = dir.join("m_%06d.png");
+    let args = person_cutout_args(&src, &pattern.to_string_lossy(), start_sec, dur_sec, fps, soft_px, is_image, &out.to_string_lossy());
+    let result = run_ffmpeg_output(&app, &args).await;
+    let _ = fs::remove_dir_all(&dir);
+    let (code, _, stderr) = result?;
+    if code != Some(0) || !out.is_file() {
+        let tail: Vec<&str> = stderr.lines().rev().take(6).collect();
+        return Err(format!("Cut-out failed: {}", tail.into_iter().rev().collect::<Vec<_>>().join(" | ")));
+    }
+    Ok(out.to_string_lossy().to_string())
+}
+
 /// One-click dead-air detection: run FFmpeg `silencedetect` (RMS-style level threshold in dB)
 /// over `[start_sec, end_sec]` of a local media file and return silent ranges in source seconds.
 #[tauri::command]
@@ -2491,6 +2582,8 @@ pub fn run() {
             detect_silence,
             save_text_export,
             read_text_import,
+            save_cutout_mask,
+            build_person_cutout,
             web_media::download_web_media,
             byok::byok_key_status,
             byok::byok_save_key,
@@ -2508,6 +2601,44 @@ pub fn run() {
 mod tests {
     use super::*;
     use std::thread;
+
+    #[test]
+    fn test_person_cutout_args_make_green_video_and_alpha_png() {
+        let dir = std::env::temp_dir().join(format!("bv_cutout_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("m")).unwrap();
+        let ff = |args: &[String]| std::process::Command::new("ffmpeg").args(args).output();
+        if ff(&["-version".to_string()]).is_err() {
+            eprintln!("ffmpeg not on PATH: skipping");
+            return;
+        }
+        let p = |n: &str| dir.join(n).to_string_lossy().to_string();
+        let sv = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+        // 2 s red clip with sound, and masks: white box in the middle (the "person").
+        assert!(ff(&sv(&["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=320x180:d=2:r=25", "-f", "lavfi", "-i", "sine=d=2", "-c:v", "libx264", "-c:a", "aac", "-shortest", &p("src.mp4")])).unwrap().status.success());
+        assert!(ff(&sv(&["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=160x90:d=1:r=10,drawbox=x=60:y=20:w=40:h=50:color=white:t=fill", "-start_number", "0", &p("m/m_%06d.png")])).unwrap().status.success());
+        let args = person_cutout_args(&p("src.mp4"), &p("m/m_%06d.png"), 0.5, 1.0, 10, 1, false, &p("out.mp4"));
+        let o = ff(&args).unwrap();
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+        // Corner is green, centre keeps the red person.
+        let px = |x: u32, y: u32| {
+            let o = ff(&sv(&["-loglevel", "error", "-ss", "0.5", "-i", &p("out.mp4"), "-vf", &format!("crop=2:2:{x}:{y}"), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])).unwrap();
+            (o.stdout[0], o.stdout[1], o.stdout[2])
+        };
+        let corner = px(4, 4);
+        let centre = px(158, 88);
+        assert!(corner.1 > 150 && corner.0 < 40, "corner {corner:?}");
+        assert!(centre.0 > 200 && centre.1 < 60, "centre {centre:?}");
+        let probe = ff(&sv(&["-i", &p("out.mp4")])).unwrap();
+        assert!(String::from_utf8_lossy(&probe.stderr).contains("Audio:"), "sound kept");
+        // Photo: PNG with transparency.
+        assert!(ff(&sv(&["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=320x180:d=1", "-frames:v", "1", &p("photo.png")])).unwrap().status.success());
+        let args = person_cutout_args(&p("photo.png"), &p("m/m_000000.png"), 0.0, 1.0, 10, 0, true, &p("cut.png"));
+        assert!(ff(&args).unwrap().status.success());
+        let o = ff(&sv(&["-loglevel", "error", "-i", &p("cut.png"), "-vf", "crop=2:2:4:4", "-f", "rawvideo", "-pix_fmt", "rgba", "-"])).unwrap();
+        assert_eq!(o.stdout[3], 0, "photo background is see-through");
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn test_escape_ffmpeg_filter_path_handles_spaces_quotes_brackets_and_unicode() {

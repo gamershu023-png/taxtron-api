@@ -5,6 +5,7 @@
 #   web-photo.jpg / web-clip.mp4 / web-song.mp3  stand-ins for Media Finder downloads
 #   greenscreen.mp4  6 s green screen with a red box (background removal)
 #   beat-music.wav   20 s, 120 BPM kick drum (beat sync)
+#   person.mp4       3 s, a real person on a beach (AI person cut-out)
 set -euo pipefail
 out="${1:-$(dirname "$0")/.media}"
 mkdir -p "$out"
@@ -20,4 +21,13 @@ ffmpeg -loglevel error -y -f lavfi -i "color=c=0x00B140:size=1280x720:rate=30:du
   -c:v libx264 -pix_fmt yuv420p "$out/greenscreen.mp4"
 # Beat music: 120 BPM kick drum from 0.1 s plus a pad (beat sync)
 ffmpeg -loglevel error -y -f lavfi -i "aevalsrc='0.8*exp(-30*mod(t-0.1\,0.5))*sin(2*PI*60*mod(t-0.1\,0.5))*gte(t\,0.1)+0.12*sin(2*PI*220*t)':s=44100:d=20" "$out/beat-music.wav"
+# Person video (AI person cut-out): MediaPipe's own test photo of a person on a beach, slow zoom, 3 s.
+if [ ! -s "$out/pose.jpg" ]; then
+  curl -fsSL -o "$out/pose.jpg" https://storage.googleapis.com/mediapipe-assets/pose.jpg || echo "pose.jpg download failed: person cut-out robot will skip"
+fi
+if [ -s "$out/pose.jpg" ]; then
+  ffmpeg -loglevel error -y -loop 1 -i "$out/pose.jpg" -f lavfi -i "sine=frequency=330:duration=3" \
+    -filter_complex "[0:v]scale=1280:-2,zoompan=z='1+0.001*on':d=1:s=1280x854:fps=25,format=yuv420p[v]" -map "[v]" -map 1:a -t 3 \
+    -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$out/person.mp4"
+fi
 echo "$out"

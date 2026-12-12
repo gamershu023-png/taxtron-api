@@ -112,6 +112,7 @@ export function installBgRemove(host, registry) {
               ? "This clip is on an upper track, so whatever is on the tracks below shows through. Put a video, photo or template on V1 to place yourself in front of it."
               : "Tip: to put yourself in front of another video or photo, drag this clip to V2 and put the new background on V1."
           } Raise Strength if green edges stay; lower it if parts of you vanish.</div>
+          <div class="bv-bgr-note">No green screen? <button type="button" class="btn" id="bvBgrPerson">Cut out the person with AI</button> (free, on this PC)</div>
           <div class="bv-bgr-status" id="bvBgrStatus"></div>
         </div>`,
       actions: [
@@ -202,6 +203,11 @@ export function installBgRemove(host, registry) {
       preview();
       st.textContent = `Found a ${g.mode === "color" ? "plain" : g.mode} background (${g.color}).`;
       st.className = "bv-bgr-status";
+    });
+    q("#bvBgrPerson")?.addEventListener("click", () => {
+      restore();
+      dlg.close();
+      host.personCutout?.open();
     });
     sync();
     preview();

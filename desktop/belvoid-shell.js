@@ -127,7 +127,7 @@ const MENUS = [
   },
   {
     label: "AI",
-    items: ["start.topOutput", "-", "ai.transcript", "ai.transcribe", "-", "ai.fillers", "ai.pauses", "ai.captions", "-", "ai.highlights", "ai.reframe", "-", "ai.voiceover", "ai.bgRemove", "-", "ai.costs"]
+    items: ["start.topOutput", "-", "ai.transcript", "ai.transcribe", "-", "ai.fillers", "ai.pauses", "ai.captions", "-", "ai.highlights", "ai.reframe", "-", "ai.voiceover", "ai.bgRemove", "ai.personCutout", "-", "ai.costs"]
   },
   {
     label: "Templates",

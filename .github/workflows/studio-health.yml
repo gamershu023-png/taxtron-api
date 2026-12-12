@@ -103,6 +103,7 @@ jobs:
           node tests/starter.test.mjs
           node tests/beat-sync.test.mjs
           node tests/content-library.test.mjs
+          node tests/person-cutout.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
@@ -152,6 +153,9 @@ jobs:
       - name: Library admin page robot (approve, hide, Pro, delete)
         if: github.event_name == 'push'
         run: node tests/smoke/web-library-admin.cjs
+      - name: AI person cut-out robot (real MediaPipe on a real person video)
+        if: github.event_name == 'push'
+        run: node tests/smoke/desktop-person-cutout.cjs
       - name: Web pricing page robot (plans, roles, live price table, phone)
         if: github.event_name == 'push'
         run: node tests/smoke/web-pricing.cjs
