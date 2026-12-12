@@ -1348,6 +1348,16 @@
   // once per object, then drawn frame by frame, so preview and export match.
   const LIB_SPEC_CACHE = typeof WeakMap === "function" ? new WeakMap() : null;
   const LIB_PLACE_Y = { center: 0.5, lower: 0.8, top: 0.2, corner: 0.12, full: 0.5 };
+  /** Brand kit logo in a corner (edit/brand-kit.js keeps the picture). */
+  function drawBrandLogo(ctx, edl, canvasW, canvasH) {
+    const bk = global.BelvoidBrandKitWeb;
+    if (edl && edl.brandLogo && bk && typeof bk.drawLogo === "function") bk.drawLogo(ctx, edl, canvasW, canvasH);
+  }
+  const brandImages = () => {
+    const img = global.BelvoidBrandKitWeb && global.BelvoidBrandKitWeb.logoImage;
+    return img ? { logo: img } : {};
+  };
+
   function drawLibraryAsset(ctx, overlay, localTime, canvasW, canvasH) {
     const C = global.BelvoidContentCore;
     const raw = overlay.asset && overlay.asset.spec;
@@ -1362,7 +1372,7 @@
     const t = spec.loop ? localTime : Math.min(localTime, spec.dur);
     ctx.save();
     if (spec.place === "full") {
-      C.drawSpec(ctx, spec, t, canvasW, canvasH, { values: overlay.asset.values || {} });
+      C.drawSpec(ctx, spec, t, canvasW, canvasH, { values: overlay.asset.values || {}, images: brandImages() });
     } else {
       let bw = canvasW * spec.scale;
       let bh = (bw * spec.h) / spec.w;
@@ -1374,7 +1384,7 @@
       const cx = spec.place === "corner" ? canvasW - bw / 2 - canvasW * 0.04 : canvasW / 2;
       const cy = Math.min(canvasH - bh / 2 - canvasH * 0.04, Math.max(bh / 2 + canvasH * 0.04, canvasH * (LIB_PLACE_Y[spec.place] || 0.5)));
       ctx.translate(cx - bw / 2, cy - bh / 2);
-      C.drawSpec(ctx, spec, t, bw, bh, { values: overlay.asset.values || {} });
+      C.drawSpec(ctx, spec, t, bw, bh, { values: overlay.asset.values || {}, images: brandImages() });
     }
     ctx.restore();
   }
@@ -1798,6 +1808,7 @@
       for (const ov of overlays) {
         drawMotionOverlay(ctx, ov, editedTime, canvasW, canvasH);
       }
+      drawBrandLogo(ctx, edl, canvasW, canvasH);
     }
 
     // Step 3: Composite kinetic / 3D captions cleanly on top
@@ -2198,6 +2209,7 @@
             for (const ov of activeOverlays) {
               drawMotionOverlay(qaCtx, ov, t, qaW, qaH);
             }
+            drawBrandLogo(qaCtx, edl, qaW, qaH);
           }
 
           if (showCaptions && edl) {
@@ -2294,6 +2306,7 @@
     drawKineticCaptions,
     drawMotionOverlay,
     drawBrandCornerTag,
+    drawBrandLogo,
     drawSafeZones,
     drawWatermark,
     renderCompositeFrame,

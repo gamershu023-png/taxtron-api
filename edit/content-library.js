@@ -75,7 +75,8 @@
   }
 
   // The web editor has no brand-kit logo: leave out items that need one.
-  const usable = (it) => it && it.spec && !(it.spec.layers || []).some((l) => l.type === "image");
+  // Items with a logo slot need the brand kit's logo (🎨 Brand kit); without one they're left out.
+  const usable = (it) => it && it.spec && (Boolean(global.BelvoidBrandKitWeb && global.BelvoidBrandKitWeb.logoImage) || !(it.spec.layers || []).some((l) => l.type === "image"));
 
   async function search() {
     const C = CC();
@@ -181,7 +182,8 @@
       ctx.fillStyle = "#2b3a55";
       ctx.fillRect(0, 0, s.w * k, s.h * k);
     }
-    C.drawSpec(ctx, s, t, s.w * k, s.h * k, { values: (ui.fill && ui.fill.item === it && ui.fill.values) || {} });
+    const logo = global.BelvoidBrandKitWeb && global.BelvoidBrandKitWeb.logoImage;
+    C.drawSpec(ctx, s, t, s.w * k, s.h * k, { values: (ui.fill && ui.fill.item === it && ui.fill.values) || {}, images: logo ? { logo } : {} });
     ctx.restore();
   }
   const thumbT = (s) => (s.kind === "transition" ? s.dur * 0.42 : Math.min(s.dur * 0.6, 1.4));

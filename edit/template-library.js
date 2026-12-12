@@ -471,6 +471,7 @@
     const b = bridge();
     const hasFootage = Boolean(b && b.hasClips() && b.getDuration() > 0.5);
     const saved = ui.savedFields[tpl.id] || {};
+    const brandVals = global.BelvoidBrandKitWeb ? global.BelvoidBrandKitWeb.fieldDefaults(tpl) : {};
     const back = el("button", { type: "button", class: "btn-chip tpl-back", text: "← All templates" });
     const canvas = el("canvas", { class: "tpl-preview", role: "img", "aria-label": `Moving preview of ${tpl.name}` });
     sizeCanvas(canvas, tpl.aspect, tpl.aspect === "16:9" ? 380 : 340);
@@ -484,7 +485,7 @@
         maxlength: "60",
         "data-field": fd.key,
         placeholder: fd.def,
-        value: saved[fd.key] && saved[fd.key] !== fd.def ? saved[fd.key] : ""
+        value: saved[fd.key] && saved[fd.key] !== fd.def ? saved[fd.key] : brandVals[fd.key] || ""
       });
       return el("div", { class: "tpl-field" }, [el("label", { for: id, text: fd.label }), input]);
     });

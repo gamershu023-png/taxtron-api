@@ -753,6 +753,7 @@
       brollAssets: cleanBrollAssets,
       brollSuggestions: Array.isArray(src.brollSuggestions) ? src.brollSuggestions.slice(0, 4) : [],
       brandCornerTag: String(src.brandCornerTag || "").slice(0, 32),
+      brandLogo: cleanBrandLogo(src.brandLogo),
       cuts,
       captions,
       overlays,
@@ -784,6 +785,15 @@
       accentColor: sanitizeColor(ov.accentColor, type === "number_counter" || type === "card_3d" ? "#f5a524" : "#38d6c4"),
       ...libraryAsset(ov)
     };
+  }
+
+  /** Brand kit logo (edit/brand-kit.js): where and how big; the picture stays in the browser. */
+  function cleanBrandLogo(b) {
+    if (!b || typeof b !== "object") return null;
+    const corners = ["top-right", "top-left", "bottom-right", "bottom-left"];
+    if (!corners.includes(b.corner)) return null;
+    const n = (v, d, lo, hi) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d);
+    return { corner: b.corner, size: round3(n(b.size, 0.14, 0.06, 0.3)), opacity: round3(n(b.opacity, 0.9, 0.2, 1)) };
   }
 
   /** Belvoid Library overlays carry their spec; anything else carries nothing extra. */
@@ -1194,6 +1204,7 @@
       voiceoverTrack: edl.voiceoverTrack || null,
       brollAssets: Array.isArray(edl.brollAssets) ? edl.brollAssets.map((b) => ({ ...b })) : [],
       brandCornerTag: edl.brandCornerTag || "",
+      brandLogo: edl.brandLogo ? { ...edl.brandLogo } : null,
       cuts: (edl.cuts || []).map((c) => ({
         clipId: c.clipId,
         startSec: round3(c.startSec),

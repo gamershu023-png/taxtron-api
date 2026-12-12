@@ -5495,6 +5495,7 @@
   }
 
   function installStudioBridge() {
+    window.TaxtronStudioRerender = () => renderPreviewFrame();
     window.BelvoidStudioBridge = Object.freeze({
       hasClips: () => state.clips.length > 0,
       getDuration: () => (state.edl ? Number(state.edl.totalDuration) || 0 : 0),
@@ -5601,6 +5602,22 @@
       getBrolls: () => (state.edl && Array.isArray(state.edl.brollAssets) ? state.edl.brollAssets.map((b) => ({ ...b })) : []),
       getAuthHeaders: () => (Exporter && typeof Exporter.getAuthHeaders === "function" ? Exporter.getAuthHeaders() : Promise.resolve({ "Content-Type": "application/json" })),
       apiBase: API_BASE,
+      /**
+       * Brand kit (edit/brand-kit.js) in one undo step: logo corner/size/opacity (or null to take it
+       * off) and the brand colour on every text graphic (Library items keep their own colours).
+       */
+      applyBrand(b) {
+        if (!state.edl || state.clips.length === 0) return { applied: false };
+        const B = b && typeof b === "object" ? b : {};
+        const next = EDL.serializeEdlForApi(state.edl);
+        next.brandLogo = B.brandLogo || null;
+        if (/^#[0-9a-f]{6}$/i.test(String(B.accent || ""))) {
+          const second = /^#[0-9a-f]{6}$/i.test(String(B.highlight || "")) ? B.highlight : B.accent;
+          next.overlays = (next.overlays || []).map((ov) => (ov.type === "belvoid_asset" ? ov : { ...ov, accentColor: ov.type === "number_counter" || ov.type === "card_3d" ? second : B.accent }));
+        }
+        setEdl(next, true, { turnType: "manual_edit", notifyFixes: false });
+        return { applied: true };
+      },
       /** Add text graphics (already timed in seconds) in one undo step. */
       addOverlays(list) {
         if (!state.edl || state.clips.length === 0) return { applied: false, overlays: [] };

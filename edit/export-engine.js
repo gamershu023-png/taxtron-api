@@ -702,6 +702,7 @@
           for (const ov of overlays) {
             global.TaxtronMotion.drawMotionOverlay(ctx, ov, editedTime, width, height);
           }
+          if (typeof global.TaxtronMotion.drawBrandLogo === "function") global.TaxtronMotion.drawBrandLogo(ctx, edl, width, height);
         }
 
         // 3. Composite kinetic captions cleanly on top

@@ -153,6 +153,9 @@ jobs:
       - name: Library admin page robot (approve, hide, Pro, delete)
         if: github.event_name == 'push'
         run: node tests/smoke/web-library-admin.cjs
+      - name: Web editor brand kit robot (logo, colours, templates, one Undo)
+        if: github.event_name == 'push'
+        run: node tests/smoke/web-brand-kit.cjs
       - name: AI person cut-out robot (real MediaPipe on a real person video)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-person-cutout.cjs
