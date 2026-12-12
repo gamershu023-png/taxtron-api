@@ -93,6 +93,7 @@
     <!-- Mobile quick route bar (< 768px) -->
     <nav class="mobile-nav-strip" aria-label="Mobile quick links">
       <a href="/studio">Studio</a>
+      <a href="/pricing">Pricing</a>
       <a href="/edit">Web editor</a>
       <a href="/docs" class="active" aria-current="page">Docs</a>
       <a href="/books">Books</a>
@@ -573,36 +574,36 @@
         <div class="doc-subsection" id="ai-director-tiers" data-search-keywords="essential 12 credits pro studio 45 credits ultra self-evolving 90 credits creator dna styleprofile claude sonnet gemini pro">
           <h3><span class="sub-num">3.2</span> Cloud AI Director Tiers (Essential, Pro Studio &amp; Ultra)</h3>
           <p>
-            Choose the exact level of multi-model intelligence each project needs inside Tab <strong>2. AI Cut</strong> or the <strong>AI Copilot</strong> dock. Your <strong>30 free sign-in credits</strong> include 2+ Essential runs right out of the box:
+            Choose the exact level of multi-model intelligence each project needs inside Tab <strong>2. AI Cut</strong> or the <strong>AI Copilot</strong> dock. With an AI plan each run costs the real Gemini price for your clip (shown amounts are for a 1-minute clip, never more than ₹28 a run); without one, your <strong>30 free sign-in credits</strong> cover 2 Essential runs:
           </p>
 
           <div class="tier-cards-grid">
             <article class="tier-doc-card">
-              <span class="tier-cost-pill">12 Credits / Run</span>
+              <span class="tier-cost-pill">≈ ₹4 or 12 Credits / Run</span>
               <h4>Essential</h4>
               <p><strong>Models:</strong> Gemini Flash / Flash-Lite across all agents.</p>
               <p>Fast dead-air removal, speech-synced jump cuts, and clean kinetic captions. Available in both <strong>Web Lite (<code>/edit</code>)</strong> and <strong>Belvoid Studio</strong>.</p>
             </article>
 
             <article class="tier-doc-card pro">
-              <span class="tier-cost-pill">45 Credits / Run</span>
+              <span class="tier-cost-pill">≈ ₹10 or 45 Credits / Run</span>
               <h4>Pro Studio</h4>
               <p><strong>Models:</strong> Claude Sonnet + Gemini Pro for creative/director agents (<code>#2, #3, #4, #5, #6, #8</code>); Gemini Flash for <code>#1 &amp; #7</code>.</p>
               <p>Multi-agent narrative structuring, retention hooks, pattern interrupts, and multi-track EDL output inside <strong>Studio PC</strong>.</p>
             </article>
 
             <article class="tier-doc-card ultra">
-              <span class="tier-cost-pill">90 Credits / Run</span>
+              <span class="tier-cost-pill">≈ ₹11 or 90 Credits / Run</span>
               <h4>Ultra Self-Evolving</h4>
               <p><strong>Models:</strong> Same frontier Claude Sonnet + Gemini Pro stack <strong>+ Creator DNA</strong>.</p>
-              <p>Reads &amp; evolves your private <code>users/{uid}/wallet/main.styleProfile</code> from post-AI manual edit deltas. Unlocked with <strong>Studio Pro 1800</strong> or <strong>Agency 5200</strong> packs.</p>
+              <p>Reads &amp; evolves your private <code>users/{uid}/wallet/main.styleProfile</code> from post-AI manual edit deltas. Open to everyone: with a plan or with credits.</p>
             </article>
           </div>
 
           <div class="callout">
-            <span class="callout-title">Built-In Protection · Automatic Proportional Credit Refunds</span>
+            <span class="callout-title">Built-In Protection · Failed Runs Cost Nothing</span>
             <p>
-              If any Cloud AI Director agent times out or encounters an upstream error (<code>agentsSucceeded &lt; totalAgents</code>), our server-side ledger (<code>settleOrRefundRun</code>) automatically refunds the unexecuted portion of your credits back to <code>users/{uid}/wallet/main</code> and logs a <code>refund</code> entry in your <a href="/profile.html" class="inline-link">Creator Console</a>.
+              If any Cloud AI Director agent times out or encounters an upstream error (<code>agentsSucceeded &lt; totalAgents</code>), our server-side ledger (<code>settleOrRefundRun</code>) releases the whole AI balance hold (with a plan), or refunds the unexecuted portion of your credits back to <code>users/{uid}/wallet/main</code> and logs a <code>refund</code> entry in your <a href="/profile.html" class="inline-link">Creator Console</a>.
             </p>
           </div>
         </div>
@@ -719,68 +720,51 @@
           <span class="doc-kicker gold">Section 05 · Wallet &amp; Support</span>
           <h2 id="sec5Heading">Credits, Billing &amp; Troubleshooting</h2>
           <p class="doc-section-intro">
-            Understand how your Unified Cloud Wallet syncs between desktop and web, review exact Razorpay INR top-up packs, and resolve common Windows SmartScreen, GPU driver, or OAuth firewall prompts.
+            Understand AI plans, the AI balance and credits across desktop and web, and resolve common Windows SmartScreen, GPU driver, or OAuth firewall prompts.
           </p>
         </div>
 
-        <div class="doc-subsection" id="unified-wallet-billing" data-search-keywords="credits billing wallet users uid wallet main razorpay starter 200 199 creator 550 499 studio pro 1800 1499 agency 5200 3999">
-          <h3><span class="sub-num">5.1</span> Unified Cloud Wallet Sync &amp; Razorpay Top-Up Packs</h3>
+        <div class="doc-subsection" id="unified-wallet-billing" data-search-keywords="credits billing wallet ai plan ai balance at cost own ai 150 200 razorpay top up refund pricing">
+          <h3><span class="sub-num">5.1</span> AI Plans, AI Balance &amp; Credits</h3>
           <p>
-            Your credit ledger lives in a single server-protected Firestore document at <code>users/{uid}/wallet/main</code> (with atomic transaction logs in <code>transactions/{txId}</code>). Sign in with the same Google account on <a href="/profile.html" class="inline-link">Creator Console</a>, <a href="/edit" class="inline-link">Web Lite</a>, and <strong>Belvoid Studio</strong> — your balance, lifetime purchased count, and Ultra unlock status stay synced live in real time.
+            Editing and exporting are free. AI is unlocked once and then paid at the real Claude, Gemini or Sarvam price, with no markup. Sign in with the same Google account on <a href="/profile.html" class="inline-link">Creator Console</a>, <a href="/edit" class="inline-link">the web editor</a>, and <strong>Belvoid Studio</strong>, and your plan, AI balance and credits stay in sync.
           </p>
 
           <div class="table-wrap">
             <table class="docs-table">
               <thead>
                 <tr>
-                  <th>Prepaid Pack</th>
+                  <th>What</th>
                   <th>Price (INR)</th>
-                  <th>AI Credits</th>
-                  <th>Ultra Self-Evolving Tier</th>
-                  <th>Approx. AI Runs</th>
+                  <th>What you get</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>Free Sign-In Bonus</strong></td>
+                  <td><strong>Free sign-in bonus</strong></td>
                   <td><strong>₹0</strong></td>
-                  <td><strong>30 Credits</strong></td>
-                  <td>Standard (Essential &amp; Pro)</td>
-                  <td>2 Essential runs + unlimited 0-cr local exports</td>
+                  <td>30 welcome credits to try the AI tools (for example 2 Essential Auto-Cuts)</td>
                 </tr>
                 <tr>
-                  <td><strong>Starter 200</strong> (<code>starter_200</code>)</td>
-                  <td><strong>₹199</strong></td>
-                  <td><strong>200 Credits</strong></td>
-                  <td>Standard</td>
-                  <td>~16 Essential or 4 Pro Studio runs</td>
+                  <td><strong>Belvoid AI at cost</strong> (<code>ai_unlock_150</code>)</td>
+                  <td><strong>₹150 once</strong></td>
+                  <td>Every AI tool at the provider's real price, paid from your AI balance. Estimate before, real cost after</td>
                 </tr>
                 <tr>
-                  <td><strong>Creator 550</strong> (<code>creator_550</code>)</td>
-                  <td><strong>₹499</strong></td>
-                  <td><strong>550 Credits</strong></td>
-                  <td>Standard</td>
-                  <td>~45 Essential or 12 Pro Studio runs</td>
+                  <td><strong>Your own AI</strong> (<code>own_ai_200</code>)</td>
+                  <td><strong>₹200 once</strong> (₹50 upgrade)</td>
+                  <td>Plan 1 plus your own OpenRouter, Claude or Gemini account in Belvoid Studio</td>
                 </tr>
                 <tr>
-                  <td><strong>Studio Pro 1800</strong> (<code>studio_pro_1800</code>)</td>
-                  <td><strong>₹1,499</strong></td>
-                  <td><strong>1,800 Credits</strong></td>
-                  <td><strong>Unlocked Permanently</strong></td>
-                  <td>~150 Essential, 40 Pro, or 20 Ultra runs</td>
-                </tr>
-                <tr>
-                  <td><strong>Agency 5200</strong> (<code>agency_5200</code>)</td>
-                  <td><strong>₹3,999</strong></td>
-                  <td><strong>5,200 Credits</strong></td>
-                  <td><strong>Unlocked Permanently</strong></td>
-                  <td>~433 Essential, 115 Pro, or 57 Ultra runs</td>
+                  <td><strong>AI balance</strong></td>
+                  <td><strong>₹100 to ₹1,000</strong></td>
+                  <td>Added rupee for rupee, spent at the real price. Unused balance is refundable</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p>
-            All packs are <strong>one-time Razorpay purchases</strong> (UPI, Cards, Netbanking, Wallets) with <strong>no subscriptions</strong> and <strong>never-expiring credits</strong>. Review full billing terms on <a href="/shipping" class="inline-link">Service Delivery &amp; Pricing</a> and <a href="/refund" class="inline-link">Refund &amp; Cancellation Policy</a>.
+            Credit packs (Starter 200 to Agency 5200) were sold until December 12, 2026 and are no longer offered. Credits you already have never expire and keep working for users without a plan. See every model price on <a href="/pricing" class="inline-link">belvoid.com/pricing</a>, and billing terms on <a href="/shipping" class="inline-link">Service Delivery &amp; Pricing</a> and <a href="/refund" class="inline-link">Refund &amp; Cancellation Policy</a>.
           </p>
         </div>
 

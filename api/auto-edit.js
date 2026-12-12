@@ -17,6 +17,10 @@ import {
   extractCreatorDnaFromEdl
 } from "./_lib/ai-router.js";
 import { TIER1_MODELS } from "../lib/gemini-models.js";
+import { getPassStatus } from "./_lib/byok-pass.js";
+import { holdAiCost, settleAiCost, releaseAiHold } from "./_lib/ai-balance.js";
+import { meterCost } from "./_lib/ai-billing.js";
+import { AUTO_CUT_CAP_INR } from "../edit/ai-prices.js";
 import {
   createJobCostLedger,
   estimateTokensFromParts,
@@ -1363,6 +1367,8 @@ export default async function handler(req, res) {
   let agentsSucceeded = 0;
   let reservation = null;
   let settled = false;
+  // Plan holders (₹150 / ₹200) pay the real token cost from their AI balance instead of credits.
+  let aiHold = null;
 
   try {
     const {
@@ -1594,9 +1600,16 @@ export default async function handler(req, res) {
       }
     }
 
-    // Reserve prepaid credits atomically BEFORE AI execution
+    // Pay for the run BEFORE AI execution: plan holders hold the cost controller's ceiling on their
+    // AI balance (settled to the real token cost afterwards); everyone else reserves credits.
+    const ledgerStart = costLedger.getSummary().entries.length;
     if (db && uid) {
-      reservation = await reserveCredits(db, uid, tier, runId);
+      const plan = await getPassStatus(db, uid).catch(() => ({ atCost: false }));
+      if (plan.atCost) {
+        aiHold = await holdAiCost(db, uid, { runId: `autocut_${runId}`, holdInr: AUTO_CUT_CAP_INR, kind: `auto_cut_${tier}` });
+      } else {
+        reservation = await reserveCredits(db, uid, tier, runId);
+      }
     }
 
     // Load Creator DNA (`users/{uid}/wallet/main.styleProfile`) for Ultra tier
@@ -2014,6 +2027,21 @@ export default async function handler(req, res) {
       settlement = await settleOrRefundRun(db, uid, runId, agentsSucceeded, totalAgents);
       settled = true;
     }
+    // Plan holders: charge the real cost of the calls this run made (not earlier agents' telemetry).
+    let atCost = null;
+    if (aiHold && db && uid) {
+      const runEntries = costLedger.getSummary().entries.slice(ledgerStart).filter((e) => !e.cached);
+      const cost = meterCost(
+        runEntries.map((e) => ({
+          provider: /claude/i.test(e.model) ? "claude" : "gemini",
+          model: e.model,
+          usage: { inputTokens: e.inputTokens, outputTokens: e.outputTokens }
+        }))
+      );
+      const done = await settleAiCost(db, uid, aiHold.holdId, cost);
+      settled = true;
+      atCost = { cost, aiBalanceInr: done.balanceAfterInr, absorbedInr: done.absorbedInr || 0 };
+    }
 
     const costControl = costLedger.getSummary();
     const agentTelemetry = {
@@ -2061,6 +2089,15 @@ export default async function handler(req, res) {
       costControl,
       agentTelemetry,
       ...(updatedStyleProfile ? { styleProfile: updatedStyleProfile } : {}),
+      ...(atCost
+        ? {
+            billing: "at_cost",
+            creditsCharged: 0,
+            cost: atCost.cost,
+            aiBalanceInr: atCost.aiBalanceInr,
+            ...(atCost.absorbedInr ? { belvoidCoveredInr: atCost.absorbedInr } : {})
+          }
+        : {}),
       ...(settlement
         ? {
             wallet: {
@@ -2094,7 +2131,19 @@ export default async function handler(req, res) {
       }
     }
 
+    if (aiHold && db && uid && !settled) {
+      try {
+        await releaseAiHold(db, uid, aiHold.holdId);
+        settled = true;
+      } catch (releaseErr) {
+        console.error("[auto-edit] Failed to release AI balance hold:", releaseErr);
+      }
+    }
+
     const status = err.statusCode || err.status || 500;
+    if (status === 402 && err.code === "AI_BALANCE_LOW") {
+      return res.status(402).json({ error: err.message, code: err.code, neededInr: err.neededInr, balanceInr: err.balanceInr, tier });
+    }
     if (status === 402) {
       return res.status(402).json({
         error: err.message || "Insufficient credits.",

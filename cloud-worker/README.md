@@ -1,6 +1,6 @@
 # Taxtron Cloud Render Worker (Modal + Firebase Storage + GitHub Actions)
 
-This worker powers **Cloud 1080p 60fps H.264/AAC WhatsApp-compatible Pro Exports** for `taxtron.in/edit` (`Single Pro Export ₹50` and `Creator Pack ₹199`), using your existing **`taxtron-ai` Firebase Storage & Firestore** project and **automatic GitHub Actions deployment** — **100% configurable from your browser (no terminal required)**.
+This worker powers **Cloud 1080p 60fps H.264/AAC WhatsApp-compatible Pro Exports** for `taxtron.in/edit` (the old `Single Pro Export ₹50` / `Creator Pack ₹199` purchases are no longer sold since 2.12.0; earlier ones still verify), using your existing **`taxtron-ai` Firebase Storage & Firestore** project and **automatic GitHub Actions deployment** — **100% configurable from your browser (no terminal required)**.
 
 > **Zero-Downtime Hybrid Fallback:** Until `MODAL_WEBHOOK_URL` is added to Vercel, `taxtron.in/edit` automatically falls back to its built-in client-side WebCodecs/MediaRecorder H.264/AAC MP4 renderer.
 
@@ -55,7 +55,7 @@ In **Vercel → Project Settings → Environment Variables**, add:
 | `FIREBASE_STORAGE_BUCKET` | `taxtron-ai.firebasestorage.app` *(or `taxtron-ai.appspot.com`)* |
 | `FIREBASE_SERVICE_ACCOUNT` | *(Optional)* Same Firebase Admin JSON if needed by future server routes |
 | `MODAL_WEBHOOK_SECRET` | *(Optional)* Must match the value in Modal `taxtron-render-secrets` |
-| `RAZORPAY_KEY_ID` | Razorpay Key ID (for `₹50` / `₹199` Pro credit packs) |
+| `RAZORPAY_KEY_ID` | Razorpay Key ID (AI plans and AI balance; old ₹50 / ₹199 packs are retired) |
 | `RAZORPAY_KEY_SECRET` | Razorpay Key Secret |
 
 Redeploy Vercel once after saving env vars.

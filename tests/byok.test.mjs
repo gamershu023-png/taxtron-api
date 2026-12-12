@@ -431,4 +431,49 @@ const claudeUsage = { input_tokens: 4000, output_tokens: 800, cache_read_input_t
   assert.equal(core.cachedBrain(s, Date.now() + 2 * DAY), null);
 }
 
+/* 9. AI Auto-Cut (2.12.0): plan holders pay the real token cost from the AI balance, no credits */
+{
+  const autoEdit = (await import("../api/auto-edit.js")).default;
+  const prices = await import("../edit/ai-prices.js");
+  const edl = { projectTitle: "T", cuts: [{ clipId: "c1", startSec: 0, endSec: 8, transition: "cut" }], captions: [], overlays: [] };
+  const genAI = {
+    getGenerativeModel() {
+      return { async generateContent() { return { response: { text: () => JSON.stringify(edl), candidates: [{ finishReason: "STOP" }], usageMetadata: { promptTokenCount: 10_000, candidatesTokenCount: 2_000 } } }; } };
+    }
+  };
+  const run = async (db, uid, runId, extra = {}) => {
+    const req = { method: "POST", url: "/api/auto-edit", query: {}, headers: { "x-real-ip": "9.9.9.9", authorization: `Bearer tok_${uid}` }, _adminAuth: adminAuth, _adminDb: db, _skipRateLimit: true, _genAI: genAI, ...extra,
+      body: { tier: "essential", runId, bypassCache: true, clipsManifest: [{ clipId: "c1", fileName: "a.mp4", durationSec: 10 }], prompt: `cut ${runId}` } };
+    const out = { status: 0, body: undefined };
+    const res = { setHeader() {}, status(c) { out.status = c; return this; }, json(d) { out.body = d; return this; }, end() { return this; } };
+    await autoEdit(req, res);
+    return out;
+  };
+  const db = fakeDb();
+  await passLib.grantPlan(db, "gus", { paymentId: "pay_g", productId: "ai_unlock_150" });
+  await balanceLib.topUpAiBalance(db, "gus", { paymentId: "pay_gt", amountInr: 50 });
+  const r = await run(db, "gus", "ac1");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.billing, "at_cost");
+  assert.equal(r.body.creditsCharged, 0);
+  assert.ok(r.body.cost.inr > 0 && r.body.cost.inr <= prices.AUTO_CUT_CAP_INR, JSON.stringify(r.body.cost));
+  assert.ok(Math.abs(r.body.aiBalanceInr - (50 - r.body.cost.inr)) < 0.001, "balance pays exactly the real cost");
+  assert.equal(r.body.wallet, undefined);
+  assert.equal(db.store.get("users/gus/wallet/main"), undefined, "no credits touched");
+  // Not enough balance for the hold: refused before any AI runs.
+  const db2 = fakeDb();
+  await passLib.grantPlan(db2, "hal", { paymentId: "pay_h", productId: "ai_unlock_150" });
+  const low = await run(db2, "hal", "ac2");
+  assert.equal(low.status, 402);
+  assert.equal(low.body.code, "AI_BALANCE_LOW");
+  // No plan: welcome credits at the old fixed price.
+  const db3 = fakeDb();
+  const c = await run(db3, "ivy", "ac3");
+  assert.equal(c.status, 200, JSON.stringify(c.body));
+  assert.equal(c.body.wallet.charged, prices.AUTO_CUT_CREDITS.essential);
+  assert.equal(c.body.billing, undefined);
+  // Estimates are shown from the same table.
+  assert.ok(prices.autoCutEstimate("essential").inr < prices.autoCutEstimate("pro").inr);
+}
+
 console.log("byok: all tests passed");

@@ -130,7 +130,7 @@
       ui.make = false;
       openFill(item);
     } catch (err) {
-      ui.error = err.status === 402 ? `${err.message} Buy credits, or press "Make it here (free)".` : String(err.message || err);
+      ui.error = err.status === 402 ? `${err.message} Unlock AI at real prices on belvoid.com/pricing, or press "Make it here (free)".` : String(err.message || err);
     }
     ui.busy = false;
     render();

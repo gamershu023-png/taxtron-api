@@ -134,12 +134,22 @@ function apiStub(route, u) {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "2-plans.png") });
   const introAgain = await page.evaluate(() => localStorage.getItem("belvoid_pricing_intro_v1"));
   ok("the note is shown only once", introAgain === "1");
+  // 2.12.0: no credit packs anywhere; Auto-Cut shows welcome credits without a plan.
+  const tierCosts = () => page.$$eval("#aiCutTierSelector .tier-cost, #copilotTierSelector .tier-cost", (els) => els.map((e) => e.textContent.trim()));
+  const noPlanCosts = await tierCosts();
+  ok("without a plan, Auto-Cut tiers show welcome credits (12 / 45 / 90)", noPlanCosts.length === 6 && /^12 cr$/.test(noPlanCosts[0]) && /45 cr/.test(noPlanCosts[1]) && /90 cr/.test(noPlanCosts[2]), noPlanCosts.join(" | "));
+  const buyLabels = await page.$$eval("[data-buy-credits]", (b) => b.map((x) => x.textContent.trim()));
+  ok("old Buy credits buttons are now Get AI", buyLabels.length >= 2 && buyLabels.every((t) => t === "Get AI") && !/credit pack/i.test(await page.textContent("body")), buyLabels.join(","));
 
   // 2. ₹150 plan: balance, levels, roles.
   plan = "at_cost";
   await page.click('[data-byok="refresh"]');
   await page.waitForSelector("[data-byok-balance]");
   ok("AI balance is shown for the ₹150 plan", /₹100/.test(await page.textContent("[data-byok-balance]")));
+  await page.waitForFunction(() => /at cost/.test(document.querySelector("#aiCutTierSelector .tier-cost")?.textContent || ""), null, { timeout: 5000 }).catch(() => {});
+  const planCosts = await tierCosts();
+  ok("with the ₹150 plan, Auto-Cut tiers show the real ₹ price, not credits", planCosts.every((t) => /≈ ₹[\d.]+ at cost/.test(t) && !/cr\b/.test(t)), planCosts.slice(0, 3).join(" | "));
+  ok("Auto-Cut badge shows the plan", /AI at cost|Your own AI/.test(await page.textContent("#aiCutUltraStatus")));
   ok("only the ₹50 upgrade is offered now", (await page.$$eval('[data-byok="buy"]', (b) => b.map((x) => x.dataset.buy))).join() === "own_ai_upgrade_50");
   const dirModel = (lvl) => page.evaluate(() => document.querySelector('[data-role-model="director"]').value);
   ok("Balanced is the default level (director = Sonnet 5.5)", (await dirModel()) === "claude-sonnet-5-5");

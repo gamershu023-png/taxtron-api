@@ -47,6 +47,7 @@
 
       <nav class="nav" id="siteNav" aria-label="Main">
         <a href="/studio">Studio</a>
+        <a href="/pricing">Pricing</a>
         <a href="/edit">Web editor</a>
         <a href="/docs">Docs</a>
         <a href="/updates">Updates</a>
@@ -108,7 +109,7 @@
       <h2><span class="sec-num">02</span> Information We Collect</h2>
       <ul>
         <li><strong>Google Account &amp; Authentication Details:</strong> When you sign in with Google via Firebase Authentication (on web or via the secure <code>127.0.0.1</code> system-browser loopback handoff in Taxtron Studio PC), we receive your unique account ID (<code>uid</code>), display name, email address, and profile photo URL to sync your Unified Cloud Wallet across devices.</li>
-        <li><strong>Unified Cloud Wallet, Creator DNA &amp; Payment Receipts:</strong> Your AI credit balance (starting with <strong>30 free AI credits</strong>), optional Creator DNA style preferences (<code>styleProfile</code> for Ultra Self-Evolving runs), and verified Razorpay prepaid credit pack receipts (<strong>Starter 200 ₹199</strong>, <strong>Creator 550 ₹499</strong>, <strong>Studio Pro 1800 ₹1,499</strong>, <strong>Agency 5200 ₹3,999</strong>) are stored in Firebase Firestore under <code>users/{uid}/wallet/main</code> and its server-protected <code>transactions</code> subcollection.</li>
+        <li><strong>Unified Cloud Wallet, Creator DNA &amp; Payment Receipts:</strong> Your AI credit balance (starting with <strong>30 free AI credits</strong>), optional Creator DNA style preferences (<code>styleProfile</code> for Ultra Self-Evolving runs), your AI plan and AI balance (with a log of each AI action's model, tokens and real cost), and verified Razorpay receipts (including credit packs bought before December 12, 2026) are stored in Firebase Firestore under <code>users/{uid}/wallet/</code> and its server-protected subcollections.</li>
         <li><strong>Local-First Video Processing (Belvoid Studio for PC):</strong> Your raw 4K/1080p source footage, local proxies (<code>%LOCALAPPDATA%\TaxtronStudio\proxies</code>), timeline edits, and 0-credit FFmpeg GPU exports stay <strong>100% on your Windows PC</strong> and are never uploaded to our servers. Only when you explicitly trigger a <strong>Cloud AI Director</strong> run are lightweight compressed 16kHz mono audio tracks and timeline EDL metadata sent over HTTPS to <code>/api/auto-edit</code> or <code>/api/listen-analyze</code> solely to generate your edit plan.</li>
         <li><strong>AI Chat &amp; Tool Inputs:</strong> Prompts or queries entered into Taxtron AI chat, Creator Suite, or study tools may be stored in your signed-in account so you can access saved history.</li>
         <li><strong>Technical &amp; Diagnostic Data:</strong> Standard server logs (request timestamps, HTTP status codes, and anonymized error diagnostics) used strictly to prevent abuse, keep payments reliable, and improve stability.</li>
@@ -139,7 +140,7 @@
       <p>We rely on trusted, industry-standard service providers strictly to operate Belvoid &amp; Taxtron:</p>
       <ul>
         <li><strong>Google Firebase (Authentication &amp; Cloud Firestore):</strong> Manages secure Google Sign-In and user-scoped Firestore documents protected by strict server-only wallet write rules.</li>
-        <li><strong>Razorpay:</strong> Processes INR prepaid credit pack payments (UPI, Cards, Netbanking, Wallets) and handles refunds.</li>
+        <li><strong>Razorpay:</strong> Processes INR payments for AI plans and AI balance top-ups (UPI, Cards, Netbanking, Wallets) and handles refunds.</li>
         <li><strong>Cloud AI Model Providers (Google Gemini &amp; Anthropic Claude):</strong> Process user prompts, extracted mono audio tracks, and EDL JSON when executing Essential, Pro Studio, or Ultra AI Director runs.</li>
         <li><strong>Vercel / Web Hosting:</strong> Hosts our secure HTTPS API endpoints and web frontend.</li>
       </ul>

@@ -17,7 +17,7 @@ import { TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, reverseAiTopUp } 
  * Belvoid / Taxtron — Razorpay payments and credit wallet (`/api/export-payment`)
  *
  * Routed via vercel.json rewrites:
- *   POST /api/create-export-order   -> ?action=create-order   (signed-in user buys a credit pack)
+ *   POST /api/create-export-order   -> ?action=create-order   (signed-in user buys a plan or AI balance; credit packs retired in 2.12.0)
  *   POST /api/verify-export-payment -> ?action=verify-payment (checkout handler result)
  *   POST /api/razorpay-webhook      -> ?action=webhook        (Razorpay server-to-server events)
  *   GET  /api/credit-packs          -> ?action=packs          (public price list)
@@ -135,14 +135,10 @@ function packsPayload() {
     currency: "INR",
     signupFreeCredits: SIGNUP_FREE_CREDITS,
     runCosts: TIER_CREDIT_COSTS,
-    packs: Object.values(CREDIT_PACKS).map((p) => ({
-      id: p.id,
-      name: p.name,
-      credits: p.credits,
-      amountInr: p.amountInr,
-      ultraUnlocked: p.ultraUnlocked,
-      label: p.label
-    })),
+    // Credit packs are no longer sold (2.12.0). Older apps read this list: empty means "nothing to buy here".
+    packs: [],
+    creditPacksRetired: true,
+    pricingUrl: "https://belvoid.com/pricing/#plans",
     plans: plansPayload(),
     aiBalanceTopups: TOPUPS.map((t) => ({ id: t.id, amountInr: t.amountInr, label: t.label })),
     // Older apps read this key: it now describes the lifetime "Your own AI" unlock.
@@ -161,55 +157,18 @@ async function handleCreateOrder(req, body, res) {
   const topup = topupFor(packId || pack);
   if (topup) return handleCreateTopupOrder(req, res, { keyId, testMode, topup });
 
-  const creditPack = resolveCreditPack(packId || pack || tier || "starter_200");
-  const legacyTier = !creditPack && EXPORT_TIERS[tier] ? tier : "";
-  if (!creditPack && !legacyTier) {
-    return res.status(400).json({
-      error: "Unknown credit pack. Use starter_200, creator_550, studio_pro_1800 or agency_5200.",
-      supportedCreditPacks: Object.keys(CREDIT_PACKS)
+  // Credit packs and the old per-export packs are no longer sold (2.12.0). Orders paid before
+  // that still verify, credit and refund below. New AI money goes through the plans + AI balance.
+  if (resolveCreditPack(packId || pack || tier) || EXPORT_TIERS[tier] || (!packId && !pack && !tier)) {
+    return res.status(410).json({
+      error: "Credit packs are no longer sold. AI now runs at the real provider price: unlock it once (₹150, or ₹200 with your own AI) and top up your AI balance at belvoid.com/pricing. Credits you already have keep working.",
+      code: "CREDIT_PACKS_RETIRED",
+      pricingUrl: "https://belvoid.com/pricing/#plans",
+      plans: plansPayload(),
+      aiBalanceTopups: TOPUPS.map((t) => ({ id: t.id, amountInr: t.amountInr }))
     });
   }
-
-  let uid = "";
-  if (creditPack) {
-    uid = await verifiedUid(req);
-    if (!uid) {
-      return res.status(401).json({
-        error: "Sign in with Google before buying credits, so they land in your wallet.",
-        code: "AUTH_REQUIRED"
-      });
-    }
-  }
-
-  const selected = creditPack || EXPORT_TIERS[legacyTier];
-  const receipt = `${creditPack ? "bv_wallet" : "tx_edit"}_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
-
-  const order = await razorpayApi(req, "POST", "/orders", {
-    amount: selected.amountPaise,
-    currency: "INR",
-    receipt,
-    notes: {
-      product: creditPack ? WALLET_PRODUCT : LEGACY_PRODUCT,
-      ...(creditPack
-        ? { packId: creditPack.id, packName: creditPack.name, uid, userId: uid }
-        : { tier: legacyTier, userId: cleanUid(body.uid || body.userId) || "guest" }),
-      credits: String(selected.credits),
-      projectTitle: String(projectTitle).slice(0, 80)
-    }
-  });
-
-  return res.status(200).json({
-    orderId: order.id,
-    amount: order.amount,
-    currency: order.currency,
-    keyId,
-    testMode,
-    tier: creditPack ? creditPack.id : legacyTier,
-    ...(creditPack ? { packId: creditPack.id, packName: creditPack.name, ultraUnlocked: creditPack.ultraUnlocked } : {}),
-    credits: selected.credits,
-    displayInr: selected.displayInr,
-    label: selected.label
-  });
+  return res.status(400).json({ error: "Unknown product. See belvoid.com/pricing for what can be bought.", code: "UNKNOWN_PRODUCT" });
 }
 
 async function handleCreatePlanOrder(req, res, { keyId, testMode, spec }) {

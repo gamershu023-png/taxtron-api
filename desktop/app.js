@@ -36,6 +36,7 @@ import {
   APP_VERSION
 } from "./tauri-bridge.js";
 import { FirebaseWalletClient, AI_API_BASE } from "./firebase-wallet.js";
+import { autoCutEstimate, AUTO_CUT_CREDITS, AUTO_CUT_CAP_INR } from "./ai-prices.js";
 import {
   BUILTIN_EDITOR_PACKS,
   applyEditorPackToStore,
@@ -97,11 +98,32 @@ const state = {
 // Host object shared with the Belvoid Studio modules (`studioHost.ai` = AI Studio, set on install).
 let studioHost = null;
 
+// AI Auto-Cut tiers. With a plan (₹150 / ₹200) a run costs the real provider price from the AI
+// balance (estimate from ai-prices.js); without one, the welcome credits pay the old fixed price.
 const TIER_META = {
-  essential: { label: "Essential • 12 cr", cost: 12 },
-  pro: { label: "Pro Studio • 45 cr", cost: 45 },
-  ultra: { label: "Ultra Self-Evolving • 90 cr", cost: 90 }
+  essential: { name: "Essential", short: "Essential", cost: AUTO_CUT_CREDITS.essential },
+  pro: { name: "Pro Studio", short: "Pro Studio", cost: AUTO_CUT_CREDITS.pro },
+  ultra: { name: "Ultra Self-Evolving", short: "Ultra", cost: AUTO_CUT_CREDITS.ultra }
 };
+function hasAiPlan() {
+  return Boolean(studioHost?.ownAi?.atCost);
+}
+function tierPrice(tier) {
+  return hasAiPlan() ? `${autoCutEstimate(tier).text} at cost` : `${TIER_META[tier].cost} cr`;
+}
+function tierLabel(tier, short = false) {
+  return `${short ? TIER_META[tier].short : TIER_META[tier].name} • ${tierPrice(tier)}`;
+}
+function refreshTierLabels() {
+  document.querySelectorAll(".tier-option[data-tier]").forEach((btn) => {
+    const t = btn.dataset.tier;
+    const el = btn.querySelector(".tier-cost");
+    if (TIER_META[t] && el) el.textContent = el.hasAttribute("data-price-only") ? tierPrice(t) : tierLabel(t, true);
+    if (TIER_META[t]) btn.title = hasAiPlan() ? `Real provider price, never more than ₹${AUTO_CUT_CAP_INR} a run, from your AI balance` : `${TIER_META[t].cost} welcome credits a run. Unlock AI at real prices on belvoid.com/pricing`;
+  });
+  if ($("aiCutTierBadge") && TIER_META[state.selectedTier]) $("aiCutTierBadge").textContent = tierLabel(state.selectedTier);
+  if ($("aiCutUltraStatus")) $("aiCutUltraStatus").textContent = hasAiPlan() ? (studioHost?.byok?.plan === "own_ai" ? "Your own AI" : "AI at cost") : !walletClient?.user ? "Signed out" : "Welcome credits";
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -2991,17 +3013,22 @@ function setSelectedTier(tier) {
   document.querySelectorAll(".tier-option").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tier === tier);
   });
-  $("aiCutTierBadge").textContent = TIER_META[tier].label;
+  refreshTierLabels();
 }
 
-// Credit packs are sold on the website (Razorpay checkout); the wallet listener picks up new credits live.
-const BUY_CREDITS_URL = "https://belvoid.com/studio/?buy=creator_550#buy-credits";
+// Credit packs are no longer sold (2.12.0). "Get AI" opens AI & costs (plans + AI balance), or the
+// pricing page when that window isn't loaded. [data-buy-credits] is kept so older markup still works.
+const PRICING_URL = "https://belvoid.com/pricing/#plans";
 
 function openBuyCredits() {
-  openExternalUrl(BUY_CREDITS_URL).catch((err) => {
-    showToast(`Could not open the browser: ${err?.message || err}. Go to belvoid.com/studio to buy credits.`, "error");
+  if (studioHost?.ownAi?.open) {
+    studioHost.ownAi.open();
+    return;
+  }
+  openExternalUrl(PRICING_URL).catch((err) => {
+    showToast(`Could not open the browser: ${err?.message || err}. Go to belvoid.com/pricing.`, "error");
   });
-  showToast("Buy a pack on belvoid.com with the same Google account. Your balance here updates by itself.", "info");
+  showToast("Unlock AI once on belvoid.com/pricing with the same Google account. It shows up here by itself.", "info");
 }
 
 document.addEventListener("click", (e) => {
@@ -3014,7 +3041,9 @@ document.addEventListener("click", (e) => {
 // Coming back from the browser after paying: re-read the wallet in case the live listener lagged.
 window.addEventListener("focus", () => {
   if (walletClient?.user) walletClient.refreshWallet?.().catch?.(() => {});
+  refreshTierLabels();
 });
+
 
 function showApiRecovery(title, message, { offerBuy = false } = {}) {
   state.lastApiRecovery = { title, message };
@@ -3085,9 +3114,9 @@ async function runCloudAiAutoEdit(promptOverride = null) {
   if (!token && (tier === "pro" || tier === "ultra")) {
     showAuthRecovery(
       "Sign In Required",
-      `Sign in with Google to run ${TIER_META[tier].label}, or switch to Essential / Local Peak Cut (0 cr).`
+      `Sign in with Google to run ${tierLabel(tier)}, or switch to Essential / Local Peak Cut (0 cr).`
     );
-    showToast(`Sign in with Firebase Auth first to run ${TIER_META[tier].label}.`, "error");
+    showToast(`Sign in with Firebase Auth first to run ${tierLabel(tier)}.`, "error");
     return;
   }
 
@@ -3104,8 +3133,8 @@ async function runCloudAiAutoEdit(promptOverride = null) {
   state.isAiRunning = true;
   if ($("copilotRunAiBtn")) $("copilotRunAiBtn").disabled = true;
   if ($("aiCutRunBtn")) $("aiCutRunBtn").disabled = true;
-  if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = `Running ${TIER_META[tier].label}...`;
-  updateOnboardingAndJourneyUi(`Running Cloud AI (${TIER_META[tier].label})...`);
+  if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = `Running ${tierLabel(tier)}...`;
+  updateOnboardingAndJourneyUi(`Running Cloud AI (${tierLabel(tier)})...`);
 
   try {
     const rawPromptText =
@@ -3193,10 +3222,16 @@ async function runCloudAiAutoEdit(promptOverride = null) {
     }
 
     if (res.status === 402) {
-      const msg = `Insufficient credits for ${tier}: needs ${data.required ?? TIER_META[tier].cost} cr, balance is ${data.balance ?? 0} cr. Your timeline is preserved.`;
-      showApiRecovery("Not enough credits", `${msg} Buy a credit pack, or keep editing and exporting on this PC for free.`, { offerBuy: true });
+      const lowBalance = data.code === "AI_BALANCE_LOW";
+      const msg = lowBalance
+        ? `${data.error || "Your AI balance is too low for this run."} Your timeline is preserved.`
+        : `${TIER_META[tier].name} needs ${data.required ?? TIER_META[tier].cost} credits and you have ${data.balance ?? 0}. Your timeline is preserved.`;
+      const next = lowBalance
+        ? "Add AI balance in AI & costs, or keep editing and exporting on this PC for free."
+        : "Unlock Belvoid AI at cost (₹150 once, real provider prices) in AI & costs, or keep editing and exporting on this PC for free.";
+      showApiRecovery(lowBalance ? "AI balance too low" : "Not enough credits", `${msg} ${next}`, { offerBuy: true });
       showToast(msg, "error");
-      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = "Not enough credits";
+      if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = lowBalance ? "AI balance too low" : "Not enough credits";
       return;
     }
 
@@ -3206,6 +3241,10 @@ async function runCloudAiAutoEdit(promptOverride = null) {
 
     if (data.wallet || data.styleProfile) {
       walletClient.applyServerWalletUpdate(data.wallet, data.styleProfile);
+    }
+    if (data.billing === "at_cost" && data.cost) {
+      showToast(`${TIER_META[tier].name} done · real cost ₹${Number(data.cost.inr || 0).toFixed(2)} from your AI balance (now ₹${Number(data.aiBalanceInr || 0).toFixed(2)}).`, "success");
+      studioHost?.byok?.refreshPass?.({ force: true })?.catch?.(() => {});
     }
 
     if (data.edl) {
@@ -4455,7 +4494,6 @@ async function bootstrap() {
       if ($("copilotSignInBtn")) $("copilotSignInBtn").textContent = "Sign Out";
       if ($("aiCutSignInBtn")) $("aiCutSignInBtn").textContent = "Sign Out";
       if ($("copilotAuthStatus")) $("copilotAuthStatus").textContent = snap.user.email || snap.user.displayName;
-      if ($("aiCutUltraStatus")) $("aiCutUltraStatus").textContent = snap.wallet.ultraUnlocked ? "Ultra Unlocked" : "Standard";
       clearAuthRecovery();
     } else if (snap.signInPending) {
       if ($("topWalletBadge")) $("topWalletBadge").textContent = "Sign-In Pending...";
@@ -4466,7 +4504,6 @@ async function bootstrap() {
       if ($("copilotSignInBtn")) $("copilotSignInBtn").textContent = "Cancel";
       if ($("aiCutSignInBtn")) $("aiCutSignInBtn").textContent = "Cancel";
       if ($("copilotAuthStatus")) $("copilotAuthStatus").textContent = "Check Browser";
-      if ($("aiCutUltraStatus")) $("aiCutUltraStatus").textContent = "Standard";
       clearAuthRecovery();
     } else {
       if ($("topWalletBadge")) $("topWalletBadge").textContent = snap.offline ? "Offline mode" : "Credits: sign in";
@@ -4477,7 +4514,6 @@ async function bootstrap() {
       if ($("copilotSignInBtn")) $("copilotSignInBtn").textContent = "Sign In";
       if ($("aiCutSignInBtn")) $("aiCutSignInBtn").textContent = "Sign In";
       if ($("copilotAuthStatus")) $("copilotAuthStatus").textContent = snap.offline ? "Offline Mode" : "Signed Out";
-      if ($("aiCutUltraStatus")) $("aiCutUltraStatus").textContent = "Standard";
       if (snap.lastAuthError) {
         showAuthRecovery("Sign-In Recovery", snap.lastAuthError);
       } else {
@@ -4485,6 +4521,7 @@ async function bootstrap() {
       }
     }
     if ($("aiCutDnaJson")) $("aiCutDnaJson").textContent = JSON.stringify(snap.wallet.styleProfile || {}, null, 2);
+    refreshTierLabels();
   });
 
   // Connect Tauri v2 Desktop Runtime & FFmpeg progress listener
@@ -4639,6 +4676,9 @@ async function bootstrap() {
       }
     }
   });
+  // AI Auto-Cut prices follow the plan: real cost with a plan, welcome credits without.
+  studioHost.byok?.onChange?.(() => refreshTierLabels());
+  refreshTierLabels();
 }
 
 function getActivePack() {

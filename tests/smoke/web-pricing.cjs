@@ -56,6 +56,21 @@ const ok = (name, pass, detail = "") => {
   await page.waitForFunction(() => document.documentElement.dataset.pricingReady === "1");
   ok("old credit-pack links explain that packs are replaced", /replaced by real AI prices/.test(await page.textContent("#packStatus")));
 
+  // 2.12.0: the old credit packs are gone from every page; Auto-Cut shows real ₹ prices.
+  // Legal pages may still name the retired packs in a "no longer sold" sentence; nothing else may.
+  const OLD_PRICES = /₹199|₹499|₹1,499|₹3,999/;
+  const OLD_NAMES = /Starter 200|Creator 550|Studio Pro 1800|Agency 5200/;
+  const OLD_BTNS = '[data-buy-pack^="starter_"], [data-buy-pack^="creator_"], [data-buy-pack^="studio_pro"], [data-buy-pack^="agency_"], [data-buy-tier^="starter_"], [data-buy-tier^="creator_"], [data-buy-tier^="studio_pro"]';
+  for (const url of ["/", "/studio/", "/terms/", "/shipping/", "/refund/", "/contact/", "/aboutus/", "/privacy/", "/docs/", "/profile.html", "/edit/"]) {
+    await page.goto(`http://app.localhost${url}`, { waitUntil: "domcontentloaded" });
+    const oldButtons = (await page.$$(OLD_BTNS)).length;
+    const sentences = (await page.textContent("body")).replace(/\s+/g, " ").split(/(?<=[.!?])\s/);
+    const bad = sentences.filter((t) => OLD_PRICES.test(t) || (OLD_NAMES.test(t) && !/no longer|sold until|bought before|earlier/i.test(t)));
+    ok(`${url}: no old credit-pack buttons or prices`, oldButtons === 0 && bad.length === 0, bad[0] ? bad[0].slice(0, 120) : `${oldButtons} buttons`);
+  }
+  await page.goto("http://app.localhost/");
+  ok("home page Auto-Cut tiers show real ₹ prices", /≈ ₹4/.test(await page.textContent("#pricing")) && (await page.$$('#pricing [data-buy-pack="ai_unlock_150"]')).length === 1);
+
   const phone = await browser.newContext({ ...devices["iPhone 13"] });
   await serveRepo(phone);
   const pp = await phone.newPage();

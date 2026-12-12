@@ -21,7 +21,7 @@ company lets third-party apps use them. Later: Claude Platform "linked billing"
 - Web editor: not offered (credits only), because a browser page can't keep a key safe.
 
 ## Pass (server)
-- Product `byok_pass_3m`: ₹200 one-time, 90 days, no auto-renewal; buying again adds 90 days to the current end. Full refund on request within 7 calendar days (the 90 days are removed when the refund is processed).
+- (Retired in 2.11.0, replaced by the lifetime `own_ai_200` plan; active 3-month passes became Your own AI for life.) Product `byok_pass_3m` was: ₹200 one-time, 90 days, no auto-renewal; buying again added 90 days to the current end. Full refund on request within 7 calendar days (the 90 days were removed when the refund was processed).
 - Order/verify/webhook in `api/export-payment.js` (same rewrites as credit packs); grant/revoke in `api/_lib/byok-pass.js`; doc `users/{uid}/wallet/byok_pass` (client read, server write). Idempotent by payment id; refund revokes once per refund id.
 - `POST /api/ai-assist {task:"copilot", action:"byok"}` -> `{ok, enabled, signedIn, pass:{active, expiresAt, daysLeft}, offer, brain}`. `brain` (system prompt, tools, model list with prices, limits) only for an active pass while `BYOK_ENABLED` and `COPILOT_ENABLED` are not "false". The app caches the brain until the pass ends.
 

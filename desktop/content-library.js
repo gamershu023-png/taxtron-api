@@ -376,7 +376,7 @@ export function installContentLibrary(host, registry) {
       ui.make = false;
       openFill(item);
     } catch (err) {
-      ui.error = err?.status === 402 ? `${err.message} Buy credits in the AI Cut tab, or press "Make on this PC (free)".` : String(err?.message || err);
+      ui.error = err?.status === 402 ? `${err.message} Unlock Belvoid AI at cost in AI & costs, or press "Make on this PC (free)".` : String(err?.message || err);
     }
     ui.busy = false;
     render();

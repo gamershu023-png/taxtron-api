@@ -251,7 +251,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     if (String(err?.code || "").startsWith("BYOK") || (ui.runEngine && ui.runEngine !== "credits" && err?.message && err?.name !== "AbortError")) return String(err.message);
     if (s === 401) return "Please sign in first (top right). New accounts get 30 free credits.";
     if (err?.code === "AI_BALANCE_LOW") return `Your AI balance is too low for this (about ${d.neededInr ? `₹${d.neededInr}` : "a few rupees"} needed). Top up in AI & costs, then try again.`;
-    if (s === 402 || err?.code === "INSUFFICIENT_CREDITS") return `This needs ${d.required ?? "more"} credits and you have ${d.balance ?? 0}. Buy a credit pack, then try again.`;
+    if (s === 402 || err?.code === "INSUFFICIENT_CREDITS") return `This needs ${d.required ?? "more"} credits and you have ${d.balance ?? 0}. Unlock Belvoid AI at cost (₹150 once, real provider prices) in AI & costs, then try again.`;
     if (s === 429) return `You've asked a lot in a short time. Please try again in ${Math.ceil((d.retryAfterSec || 60) / 60)} min.`;
     if (s === 503) return "Copilot is switched off for a short while. Your other tools still work.";
     if (s === 409) return "This plan went out of date. Please ask again.";
@@ -437,7 +437,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     const bal = Number(walletClient?.wallet?.balance);
     if (!byokCall && !atCostNow() && Number.isFinite(bal) && est.credits > bal) {
       ui.phase = "error";
-      ui.error = `This needs about ${est.credits} credits and you have ${bal}. Buy a credit pack, then try again.`;
+      ui.error = `This needs about ${est.credits} credits and you have ${bal}. Unlock Belvoid AI at cost (₹150 once, real provider prices) in AI & costs, then try again.`;
       render();
       return;
     }
@@ -1134,9 +1134,9 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       }
       case "error": {
         const signin = /sign in/i.test(ui.error);
-        const buy = /credit pack/i.test(ui.error);
+        const buy = /AI & costs|AI balance/i.test(ui.error);
         const own = String(ui.errorCode || "").startsWith("BYOK") || /your own ai|pass|Your own AI/i.test(ui.error);
-        return `${chatHtml()}<div class="bv-cp-card"><div class="bv-cp-warn">${esc(ui.error)}</div><div class="bv-cp-btns">${signin ? `<button type="button" class="btn btn-xs btn-primary" data-cp="signin">Sign in</button>` : ""}${buy ? `<button type="button" class="btn btn-xs btn-gold" data-cp="buy">Buy credits</button>` : ""}${own ? `<button type="button" class="btn btn-xs btn-gold" data-cp="own-ai">Your own AI…</button>` : ""}<button type="button" class="btn btn-xs" data-cp="again">OK</button></div></div>`;
+        return `${chatHtml()}<div class="bv-cp-card"><div class="bv-cp-warn">${esc(ui.error)}</div><div class="bv-cp-btns">${signin ? `<button type="button" class="btn btn-xs btn-primary" data-cp="signin">Sign in</button>` : ""}${buy ? `<button type="button" class="btn btn-xs btn-gold" data-cp="buy">Get AI</button>` : ""}${own ? `<button type="button" class="btn btn-xs btn-gold" data-cp="own-ai">Your own AI…</button>` : ""}<button type="button" class="btn btn-xs" data-cp="again">OK</button></div></div>`;
       }
       default:
         return store.edl.videoClips.length

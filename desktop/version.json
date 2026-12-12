@@ -1,20 +1,19 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.11.0",
+  "latestVersion": "2.12.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-12",
-  "title": "Belvoid Studio 2.11.0",
+  "title": "Belvoid Studio 2.12.0",
   "highlights": [
-    "New: open AI pricing. Every AI action shows the real Claude, Gemini or Sarvam price before it runs and the exact cost after, in rupees and dollars",
-    "Belvoid AI at cost: unlock once for ₹150 and use AI at the providers' price with zero markup, paid from an AI balance you top up",
-    "Your own AI: unlock once for ₹200 (₹50 if you're on the ₹150 plan) to also use your own OpenRouter, Claude or Gemini account. Old 3-month passes now last for life",
-    "Saver, Balanced or Best: one click picks the AI model for every role, or choose a model for the director, transcriber, clip finder, writer, voice, reframer and designer one by one, with how much each role matters",
-    "AI & costs window (AI menu): plans side by side, your AI balance, usage history and the full price table with sources",
-    "Editing stays free and your welcome credits keep working"
+    "Old pricing removed: credit packs and the old Starter, Creator, Studio Pro and Agency prices are gone from the app, the web editor and belvoid.com",
+    "AI Auto-Cut now runs at the real AI price with a plan: about ₹4 for Essential and ₹10 for Pro Studio on a 1-minute clip, never more than ₹28, with the exact cost shown after each run",
+    "Ultra is open to every plan, no pack needed",
+    "\"Get AI\" buttons open AI & costs, where you unlock AI once (₹150, or ₹200 with your own AI) and top up your AI balance",
+    "Credits you already have keep working, and earlier pass and pack buyers keep everything they paid for"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.11.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.12.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

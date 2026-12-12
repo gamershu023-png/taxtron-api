@@ -353,7 +353,7 @@ async function handleGenerateAction(req, body, res) {
     ) return;
     if (!(await hasServerVerifiedProCredits(req, verifiedUid).catch(() => false))) {
       return res.status(403).json({
-        error: "Pro AI Image generation requires an active Unified Cloud Wallet balance (sign in for 30 free AI credits or top up from ₹199). Use Instant Free Stock mode for $0!"
+        error: "AI images need credits or a Belvoid AI plan (belvoid.com/pricing). Free stock mode costs nothing."
       });
     }
 

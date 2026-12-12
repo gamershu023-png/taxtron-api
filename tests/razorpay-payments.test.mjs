@@ -83,26 +83,37 @@ async function call({ url = "/api/export-payment", query = {}, body, headers = {
   return { status: statusCode, body: json };
 }
 
+// Credit packs are no longer sold (2.12.0), but orders paid before that must still verify, credit and
+// refund. This makes an order the way the old create-order did (uid from the verified token in notes).
+const { CREDIT_PACKS } = await import("../api/_lib/wallet.js");
+async function oldOrder(rzp, uid, packId) {
+  const pack = CREDIT_PACKS[packId];
+  const res = await rzp.fetchImpl("https://api.razorpay.com/v1/orders", { method: "POST", body: JSON.stringify({ amount: pack.amountPaise, currency: "INR", notes: { product: "taxtron_credit_wallet", packId, packName: pack.name, uid, userId: uid, credits: String(pack.credits) } }) });
+  const o = await res.json();
+  return { status: 200, body: { orderId: o.id, amount: o.amount } };
+}
+
 const sign = (orderId, paymentId) => crypto.createHmac("sha256", "test_secret").update(`${orderId}|${paymentId}`).digest("hex");
 const wallet = (db, uid) => db.store.get(`users/${uid}/wallet/main`);
 
-/* 1. Buying needs a signed-in user */
+/* 1. Credit packs are no longer sold: every pack id (and the old export packs) gets 410 with the new plans */
 {
   const db = fakeDb(), rzp = fakeRazorpay();
-  const r = await call({ query: { action: "create-order" }, body: { packId: "creator_550", uid: "someone" }, db, rzp });
-  assert.equal(r.status, 401);
-  assert.equal(r.body.code, "AUTH_REQUIRED");
+  for (const body of [{ packId: "creator_550", uid: "someone" }, { packId: "agency_5200" }, { tier: "single_reel" }, {}]) {
+    const r = await call({ query: { action: "create-order" }, body, headers: { authorization: "Bearer tok_alice" }, db, rzp });
+    assert.equal(r.status, 410, JSON.stringify(body));
+    assert.equal(r.body.code, "CREDIT_PACKS_RETIRED");
+    assert.ok(r.body.plans && r.body.pricingUrl.includes("/pricing"));
+  }
+  assert.equal(rzp.orders.size, 0, "no Razorpay order is created");
 }
 
 /* 2. Happy path: order -> pay -> verify credits once; repeated verify does not double-credit */
 {
   const db = fakeDb(), rzp = fakeRazorpay();
   const auth = { authorization: "Bearer tok_alice" };
-  const o = await call({ query: { action: "create-order" }, body: { packId: "creator_550", uid: "mallory" }, headers: auth, db, rzp });
-  assert.equal(o.status, 200);
+  const o = await oldOrder(rzp, "alice", "creator_550");
   assert.equal(o.body.amount, 49900);
-  assert.equal(o.body.testMode, true);
-  assert.equal(rzp.orders.get(o.body.orderId).notes.uid, "alice", "uid comes from the token, not the body");
 
   const p = rzp.pay(o.body.orderId);
   const v1 = await call({
@@ -139,7 +150,7 @@ const wallet = (db, uid) => db.store.get(`users/${uid}/wallet/main`);
 /* 3. Bad signature, wrong account, and a cheaper payment are refused */
 {
   const db = fakeDb(), rzp = fakeRazorpay();
-  const o = await call({ query: { action: "create-order" }, body: { packId: "agency_5200" }, headers: { authorization: "Bearer tok_bob" }, db, rzp });
+  const o = await oldOrder(rzp, "bob", "agency_5200");
   const p = rzp.pay(o.body.orderId);
   const bad = await call({ query: { action: "verify-payment" }, body: { razorpay_order_id: o.body.orderId, razorpay_payment_id: p.id, razorpay_signature: "00".repeat(32) }, db, rzp });
   assert.equal(bad.status, 400);
@@ -158,7 +169,7 @@ const wallet = (db, uid) => db.store.get(`users/${uid}/wallet/main`);
 /* 4. Checkout closed / payment failed: nothing is credited; an authorized payment is captured */
 {
   const db = fakeDb(), rzp = fakeRazorpay();
-  const o = await call({ query: { action: "create-order" }, body: { packId: "starter_200" }, headers: { authorization: "Bearer tok_cara" }, db, rzp });
+  const o = await oldOrder(rzp, "cara", "starter_200");
   const failed = rzp.pay(o.body.orderId, { status: "failed" });
   const f = await call({ query: { action: "verify-payment" }, body: { razorpay_order_id: o.body.orderId, razorpay_payment_id: failed.id, razorpay_signature: sign(o.body.orderId, failed.id) }, db, rzp });
   assert.equal(f.status, 402);
@@ -173,7 +184,7 @@ const wallet = (db, uid) => db.store.get(`users/${uid}/wallet/main`);
 /* 5. Webhook alone credits (user closed the tab), then a refund takes the credits back once */
 {
   const db = fakeDb(), rzp = fakeRazorpay();
-  const o = await call({ query: { action: "create-order" }, body: { packId: "studio_pro_1800" }, headers: { authorization: "Bearer tok_dev" }, db, rzp });
+  const o = await oldOrder(rzp, "dev", "studio_pro_1800");
   const p = rzp.pay(o.body.orderId);
   const hookSig = (s) => crypto.createHmac("sha256", "hook_secret").update(s).digest("hex");
   const paid = JSON.stringify({ event: "order.paid", payload: { order: { entity: rzp.orders.get(o.body.orderId) }, payment: { entity: p } } });
@@ -196,7 +207,7 @@ const wallet = (db, uid) => db.store.get(`users/${uid}/wallet/main`);
   assert.equal(wallet(db, "dev").balance, 830);
 
   // A payment refunded before anyone verified it is never credited.
-  const o2 = await call({ query: { action: "create-order" }, body: { packId: "starter_200" }, headers: { authorization: "Bearer tok_dev" }, db, rzp });
+  const o2 = await oldOrder(rzp, "dev", "starter_200");
   const p2 = rzp.pay(o2.body.orderId);
   p2.amount_refunded = 19900; p2.refund_status = "full";
   const v = await call({ query: { action: "verify-payment" }, body: { razorpay_order_id: o2.body.orderId, razorpay_payment_id: p2.id, razorpay_signature: sign(o2.body.orderId, p2.id) }, db, rzp });
@@ -208,11 +219,11 @@ const wallet = (db, uid) => db.store.get(`users/${uid}/wallet/main`);
 {
   const db = fakeDb(), rzp = fakeRazorpay();
   const packs = await call({ url: "/api/credit-packs", query: { action: "packs" }, method: "GET", db, rzp });
-  assert.deepEqual(packs.body.packs.map((p) => [p.id, p.amountInr, p.credits]), [
-    ["starter_200", 199, 200], ["creator_550", 499, 550], ["studio_pro_1800", 1499, 1800], ["agency_5200", 3999, 5200]
-  ]);
+  assert.deepEqual(packs.body.packs, [], "no credit packs on sale");
+  assert.equal(packs.body.creditPacksRetired, true);
+  assert.ok(packs.body.plans && packs.body.aiBalanceTopups.length === 4);
   delete process.env.RAZORPAY_KEY_SECRET;
-  const r = await call({ query: { action: "create-order" }, body: { packId: "starter_200" }, headers: { authorization: "Bearer tok_x" }, db, rzp });
+  const r = await call({ query: { action: "create-order" }, body: { packId: "ai_unlock_150" }, headers: { authorization: "Bearer tok_x" }, db, rzp });
   assert.equal(r.status, 503);
   process.env.RAZORPAY_KEY_SECRET = "test_secret";
 }

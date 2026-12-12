@@ -286,6 +286,9 @@ export function installBelvoidStudio(baseHost) {
   installCopilotPanel(host, registry, { ai });
   host.ai = ai;
   baseHost.ai = ai;
+  // app.js reads the plan for AI Auto-Cut prices (2.12.0).
+  baseHost.ownAi = host.ownAi;
+  baseHost.byok = host.byok;
   if (window.__TAXTRON_DESKTOP__) window.__TAXTRON_DESKTOP__.ai = ai;
 
   // Templates & ideas: the shared template library (same 42 looks as the web editor)

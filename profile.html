@@ -1575,7 +1575,7 @@
         <div style="display:flex;flex-direction:column;gap:16px;">
           <div class="card-top-bar">
             <span class="card-kicker">02 · Unified Cloud Wallet</span>
-            <span id="walletUltraStatus" class="badge-pill">Ultra Locked · Unlock via Pro 1800</span>
+            <span id="walletUltraStatus" class="badge-pill neutral">Welcome &amp; earlier credits</span>
           </div>
 
           <div class="wallet-hero-row">
@@ -1595,8 +1595,8 @@
 
           <div class="wallet-meter-box">
             <div class="wallet-meter-head">
-              <span id="walletMeterLabel">Credit Allocation Meter</span>
-              <span id="walletMeterRatio" style="color: var(--accent); font-weight: 700;">30 / 200 cr benchmark</span>
+              <span id="walletMeterLabel">Credits left</span>
+              <span id="walletMeterRatio" style="color: var(--accent); font-weight: 700;">30 cr</span>
             </div>
             <div class="wallet-meter-track">
               <div id="walletMeterFill" class="wallet-meter-fill" style="width: 15%;"></div>
@@ -1613,19 +1613,19 @@
             <div class="tier-mini">
               <span class="tier-mini-tag">Cloud AI</span>
               <strong>Essential</strong>
-              <span class="tier-mini-cost">12 cr / run</span>
+              <span class="tier-mini-cost">12 cr or ≈ ₹4 / run</span>
               <span class="tier-mini-runs" id="runsEssential">2 runs available</span>
             </div>
             <div class="tier-mini">
               <span class="tier-mini-tag">Cloud AI · PC</span>
               <strong>Pro Studio</strong>
-              <span class="tier-mini-cost">45 cr / run</span>
+              <span class="tier-mini-cost">45 cr or ≈ ₹10 / run</span>
               <span class="tier-mini-runs" id="runsPro">0 runs available</span>
             </div>
             <div class="tier-mini ultra-tier">
               <span class="tier-mini-tag">Self-Evolving</span>
               <strong>Ultra DNA</strong>
-              <span class="tier-mini-cost">90 cr / run</span>
+              <span class="tier-mini-cost">90 cr or ≈ ₹11 / run</span>
               <span class="tier-mini-runs" id="runsUltra">0 runs available</span>
             </div>
           </div>
@@ -1633,11 +1633,11 @@
 
         <div class="wallet-footer-actions">
           <div class="wallet-packs-note">
-            <strong>No Subscriptions:</strong> Prepaid packs from ₹199 (Starter 200) to ₹3,999 (Agency 5200).
+            <strong>No subscriptions:</strong> credit packs are no longer sold. Unlock AI once (₹150, or ₹200 with your own AI) and pay the real provider price from your AI balance. Credits you have keep working.
           </div>
           <div class="wallet-btn-row">
             <a href="/studio#pricing" class="btn btn-secondary btn-sm">Compare Tiers</a>
-            <a href="/shipping" class="btn btn-primary btn-sm">Top-Up Packs &amp; Pricing →</a>
+            <a href="/pricing" class="btn btn-primary btn-sm">AI plans &amp; prices →</a>
           </div>
         </div>
       </article>
@@ -1716,7 +1716,7 @@
               <div class="activity-empty-glyph" aria-hidden="true">✦</div>
               <strong>No Credit Events Recorded Yet</strong>
               <p>
-                Your 30 starter credits are ready. Run an AI Director cut in Belvoid Studio or the web editor, or add a prepaid credit pack — every credit movement appears here live.
+                Your 30 starter credits are ready. Run an AI Director cut in Belvoid Studio or the web editor, or unlock AI at real prices on the pricing page. Every credit movement appears here live.
               </p>
             </div>
           </div>
@@ -1738,6 +1738,7 @@
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/studio">Studio</a>
+        <a href="/pricing">Pricing</a>
         <a href="/edit">Web editor</a>
         <a href="/docs">Docs</a>
         <a href="/books">Books</a>
@@ -1986,39 +1987,27 @@
         if (ultraUnlocked) {
           accountTierBadge.textContent = "Ultra Creator Tier";
           accountTierBadge.className = "badge-pill gold";
-        } else if (lifetime >= 550) {
-          accountTierBadge.textContent = "Creator Wallet";
-          accountTierBadge.className = "badge-pill";
-        } else if (lifetime > 0) {
-          accountTierBadge.textContent = "Starter Plus";
-          accountTierBadge.className = "badge-pill";
         } else {
-          accountTierBadge.textContent = "Starter Creator";
+          accountTierBadge.textContent = "Belvoid Creator";
           accountTierBadge.className = "badge-pill gold";
         }
       }
 
       if (walletUltraStatus) {
-        if (ultraUnlocked) {
-          walletUltraStatus.textContent = "✦ Ultra Creator DNA Unlocked";
-          walletUltraStatus.className = "badge-pill gold";
-        } else {
-          walletUltraStatus.textContent = "Ultra Unlocked via Studio Pro 1800";
-          walletUltraStatus.className = "badge-pill neutral";
-        }
+        // Ultra is open to everyone since 2.12.0 (welcome credits or a plan); packs are no longer sold.
+        walletUltraStatus.textContent = "Welcome & earlier credits";
+        walletUltraStatus.className = "badge-pill neutral";
       }
 
-      // Dynamic benchmark ceiling for visual allocation bar
-      const ceiling = balance > 1800 ? 5200 : balance > 550 ? 1800 : balance > 200 ? 550 : 200;
+      // Visual bar: how many Ultra runs (90 cr) the credits still cover, up to 10.
+      const ceiling = Math.max(90 * 10, balance);
       const pct = Math.min(100, Math.max(4, Math.round((balance / ceiling) * 100)));
       if (walletMeterFill) walletMeterFill.style.width = `${pct}%`;
       if (walletMeterRatio) {
-        walletMeterRatio.textContent = `${balance.toLocaleString("en-IN")} / ${ceiling.toLocaleString("en-IN")} cr scale`;
+        walletMeterRatio.textContent = `${balance.toLocaleString("en-IN")} cr`;
       }
       if (walletMeterLabel) {
-        walletMeterLabel.textContent = ultraUnlocked
-          ? "Ultra Studio Capacity"
-          : "Cloud AI Credit Allocation";
+        walletMeterLabel.textContent = "Credits left";
       }
 
       // Remaining runs breakdown
@@ -2028,9 +2017,7 @@
       if (runsEssential) runsEssential.textContent = `${essRuns} ${essRuns === 1 ? "run" : "runs"} available`;
       if (runsPro) runsPro.textContent = `${proRuns} ${proRuns === 1 ? "run" : "runs"} available`;
       if (runsUltra) {
-        runsUltra.textContent = ultraUnlocked
-          ? `${ultraRuns} ${ultraRuns === 1 ? "run" : "runs"} available`
-          : `${ultraRuns} cr equiv · Pro 1800+`;
+        runsUltra.textContent = `${ultraRuns} ${ultraRuns === 1 ? "run" : "runs"} available`;
       }
 
       // Render Creator DNA Style Profile
@@ -2094,7 +2081,7 @@
             <div class="activity-empty-glyph" aria-hidden="true">✦</div>
             <strong>No Credit Events Recorded Yet</strong>
             <p>
-              Your starter credits are active and ready. Run an AI Director session in Belvoid Studio or the web editor, or add a prepaid credit pack — every movement logs here automatically.
+              Your starter credits are active and ready. Run an AI Director session in Belvoid Studio or the web editor, or unlock AI at real prices on the pricing page. Every movement logs here automatically.
             </p>
           </div>
         `;

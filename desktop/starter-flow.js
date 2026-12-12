@@ -178,8 +178,8 @@ export function installStarter(host, registry) {
       const g = core.goalById(sel.goal);
       if (!hasVideo() && !g.noClipNeeded) return showToast("Import your video first.", "error");
       const b = Number(host.walletClient?.wallet?.balance);
-      if (sel.credits && Number.isFinite(b) && b < sel.credits) {
-        showToast(`This needs about ${sel.credits} credits and you have ${b}. Untick the voiceover or buy a credit pack.`, "error");
+      if (sel.credits && !host.ownAi?.atCost && Number.isFinite(b) && b < sel.credits) {
+        showToast(`This needs about ${sel.credits} credits and you have ${b}. Untick the voiceover, or unlock Belvoid AI at cost (₹150 once) in AI & costs.`, "error");
         return;
       }
       goBtn.disabled = true;

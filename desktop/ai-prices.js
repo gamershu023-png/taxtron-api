@@ -637,3 +637,37 @@ export function levelCost(settings = {}, input = TYPICAL_VIDEO, at = Date.now())
   });
   return { rows, inr: r2(rows.reduce((s, r) => s + r.inr, 0)), usd: r6(rows.reduce((s, r) => s + r.usd, 0)) };
 }
+
+// ------------------------------------------------------------------ AI Auto-Cut (2.12.0)
+
+/**
+ * AI Auto-Cut (Essential / Pro Studio / Ultra) on Belvoid's servers. With a plan it is billed like
+ * every other action: the real token cost of the director + reviewer calls, from the AI balance.
+ * The server's cost controller (api/_lib/cost-controller.js) never lets one run pass AUTO_CUT_CAP_INR,
+ * so that is what gets held while it runs. Without a plan, the welcome credits pay the old fixed
+ * price (AUTO_CUT_CREDITS).
+ * Typical tokens are for a ~60 s clip with audio; a 5-minute clip costs about 2-3x more.
+ */
+export const AUTO_CUT_CAP_INR = 28;
+export const AUTO_CUT_CREDITS = Object.freeze({ essential: 12, pro: 45, ultra: 90 });
+export const AUTO_CUT_TIERS = Object.freeze({
+  essential: { label: "Essential", calls: [{ model: "gemini-3.8-flash", input: 12_000, output: 6_000 }, { model: "gemini-3.8-flash", input: 6_000, output: 1_500 }] },
+  pro: { label: "Pro Studio", calls: [{ model: "gemini-3.1-pro-preview", input: 12_000, output: 6_000 }, { model: "gemini-3.8-flash", input: 6_000, output: 1_500 }] },
+  ultra: { label: "Ultra", calls: [{ model: "gemini-3.1-pro-preview", input: 14_000, output: 6_500 }, { model: "gemini-3.8-flash", input: 6_000, output: 1_500 }] }
+});
+
+/** Typical real cost of one Auto-Cut run: { inr, usd, lowInr, highInr, capInr, text }. */
+export function autoCutEstimate(tier = "essential", { durationSec = 60, at = Date.now() } = {}) {
+  const spec = AUTO_CUT_TIERS[tier] || AUTO_CUT_TIERS.essential;
+  const scale = Math.max(0.5, Math.min(3, (Number(durationSec) || 60) / 60));
+  let inr = 0;
+  let usd = 0;
+  for (const c of spec.calls) {
+    const cost = costOf({ model: c.model, input: Math.round(c.input * scale), output: c.output, at });
+    inr += cost.inr;
+    usd += cost.usd;
+  }
+  const out = { tier, inr: r2(inr), usd: r6(usd), lowInr: r2(inr * 0.5), highInr: r2(Math.min(AUTO_CUT_CAP_INR, inr * 2)), capInr: AUTO_CUT_CAP_INR };
+  out.text = `≈ ${formatInr(out.inr)}`;
+  return out;
+}

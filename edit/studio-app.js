@@ -326,7 +326,7 @@
       return "Lots of people are using the AI right now. Wait a minute, then try again.";
     }
     if (/\b402\b|insufficient (credits|balance)|not enough credits/.test(m)) {
-      return "You don't have enough credits for this. Add credits or pick a cheaper option.";
+      return "You don't have enough credits or AI balance for this. Unlock AI at real prices on belvoid.com/pricing, or pick a cheaper option.";
     }
     if (/\b401\b|\b403\b|unauthori[sz]ed|forbidden|auth\/(id-token-expired|user-token-expired)/.test(m)) {
       return "Your sign-in has expired. Sign in again, then retry.";
@@ -440,35 +440,35 @@
     }
     if (dom.desktopModalWalletStatus) {
       dom.desktopModalWalletStatus.textContent = hasWallet
-        ? `${bal} AI credits synced to ${state.user.email || state.user.displayName || "your Google account"}${state.walletUltraUnlocked ? " • Ultra Unlocked" : ""}`
+        ? `${bal} AI credits synced to ${state.user.email || state.user.displayName || "your Google account"}`
         : "30 free AI credits included on Google sign-in";
     }
   }
 
   const DESKTOP_FEATURE_COPY = {
     pro: {
-      kicker: "PRO STUDIO (45 CR) • TAXTRON STUDIO PC v2.11.0",
+      kicker: "PRO STUDIO • BELVOID STUDIO PC v2.12.0",
       title: "Unlock Pro Studio AI Director on PC",
       subtitle:
-        "Pro Studio (45 cr) combines Claude Sonnet + Gemini Pro multi-agent directing with 0-credit local 4K FFmpeg exports on Windows 10/11. Sign in with Google for 30 free AI credits synced via users/{uid}/wallet/main."
+        "Pro Studio (about ₹10 a run at the real AI price, or 45 welcome credits) combines Claude Sonnet + Gemini Pro multi-agent directing with 0-credit local 4K FFmpeg exports on Windows 10/11. Sign in with Google for 30 free AI credits synced via users/{uid}/wallet/main."
     },
     ultra: {
-      kicker: "ULTRA SELF-EVOLVING (90 CR) • TAXTRON STUDIO PC v2.11.0",
+      kicker: "ULTRA SELF-EVOLVING • BELVOID STUDIO PC v2.12.0",
       title: "Unlock Ultra Self-Evolving Creator DNA on PC",
       subtitle:
-        "Ultra Self-Evolving (90 cr) pairs frontier models with your personal styleProfile — learning automatically from your post-AI manual edits and syncing via users/{uid}/wallet/main."
+        "Ultra Self-Evolving (about ₹11 a run at the real AI price, or 90 welcome credits) pairs frontier models with your personal styleProfile — learning automatically from your post-AI manual edits and syncing via users/{uid}/wallet/main."
     },
     export: {
-      kicker: "0-CREDIT LOCAL FFMPEG • TAXTRON STUDIO PC v2.11.0",
+      kicker: "0-CREDIT LOCAL FFMPEG • TAXTRON STUDIO PC v2.12.0",
       title: "Export Unlimited 1080p 60fps & 4K Locally at 0 Credits",
       subtitle:
         "Skip browser memory limits and cloud queues. Belvoid Studio bundles FFmpeg with NVENC / AMF / QSV GPU acceleration, -14 LUFS loudness mastering, and burned-in .ass kinetic captions."
     },
     multitrack: {
-      kicker: "5-TAB PRO NLE • TAXTRON STUDIO PC v2.11.0",
+      kicker: "5-TAB PRO NLE • TAXTRON STUDIO PC v2.12.0",
       title: "Edit Longer Footage & V1–V6 / A1–A6 Multi-Track on PC",
       subtitle:
-        "Web Lite Preview is tuned for fast browser tryouts under 5 minutes. Download Belvoid Studio (v2.11.0) for uncompressed multi-GB camera footage, 720p local proxies, V1–V6 / A1–A6 magnetic tracks, and 0-credit GPU exports."
+        "Web Lite Preview is tuned for fast browser tryouts under 5 minutes. Download Belvoid Studio (v2.12.0) for uncompressed multi-GB camera footage, 720p local proxies, V1–V6 / A1–A6 magnetic tracks, and 0-credit GPU exports."
     }
   };
 
@@ -947,7 +947,7 @@
         if (currentRawDur + meta.durationSec > EDL.MAX_RAW_DURATION_SEC + 1) {
           URL.revokeObjectURL(objectUrl);
           showToast(
-            `Skipped "${file.name}" — exceeds 5-minute Web Lite Preview cap. Use Belvoid Studio (v2.11.0) for unlimited local footage & 0-credit exports.`,
+            `Skipped "${file.name}" — exceeds 5-minute Web Lite Preview cap. Use Belvoid Studio (v2.12.0) for unlimited local footage & 0-credit exports.`,
             "gold"
           );
           openDesktopAppModal("multitrack");
@@ -3053,11 +3053,13 @@
      -------------------------------------------------------------------------- */
   const EXPORT_STAGE_ORDER = ["uploading", "transcribing", "directing_and_reviewing", "rendering", "ready"];
 
-  const WALLET_PACK_LABELS = {
-    starter_200: "Starter 200 (200 AI Credits • ₹199)",
-    creator_550: "Creator 550 (550 AI Credits • ₹499)",
-    studio_pro_1800: "Studio Pro 1800 (1,800 AI Credits + Ultra Unlocked • ₹1,499)",
-    agency_5200: "Agency 5200 (5,200 AI Credits + Ultra Unlocked • ₹3,999)"
+  // Credit packs are no longer sold (2.12.0). AI is unlocked once on belvoid.com/pricing and then runs
+  // at the real provider price from the AI balance; the same Google account works here and in Studio.
+  const PRICING_PRODUCTS = {
+    ai_unlock_150: "Belvoid AI at cost (₹150 once)",
+    own_ai_200: "Your own AI (₹200 once)",
+    ai_balance_100: "₹100 AI balance",
+    ai_balance_250: "₹250 AI balance"
   };
 
   function setExportStage(activeStage) {
@@ -3102,71 +3104,14 @@
     if (dom.exportErrorWrap) dom.exportErrorWrap.classList.remove("hidden");
   }
 
-  async function handleBuyTier(tier) {
+  function handleBuyTier(tier) {
     hideExportError();
-
-    if (!state.user) {
-      const packLabel = WALLET_PACK_LABELS[tier] || "Prepaid AI Credit Pack";
-      openAuthPromptModal(
-        `Sign in with Google before purchasing ${packLabel} so your Unified Cloud Wallet (users/{uid}/wallet/main) syncs instantly across Web Lite and Belvoid Studio.`,
-        () => handleBuyTier(tier)
-      );
-      return false;
-    }
-
-    const buttons = document.querySelectorAll("[data-buy-tier]");
-    buttons.forEach((b) => (b.disabled = true));
-
-    try {
-      const result = await Exporter.purchaseExportCredits(
-        tier,
-        state.edl ? state.edl.projectTitle : "Taxtron Studio",
-        (statusMsg) => showToast(statusMsg, "gold")
-      );
-      if (result.isWalletPack) {
-        if (Number.isFinite(Number(result.walletBalance))) {
-          state.walletBalance = Number(result.walletBalance);
-        }
-        if (result.ultraUnlocked) {
-          state.walletUltraUnlocked = true;
-        }
-        updateCreditsUI();
-        if (result.alreadyRecorded) {
-          showToast("This Razorpay payment was already credited to your Unified Cloud Wallet.", "gold");
-        } else {
-          showToast(
-            `Wallet topped up! Added +${result.addedCredits} AI credits${result.ultraUnlocked ? " (Ultra Tier Unlocked!)" : ""}.`,
-            "gold"
-          );
-        }
-        return true;
-      }
-
-      state.credits = result.totalCredits;
-      updateCreditsUI();
-      if (result.alreadyRecorded) {
-        showToast("This Razorpay payment was already credited to your account.", "gold");
-      } else {
-        showToast(
-          `Payment verified & saved! Added +${result.addedCredits} credit${result.addedCredits > 1 ? "s" : ""}.`,
-          "gold"
-        );
-      }
-      return true;
-    } catch (err) {
-      if (err && err.code === "AUTH_REQUIRED") {
-        openAuthPromptModal(err.message, () => handleBuyTier(tier));
-      } else {
-        const msg = (err && err.message) || "Payment could not be completed.";
-        showExportError(msg);
-        if (dom.exportModal.classList.contains("hidden")) {
-          showToast(msg, "error");
-        }
-      }
-      return false;
-    } finally {
-      buttons.forEach((b) => (b.disabled = false));
-    }
+    const id = PRICING_PRODUCTS[tier] ? tier : "ai_unlock_150";
+    const url = `/pricing/?buy=${encodeURIComponent(id)}${id.startsWith("ai_balance") ? "#ai-balance" : "#plans"}`;
+    const win = window.open(url, "_blank", "noopener");
+    if (!win) window.location.href = url;
+    showToast(`${PRICING_PRODUCTS[id]}: finish on the pricing page with the same Google account. Come back here when done.`, "gold");
+    return true;
   }
 
   async function runExport(quality) {
@@ -4521,7 +4466,7 @@
       if (state.exportAbortController) state.exportAbortController.abort();
     });
 
-    // Belvoid Studio (v2.11.0) Desktop App upgrade modal triggers
+    // Belvoid Studio (v2.12.0) Desktop App upgrade modal triggers
     document.querySelectorAll("[data-desktop-feature]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const feature = btn.dataset.desktopFeature || "pro";

@@ -95,6 +95,8 @@
    * Create a Razorpay order via backend, open Razorpay Checkout modal, verify signature,
    * and atomically credit `users/{uid}/wallet/main` for Unified Cloud Wallet packs
    * (`starter_200`, `creator_550`, `studio_pro_1800`, `agency_5200`).
+   * RETIRED in 2.12.0: credit packs are no longer sold (the server answers 410) and the editor's
+   * buttons open belvoid.com/pricing instead. Kept only so older callers get a clear error.
    * Requires Google Sign-In so credits sync across belvoid.com, taxtron.in, and Belvoid Studio.
    */
   async function purchaseExportCredits(tier, projectTitle, onStatus) {
@@ -1490,7 +1492,7 @@
           const MAX_CLOUD_BYTES = 150 * 1024 * 1024;
           if (edl && Number(edl.totalDuration) > 180.5) {
             throw new Error(
-              `Timeline duration (${Math.round(edl.totalDuration)}s) exceeds the 3-minute (180s) Web Cloud cap. Download Belvoid Studio (v2.11.0) for unlimited 0-credit local 4K exports with no duration limit.`
+              `Timeline duration (${Math.round(edl.totalDuration)}s) exceeds the 3-minute (180s) Web Cloud cap. Download Belvoid Studio (v2.12.0) for unlimited 0-credit local 4K exports with no duration limit.`
             );
           }
 
@@ -1502,7 +1504,7 @@
             }
             if ((clip.file.size || 0) > MAX_CLOUD_BYTES) {
               throw new Error(
-                `Clip "${clip.fileName || slot.clipId}" exceeds the 150 MB Web Cloud upload limit. Use Belvoid Studio (v2.11.0) for unlimited 0-credit local multi-GB 4K editing.`
+                `Clip "${clip.fileName || slot.clipId}" exceeds the 150 MB Web Cloud upload limit. Use Belvoid Studio (v2.12.0) for unlimited 0-credit local multi-GB 4K editing.`
               );
             }
             const basePct = 8 + Math.round((i / uploadData.uploads.length) * 18);

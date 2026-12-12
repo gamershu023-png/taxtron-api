@@ -17,7 +17,10 @@ import {
   estimateTask,
   ownModelFor,
   formatInr,
-  formatUsd
+  formatUsd,
+  autoCutEstimate,
+  AUTO_CUT_CREDITS,
+  AUTO_CUT_CAP_INR
 } from "/edit/ai-prices.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -81,6 +84,12 @@ function fillCompare() {
           `<tr><td>${esc(what)}</td><td>${esc(credits)}</td><td>≈ ${formatInr(a.inr)} <span class="cell-cost">${formatUsd(a.usd)}</span></td><td>≈ ${formatInr(o.inr)} ${esc(where)}${o.freeTier ? '<span class="cell-cost">₹0 within Google\'s free tier</span>' : ""}</td></tr>`
       )
       .join("") +
+      ["essential", "pro"]
+        .map((t) => {
+          const e = autoCutEstimate(t);
+          return `<tr><td>AI Auto-Cut, ${t === "pro" ? "Pro Studio" : "Essential"} (1-minute clip)</td><td>${AUTO_CUT_CREDITS[t]} credits</td><td>≈ ${formatInr(e.inr)} <span class="cell-cost">never more than ₹${AUTO_CUT_CAP_INR} a run</span></td><td>Same as plan 1<span class="cell-cost">Auto-Cut runs on Belvoid's server, from your AI balance</span></td></tr>`;
+        })
+        .join("") +
       `<tr class="total"><td><b>Typical 10-minute video, every AI role</b></td><td>About 45 credits</td><td><b>${range(levels.saver.inr, levels.best.inr)}</b><span class="cell-cost">Saver to Best, ${formatInr(levels.balanced.inr)} on Balanced</span></td><td><b>Same or less</b><span class="cell-cost">paid to your provider</span></td></tr>`
   );
 }
