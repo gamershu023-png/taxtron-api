@@ -199,6 +199,9 @@ function getNaturalMediaDims(el) {
   if (el.tagName === "IMG") {
     return { nw: el.naturalWidth || 0, nh: el.naturalHeight || 0 };
   }
+  if (el.tagName === "CANVAS") {
+    return { nw: el.width || 0, nh: el.height || 0 };
+  }
   return { nw: 0, nh: 0 };
 }
 
@@ -209,6 +212,9 @@ function isMediaDrawable(el) {
   }
   if (el.tagName === "IMG") {
     return el.complete && el.naturalWidth > 0 && el.naturalHeight > 0;
+  }
+  if (el.tagName === "CANVAS") {
+    return el.width > 0 && el.height > 0;
   }
   return false;
 }
@@ -768,7 +774,9 @@ class ProgramViewerRenderer {
     const h = this.glCanvas.height;
     const primaryClip = activeClips[0] || null;
     const primaryAsset = primaryClip ? state.mediaPool.get(primaryClip.mediaId) : null;
-    const sourceEl = primaryClip ? mediaElementForClip(primaryClip) : null;
+    const sourceEl = primaryClip
+      ? (primaryClip.libAsset && globalThis.__belvoidLibraryFrame?.(primaryClip, playheadSec - (primaryClip.timelineStartSec || 0), w, h)) || mediaElementForClip(primaryClip)
+      : null;
     const hasDrawable = isMediaDrawable(sourceEl);
     // While a video seeks (e.g. jumping over a cut) it is briefly not drawable: keep showing the
     // last frame uploaded from that same media (any of its decks) instead of flashing black.
@@ -929,7 +937,8 @@ class ProgramViewerRenderer {
     const refToCanvas = w / Math.max(1, Number(edl.width) || w);
     for (let i = 1; i < activeClips.length; i++) {
       const ov = activeClips[i];
-      const ovEl = mediaElementForClip(ov);
+      // Belvoid Library items draw live from their spec (exact frame at the playhead); the saved .png/.apng is what export uses.
+      const ovEl = (ov.libAsset && globalThis.__belvoidLibraryFrame?.(ov, playheadSec - (ov.timelineStartSec || 0), w, h)) || mediaElementForClip(ov);
       if (!isMediaDrawable(ovEl)) continue;
       const pr = resolveClipProps(ov, playheadSec);
       const { nw, nh } = getNaturalMediaDims(ovEl);

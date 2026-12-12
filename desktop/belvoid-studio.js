@@ -29,6 +29,7 @@ import { installByok } from "./byok-panel.js";
 import { installUiPolish } from "./ui-polish.js";
 import { installMediaThumbs } from "./media-thumbs.js";
 import { installEffectsBrowser } from "./effects-browser.js";
+import { installContentLibrary } from "./content-library.js";
 import { installWebMedia } from "./web-media.js";
 import { installAutopilot } from "./autopilot-panel.js";
 import { installStarter } from "./starter-flow.js";
@@ -295,6 +296,8 @@ export function installBelvoidStudio(baseHost) {
   installUiPolish(host, registry);
   const thumbs = installMediaThumbs(host);
   installEffectsBrowser(host, registry);
+  // Belvoid Library: shared cloud content (stickers, titles, 3D...) + AI that makes what is missing
+  installContentLibrary(host, registry);
   // Free photos / videos / music from the internet + "paste a link"; also fills Copilot media steps.
   installWebMedia(host, registry);
   // One-click Autopilot: pick a goal, get a finished, checked edit (preview + one Undo).

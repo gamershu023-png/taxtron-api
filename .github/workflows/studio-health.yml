@@ -101,6 +101,7 @@ jobs:
           node tests/brand-kit.test.mjs
           node tests/starter.test.mjs
           node tests/beat-sync.test.mjs
+          node tests/content-library.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
@@ -110,6 +111,8 @@ jobs:
       - name: belvoid CLI, engine and MCP server (builds the headless renderer)
         if: github.event_name == 'push'
         run: node tests/cli-belvoid.test.mjs
+      - name: Library animations (APNG with see-through frames in real FFmpeg)
+        run: node tests/content-apng.test.mjs
       - name: Make test videos
         run: tests/smoke/make-media.sh "$SMOKE_MEDIA"
       - name: Test this commit's web editor
@@ -136,6 +139,12 @@ jobs:
       - name: Web editor free photos robot test
         if: github.event_name == 'push'
         run: node tests/smoke/web-media.cjs
+      - name: Desktop Library robot (search, Make with AI, publish, add, real export)
+        if: github.event_name == 'push'
+        run: node tests/smoke/desktop-library.cjs
+      - name: Web editor Library robot
+        if: github.event_name == 'push'
+        run: node tests/smoke/web-library.cjs
       - name: Test the live web editor
         if: github.event_name != 'push'
         run: node tests/smoke/web-studio.cjs --live "$SITE"

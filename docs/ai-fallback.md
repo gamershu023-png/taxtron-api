@@ -20,6 +20,7 @@ Code: `api/_lib/ai-fallback.js` (order table, circuit breaker, `runWithFallback`
 | Smart Reframe (`reframe`) | Gemini Flash | Claude Sonnet (vision) | — | Needs to see frames; Sarvam's models are text only. |
 | Transcribe with word timings (`transcribe`) | Gemini Flash → Flash-Lite | — | — | Only Gemini returns word timings today. Sarvam speech-to-text is a candidate once its word timestamps are checked. |
 | Copilot (`copilot`) | Claude (Haiku / Sonnet / Opus) | — | — | Tool-use agent loop; Claude models fall back among themselves (server-side fallback). Users can also bring their own AI (2.8.0 pass). |
+| Library designs (`content_gen`) | Claude Sonnet | Gemini Flash | Sarvam 105B | Belvoid Library items (stickers, titles, 3D...). The reply is JSON checked by `validateSpec`; one repair round per provider. 2 credits, refunded if all fail. |
 
 Background removal (green / blue screen) runs on the user's PC with ffmpeg and needs no AI provider.
 

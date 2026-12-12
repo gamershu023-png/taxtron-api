@@ -560,6 +560,17 @@ fn taxtron_storage_dir(subdir: &str) -> Result<PathBuf, String> {
     ))
 }
 
+/// FFmpeg input arguments for one media file. Animated PNGs (Belvoid Library items, `.apng`)
+/// loop for as long as their clip lasts; everything else is a plain `-i path`.
+pub fn push_input_args(args: &mut Vec<String>, path: &str) {
+    if path.to_ascii_lowercase().ends_with(".apng") {
+        args.push("-ignore_loop".to_string());
+        args.push("0".to_string());
+    }
+    args.push("-i".to_string());
+    args.push(path.to_string());
+}
+
 fn is_image_path(path: &Path) -> bool {
     matches!(
         path.extension()

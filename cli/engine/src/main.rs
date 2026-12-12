@@ -289,8 +289,7 @@ fn prepare_graph(ffmpeg: &Path, edl: &TimelineEdl, out_path: Option<&Path>, vide
 fn render_args(pg: &PreparedGraph, edl: &TimelineEdl, enc: &str, partial: &str, range: Option<(f64, f64)>) -> Vec<String> {
     let mut args = vec!["-y".to_string(), "-hide_banner".to_string(), "-nostats".to_string()];
     for p in &pg.input_paths {
-        args.push("-i".to_string());
-        args.push(p.clone());
+        push_input_args(&mut args, p);
     }
     args.push("-filter_complex".to_string());
     args.push(pg.graph.filter_parts.join(";"));
@@ -609,8 +608,7 @@ fn cmd_frame(ffmpeg: &Path, a: &Args) -> Result<serde_json::Value, String> {
     let at = at_sec.clamp(0.0, (pg.graph.total_duration_sec - 0.02).max(0.0));
     let mut args = vec!["-y".to_string(), "-hide_banner".to_string(), "-nostats".to_string()];
     for p in &pg.input_paths {
-        args.push("-i".to_string());
-        args.push(p.clone());
+        push_input_args(&mut args, p);
     }
     // A smaller preview (for agents to look at) is scaled inside the same graph.
     let mut graph = pg.graph.filter_parts.join(";");

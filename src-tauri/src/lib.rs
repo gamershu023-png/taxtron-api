@@ -879,8 +879,7 @@ async fn render_timeline_edl(
     let build_render_args = |enc: &str| -> Vec<String> {
         let mut args = vec!["-y".to_string(), "-hide_banner".to_string(), "-nostats".to_string()];
         for path in &input_paths {
-            args.push("-i".to_string());
-            args.push(path.clone());
+            push_input_args(&mut args, path);
         }
         args.push("-filter_complex".to_string());
         args.push(filter_complex.clone());
@@ -1381,7 +1380,7 @@ fn save_cached_asset(
         .filter(|e| {
             matches!(
                 e.as_str(),
-                "mp4" | "mov" | "webm" | "png" | "jpg" | "jpeg" | "webp" | "wav" | "mp3" | "m4a" | "ogg" | "aac"
+                "mp4" | "mov" | "webm" | "png" | "apng" | "jpg" | "jpeg" | "webp" | "wav" | "mp3" | "m4a" | "ogg" | "aac"
             )
         })
         .unwrap_or_else(|| "bin".to_string());
@@ -2306,8 +2305,7 @@ async fn export_frame_png(
 
     let mut args = vec!["-y".to_string(), "-hide_banner".to_string(), "-nostats".to_string()];
     for path in &input_paths {
-        args.push("-i".to_string());
-        args.push(path.clone());
+        push_input_args(&mut args, path);
     }
     args.extend([
         "-filter_complex".to_string(),
@@ -3142,6 +3140,76 @@ mod tests {
         assert!(backdrop.0 > 200 && backdrop.1 > 100 && backdrop.1 < 170 && backdrop.2 < 60, "orange backdrop on V1, got {backdrop:?}");
         let person2 = px(1.5, 160, 90);
         assert!(person2.0 > 180 && person2.1 < 80, "person on V1 stays, got {person2:?}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_library_apng_overlay_loops_with_alpha_in_real_ffmpeg() {
+        use std::process::Command;
+        if Command::new("ffmpeg").arg("-version").output().is_err() {
+            eprintln!("ffmpeg not found; skipping APNG test");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("belvoid_apng_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        // 1 s animated PNG: a red square sliding right over transparency (a Belvoid Library sticker).
+        let anim = dir.join("sticker.apng");
+        let bg = dir.join("blue.mp4");
+        let st = Command::new("ffmpeg")
+            .args(["-y", "-hide_banner", "-loglevel", "error", "-filter_complex",
+                "color=c=black@0.0:s=320x180:r=30:d=1,format=rgba[bg];color=c=red:s=40x40:r=30:d=1,format=rgba[sq];[bg][sq]overlay=x='t*200':y=70:format=auto,format=rgba",
+                "-plays", "0", "-f", "apng", anim.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+        let st = Command::new("ffmpeg")
+            .args(["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=320x180:d=3:r=30", "-c:v", "libx264", "-pix_fmt", "yuv420p", bg.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert!(st.status.success());
+        let (ra, rb) = (anim.to_string_lossy().to_string(), bg.to_string_lossy().to_string());
+        let (a, b) = (ra.replace('\\', "\\\\"), rb.replace('\\', "\\\\"));
+        // The sticker clip is 3 s long on V2: the 1 s animation must loop, and stay see-through.
+        let json = format!(r##"{{
+          "width":320,"height":180,"fps":30,"enableLoudnorm":false,"enableSidechainDucking":false,
+          "videoClips":[
+            {{"sourcePath":"{b}","track":"V1","startSec":0,"endSec":3,"timelineStartSec":0}},
+            {{"sourcePath":"{a}","track":"V2","startSec":0,"endSec":3,"timelineStartSec":0,"scale":1}}
+          ],
+          "audioClips":[]
+        }}"##);
+        let edl: TimelineEdl = serde_json::from_str(&json).expect("edl parses");
+        let mut idx_map = HashMap::new();
+        idx_map.insert(rb.clone(), 0usize);
+        idx_map.insert(ra.clone(), 1usize);
+        let mut probes = HashMap::new();
+        probes.insert(rb.clone(), MediaProbe { duration_sec: 3.0, width: 320, height: 180, has_audio: false, has_video: true });
+        probes.insert(ra.clone(), MediaProbe { duration_sec: 1.0, width: 320, height: 180, has_audio: false, has_video: true });
+        let mut audio = edl.audio_clips.clone();
+        let graph = build_timeline_graph(&edl, edl.video_clips.clone(), &mut audio, &idx_map, &probes, 320, 180, 30, None).expect("graph builds");
+        let out = dir.join("out.mp4");
+        let mut args: Vec<String> = vec!["-y".into(), "-hide_banner".into(), "-loglevel".into(), "error".into()];
+        for p in [&rb, &ra] {
+            push_input_args(&mut args, p);
+        }
+        assert!(args.iter().any(|x| x == "-ignore_loop"), "apng inputs loop");
+        args.extend(["-filter_complex".into(), graph.filter_parts.join(";"), "-map".into(), "[vout]".into(), "-an".into(), "-c:v".into(), "libx264".into(), "-pix_fmt".into(), "yuv420p".into(), out.to_string_lossy().to_string()]);
+        let res = Command::new("ffmpeg").args(&args).output().unwrap();
+        assert!(res.status.success(), "render failed: {}", String::from_utf8_lossy(&res.stderr));
+        let px = |t: f64, x: u32, y: u32| -> (u8, u8, u8) {
+            let o = Command::new("ffmpeg")
+                .args(["-hide_banner", "-loglevel", "error", "-ss", &format!("{t:.2}"), "-i", out.to_str().unwrap(), "-frames:v", "1", "-vf", &format!("crop=2:2:{x}:{y}"), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+                .output()
+                .unwrap();
+            (o.stdout[0], o.stdout[1], o.stdout[2])
+        };
+        let corner = px(0.5, 300, 10);
+        assert!(corner.2 > 180 && corner.0 < 60, "transparent part shows the blue video, got {corner:?}");
+        let early = px(0.05, 20, 90);
+        assert!(early.0 > 180 && early.2 < 80, "square at the left at the start, got {early:?}");
+        let looped = px(2.05, 20, 90);
+        assert!(looped.0 > 180 && looped.2 < 80, "animation loops in the 3rd second, got {looped:?}");
         let _ = fs::remove_dir_all(&dir);
     }
 

@@ -1344,13 +1344,50 @@
    * All 2D & 3D cards stay translucent and bounded around their box;
    * full-screen opaque backgrounds are ONLY drawn for explicit slate/end_card overlays.
    */
+  // Belvoid Library items (edit/content-core.js specs). Specs are re-checked by validateSpec
+  // once per object, then drawn frame by frame, so preview and export match.
+  const LIB_SPEC_CACHE = typeof WeakMap === "function" ? new WeakMap() : null;
+  const LIB_PLACE_Y = { center: 0.5, lower: 0.8, top: 0.2, corner: 0.12, full: 0.5 };
+  function drawLibraryAsset(ctx, overlay, localTime, canvasW, canvasH) {
+    const C = global.BelvoidContentCore;
+    const raw = overlay.asset && overlay.asset.spec;
+    if (!C || !raw || typeof raw !== "object") return;
+    let spec = LIB_SPEC_CACHE ? LIB_SPEC_CACHE.get(raw) : null;
+    if (spec === undefined || spec === null) {
+      const v = C.validateSpec(raw);
+      spec = v.ok ? v.spec : false;
+      if (LIB_SPEC_CACHE) LIB_SPEC_CACHE.set(raw, spec);
+    }
+    if (!spec) return;
+    const t = spec.loop ? localTime : Math.min(localTime, spec.dur);
+    ctx.save();
+    if (spec.place === "full") {
+      C.drawSpec(ctx, spec, t, canvasW, canvasH, { values: overlay.asset.values || {} });
+    } else {
+      let bw = canvasW * spec.scale;
+      let bh = (bw * spec.h) / spec.w;
+      const maxH = canvasH * (spec.place === "lower" ? 0.3 : 0.6);
+      if (bh > maxH) {
+        bw *= maxH / bh;
+        bh = maxH;
+      }
+      const cx = spec.place === "corner" ? canvasW - bw / 2 - canvasW * 0.04 : canvasW / 2;
+      const cy = Math.min(canvasH - bh / 2 - canvasH * 0.04, Math.max(bh / 2 + canvasH * 0.04, canvasH * (LIB_PLACE_Y[spec.place] || 0.5)));
+      ctx.translate(cx - bw / 2, cy - bh / 2);
+      C.drawSpec(ctx, spec, t, bw, bh, { values: overlay.asset.values || {} });
+    }
+    ctx.restore();
+  }
+
   function drawMotionOverlay(ctx, overlay, editedTime, canvasW, canvasH) {
     if (!overlay) return;
     const localTime = editedTime - overlay.startSec;
     const duration = Math.max(0.4, overlay.endSec - overlay.startSec);
     if (localTime < 0 || localTime > duration) return;
 
-    if (overlay.type === "slate" || overlay.type === "end_card") {
+    if (overlay.type === "belvoid_asset") {
+      drawLibraryAsset(ctx, overlay, localTime, canvasW, canvasH);
+    } else if (overlay.type === "slate" || overlay.type === "end_card") {
       drawFullscreenSlate(ctx, overlay, localTime, duration, canvasW, canvasH);
     } else if (overlay.type === "brand_pr_badge") {
       drawBrandPrBadge(ctx, overlay, localTime, duration, canvasW, canvasH);

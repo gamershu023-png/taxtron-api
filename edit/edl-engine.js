@@ -52,7 +52,8 @@
     "card_3d",
     "plate_3d",
     "slate",
-    "end_card"
+    "end_card",
+    "belvoid_asset" // Belvoid Library item: drawn from its spec by content-core.js
   ];
 
   const PRESET_PROMPTS = {
@@ -780,8 +781,15 @@
       toValue: Number.isFinite(Number(ov.toValue)) ? Number(ov.toValue) : 100,
       prefix: String(ov.prefix || "").slice(0, 8),
       suffix: String(ov.suffix || "").slice(0, 8),
-      accentColor: sanitizeColor(ov.accentColor, type === "number_counter" || type === "card_3d" ? "#f5a524" : "#38d6c4")
+      accentColor: sanitizeColor(ov.accentColor, type === "number_counter" || type === "card_3d" ? "#f5a524" : "#38d6c4"),
+      ...libraryAsset(ov)
     };
+  }
+
+  /** Belvoid Library overlays carry their spec; anything else carries nothing extra. */
+  function libraryAsset(ov) {
+    if (!ov || ov.type !== "belvoid_asset" || !ov.asset || typeof ov.asset !== "object" || !ov.asset.spec) return {};
+    return { asset: { id: String(ov.asset.id || "").slice(0, 80), spec: ov.asset.spec, values: ov.asset.values && typeof ov.asset.values === "object" ? { ...ov.asset.values } : {} } };
   }
 
   /**
@@ -1220,7 +1228,8 @@
         toValue: Number(ov.toValue) || 0,
         prefix: ov.prefix || "",
         suffix: ov.suffix || "",
-        accentColor: ov.accentColor || "#38d6c4"
+        accentColor: ov.accentColor || "#38d6c4",
+        ...libraryAsset(ov)
       })),
       directorNotes: edl.directorNotes || "",
       ...(edl.audioMastering ? { audioMastering: edl.audioMastering } : {})
@@ -1330,7 +1339,8 @@
         toValue: Number(ov.toValue) || 0,
         prefix: ov.prefix || "",
         suffix: ov.suffix || "",
-        accentColor: ov.accentColor || "#38d6c4"
+        accentColor: ov.accentColor || "#38d6c4",
+        ...libraryAsset(ov)
       }));
       merged.overlays = [...unlockedCandidateOverlays, ...preservedOverlays].sort(
         (a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0)
@@ -1589,7 +1599,7 @@
         } else if (credits <= 0) {
           checks.exportFormat.ok = false;
           checks.exportFormat.detail = "0-Credit 1080p/4K local exports available in Belvoid Studio";
-          warnings.push("Download Belvoid Studio (v2.9.0) for unlimited 0-credit local 1080p/4K GPU exports.");
+          warnings.push("Download Belvoid Studio (v2.10.0) for unlimited 0-credit local 1080p/4K GPU exports.");
         } else {
           checks.exportFormat.detail = `MP4 H.264/AAC 48kHz (${expectedDims.width}×${expectedDims.height}) • ${credits} credit${credits === 1 ? "" : "s"} ready`;
         }

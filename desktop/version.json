@@ -1,21 +1,20 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.9.0",
+  "latestVersion": "2.10.0",
   "minSupportedVersion": "1.0.0",
-  "releaseDate": "2026-12-11",
-  "title": "Belvoid Studio 2.9.0",
+  "releaseDate": "2026-12-12",
+  "title": "Belvoid Studio 2.10.0",
   "highlights": [
-    "New: AI voiceover in Hindi, Hinglish, English and 8 more Indian languages. Six voices, speed control, it lands on your timeline as a voice track. 1 credit per 300 characters, price shown before it runs",
-    "AI writes the voiceover script from one line (1 credit) and translates it to Hinglish or any Indian language (1 credit)",
-    "Never stuck on one AI: if Sarvam, Claude or Gemini is down, another one takes over the same job automatically",
-    "New: Background removal for green and blue screens, with a live preview and the same result in your export. Free",
-    "New: Brand kit. Save your logo, colours, font and @handle once; every template uses them and the logo sits in the corner of the whole video",
-    "New: Beat sync. Studio finds the music's beat and moves your cuts onto it, or cuts a montage every 1, 2 or 4 beats",
-    "New: Get top output. Pick what you're making and a look, see the price, press Make it: template, voiceover, Autopilot and beat sync in one go. Plus a short tour on first start"
+    "New: Belvoid Library. Stickers, lower thirds, titles, callouts, backgrounds, transitions and 3D objects in one searchable tab (Ctrl+Shift+L), shared by every Belvoid creator",
+    "Nothing found? Make with AI designs it for you in seconds (2 credits, price shown first), or use your own AI pass, or make one free on your PC without internet",
+    "Everything AI makes is checked for safety and quality, then added to the Library so the next creator finds it free. New designs also arrive every night",
+    "Fill in your own name, title or offer text, and see it live before adding. Animated items keep their see-through background in the preview and the export",
+    "Transitions land on the nearest cut, backgrounds go under your video, and lower thirds fit 9:16 Shorts",
+    "Web editor: a new ✨ Library button in Overlays adds the same designs to your video"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.9.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.10.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

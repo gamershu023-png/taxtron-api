@@ -39,6 +39,10 @@
     {
       "source": "/api/ai-assist",
       "destination": "/api/listen-analyze?action=assist"
+    },
+    {
+      "source": "/api/library",
+      "destination": "/api/generate-template?mode=library"
     }
   ],
   "functions": {
@@ -96,6 +100,12 @@
           "value": "application/json; charset=utf-8"
         }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/generate-template?mode=library&action=seed",
+      "schedule": "30 21 * * *"
     }
   ]
 }

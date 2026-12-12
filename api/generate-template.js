@@ -8,6 +8,7 @@ import {
 } from "../lib/gemini-models.js";
 import { setCors } from "./_lib/cors.js";
 import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
+import { handleLibrary } from "./_lib/content-library.js";
 import { getStyleProfile, updateStyleProfile } from "./_lib/wallet.js";
 import { enforceRateLimit } from "./_lib/security.js";
 import {
@@ -883,6 +884,9 @@ async function handleAgent3Synthesize(req, res) {
 
 export default async function handler(req, res) {
   setCors(req, res);
+
+  // Belvoid Library (/api/library): shared content catalog + AI generator. GET is allowed for search and the daily seed cron.
+  if (String(req.query?.mode || "").toLowerCase() === "library") return handleLibrary(req, res);
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
