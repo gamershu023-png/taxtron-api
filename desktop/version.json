@@ -1,20 +1,20 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.10.0",
+  "latestVersion": "2.11.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-12",
-  "title": "Belvoid Studio 2.10.0",
+  "title": "Belvoid Studio 2.11.0",
   "highlights": [
-    "New: Belvoid Library. Stickers, lower thirds, titles, callouts, backgrounds, transitions and 3D objects in one searchable tab (Ctrl+Shift+L), shared by every Belvoid creator",
-    "Nothing found? Make with AI designs it for you in seconds (2 credits, price shown first), or use your own AI pass, or make one free on your PC without internet",
-    "Everything AI makes is checked for safety and quality, then added to the Library so the next creator finds it free. New designs also arrive every night",
-    "Fill in your own name, title or offer text, and see it live before adding. Animated items keep their see-through background in the preview and the export",
-    "Transitions land on the nearest cut, backgrounds go under your video, and lower thirds fit 9:16 Shorts",
-    "Web editor: a new ✨ Library button in Overlays adds the same designs to your video"
+    "New: open AI pricing. Every AI action shows the real Claude, Gemini or Sarvam price before it runs and the exact cost after, in rupees and dollars",
+    "Belvoid AI at cost: unlock once for ₹150 and use AI at the providers' price with zero markup, paid from an AI balance you top up",
+    "Your own AI: unlock once for ₹200 (₹50 if you're on the ₹150 plan) to also use your own OpenRouter, Claude or Gemini account. Old 3-month passes now last for life",
+    "Saver, Balanced or Best: one click picks the AI model for every role, or choose a model for the director, transcriber, clip finder, writer, voice, reframer and designer one by one, with how much each role matters",
+    "AI & costs window (AI menu): plans side by side, your AI balance, usage history and the full price table with sources",
+    "Editing stays free and your welcome credits keep working"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.10.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.11.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

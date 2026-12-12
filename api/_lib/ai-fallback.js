@@ -97,8 +97,10 @@ export function markSuccess(provider) {
  * runner. Cooling providers move to the end instead of being dropped, so a request still
  * has a chance when everything is cooling.
  */
-export function availableProviders(task, runners, { env = process.env, now = Date.now(), keys = null } = {}) {
-  const order = plannedOrder(task, env).filter((p) => typeof runners?.[p] === "function");
+export function availableProviders(task, runners, { env = process.env, now = Date.now(), keys = null, prefer = "" } = {}) {
+  let order = plannedOrder(task, env).filter((p) => typeof runners?.[p] === "function");
+  // The user's chosen model for this role (open pricing levels) goes first; the rest stay as stand-ins.
+  if (prefer && order.includes(prefer)) order = [prefer, ...order.filter((p) => p !== prefer)];
   const withKey = order.filter((p) => (keys ? Boolean(keys[p]) : Boolean(providerKey(p, env))));
   const healthy = withKey.filter((p) => !isCooling(p, now));
   const cooling = withKey.filter((p) => isCooling(p, now));
@@ -116,8 +118,8 @@ export function isUserError(err) {
  * Resolves { result, provider, tried:[{provider, error}] }. Throws the last error (status 503
  * when nothing could run) with `tried` attached.
  */
-export async function runWithFallback(task, runners, { env = process.env, keys = null, log = console } = {}) {
-  const list = availableProviders(task, runners, { env, keys });
+export async function runWithFallback(task, runners, { env = process.env, keys = null, log = console, prefer = "" } = {}) {
+  const list = availableProviders(task, runners, { env, keys, prefer });
   const tried = [];
   if (!list.length) {
     const err = new Error(`No AI provider is set up for ${task}.`);

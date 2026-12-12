@@ -67,7 +67,9 @@ function apiStub(route, u) {
     const d = window.__TAXTRON_DESKTOP__;
     d.walletClient.getBearerToken = async () => "tok_test";
     d.walletClient.refreshWallet = async () => {};
-    d.walletClient.wallet.balance = 120;
+    // Pin the wallet: the real Firebase SDK's signed-out listener would reset it mid-test.
+    const pinned = Object.assign({}, d.walletClient.wallet, { balance: 120 });
+    Object.defineProperty(d.walletClient, "wallet", { configurable: true, get: () => pinned, set: (v) => { Object.assign(pinned, v || {}, { balance: pinned.balance }); } });
     document.querySelector(".bv-welcome-backdrop, .bv-welcome")?.remove();
     document.body.classList.remove("bv-welcome-open");
     document.querySelectorAll(".bv-modal-backdrop").forEach((m) => m.remove());

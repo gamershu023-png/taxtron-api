@@ -15,39 +15,30 @@
 import { TIER1_MODELS } from "../../lib/gemini-models.js";
 import { callAnthropicJson, callGeminiJson, DEFAULT_CLAUDE_SONNET_MODEL } from "./ai-router.js";
 import { runWithFallback, providerKey } from "./ai-fallback.js";
+import { meter } from "./ai-billing.js";
+import {
+  VOICE_LANGS,
+  VOICES,
+  VOICEOVER_MAX_CHARS,
+  TRANSLATE_MAX_CHARS,
+  TRANSLATE_TARGETS as TARGETS,
+  translatePrompt,
+  translateUser,
+  SCRIPT_SYSTEM,
+  scriptUser,
+  ttsPrompt,
+  parseVoiceoverInput,
+  parseTranslateInput,
+  parseScriptInput
+} from "../../edit/ai-task-specs.js";
+
+export { VOICE_LANGS, VOICES, VOICEOVER_MAX_CHARS, TRANSLATE_MAX_CHARS, parseVoiceoverInput, parseTranslateInput, parseScriptInput };
 
 export const VOICE_PRICES = Object.freeze({
   voiceoverCharsPerCredit: 300, // one part of up to 600 characters costs 2 credits
   translatePerRun: 1,
   scriptPerRun: 1
 });
-
-export const VOICEOVER_MAX_CHARS = 600; // per request: keeps the WAV reply under Vercel's 4.5 MB limit
-export const TRANSLATE_MAX_CHARS = 2000;
-
-export const VOICE_LANGS = Object.freeze({
-  "hi-IN": "Hindi / Hinglish",
-  "en-IN": "English (India)",
-  "bn-IN": "Bengali",
-  "gu-IN": "Gujarati",
-  "kn-IN": "Kannada",
-  "ml-IN": "Malayalam",
-  "mr-IN": "Marathi",
-  "od-IN": "Odia",
-  "pa-IN": "Punjabi",
-  "ta-IN": "Tamil",
-  "te-IN": "Telugu"
-});
-
-/** One voice choice in the app maps to a Sarvam speaker and a similar Gemini voice. */
-export const VOICES = Object.freeze([
-  { id: "priya", label: "Priya (female, warm)", sarvam: "priya", gemini: "Kore" },
-  { id: "shubh", label: "Shubh (male, clear)", sarvam: "shubh", gemini: "Puck" },
-  { id: "ritu", label: "Ritu (female, bright)", sarvam: "ritu", gemini: "Aoede" },
-  { id: "aditya", label: "Aditya (male, deep)", sarvam: "aditya", gemini: "Charon" },
-  { id: "kavya", label: "Kavya (female, soft)", sarvam: "kavya", gemini: "Leda" },
-  { id: "rahul", label: "Rahul (male, energetic)", sarvam: "rahul", gemini: "Fenrir" }
-]);
 
 export function voiceoverCost(text) {
   const n = String(text || "").trim().length;
@@ -120,7 +111,7 @@ function normalizeGeminiAudio(part) {
 
 // ---------------------------------------------------------------- providers: voiceover
 
-export async function sarvamSpeak({ text, language, voice, pace, apiKey, fetchImpl = globalThis.fetch }) {
+export async function sarvamSpeak({ text, language, voice, pace, apiKey, fetchImpl = globalThis.fetch, onUsage = null }) {
   const data = await fetchJson(fetchImpl, "https://api.sarvam.ai/text-to-speech", {
     headers: { "api-subscription-key": apiKey },
     body: {
@@ -136,16 +127,16 @@ export async function sarvamSpeak({ text, language, voice, pace, apiKey, fetchIm
   });
   const audio = Array.isArray(data.audios) ? data.audios[0] : data.audio;
   if (!audio) throw providerError("Sarvam returned no audio.");
+  onUsage?.({ provider: "sarvam", kind: "tts", chars: text.length });
   return { audioBase64: String(audio), mimeType: "audio/mpeg", model: "sarvam-bulbul" };
 }
 
 export const GEMINI_TTS_MODELS = Object.freeze(["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]);
 
-export async function geminiSpeak({ text, language, voice, pace, style = "", apiKey, fetchImpl = globalThis.fetch }) {
+export async function geminiSpeak({ text, language, voice, pace, style = "", apiKey, fetchImpl = globalThis.fetch, onUsage = null, model: wanted = "" }) {
   const models = String(process.env.GEMINI_TTS_MODELS || "").split(",").map((s) => s.trim()).filter(Boolean);
-  const chain = models.length ? models : GEMINI_TTS_MODELS;
-  const speed = pace >= 1.15 ? "a little fast, energetic" : pace <= 0.9 ? "slow and calm" : "natural";
-  const how = [style, `pace ${speed}`, `language ${VOICE_LANGS[language] || "as written"}`].filter(Boolean).join("; ");
+  const base = models.length ? models : GEMINI_TTS_MODELS;
+  const chain = GEMINI_TTS_MODELS.includes(wanted) ? [wanted, ...base.filter((m) => m !== wanted)] : base;
   let lastErr = null;
   for (const model of chain) {
     // Newer docs use voiceConfig.voice; older ones prebuiltVoiceConfig.voiceName. Try both.
@@ -155,12 +146,14 @@ export async function geminiSpeak({ text, language, voice, pace, style = "", api
           headers: { "x-goog-api-key": apiKey },
           timeoutMs: 45_000,
           body: {
-            contents: [{ role: "user", parts: [{ text: `Read this voiceover aloud exactly as written (${how}):\n\n${text}` }] }],
+            contents: [{ role: "user", parts: [{ text: ttsPrompt({ text, language, pace, style }) }] }],
             generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig } }
           }
         });
         const part = (data?.candidates?.[0]?.content?.parts || []).find((p) => p?.inlineData || p?.inline_data);
-        return { ...normalizeGeminiAudio(part), model };
+        const audio = normalizeGeminiAudio(part);
+        onUsage?.({ provider: "gemini", model, usage: data?.usageMetadata || { inputTokens: Math.ceil(text.length / 4), outputTokens: Math.ceil((text.length / 15) * 25), estimated: true } });
+        return { ...audio, model };
       } catch (err) {
         lastErr = err;
         if (!/voice|invalid|unknown|field/i.test(String(err?.message || ""))) break; // only retry the other voice shape on a schema complaint
@@ -172,16 +165,11 @@ export async function geminiSpeak({ text, language, voice, pace, style = "", api
 
 // ---------------------------------------------------------------- providers: translate / Hinglish
 
-const TARGETS = Object.freeze({
-  hinglish: { code: "hi-IN", label: "Hinglish (Hindi written in English letters, natural code-mixed like Indian creators type)" },
-  ...Object.fromEntries(Object.entries(VOICE_LANGS).map(([code, label]) => [code, { code, label: code === "hi-IN" ? "Hindi (Devanagari script)" : label }]))
-});
-
 export function translateTargets() {
   return Object.keys(TARGETS);
 }
 
-export async function sarvamTranslate({ text, target, apiKey, fetchImpl = globalThis.fetch }) {
+export async function sarvamTranslate({ text, target, apiKey, fetchImpl = globalThis.fetch, onUsage = null }) {
   const t = TARGETS[target];
   const hinglish = target === "hinglish";
   const useMayura = text.length <= 1000;
@@ -198,24 +186,14 @@ export async function sarvamTranslate({ text, target, apiKey, fetchImpl = global
   const out = String(data?.translated_text || "").trim();
   if (!out) throw providerError("Sarvam returned no translation.");
   if (out === text.trim() && t.code !== "en-IN") throw providerError("Sarvam returned the text unchanged.");
+  onUsage?.({ provider: "sarvam", kind: "translate", chars: text.length });
   return { text: out };
 }
 
-function translatePrompt(target) {
-  const t = TARGETS[target];
-  return [
-    "You translate short video voiceover scripts for Indian creators.",
-    `Rewrite the script in ${t.label}.`,
-    "Keep the meaning, tone and length. Keep brand names, numbers, prices and @handles as they are.",
-    "Write it so it sounds natural when spoken aloud, not like a word-by-word translation.",
-    'Return JSON: {"text": string}.'
-  ].join("\n");
-}
-
-async function claudeTextJson({ system, user, apiKey, fetchImpl }) {
+async function claudeTextJson({ system, user, apiKey, fetchImpl, onUsage = null, model = "" }) {
   const r = await callAnthropicJson({
     apiKey,
-    model: String(process.env.ANTHROPIC_SONNET_MODEL || DEFAULT_CLAUDE_SONNET_MODEL),
+    model: /^claude-/.test(model) ? model : String(process.env.ANTHROPIC_SONNET_MODEL || DEFAULT_CLAUDE_SONNET_MODEL),
     systemInstruction: system,
     userPrompt: user,
     maxOutputTokens: 16000,
@@ -223,24 +201,26 @@ async function claudeTextJson({ system, user, apiKey, fetchImpl }) {
     timeoutMs: 40_000,
     fetchImpl
   });
+  onUsage?.({ provider: "claude", model: r.model, usage: r.usage });
   return r.parsed || {};
 }
 
-async function geminiTextJson({ system, user, apiKey, genAI }) {
+async function geminiTextJson({ system, user, apiKey, genAI, onUsage = null, model = "" }) {
   const g = await callGeminiJson({
     apiKey,
     genAI,
-    models: [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
+    models: /^gemini-/.test(model) ? [...new Set([model, TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE])] : [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
     agentKey: "agent1",
     systemInstruction: system,
     parts: [{ text: user }],
     temperature: 0.5,
     maxOutputTokens: 6000
   });
+  onUsage?.({ provider: "gemini", model: g.model, usage: g.usage });
   return g.parsed || {};
 }
 
-export async function sarvamChatJson({ system, user, apiKey, fetchImpl = globalThis.fetch }) {
+export async function sarvamChatJson({ system, user, apiKey, fetchImpl = globalThis.fetch, onUsage = null }) {
   const data = await fetchJson(fetchImpl, "https://api.sarvam.ai/v1/chat/completions", {
     headers: { Authorization: `Bearer ${apiKey}`, "api-subscription-key": apiKey },
     timeoutMs: 45_000,
@@ -256,6 +236,8 @@ export async function sarvamChatJson({ system, user, apiKey, fetchImpl = globalT
     }
   });
   const raw = String(data?.choices?.[0]?.message?.content || "");
+  const u = data?.usage || {};
+  onUsage?.({ provider: "sarvam", model: "sarvam-105b", usage: { inputTokens: Number(u.prompt_tokens) || Math.ceil((system.length + user.length) / 4), outputTokens: Number(u.completion_tokens) || Math.ceil(raw.length / 4) } });
   const m = raw.match(/\{[\s\S]*\}/);
   if (!m) throw providerError("Sarvam returned no JSON.");
   try {
@@ -274,79 +256,44 @@ function needText(parsed, what) {
 // ---------------------------------------------------------------- task runners (used by ai-tools.js)
 
 function ctx(req) {
-  return { fetchImpl: req?._fetch || globalThis.fetch, genAI: req?._genAI || null };
-}
-
-/** Validate a voiceover request before any credits move. */
-export function parseVoiceoverInput(body = {}) {
-  const text = String(body.text || "").replace(/\s+/g, " ").trim();
-  if (!text) throw userError("Type the voiceover script first.");
-  if (text.length > VOICEOVER_MAX_CHARS) throw userError(`One voiceover part can be up to ${VOICEOVER_MAX_CHARS} characters. Belvoid Studio splits longer scripts for you; please update the app.`);
-  const language = VOICE_LANGS[body.language] ? body.language : /[ऀ-ॿ]/.test(text) ? "hi-IN" : "en-IN";
-  const voice = VOICES.find((v) => v.id === body.voice) || VOICES[0];
-  const pace = Math.max(0.6, Math.min(1.6, Number(body.pace) || 1));
-  const style = String(body.style || "").replace(/[\r\n]+/g, " ").slice(0, 80);
-  return { text, language, voice, pace, style };
+  return { fetchImpl: req?._fetch || globalThis.fetch, genAI: req?._genAI || null, onUsage: (entry) => meter(req, entry) };
 }
 
 export async function runVoiceover(req, input, { env = process.env } = {}) {
-  const { fetchImpl } = ctx(req);
+  const { fetchImpl, onUsage } = ctx(req);
   const runners = {
-    sarvam: () => sarvamSpeak({ ...input, apiKey: providerKey("sarvam", env), fetchImpl }),
-    gemini: () => geminiSpeak({ ...input, apiKey: providerKey("gemini", env), fetchImpl })
+    sarvam: () => sarvamSpeak({ ...input, apiKey: providerKey("sarvam", env), fetchImpl, onUsage }),
+    gemini: () => geminiSpeak({ ...input, apiKey: providerKey("gemini", env), fetchImpl, onUsage, model: input.choice?.provider === "gemini" ? input.choice.model : "" })
   };
-  const out = await runWithFallback("voiceover", runners, { env });
+  const out = await runWithFallback("voiceover", runners, { env, prefer: input.choice?.provider });
   return { ...out.result, provider: out.provider, fellBack: out.tried.map((t) => t.provider) };
 }
 
-export function parseTranslateInput(body = {}) {
-  const text = String(body.text || "").trim();
-  if (!text) throw userError("Type the script to translate first.");
-  if (text.length > TRANSLATE_MAX_CHARS) throw userError(`Translate up to ${TRANSLATE_MAX_CHARS} characters at a time.`);
-  const target = TARGETS[body.target] ? body.target : "hinglish";
-  return { text, target };
-}
-
 export async function runTranslate(req, input, { env = process.env } = {}) {
-  const { fetchImpl, genAI } = ctx(req);
+  const { fetchImpl, genAI, onUsage } = ctx(req);
   const task = input.target === "hinglish" ? "hinglish" : "translate";
   const system = translatePrompt(input.target);
-  const user = `SCRIPT:\n${input.text}`;
+  const user = translateUser(input.text);
   const runners = {
-    sarvam: () => sarvamTranslate({ ...input, apiKey: providerKey("sarvam", env), fetchImpl }),
-    claude: async () => ({ text: needText(await claudeTextJson({ system, user, apiKey: providerKey("claude", env), fetchImpl }), "translation") }),
-    gemini: async () => ({ text: needText(await geminiTextJson({ system, user, apiKey: providerKey("gemini", env), genAI }), "translation") })
+    sarvam: () => sarvamTranslate({ ...input, apiKey: providerKey("sarvam", env), fetchImpl, onUsage }),
+    claude: async () => ({ text: needText(await claudeTextJson({ system, user, apiKey: providerKey("claude", env), fetchImpl, onUsage, model: input.choice?.model }), "translation") }),
+    gemini: async () => ({ text: needText(await geminiTextJson({ system, user, apiKey: providerKey("gemini", env), genAI, onUsage, model: input.choice?.model }), "translation") })
   };
   const keys = genAI ? { gemini: true, sarvam: providerKey("sarvam", env), claude: providerKey("claude", env) } : null;
-  const out = await runWithFallback(task, runners, { env, keys });
+  const out = await runWithFallback(task, runners, { env, keys, prefer: input.choice?.provider });
   return { text: out.result.text, target: input.target, provider: out.provider, fellBack: out.tried.map((t) => t.provider) };
 }
 
-const SCRIPT_SYSTEM = `You write short voiceover scripts for Indian creators' Reels, Shorts and ads.
-Open with a hook in the first line, keep sentences short and easy to say aloud, end with a clear call to action.
-Write in the language the creator asks for (Hinglish = Hindi in English letters, mixed naturally with English).
-Never invent prices, offers, phone numbers or claims the creator did not give.
-Return JSON: {"text": string}.`;
-
-export function parseScriptInput(body = {}) {
-  const brief = String(body.brief || "").replace(/\s+/g, " ").trim().slice(0, 600);
-  if (brief.length < 4) throw userError("Tell the AI what the video is about first.");
-  const seconds = Math.max(5, Math.min(90, Math.round(Number(body.seconds) || 30)));
-  const language = String(body.language || "hinglish").slice(0, 20);
-  return { brief, seconds, language };
-}
-
 export async function runVoiceScript(req, input, { env = process.env } = {}) {
-  const { fetchImpl, genAI } = ctx(req);
-  const words = Math.round(input.seconds * 2.4);
-  const user = `Video: ${input.brief}\nLanguage: ${input.language}\nLength: about ${input.seconds} seconds spoken (~${words} words).`;
+  const { fetchImpl, genAI, onUsage } = ctx(req);
+  const user = scriptUser(input);
   const runners = {
-    claude: async () => ({ text: needText(await claudeTextJson({ system: SCRIPT_SYSTEM, user, apiKey: providerKey("claude", env), fetchImpl }), "script") }),
-    sarvam: async () => ({ text: needText(await sarvamChatJson({ system: SCRIPT_SYSTEM, user, apiKey: providerKey("sarvam", env), fetchImpl }), "script") }),
-    gemini: async () => ({ text: needText(await geminiTextJson({ system: SCRIPT_SYSTEM, user, apiKey: providerKey("gemini", env), genAI }), "script") })
+    claude: async () => ({ text: needText(await claudeTextJson({ system: SCRIPT_SYSTEM, user, apiKey: providerKey("claude", env), fetchImpl, onUsage, model: input.choice?.model }), "script") }),
+    sarvam: async () => ({ text: needText(await sarvamChatJson({ system: SCRIPT_SYSTEM, user, apiKey: providerKey("sarvam", env), fetchImpl, onUsage }), "script") }),
+    gemini: async () => ({ text: needText(await geminiTextJson({ system: SCRIPT_SYSTEM, user, apiKey: providerKey("gemini", env), genAI, onUsage, model: input.choice?.model }), "script") })
   };
   const keys = genAI ? { gemini: true, sarvam: providerKey("sarvam", env), claude: providerKey("claude", env) } : null;
-  const out = await runWithFallback("voice_script", runners, { env, keys });
+  const out = await runWithFallback("voice_script", runners, { env, keys, prefer: input.choice?.provider });
   return { text: out.result.text.slice(0, 2400), provider: out.provider, fellBack: out.tried.map((t) => t.provider) };
 }
 

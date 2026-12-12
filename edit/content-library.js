@@ -120,7 +120,7 @@
       } else {
         const data = await call("generate", { body: { prompt, kind }, auth: true });
         item = data.item;
-        toast(data.hit ? `Found "${item.title}" in the library (free).` : `AI made "${item.title}" (${data.creditsCharged} credits). It's now in the Belvoid Library for everyone.`);
+        toast(data.hit ? `Found "${item.title}" in the library (free).` : `AI made "${item.title}" (${data.billing === "at_cost" && data.cost ? `real cost ₹${Number(data.cost.inr || 0).toFixed(2)}, zero markup` : `${data.creditsCharged} credits`}). It's now in the Belvoid Library for everyone.`);
       }
       const v = C.validateSpec(item.spec);
       if (!v.ok) throw new Error("That design could not be read.");

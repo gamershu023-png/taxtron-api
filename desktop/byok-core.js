@@ -7,8 +7,8 @@
  *     key with the spend limit the user picked there. Anthropic Messages format.
  *   - Claude key (Anthropic Console) and Gemini key (Google AI Studio), pasted once.
  * The key never reaches JavaScript: `transport` is the Tauri command `byok_call`, which adds it.
- * The "brain" (system prompt, tools, model list, prices) comes from the server only while the
- * ₹200 / 3-month pass is active. Plans go through the same shape check (plan-shape.js) and later
+ * The "brain" (system prompt, tools, model list, prices) comes from the server only for the
+ * "Your own AI" plan (₹200 one-time, lifetime; open pricing 2.11.0). Plans go through the same shape check (plan-shape.js) and later
  * the same preview / 40% guard / one-Undo apply as Copilot with credits. Export is never a step.
  *
  * `createByokRunner(...).call(body)` speaks the server's contract (docs/copilot-api.md):
@@ -17,8 +17,12 @@
  */
 
 import { validatePlan as checkPlanShape } from "./plan-shape.js";
+import { costFromUsage, estimateTask, priceOf, PROVIDER_FORMAT, USD_INR, formatInr, formatUsd } from "./ai-prices.js";
 
-export const BYOK_PASS_URL = "https://belvoid.com/studio/?buy=byok_pass_3m#your-own-ai";
+export const BYOK_PASS_URL = "https://belvoid.com/pricing/?buy=own_ai_200#plans";
+export const AT_COST_URL = "https://belvoid.com/pricing/?buy=ai_unlock_150#plans";
+export const UPGRADE_URL = "https://belvoid.com/pricing/?buy=own_ai_upgrade_50#plans";
+export const TOPUP_URL = "https://belvoid.com/pricing/?buy=ai_balance_250#ai-balance";
 export const PREFS_KEY = "belvoid_byok_v1";
 export const SPEND_KEY = "belvoid_byok_spend_v1";
 export const BRAIN_KEY = "belvoid_byok_brain_v1";
@@ -43,14 +47,14 @@ export const FALLBACK_MODELS = Object.freeze({
     { id: "claude-opus-5-5", label: "Claude Opus 5.5 (best plans, costs more)", input: 4, output: 20, cacheRead: 0.2 }
   ],
   gemini: [
-    { id: "gemini-3-flash-preview", label: "Gemini 3 Flash (recommended, free tier)", input: 0.5, output: 3, default: true },
-    { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash-Lite (cheapest, free tier)", input: 0.25, output: 1.5 },
+    { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (recommended, free tier)", input: 0.75, output: 3.75, cacheRead: 0.075, default: true },
+    { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash-Lite (cheapest, free tier)", input: 0.25, output: 1.5, cacheRead: 0.025 },
     { id: "gemini-3.1-pro-preview", label: "Gemini 3.1 Pro (best plans, paid key)", input: 2, output: 12 }
   ]
 });
 
 export const DEFAULT_PREFS = Object.freeze({ engine: "credits", models: {}, monthlyLimitInr: 500, runLimitInr: 60 });
-const INR_PER_USD = 88;
+const INR_PER_USD = USD_INR.rate;
 const MAX_TOOL_OUTPUT_CHARS = 150_000;
 
 // ------------------------------------------------------------------ prefs, spend, brain cache
@@ -89,29 +93,47 @@ function clampNum(v, lo, hi, d) {
 
 export const monthKey = (now = Date.now()) => new Date(now).toISOString().slice(0, 7);
 
-/** This month's spend on the user's own AI, as estimated from each answer's token counts. */
+/**
+ * This month's AI spend on this PC, worked out from each answer's token counts, with a log of the
+ * last 200 actions (what, which model, tokens, ₹ and $). `source`: "own_ai" (your key) or
+ * "at_cost" (Belvoid AI balance) or "credits".
+ */
 export function createSpendLedger(storage, now = () => Date.now()) {
   const read = () => {
     const v = readJson(storage, SPEND_KEY, {});
-    return v.month === monthKey(now()) ? { month: v.month, inr: Number(v.inr) || 0, usd: Number(v.usd) || 0, runs: Number(v.runs) || 0 } : { month: monthKey(now()), inr: 0, usd: 0, runs: 0 };
+    const log = Array.isArray(v.log) ? v.log : [];
+    return v.month === monthKey(now())
+      ? { month: v.month, inr: Number(v.inr) || 0, usd: Number(v.usd) || 0, runs: Number(v.runs) || 0, atCostInr: Number(v.atCostInr) || 0, log }
+      : { month: monthKey(now()), inr: 0, usd: 0, runs: 0, atCostInr: 0, log: log.slice(-200) };
   };
   return {
     get: read,
-    add(cost, { newRun = false } = {}) {
+    add(cost, { newRun = false, task = "copilot", model = "", provider = "", source = "own_ai" } = {}) {
       const cur = read();
-      const next = { month: cur.month, inr: round2(cur.inr + (cost?.inr || 0)), usd: round6(cur.usd + (cost?.usd || 0)), runs: cur.runs + (newRun ? 1 : 0) };
+      const entry = { at: new Date(now()).toISOString(), task, model: model || cost?.model || "", provider: provider || cost?.provider || "", source, inr: round2(cost?.inr || 0), usd: round6(cost?.usd || 0), tokens: cost?.tokens || { input: cost?.input || 0, output: cost?.output || 0 } };
+      const own = source === "own_ai";
+      const next = {
+        month: cur.month,
+        inr: own ? round2(cur.inr + (cost?.inr || 0)) : cur.inr,
+        usd: own ? round6(cur.usd + (cost?.usd || 0)) : cur.usd,
+        atCostInr: source === "at_cost" ? round2(cur.atCostInr + (cost?.inr || 0)) : cur.atCostInr,
+        runs: cur.runs + (newRun ? 1 : 0),
+        log: [...cur.log, entry].slice(-200)
+      };
       writeJson(storage, SPEND_KEY, next);
       return next;
     },
     reset() {
-      writeJson(storage, SPEND_KEY, { month: monthKey(now()), inr: 0, usd: 0, runs: 0 });
+      writeJson(storage, SPEND_KEY, { month: monthKey(now()), inr: 0, usd: 0, runs: 0, atCostInr: 0, log: [] });
     }
   };
 }
 
 /** Last brain + pass end, so a short offline spell doesn't lock a paid user out. */
-export function cacheBrain(storage, { brain, pass }) {
-  if (brain && pass?.active) writeJson(storage, BRAIN_KEY, { brain, expiresAt: pass.expiresAt, savedAt: new Date().toISOString() });
+export function cacheBrain(storage, { brain, pass }, now = Date.now()) {
+  // Lifetime plans have no end date: keep the cache for 30 days after the last online check.
+  const expiresAt = pass?.expiresAt || new Date(now + 30 * 24 * 3600 * 1000).toISOString();
+  if (brain && pass?.active) writeJson(storage, BRAIN_KEY, { brain, expiresAt, plan: pass.plan || "own_ai", savedAt: new Date(now).toISOString() });
 }
 export function cachedBrain(storage, now = Date.now()) {
   const v = readJson(storage, BRAIN_KEY, null);
@@ -148,55 +170,23 @@ const round6 = (n) => Math.round(n * 1e6) / 1e6;
  * reports the real `usage.cost` (USD); that wins when present.
  */
 export function usageCost(provider, model, usage = {}, brain = null) {
-  const inrPerUsd = Number(brain?.inrPerUsd) || INR_PER_USD;
-  const price = priceFor(provider, model, brain);
-  let input = 0;
-  let output = 0;
-  let cacheRead = 0;
-  let cacheWrite = 0;
-  if (PROVIDERS[provider]?.format === "gemini") {
-    const cached = Number(usage.cachedContentTokenCount) || 0;
-    input = Math.max(0, (Number(usage.promptTokenCount) || 0) - cached);
-    cacheRead = cached;
-    output = (Number(usage.candidatesTokenCount) || 0) + (Number(usage.thoughtsTokenCount) || 0);
-  } else {
-    input = Number(usage.input_tokens) || 0;
-    output = Number(usage.output_tokens) || 0;
-    cacheRead = Number(usage.cache_read_input_tokens) || 0;
-    cacheWrite = Number(usage.cache_creation_input_tokens) || 0;
-  }
-  const readPrice = price.cacheRead ?? price.input * 0.1;
-  let usd = (input * price.input + cacheWrite * price.input * 1.25 + cacheRead * readPrice + output * price.output) / 1e6;
-  if (provider === "openrouter" && Number.isFinite(Number(usage.cost)) && Number(usage.cost) >= 0) usd = Number(usage.cost);
-  return { input, output, cacheRead, cacheWrite, usd: round6(usd), inr: round2(usd * inrPerUsd) };
+  const rate = Number(brain?.inrPerUsd) || INR_PER_USD;
+  const c = costFromUsage({ format: PROVIDER_FORMAT[provider] || "anthropic", model, usage, rate });
+  return { input: c.input + c.audioIn, output: c.output, cacheRead: c.cacheRead, cacheWrite: c.cacheWrite, usd: round6(c.usd), inr: round2(c.inr), reported: Boolean(c.reported) };
 }
 
-/** Typical tokens per run (measured shape of the Copilot loop: 2-4 turns, prompt ~9k tokens). */
-const RUN_SHAPE = {
-  quick: { turns: 2, base: 10_000, out: 1_500 },
-  plan: { turns: 3, base: 11_000, out: 5_000 },
-  pro: { turns: 4, base: 12_000, out: 9_000 }
-};
-
-/** Rough cost range in ₹ for one Copilot run with the user's own AI. */
+/** Cost range for one Copilot run with the user's own AI (ai-prices.js estimate). */
 export function estimateRun({ provider, model, mode = "plan", transcriptMinutes = 0, brain = null } = {}) {
-  const shape = RUN_SHAPE[mode] || RUN_SHAPE.plan;
-  const p = priceFor(provider, model, brain);
-  const inrPerUsd = Number(brain?.inrPerUsd) || INR_PER_USD;
-  const transcriptTokens = Math.max(0, transcriptMinutes) * 900; // words + timestamps
-  const caches = PROVIDERS[provider]?.format !== "gemini";
-  // The prompt is re-read every turn; Claude caches it (0.1x) after the first turn.
-  const reread = caches ? 0.1 : 1;
-  const inputTokens = (shape.base + transcriptTokens) * (1 + (shape.turns - 1) * reread) + transcriptTokens * (caches ? 1.25 : 0);
-  const usd = (inputTokens * p.input + shape.out * p.output) / 1e6;
-  const low = round2(usd * 0.6 * inrPerUsd);
-  const high = round2(usd * 1.8 * inrPerUsd);
-  const free = provider === "gemini" && /flash/i.test(model);
-  const fmt = (n) => (n < 1 ? `₹${n.toFixed(2)}` : `₹${Math.round(n * 10) / 10}`);
+  const rate = Number(brain?.inrPerUsd) || INR_PER_USD;
+  const e = estimateTask("copilot", { mode, transcriptMinutes }, { provider, model, rate });
+  const free = provider === "gemini" && Boolean(priceOf(model).freeTier);
   return {
-    lowInr: low,
-    highInr: high,
-    text: `about ${fmt(low)}–${fmt(high)} on your ${PROVIDERS[provider]?.label || "AI"} account${free ? " (free on Google's free tier)" : ""}`
+    lowInr: e.lowInr,
+    highInr: e.highInr,
+    usd: e.usd,
+    inr: e.inr,
+    tokens: e.tokens,
+    text: `about ${formatInr(e.lowInr)}–${formatInr(e.highInr)} (${formatUsd(e.lowUsd)}–${formatUsd(e.highUsd)}) on your ${PROVIDERS[provider]?.label || "AI"} account${free ? " (free on Google's free tier)" : ""}`
   };
 }
 
@@ -325,10 +315,10 @@ function providerError(provider, status, bodyText) {
     msg = "";
   }
   const name = PROVIDERS[provider]?.label || "Your AI";
-  if (status === 401 || status === 403) return httpError(401, `${name} refused the key. Check it in Copilot › Your own AI, or connect again.`, { code: "BYOK_KEY" });
-  if (status === 402) return httpError(402, `Your ${name} account is out of credit or hit the spend limit you set there. Add credit on their site, or switch Copilot to Belvoid credits.`, { code: "BYOK_NO_CREDIT" });
+  if (status === 401 || status === 403) return httpError(401, `${name} refused the key. Check it in AI & costs, or connect again.`, { code: "BYOK_KEY" });
+  if (status === 402) return httpError(402, `Your ${name} account is out of credit or hit the spend limit you set there. Add credit on their site, or switch to Belvoid AI at cost in AI & costs.`, { code: "BYOK_NO_CREDIT" });
   if (status === 429) return httpError(429, `${name} says you're sending too much right now${provider === "gemini" ? " (free-tier limits are low)" : ""}. Wait a minute and try again.`, { code: "BYOK_RATE", data: { retryAfterSec: 60 } });
-  if (status === 404) return httpError(400, `${name} doesn't know that model. Pick another model in Your own AI.`, { code: "BYOK_MODEL" });
+  if (status === 404) return httpError(400, `${name} doesn't know that model. Pick another model in AI & costs.`, { code: "BYOK_MODEL" });
   if (status >= 500) return httpError(502, `${name} had a problem. Nothing was charged by Belvoid. Please try again.`, { code: "AI_FAILED" });
   return httpError(400, `${name} didn't accept the request${msg ? `: ${String(msg).slice(0, 200)}` : "."}`, { code: "BYOK_BAD_REQUEST", providerStatus: status });
 }
@@ -365,7 +355,7 @@ function toOutputText(v) {
  * @param {object} [o.limits]   { monthlyLimitInr, runLimitInr }
  */
 export function createByokRunner({ brain, provider, model, transport, spend = null, limits = {}, onCost = null }) {
-  if (!brain?.system || !Array.isArray(brain.tools)) throw httpError(403, "Your own AI needs an active pass.", { code: "BYOK_NO_PASS" });
+  if (!brain?.system || !Array.isArray(brain.tools)) throw httpError(403, "Your own AI needs the ₹200 Your own AI unlock.", { code: "BYOK_NO_PASS" });
   if (!PROVIDERS[provider]) throw httpError(400, "Pick OpenRouter, Claude or Gemini.");
   const maxTurns = Number(brain.maxTurns) || 8;
   const labels = brain.toolLabels || {};
@@ -376,7 +366,7 @@ export function createByokRunner({ brain, provider, model, transport, spend = nu
   function checkSpend(extraInr = 0) {
     const monthly = Number(limits.monthlyLimitInr);
     if (spend && Number.isFinite(monthly) && monthly > 0 && spend.get().inr + extraInr >= monthly) {
-      throw httpError(402, `You reached your monthly limit of ₹${monthly} for your own AI. Raise it in Copilot › Your own AI, or switch to Belvoid credits.`, { code: "BYOK_LIMIT" });
+      throw httpError(402, `You reached your monthly limit of ₹${monthly} for your own AI. Raise it in AI & costs.`, { code: "BYOK_LIMIT" });
     }
     const perRun = Number(limits.runLimitInr);
     if (run && Number.isFinite(perRun) && perRun > 0 && run.costInr >= perRun) {
@@ -427,7 +417,7 @@ export function createByokRunner({ brain, provider, model, transport, spend = nu
       const cost = usageCost(provider, model, data.usage, brain);
       run.costInr = round2(run.costInr + cost.inr);
       run.costUsd = round6(run.costUsd + cost.usd);
-      spend?.add(cost, { newRun: run.turn === 1 });
+      spend?.add({ ...cost, model, provider }, { newRun: run.turn === 1, task: "copilot", model, provider, source: "own_ai" });
       onCost?.(cost, run);
       if (data.stop_reason === "refusal") throw httpError(422, "The AI can't help with that request.", { code: "REFUSED" });
       if (data.stop_reason === "max_tokens") throw httpError(502, "The AI's answer was cut off. Try a shorter request.", { code: "AI_CUT_OFF" });

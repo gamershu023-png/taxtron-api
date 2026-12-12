@@ -124,7 +124,14 @@ export function installVoiceover(host, registry) {
     return Number.isFinite(b) ? b : null;
   };
 
+  const costNote = (d) => (d?.cost ? `real cost ₹${Number(d.cost.inr || 0).toFixed(2)}` : "no credits");
+
   async function postAssist(body, timeoutMs = 60_000) {
+    if (host.ownAi) return host.ownAi.route("ai-assist", body, (b) => postAssistServer(b, timeoutMs));
+    return postAssistServer(body, timeoutMs);
+  }
+
+  async function postAssistServer(body, timeoutMs = 60_000) {
     let token = await walletClient.getBearerToken(false);
     if (!token) {
       const err = new Error("Sign in with Google first (AI Cut panel → Sign In). New accounts get 30 free credits.");
@@ -199,7 +206,8 @@ export function installVoiceover(host, registry) {
     if (!parts.length) throw new Error("Type the voiceover script first.");
     const cost = scriptCost(text);
     const b = balance();
-    if (b !== null && b < cost) {
+    // Plan holders pay the real price (AI balance or their own key), never credits.
+    if (!host.ownAi?.atCost && b !== null && b < cost) {
       const err = new Error(`This voiceover needs ${cost} credits and you have ${b}. Buy a credit pack on belvoid.com.`);
       err.status = 402;
       throw err;
@@ -289,10 +297,10 @@ export function installVoiceover(host, registry) {
       if (!parts.length) {
         priceEl.innerHTML = `Price: <b>1 credit per ${VOICE_PRICES.voiceoverCharsPerCredit} characters</b>. Nothing is charged if the voice can't be made.`;
       } else {
-        priceEl.innerHTML = `About <b>${estimateSpeechSec(text, Number(q("#bvVoxPace").value))} s</b> of voice${parts.length > 1 ? ` in ${parts.length} parts` : ""} · costs <b>${cost} credit${cost === 1 ? "" : "s"}</b>${b === null ? "" : ` · you have ${b}`}`;
+        priceEl.innerHTML = `About <b>${estimateSpeechSec(text, Number(q("#bvVoxPace").value))} s</b> of voice${parts.length > 1 ? ` in ${parts.length} parts` : ""} · costs <b>${host.ownAi ? host.ownAi.priceLabel("voiceover", { text }, cost) : `${cost} credit${cost === 1 ? "" : "s"}`}</b>${b === null || host.ownAi?.atCost ? "" : ` · you have ${b}`}`;
       }
       if (goBtn) {
-        goBtn.textContent = parts.length ? `Make voiceover (${cost} credit${cost === 1 ? "" : "s"})` : "Make voiceover";
+        goBtn.textContent = parts.length ? `Make voiceover (${host.ownAi ? host.ownAi.priceLabel("voiceover", { text }, cost) : `${cost} credit${cost === 1 ? "" : "s"}`})` : "Make voiceover";
         goBtn.disabled = busy || !parts.length;
       }
     };
@@ -334,7 +342,7 @@ export function installVoiceover(host, registry) {
         const language = target === "hinglish" ? "Hinglish" : VOICE_LANGS[target] || "Hinglish";
         const data = await postAssist({ task: "voice_script", brief, seconds: Number(q("#bvVoxSecs").value) || 30, language, runId: `vs${Date.now().toString(36)}` });
         textEl.value = data.text || "";
-        setStatus(`Script written by ${providerNote(data)} (${data.creditsCharged || 0} credit). Edit it if you like, then make the voiceover.`, "ok");
+        setStatus(`Script written by ${providerNote(data)} (${data.billing === "credits" || data.creditsCharged ? `${data.creditsCharged || 0} credit` : costNote(data)}). Edit it if you like, then make the voiceover.`, "ok");
         walletClient.refreshWallet?.().catch?.(() => {});
       } catch (err) {
         fail(err);
@@ -354,7 +362,7 @@ export function installVoiceover(host, registry) {
       try {
         const data = await postAssist({ task: "translate", text, target: q("#bvVoxTarget").value, runId: `tl${Date.now().toString(36)}` });
         textEl.value = data.text || text;
-        setStatus(`Translated by ${providerNote(data)} (${data.creditsCharged || 0} credit).`, "ok");
+        setStatus(`Translated by ${providerNote(data)} (${data.billing === "credits" || data.creditsCharged ? `${data.creditsCharged || 0} credit` : costNote(data)}).`, "ok");
         walletClient.refreshWallet?.().catch?.(() => {});
       } catch (err) {
         fail(err);
@@ -377,7 +385,7 @@ export function installVoiceover(host, registry) {
         if (r.partial) {
           setStatus(`Made ${r.partial.made} of ${r.partial.of} parts (${r.credits} credits) and added them. The rest failed: ${r.partial.error?.message || "AI busy"}. Nothing was charged for the failed parts.`, "err");
         } else {
-          setStatus(`Done: ${r.name}, ${r.durationSec.toFixed(1)} s, by ${r.note}. ${r.credits} credits used.`, "ok");
+          setStatus(`Done: ${r.name}, ${r.durationSec.toFixed(1)} s, by ${r.note}. ${r.credits ? `${r.credits} credits used.` : "Real cost shown in AI & costs."}`, "ok");
           showToast(`${r.name} added on the Voiceover track (${r.durationSec.toFixed(1)} s). Music ducks under it. Ctrl+Z undoes it.`);
           dlg.close?.();
         }

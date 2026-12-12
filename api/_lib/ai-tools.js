@@ -13,7 +13,27 @@ import { TIER1_MODELS } from "../../lib/gemini-models.js";
 import { callGeminiJson, callAnthropicJson, DEFAULT_CLAUDE_SONNET_MODEL } from "./ai-router.js";
 import { getAdminDb, resolveVerifiedUid } from "./firebase-admin.js";
 import { enforceRateLimit } from "./security.js";
-import { reserveCreditAmount, settleOrRefundRun } from "./wallet.js";
+import { billAction, billingFields, meter, aiChoice } from "./ai-billing.js";
+import { priceTable } from "../../edit/ai-prices.js";
+import { plansPayload } from "./byok-pass.js";
+import {
+  SCRIPT_RULES,
+  transcribeSystemPrompt,
+  transcribeUserText,
+  transcribeMaxTokens,
+  sanitizeChunkWords,
+  HIGHLIGHTS_SYSTEM,
+  sanitizeSentenceInput,
+  highlightsOptions,
+  highlightsUserPrompt,
+  REFRAME_SYSTEM,
+  reframeAsk,
+  REFRAME_CLAUDE_FORMAT,
+  sanitizeFrames,
+  framesToPoints
+} from "../../edit/ai-task-specs.js";
+
+export { SCRIPT_RULES, transcribeSystemPrompt, sanitizeChunkWords, sanitizeSentenceInput, framesToPoints };
 import { handleCopilot, COPILOT_MODES } from "./copilot.js";
 import { runWithFallback, providerKey, describeFallbacks } from "./ai-fallback.js";
 import {
@@ -60,7 +80,11 @@ function httpError(status, message, extra = {}) {
 function sendError(res, err) {
   const status = Number(err?.statusCode || err?.status) || 500;
   const body = { error: plainAiError(err, status) };
-  if (status === 402) {
+  if (status === 402 && err?.code === "AI_BALANCE_LOW") {
+    body.code = "AI_BALANCE_LOW";
+    body.neededInr = err.neededInr;
+    body.balanceInr = err.balanceInr;
+  } else if (status === 402) {
     body.code = "INSUFFICIENT_CREDITS";
     body.required = err.required;
     body.balance = err.balance;
@@ -70,6 +94,7 @@ function sendError(res, err) {
 
 export function plainAiError(err, status = 500) {
   if (status === 401) return "Please sign in to use this AI tool.";
+  if (status === 402 && err?.code === "AI_BALANCE_LOW") return String(err.message);
   if (status === 402) return `Not enough credits: this needs ${err?.required ?? "more"} credits and you have ${err?.balance ?? 0}.`;
   if (status === 400 || status === 413) return String(err?.message || "That request was not valid.");
   if (status === 409) return String(err?.message || "Please try again.");
@@ -87,23 +112,6 @@ async function requireUser(req) {
 function cleanRunId(raw, prefix) {
   const id = String(raw || "").replace(/[^a-zA-Z0-9_.:-]/g, "").slice(0, 100);
   return `${prefix}_${id || `${Date.now().toString(36)}${crypto.randomBytes(3).toString("hex")}`}`;
-}
-
-async function withCredits({ db, uid, amount, runId, kind }, work) {
-  const reservation = amount > 0 ? await reserveCreditAmount(db, uid, amount, runId, kind) : null;
-  try {
-    const result = await work();
-    return { result, reservation };
-  } catch (err) {
-    if (reservation) {
-      try {
-        await settleOrRefundRun(db, uid, reservation.runId, 0, 1);
-      } catch (refundErr) {
-        console.error(`[ai-tools] refund failed for ${reservation.runId}:`, refundErr?.message || refundErr);
-      }
-    }
-    throw err;
-  }
 }
 
 // ---------------------------------------------------------------- transcription
@@ -128,54 +136,6 @@ const TRANSCRIBE_SCHEMA = {
   },
   required: ["language", "words"]
 };
-
-const SCRIPT_RULES = {
-  auto: "Write each word in the script it is normally written in: English words in Latin letters, Hindi words in Devanagari. For Hinglish keep that mix exactly as spoken.",
-  latin: "Write EVERYTHING in Latin letters. Hindi and other Indian-language words must be written in simple Roman spelling the way Indian creators type (Hinglish), e.g. 'kya baat hai'. Never use Devanagari.",
-  devanagari: "Write Hindi words in Devanagari. Keep English words that were spoken in English in Latin letters."
-};
-
-export function transcribeSystemPrompt(scriptPref = "auto", vocab = "") {
-  return [
-    "You are a professional subtitle transcriber for Indian and global video creators.",
-    "Transcribe the attached audio verbatim, word by word, with precise timestamps.",
-    "RULES:",
-    "1. Include every spoken word, including fillers such as um, uh, hmm, matlab, and repeated words. Do not clean up, translate or summarise.",
-    "2. One entry per word. Times are seconds from the start of THIS audio clip; s is when the word starts being heard and e when it ends. Words never overlap and stay in order.",
-    "3. Put sentence punctuation (. , ? !) or the Hindi danda (।) on the last word of a sentence so captions break naturally.",
-    `4. ${SCRIPT_RULES[scriptPref] || SCRIPT_RULES.auto}`,
-    "5. If there is music or silence with no speech, return an empty words list. Never invent words.",
-    vocab ? `6. Names and terms that may appear (spell them exactly like this): ${vocab}` : ""
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
-/** Clean and clamp provider words for one chunk (chunk-relative seconds). */
-export function sanitizeChunkWords(raw, durSec) {
-  const words = Array.isArray(raw) ? raw : [];
-  const out = [];
-  let last = 0;
-  for (const w of words) {
-    const t = String(w?.t ?? w?.text ?? "").replace(/\s+/g, " ").trim().slice(0, 48);
-    let s = Number(w?.s ?? w?.startSec);
-    let e = Number(w?.e ?? w?.endSec);
-    if (!t || !Number.isFinite(s)) continue;
-    // Some replies use milliseconds; detect and convert.
-    if (s > durSec * 5 && s / 1000 <= durSec + 1) {
-      s /= 1000;
-      e /= 1000;
-    }
-    if (!Number.isFinite(e) || e <= s) e = s + Math.min(0.6, 0.1 + t.length * 0.055);
-    s = Math.max(last, Math.min(durSec, s));
-    e = Math.max(s + 0.03, Math.min(durSec + 0.3, e));
-    if (s >= durSec + 0.2) continue;
-    out.push({ t, s: Math.round(s * 1000) / 1000, e: Math.round(e * 1000) / 1000 });
-    last = s;
-    if (out.length >= 1500) break;
-  }
-  return out;
-}
 
 export async function handleTranscribe(req, res) {
   const body = req.body || {};
@@ -209,22 +169,25 @@ export async function handleTranscribe(req, res) {
 
     const amount = transcribeChunkCost(durSec);
     const runId = cleanRunId(body.runId, "tr");
-    const { result, reservation } = await withCredits({ db, uid, amount, runId, kind: "transcribe" }, async () => {
+    const choice = aiChoice(body, "transcribe");
+    const models = choice.provider === "gemini" ? [...new Set([choice.model, TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE])] : [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE];
+    const { result, billing } = await billAction({ req, db, uid, task: "transcribe", estimateInput: { durationSec: durSec }, credits: amount, runId, kind: "transcribe", model: models[0] }, async () => {
       const ai = await callGeminiJson({
         apiKey,
         genAI: req._genAI || null,
-        models: [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
+        models,
         agentKey: "agent2",
         systemInstruction: transcribeSystemPrompt(scriptPref, vocab),
         parts: [
           { inlineData: { data: audio, mimeType: mime === "audio/mp3" ? "audio/mpeg" : mime } },
-          { text: `This audio is ${durSec.toFixed(2)} seconds long. Return the JSON transcript.` }
+          { text: transcribeUserText(durSec) }
         ],
         responseSchema: TRANSCRIBE_SCHEMA,
         temperature: 0.1,
-        maxOutputTokens: Math.min(65536, 6000 + Math.ceil(durSec * 90)),
+        maxOutputTokens: transcribeMaxTokens(durSec),
         allowJsonRepair: true
       });
+      meter(req, { provider: "gemini", model: ai.model, usage: ai.usage, audioSec: durSec });
       const words = sanitizeChunkWords(ai.parsed?.words, durSec);
       return {
         words,
@@ -244,7 +207,7 @@ export async function handleTranscribe(req, res) {
     };
     TRANSCRIBE_CACHE.set(cacheKey, { ts: Date.now(), payload });
     if (TRANSCRIBE_CACHE.size > 120) TRANSCRIBE_CACHE.delete(TRANSCRIBE_CACHE.keys().next().value);
-    return res.status(200).json({ ...payload, creditsCharged: reservation?.required || 0, balanceAfter: reservation?.balanceAfter });
+    return res.status(200).json({ ...payload, ...billingFields(billing) });
   } catch (err) {
     if (!(Number(err?.status) < 500)) console.error("[transcribe] failed:", err?.message || err);
     return sendError(res, err);
@@ -253,52 +216,15 @@ export async function handleTranscribe(req, res) {
 
 // ---------------------------------------------------------------- best clips (highlights)
 
-const HIGHLIGHTS_SYSTEM = `You are a senior short-form video producer. You find the moments in a long video that will work as standalone Reels / Shorts / TikToks.
-A great clip:
-- opens with a hook in its first sentence (a bold claim, a question, a number, a surprising fact or emotion) — never mid-thought,
-- is self-contained: a viewer who saw nothing else understands it,
-- has a payoff or ending line, and does not stop mid-sentence,
-- stays inside the requested length.
-Score each clip 0-100 for how likely it is to hold attention and be shared. Prefer fewer, better clips over many average ones.
-Titles are short and catchy, in the language the speaker uses (Hinglish stays Hinglish).
-Return JSON: {"clips":[{"startSentence":int,"endSentence":int,"title":string,"hook":string,"reason":string,"score":int}]}.
-startSentence/endSentence are the [index] numbers of the transcript sentences, inclusive.`;
-
-export function sanitizeSentenceInput(list) {
-  return (Array.isArray(list) ? list : [])
-    .slice(0, 1600)
-    .map((s, i) => ({
-      i,
-      text: String(s?.text || "").replace(/\s+/g, " ").trim().slice(0, 400),
-      ts: Math.max(0, Number(s?.ts) || 0),
-      te: Math.max(0, Number(s?.te) || 0)
-    }))
-    .filter((s) => s.text);
-}
-
-function fmtTime(sec) {
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
-
-async function runHighlights(req, { sentences, count, minSec, maxSec, notes }) {
-  const listing = sentences.map((s) => `[${s.i}] (${fmtTime(s.ts)}-${fmtTime(s.te)}, ${(s.te - s.ts).toFixed(1)}s) ${s.text}`).join("\n");
-  const userPrompt = [
-    `Find up to ${count} clips, each between ${minSec} and ${maxSec} seconds long.`,
-    notes ? `Creator's notes: ${notes}` : "",
-    "TRANSCRIPT SENTENCES:",
-    listing
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+async function runHighlights(req, { sentences, count, minSec, maxSec, notes, choice = {} }) {
+  const userPrompt = highlightsUserPrompt({ sentences, count, minSec, maxSec, notes });
 
   // Claude Sonnet first, then Gemini Flash, then Sarvam 105B (see ai-fallback.js).
   const runners = {
     claude: async () => {
       const r = await callAnthropicJson({
         apiKey: providerKey("claude"),
-        model: String(process.env.ANTHROPIC_SONNET_MODEL || DEFAULT_CLAUDE_SONNET_MODEL),
+        model: choice.provider === "claude" ? choice.model : String(process.env.ANTHROPIC_SONNET_MODEL || DEFAULT_CLAUDE_SONNET_MODEL),
         systemInstruction: HIGHLIGHTS_SYSTEM,
         userPrompt,
         maxOutputTokens: 16000,
@@ -306,6 +232,7 @@ async function runHighlights(req, { sentences, count, minSec, maxSec, notes }) {
         timeoutMs: 50000,
         fetchImpl: req._fetch || globalThis.fetch
       });
+      meter(req, { provider: "claude", model: r.model, usage: r.usage });
       if (!Array.isArray(r.parsed?.clips) || !r.parsed.clips.length) throw httpError(502, "Claude found no clips.");
       return { clips: r.parsed.clips, model: r.model };
     },
@@ -313,23 +240,24 @@ async function runHighlights(req, { sentences, count, minSec, maxSec, notes }) {
       const g = await callGeminiJson({
         apiKey: providerKey("gemini"),
         genAI: req._genAI || null,
-        models: [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
+        models: choice.provider === "gemini" ? [...new Set([choice.model, TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE])] : [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
         agentKey: "agent1",
         systemInstruction: HIGHLIGHTS_SYSTEM,
         parts: [{ text: userPrompt }],
         temperature: 0.4,
         maxOutputTokens: 12000
       });
+      meter(req, { provider: "gemini", model: g.model, usage: g.usage });
       if (!Array.isArray(g.parsed?.clips) || !g.parsed.clips.length) throw httpError(502, "Gemini found no clips.");
       return { clips: g.parsed.clips, model: g.model };
     },
     sarvam: async () => {
-      const p = await sarvamChatJson({ system: HIGHLIGHTS_SYSTEM, user: userPrompt, apiKey: providerKey("sarvam"), fetchImpl: req._fetch || globalThis.fetch });
+      const p = await sarvamChatJson({ system: HIGHLIGHTS_SYSTEM, user: userPrompt, apiKey: providerKey("sarvam"), fetchImpl: req._fetch || globalThis.fetch, onUsage: (entry) => meter(req, entry) });
       if (!Array.isArray(p?.clips) || !p.clips.length) throw httpError(502, "Sarvam found no clips.");
       return { clips: p.clips, model: "sarvam-105b" };
     }
   };
-  const out = await runWithFallback("highlights", runners, { keys: geminiKeys(req) });
+  const out = await runWithFallback("highlights", runners, { keys: geminiKeys(req), prefer: choice.provider });
   return { ...out.result, provider: out.provider };
 }
 
@@ -360,26 +288,6 @@ const REFRAME_SCHEMA = {
   required: ["frames"]
 };
 
-const REFRAME_SYSTEM = `You track the main subject of a video for vertical reframing.
-For each numbered frame return the bounding box of the subject a camera operator would keep in frame:
-the person who is speaking or the main person (prefer their face and upper body); if there is no person, the main object of interest.
-Use box_2d = [ymin, xmin, ymax, xmax] on a 0-1000 scale. Keep the same subject across frames unless it clearly changes.
-Set found=false only when the frame is blank or has no clear subject.`;
-
-export function framesToPoints(frames, parsedFrames) {
-  const byI = new Map((Array.isArray(parsedFrames) ? parsedFrames : []).map((f) => [Number(f?.i), f]));
-  return frames.map((f, i) => {
-    const hit = byI.get(i);
-    const box = Array.isArray(hit?.box_2d) ? hit.box_2d.map(Number) : null;
-    if (!hit || hit.found === false || !box || box.length !== 4 || box.some((v) => !Number.isFinite(v))) return { t: f.t, x: null, y: null };
-    const [ymin, xmin, ymax, xmax] = box;
-    // Bias toward the top third of a person box: that's where the face is.
-    const x = Math.max(0, Math.min(1, (xmin + xmax) / 2000));
-    const y = Math.max(0, Math.min(1, (ymin + (ymax - ymin) * 0.3) / 1000));
-    return { t: f.t, x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 };
-  });
-}
-
 // ---------------------------------------------------------------- dispatcher
 
 export async function handleAssist(req, res) {
@@ -388,7 +296,7 @@ export async function handleAssist(req, res) {
   try {
     if (task === "prices") {
       const copilot = Object.fromEntries(Object.entries(COPILOT_MODES).map(([k, v]) => [k, v.credits]));
-      return res.status(200).json({ ok: true, prices: AI_TOOL_PRICES, copilot, voice: voiceOptions(), fallbacks: describeFallbacks() });
+      return res.status(200).json({ ok: true, prices: AI_TOOL_PRICES, copilot, voice: voiceOptions(), fallbacks: describeFallbacks(), table: priceTable(), plans: plansPayload() });
     }
     // Belvoid Copilot (agent loop) has its own sign-in, credits and limits: see copilot.js.
     if (task === "copilot") return handleCopilot(req, res);
@@ -409,48 +317,44 @@ export async function handleAssist(req, res) {
       const amount =
         task === "voiceover" ? voiceoverCost(voiceInput.text) : task === "translate" ? VOICE_PRICES.translatePerRun : VOICE_PRICES.scriptPerRun;
       const run = task === "voiceover" ? runVoiceover : task === "translate" ? runTranslate : runVoiceScript;
-      const { result, reservation } = await withCredits(
-        { db, uid, amount, runId: cleanRunId(body.runId, task === "voiceover" ? "vo" : task === "translate" ? "tl" : "vs"), kind: task },
+      const choice = aiChoice(body, task);
+      voiceInput.choice = choice;
+      const estimateInput = task === "voice_script" ? { seconds: voiceInput.seconds, brief: voiceInput.brief } : { text: voiceInput.text, chars: voiceInput.text.length };
+      const { result, billing } = await billAction(
+        { req, db, uid, task, estimateInput, credits: amount, runId: cleanRunId(body.runId, task === "voiceover" ? "vo" : task === "translate" ? "tl" : "vs"), kind: task, model: choice.model },
         () => run(req, voiceInput)
       );
       if (result.fellBack?.length) console.warn(`[ai-assist:${task}] ${result.provider} stood in for ${result.fellBack.join(", ")}`);
-      return res.status(200).json({ ok: true, ...result, creditsCharged: reservation?.required || 0, balanceAfter: reservation?.balanceAfter });
+      return res.status(200).json({ ok: true, ...result, ...billingFields(billing) });
     }
 
     if (task === "highlights") {
       const sentences = sanitizeSentenceInput(body.sentences);
       if (sentences.length < 3) throw httpError(400, "Transcribe the video first. The clip finder needs at least a few sentences of speech.");
       const totalSec = sentences[sentences.length - 1].te - sentences[0].ts;
-      const count = Math.max(1, Math.min(10, Math.round(Number(body.count) || 5)));
-      const maxSec = Math.max(10, Math.min(180, Number(body.maxSec) || 60));
-      const minSec = Math.max(5, Math.min(maxSec - 3, Number(body.minSec) || 15));
-      const notes = String(body.notes || "").slice(0, 300);
+      const { count, maxSec, minSec, notes } = highlightsOptions(body);
       const amount = highlightsCost(totalSec);
-      const { result, reservation } = await withCredits(
-        { db, uid, amount, runId: cleanRunId(body.runId, "hl"), kind: "highlights" },
-        async () => {
-          return runHighlights(req, { sentences, count, minSec, maxSec, notes });
-        }
+      const choice = aiChoice(body, "highlights");
+      const { result, billing } = await billAction(
+        { req, db, uid, task: "highlights", estimateInput: { sentences, count }, credits: amount, runId: cleanRunId(body.runId, "hl"), kind: "highlights", model: choice.model },
+        () => runHighlights(req, { sentences, count, minSec, maxSec, notes, choice })
       );
       return res.status(200).json({
         ok: true,
         clips: result.clips.slice(0, count * 2),
         model: result.model,
-        creditsCharged: reservation?.required || 0,
-        balanceAfter: reservation?.balanceAfter
+        ...billingFields(billing)
       });
     }
 
     // reframe
-    const frames = (Array.isArray(body.frames) ? body.frames : [])
-      .slice(0, 30)
-      .map((f) => ({ t: Number(f?.t) || 0, data: String(f?.jpegBase64 || "").replace(/^data:[^,]+,/, "") }))
-      .filter((f) => f.data && f.data.length < 200_000);
+    const frames = sanitizeFrames(body.frames);
     if (!frames.length) throw httpError(400, "No video frames were sent.");
-    const { result, reservation } = await withCredits(
-      { db, uid, amount: AI_TOOL_PRICES.reframePerBatch, runId: cleanRunId(body.runId, "rf"), kind: "reframe" },
+    const choice = aiChoice(body, "reframe");
+    const { result, billing } = await billAction(
+      { req, db, uid, task: "reframe", estimateInput: { frames: frames.length }, credits: AI_TOOL_PRICES.reframePerBatch, runId: cleanRunId(body.runId, "rf"), kind: "reframe", model: choice.model },
       async () => {
-        const ask = `Return the subject box for each of the ${frames.length} frames.`;
+        const ask = reframeAsk(frames.length);
         const runners = {
           gemini: async () => {
             const parts = [];
@@ -462,7 +366,7 @@ export async function handleAssist(req, res) {
             const g = await callGeminiJson({
               apiKey: providerKey("gemini"),
               genAI: req._genAI || null,
-              models: [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
+              models: choice.provider === "gemini" ? [...new Set([choice.model, TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE])] : [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE],
               agentKey: "agent3",
               systemInstruction: REFRAME_SYSTEM,
               parts,
@@ -470,6 +374,7 @@ export async function handleAssist(req, res) {
               temperature: 0.1,
               maxOutputTokens: 8000
             });
+            meter(req, { provider: "gemini", model: g.model, usage: g.usage });
             return { points: framesToPoints(frames, g.parsed?.frames), model: g.model };
           },
           claude: async () => {
@@ -478,10 +383,10 @@ export async function handleAssist(req, res) {
               content.push({ type: "text", text: `Frame ${i}:` });
               content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: f.data } });
             });
-            content.push({ type: "text", text: `${ask} Return JSON: {"frames":[{"i":int,"found":bool,"box_2d":[ymin,xmin,ymax,xmax]}]} on a 0-1000 scale.` });
+            content.push({ type: "text", text: `${ask} ${REFRAME_CLAUDE_FORMAT}` });
             const r = await callAnthropicJson({
               apiKey: providerKey("claude"),
-              model: String(process.env.ANTHROPIC_SONNET_MODEL || DEFAULT_CLAUDE_SONNET_MODEL),
+              model: choice.provider === "claude" ? choice.model : String(process.env.ANTHROPIC_SONNET_MODEL || DEFAULT_CLAUDE_SONNET_MODEL),
               systemInstruction: REFRAME_SYSTEM,
               userContent: content,
               maxOutputTokens: 16000,
@@ -489,10 +394,11 @@ export async function handleAssist(req, res) {
               timeoutMs: 50000,
               fetchImpl: req._fetch || globalThis.fetch
             });
+            meter(req, { provider: "claude", model: r.model, usage: r.usage });
             return { points: framesToPoints(frames, r.parsed?.frames), model: r.model };
           }
         };
-        const out = await runWithFallback("reframe", runners, { keys: geminiKeys(req) });
+        const out = await runWithFallback("reframe", runners, { keys: geminiKeys(req), prefer: choice.provider });
         return { ...out.result, provider: out.provider };
       }
     );
@@ -500,8 +406,7 @@ export async function handleAssist(req, res) {
       ok: true,
       points: result.points,
       model: result.model,
-      creditsCharged: reservation?.required || 0,
-      balanceAfter: reservation?.balanceAfter
+      ...billingFields(billing)
     });
   } catch (err) {
     if (!(Number(err?.status) < 500)) console.error(`[ai-assist:${task}] failed:`, err?.message || err);

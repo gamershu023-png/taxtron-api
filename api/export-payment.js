@@ -10,7 +10,8 @@ import {
   creditWalletTopUp,
   reverseWalletTopUp
 } from "./_lib/wallet.js";
-import { BYOK_PASS, isByokPassId, grantByokPass, revokeByokPass } from "./_lib/byok-pass.js";
+import { PLANS, PLAN_RANK, planProductFor, planSpecForOrder, isPlanProduct, grantPlan, revokePlan, getPlanStatus, plansPayload } from "./_lib/byok-pass.js";
+import { TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, reverseAiTopUp } from "./_lib/ai-balance.js";
 
 /**
  * Belvoid / Taxtron — Razorpay payments and credit wallet (`/api/export-payment`)
@@ -28,9 +29,11 @@ import { BYOK_PASS, isByokPassId, grantByokPass, revokeByokPass } from "./_lib/b
  *     order and payment back from Razorpay and credit exactly what that order says.
  *   - Crediting is idempotent per payment id (`topup_<paymentId>`), so verify + webhook + retries
  *     credit once. Refund webhooks take the credits back once per refund id.
- *   - The "Your own AI" pass (packId byok_pass_3m, ₹200 / 90 days, api/_lib/byok-pass.js) uses the
- *     same order -> verify/webhook path; granting is idempotent per payment id and a refund takes
- *     the 90 days back once.
+ *   - AI plans (open pricing, 2.11.0, api/_lib/byok-pass.js): ai_unlock_150 (₹150, AI at cost),
+ *     own_ai_200 (₹200, your own AI; the old byok_pass_3m id buys this), own_ai_upgrade_50 (₹50).
+ *     One-time, lifetime; granting is idempotent per payment id and a refund undoes that grant.
+ *   - AI balance top-ups (ai_balance_100/250/500/1000, api/_lib/ai-balance.js): only for users with a
+ *     plan; the rupees paid are spent at real provider prices, a refund takes back what is left.
  *
  * Env (Vercel): RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET,
  *               FIREBASE_SERVICE_ACCOUNT (already used by the AI endpoints).
@@ -140,13 +143,10 @@ function packsPayload() {
       ultraUnlocked: p.ultraUnlocked,
       label: p.label
     })),
-    byokPass: {
-      id: BYOK_PASS.id,
-      name: BYOK_PASS.name,
-      amountInr: BYOK_PASS.amountInr,
-      days: BYOK_PASS.days,
-      label: BYOK_PASS.label
-    }
+    plans: plansPayload(),
+    aiBalanceTopups: TOPUPS.map((t) => ({ id: t.id, amountInr: t.amountInr, label: t.label })),
+    // Older apps read this key: it now describes the lifetime "Your own AI" unlock.
+    byokPass: { id: PLANS.own_ai.id, name: PLANS.own_ai.name, amountInr: PLANS.own_ai.amountInr, days: null, lifetime: true, label: PLANS.own_ai.label }
   };
 }
 
@@ -156,7 +156,10 @@ async function handleCreateOrder(req, body, res) {
   const { keyId, testMode } = razorpayKeys();
   const { tier = "", packId = "", pack = "", projectTitle = "Belvoid Studio" } = body;
 
-  if (isByokPassId(packId || pack)) return handleCreatePassOrder(req, res, { keyId, testMode });
+  const planSpec = planProductFor(packId || pack);
+  if (planSpec) return handleCreatePlanOrder(req, res, { keyId, testMode, spec: planSpec });
+  const topup = topupFor(packId || pack);
+  if (topup) return handleCreateTopupOrder(req, res, { keyId, testMode, topup });
 
   const creditPack = resolveCreditPack(packId || pack || tier || "starter_200");
   const legacyTier = !creditPack && EXPORT_TIERS[tier] ? tier : "";
@@ -209,20 +212,34 @@ async function handleCreateOrder(req, body, res) {
   });
 }
 
-async function handleCreatePassOrder(req, res, { keyId, testMode }) {
+async function handleCreatePlanOrder(req, res, { keyId, testMode, spec }) {
   const uid = await verifiedUid(req);
   if (!uid) {
-    return res.status(401).json({
-      error: "Sign in with Google before buying the pass, so it is linked to your account.",
-      code: "AUTH_REQUIRED"
+    return res.status(401).json({ error: "Sign in with Google before you unlock, so it is linked to your account.", code: "AUTH_REQUIRED" });
+  }
+  const db = await getAdminDb(req);
+  const cur = db ? await getPlanStatus(db, uid).catch(() => null) : null;
+  const curPlan = cur?.plan || "none";
+  if (spec.requires && curPlan !== spec.requires) {
+    return res.status(409).json({
+      error: curPlan === "own_ai" ? "You already have Your own AI." : "The ₹50 upgrade is for people who already have Belvoid AI at cost. Pick Your own AI (₹200) instead.",
+      code: curPlan === "own_ai" ? "ALREADY_UNLOCKED" : "UPGRADE_NOT_AVAILABLE",
+      plan: curPlan
     });
   }
-  const receipt = `bv_byok_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
+  if (!spec.requires && PLAN_RANK[curPlan] >= PLAN_RANK[spec.plan]) {
+    return res.status(409).json({ error: "This is already unlocked on your account. Nothing to pay.", code: "ALREADY_UNLOCKED", plan: curPlan });
+  }
+  if (!spec.requires && spec.plan === "own_ai" && curPlan === "at_cost") {
+    // Never charge ₹200 to someone who only needs the ₹50 upgrade.
+    spec = PLANS.upgrade;
+  }
+  const receipt = `bv_plan_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
   const order = await razorpayApi(req, "POST", "/orders", {
-    amount: BYOK_PASS.amountPaise,
+    amount: spec.amountPaise,
     currency: "INR",
     receipt,
-    notes: { product: BYOK_PASS.product, packId: BYOK_PASS.id, packName: BYOK_PASS.name, uid, userId: uid, days: String(BYOK_PASS.days) }
+    notes: { product: spec.product, packId: spec.id, packName: spec.name, plan: spec.plan, uid, userId: uid }
   });
   return res.status(200).json({
     orderId: order.id,
@@ -230,37 +247,80 @@ async function handleCreatePassOrder(req, res, { keyId, testMode }) {
     currency: order.currency,
     keyId,
     testMode,
-    packId: BYOK_PASS.id,
-    packName: BYOK_PASS.name,
-    kind: "byok_pass",
-    days: BYOK_PASS.days,
-    displayInr: BYOK_PASS.displayInr,
-    label: BYOK_PASS.label
+    packId: spec.id,
+    packName: spec.name,
+    kind: "ai_plan",
+    plan: spec.plan,
+    lifetime: true,
+    displayInr: spec.displayInr,
+    label: spec.label
   });
 }
 
-/** Grant the pass for a paid pass order, using only what Razorpay reports. */
+async function handleCreateTopupOrder(req, res, { keyId, testMode, topup }) {
+  const uid = await verifiedUid(req);
+  if (!uid) return res.status(401).json({ error: "Sign in with Google before adding AI balance.", code: "AUTH_REQUIRED" });
+  const db = await getAdminDb(req);
+  const cur = db ? await getPlanStatus(db, uid).catch(() => null) : null;
+  if (!cur?.atCost) {
+    return res.status(403).json({ error: "Unlock Belvoid AI at cost (₹150) or Your own AI (₹200) first. The AI balance is spent at real provider prices.", code: "PLAN_REQUIRED" });
+  }
+  const receipt = `bv_aib_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
+  const order = await razorpayApi(req, "POST", "/orders", {
+    amount: topup.amountPaise,
+    currency: "INR",
+    receipt,
+    notes: { product: AI_BALANCE_PRODUCT, packId: topup.id, packName: topup.label, amountInr: String(topup.amountInr), uid, userId: uid }
+  });
+  return res.status(200).json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId, testMode, packId: topup.id, kind: "ai_balance", amountInr: topup.amountInr, displayInr: topup.amountInr, label: topup.label });
+}
+
+/** Grant the plan for a paid plan order, using only what Razorpay reports. */
 async function grantPassFromOrder(req, order, payment) {
   const notes = order.notes || {};
-  if (notes.product !== BYOK_PASS.product || !isByokPassId(notes.packId)) return { skipped: "not_a_pass_order" };
-  if (Number(order.amount) !== BYOK_PASS.amountPaise || String(order.currency || "INR") !== "INR") {
-    throw httpError(409, "Order amount does not match the pass price; not granting.");
+  const spec = planSpecForOrder(notes);
+  if (!spec) return { skipped: "not_a_plan_order" };
+  if (Number(order.amount) !== spec.amountPaise || String(order.currency || "INR") !== "INR") {
+    throw httpError(409, "Order amount does not match the plan price; not granting.");
   }
   const uid = cleanUid(notes.uid || notes.userId);
   if (!uid) throw httpError(409, "Order has no buyer account; not granting.");
   if (payment.order_id !== order.id) throw httpError(409, "Payment does not belong to this order.");
-  if (Number(payment.amount) !== BYOK_PASS.amountPaise) throw httpError(409, "Payment amount does not match the pass price.");
+  if (Number(payment.amount) !== spec.amountPaise) throw httpError(409, "Payment amount does not match the plan price.");
   let status = payment.status;
   if (status === "authorized") {
-    const captured = await razorpayApi(req, "POST", `/payments/${encodeURIComponent(payment.id)}/capture`, { amount: BYOK_PASS.amountPaise, currency: "INR" });
+    const captured = await razorpayApi(req, "POST", `/payments/${encodeURIComponent(payment.id)}/capture`, { amount: spec.amountPaise, currency: "INR" });
     status = captured.status;
   }
   if (status !== "captured") return { skipped: `payment_${status || "unknown"}`, uid };
   if (Number(payment.amount_refunded) > 0 || payment.refund_status) return { skipped: "payment_refunded", uid };
   const db = await getAdminDb(req);
-  if (!db) throw httpError(503, "Firebase Admin is not configured on Vercel; cannot grant the pass.");
-  const pass = await grantByokPass(db, uid, { paymentId: payment.id, orderId: order.id });
-  return { uid, pass };
+  if (!db) throw httpError(503, "Firebase Admin is not configured on Vercel; cannot unlock.");
+  const pass = await grantPlan(db, uid, { paymentId: payment.id, orderId: order.id, productId: spec.id });
+  return { uid, pass, spec };
+}
+
+/** Add a paid AI balance top-up, using only what Razorpay reports. */
+async function topupFromOrder(req, order, payment) {
+  const notes = order.notes || {};
+  const topup = topupFor(notes.packId);
+  if (notes.product !== AI_BALANCE_PRODUCT || !topup) return { skipped: "not_a_topup_order" };
+  if (Number(order.amount) !== topup.amountPaise || String(order.currency || "INR") !== "INR") throw httpError(409, "Order amount does not match the top-up; not crediting.");
+  const uid = cleanUid(notes.uid || notes.userId);
+  if (!uid) throw httpError(409, "Order has no buyer account; not crediting.");
+  if (payment.order_id !== order.id) throw httpError(409, "Payment does not belong to this order.");
+  if (Number(payment.amount) !== topup.amountPaise) throw httpError(409, "Payment amount does not match the top-up.");
+  let status = payment.status;
+  if (status === "authorized") {
+    const captured = await razorpayApi(req, "POST", `/payments/${encodeURIComponent(payment.id)}/capture`, { amount: topup.amountPaise, currency: "INR" });
+    status = captured.status;
+  }
+  if (status !== "captured") return { skipped: `payment_${status || "unknown"}`, uid };
+  if (Number(payment.amount_refunded) > 0 || payment.refund_status) return { skipped: "payment_refunded", uid };
+  const db = await getAdminDb(req);
+  if (!db) throw httpError(503, "Firebase Admin is not configured on Vercel; cannot add balance.");
+  const balance = await topUpAiBalance(db, uid, { paymentId: payment.id, orderId: order.id, amountInr: topup.amountInr });
+  return { uid, balance, topup };
 }
 
 /* ------------------------------------------------------------------ crediting */
@@ -326,31 +386,36 @@ async function handleVerifyPayment(req, body, res) {
   ]);
 
   const notes = order.notes || {};
-  if (notes.product === BYOK_PASS.product) {
+  if (isPlanProduct(notes.product) || notes.product === AI_BALANCE_PRODUCT) {
     const callerUid = await verifiedUid(req).catch(() => "");
     const ownerUid = cleanUid(notes.uid || notes.userId);
     if (callerUid && ownerUid && callerUid !== ownerUid) {
       return res.status(403).json({ verified: false, error: "This payment belongs to a different account." });
     }
-    const result = await grantPassFromOrder(req, order, payment);
-    if (!result.pass) {
+    const isTopup = notes.product === AI_BALANCE_PRODUCT;
+    const result = isTopup ? await topupFromOrder(req, order, payment) : await grantPassFromOrder(req, order, payment);
+    if (!(isTopup ? result.balance : result.pass)) {
       const reason = result.skipped || "not_granted";
       return res.status(reason === "payment_refunded" ? 409 : 402).json({
         verified: false,
         reason,
         error:
           reason === "payment_refunded"
-            ? "This payment was refunded, so the pass was not added."
-            : "Razorpay has not confirmed this payment yet. If money left your account, the pass is added automatically within a few minutes."
+            ? "This payment was refunded, so nothing was added."
+            : "Razorpay has not confirmed this payment yet. If money left your account, it is added automatically within a few minutes."
       });
+    }
+    if (isTopup) {
+      return res.status(200).json({ verified: true, kind: "ai_balance", packId: result.topup.id, amountInr: result.topup.amountInr, aiBalanceInr: result.balance.balanceInr, alreadyCredited: Boolean(result.balance.alreadyCredited), orderId, paymentId });
     }
     return res.status(200).json({
       verified: true,
-      kind: "byok_pass",
-      packId: BYOK_PASS.id,
-      packName: BYOK_PASS.name,
-      amountInr: BYOK_PASS.amountInr,
-      pass: { active: result.pass.active, expiresAt: result.pass.expiresAt, daysLeft: result.pass.daysLeft },
+      kind: "ai_plan",
+      packId: result.spec.id,
+      packName: result.spec.name,
+      amountInr: result.spec.amountInr,
+      plan: result.pass.plan,
+      pass: { active: result.pass.active, plan: result.pass.plan, ownAi: result.pass.ownAi, atCost: result.pass.atCost, lifetime: true, expiresAt: null },
       alreadyGranted: Boolean(result.pass.alreadyGranted),
       orderId,
       paymentId
@@ -539,12 +604,16 @@ async function handleWebhook(req, res) {
     const order = payload.order?.entity?.notes ? payload.order.entity : await razorpayApi(req, "GET", `/orders/${encodeURIComponent(orderId)}`);
     // Re-read the payment so refunds that happened since the event are seen.
     const payment = await razorpayApi(req, "GET", `/payments/${encodeURIComponent(paymentEntity.id)}`);
-    if (order.notes?.product === BYOK_PASS.product) {
+    if (order.notes?.product === AI_BALANCE_PRODUCT) {
+      const t = await topupFromOrder(req, order, payment);
+      return res.status(200).json({ ok: true, event: type, kind: "ai_balance", credited: Boolean(t.balance && !t.balance.alreadyCredited), alreadyCredited: Boolean(t.balance?.alreadyCredited), skipped: t.skipped || undefined });
+    }
+    if (isPlanProduct(order.notes?.product)) {
       const granted = await grantPassFromOrder(req, order, payment);
       return res.status(200).json({
         ok: true,
         event: type,
-        kind: "byok_pass",
+        kind: "ai_plan",
         granted: Boolean(granted.pass && !granted.pass.alreadyGranted),
         alreadyGranted: Boolean(granted.pass?.alreadyGranted),
         skipped: granted.skipped || undefined
@@ -568,13 +637,17 @@ async function handleWebhook(req, res) {
     if (!paymentId || !refund?.id) return res.status(200).json({ ok: true, ignored: "no_payment" });
     const payment = paymentEntity && paymentEntity.order_id ? paymentEntity : await razorpayApi(req, "GET", `/payments/${encodeURIComponent(paymentId)}`);
     const order = await razorpayApi(req, "GET", `/orders/${encodeURIComponent(payment.order_id)}`);
-    if (order.notes?.product === BYOK_PASS.product) {
+    if (isPlanProduct(order.notes?.product) || order.notes?.product === AI_BALANCE_PRODUCT) {
       const passUid = cleanUid(order.notes?.uid || order.notes?.userId);
       if (!passUid) return res.status(200).json({ ok: true, ignored: "no_buyer" });
       const pdb = await getAdminDb(req);
       if (!pdb) throw httpError(503, "Firebase Admin is not configured on Vercel.");
-      const revoked = await revokeByokPass(pdb, passUid, { paymentId, refundId: refund.id });
-      return res.status(200).json({ ok: true, event: type, kind: "byok_pass", ...revoked });
+      if (order.notes?.product === AI_BALANCE_PRODUCT) {
+        const back = await reverseAiTopUp(pdb, passUid, { paymentId, refundId: refund.id, amountInr: (Number(refund.amount) || 0) / 100 });
+        return res.status(200).json({ ok: true, event: type, kind: "ai_balance", ...back });
+      }
+      const revoked = await revokePlan(pdb, passUid, { paymentId, refundId: refund.id });
+      return res.status(200).json({ ok: true, event: type, kind: "ai_plan", ...revoked });
     }
     const pack = resolveCreditPack(order.notes?.packId);
     const uid = cleanUid(order.notes?.uid || order.notes?.userId);

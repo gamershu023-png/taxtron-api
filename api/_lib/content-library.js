@@ -35,6 +35,7 @@ import { getAdminDb, resolveVerifiedUid } from "./firebase-admin.js";
 import { enforceRateLimit, safeEqual } from "./security.js";
 import { reserveCreditAmount, settleOrRefundRun } from "./wallet.js";
 import { getPassStatus } from "./byok-pass.js";
+import { billAction, billingFields, meter, aiChoice } from "./ai-billing.js";
 import { sarvamChatJson } from "./voice-tools.js";
 
 const C = globalThis.BelvoidContentCore;
@@ -260,20 +261,28 @@ export async function designSpec({ prompt, kind, ask }) {
 }
 
 /** Runners per provider for the content_gen job (Claude first, Gemini, then Sarvam). */
-export function contentRunners(req, { env = process.env, fetchImpl = req?._fetch || globalThis.fetch } = {}) {
+export function contentRunners(req, { env = process.env, fetchImpl = req?._fetch || globalThis.fetch, choice = {} } = {}) {
+  const claudeModel = choice.provider === "claude" ? choice.model : String(env.ANTHROPIC_SONNET_MODEL || DEFAULT_CLAUDE_SONNET_MODEL);
+  const geminiModels = choice.provider === "gemini" ? [...new Set([choice.model, TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE])] : [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE];
   const claude = ({ system, user }) =>
-    callAnthropicJson({ apiKey: providerKey("claude", env), model: String(env.ANTHROPIC_SONNET_MODEL || DEFAULT_CLAUDE_SONNET_MODEL), systemInstruction: system, userPrompt: user, maxOutputTokens: 8000, effort: "low", temperature: 0.8, timeoutMs: 40_000, fetchImpl }).then((r) => r.parsed || r.text);
+    callAnthropicJson({ apiKey: providerKey("claude", env), model: claudeModel, systemInstruction: system, userPrompt: user, maxOutputTokens: 8000, effort: "low", temperature: 0.8, timeoutMs: 40_000, fetchImpl }).then((r) => {
+      meter(req, { provider: "claude", model: r.model, usage: r.usage });
+      return r.parsed || r.text;
+    });
   const gemini = ({ system, user }) =>
-    callGeminiJson({ apiKey: providerKey("gemini", env), genAI: req?._genAI || null, models: [TIER1_MODELS.FLASH, TIER1_MODELS.FLASH_LITE], agentKey: "agent1", systemInstruction: system, parts: [{ text: user }], temperature: 0.8, maxOutputTokens: 8000, allowJsonRepair: true }).then((g) => g.parsed);
-  const sarvam = ({ system, user }) => sarvamChatJson({ system, user, apiKey: providerKey("sarvam", env), fetchImpl });
+    callGeminiJson({ apiKey: providerKey("gemini", env), genAI: req?._genAI || null, models: geminiModels, agentKey: "agent1", systemInstruction: system, parts: [{ text: user }], temperature: 0.8, maxOutputTokens: 8000, allowJsonRepair: true }).then((g) => {
+      meter(req, { provider: "gemini", model: g.model, usage: g.usage });
+      return g.parsed;
+    });
+  const sarvam = ({ system, user }) => sarvamChatJson({ system, user, apiKey: providerKey("sarvam", env), fetchImpl, onUsage: (usage) => meter(req, usage) });
   return { claude, gemini, sarvam };
 }
 
-export async function generateWithAi(req, { prompt, kind }, { env = process.env } = {}) {
-  const base = contentRunners(req, { env });
+export async function generateWithAi(req, { prompt, kind, choice = {} }, { env = process.env } = {}) {
+  const base = contentRunners(req, { env, choice });
   const runners = Object.fromEntries(Object.entries(base).map(([p, ask]) => [p, () => designSpec({ prompt, kind, ask })]));
   const keys = req?._genAI ? { gemini: true, claude: providerKey("claude", env), sarvam: providerKey("sarvam", env) } : null;
-  const out = await runWithFallback("content_gen", runners, { env, keys });
+  const out = await runWithFallback("content_gen", runners, { env, keys, prefer: choice.provider });
   return { ...out.result, provider: out.provider };
 }
 
@@ -412,20 +421,16 @@ export async function handleLibrary(req, res, { env = process.env } = {}) {
       const db = req._adminDb || (await getAdminDb(req));
       if (!db) throw httpError(503, "Credits service is not configured.");
       const runId = `lg_${String(body.runId || "").replace(/[^a-zA-Z0-9_.:-]/g, "").slice(0, 80) || `${Date.now().toString(36)}${crypto.randomBytes(3).toString("hex")}`}`;
-      const reservation = await reserveCreditAmount(db, uid, LIBRARY_PRICES.generate, runId, "library_generate");
-      let result;
-      try {
-        const ai = await generateWithAi(req, { prompt, kind }, { env });
-        result = await publishSpec(store, ai.spec, { source: "ai", uid, provider: ai.provider, prompt, env });
-        result.provider = ai.provider;
-      } catch (err) {
-        try {
-          await settleOrRefundRun(db, uid, reservation.runId, 0, 1);
-        } catch (refundErr) {
-          console.error(`[library] refund failed for ${reservation.runId}:`, refundErr?.message || refundErr);
+      const choice = aiChoice(body, "content_gen");
+      const { result, billing } = await billAction(
+        { req, db, uid, task: "content_gen", estimateInput: { seconds: 30 }, credits: LIBRARY_PRICES.generate, runId, kind: "library_generate", model: choice.model },
+        async () => {
+          const ai = await generateWithAi(req, { prompt, kind, choice }, { env });
+          const r = await publishSpec(store, ai.spec, { source: "ai", uid, provider: ai.provider, prompt, env });
+          r.provider = ai.provider;
+          return r;
         }
-        throw err;
-      }
+      );
       return res.status(200).json({
         ok: true,
         hit: false,
@@ -434,8 +439,7 @@ export async function handleLibrary(req, res, { env = process.env } = {}) {
         status: result.item.status,
         quality: result.quality,
         provider: result.provider,
-        creditsCharged: reservation?.required ?? LIBRARY_PRICES.generate,
-        balanceAfter: reservation?.balanceAfter
+        ...billingFields(billing)
       });
     }
 
@@ -463,8 +467,10 @@ export async function handleLibrary(req, res, { env = process.env } = {}) {
       if (doc.tier === "pro") {
         const uid = await requireUser(req);
         const db = req._adminDb || (await getAdminDb(req));
+        // Plan holders (₹150 / ₹200 unlock) use Pro items free. Others pay once per item.
+        const plan = await getPassStatus(db, uid).catch(() => ({ unlocked: false }));
         // One charge per user per item: the run id is stable, so using it again is free.
-        try {
+        if (!plan.unlocked) try {
           reservation = await reserveCreditAmount(db, uid, LIBRARY_PRICES.proUse, `lu_${id}_${crypto.createHash("sha256").update(uid).digest("hex").slice(0, 12)}`, "library_pro_use");
         } catch (err) {
           if (err?.code !== "RUN_ID_REUSED") throw err; // already paid for this item: free from now on

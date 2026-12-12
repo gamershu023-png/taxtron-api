@@ -96,6 +96,7 @@ jobs:
           node tests/media-finder.test.mjs
           node tests/autopilot.test.mjs
           node tests/byok.test.mjs
+          node tests/ai-prices.test.mjs
           node tests/ai-fallback.test.mjs
           node tests/bg-key.test.mjs
           node tests/brand-kit.test.mjs
@@ -124,6 +125,9 @@ jobs:
       - name: Desktop Your own AI robot (pass, connect, run Copilot on own key, spend guard)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-byok.cjs
+      - name: Robot - AI & costs (plans, levels, real cost)
+        if: github.event_name == 'push'
+        run: node tests/smoke/desktop-pricing.cjs
       - name: Desktop AI voiceover + remove background robot (price first, parts joined, green screen key)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-voice-bg.cjs
@@ -145,6 +149,9 @@ jobs:
       - name: Web editor Library robot
         if: github.event_name == 'push'
         run: node tests/smoke/web-library.cjs
+      - name: Web pricing page robot (plans, roles, live price table, phone)
+        if: github.event_name == 'push'
+        run: node tests/smoke/web-pricing.cjs
       - name: Test the live web editor
         if: github.event_name != 'push'
         run: node tests/smoke/web-studio.cjs --live "$SITE"

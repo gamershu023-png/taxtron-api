@@ -223,7 +223,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     const send = (tok) =>
       host.fetchWithTimeout(
         `${AI_API_BASE}/ai-assist`,
-        { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` }, body: JSON.stringify({ task: "copilot", ...body }) },
+        { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` }, body: JSON.stringify({ task: "copilot", ...(atCostNow() && body.action === "start" ? { ai: host.byok.aiSettings() } : {}), ...body }) },
         timeoutMs
       );
     let res = await send(token);
@@ -239,14 +239,18 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       err.data = data;
       throw err;
     }
+    host.byok?.recordServerCost?.("copilot", data);
     return data;
   }
+  /** ₹150 plan holders run Copilot on Belvoid's keys at the real provider price (no credits). */
+  const atCostNow = () => Boolean(host.ownAi?.atCost && host.byok);
 
   function plainError(err) {
     const s = err?.status;
     const d = err?.data || {};
     if (String(err?.code || "").startsWith("BYOK") || (ui.runEngine && ui.runEngine !== "credits" && err?.message && err?.name !== "AbortError")) return String(err.message);
     if (s === 401) return "Please sign in first (top right). New accounts get 30 free credits.";
+    if (err?.code === "AI_BALANCE_LOW") return `Your AI balance is too low for this (about ${d.neededInr ? `₹${d.neededInr}` : "a few rupees"} needed). Top up in AI & costs, then try again.`;
     if (s === 402 || err?.code === "INSUFFICIENT_CREDITS") return `This needs ${d.required ?? "more"} credits and you have ${d.balance ?? 0}. Buy a credit pack, then try again.`;
     if (s === 429) return `You've asked a lot in a short time. Please try again in ${Math.ceil((d.retryAfterSec || 60) / 60)} min.`;
     if (s === 503) return "Copilot is switched off for a short while. Your other tools still work.";
@@ -277,8 +281,11 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     const engine = currentEngine();
     if (engine !== "credits" && host.byok) {
       const own = host.byok.estimateText({ engine, mode, transcriptMinutes: minutes });
-      const transcribe = minutes > 0 ? ` (+ transcript ${minutes} credit${minutes === 1 ? "" : "s"} if not done yet)` : "";
+      const transcribe = minutes > 0 ? (atCostNow() ? " (+ transcript at cost if not done yet)" : ` (+ transcript ${minutes} credit${minutes === 1 ? "" : "s"} if not done yet)`) : "";
       ui.estimate = { ...ui.estimate, mode, credits: 0, byok: true, text: `${own}${transcribe}` };
+    } else if (atCostNow()) {
+      const own = host.byok.estimateText({ engine: "credits", mode, transcriptMinutes: minutes });
+      ui.estimate = { ...ui.estimate, mode, credits: 0, byok: true, atCost: true, text: own };
     }
     return ui.estimate;
   }
@@ -426,7 +433,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
       }
     }
     const bal = Number(walletClient?.wallet?.balance);
-    if (!byokCall && Number.isFinite(bal) && est.credits > bal) {
+    if (!byokCall && !atCostNow() && Number.isFinite(bal) && est.credits > bal) {
       ui.phase = "error";
       ui.error = `This needs about ${est.credits} credits and you have ${bal}. Buy a credit pack, then try again.`;
       render();
@@ -445,7 +452,7 @@ export function installCopilotPanel(host, registry, { ai = null } = {}) {
     ui.runEngine = byokCall ? engine : "credits";
     ui.byokCall = byokCall;
     ui.errorCode = "";
-    pushProgress(byokCall ? `Asking your ${host.byok.engineLabel(engine).replace(/^My /, "")}` : "Sending your request");
+    pushProgress(byokCall ? `Asking your ${host.byok.engineLabel(engine).replace(/^My /, "")}` : atCostNow() ? "Sending your request (Belvoid AI at cost)" : "Sending your request");
     try {
       const project = (await runLookTool("get_project", {}, await lookCtx())) || null;
       const body = { action: "start", mode, runId: ui.runId, request, project };

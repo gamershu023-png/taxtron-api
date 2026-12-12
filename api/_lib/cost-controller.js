@@ -70,7 +70,8 @@ export function estimateTokensFromParts(parts = [], extraText = "") {
 export function extractTokenUsage(rawUsage, fallbackInputTokens = 800, fallbackOutputText = "") {
   const u = rawUsage && typeof rawUsage === "object" ? rawUsage : {};
   const promptTok = Number(u.promptTokenCount ?? u.input_tokens ?? u.inputTokens);
-  const outputTok = Number(u.candidatesTokenCount ?? u.output_tokens ?? u.outputTokens);
+  // Gemini bills thinking tokens as output too.
+  const outputTok = Number(u.candidatesTokenCount ?? u.output_tokens ?? u.outputTokens) + (Number(u.thoughtsTokenCount) || 0);
 
   const inputTokens =
     Number.isFinite(promptTok) && promptTok > 0

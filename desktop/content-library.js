@@ -361,10 +361,11 @@ export function installContentLibrary(host, registry) {
           showToast(`"${item.title}" made with your own AI and shared in the Belvoid Library.`);
         } else {
           showToast("Checking the library, then designing with AI…");
-          const data = await api("generate", { body: { prompt, kind, fresh: how === "fresh" }, auth: true, timeoutMs: 75000 });
+          const data = await api("generate", { body: { prompt, kind, fresh: how === "fresh", ...(host.ownAi?.atCost ? { ai: host.byok.aiSettings() } : {}) }, auth: true, timeoutMs: 75000 });
+          host.byok?.recordServerCost?.("content_gen", data);
           item = data.item;
           if (Number.isFinite(Number(data.balanceAfter)) && walletClient?.wallet) walletClient.wallet.balance = Number(data.balanceAfter);
-          showToast(data.hit ? `Found "${item.title}" in the library (free).` : `AI made "${item.title}" (${data.creditsCharged} credits). It's now in the Belvoid Library for everyone.`);
+          showToast(data.hit ? `Found "${item.title}" in the library (free).` : `AI made "${item.title}" (${data.billing === "at_cost" && data.cost ? `real cost ₹${Number(data.cost.inr).toFixed(2)}` : `${data.creditsCharged} credits`}). It's now in the Belvoid Library for everyone.`);
         }
       }
       const v = C.validateSpec(item.spec);
@@ -599,7 +600,7 @@ export function installContentLibrary(host, registry) {
               <textarea data-lib="prompt" placeholder="Describe it: colours, words, style. e.g. gold 3D coin with ₹ spinning">${esc(ui.q)}</textarea>
               <div class="bv-lib-row">
                 <select data-lib="mkind"><option value="">Any kind</option>${C.KIND_IDS.map((k) => `<option value="${k}"${ui.kind === k ? " selected" : ""}>${esc(C.KINDS[k].label)}</option>`).join("")}</select>
-                <button type="button" class="btn btn-sm btn-primary" data-lib="make"${ui.busy ? " disabled" : ""}>✨ Make with AI · ${own ? "your own AI" : "2 credits"}</button>
+                <button type="button" class="btn btn-sm btn-primary" data-lib="make"${ui.busy ? " disabled" : ""}>✨ Make with AI · ${own ? "your own AI" : host.ownAi?.atCost ? "at cost" : "2 credits"}</button>
                 <button type="button" class="btn btn-sm" data-lib="local"${ui.busy ? " disabled" : ""}>Make on this PC (free)</button>
               </div>
               <div class="bv-lib-note">AI checks the library first (free if it's already there). New designs are shared in the Belvoid Library so every creator can use them. Credits are refunded if it fails.</div>

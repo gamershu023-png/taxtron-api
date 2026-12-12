@@ -127,8 +127,9 @@ const balance = (db, u = "alice") => db.store.get(`users/${u}/wallet/main`).bala
   assert.equal(copilot.verifyState(`${forged}.${mac}`, "secret"), null);
   assert.equal(copilot.verifyState(payload, "secret"), null);
   const c = copilot.turnCost("claude-sonnet-5-5", { input_tokens: 1_000_000, output_tokens: 100_000, cache_read_input_tokens: 1_000_000 });
-  assert.equal(c.usd, 2 + 1 + 0.2);
-  assert.equal(copilot.turnCost("claude-haiku-5-5", { input_tokens: 1_000_000 }).usd, 0.1);
+  assert.equal(c.usd, 2 + 1 + 0.1); // Sonnet 5.5 cache reads are $0.10 per million
+  assert.equal(copilot.turnCost("claude-haiku-5-5", { input_tokens: 50_000 }).usd, 0.005);
+  assert.equal(copilot.turnCost("claude-haiku-5-5", { input_tokens: 200_000 }).usd, 0.1, "Haiku prompts over 100K tokens cost $0.50 per million");
   assert.equal(copilot.turnCost("claude-opus-5-5", { output_tokens: 1_000_000 }).usd, 20);
 }
 

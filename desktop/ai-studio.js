@@ -215,7 +215,13 @@ export function installAiStudio(host, registry) {
     return token;
   }
 
-  async function postAi(path, body, { timeoutMs = 90_000 } = {}) {
+  /** AI calls go through "AI & costs": own key, Belvoid at cost, or credits, with the cost shown. */
+  async function postAi(path, body, opts = {}) {
+    if (host.ownAi) return host.ownAi.route(path, body, (b) => postAiServer(path, b, opts));
+    return postAiServer(path, body, opts);
+  }
+
+  async function postAiServer(path, body, { timeoutMs = 90_000 } = {}) {
     let token = await bearer();
     if (!token) throw Object.assign(new Error("Please sign in to use AI tools."), { silent: true });
     const send = (tok) =>
@@ -244,7 +250,13 @@ export function installAiStudio(host, registry) {
     return Number.isFinite(b) ? b : null;
   };
 
-  function creditCheck(cost, what) {
+  /** "3 credits", or "≈ ₹0.42 at cost" / "≈ ₹0.42 on your Gemini" for plan holders. */
+  const priceText = (task, input, credits) =>
+    host.ownAi ? host.ownAi.priceLabel(task, input, credits) : `${credits} credit${credits === 1 ? "" : "s"}`;
+  const onPlan = () => Boolean(host.ownAi?.atCost || host.byok?.plan === "own_ai");
+
+  function creditCheck(cost, what, task) {
+    if (host.ownAi) return host.ownAi.gate(cost, what, task);
     const b = balance();
     if (b !== null && b < cost) {
       showToast(`${what} needs ${cost} credits and you have ${b}. Buy a credit pack on belvoid.com, or use the free tools.`, "error");
@@ -349,7 +361,7 @@ export function installAiStudio(host, registry) {
     }
     const totalSec = ids.reduce((n, id) => n + (Number(state.mediaPool.get(id)?.durationSec) || 0), 0);
     const cost = ids.reduce((n, id) => n + transcribeCost(state.mediaPool.get(id)?.durationSec || 0, isTauriRuntime() ? 120 : 60), 0);
-    if (!creditCheck(cost, "Transcription")) return false;
+    if (!creditCheck(cost, "Transcription", "transcribe")) return false;
     if (!(await bearer())) return false;
     job = { cancelled: false, done: 0, total: 0, label: "" };
     renderDrawer();
@@ -623,8 +635,8 @@ export function installAiStudio(host, registry) {
           <label class="bv-ai-field">Names or words to spell exactly (optional)
             <input type="text" data-ai="vocab" maxlength="300" placeholder="e.g. Belvoid, Raipur, SIP, Nifty" value="${esc(settings.vocabulary)}">
           </label>
-          <button type="button" class="btn btn-primary bv-ai-wide" data-ai="transcribe">Transcribe ${fmt(dur)} · ${cost} credit${cost === 1 ? "" : "s"}</button>
-          <div class="bv-ai-muted bv-ai-small">1 credit per minute of video${b !== null ? ` · You have ${b}` : ""}. If anything fails, the credits go back automatically.</div>
+          <button type="button" class="btn btn-primary bv-ai-wide" data-ai="transcribe">Transcribe ${fmt(dur)} · ${priceText("transcribe", { durationSec: dur }, cost)}</button>
+          <div class="bv-ai-muted bv-ai-small">${onPlan() ? "You pay the real AI price, shown before and after. If anything fails, you pay nothing." : `1 credit per minute of video${b !== null ? ` · You have ${b}` : ""}. If anything fails, the credits go back automatically.`}</div>
         </div>
         ${words.length ? renderEditorHtml(words) : ""}`;
       if (words.length) renderWords();
@@ -893,14 +905,14 @@ export function installAiStudio(host, registry) {
           </select></label>
           <label class="bv-hl-notes">What to look for (optional) <input type="text" data-hl="notes" maxlength="200" placeholder="e.g. money tips, funny moments, the product demo"></label>
         </div>
-        <div class="bv-hl-results"><p class="bv-ai-muted">Uses ${cost} credit${cost === 1 ? "" : "s"} for this ${fmt(total)} video (3 per 20 minutes). Nothing is cut until you choose a clip.</p></div>`,
+        <div class="bv-hl-results"><p class="bv-ai-muted">Uses ${priceText("highlights", { sentences: Math.ceil(total / 6) }, cost)} for this ${fmt(total)} video${onPlan() ? "" : " (3 per 20 minutes)"}. Nothing is cut until you choose a clip.</p></div>`,
       actions: [
         { label: "Close" },
         {
-          label: `Find clips · ${cost} cr`,
+          label: `Find clips · ${onPlan() ? priceText("highlights", { sentences: Math.ceil(total / 6) }, cost) : `${cost} cr`}`,
           kind: "primary",
           onClick: async () => {
-            if (!creditCheck(cost, "Finding clips")) return false;
+            if (!creditCheck(cost, "Finding clips", "highlights")) return false;
             const root = modal.el;
             const box = root.querySelector(".bv-hl-results");
             const [minSec, maxSec] = root.querySelector("[data-hl=len]").value.split("-").map(Number);
@@ -1001,7 +1013,7 @@ export function installAiStudio(host, registry) {
       title: "Smart Reframe",
       subtitle: `Keep the speaker in a ${store.edl.aspectRatio} frame`,
       bodyHtml: `<p>Belvoid looks at about one frame per second of ${plan.length} clip${plan.length === 1 ? "" : "s"} on V1, finds the person speaking (or the main subject) and moves the frame smoothly to follow them, like a camera operator.</p>
-        <p class="bv-ai-muted">Uses <b>${cost} credit${cost === 1 ? "" : "s"}</b>. You can fine-tune the position afterwards in the Inspector (Position X keyframes). Ctrl+Z undoes it.</p>`,
+        <p class="bv-ai-muted">Uses <b>${priceText("reframe", { frames: plan.reduce((n, p) => n + p.n, 0) }, cost)}</b>. You can fine-tune the position afterwards in the Inspector (Position X keyframes). Ctrl+Z undoes it.</p>`,
       actions: [
         { label: "Cancel" },
         { label: `Reframe · ${cost} cr`, kind: "primary", onClick: () => { runReframe(plan, cost); } }
@@ -1047,7 +1059,7 @@ export function installAiStudio(host, registry) {
   }
 
   async function runReframe(plan, cost) {
-    if (!creditCheck(cost, "Smart Reframe")) return;
+    if (!creditCheck(cost, "Smart Reframe", "reframe")) return;
     if (!(await bearer())) return;
     const results = [];
     showToast("Smart Reframe: looking at the video…");
@@ -1139,7 +1151,7 @@ export function installAiStudio(host, registry) {
   // ------------------------------------------------------------ commands
   const reg = (id, title, run, extra = {}) => registry.register({ id, title, group: "AI", run, ...extra });
   reg("ai.transcript", "Transcript Editor (edit video by text)", () => (isOpen() ? closeDrawer() : openDrawer()), { keywords: "text based editing descript words speech to text stt", checked: () => isOpen() });
-  reg("ai.transcribe", "Transcribe Speech (1 cr / min)", () => {
+  reg("ai.transcribe", "Transcribe Speech (price shown first)", () => {
     openDrawer();
     transcribeAll();
   }, { keywords: "speech to text stt subtitles hindi hinglish" });

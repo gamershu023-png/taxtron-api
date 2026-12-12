@@ -1,6 +1,8 @@
-// node tests/byok.test.mjs — "Your own AI": the ₹200 / 3-month pass (order, verify, webhook,
-// extend, refund), the server's pass/brain answer, and the desktop loop (desktop/byok-core.js)
-// against fake OpenRouter / Claude / Gemini answers. No network, no npm extras.
+// node tests/byok.test.mjs — open AI pricing: the ₹150 "AI at cost" and ₹200 "Your own AI"
+// lifetime plans and ₹50 upgrade (order, verify, webhook, refund), AI balance top-ups and
+// at-cost billing (hold, settle, release), old 3-month passes, the server's plan/brain answer,
+// and the desktop loop (desktop/byok-core.js) against fake OpenRouter / Claude / Gemini answers.
+// No network, no npm extras.
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { Readable } from "node:stream";
@@ -18,6 +20,8 @@ const { default: payments } = await import("../api/export-payment.js");
 const listen = (await import("../api/listen-analyze.js")).default;
 const passLib = await import("../api/_lib/byok-pass.js");
 const core = await import("../desktop/byok-core.js");
+const balanceLib = await import("../api/_lib/ai-balance.js");
+const billing = await import("../api/_lib/ai-billing.js");
 
 const DAY = 24 * 3600 * 1000;
 
@@ -90,76 +94,157 @@ const hook = (event) => {
 };
 const passDoc = (db, uid) => db.store.get(`users/${uid}/wallet/byok_pass`);
 
-/* 1. Pass order needs sign-in; price and uid are fixed by the server */
+const balDoc = (db, uid) => db.store.get(`users/${uid}/wallet/ai_balance`);
+const auth = (u) => ({ authorization: `Bearer tok_${u}` });
+async function buy(db, rzp, uid, packId, { via = "verify" } = {}) {
+  const o = await pay({ query: { action: "create-order" }, body: { packId }, headers: auth(uid), db, rzp });
+  if (o.status !== 200) return { order: o };
+  const p = rzp.pay(o.body.orderId, { status: "authorized" });
+  if (via === "webhook") {
+    const ev = hook({ event: "payment.captured", payload: { payment: { entity: { id: p.id, order_id: o.body.orderId } } } });
+    return { order: o, payment: p, out: await pay({ query: { action: "webhook" }, raw: ev.raw, headers: ev.headers, db, rzp }) };
+  }
+  const v = await pay({ query: { action: "verify-payment" }, body: { razorpay_order_id: o.body.orderId, razorpay_payment_id: p.id, razorpay_signature: sign(o.body.orderId, p.id) }, headers: auth(uid), db, rzp });
+  return { order: o, payment: p, out: v };
+}
+const refundHook = (p, orderId, amount) => hook({ event: "refund.processed", payload: { refund: { entity: { id: `rfnd_${p.id}`, payment_id: p.id, amount } }, payment: { entity: { id: p.id, order_id: orderId } } } });
+
+/* 1. Plan orders need sign-in; price and uid are fixed by the server; old pass id = ₹200 own AI */
 {
   const db = fakeDb(), rzp = fakeRazorpay();
-  const r = await pay({ query: { action: "create-order" }, body: { packId: "byok_pass_3m" }, db, rzp });
+  const r = await pay({ query: { action: "create-order" }, body: { packId: "ai_unlock_150" }, db, rzp });
   assert.equal(r.status, 401);
-  const o = await pay({ query: { action: "create-order" }, body: { packId: "byok_pass_3m", uid: "mallory", amount: 1 }, headers: { authorization: "Bearer tok_alice" }, db, rzp });
+  const o = await pay({ query: { action: "create-order" }, body: { packId: "ai_unlock_150", uid: "mallory", amount: 1 }, headers: auth("alice"), db, rzp });
   assert.equal(o.status, 200, JSON.stringify(o.body));
-  assert.equal(o.body.amount, 20000);
-  assert.equal(o.body.kind, "byok_pass");
+  assert.equal(o.body.amount, 15000);
+  assert.equal(o.body.kind, "ai_plan");
   const notes = rzp.orders.get(o.body.orderId).notes;
   assert.equal(notes.uid, "alice");
-  assert.equal(notes.product, "belvoid_byok_pass");
+  assert.equal(notes.product, "belvoid_ai_unlock");
+  const own = await pay({ query: { action: "create-order" }, body: { packId: "own_ai_200" }, headers: auth("alice"), db, rzp });
+  assert.equal(own.body.amount, 20000);
+  const legacy = await pay({ query: { action: "create-order" }, body: { packId: "byok_pass_3m" }, headers: auth("alice"), db, rzp });
+  assert.equal(legacy.status, 200);
+  assert.equal(legacy.body.amount, 20000, "the old pass link now sells the ₹200 lifetime plan");
+  const top = await pay({ query: { action: "create-order" }, body: { packId: "ai_balance_250" }, headers: auth("alice"), db, rzp });
+  assert.equal(top.status, 403, "AI balance needs a plan first");
+  assert.equal(top.body.code, "PLAN_REQUIRED");
+  const packs = await pay({ query: { action: "packs" }, body: {}, db, rzp }).catch(() => null);
+  void packs;
 }
 
-/* 2. Verify grants 90 days once; webhook replay does not double; buying again extends; refund takes 90 days back once */
+/* 2. ₹150 unlock -> lifetime at cost, no credits; replay safe; again = 409; ₹200 becomes the ₹50 upgrade; refund goes back one step */
 {
   const db = fakeDb(), rzp = fakeRazorpay();
-  const auth = { authorization: "Bearer tok_alice" };
-  const o = await pay({ query: { action: "create-order" }, body: { packId: "byok_pass_3m" }, headers: auth, db, rzp });
-  const p = rzp.pay(o.body.orderId, { status: "authorized" });
-  const t0 = Date.now();
-  const v = await pay({ query: { action: "verify-payment" }, body: { razorpay_order_id: o.body.orderId, razorpay_payment_id: p.id, razorpay_signature: sign(o.body.orderId, p.id) }, headers: auth, db, rzp });
-  assert.equal(v.status, 200, JSON.stringify(v.body));
-  assert.equal(v.body.kind, "byok_pass");
-  assert.equal(v.body.pass.active, true);
-  assert.ok(Math.abs(Date.parse(v.body.pass.expiresAt) - (t0 + 90 * DAY)) < 60_000);
-  assert.equal(rzp.payments.get(p.id).status, "captured", "authorized payment is captured");
-  assert.equal(db.store.get("users/alice/wallet/main"), undefined, "a pass never adds credits");
-
-  const ev = hook({ event: "payment.captured", payload: { payment: { entity: { id: p.id, order_id: o.body.orderId } } } });
+  const a = await buy(db, rzp, "alice", "ai_unlock_150");
+  assert.equal(a.out.status, 200, JSON.stringify(a.out.body));
+  assert.equal(a.out.body.kind, "ai_plan");
+  assert.equal(a.out.body.plan, "at_cost");
+  assert.equal(a.out.body.pass.lifetime, true);
+  assert.equal(a.out.body.pass.expiresAt, null);
+  assert.equal(rzp.payments.get(a.payment.id).status, "captured");
+  assert.equal(db.store.get("users/alice/wallet/main"), undefined, "a plan never adds credits");
+  const ev = hook({ event: "payment.captured", payload: { payment: { entity: { id: a.payment.id, order_id: a.order.body.orderId } } } });
   const w = await pay({ query: { action: "webhook" }, raw: ev.raw, headers: ev.headers, db, rzp });
   assert.equal(w.status, 200);
   assert.equal(w.body.alreadyGranted, true);
   assert.equal(passDoc(db, "alice").purchases, 1);
-  const firstEnd = passDoc(db, "alice").expiresAtMs;
 
-  const o2 = await pay({ query: { action: "create-order" }, body: { packId: "byok_pass_3m" }, headers: auth, db, rzp });
-  const p2 = rzp.pay(o2.body.orderId);
-  const ev2 = hook({ event: "order.paid", payload: { payment: { entity: { id: p2.id, order_id: o2.body.orderId } } } });
-  const w2 = await pay({ query: { action: "webhook" }, raw: ev2.raw, headers: ev2.headers, db, rzp });
-  assert.equal(w2.body.granted, true);
-  assert.equal(passDoc(db, "alice").expiresAtMs, firstEnd + 90 * DAY, "renewal adds 90 days to the current end");
+  const again = await pay({ query: { action: "create-order" }, body: { packId: "ai_unlock_150" }, headers: auth("alice"), db, rzp });
+  assert.equal(again.status, 409);
+  const up = await buy(db, rzp, "alice", "own_ai_200", { via: "webhook" });
+  assert.equal(up.order.body.amount, 5000, "already on ₹150: the ₹200 button charges only ₹50");
+  assert.equal(up.order.body.packId, "own_ai_upgrade_50");
+  assert.equal(up.out.body.granted, true);
+  assert.equal(passDoc(db, "alice").plan, "own_ai");
+  const st = await passLib.getPassStatus(db, "alice");
+  assert.equal(st.ownAi, true);
+  assert.equal(st.active, true);
+  const done = await pay({ query: { action: "create-order" }, body: { packId: "own_ai_upgrade_50" }, headers: auth("alice"), db, rzp });
+  assert.equal(done.status, 409);
+  assert.equal(done.body.code, "ALREADY_UNLOCKED");
 
-  const rf = hook({ event: "refund.processed", payload: { refund: { entity: { id: "rfnd_1", payment_id: p2.id, amount: 20000 } }, payment: { entity: { id: p2.id, order_id: o2.body.orderId } } } });
+  const rf = refundHook(up.payment, up.order.body.orderId, 5000);
   const r1 = await pay({ query: { action: "webhook" }, raw: rf.raw, headers: rf.headers, db, rzp });
   assert.equal(r1.body.revoked, true);
-  assert.equal(passDoc(db, "alice").expiresAtMs, firstEnd);
+  assert.equal(passDoc(db, "alice").plan, "at_cost", "refunding the upgrade goes back to ₹150 plan");
   const r2 = await pay({ query: { action: "webhook" }, raw: rf.raw, headers: rf.headers, db, rzp });
   assert.equal(r2.body.revoked, false, "refund replay does nothing");
-  assert.equal(passDoc(db, "alice").expiresAtMs, firstEnd);
+  assert.equal(passDoc(db, "alice").plan, "at_cost");
 
-  // Someone else's payment cannot be verified onto another account.
-  const vb = await pay({ query: { action: "verify-payment" }, body: { razorpay_order_id: o.body.orderId, razorpay_payment_id: p.id, razorpay_signature: sign(o.body.orderId, p.id) }, headers: { authorization: "Bearer tok_bob" }, db, rzp });
-  assert.equal(vb.status, 403);
+  const vb = await pay({ query: { action: "verify-payment" }, body: { razorpay_order_id: a.order.body.orderId, razorpay_payment_id: a.payment.id, razorpay_signature: sign(a.order.body.orderId, a.payment.id) }, headers: auth("bob"), db, rzp });
+  assert.equal(vb.status, 403, "someone else's payment cannot be verified onto another account");
 }
 
-/* 3. Pass library edge cases: expired pass restarts from now; revoke never goes before the refund time */
+/* 3. AI balance top-ups: rupee for rupee, replay safe, refund takes it back once */
+{
+  const db = fakeDb(), rzp = fakeRazorpay();
+  await buy(db, rzp, "dev", "ai_unlock_150");
+  const t = await buy(db, rzp, "dev", "ai_balance_250");
+  assert.equal(t.order.body.amount, 25000);
+  assert.equal(t.out.status, 200, JSON.stringify(t.out.body));
+  assert.equal(t.out.body.kind, "ai_balance");
+  assert.equal(t.out.body.aiBalanceInr, 250);
+  const ev = hook({ event: "payment.captured", payload: { payment: { entity: { id: t.payment.id, order_id: t.order.body.orderId } } } });
+  await pay({ query: { action: "webhook" }, raw: ev.raw, headers: ev.headers, db, rzp });
+  assert.equal((await balanceLib.getAiBalance(db, "dev")).balanceInr, 250, "webhook after verify does not add twice");
+  const rf = refundHook(t.payment, t.order.body.orderId, 25000);
+  await pay({ query: { action: "webhook" }, raw: rf.raw, headers: rf.headers, db, rzp });
+  await pay({ query: { action: "webhook" }, raw: rf.raw, headers: rf.headers, db, rzp });
+  assert.equal((await balanceLib.getAiBalance(db, "dev")).balanceInr, 0);
+}
+
+/* 3b. At-cost billing: hold, real cost settled, failure released, low balance refused, over-balance covered */
 {
   const db = fakeDb();
-  const now = Date.parse("2026-12-11T00:00:00Z");
-  db.store.set("users/u1/wallet/byok_pass", { expiresAtMs: now - 5 * DAY, purchases: 1 });
-  const g = await passLib.grantByokPass(db, "u1", { paymentId: "pay_x", orderId: "o" }, now);
-  assert.equal(Date.parse(g.expiresAt), now + 90 * DAY);
-  const later = now + 80 * DAY;
-  const rv = await passLib.revokeByokPass(db, "u1", { paymentId: "pay_x", refundId: "rf_x" }, later);
-  assert.equal(rv.revoked, true);
-  assert.equal(Date.parse(rv.expiresAt), later);
-  assert.equal(rv.active, false);
-  const never = await passLib.revokeByokPass(db, "u1", { paymentId: "pay_other", refundId: "rf_y" }, later);
-  assert.equal(never.reason, "never_granted");
+  await passLib.grantPlan(db, "eve", { paymentId: "pay_e", productId: "ai_unlock_150" });
+  await balanceLib.topUpAiBalance(db, "eve", { paymentId: "pay_t", amountInr: 10 });
+  const req = {};
+  const ok1 = await billing.billAction({ req, db, uid: "eve", task: "highlights", estimateInput: { sentences: 120, count: 5 }, credits: 3, runId: "r1", kind: "highlights" }, async () => {
+    billing.meter(req, { provider: "gemini", model: "gemini-3.8-flash", usage: { promptTokenCount: 10_000, candidatesTokenCount: 1_000 } });
+    return { clips: [] };
+  });
+  // 10K in × $0.75/M + 1K out × $3.75/M = $0.0075 + $0.00375 = $0.01125 = ₹1.046
+  assert.equal(ok1.billing.mode, "at_cost");
+  assert.ok(Math.abs(ok1.billing.cost.usd - 0.01125) < 1e-6, JSON.stringify(ok1.billing.cost));
+  assert.ok(Math.abs(ok1.billing.aiBalanceInr - (10 - ok1.billing.cost.inr)) < 0.0002, JSON.stringify(ok1.billing));
+  const fields = billing.billingFields(ok1.billing);
+  assert.equal(fields.creditsCharged, 0);
+  assert.equal(fields.billing, "at_cost");
+  assert.equal(db.store.get("users/eve/wallet/main"), undefined, "plan holders never touch credits");
+  const before = (await balanceLib.getAiBalance(db, "eve")).balanceInr;
+  await assert.rejects(billing.billAction({ req, db, uid: "eve", task: "highlights", estimateInput: { sentences: 120 }, runId: "r2" }, async () => {
+    throw new Error("AI busy");
+  }));
+  assert.equal((await balanceLib.getAiBalance(db, "eve")).balanceInr, before, "a failed action costs nothing");
+  await assert.rejects(billing.billAction({ req, db, uid: "eve", task: "copilot", estimateInput: { mode: "pro" }, runId: "r3", model: "claude-opus-5-5" }, async () => ({})).then(() => balanceLib.holdAiCost(db, "eve", { runId: "big", holdInr: 1000 })), (e) => e.code === "AI_BALANCE_LOW" && e.status === 402);
+  const over = await billing.billAction({ req, db, uid: "eve", task: "translate", estimateInput: { chars: 100 }, runId: "r4", model: "claude-haiku-5-5" }, async () => {
+    billing.meter(req, { provider: "claude", model: "claude-opus-5-5", usage: { input_tokens: 4_000_000, output_tokens: 0 } });
+    return {};
+  });
+  assert.equal(over.billing.aiBalanceInr, 0, "balance never goes below zero");
+  assert.ok(over.billing.absorbedInr > 0, "Belvoid covers what the balance can't");
+
+  // Without a plan: old credits at old prices, refunded on failure.
+  const db2 = fakeDb();
+  db2.store.set("users/fay/wallet/main", { balance: 10 });
+  const req2 = {};
+  const c = await billing.billAction({ req: req2, db: db2, uid: "fay", task: "highlights", credits: 3, runId: "c1", kind: "highlights" }, async () => ({}));
+  assert.equal(c.billing.mode, "credits");
+  assert.equal(c.billing.creditsCharged, 3);
+}
+
+/* 3c. Legacy 3-month pass: active -> Your own AI for life; expired -> no plan */
+{
+  const db = fakeDb();
+  const now = Date.parse("2026-12-12T00:00:00Z");
+  db.store.set("users/old1/wallet/byok_pass", { expiresAtMs: now + 80 * DAY, purchases: 1 });
+  db.store.set("users/old2/wallet/byok_pass", { expiresAtMs: now - 5 * DAY, purchases: 1 });
+  const s1 = await passLib.getPassStatus(db, "old1", now);
+  assert.equal(s1.plan, "own_ai");
+  assert.equal(s1.lifetime, true);
+  assert.equal((await passLib.getPassStatus(db, "old1", now + 365 * DAY)).plan, "own_ai", "upgraded for life");
+  assert.equal((await passLib.getPassStatus(db, "old2", now)).plan, "none");
 }
 
 /* 4. Server: pass status + brain only for active passes */
@@ -334,7 +419,7 @@ const claudeUsage = { input_tokens: 4000, output_tokens: 800, cache_read_input_t
 {
   const e = core.estimateRun({ provider: "anthropic", model: "claude-sonnet-5-5", mode: "plan", transcriptMinutes: 5, brain });
   assert.ok(e.lowInr > 0 && e.highInr > e.lowInr && e.highInr < 30, JSON.stringify(e));
-  assert.match(core.estimateRun({ provider: "gemini", model: "gemini-3-flash-preview", brain }).text, /free tier/);
+  assert.match(core.estimateRun({ provider: "gemini", model: "gemini-3.8-flash", brain }).text, /free tier/);
   const s = memStorage();
   assert.equal(core.loadPrefs(s).engine, "credits");
   core.savePrefs(s, { ...core.loadPrefs(s), engine: "gemini", monthlyLimitInr: "abc" });

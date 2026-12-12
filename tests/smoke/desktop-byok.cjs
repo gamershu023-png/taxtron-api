@@ -51,7 +51,7 @@ function apiStub(route, u) {
     if (body.action === "byok") {
       server.byok += 1;
       const exp = new Date(Date.now() + 90 * 86400000).toISOString();
-      return json(200, { ok: true, signedIn: true, enabled: true, pass: passActive ? { active: true, expiresAt: exp, daysLeft: 90 } : { active: false, expiresAt: null, daysLeft: 0 }, offer: { id: "byok_pass_3m", amountInr: 200, days: 90 }, brain: passActive ? BRAIN : null });
+      return json(200, { ok: true, signedIn: true, enabled: true, pass: passActive ? { plan: "own_ai", active: true, ownAi: true, atCost: true, lifetime: true, expiresAt: null } : { plan: "none", active: false }, aiBalanceInr: passActive ? 50 : null, offer: { id: "own_ai_200", amountInr: 200, lifetime: true }, plans: { atCost: { id: "ai_unlock_150", amountInr: 150 }, ownAi: { id: "own_ai_200", amountInr: 200 }, upgrade: { id: "own_ai_upgrade_50", amountInr: 50 } }, brain: passActive ? BRAIN : null });
     }
     if (body.action === "estimate") return json(200, { ok: true, enabled: true, mode: body.mode, credits: 20, free: false, maxTurns: 8 });
     server.copilotRuns += 1; // must stay 0: own-AI runs never hit our Copilot server
@@ -157,8 +157,9 @@ function apiStub(route, u) {
   // 2. Open the window from the menu. No pass yet.
   await page.selectOption('[data-cp="engine"]', "__setup");
   await page.waitForSelector(".bv-byok");
-  await page.waitForFunction(() => /No pass yet/.test(document.querySelector("[data-byok-pass]")?.textContent || ""));
-  ok("window shows the pass offer (₹200, 3 months)", /₹200/.test(await page.textContent("[data-byok-pass]")));
+  await page.waitForFunction(() => /Free/.test(document.querySelector("[data-byok-pass] .pill")?.textContent || ""));
+  const passText = await page.textContent("[data-byok-pass]");
+  ok("window shows both plans (₹150 at cost, ₹200 your own AI, one-time)", /₹150/.test(passText) && /₹200/.test(passText) && /one-time/.test(passText));
   ok("OpenRouter is first and marked Recommended", (await page.$$eval(".prov", (p) => p.map((x) => x.dataset.prov))).join() === "openrouter,anthropic,gemini" && (await page.isVisible('.prov[data-prov="openrouter"] .rec')));
 
   // 3. Connect OpenRouter (sign-in flow is the app's job) and save a Gemini key.
@@ -179,15 +180,15 @@ function apiStub(route, u) {
   await page.click('[data-byok="test"][data-p="openrouter"]');
   await page.waitForSelector('[data-byok-msg="openrouter"].ok');
   ok("Test connection reports the OpenRouter limit", /Limit \$5/.test(await page.textContent('[data-byok-msg="openrouter"]')));
-  await page.check('input[name="bvByokEngine"][value="openrouter"]');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "1-your-own-ai-window.png") });
   await page.click(".bv-byok-modal [data-close]");
 
-  // 4. Without a pass, asking explains and offers the window; our Copilot server is not used.
+  // 4. Without a plan, asking with "My OpenRouter" explains and offers the window; our Copilot server is not used.
+  await page.selectOption('[data-cp="engine"]', "openrouter");
   await page.fill('[data-cp="input"]', "Clean up my video: remove the pauses and add captions");
   await page.click('[data-cp="send"]');
   await page.waitForSelector('.bv-cp-card [data-cp="own-ai"]');
-  ok("no pass: plain message with a button to the window", /needs the ₹200 pass/.test(await page.textContent(".bv-cp-warn")));
+  ok("no pass: plain message with a button to the window", /needs the ₹200/.test(await page.textContent(".bv-cp-warn")));
   await page.click('.bv-cp-card [data-cp="again"]');
 
   // 5. Pass bought on the site -> check again -> the estimate shows 0 credits and a ₹ range.

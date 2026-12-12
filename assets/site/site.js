@@ -265,8 +265,17 @@ const PACK_NAMES = {
   creator_550: "Creator (550 credits)",
   studio_pro_1800: "Studio Pro (1,800 credits)",
   agency_5200: "Agency (5,200 credits)",
-  byok_pass_3m: "Your own AI pass (3 months)"
+  byok_pass_3m: "Your own AI (₹200, for life)",
+  ai_unlock_150: "Belvoid AI at cost (₹150, for life)",
+  own_ai_200: "Your own AI (₹200, for life)",
+  own_ai_upgrade_50: "Upgrade to Your own AI (₹50)",
+  ai_balance_100: "₹100 AI balance",
+  ai_balance_250: "₹250 AI balance",
+  ai_balance_500: "₹500 AI balance",
+  ai_balance_1000: "₹1,000 AI balance"
 };
+const PLAN_IDS = ["ai_unlock_150", "own_ai_200", "own_ai_upgrade_50", "byok_pass_3m"];
+const CREDIT_PACK_IDS = ["starter_200", "creator_550", "studio_pro_1800", "agency_5200"];
 let checkoutScript = null;
 function loadRazorpayCheckout() {
   if (window.Razorpay) return Promise.resolve();
@@ -307,13 +316,21 @@ function initCreditPacks() {
   };
   loadAccount(); // warm up so the sign-in popup opens straight from the click
 
-  // Arriving from the desktop app: /studio/?buy=creator_550#buy-credits
-  const wanted = new URLSearchParams(location.search).get("buy");
+  // Arriving from the desktop app: /pricing/?buy=own_ai_200#plans
+  let wanted = new URLSearchParams(location.search).get("buy");
+  if (wanted === "byok_pass_3m") wanted = "own_ai_200";
   const wantedBtn = wanted && buttons.find((b) => b.dataset.buyPack === wanted);
-  if (wanted === "byok_pass_3m") {
-    $("#your-own-ai")?.scrollIntoView({ block: "center" });
+  if (wanted && PLAN_IDS.includes(wanted)) {
+    (wantedBtn || $("#plans"))?.scrollIntoView({ block: "center" });
     wantedBtn?.focus({ preventScroll: true });
-    say("Buy the pass with the same Google account you use in Belvoid Studio, then press \"I bought it, check again\" in the app.");
+    say("Unlock with the same Google account you use in Belvoid Studio, then press \"I paid, check again\" in AI & costs.");
+  } else if (wanted && wanted.startsWith("ai_balance")) {
+    $("#ai-balance")?.scrollIntoView({ block: "center" });
+    (wantedBtn || buttons[0]).focus({ preventScroll: true });
+    say("Pick an amount. It shows up in Belvoid Studio's AI & costs right away when you use the same Google account.");
+  } else if (wanted && CREDIT_PACK_IDS.includes(wanted) && !wantedBtn) {
+    $("#plans")?.scrollIntoView({ block: "center" });
+    say("Credit packs are replaced by real AI prices. Your credits keep working; for more AI, unlock a plan below.");
   } else if (wanted) {
     $("#buy-credits")?.scrollIntoView({ block: "center" });
     (wantedBtn || buttons[0]).focus({ preventScroll: true });
@@ -351,6 +368,7 @@ function initCreditPacks() {
         }
 
         say(`Starting checkout for ${packName}...`);
+        // The server may turn a ₹200 unlock into the ₹50 upgrade for people already on plan 1.
         const token = await user.getIdToken();
         const [order] = await Promise.all([
           postJson("/api/create-export-order", { packId }, token),
@@ -400,14 +418,20 @@ function initCreditPacks() {
           return;
         }
 
-        say("Payment received. Adding credits to your wallet...");
+        say(PLAN_IDS.includes(packId) ? "Payment received. Unlocking..." : packId.startsWith("ai_balance") ? "Payment received. Adding to your AI balance..." : "Payment received. Adding credits to your wallet...");
         const fresh = await user.getIdToken();
         let verify = await postJson("/api/verify-export-payment", paid, fresh);
         if (!verify.ok && verify.status >= 500) {
           await new Promise((r) => setTimeout(r, 2000));
           verify = await postJson("/api/verify-export-payment", paid, fresh);
         }
-        if (verify.ok && verify.data.verified && verify.data.kind === "byok_pass") {
+        if (verify.ok && verify.data.verified && verify.data.kind === "ai_plan") {
+          const name = verify.data.plan === "own_ai" ? "Your own AI" : "Belvoid AI at cost";
+          say(`${verify.data.alreadyGranted ? "Already unlocked" : "Done"}: ${name}, for life. In Belvoid Studio open AI › AI & costs and press "I paid, check again".${verify.data.plan === "at_cost" || verify.data.plan === "own_ai" ? " Add AI balance below to run AI at cost." : ""} Payment ID ${paid.razorpay_payment_id}.`, "ok");
+        } else if (verify.ok && verify.data.verified && verify.data.kind === "ai_balance") {
+          const bal = Number(verify.data.aiBalanceInr);
+          say(`${verify.data.alreadyCredited ? "Already added" : "Done"}: ${PACK_NAMES[verify.data.packId] || "AI balance"}.${Number.isFinite(bal) ? ` Your AI balance is ₹${bal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}.` : ""} Payment ID ${paid.razorpay_payment_id}.`, "ok");
+        } else if (verify.ok && verify.data.verified && verify.data.kind === "byok_pass") {
           const end = verify.data.pass?.expiresAt ? new Date(verify.data.pass.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
           say(`${verify.data.alreadyGranted ? "Already added" : "Done"}: Your own AI pass${end ? `, active until ${end}` : ""}. In Belvoid Studio open Copilot › Your own AI and connect OpenRouter, Claude or Gemini. Payment ID ${paid.razorpay_payment_id}.`, "ok");
         } else if (verify.ok && verify.data.verified) {

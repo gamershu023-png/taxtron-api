@@ -23,7 +23,10 @@ import { getAdminDb, resolveVerifiedUid } from "./firebase-admin.js";
 import { enforceRateLimit } from "./security.js";
 import { reserveCreditAmount, settleOrRefundRun } from "./wallet.js";
 import { EDIT_OP_NAMES, describeOpsForPrompt, validatePlan } from "./copilot-ops.js";
-import { BYOK_PASS, getPassStatus } from "./byok-pass.js";
+import { PLANS, getPassStatus, plansPayload } from "./byok-pass.js";
+import { costOf, priceTable, serverModelFor, ROLES, LEVELS, USD_INR } from "../../edit/ai-prices.js";
+import { getAiBalance, chargeAiCost } from "./ai-balance.js";
+import * as taskSpecs from "../../edit/ai-task-specs.js";
 
 const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -51,7 +54,6 @@ export const COPILOT_MODEL_PRICES = Object.freeze({
   "claude-sonnet-5-5": { input: 2, output: 10 },
   "claude-opus-5-5": { input: 4, output: 20 }
 });
-const INR_PER_USD = 88;
 
 const MAX_REQUEST_CHARS = 2000;
 const MAX_REPLY_CHARS = 2000;
@@ -191,13 +193,25 @@ export const BYOK_MODELS = Object.freeze({
     { id: "anthropic/claude-opus-5.5", label: "Claude Opus 5.5 via OpenRouter (best plans)", input: 4, output: 20, cacheRead: 0.2 }
   ],
   gemini: [
-    { id: "gemini-3-flash-preview", label: "Gemini 3 Flash (recommended, free tier)", input: 0.5, output: 3, default: true },
-    { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash-Lite (cheapest, free tier)", input: 0.25, output: 1.5 },
+    { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (recommended, free tier)", input: 0.75, output: 3.75, cacheRead: 0.075, default: true },
+    { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash-Lite (cheapest, free tier)", input: 0.25, output: 1.5, cacheRead: 0.025 },
     { id: "gemini-3.1-pro-preview", label: "Gemini 3.1 Pro (best plans, paid key)", input: 2, output: 12 }
   ]
 });
 
-export const BYOK_BRAIN_VERSION = "byok-brain/1";
+export const BYOK_BRAIN_VERSION = "byok-brain/2";
+
+/** Prompts and JSON shapes for the single-call AI actions (best clips, reframe, voice...). */
+function taskSpecPayload() {
+  return {
+    version: taskSpecs.TASK_SPECS_VERSION,
+    transcribe: { schema: taskSpecs.TRANSCRIBE_JSON_SCHEMA },
+    highlights: { system: taskSpecs.HIGHLIGHTS_SYSTEM },
+    reframe: { system: taskSpecs.REFRAME_SYSTEM, schema: taskSpecs.REFRAME_JSON_SCHEMA, claudeFormat: taskSpecs.REFRAME_CLAUDE_FORMAT },
+    script: { system: taskSpecs.SCRIPT_SYSTEM },
+    text: { schema: taskSpecs.TEXT_JSON_SCHEMA }
+  };
+}
 
 /** Everything the desktop needs to run the Copilot loop with the user's own key. */
 export function byokBrain() {
@@ -209,7 +223,11 @@ export function byokBrain() {
     maxTurns: COPILOT_MAX_TURNS,
     modes: Object.fromEntries(Object.entries(COPILOT_MODES).map(([k, v]) => [k, { effort: v.effort, maxTokens: v.maxTokens, label: v.label }])),
     models: BYOK_MODELS,
-    inrPerUsd: INR_PER_USD,
+    inrPerUsd: USD_INR.rate,
+    prices: priceTable(),
+    roles: ROLES,
+    levels: LEVELS,
+    tasks: taskSpecPayload(),
     limits: { maxRequestChars: MAX_REQUEST_CHARS, maxReplyChars: MAX_REPLY_CHARS, maxToolOutputChars: MAX_TOOL_OUTPUT_CHARS, maxProjectChars: MAX_PROJECT_CHARS }
   };
 }
@@ -221,19 +239,27 @@ export function byokBrain() {
 async function handleByokStatus(req, res) {
   if (await enforceRateLimit(req, res, [{ name: "copilot-byok", limit: 60, windowSec: 600 }], { persist: false })) return;
   const { uid } = await resolveVerifiedUid(req).catch(() => ({ uid: null }));
-  const offer = { id: BYOK_PASS.id, name: BYOK_PASS.name, amountInr: BYOK_PASS.amountInr, days: BYOK_PASS.days };
-  if (!uid) return res.status(200).json({ ok: true, signedIn: false, pass: { active: false, expiresAt: null, daysLeft: 0 }, offer, brain: null });
+  const plans = plansPayload();
+  // Older apps (2.8-2.10) read offer.amountInr/days: it now offers the lifetime Your own AI unlock.
+  const offer = { id: PLANS.own_ai.id, name: PLANS.own_ai.name, amountInr: PLANS.own_ai.amountInr, days: null, lifetime: true };
+  const none = { plan: "none", active: false, ownAi: false, atCost: false, lifetime: true, expiresAt: null, daysLeft: null };
+  if (!uid) return res.status(200).json({ ok: true, signedIn: false, pass: none, offer, plans, prices: priceTable(), brain: null });
   const db = await getAdminDb(req);
-  if (!db) throw httpError(503, "The pass service is not configured.");
+  if (!db) throw httpError(503, "The plan service is not configured.");
   const pass = await getPassStatus(db, uid);
+  const balance = pass.atCost ? await getAiBalance(db, uid) : null;
   const enabled = isCopilotEnabled() && String(process.env.BYOK_ENABLED ?? "true").trim().toLowerCase() !== "false";
   return res.status(200).json({
     ok: true,
     signedIn: true,
     enabled,
-    pass: { active: pass.active, expiresAt: pass.expiresAt, daysLeft: pass.daysLeft },
+    pass: { plan: pass.plan, active: pass.ownAi, ownAi: pass.ownAi, atCost: pass.atCost, lifetime: true, since: pass.since, expiresAt: null, daysLeft: null },
+    aiBalanceInr: balance ? balance.balanceInr : null,
+    aiSpentInr: balance ? balance.spentInr : null,
     offer,
-    brain: pass.active && enabled ? byokBrain() : null
+    plans,
+    prices: priceTable(),
+    brain: pass.ownAi && enabled ? byokBrain() : null
   });
 }
 
@@ -334,20 +360,13 @@ function toOutputText(v) {
 
 /** Cost of one model call from the API usage block. */
 export function turnCost(model, usage = {}) {
-  const price = COPILOT_MODEL_PRICES[model] || (/haiku/.test(model) ? COPILOT_MODEL_PRICES["claude-haiku-5-5"] : /opus/.test(model) ? COPILOT_MODEL_PRICES["claude-opus-5-5"] : COPILOT_MODEL_PRICES["claude-sonnet-5-5"]);
   const input = Math.max(0, Number(usage.input_tokens) || 0);
   const cacheWrite = Math.max(0, Number(usage.cache_creation_input_tokens) || 0);
   const cacheRead = Math.max(0, Number(usage.cache_read_input_tokens) || 0);
   const output = Math.max(0, Number(usage.output_tokens) || 0);
-  const usd = (input * price.input + cacheWrite * price.input * 1.25 + cacheRead * price.input * 0.1 + output * price.output) / 1_000_000;
-  return {
-    input,
-    cacheWrite,
-    cacheRead,
-    output,
-    usd: Math.round(usd * 1e6) / 1e6,
-    inr: Math.round(usd * INR_PER_USD * 100) / 100
-  };
+  // Real published prices from edit/ai-prices.js (cache reads and writes at their own rates).
+  const c = costOf({ model, input, cacheWrite, cacheRead, output });
+  return { input, cacheWrite, cacheRead, output, usd: c.usd, inr: Math.round(c.usd * USD_INR.rate * 10_000) / 10_000 };
 }
 
 export function buildCopilotBody({ model, effort, maxTokens, messages, env = process.env }) {
@@ -711,9 +730,20 @@ export async function handleCopilot(req, res) {
       if (await enforceRateLimit(req, res, rules)) return;
 
       runKey = cleanRunKey(body.runId);
-      const model = copilotModel(mode);
-      const { free } = await createRun(db, { uid, runKey, mode, model, wantFree: mode === "plan" && freeFirstPlanEnabled() });
-      run = { uid, mode, model, free, credits: free ? 0 : COPILOT_MODES[mode].credits, planned: false, reserved: false, costUsd: 0, costInr: 0, tokens: { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 }, calls: [] };
+      const plan = await getPassStatus(db, uid).catch(() => ({ atCost: false }));
+      const atCost = Boolean(plan.atCost);
+      // With a plan the user's level / director pick chooses the model (Claude only on our servers).
+      const model = atCost && body.ai && typeof body.ai === "object" ? serverModelFor("director", body.ai) : copilotModel(mode);
+      if (atCost) {
+        const bal = await getAiBalance(db, uid);
+        const need = mode === "quick" ? 0.5 : /opus/.test(model) ? 6 : 3;
+        if (bal.balanceInr < need) {
+          throw httpError(402, `Your AI balance is ₹${bal.balanceInr.toFixed(2)}. A Copilot ${COPILOT_MODES[mode].label.toLowerCase()} with ${model} usually costs under ₹${need}. Add balance to continue; you pay only the real cost.`, { code: "AI_BALANCE_LOW", neededInr: need, balanceInr: bal.balanceInr });
+        }
+      }
+      const { free } = await createRun(db, { uid, runKey, mode, model, wantFree: !atCost && mode === "plan" && freeFirstPlanEnabled() });
+      run = { uid, mode, model, free: atCost ? false : free, atCost, credits: atCost || free ? 0 : COPILOT_MODES[mode].credits, planned: false, reserved: false, costUsd: 0, costInr: 0, tokens: { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 }, calls: [] };
+      if (atCost) await saveRun(db, runKey, { atCost: true, model });
       if (run.credits > 0) {
         try {
           reservation = await reserveCreditAmount(db, uid, run.credits, runKey, "copilot");
@@ -798,6 +828,18 @@ export async function handleCopilot(req, res) {
       throw err;
     }
 
+    let atCostCharge = null;
+    if (run.atCost && costCalls.length) {
+      const callInr = costCalls.reduce((sum, c) => sum + (Number(c.inr) || 0), 0);
+      const callUsd = costCalls.reduce((sum, c) => sum + (Number(c.usd) || 0), 0);
+      try {
+        atCostCharge = await chargeAiCost(db, uid, { runId: `${runKey}_t${result.turn}`, kind: "copilot", inr: callInr, usd: callUsd, model: run.model });
+        atCostCharge.costInr = Math.round(callInr * 10_000) / 10_000;
+        atCostCharge.costUsd = Math.round(callUsd * 1e6) / 1e6;
+      } catch (err) {
+        console.error(`[copilot] at-cost charge failed for ${runKey}:`, err?.message || err);
+      }
+    }
     const madePlan = result.outcome.status === "plan";
     if (madePlan && !run.planned && run.reserved) {
       try {
@@ -849,7 +891,10 @@ export async function handleCopilot(req, res) {
         runPrice: run.credits,
         free: Boolean(run.free),
         balance: reservation?.balanceAfter ?? null
-      }
+      },
+      ...(run.atCost
+        ? { billing: "at_cost", model: run.model, cost: { inr: atCostCharge?.costInr ?? 0, usd: atCostCharge?.costUsd ?? 0, model: run.model, runInr: Math.round(costInr * 10_000) / 10_000, runUsd: costUsd }, aiBalanceInr: atCostCharge?.balanceAfterInr ?? null }
+        : { billing: "credits", providerCost: { inr: costInr, usd: costUsd, model: run.model } })
     });
   } catch (err) {
     if (!(Number(err?.status) < 500) && Number(err?.status) !== 503) console.error(`[copilot:${action}] failed:`, err?.message || err);
