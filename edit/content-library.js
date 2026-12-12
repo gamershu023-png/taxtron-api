@@ -61,7 +61,7 @@
   async function call(action, { method = "POST", body = null, query = {}, auth = false } = {}) {
     const b = bridge();
     const headers = auth && b && b.getAuthHeaders ? await b.getAuthHeaders() : { "Content-Type": "application/json" };
-    if (auth && !headers.Authorization) throw Object.assign(new Error("Sign in first (top right). New accounts get 30 free credits."), { status: 401 });
+    if (auth === true && !headers.Authorization) throw Object.assign(new Error("Sign in first (top right). New accounts get 30 free credits."), { status: 401 });
     const qs = new URLSearchParams(Object.assign({ action }, query)).toString();
     let res;
     try {
@@ -290,7 +290,7 @@
       body.querySelector('[data-l="add"]').addEventListener("click", () => add(f.item, Object.assign({}, f.values)));
       body.querySelector('[data-l="unfill"]').addEventListener("click", () => ((ui.fill = null), render()));
       const rep = body.querySelector('[data-l="report"]');
-      if (rep) rep.addEventListener("click", () => call("report", { body: { id: f.item.id, reason: "reported from web" } }).then(() => toast("Thanks. The Belvoid team will look at this item.")).catch(() => {}));
+      if (rep) rep.addEventListener("click", () => call("report", { auth: "optional", body: { id: f.item.id, reason: "reported from web" } }).then(() => toast("Thanks. The Belvoid team will look at this item.")).catch(() => {}));
     }
   }
 

@@ -297,7 +297,12 @@ const COPILOT_ERROR_TEXT = {
 function sendCopilotError(res, err) {
   const status = Number(err?.statusCode || err?.status) || 500;
   const body = { ok: false, error: String(err?.message || "") };
-  if (status === 402) {
+  if (status === 402 && err?.code === "AI_BALANCE_LOW") {
+    // Plan holders: the AI balance is low (not credits). Keep the real message and amounts.
+    body.code = "AI_BALANCE_LOW";
+    body.neededInr = err.neededInr;
+    body.balanceInr = err.balanceInr;
+  } else if (status === 402) {
     body.code = "INSUFFICIENT_CREDITS";
     body.required = err.required;
     body.balance = err.balance;
@@ -813,6 +818,15 @@ export async function handleCopilot(req, res) {
       if (!reply && (pending.length === 0 || onlyPlan)) throw httpError(400, "Tell Copilot what to change.", { code: "NOTHING_TO_CONTINUE" });
       run = await claimRun(db, { uid, runKey, turn: state.turn });
       turn = Number(run.turn) || 0;
+      // At cost, every turn is charged after it runs: stop when the AI balance is empty, so a run
+      // can't keep going on Belvoid's money ("Belvoid covers the rest" is for a last few paise).
+      if (run.atCost) {
+        const bal = await getAiBalance(db, uid);
+        if (!(bal.balanceInr > 0.05)) {
+          await saveRun(db, runKey, { busyUntil: 0 });
+          throw httpError(402, `Your AI balance is ₹${Math.max(0, bal.balanceInr).toFixed(2)}. Add balance to keep changing this plan; you pay only the real cost.`, { code: "AI_BALANCE_LOW", neededInr: 1, balanceInr: bal.balanceInr });
+        }
+      }
       messages = [...state.messages, buildContinueMessage({ pending, results: body.results, reply })];
     }
 

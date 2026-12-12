@@ -486,9 +486,17 @@ export async function handleLibrary(req, res, { env = process.env } = {}) {
       const id = cleanId(body.id);
       const doc = store && id && !id.startsWith("starter_") ? await store.get(id) : null;
       if (!doc) return res.status(200).json({ ok: true });
+      // Every report is kept for the admin page, but only 3 DIFFERENT signed-in people hide an item
+      // on their own (one person or one IP could otherwise hide the whole library).
+      const { uid } = await resolveVerifiedUid(req).catch(() => ({ uid: null }));
+      const who = uid ? crypto.createHash("sha256").update(`report:${uid}`).digest("hex").slice(0, 16) : "";
+      const reporters = Array.isArray(doc.reporters) ? doc.reporters.map(String).slice(0, 50) : [];
+      if (who && reporters.includes(who)) return res.status(200).json({ ok: true, hidden: doc.status === "hidden", already: true });
+      if (who) reporters.push(who);
       const reports = (Number(doc.reports) || 0) + 1;
-      await store.update(id, { reports, lastReport: String(body.reason || "").slice(0, 200), ...(reports >= 3 && doc.source !== "admin" ? { status: "hidden" } : {}) });
-      return res.status(200).json({ ok: true, hidden: reports >= 3 });
+      const hide = reporters.length >= 3 && doc.source !== "admin";
+      await store.update(id, { reports, reporters, lastReport: String(body.reason || "").slice(0, 200), ...(hide ? { status: "hidden" } : {}) });
+      return res.status(200).json({ ok: true, hidden: hide });
     }
 
     if (action === "admin" || action === "seed") {

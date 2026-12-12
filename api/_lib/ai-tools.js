@@ -63,6 +63,13 @@ const TRANSCRIBE_CACHE = globalThis.__BELVOID_TRANSCRIBE_CACHE__ || new Map();
 globalThis.__BELVOID_TRANSCRIBE_CACHE__ = TRANSCRIBE_CACHE;
 
 /** Credits for one audio chunk (the 2 s overlap between chunks is free). Mirrors desktop/transcript-core.js. */
+/** Seconds a transcription is billed for: the claimed length, never less than the bytes prove. */
+export function transcribeBillSec(claimed, base64Len) {
+  const c = Math.max(0, Number(claimed) || 0);
+  if (!(c > 0)) return 0;
+  return Math.max(c, Math.min(MAX_CHUNK_SEC, Math.floor((Number(base64Len) * 3) / 4 / 48000)));
+}
+
 export function transcribeChunkCost(durSec) {
   return Math.max(1, Math.ceil((Math.max(0, Number(durSec) || 0) - 2.5) / 60)) * AI_TOOL_PRICES.transcribePerMin;
 }
@@ -143,7 +150,9 @@ export async function handleTranscribe(req, res) {
   const body = req.body || {};
   const audio = String(body.audioBase64 || "").replace(/^data:[^,]+,/, "");
   const mime = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/webm", "audio/ogg", "audio/mp4"].includes(body.audioMimeType) ? body.audioMimeType : "audio/mpeg";
-  const durSec = Math.max(0, Number(body.durationSec) || 0);
+  // The app says how long the piece is; the bytes set a floor (no real format carries a second of
+  // audio in more than 48 kB), so a short claimed length can't buy a long transcription cheaply.
+  const durSec = transcribeBillSec(body.durationSec, audio.length);
   const scriptPref = ["auto", "latin", "devanagari"].includes(body.scriptPref) ? body.scriptPref : "auto";
   const vocab = String(body.vocabulary || "").replace(/[\r\n]+/g, ", ").slice(0, 300);
 

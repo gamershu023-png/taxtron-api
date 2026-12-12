@@ -250,3 +250,18 @@ assert.ok(isClaude5Model("claude-sonnet-5-5") && !isClaude5Model("claude-sonnet-
 }
 
 console.log("ai-tools: all tests passed");
+
+// a short claimed length can't buy a long transcription: the bytes set a floor
+{
+  const db = fakeDb(30);
+  const big = Buffer.alloc(48000 * 62, 1).toString("base64"); // at least 62 s of audio in any real format
+  const r = await call({ action: "transcribe", body: { audioBase64: big, durationSec: 5, runId: "liar1" }, db, genAI: fakeGenAI(() => ({ language: "en", words: [{ t: "hi", s: 0, e: 0.4 }] })) });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.creditsCharged, transcribeChunkCost(62), "charged for what was sent, not what was claimed");
+  const { transcribeBillSec } = await import("../api/_lib/ai-tools.js");
+  assert.equal(transcribeBillSec(5, big.length), 62);
+  assert.equal(transcribeBillSec(90, big.length), 90, "an honest longer claim stands");
+  assert.equal(transcribeBillSec(0, big.length), 0, "no length is still refused");
+  assert.equal(transcribeBillSec(5, 4_300_000), 67);
+  console.log("transcribe byte floor ok");
+}

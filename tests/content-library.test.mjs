@@ -362,8 +362,15 @@ const goodSpec = {
   for (let i = 0; i < 3; i++) await call({ action: "report", body: { id: item.id, reason: "copied" }, store, db, user: null });
   assert.equal((await store.get(item.id)).status, "live", "admin items are not auto-hidden");
   const { item: ai } = await lib.publishSpec(store, { ...goodSpec, layers: [goodSpec.layers[1], { type: "ellipse", fill: "#ffb300", w: 0.8, h: 0.4 }] }, { source: "ai" });
-  for (let i = 0; i < 3; i++) await call({ action: "report", body: { id: ai.id }, store, db, user: null });
-  assert.equal((await store.get(ai.id)).status, "hidden");
+  for (let i = 0; i < 5; i++) await call({ action: "report", body: { id: ai.id }, store, db, user: null });
+  assert.equal((await store.get(ai.id)).status, "live", "anonymous reports are kept for the admin but never hide an item");
+  for (let i = 0; i < 4; i++) await call({ action: "report", body: { id: ai.id }, store, db, user: "carol" });
+  assert.equal((await store.get(ai.id)).status, "live", "one person reporting many times counts once");
+  await call({ action: "report", body: { id: ai.id }, store, db, user: "dave" });
+  const third = await call({ action: "report", body: { id: ai.id }, store, db, user: "erin" });
+  assert.equal(third.body.hidden, true);
+  assert.equal((await store.get(ai.id)).status, "hidden", "3 different signed-in people hide it");
+  assert.equal((await store.get(ai.id)).reports, 8);
   const notAdmin = await call({ action: "admin", body: { op: "list", status: "hidden" }, store, db });
   assert.equal(notAdmin.status, 403);
   const list = await call({ action: "admin", body: { op: "list", status: "hidden" }, store, db, user: lib.SITE_ADMIN_UID });

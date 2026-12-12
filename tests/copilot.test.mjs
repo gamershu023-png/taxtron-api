@@ -473,3 +473,41 @@ console.log("copilot tests passed");
   assert.ok(copilot.WEB_EDITOR_OPS.includes("add_title") && !copilot.WEB_EDITOR_OPS.includes("add_music"));
   console.log("web editor hint ok");
 }
+
+// ---------------------------------------------------------------- at cost: the AI balance pays each turn; empty balance stops the run
+{
+  const passLib = await import("../api/_lib/byok-pass.js");
+  const balanceLib = await import("../api/_lib/ai-balance.js");
+  const db = fakeDb({ zed: 0 });
+  await passLib.grantPlan(db, "zed", { paymentId: "pay_z", productId: "ai_unlock_150" });
+  await balanceLib.topUpAiBalance(db, "zed", { paymentId: "pay_zt", amountInr: 3.2 });
+  const claude = fakeClaude([
+    { stop_reason: "tool_use", content: [toolUse("tu1", "get_project")] },
+    { stop_reason: "tool_use", content: [toolUse("tu2", "submit_plan", goodPlan)] }
+  ]);
+  let r = await call({ task: "copilot", action: "start", mode: "plan", runId: "zrun", request: "clean it" }, { user: "zed", db, claude });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.billing, "at_cost");
+  assert.ok(r.body.cost.inr > 0 && r.body.aiBalanceInr < 3.2, JSON.stringify(r.body));
+  // Something else spends the rest of the balance before the next step.
+  const left = (await balanceLib.getAiBalance(db, "zed")).balanceInr;
+  await balanceLib.chargeAiCost(db, "zed", { runId: "drain", inr: left });
+  r = await call({ task: "copilot", action: "continue", runId: "cp_zrun", state: r.body.state, results: [{ id: "tu1", output: {} }] }, { user: "zed", db, claude });
+  assert.equal(r.status, 402, JSON.stringify(r.body));
+  assert.equal(r.body.code, "AI_BALANCE_LOW");
+  assert.match(r.body.error, /AI balance is ₹0\.00/, "plan holders see their AI balance, not credits");
+  assert.equal(claude.left(), 1, "no AI call was made on an empty balance");
+  console.log("at-cost copilot stops on an empty AI balance ok");
+}
+{
+  // Starting with too little balance says so in rupees (it said "Not enough credits" before 2.15.0).
+  const passLib = await import("../api/_lib/byok-pass.js");
+  const db = fakeDb({ yan: 0 });
+  await passLib.grantPlan(db, "yan", { paymentId: "pay_y", productId: "ai_unlock_150" });
+  const r = await call({ task: "copilot", action: "start", mode: "plan", runId: "yrun", request: "clean it" }, { user: "yan", db, claude: fakeClaude([]) });
+  assert.equal(r.status, 402);
+  assert.equal(r.body.code, "AI_BALANCE_LOW");
+  assert.match(r.body.error, /AI balance is ₹0\.00/);
+  assert.ok(r.body.neededInr > 0);
+  console.log("at-cost copilot low balance message ok");
+}
