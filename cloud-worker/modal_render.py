@@ -25,6 +25,7 @@ import json
 import math
 import os
 import shutil
+import re
 import subprocess
 import tempfile
 import time
@@ -1106,6 +1107,79 @@ def _prepare_overlay_png(
     return img.size
 
 
+BRAND_LOGO_CORNERS = ("top-right", "top-left", "bottom-right", "bottom-left")
+
+
+def _brand_logo_box(cfg: dict[str, Any], width: int, height: int, img_w: int, img_h: int) -> tuple[int, int, int, int] | None:
+    """Same box as logoBox() in edit/brand-kit.js: side = min(W,H) * size, 4% margin, chosen corner."""
+    corner = str(cfg.get("corner") or "")
+    if corner not in BRAND_LOGO_CORNERS or img_w <= 0 or img_h <= 0:
+        return None
+    try:
+        size = float(cfg.get("size") or 0.14)
+    except (TypeError, ValueError):
+        size = 0.14
+    side = min(width, height) * max(0.06, min(0.3, size))
+    ar = img_w / float(img_h)
+    w = max(2, int(round(side * min(1.0, ar))))
+    h = max(2, int(round(side * min(1.0, 1.0 / ar))))
+    m = int(round(min(width, height) * 0.04))
+    x = width - w - m if corner.endswith("right") else m
+    y = height - h - m if corner.startswith("bottom") else m
+    return x, y, w, h
+
+
+def _apply_brand_logo(
+    src_mp4: Path,
+    brand_logo: dict[str, Any] | None,
+    width: int,
+    height: int,
+    encoder_args: list[str],
+    work_dir: Path,
+) -> Path:
+    """Web brand kit logo (edit/brand-kit.js) on every frame, in its corner, like the browser preview."""
+
+    if not isinstance(brand_logo, dict):
+        return src_mp4
+    data = str(brand_logo.get("png") or "")
+    match = re.match(r"^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$", data)
+    if not match or len(data) > 900_000:
+        return src_mp4
+    try:
+        from PIL import Image
+
+        raw_path = work_dir / f"brand_logo_src.{match.group(1)}"
+        raw_path.write_bytes(base64.b64decode(match.group(2)))
+        img = Image.open(raw_path).convert("RGBA")
+        box = _brand_logo_box(brand_logo, width, height, img.size[0], img.size[1])
+        if not box:
+            return src_mp4
+        x, y, w, h = box
+        img = img.resize((w, h), Image.Resampling.LANCZOS)
+        try:
+            opacity = max(0.2, min(1.0, float(brand_logo.get("opacity") or 0.9)))
+        except (TypeError, ValueError):
+            opacity = 0.9
+        if opacity < 0.999:
+            img.putalpha(img.getchannel("A").point(lambda v: int(round(v * opacity))))
+        logo_png = work_dir / "brand_logo.png"
+        img.save(logo_png, format="PNG")
+        out = work_dir / "with_brand_logo.mp4"
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(src_mp4), "-loop", "1", "-i", str(logo_png),
+                "-filter_complex", f"[1:v]format=rgba[lg];[0:v][lg]overlay=x={x}:y={y}:shortest=1:format=auto[v]",
+                "-map", "[v]", "-map", "0:a?", *encoder_args, "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(out),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        return out
+    except Exception as exc:  # the video without the logo is still a good video
+        print(f"[taxtron-cloud] Brand logo skipped: {exc}")
+        return src_mp4
+
+
 def _apply_broll_ken_burns(
     base_mp4: Path,
     broll_assets: list[dict[str, Any]],
@@ -2163,6 +2237,10 @@ def _execute_render_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
             raise RuntimeError(
                 f"Post-render QA failed after auto-repair retry: {qa_report.get('reason') or qa_report.get('geminiQa')}"
             )
+
+        branded = _apply_brand_logo(final_mp4, payload.get("brandLogo"), width, height, encoder_args, work_dir)
+        if branded != final_mp4:
+            shutil.copy2(branded, final_mp4)
 
         size_bytes = final_mp4.stat().st_size
 

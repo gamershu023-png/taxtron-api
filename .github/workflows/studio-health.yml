@@ -155,6 +155,12 @@ jobs:
       - name: Library admin page robot (approve, hide, Pro, delete)
         if: github.event_name == 'push'
         run: node tests/smoke/web-library-admin.cjs
+      - name: Cloud worker checks (brand logo, clip layout) with real FFmpeg
+        if: github.event_name == 'push'
+        run: |
+          sudo apt-get install -y -q python3-pil
+          python3 tests/cloud_worker_brand_logo_test.py
+          python3 tests/cloud_worker_clip_layout_test.py
       - name: Web editor Copilot robot (price first, look tools, plan, one Undo)
         if: github.event_name == 'push'
         run: node tests/smoke/web-copilot.cjs

@@ -142,6 +142,16 @@ async function call(handler, { method = "POST", body = {}, query = {}, headers =
     assert.equal(p.musicUrl, "");
     assert.equal(p.callbackUrl, "https://project-0wxuy.vercel.app/api/render-status");
     assert.ok(p.outputPath.startsWith("edit-renders/alice/"));
+    assert.equal(p.brandLogo, null, "no logo sent -> none");
+
+    // Brand kit logo: only a small inline picture in a known corner; never a URL to fetch.
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    r = await call(cloudRender, { body: { ...body, brandLogo: { corner: "top-right", size: 9, opacity: 0.5, png } }, headers: { authorization: "Bearer tok_alice" } });
+    assert.deepEqual(dispatched.body.brandLogo, { corner: "top-right", size: 0.3, opacity: 0.5, png });
+    for (const bad of [{ corner: "top-right", png: "https://169.254.169.254/x.png" }, { corner: "middle", png }, { corner: "top-right", png: `data:image/svg+xml;base64,PHN2Zz4=` }, { corner: "top-right", png: `data:image/png;base64,${"A".repeat(900_001)}` }]) {
+      r = await call(cloudRender, { body: { ...body, brandLogo: bad }, headers: { authorization: "Bearer tok_alice" } });
+      assert.equal(dispatched.body.brandLogo, null, JSON.stringify(bad).slice(0, 60));
+    }
   } finally {
     globalThis.fetch = realFetch;
   }

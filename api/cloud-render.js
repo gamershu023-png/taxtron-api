@@ -174,6 +174,16 @@ export default async function handler(req, res) {
         }))
       : [];
 
+    // Web brand kit logo: a small picture (PNG/JPEG/WebP data URL) drawn in one corner of every frame.
+    function cleanBrandLogo(b) {
+      if (!b || typeof b !== "object") return null;
+      const corners = ["top-right", "top-left", "bottom-right", "bottom-left"];
+      const png = String(b.png || "");
+      if (!corners.includes(b.corner) || png.length > 900_000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(png)) return null;
+      const n = (v, d, lo, hi) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d);
+      return { corner: b.corner, size: n(b.size, 0.14, 0.06, 0.3), opacity: n(b.opacity, 0.9, 0.2, 1), png };
+    }
+
     const dispatchPayload = {
       jobId,
       userId: safeUid,
@@ -191,6 +201,7 @@ export default async function handler(req, res) {
       musicUrl: safeUrl(musicUrl),
       voiceoverUrl: safeUrl(voiceoverUrl),
       brollAssets: cleanBroll,
+      brandLogo: cleanBrandLogo(req.body?.brandLogo),
       colorGrade: String(colorGrade || edl?.colorGrade || "none").slice(0, 32),
       vignette: Boolean(req.body?.vignette ?? edl?.vignette),
       motionBlur: Boolean(req.body?.motionBlur ?? edl?.motionBlur),

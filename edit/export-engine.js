@@ -1556,6 +1556,11 @@
               musicMood: (edl && edl.musicTrack && edl.musicTrack.mood) || "modern_upbeat",
               voiceoverUrl: (edl && edl.voiceoverTrack && edl.voiceoverTrack.url) || "",
               brollAssets: (edl && Array.isArray(edl.brollAssets) ? edl.brollAssets : []),
+              // Brand kit logo: the picture stays in this browser until a cloud export needs it.
+              brandLogo:
+                edl && edl.brandLogo && global.BelvoidBrandKitWeb && global.BelvoidBrandKitWeb.kit && global.BelvoidBrandKitWeb.kit.logoData
+                  ? { ...edl.brandLogo, png: global.BelvoidBrandKitWeb.kit.logoData }
+                  : null,
               colorGrade: (edl && edl.colorGrade) || "none",
               vignette: Boolean(edl && edl.vignette),
               motionBlur: Boolean(edl && edl.motionBlur),
