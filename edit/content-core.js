@@ -1448,9 +1448,16 @@
         }
       }
     }
-    if (!fam) fam = names[(fnv(low) + variant) % names.length];
+    const defText = { sticker: "WOW", lower_third: "Your Name", title: "BIG NEWS", callout: "Look here", background: "", transition: "", object3d: "BELVOID" }[k];
+    const text = textFromPrompt(text0, defText);
+    if (!fam) {
+      // Asked for words ("HAPPY HOLI")? Rotate only among designs that show text, so the words are never dropped.
+      const wantsText = Boolean(text) && text !== defText;
+      const shows = wantsText ? names.filter((n) => JSON.stringify(fams[n](PALETTES.belvoid, "QZXTEXTQZ")).includes("QZXTEXTQZ")) : [];
+      const pool = shows.length ? shows : names;
+      fam = pool[(fnv(low) + variant) % pool.length];
+    }
     const pal = paletteFor(low);
-    const text = textFromPrompt(text0, { sticker: "WOW", lower_third: "Your Name", title: "BIG NEWS", callout: "Look here", background: "", transition: "", object3d: "BELVOID" }[k]);
     const raw = fams[fam](pal.c, text);
     raw.tags = [...new Set([...(raw.tags || []), ...searchTokens(low, { expand: false }).slice(0, 6), pal.id])];
     const v = validateSpec(raw);

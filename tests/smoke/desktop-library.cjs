@@ -269,7 +269,8 @@ const AI_DESIGN = {
   await page.waitForSelector('#dock-library [data-lib="prompt"]');
   await page.fill('#dock-library [data-lib="prompt"]', 'Holi festival sticker "HAPPY HOLI"');
   await page.click('#dock-library [data-lib="local"]');
-  await page.waitForSelector("#dock-library .bv-lib-fill");
+  // An earlier item's fill panel can still be open: wait for the new one, not just any panel.
+  await page.waitForFunction(() => /HOLI/i.test(document.querySelector("#dock-library .bv-lib-fill b")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
   const localTitle = await page.textContent("#dock-library .bv-lib-fill b");
   ok("Make on this PC works offline, free", /HOLI/i.test(localTitle), localTitle);
   offline = false;

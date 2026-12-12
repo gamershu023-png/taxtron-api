@@ -119,6 +119,8 @@ const ok = (name) => {
   assert.ok(s.tags.includes("diwali"));
   assert.equal(C.proceduralFromPrompt("rotating 3d gold coin").kind, "object3d");
   assert.equal(C.proceduralFromPrompt("lower third for Riya").kind, "lower_third");
+  // Words in quotes are never dropped, whatever the variant (some sticker designs show no text).
+  for (let v = 0; v < 30; v++) assert.match(C.proceduralFromPrompt('Holi festival sticker "HAPPY HOLI"', "", v).title, /HAPPY HOLI/);
   assert.equal(C.proceduralFromPrompt("glitch transition").kind, "transition");
   assert.ok(C.proceduralFromPrompt("3d text BELVOID").layers.some((l) => l.type === "text3d"));
   ok(`starter catalog (${cat.length} items, every kind) and on-device maker`);
