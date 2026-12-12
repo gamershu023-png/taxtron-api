@@ -84,6 +84,8 @@ export function installDub(host, registry) {
       }
       batch.forEach((s, k) => (lines[s.i] = out[k]));
     }
+    // One Undo removes the whole dub: keep only the snapshot taken before the first line.
+    const undoDepth = store.undoStack ? store.undoStack.length : 0;
     const made = [];
     let sped = 0;
     for (let i = 0; i < segs.length; i++) {
@@ -118,6 +120,7 @@ export function installDub(host, registry) {
       },
       { reason: "ai-dub-original" }
     );
+    if (store.undoStack && store.undoStack.length > undoDepth + 1) store.undoStack.length = undoDepth + 1;
     walletClient?.refreshWallet?.().catch?.(() => {});
     host.renderTimeline?.();
     host.renderPreviewNow?.();

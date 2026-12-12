@@ -110,6 +110,15 @@ function apiStub(route, u) {
   ok("original voice turned down to -24 dB", orig === -24, String(orig));
   ok("credits counted (listen + translate + 4 voice lines)", run.credits >= 5, String(run.credits));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "2-dubbed-timeline.png") });
+  const undone = await page.evaluate(() => {
+    const d = window.__TAXTRON_DESKTOP__;
+    d.store.undo();
+    const after = { dubs: d.store.edl.audioClips.filter((c) => c.aiDub).length, gain: d.store.edl.videoClips[0].gainDb || 0 };
+    d.store.redo();
+    after.back = d.store.edl.audioClips.filter((c) => c.aiDub).length;
+    return after;
+  });
+  ok("one Undo removes the whole dub, Redo brings it back", undone.dubs === 0 && undone.gain === 0 && undone.back === 4, JSON.stringify(undone));
 
   // Translator merges the lines: Studio falls back to one sentence per call.
   server.mergeLines = true;
