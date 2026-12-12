@@ -1,5 +1,5 @@
 /**
- * Belvoid Studio — AI person cut-out (`desktop/person-cutout.js`, 2.12.0)
+ * Belvoid Studio — AI person cut-out (`desktop/person-cutout.js`, 2.13.0)
  *
  * "Cut out person (no green screen)": select a clip, press Start. Every frame is looked at on this
  * PC with Google's MediaPipe selfie segmenter (free; the video never leaves the PC; the small model

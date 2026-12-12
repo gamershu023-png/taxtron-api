@@ -1,19 +1,19 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.12.0",
+  "latestVersion": "2.13.0",
   "minSupportedVersion": "1.0.0",
-  "releaseDate": "2026-12-12",
-  "title": "Belvoid Studio 2.12.0",
+  "releaseDate": "2026-12-13",
+  "title": "Belvoid Studio 2.13.0",
   "highlights": [
-    "Old pricing removed: credit packs and the old Starter, Creator, Studio Pro and Agency prices are gone from the app, the web editor and belvoid.com",
-    "AI Auto-Cut now runs at the real AI price with a plan: about ₹4 for Essential and ₹10 for Pro Studio on a 1-minute clip, never more than ₹28, with the exact cost shown after each run",
-    "Ultra is open to every plan, no pack needed",
-    "\"Get AI\" buttons open AI & costs, where you unlock AI once (₹150, or ₹200 with your own AI) and top up your AI balance",
-    "Credits you already have keep working, and earlier pass and pack buyers keep everything they paid for"
+    "New: dub a video into another language. Studio listens, translates and speaks every line in an Indian voice at the moment it was said, with the real provider price shown first (about ₹1 for a short clip)",
+    "New: cut out a person without a green screen. AI on your PC finds the person in every frame, so you can put anything behind them, and Restore original brings the clip back",
+    "Copilot can now add designs from the Belvoid Library: ask for a lower third or a sticker and it finds one and fills in your text",
+    "Web editor: Brand kit. Add your logo once and it sits on every frame, your brand colours recolour titles in one click, and templates fill in your name and handle",
+    "More reliable captions: if Gemini can't listen to your audio, Sarvam takes over automatically, at its real price"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.12.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.13.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false
 }

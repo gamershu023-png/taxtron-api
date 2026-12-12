@@ -277,7 +277,7 @@ export function installBelvoidStudio(baseHost) {
   host.voiceover = installVoiceover(host, registry);
   // Remove background: green/blue screen or plain colour, live preview, free (2.9.0).
   host.bgRemove = installBgRemove(host, registry);
-  // AI person cut-out without a green screen: MediaPipe on this PC + FFmpeg (2.12.0).
+  // AI person cut-out without a green screen: MediaPipe on this PC + FFmpeg (2.13.0).
   installPersonCutout(host, registry);
   // Brand kit: name, colours, font, logo on every video and template (2.9.0).
   host.brandKit = installBrandKit(host, registry);
@@ -286,10 +286,10 @@ export function installBelvoidStudio(baseHost) {
   installByok(host, registry);
   installCopilotPanel(host, registry, { ai });
   host.ai = ai;
-  // AI dubbing: translate + AI voice line by line, in time with the video (2.12.0).
+  // AI dubbing: translate + AI voice line by line, in time with the video (2.13.0).
   installDub(host, registry);
   baseHost.ai = ai;
-  // app.js reads the plan for AI Auto-Cut prices (2.12.0).
+  // app.js reads the plan for AI Auto-Cut prices (2.13.0).
   baseHost.ownAi = host.ownAi;
   baseHost.byok = host.byok;
   if (window.__TAXTRON_DESKTOP__) window.__TAXTRON_DESKTOP__.ai = ai;

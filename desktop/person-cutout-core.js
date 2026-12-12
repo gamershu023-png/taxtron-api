@@ -1,5 +1,5 @@
 /**
- * Belvoid AI person cut-out — pure helpers (`desktop/person-cutout-core.js`, 2.12.0)
+ * Belvoid AI person cut-out — pure helpers (`desktop/person-cutout-core.js`, 2.13.0)
  *
  * No green screen needed: the MediaPipe selfie segmenter finds the person in each frame on this PC
  * (free, nothing is uploaded). Each frame becomes a small grey mask (white = person); FFmpeg puts

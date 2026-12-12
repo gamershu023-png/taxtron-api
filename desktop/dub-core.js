@@ -1,5 +1,5 @@
 /**
- * Belvoid AI dubbing — pure helpers (`desktop/dub-core.js`, 2.12.0)
+ * Belvoid AI dubbing — pure helpers (`desktop/dub-core.js`, 2.13.0)
  *
  * Dub a clip or the whole video into another language: the transcript's sentences are translated
  * (in as few calls as fit), each sentence is spoken by an AI voice at the moment it was said, a

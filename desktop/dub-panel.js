@@ -1,5 +1,5 @@
 /**
- * Belvoid Studio — AI dubbing (`desktop/dub-panel.js`, 2.12.0)
+ * Belvoid Studio — AI dubbing (`desktop/dub-panel.js`, 2.13.0)
  *
  * "Dub into another language…" (AI menu): pick the language and voice; the window shows the real
  * provider cost first (Sarvam translate + Sarvam voice, plus listening when there's no transcript
