@@ -53,20 +53,65 @@
     return end;
   }
 
-  /** A short hook from the first real sentence (or the topic the user typed). */
+  /**
+   * A short hook title. Looks at the sentences in the first ~25 s, skips greetings ("hey guys",
+   * "namaste"), drops lead-ins ("so today I will show you", "aaj main aapko bataunga ki") and picks
+   * the one that makes people stay: a question, a number or price, or a strong word, nearer the
+   * start winning ties. Or the topic the user typed.
+   */
+  const HOOK_FILL = new Set(["um", "umm", "uh", "hmm", "so", "okay", "ok", "like", "toh", "to", "matlab", "basically", "actually", "honestly", "and", "aur", "then", "phir", "fir", "now", "ab", "well", "yaar", "guys", "dosto", "doston", "friends"]);
+  const GREETING = /^(hello|hi|hey|hii|namaste|namaskar|welcome|what'?s up|wassup|kya haal|kaise ho|salaam|good (morning|evening)|ram ram|sat sri akal)\b/i;
+  const LEAD_IN = [
+    /^(today\s+)?(in this video\s+)?(i|we)\s*('m| am| are|'re| will|'ll)?\s*(going to|gonna)?\s*(show|tell|teach|explain)\s+(you\s+)?(guys\s+)?(about\s+|that\s+)?/i,
+    /^(today\s+)?(we|i)\s*('re| are|'m| am)\s+(going to|gonna)\s+(?=go\b)/i,
+    /^(aaj\s+)?(main|hum)\s+(aapko|aap logon ko|tumhe)\s+(bataunga|bataungi|batayenge|dikhaunga|dikhaungi|dikhayenge|sikhaunga|sikhayenge)\s*(ki\s+)?/i,
+    /^(aaj\s+)?(ke\s+)?(is\s+)?video\s+(mein|me)\s+/i,
+    /^(main|mai)\s+\S+(\s+\S+)?\s+se\s+bol\s+(raha|rahi)\s+(hoon|hu)\s*/i
+  ];
+  const STRONG = /\b(how|why|what|secret|secrets|hidden|best|worst|never|always|mistake|mistakes|free|only|first|kaise|kyun|kyon|kya|sabse|galti|raaz|sirf|muft|off|sale|offer|did you know)\b/i;
   function hookText(words, from, topic) {
     const t = String(topic || "").trim();
     if (t) return t.length > 40 ? t.slice(0, 38).replace(/\s+\S*$/, "") + "…" : t;
-    const FILL = new Set(["um", "umm", "uh", "hmm", "so", "okay", "ok", "like", "toh", "matlab", "basically", "hello", "hi", "guys", "dosto", "namaste"]);
-    const out = [];
-    for (const w of words) {
-      if (w.ts < from) continue;
-      const c = w.t.replace(/[.,!?;:"]+$/g, "");
-      if (!out.length && FILL.has(c.toLowerCase())) continue;
-      out.push(c);
-      if (out.length >= 6 || (out.length >= 3 && /[.?!।]$/.test(w.t))) break;
+    const list = words.filter((w) => w.ts >= from && w.ts < from + 25);
+    const sentences = [];
+    let cur = [];
+    list.forEach((w, i) => {
+      cur.push(w);
+      const next = list[i + 1];
+      if (!next || /[.?!।]$/.test(w.t) || next.ts - w.te > 0.7 || cur.length >= 20) {
+        sentences.push(cur);
+        cur = [];
+      }
+    });
+    let best = null;
+    sentences.forEach((s, idx) => {
+      let ws = s.map((w) => w.t);
+      while (ws.length && HOOK_FILL.has(ws[0].toLowerCase().replace(/[.,!?;:"]+$/g, ""))) ws.shift();
+      let text = ws.join(" ").trim();
+      if (!text || GREETING.test(text)) return;
+      for (let k = 0; k < 3; k++) for (const re of LEAD_IN) text = text.replace(re, "").trim();
+      text = text.replace(/^[,;:\s]+/, "").replace(/^(?:[Ii]ss?|[Yy]eh?)\s+(?=[A-Z])/, "");
+      const parts = text.split(/\s+/).filter(Boolean);
+      if (parts.length < 2) return;
+      let sc = 0;
+      if (/\?$/.test(text) || /^(did you know|kya aap|kya aapko|what|why|how)\b/i.test(text)) sc += 3;
+      if (/\d|₹|percent|rupe/i.test(text)) sc += 2;
+      if (STRONG.test(text)) sc += 1;
+      if (parts.length > 10) sc -= 1;
+      sc -= idx * 0.6;
+      if (!best || sc > best.sc) best = { sc, parts };
+    });
+    if (!best) return "";
+    let out = best.parts.join(" ").replace(/[.,;:!।]+$/g, "");
+    if (out.length > 42) {
+      out = "";
+      for (const p of best.parts) {
+        if ((out + " " + p).trim().length > 38) break;
+        out = (out + " " + p).trim();
+      }
+      out = out.replace(/[.,;:!]+$/g, "") + "…";
     }
-    return out.length >= 2 ? out.join(" ") : "";
+    return out.charAt(0).toUpperCase() + out.slice(1);
   }
 
   let n = 0;

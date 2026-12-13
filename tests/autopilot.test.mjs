@@ -281,4 +281,38 @@ test("a finished Autopilot Short scores high", () => {
   assert.ok(AP.score(rep) >= 90, `score ${AP.score(rep)}`);
 });
 
+// 2.15.0 quality pass on realistic talks (Hinglish recipe, travel vlog, shop ad).
+const talkWords = (sentences) => {
+  const out = [];
+  let t = 0.4;
+  for (const sen of sentences) {
+    for (const w of sen.split(/\s+/)) {
+      const d = Math.max(0.15, w.length / 12 + 0.1);
+      out.push({ t: w, ts: Math.round(t * 100) / 100, te: Math.round((t + d) * 100) / 100 });
+      t += d + 0.13;
+    }
+    t += 0.6;
+  }
+  return out;
+};
+test("hook titles skip greetings and lead-ins and pick the line that makes people stay", () => {
+  const h1 = AP.hookText(talkWords(["Hey guys kya haal hai", "Toh aaj main aapko bataunga ki 500 rupaye mein ghar pe pizza kaise banaye.", "Pehle aata lo."]), 0, "");
+  assert.equal(h1, "500 rupaye mein ghar pe pizza kaise banaye");
+  const h2 = AP.hookText(talkWords(["So um basically today we are going to Goa.", "Okay so like the flight was at 6 am.", "Did you know Goa has over 40 beaches?"]), 0, "");
+  assert.equal(h2, "Did you know Goa has over 40 beaches?");
+  const h3 = AP.hookText(talkWords(["Namaste ji main Sharma Sweets se bol raha hoon.", "Is Diwali humare kaju katli pe 20 percent off hai."]), 0, "");
+  assert.match(h3, /^Diwali .*…$/);
+  assert.ok(h3.length <= 42);
+  assert.equal(AP.hookText(talkWords(["Hello friends", "namaste"]), 0, ""), "");
+  assert.equal(AP.hookText([], 0, "Paisa kaise bachaye"), "Paisa kaise bachaye");
+});
+test("B-roll searches from Hinglish talk are real pictures, not verbs", () => {
+  const words = talkWords(["Hey guys kya haal hai", "Toh aaj main aapko bataunga ki 500 rupaye mein ghar pe pizza kaise banaye.", "Pehle aata lo aur thoda paani daalo.", "Matlab dough soft hona chahiye.", "Ab isko 20 minute rest karne do.", "Phir tomato sauce lagao aur cheese daalo.", "Tawa pe dhakkan rakh ke 10 minute pakao.", "Bas ho gaya aapka pizza.", "Comment karke batao kaisa laga."]);
+  const ms = MF.brollMoments(words, { maxCount: 5, everySec: 6 });
+  const qs = ms.map((m) => m.query).join(" | ");
+  assert.ok(ms.length >= 2, qs);
+  for (const bad of ["bataunga", "rupaye", "chahiye", "minute", "daalo", "pakao", "rest"]) assert.ok(!qs.includes(bad), `"${bad}" in ${qs}`);
+  assert.ok(/flour|water|cooking|tomato|pizza/.test(qs), qs);
+});
+
 console.log(`\n${passed} autopilot checks passed`);

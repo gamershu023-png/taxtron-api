@@ -80,9 +80,20 @@
     (
       "a an the and or but if so of in on at to for from by with into onto over under about as is are was were be been being am do does did have has had i you he she it we they me him her us them my your his its our their this that these those there here what which who whom whose when where why how all any both each few more most other some such no nor not only own same than too very can will just should now also then really actually basically literally okay ok yeah yes like gonna wanna got get gets going go goes went make makes made thing things stuff something anything everything one two three lot lots kind sort way ways time times today because before after again still even much many well right let lets know think want need see say said tell told guys video videos channel subscribe please thank thanks hello hi welcome " +
       // Hinglish / Hindi in Roman script
-      "hai hain tha thi the ho hoga hogi kar karo karna karte kya ki ka ke ko se mein me main hum tum aap yeh ye woh vo wo jo toh to bhi nahi nahin na haan ek do teen aur ya par pe lekin kyunki matlab bas abhi phir fir apna apne apni sab kuch koi bahut bohot accha acha theek thik yaar bhai dosto doston chalo dekho"
+      "hai hain tha thi the ho hoga hogi kar karo karna karte kya ki ka ke ko se mein me main hum tum aap yeh ye woh vo wo jo toh to bhi nahi nahin na haan ek do teen aur ya par pe lekin kyunki matlab bas abhi phir fir apna apne apni sab kuch koi bahut bohot accha acha theek thik yaar bhai dosto doston chalo dekho " +
+      // 2.15.0: Hinglish verbs, pronouns and units that made junk searches ("bataunga rupaye")
+      "bataunga bataungi batata batati batao bataya banaye banao banana banate banti chahiye chahte daalo dalo dal lagao laga lagta lagti lagega pakao pakaye rakh rakho rakhna karne karke kariye kijiye karein karenge raha rahi rahe rehna hoon hu diya diye liya liye gaya gayi gaye hua hui ji sirf humare hamare hamara humara aapka aapki aapke aapko isko usko inko unko mujhe humko tumko pehle thoda thodi zyada kaisa kaise kaisi kitna kitne kitni laga dete deti dena lena wala wali wale aaj kal hafte hafta din raat saal mahina minute minutes second seconds hour hours percent rupaye rupaiye rupees rupee paisa ghante baje sath saath liye wapas jaldi abhi tak"
     ).split(/\s+/)
   );
+  /** Hinglish words for things you can picture, in the English that stock sites understand. */
+  const HINGLISH_PICTURE = {
+    aata: "flour", atta: "flour", paani: "water", pani: "water", tamatar: "tomato", pyaaz: "onion", aloo: "potato", ghar: "home",
+    khana: "food", dukaan: "shop", dukan: "shop", mithai: "indian sweets", kaju: "cashew", katli: "indian sweets", tawa: "cooking pan",
+    dhakkan: "cooking pot", kadhai: "cooking pot", sabzi: "vegetables", doodh: "milk", paise: "money", sona: "gold", shaadi: "wedding",
+    mandir: "temple", bazaar: "market", bazar: "market", gaadi: "car", safar: "travel", pahad: "mountains", barish: "rain", baarish: "rain",
+    khet: "farm", kisan: "farmer", bachche: "kids", padhai: "study", kitaab: "book", dost: "friends", maa: "mother", papa: "father",
+    samundar: "sea", nadi: "river", gaon: "village", shehar: "city", kapde: "clothes", joote: "shoes", phool: "flowers"
+  };
   /** Words that usually make good pictures, to break ties. */
   const VISUAL = new Set(
     "city street road traffic market shop store food chai coffee tea cooking kitchen restaurant money rupee cash bank phone mobile laptop computer office desk meeting team business startup factory farm farmer village river mountain beach sea ocean sky sunset sunrise rain monsoon forest tree flower garden car bike train flight airport travel hotel temple mosque church festival diwali holi eid wedding family kids school college student study book exam gym fitness yoga running doctor hospital medicine health water fire light lights night crowd party music dance cricket football stadium game gaming code coding data chart graph growth gold house home building construction road delhi mumbai bangalore bengaluru kolkata chennai hyderabad india".split(
@@ -133,8 +144,13 @@
       for (const w of s) {
         const c = cleanWord(w.t);
         if (!c || c.length < 3 || STOP.has(c) || /^\d+$/.test(c)) continue;
+        const pic = HINGLISH_PICTURE[c];
         let sc = Math.min(c.length, 9);
-        if (VISUAL.has(c)) sc += 10;
+        if (VISUAL.has(c) || pic) sc += 10;
+        if (pic) {
+          scored.push({ c: pic, sc, ts: w.ts });
+          continue;
+        }
         if (/^[A-Z]/.test(w.t) && w !== s[0]) sc += 3; // a name or place
         if (/[ऀ-ॿ]/.test(c)) sc -= 4;
         scored.push({ c, sc, ts: w.ts });
@@ -142,7 +158,10 @@
       if (!scored.length) continue;
       scored.sort((a, b) => b.sc - a.sc);
       const latin = scored.filter((x) => !/[ऀ-ॿ]/.test(x.c));
-      const query = latin.slice(0, 2).map((x) => x.c).join(" ");
+      // A two-word picture ("cooking pot") is a whole search; weak lone words ("rest") are skipped.
+      const uniq = [...new Set(latin.map((x) => x.c))];
+      const query = uniq.length && /\s/.test(uniq[0]) ? uniq[0] : uniq.slice(0, 2).join(" ").split(" ").length <= 3 ? uniq.slice(0, 2).join(" ") : uniq[0] || "";
+      if (latin.length && latin[0].sc < 5) continue;
       const scene = s.map((w) => w.t).join(" ");
       cands.push({ atSec: r2(Math.max(ts, scored[0].ts - 0.3)), score: scored[0].sc + (latin.length ? 0 : -6), query, scene: query ? "" : scene.slice(0, 300) });
     }
