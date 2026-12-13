@@ -18,6 +18,7 @@ from selenium import webdriver
 from selenium.webdriver.common.options import ArgOptions
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+from selenium.common.exceptions import StaleElementReferenceException
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
@@ -54,7 +55,16 @@ def wait(cond_js, timeout=30):
     return None
 def palette(text):  # Ctrl+K command search, like a user
     js("document.getElementById('bvPaletteBtn').click()"); time.sleep(0.6)
-    box = d.switch_to.active_element; box.send_keys(text); time.sleep(0.4); box.send_keys(Keys.ENTER)
+    # The palette can re-draw its box while it opens (slow CI): if the box goes stale, find it again.
+    for attempt in range(3):
+        try:
+            box = d.switch_to.active_element; box.clear(); box.send_keys(text); time.sleep(0.4)
+            break
+        except StaleElementReferenceException:
+            time.sleep(0.6)
+    else:
+        raise RuntimeError("command palette box kept going stale")
+    d.switch_to.active_element.send_keys(Keys.ENTER)
 S = "window.__TAXTRON_DESKTOP__"
 TIMELINE_END = "return " + S + ".store.edl.videoClips.reduce((m,c)=>Math.max(m,(c.timelineStartSec||0)+(c.endSec-c.startSec)/(c.speed||1)),0)"
 V1_COUNT = "return " + S + ".store.edl.videoClips.length"
