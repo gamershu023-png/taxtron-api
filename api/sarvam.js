@@ -1,5 +1,6 @@
 import { setCors } from "./_lib/cors.js";
 import { enforceRateLimit } from "./_lib/security.js";
+import { guardAnonymousSpend, rejectBots } from "./_lib/abuse.js";
 
 export default async function handler(req, res) {
   setCors(req, res);
@@ -28,6 +29,11 @@ export default async function handler(req, res) {
         { name: "sarvam-day", limit: 150, windowSec: 86400 }
       ])
     ) return;
+    if (typeof message !== "string" || message.length > 8000) {
+      return res.status(413).json({ error: "Message must be text under 8,000 characters." });
+    }
+    if (await rejectBots(req, res, req.body)) return;
+    if (await guardAnonymousSpend(req, res, "sarvam")) return;
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000);

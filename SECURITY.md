@@ -45,3 +45,30 @@ the editors or the Firebase rules. `node tests/security.test.mjs` checks most of
 ## Secrets
 - No secrets are in the repo or its history (checked Dec 2026). The Firebase web `apiKey` and the
   Supabase `anon` key in pages are public by design. Real keys live only in Vercel / Modal env vars.
+
+## Abuse and spend guards (Dec 2026 strict pass, `api/_lib/abuse.js`, `node tests/abuse.test.mjs`)
+- **Welcome credits** (30) and the free first Copilot plan go only to real accounts: Google (or other
+  OAuth / phone) sign-ins, or e-mail accounts with a verified, non-disposable address. Anonymous /
+  provider-less accounts, throwaway e-mails, disabled users and e-mails that deleted an account
+  before (`deleted_accounts/{hash}`) start at 0. Existing wallets are never touched.
+- **Kill switch:** set `BELVOID_AI_PAUSED=1` in Vercel to stop every AI / GPU route at once (503).
+- **Global daily caps** for routes anyone can call without signing in (`/api/generate`, `/api/sarvam`,
+  TTS, listen, anonymous auto-edit and style packs): one shared budget for all callers, so rotating IPs
+  can't run up the bill. Raise one with `BELVOID_CAP_<NAME>` (e.g. `BELVOID_CAP_GENERATE=6000`).
+- **Bots:** `verifyHuman()` checks a honeypot field (`website`/`hp`), a too-fast submit (`_ts`) and,
+  once `TURNSTILE_SECRET_KEY` is set, a Cloudflare Turnstile token (mandatory with `TURNSTILE_REQUIRED=1`).
+- **Modal worker** refuses every call unless `MODAL_WEBHOOK_SECRET` is set in the Modal secret
+  `taxtron-render-secrets` and matches Vercel's; it never refunds credits (`creditPreDeducted` ignored).
+- Old per-export credits unlock Pro AI images only when the server recorded a purchase (`lastPaymentId`).
+- `firestore.rules`: template counters move by one step with numbers in range; owners can't fake the
+  admin source; guest-credit move happens once. Emulator checks: `tests/rules/firestore-rules.emulator.mjs`.
+- AI chat pages (`/ai`, `/ai1`, `/ai3`, `/create`, `/explore`) render markdown through
+  `assets/site/safe-markdown.js` with a self-hosted, pinned `marked` (no CDN `latest`).
+
+## What the public can read
+- `.vercelignore` keeps internal files (logs, roadmap, tests, scripts, worker, desktop Rust, CLI, rules)
+  off the live site. Before Dec 2026 they were all served at `belvoid.com/<path>`.
+- The GitHub repo itself is public. Nothing in it grants access by itself (no secrets; the admin uid,
+  prices and limits are enforced on the server), but anyone can read the code. To stop that, make the
+  repo private and publish installers from a separate public releases-only repo (see the thread report).
+- Desktop release builds are stripped (no symbols, no debug info, LTO).

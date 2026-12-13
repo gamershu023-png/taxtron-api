@@ -1,5 +1,6 @@
 import { setCors } from "./_lib/cors.js";
 import { enforceRateLimit } from "./_lib/security.js";
+import { guardAnonymousSpend } from "./_lib/abuse.js";
 import { resolveVerifiedUid } from "./_lib/firebase-admin.js";
 
 /**
@@ -105,6 +106,7 @@ export default async function handler(req, res) {
         { name: "tts-day", limit: 120, windowSec: 86400 }
       ]))
     ) return;
+    if (mode !== "music" && (await guardAnonymousSpend(req, res, "tts"))) return;
 
     if (mode === "tts_sarvam") {
       const sarvamKey = (process.env.SARVAM_API_KEY || "").trim();

@@ -2,6 +2,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getGeneralModelChain } from "../lib/gemini-models.js";
 import { setCors } from "./_lib/cors.js";
 import { enforceRateLimit } from "./_lib/security.js";
+import { guardAnonymousSpend, rejectBots } from "./_lib/abuse.js";
 
 const MAX_TOPIC_CHARS = 20000;
 const MAX_IMAGE_B64_CHARS = 6_000_000;
@@ -33,6 +34,8 @@ export default async function handler(req, res) {
         { name: "generate-day", limit: 150, windowSec: 86400 }
       ])
     ) return;
+    if (await rejectBots(req, res, req.body)) return;
+    if (await guardAnonymousSpend(req, res, "generate")) return;
 
     const parts = [];
     if (image) {

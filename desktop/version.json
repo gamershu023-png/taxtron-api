@@ -1,20 +1,19 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.17.0",
+  "latestVersion": "2.17.1",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-13",
-  "title": "Belvoid Studio 2.17.0",
+  "title": "Belvoid Studio 2.17.1",
   "highlights": [
-    "New: 1-year auto-pay, the same plans for less: Belvoid AI at cost ₹129 and Your own AI ₹150 every 3 months (US$1.69 and US$1.89 abroad)",
-    "Auto-pay is 4 payments, one every 3 months, then it stops by itself; turn it off anytime in AI & costs with no fee, and keep the months you paid for",
-    "AI & costs shows when auto-pay charges next, how many payments are left, and warns you a few days before each charge or if a charge fails",
-    "One-time 3-month plans stay ₹150 and ₹200 and never renew by themselves; Lifetime stays ₹1,500",
-    "Terms, Refunds and Pricing & delivery explain auto-pay, cancelling and the bank's notice before each charge"
+    "Safer updates: the app only offers downloads from belvoid.com or GitHub, so a fake update notice cannot point you to a look-alike installer",
+    "Smaller, tighter installer: the app is built without debug symbols",
+    "Behind the scenes: stricter protection against fake accounts, bots and misuse of free AI credits on belvoid.com",
+    "No change to your projects, plans, credits or prices"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.17.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.17.1_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false,
-  "tagline": "1-year auto-pay from ₹129 every 3 months, stop anytime"
+  "tagline": "Security update: safer updates and stronger protection against misuse"
 }

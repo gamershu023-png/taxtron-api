@@ -18,6 +18,7 @@
  * made; first "plan" run free per user; rate limits; 8 model turns per run; kill switch
  * COPILOT_ENABLED=false. Export is never part of a plan.
  */
+import { isFreeTrialEligible, aiPaused } from "./abuse.js";
 import crypto from "node:crypto";
 import { getAdminDb, resolveVerifiedUid } from "./firebase-admin.js";
 import { enforceRateLimit } from "./security.js";
@@ -463,6 +464,8 @@ function trialRef(db, uid) {
 }
 
 async function createRun(db, { uid, runKey, mode, model, wantFree }) {
+  // The free first plan is for real accounts only (no throwaway / unverified / re-joined e-mails).
+  if (wantFree && !(await isFreeTrialEligible(db, uid))) wantFree = false;
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(runRef(db, runKey));
     if (snap && snap.exists) throw httpError(409, "This Copilot run was already started. Please try again.", { code: "RUN_ID_REUSED" });

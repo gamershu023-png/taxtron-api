@@ -41,6 +41,19 @@ export function compareVersions(a, b) {
   return x.pre > y.pre ? 1 : -1;
 }
 
+// Only our own site or GitHub may be offered as the download page, so a tampered or spoofed
+// manifest cannot send people to a look-alike installer.
+const TRUSTED_DOWNLOAD_HOSTS = /^(belvoid\.com|www\.belvoid\.com|taxtron\.in|www\.taxtron\.in|github\.com)$/i;
+
+export function isTrustedDownloadUrl(raw) {
+  try {
+    const u = new URL(String(raw || "").trim());
+    return u.protocol === "https:" && !u.username && !u.password && !u.port && TRUSTED_DOWNLOAD_HOSTS.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Validate and normalize a manifest object; returns null when unusable. */
 export function normalizeManifest(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -53,7 +66,7 @@ export function normalizeManifest(raw) {
     releaseDate: String(raw.releaseDate || ""),
     title: String(raw.title || `Belvoid Studio ${latest}`).slice(0, 120),
     highlights: (Array.isArray(raw.highlights) ? raw.highlights : []).map((h) => String(h).slice(0, 240)).slice(0, 12),
-    downloadUrl: /^https:\/\//i.test(url) ? url : DEFAULT_DOWNLOAD_URL,
+    downloadUrl: isTrustedDownloadUrl(url) ? url : DEFAULT_DOWNLOAD_URL,
     mandatory: Boolean(raw.mandatory)
   };
 }

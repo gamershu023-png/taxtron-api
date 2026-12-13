@@ -14,7 +14,7 @@ Expected Modal Secret ("taxtron-render-secrets"):
     FIREBASE_SERVICE_ACCOUNT   (Full Firebase Admin Service Account JSON string for taxtron-ai)
     FIREBASE_STORAGE_BUCKET    (e.g. taxtron-ai.firebasestorage.app or taxtron-ai.appspot.com)
     GEMINI_API_KEY             (optional — enables Free Tier gemini-3.5-flash-lite 6-frame QA)
-    MODAL_WEBHOOK_SECRET       (optional — must match Vercel env var if set)
+    MODAL_WEBHOOK_SECRET       (REQUIRED — must match the Vercel env var; endpoints refuse every call without it)
 """
 
 from __future__ import annotations
@@ -1954,6 +1954,17 @@ def _delete_temp_firebase_inputs(bucket: Any, input_paths: dict[str, str]) -> No
             print(f"[taxtron-cloud] Temp input delete warning ({storage_path}): {exc}")
 
 
+def _webhook_secret_ok(payload: dict[str, Any]) -> bool:
+    """Fail closed: without MODAL_WEBHOOK_SECRET in the Modal secret nobody may start GPU work."""
+    import hmac
+
+    expected = os.environ.get("MODAL_WEBHOOK_SECRET", "").strip()
+    provided = str((payload or {}).get("webhookSecret") or "").strip()
+    if not expected or not provided:
+        return False
+    return hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8"))
+
+
 def _refund_pro_credit_if_pre_deducted(db: Any, user_id: str, job_id: str, credit_pre_deducted: bool) -> bool:
     """Auto-refund 1 Pro credit in Firestore if a paid job fails after pre-deduction."""
     from firebase_admin import firestore
@@ -2006,7 +2017,9 @@ def _execute_render_pipeline(payload: dict[str, Any]) -> dict[str, Any]:
     music_mood = str(payload.get("musicMood") or "modern_upbeat")
     template_id = str(payload.get("templateId") or "")
     enable_gemini_qa = bool(payload.get("enableGeminiQa", True))
-    credit_pre_deducted = bool(payload.get("creditPreDeducted", False))
+    # Never trusted from the payload: a forged "true" would mint a free credit on every failed job.
+    # Vercel charges and refunds on its side; the worker never adds credits.
+    credit_pre_deducted = False
     callback_url = str(payload.get("callbackUrl") or "")
     webhook_secret = str(payload.get("webhookSecret") or os.environ.get("MODAL_WEBHOOK_SECRET", ""))
 
@@ -2370,11 +2383,8 @@ def render_video_job_cpu(payload: dict[str, Any]) -> dict[str, Any]:
 @modal.fastapi_endpoint(method="POST")
 def trigger_render(payload: dict[str, Any]) -> dict[str, Any]:
     """Webhook endpoint called by Vercel `/api/cloud-render` (routes Pro 1080p 60fps jobs to T4 GPU)."""
-    expected_secret = os.environ.get("MODAL_WEBHOOK_SECRET", "").strip()
-    if expected_secret:
-        provided = str(payload.get("webhookSecret") or "").strip()
-        if provided != expected_secret:
-            return {"ok": False, "error": "Unauthorized webhook secret."}
+    if not _webhook_secret_ok(payload):
+        return {"ok": False, "error": "Unauthorized webhook secret."}
 
     is_pro_1080 = str(payload.get("quality") or "1080p").lower() == "1080p" or int(payload.get("fps") or 60) >= 60
     worker_fn = render_video_job if is_pro_1080 else render_video_job_cpu
@@ -2409,11 +2419,8 @@ def generate_pro_broll_image(payload: dict[str, Any]) -> dict[str, Any]:
     import torch
     from diffusers import AutoPipelineForText2Image
 
-    expected_secret = os.environ.get("MODAL_WEBHOOK_SECRET", "").strip()
-    if expected_secret:
-        provided = str(payload.get("webhookSecret") or "").strip()
-        if provided != expected_secret:
-            return {"ok": False, "error": "Unauthorized webhook secret."}
+    if not _webhook_secret_ok(payload):
+        return {"ok": False, "error": "Unauthorized webhook secret."}
 
     prompt = str(payload.get("prompt") or "").strip()[:360]
     if not prompt:
@@ -2503,11 +2510,8 @@ async def generate_edge_tts(payload: dict[str, Any]) -> dict[str, Any]:
     """
     import edge_tts
 
-    expected_secret = os.environ.get("MODAL_WEBHOOK_SECRET", "").strip()
-    if expected_secret:
-        provided = str(payload.get("webhookSecret") or "").strip()
-        if provided != expected_secret:
-            return {"ok": False, "error": "Unauthorized webhook secret."}
+    if not _webhook_secret_ok(payload):
+        return {"ok": False, "error": "Unauthorized webhook secret."}
 
     text = str(payload.get("text") or "").strip()[:600]
     if not text:

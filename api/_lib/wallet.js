@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { welcomeCreditsFor } from "./abuse.js";
 
 /**
  * Taxtron Prepaid Credit Wallet — Server-Side Atomic Ledger (`api/_lib/wallet.js`)
@@ -183,7 +184,7 @@ export async function reserveCredits(db, uid, tier = "essential", runId = "") {
     const walletData = walletExists ? walletSnap.data() || {} : null;
     const currentBalance = walletExists
       ? (Number.isFinite(Number(walletData.balance)) ? Number(walletData.balance) : 0)
-      : SIGNUP_FREE_CREDITS;
+      : await welcomeCreditsFor(db, safeUid);
 
     if (currentBalance < required) {
       throw createInsufficientCreditsError(required, currentBalance, normalizedTier);
@@ -198,7 +199,7 @@ export async function reserveCredits(db, uid, tier = "essential", runId = "") {
 
     if (!walletExists) {
       tx.set(walletRef, {
-        balance: SIGNUP_FREE_CREDITS - required,
+        balance: newBalance,
         lifetimePurchased: 0,
         ultraUnlocked: false,
         styleProfile: {},
@@ -284,7 +285,7 @@ export async function reserveCreditAmount(db, uid, amount, runId = "", kind = "a
     const walletData = walletExists ? walletSnap.data() || {} : null;
     const currentBalance = walletExists
       ? (Number.isFinite(Number(walletData.balance)) ? Number(walletData.balance) : 0)
-      : SIGNUP_FREE_CREDITS;
+      : await welcomeCreditsFor(db, safeUid);
     if (currentBalance < required) {
       throw createInsufficientCreditsError(required, currentBalance, safeKind);
     }
@@ -530,7 +531,7 @@ export async function creditWalletTopUp(db, uid, packIdOrObj, paymentMeta = {}) 
     const walletData = walletExists ? walletSnap.data() || {} : {};
     const currentBalance = walletExists
       ? (Number.isFinite(Number(walletData.balance)) ? Number(walletData.balance) : 0)
-      : SIGNUP_FREE_CREDITS;
+      : await welcomeCreditsFor(db, safeUid);
     const currentLifetime = walletExists
       ? (Number.isFinite(Number(walletData.lifetimePurchased)) ? Number(walletData.lifetimePurchased) : 0)
       : 0;
@@ -693,7 +694,7 @@ export async function updateStyleProfile(db, uid, styleUpdate = {}) {
 
     if (!snap || !snap.exists) {
       tx.set(walletRef, {
-        balance: SIGNUP_FREE_CREDITS,
+        balance: await welcomeCreditsFor(db, safeUid),
         lifetimePurchased: 0,
         ultraUnlocked: false,
         styleProfile: mergedProfile,

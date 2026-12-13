@@ -1,0 +1,26 @@
+# Files that must never be uploaded to Vercel (and so never served at belvoid.com/<path>).
+# The site is deployed straight from the repo root, so without this list every internal file
+# (logs, roadmaps, tests, worker and desktop source, rules) was readable on the live site.
+# Keep: api/, lib/, edit/, desktop/ (version.json + shared code), assets/, all page folders, skills/.
+/.github
+/AUTOMATION_LOG.md
+/ROADMAP_QUEUE.md
+/SELF_HEAL_LOG.md
+/TREND_FEATURE_IDEAS.md
+/ARCHITECTURE.md
+/SECURITY.md
+/firestore.rules
+/storage.rules
+/tests
+/scripts
+/cloud-worker
+/src-tauri
+/cli
+/supabase
+/taxtron-app
+/legal/pages
+/node_modules
+*.map
+*.bak
+.env
+.env.*

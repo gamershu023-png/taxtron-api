@@ -3,6 +3,7 @@ import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { getAgentModelChain, getAgentGenerationConfig, TIER1_MODELS } from "../lib/gemini-models.js";
 import { setCors } from "./_lib/cors.js";
 import { enforceRateLimit } from "./_lib/security.js";
+import { guardAnonymousSpend } from "./_lib/abuse.js";
 import { createJobCostLedger, estimateTokensFromParts, extractTokenUsage } from "./_lib/cost-controller.js";
 import { handleTranscribe, handleAssist } from "./_lib/ai-tools.js";
 
@@ -774,6 +775,7 @@ export default async function handler(req, res) {
         { name: "listen-day", limit: 80, windowSec: 86400 }
       ]))
     ) return;
+    if (safeAudioB64 && (await guardAnonymousSpend(req, res, "listen"))) return;
 
     // Optional faster-whisper pre-transcription when configured
     const whisperData = safeAudioB64 ? await tryFasterWhisperTranscribe(safeAudioB64, safeAudioMime) : null;

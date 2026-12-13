@@ -4,6 +4,7 @@ import { sanitizeTemplateSpec } from "./generate-template.js";
 import { setCors } from "./_lib/cors.js";
 import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
 import { enforceRateLimit } from "./_lib/security.js";
+import { guardAnonymousSpend } from "./_lib/abuse.js";
 import {
   reserveCredits,
   settleOrRefundRun,
@@ -1451,6 +1452,7 @@ export default async function handler(req, res) {
             ]
       )
     ) return;
+    if (!uid && (await guardAnonymousSpend(req, res, "auto-edit"))) return;
 
     const cleanTemplates = sanitizeAvailableTemplates(availableTemplates, String(aspectRatio || "9:16"));
     const cleanMusic = sanitizeAvailableMusic(availableMusic);

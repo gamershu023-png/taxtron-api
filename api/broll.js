@@ -18,7 +18,10 @@ async function hasServerVerifiedProCredits(req, uid) {
     db.doc(`users/${uid}`).get()
   ]);
   const balance = walletSnap && walletSnap.exists ? Number(walletSnap.data()?.balance) || 0 : 0;
-  const legacy = userSnap && userSnap.exists ? Number(userSnap.data()?.videoExportCredits) || 0 : 0;
+  // Old per-export credits only count when the server recorded a real purchase (lastPaymentId is
+  // server-only in firestore.rules). The browser could otherwise move 5 made-up "guest" credits in.
+  const u = userSnap && userSnap.exists ? userSnap.data() || {} : {};
+  const legacy = u.lastPaymentId ? Number(u.videoExportCredits) || 0 : 0;
   return balance > 0 || legacy > 0;
 }
 

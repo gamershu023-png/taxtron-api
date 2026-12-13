@@ -84,6 +84,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node tests/security.test.mjs
+          node tests/abuse.test.mjs
           node tests/account-privacy.test.mjs
           node scripts/build-legal.mjs --check
           node scripts/build-seo.mjs --check

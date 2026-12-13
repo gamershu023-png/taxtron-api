@@ -75,8 +75,21 @@ async function bumpFirestore(db, id, windowSec, now) {
  * rule = { name, limit, windowSec, key }  (key defaults to the client IP)
  * Pass `req._skipRateLimit = true` in tests.
  */
+// Rule names that spend AI / GPU money. BELVOID_AI_PAUSED=1 (Vercel env) stops all of them at once.
+export const AI_RULE_NAMES = /^(generate|sarvam|tts|listen|transcribe|assist|copilot-(quick|plan|turn)|library-gen|broll-pro|auto-edit|style-pack|cloud-render|global-)/;
+
+function aiPausedEnv(env = process.env) {
+  return ["1", "true", "yes", "on"].includes(String(env.BELVOID_AI_PAUSED || "").trim().toLowerCase());
+}
+
 export async function enforceRateLimit(req, res, rules = [], { persist = true } = {}) {
-  if (req?._skipRateLimit || !Array.isArray(rules) || rules.length === 0) return false;
+  if (!Array.isArray(rules) || rules.length === 0) return false;
+  if (aiPausedEnv() && rules.some((r) => AI_RULE_NAMES.test(String(r?.name || "")))) {
+    res.setHeader("Retry-After", "3600");
+    res.status(503).json({ error: "AI tools are paused for maintenance. Please try again later.", code: "AI_PAUSED" });
+    return true;
+  }
+  if (req?._skipRateLimit) return false;
   const now = Date.now();
   let db = null;
   if (persist) {

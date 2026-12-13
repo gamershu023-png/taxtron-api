@@ -11,6 +11,7 @@ import { getAdminDb, resolveVerifiedUid } from "./_lib/firebase-admin.js";
 import { handleLibrary } from "./_lib/content-library.js";
 import { getStyleProfile, updateStyleProfile } from "./_lib/wallet.js";
 import { enforceRateLimit } from "./_lib/security.js";
+import { guardAnonymousSpend } from "./_lib/abuse.js";
 import {
   normalizeTier,
   runRoutedAgentJson,
@@ -650,6 +651,7 @@ async function handleAgent3Synthesize(req, res) {
           ]
     )
   ) return;
+  if (!verifiedUid && (await guardAnonymousSpend(req, res, "style-pack"))) return;
 
   const la = {
     topic: String(listenAnalysis.topic || "general").slice(0, 48),

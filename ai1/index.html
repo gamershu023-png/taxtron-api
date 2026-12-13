@@ -19,7 +19,7 @@
     <link rel="canonical" href="https://belvoid.com/ai1">
     <title>Belvoid · Taxtron AI</title>
 
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="/assets/vendor/marked-15.0.12.min.js"></script><script src="/assets/site/safe-markdown.js"></script>
 
     <style>
         /* --- GLOBAL --- */
@@ -456,7 +456,7 @@ async function send(prefill=null) {
         if (!isGuest) saveMessage("bot", finalResult);
 
     } catch (error) {
-        botMsg.innerHTML = `⚠️ Error: ${error.message}`;
+        botMsg.textContent = "⚠️ Error: " + (error && error.message ? error.message : "Something went wrong");
     }
 
     sending = false;
