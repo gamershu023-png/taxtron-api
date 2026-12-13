@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Built by scripts/build-legal.mjs from legal/pages/security.html. Edit the source, then rebuild. -->
+  <!-- Google tag (gtag.js): loaded by consent.js only after the visitor allows analytics -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <title>Security · Belvoid</title>
+  <meta name="description" content="How Belvoid protects accounts, payments, API keys and uploads, and how to report a security problem responsibly." />
+  <link rel="canonical" href="https://belvoid.com/security" />
+  <meta property="og:title" content="Security · Belvoid" />
+  <meta property="og:description" content="How Belvoid protects accounts, payments, API keys and uploads, and how to report a security problem responsibly." />
+  <meta property="og:image" content="https://belvoid.com/∫ (1).png" />
+  <meta property="og:url" content="https://belvoid.com/security" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <link rel="stylesheet" href="/legal.css" />
+  <script>
+    document.documentElement.classList.add("js");
+    setTimeout(function () { if (!window.__belvoidHomeReady) document.documentElement.classList.remove("js"); }, 2500);
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="page-ambient" aria-hidden="true"></div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="homeSignInBtn" class="link-btn">Sign in</button>
+        <div id="homeAuthChip" class="account hidden">
+          <img id="homeAuthAvatar" class="account-avatar" src="/∫.png" alt="" referrerpolicy="no-referrer" width="24" height="24" />
+          <a href="/profile.html" id="homeAuthName" class="account-name">Account</a>
+          <a href="/studio" id="homeAuthCredits" class="account-credits" title="AI credits in your Belvoid wallet">30 cr</a>
+          <button type="button" id="homeSignOutBtn" class="link-btn small">Sign out</button>
+        </div>
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="policy-tabs-wrap" aria-label="Policy navigation">
+    <div class="policy-tabs">
+      <a href="/privacy" class="policy-tab">Privacy</a>
+      <a href="/terms" class="policy-tab">Terms</a>
+      <a href="/refund" class="policy-tab">Refunds</a>
+      <a href="/shipping" class="policy-tab">Pricing and delivery</a>
+      <a href="/cookies" class="policy-tab">Cookies</a>
+      <a href="/acceptable-use" class="policy-tab">Acceptable use</a>
+      <a href="/ai-content" class="policy-tab">AI content and copyright</a>
+      <a href="/your-data" class="policy-tab">Your data</a>
+      <a href="/grievance" class="policy-tab">Grievances</a>
+      <a href="/security" class="policy-tab active" aria-current="page">Security</a>
+      <a href="/contact" class="policy-tab">Contact</a>
+      <a href="/aboutus" class="policy-tab">About</a>
+      <a href="/brand-identity-disclaimer" class="policy-tab">Brand disclaimer</a>
+    </div>
+  </nav>
+
+  <main class="legal-main" id="main">
+    <section class="hero-card">
+      <div class="eyebrow">Security</div>
+      <h1>Security</h1>
+      <p class="hero-lead">
+        How we protect your account, payments and files, what you can do to stay safe, and how to tell us about a security problem.
+      </p>
+      <div class="meta-row">
+        <span class="meta-pill accent">Last updated: December 13, 2026</span>
+      </div>
+    </section>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">01</span> How we protect you</h2>
+      <ul>
+        <li><strong>Local first.</strong> Belvoid Studio for PC edits and exports on your computer. Your footage leaves it only when you start a cloud feature.</li>
+        <li><strong>Sign-in.</strong> Google sign-in through Firebase. We never see or store your password. Every server request is checked with a signed Google token.</li>
+        <li><strong>Payments.</strong> Razorpay (PCI DSS compliant) handles card, UPI and bank details. Our server checks every payment with Razorpay before adding anything, and each payment can only be used once.</li>
+        <li><strong>Balances.</strong> Plans, AI balance and credits can only be changed by our server, never by the app or browser. Each user can read only their own records.</li>
+        <li><strong>Your own AI keys.</strong> Stored in Windows Credential Manager on your PC, sent only to the provider you chose, never to Belvoid.</li>
+        <li><strong>Transport.</strong> HTTPS everywhere, with strict transport security and protective browser headers.</li>
+        <li><strong>Abuse limits.</strong> Rate limits on every paid or AI endpoint, and checks that block requests to private network addresses.</li>
+        <li><strong>Temporary files.</strong> Cloud-render inputs are deleted after the job; renders and AI assets after 7 days.</li>
+        <li><strong>Updates.</strong> Windows installers are built by GitHub Actions from public source and published with a SHA-256 checksum on the download page.</li>
+      </ul>
+    </article>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">02</span> Staying safe</h2>
+      <ul>
+        <li>Download Belvoid Studio only from belvoid.com or our GitHub releases page.</li>
+        <li>Belvoid will never ask for your password, OTP, UPI PIN or card number by email, phone or chat.</li>
+        <li>Turn on 2-step verification for your Google account.</li>
+        <li>Set a spending limit with your own AI provider if you connect your own key.</li>
+      </ul>
+    </article>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">03</span> Report a security problem</h2>
+      <p>Email <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a> with the subject "Security". Please include steps to reproduce it and what an attacker could do.</p>
+      <ul>
+        <li>We reply within 72 hours and keep you updated until it is fixed.</li>
+        <li>Test only with your own account. Do not access other people's data, run denial-of-service tests, or use social engineering.</li>
+        <li>Give us reasonable time to fix the problem before you share it publicly.</li>
+        <li>If you follow these rules, we will not take legal action against you for your research, and we are happy to thank you publicly.</li>
+      </ul>
+      <p>Security incidents affecting personal data are reported to the Data Protection Board of India and CERT-In as Indian law requires, and affected users are told without delay.</p>
+    </article>
+
+    <p class="legal-note">This page is written in plain English. If a translation differs, the English version applies. Questions: <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a><br /><a href="mailto:hello@taxtron.in">hello@taxtron.in</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+        <a href="/grievance">Grievances</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/cookies">Cookies</a>
+        <a href="/acceptable-use">Acceptable use</a>
+        <a href="/ai-content">AI content and copyright</a>
+        <a href="/your-data">Your data</a>
+        <a href="/security">Security</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+  <script type="module" src="/assets/site/site.js"></script>
+  <script src="/maintenance-notice.js" defer></script>
+</body>
+</html>

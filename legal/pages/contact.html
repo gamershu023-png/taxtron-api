@@ -1,0 +1,67 @@
+<!-- title: Contact Us · Belvoid
+     description: Contact Belvoid and Taxtron for support, billing, refunds, privacy and grievances. Email, phone, business details and response times. -->
+    <section class="hero-card">
+      <div class="eyebrow">Contact</div>
+      <h1>Contact Us</h1>
+      <p class="hero-lead">
+        Questions about Belvoid Studio, the web editor, a payment, a refund, your data, or anything else? Write to us and a person will reply.
+      </p>
+      <div class="meta-row">
+        <span class="meta-pill accent">Reply within 24 to 48 hours</span>
+        <span class="meta-pill">{{hours}}</span>
+        <span class="meta-pill gold">India</span>
+      </div>
+    </section>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">01</span> Reach us</h2>
+      <div class="grid-2">
+        <div class="info-tile featured">
+          <span class="tile-tag">Support and billing</span>
+          <span class="tile-title"><a href="mailto:{{supportEmail}}">{{supportEmail}}</a></span>
+          <p>Plans, AI balance, credits, refunds and help with Belvoid Studio for PC.</p>
+        </div>
+        <div class="info-tile">
+          <span class="tile-tag">Phone (India)</span>
+          <span class="tile-title"><a href="tel:+917587460166">{{phone}}</a></span>
+          <p>{{hours}}, for urgent payment or account questions.</p>
+        </div>
+        <div class="info-tile">
+          <span class="tile-tag">Taxtron</span>
+          <span class="tile-title"><a href="mailto:{{altEmail}}">{{altEmail}}</a></span>
+          <p>Taxtron brand questions and partnerships.</p>
+        </div>
+        <div class="info-tile">
+          <span class="tile-tag">Backup inbox</span>
+          <span class="tile-title"><a href="mailto:taxtron.contactus@gmail.com">taxtron.contactus@gmail.com</a></span>
+          <p>If mail to the addresses above bounces.</p>
+        </div>
+      </div>
+      <div class="contact-btn-row">
+        <a class="btn btn-solid btn-sm" href="mailto:{{supportEmail}}">Email support</a>
+        <a class="btn btn-ghost btn-sm" href="/docs">Documentation</a>
+        <a class="btn btn-ghost btn-sm" href="/refund">Refund policy</a>
+        <a class="btn btn-ghost btn-sm" href="/grievance">File a grievance</a>
+      </div>
+    </article>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">02</span> For payment questions, include</h2>
+      <ul>
+        <li>the Google email on your Belvoid account,</li>
+        <li>the Razorpay payment id (starts with <code>pay_</code>) or order id from your receipt, and</li>
+        <li>what you bought and roughly when.</li>
+      </ul>
+    </article>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">03</span> Business details</h2>
+      <ul>
+        <li><strong>Business:</strong> Belvoid, operated by {{operator}} ({{businessForm}})</li>
+        <li><strong>Brands:</strong> Belvoid (<a href="https://belvoid.com">belvoid.com</a>), Taxtron (<a href="https://taxtron.in">taxtron.in</a>)</li>
+        <li><strong>Address:</strong> {{postalAddress}}</li>
+        <li><strong>GSTIN:</strong> {{gstin}}</li>
+        <li><strong>Grievance Officer:</strong> {{grievanceOfficer}}, <a href="mailto:{{grievanceEmail}}">{{grievanceEmail}}</a> (details on <a href="/grievance">Grievances</a>)</li>
+        <li><strong>Services:</strong> video editing software, cloud AI tools, publishing (digital only)</li>
+      </ul>
+    </article>

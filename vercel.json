@@ -41,6 +41,10 @@
       "destination": "/api/listen-analyze?action=assist"
     },
     {
+      "source": "/api/account",
+      "destination": "/api/upload-url?mode=account"
+    },
+    {
       "source": "/api/library",
       "destination": "/api/generate-template?mode=library"
     }

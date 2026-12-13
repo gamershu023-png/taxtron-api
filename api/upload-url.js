@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { setCors } from "./_lib/cors.js";
 import { resolveVerifiedUid } from "./_lib/firebase-admin.js";
+import { handleAccount } from "./_lib/account.js";
 
 const DEFAULT_FIREBASE_BUCKET = "taxtron-ai.firebasestorage.app";
 
@@ -17,6 +18,8 @@ export default async function handler(req, res) {
   setCors(req, res);
 
   if (req.method === "OPTIONS") return res.status(200).end();
+  // /api/account (data export + account deletion) shares this function to stay under the Vercel cap.
+  if (req.query?.mode === "account" || String(req.url || "").startsWith("/api/account")) return handleAccount(req, res);
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
 
   try {

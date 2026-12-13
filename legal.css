@@ -89,3 +89,13 @@
   .policy-card h2 { flex-direction: column; gap: 6px; }
   .sec-num { transform: none; }
 }
+
+/* Fill-in facts (scripts/build-legal.mjs FACTS) and page tools */
+.fill-in { color: var(--gold); font-style: italic; }
+.legal-note { margin-top: 40px; font-size: 14px; color: var(--dim); border-top: 1px solid var(--line); padding-top: 24px; }
+.legal-input { display: block; width: 100%; max-width: 360px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(236, 226, 204, 0.04); color: var(--text); font: inherit; font-family: var(--mono); }
+.legal-status { margin-top: 16px; color: var(--text); min-height: 1.5em; }
+.legal-main .btn.danger { border-color: rgba(220, 110, 90, 0.6); color: #f0b8a8; }
+.legal-main .btn.danger:disabled { opacity: 0.45; cursor: not-allowed; }
+.legal-main label { display: block; margin-top: 16px; color: var(--muted); }
+.legal-main .hidden { display: none !important; }

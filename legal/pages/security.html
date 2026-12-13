@@ -1,0 +1,49 @@
+<!-- title: Security · Belvoid
+     description: How Belvoid protects accounts, payments, API keys and uploads, and how to report a security problem responsibly. -->
+    <section class="hero-card">
+      <div class="eyebrow">Security</div>
+      <h1>Security</h1>
+      <p class="hero-lead">
+        How we protect your account, payments and files, what you can do to stay safe, and how to tell us about a security problem.
+      </p>
+      <div class="meta-row">
+        <span class="meta-pill accent">Last updated: {{lastUpdated}}</span>
+      </div>
+    </section>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">01</span> How we protect you</h2>
+      <ul>
+        <li><strong>Local first.</strong> Belvoid Studio for PC edits and exports on your computer. Your footage leaves it only when you start a cloud feature.</li>
+        <li><strong>Sign-in.</strong> Google sign-in through Firebase. We never see or store your password. Every server request is checked with a signed Google token.</li>
+        <li><strong>Payments.</strong> Razorpay (PCI DSS compliant) handles card, UPI and bank details. Our server checks every payment with Razorpay before adding anything, and each payment can only be used once.</li>
+        <li><strong>Balances.</strong> Plans, AI balance and credits can only be changed by our server, never by the app or browser. Each user can read only their own records.</li>
+        <li><strong>Your own AI keys.</strong> Stored in Windows Credential Manager on your PC, sent only to the provider you chose, never to Belvoid.</li>
+        <li><strong>Transport.</strong> HTTPS everywhere, with strict transport security and protective browser headers.</li>
+        <li><strong>Abuse limits.</strong> Rate limits on every paid or AI endpoint, and checks that block requests to private network addresses.</li>
+        <li><strong>Temporary files.</strong> Cloud-render inputs are deleted after the job; renders and AI assets after 7 days.</li>
+        <li><strong>Updates.</strong> Windows installers are built by GitHub Actions from public source and published with a SHA-256 checksum on the download page.</li>
+      </ul>
+    </article>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">02</span> Staying safe</h2>
+      <ul>
+        <li>Download Belvoid Studio only from belvoid.com or our GitHub releases page.</li>
+        <li>Belvoid will never ask for your password, OTP, UPI PIN or card number by email, phone or chat.</li>
+        <li>Turn on 2-step verification for your Google account.</li>
+        <li>Set a spending limit with your own AI provider if you connect your own key.</li>
+      </ul>
+    </article>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">03</span> Report a security problem</h2>
+      <p>Email <a href="mailto:{{supportEmail}}">{{supportEmail}}</a> with the subject "Security". Please include steps to reproduce it and what an attacker could do.</p>
+      <ul>
+        <li>We reply within 72 hours and keep you updated until it is fixed.</li>
+        <li>Test only with your own account. Do not access other people's data, run denial-of-service tests, or use social engineering.</li>
+        <li>Give us reasonable time to fix the problem before you share it publicly.</li>
+        <li>If you follow these rules, we will not take legal action against you for your research, and we are happy to thank you publicly.</li>
+      </ul>
+      <p>Security incidents affecting personal data are reported to the Data Protection Board of India and CERT-In as Indian law requires, and affected users are told without delay.</p>
+    </article>

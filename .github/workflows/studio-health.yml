@@ -84,6 +84,8 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node tests/security.test.mjs
+          node tests/account-privacy.test.mjs
+          node scripts/build-legal.mjs --check
           node tests/razorpay-payments.test.mjs
           node tests/ai-director-json.test.mjs
           node tests/template-library.test.mjs

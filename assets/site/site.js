@@ -493,3 +493,6 @@ initDownloads();
 initReleaseNotes();
 initAccount();
 initCreditPacks();
+
+/* Shared Firebase loader for page tools (/your-data). */
+window.belvoidLoadAccount = loadAccount;

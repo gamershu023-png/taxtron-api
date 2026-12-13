@@ -1,0 +1,50 @@
+<!-- title: Your Data · Belvoid
+     description: Download a copy of your Belvoid account data or delete your account yourself. Privacy rights under the DPDP Act, GDPR and US state laws.
+     script: /assets/site/legal-tools.js -->
+    <section class="hero-card">
+      <div class="eyebrow">Your data</div>
+      <h1>Your data and account</h1>
+      <p class="hero-lead">
+        Download everything stored in your Belvoid account, or delete the account. You can do both yourself, right here, at any time.
+      </p>
+      <div class="meta-row">
+        <span class="meta-pill accent">Last updated: {{lastUpdated}}</span>
+        <span class="meta-pill gold">Free, no questions asked</span>
+      </div>
+    </section>
+
+    <article class="policy-card" id="dataTools">
+      <h2><span class="sec-num">01</span> Your account</h2>
+      <p id="dataSignedOut">Sign in with the Google account you use for Belvoid to see your options. <button type="button" class="btn btn-solid btn-sm" id="dataSignIn">Sign in with Google</button></p>
+      <div id="dataSignedIn" class="hidden">
+        <p>Signed in as <strong id="dataWho">you</strong>.</p>
+        <h3>Download a copy</h3>
+        <p>A JSON file with your account, plan, AI balance, AI usage log, payment records and settings stored by Belvoid.</p>
+        <div class="contact-btn-row"><button type="button" class="btn btn-solid btn-sm" id="dataExport">Download my data</button></div>
+        <h3>Delete my account</h3>
+        <p>
+          This deletes your account, plan, AI balance, credits, usage log, cloud files and Library history, and signs you out everywhere. It cannot be undone. Unused AI balance is lost, so ask for a refund first (see <a href="/refund">Refunds</a>). Payment records the law makes us keep for 8 years are stored separately under a code that is not linked to your account.
+        </p>
+        <label for="dataConfirm">Type <strong>DELETE MY ACCOUNT</strong> to confirm</label>
+        <input id="dataConfirm" class="legal-input" type="text" autocomplete="off" spellcheck="false" />
+        <div class="contact-btn-row"><button type="button" class="btn btn-ghost btn-sm danger" id="dataDelete" disabled>Delete my account</button></div>
+      </div>
+      <p id="dataStatus" class="legal-status" role="status" aria-live="polite"></p>
+    </article>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">02</span> What is not in your account</h2>
+      <ul>
+        <li>Videos and projects in Belvoid Studio for PC live on your computer. Delete them there, or uninstall the app (Windows Settings, Apps) and remove its folder in <code>%LOCALAPPDATA%</code>.</li>
+        <li>Keys for your own AI are in Windows Credential Manager. Remove them in the app (AI and costs, Your own AI) or in Credential Manager.</li>
+        <li>Card, UPI and bank details are held by Razorpay. Contact Razorpay for those.</li>
+        <li>Data you sent with your own AI key is held by that provider under your account with them.</li>
+      </ul>
+    </article>
+
+    <article class="policy-card">
+      <h2><span class="sec-num">03</span> Other requests</h2>
+      <p>
+        To correct data, withdraw a consent, nominate someone to act for you, or if the buttons above do not work, email <a href="mailto:{{grievanceEmail}}">{{grievanceEmail}}</a> from your account email. We reply within 48 hours and finish within 30 days. More in the <a href="/privacy">Privacy Policy</a>.
+      </p>
+    </article>

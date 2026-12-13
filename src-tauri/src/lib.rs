@@ -901,6 +901,8 @@ async fn render_timeline_edl(
                 "48000".to_string(),
             ]);
         }
+        // Provenance note for AI labelling rules (India IT Rules 2026, platform AI-content policies).
+        args.extend(["-metadata".to_string(), format!("comment={BELVOID_EXPORT_COMMENT}"), "-metadata".to_string(), "encoded_by=Belvoid Studio".to_string()]);
         args.extend([
             "-movflags".to_string(),
             "+faststart".to_string(),
@@ -2023,6 +2025,9 @@ fn cancel_desktop_google_auth(auth_state: State<'_, DesktopAuthState>) -> bool {
 // Belvoid Studio: `.belvoid` project files, auto-save / crash recovery, relink,
 // single-frame PNG grabs, and safe external links (update popup / downloads).
 // ============================================================================
+
+/// Written into every exported file's metadata so viewers and platforms can tell AI tools were available.
+pub const BELVOID_EXPORT_COMMENT: &str = "Made with Belvoid Studio (belvoid.com). May contain AI-generated or AI-edited elements.";
 
 const MAX_PROJECT_BYTES: u64 = 64 * 1024 * 1024;
 
