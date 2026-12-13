@@ -83,7 +83,7 @@ async function apiStub(route, u) {
   await page.click("#bvwCopilotBtn");
   await page.waitForSelector("#bvwCpPrice", { timeout: 10000 });
   const price = (await page.textContent("#bvwCpPrice")).trim();
-  ok("real AI price shows first, then what you pay", /^Real AI price ≈ ₹0\.84–₹2\.5 per run on Claude Sonnet 5\.5\. You pay: 20 credits \(you have 30\)/.test(price) && /₹150 plan/.test(price), price.slice(0, 150));
+  ok("real AI price shows first, then what you pay", /^Real AI price ≈ ₹0\.84–₹2\.5 per run on Claude Sonnet 5\.5\. You pay: 20 credits \(you have 30\)/.test(price) && /With an AI plan \(from ₹129 a quarter\)/.test(price), price.slice(0, 150));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "web-copilot-1-ask.png") });
 
   const before = await page.evaluate(() => ({ dur: window.BelvoidStudioBridge.getDuration(), ovs: window.BelvoidStudioBridge.getOverlays().length }));
