@@ -4,7 +4,7 @@
  *
  * Used by the server (api/_lib/ai-tools.js and voice-tools.js, on Belvoid credits) and by
  * Belvoid Studio for PC (desktop/own-ai-tasks.js, on the user's own OpenRouter / Claude / Gemini
- * account after the ₹150 unlock). Same prompts, same cleaning, so both paths give the same result.
+ * account with any plan). Same prompts, same cleaning, so both paths give the same result.
  * Exact copy in desktop/ai-task-specs.js (`node scripts/sync-shared.mjs`). Pure, no imports.
  */
 

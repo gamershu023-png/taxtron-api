@@ -1,6 +1,6 @@
 /**
  * Belvoid Studio — single-call AI actions on the user's OWN AI account (`desktop/own-ai-tasks.js`).
- * Plan "Your own AI" (₹200, lifetime). Pure and testable in Node.
+ * Plan "Your own AI" (3 months or Lifetime). Pure and testable in Node.
  *
  * Same prompts and answer cleaning as Belvoid's server (shared file ai-task-specs.js), but the
  * request goes from this PC straight to OpenRouter / Anthropic / Google through the Tauri

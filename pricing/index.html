@@ -15,10 +15,10 @@
   <meta name="theme-color" content="#0c0b0a" />
   <meta name="color-scheme" content="dark" />
   <title>Belvoid pricing · Real AI prices, zero markup</title>
-  <meta name="description" content="Editing in Belvoid Studio is free. For AI, pay ₹150 once and use Claude, Gemini and Sarvam at their real price with zero markup, or ₹200 once to also use your own AI account. See every model price." />
+  <meta name="description" content="Editing in Belvoid Studio is free. For AI, pay ₹150 for 3 months (or ₹1,500 for life) and use Claude, Gemini and Sarvam at their real price with zero markup, or ₹200 for 3 months to also use your own AI account. See every model price." />
   <link rel="canonical" href="https://belvoid.com/pricing" />
   <meta property="og:title" content="Belvoid pricing: real AI prices, zero markup" />
-  <meta property="og:description" content="₹150 once for AI at the real provider price, or ₹200 once to bring your own AI. Editing is free." />
+  <meta property="og:description" content="AI at the real provider price from ₹150 for 3 months, your own AI from ₹200, or Lifetime for ₹1,500. Editing is free." />
   <meta property="og:url" content="https://belvoid.com/pricing" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Belvoid" />
@@ -81,7 +81,7 @@
       <div class="wrap">
         <p class="kicker rise" style="--d:0">Pricing</p>
         <h1 class="rise" style="--d:1">Pay what the AI costs. Nothing more.</h1>
-        <p class="lede rise" style="--d:2">Editing in Belvoid Studio is free. For AI, unlock it once and see the real Claude, Gemini and Sarvam price of every action, before it runs and after. No markup, no subscription, no credit maths.</p>
+        <p class="lede rise" style="--d:2">Editing in Belvoid Studio is free. For AI, pick 3 months or Lifetime and see the real Claude, Gemini and Sarvam price of every action, before it runs and after. No markup, no auto-renewing subscription, no credit maths.</p>
         <div class="hero-actions rise" style="--d:3">
           <a class="btn btn-solid btn-lg" href="#plans">Compare plans</a>
           <a class="btn btn-ghost btn-lg" href="#prices">See model prices</a>
@@ -93,13 +93,17 @@
       <div class="wrap">
         <header class="section-head reveal">
           <p class="kicker">Plans</p>
-          <h2 id="plansTitle">Two one-time unlocks. Free for life after that.</h2>
-          <p class="section-sub">Both are paid once, never expire and can be refunded in full within 7 days. Upgrade from the first to the second for ₹50.</p>
+          <h2 id="plansTitle">3 months at a time, or once for life.</h2>
+          <p class="section-sub">3-month plans are paid once and <b>never renew by themselves</b>: when they end, AI pauses until you renew, and nothing is charged. Buying again adds 3 months on top of the time you have left. Every plan can be refunded in full within 7 days.</p>
+          <div class="currency-switch" role="group" aria-label="Show prices in">
+            <button type="button" class="btn btn-ghost btn-sm" data-currency="INR" aria-pressed="true">₹ INR</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-currency="USD" aria-pressed="false">$ USD</button>
+          </div>
         </header>
-        <div class="plan-grid">
+        <div class="plan-grid plan-grid-4">
           <article class="plan-card reveal">
             <p class="plan-name">Free</p>
-            <p class="plan-price"><strong>₹0</strong></p>
+            <p class="plan-price"><strong data-zero>₹0</strong></p>
             <ul>
               <li>Every editing tool, template, look and caption style</li>
               <li>Exports up to 4K60 on your PC, no watermark</li>
@@ -107,9 +111,9 @@
             </ul>
             <p class="plan-ex">When the welcome credits run out, AI needs one of the plans.</p>
           </article>
-          <article class="plan-card plan-main reveal" style="--d:1" id="plan-at-cost">
+          <article class="plan-card reveal" style="--d:1" id="plan-at-cost">
             <p class="plan-name">1 · Belvoid AI at cost</p>
-            <p class="plan-price"><strong>₹150</strong> once</p>
+            <p class="plan-price"><strong data-price="ai_3m_150">₹150</strong> for 3 months</p>
             <ul>
               <li>AI runs on Belvoid's Claude, Gemini and Sarvam accounts. Nothing to set up</li>
               <li>You pay the <b>real market price</b> per token, with <b>zero markup</b>, from a prepaid AI balance</li>
@@ -117,23 +121,35 @@
               <li>Estimate before every action, real cost after, full usage history</li>
             </ul>
             <p class="plan-ex" data-ex="atcost">A typical 10-minute video with every AI role costs about ₹6 on Saver, ₹24 on Balanced or ₹56 on Best.</p>
-            <button type="button" class="btn btn-solid" data-buy-pack="ai_unlock_150">Unlock for ₹150</button>
+            <button type="button" class="btn btn-ghost" data-buy-pack="ai_3m_150">Get 3 months for <span data-price="ai_3m_150">₹150</span></button>
           </article>
           <article class="plan-card reveal" style="--d:2" id="plan-own-ai">
             <p class="plan-name">2 · Your own AI</p>
-            <p class="plan-price"><strong>₹200</strong> once</p>
+            <p class="plan-price"><strong data-price="own_ai_3m_200">₹200</strong> for 3 months</p>
             <ul>
               <li>Everything in plan 1</li>
               <li>Plus: connect <b>your own</b> OpenRouter, Claude or Gemini account in Belvoid Studio for PC. The provider bills you directly; Belvoid never touches that money</li>
-              <li>Gemini's free tier can make many actions ₹0</li>
+              <li>Gemini's free tier can make many actions free</li>
               <li>Keys stay in Windows Credential Manager and are never sent to Belvoid</li>
             </ul>
             <p class="plan-ex" data-ex="own">Jobs your account can't do (transcribing and voice need a Gemini key) run at cost from your AI balance instead, and say so first.</p>
-            <button type="button" class="btn btn-ghost" data-buy-pack="own_ai_200">Unlock for ₹200</button>
+            <button type="button" class="btn btn-ghost" data-buy-pack="own_ai_3m_200">Get 3 months for <span data-price="own_ai_3m_200">₹200</span></button>
+          </article>
+          <article class="plan-card plan-main reveal" style="--d:3" id="plan-lifetime">
+            <p class="plan-name">Lifetime · best value</p>
+            <p class="plan-price"><strong data-price="lifetime_1500">₹1,500</strong> once</p>
+            <ul>
+              <li><b>Everything in plans 1 and 2, for life.</b> No renewals, ever</li>
+              <li>Your own AI account in Studio, plus AI at cost from your balance</li>
+              <li>Every future AI tool and price-table update included</li>
+              <li>Costs less than two years of plan 2</li>
+            </ul>
+            <p class="plan-ex">The AI itself is still paid at cost: by your own account, or from your AI balance.</p>
+            <button type="button" class="btn btn-solid" data-buy-pack="lifetime_1500">Get Lifetime for <span data-price="lifetime_1500">₹1,500</span></button>
           </article>
         </div>
         <p class="pack-status" id="packStatus" role="status" aria-live="polite"></p>
-        <p class="packs-foot">Payments by Razorpay: UPI, cards, net banking and wallets. Sign in with Google first so the unlock lands on your account; use the same account in Belvoid Studio. Already on plan 1? The ₹200 button charges you only ₹50.</p>
+        <p class="packs-foot" id="plansFoot">Payments by Razorpay: UPI, cards, net banking and wallets in India; international cards in US dollars elsewhere. The price shown is the full price you pay to Belvoid; your bank may add its own foreign-exchange charge. Sign in with Google first so the plan lands on your account; use the same account in Belvoid Studio. On plan 1 now? The plan 2 button charges only the <span data-price="own_ai_upgrade_50">₹50</span> difference and keeps your end date. Bought the old one-time ₹150 or ₹200 unlock before 13 December 2026? It stays yours for life.</p>
       </div>
     </section>
 
@@ -146,9 +162,9 @@
         </header>
         <div class="table-scroll reveal">
           <table class="cmp-table" id="compareTable">
-            <thead><tr><th>Action</th><th>Free</th><th>1 · AI at cost (₹150)</th><th>2 · Your own AI (₹200)</th></tr></thead>
+            <thead><tr><th>Action</th><th>Free</th><th>1 · AI at cost</th><th>2 · Your own AI and Lifetime</th></tr></thead>
             <tbody>
-              <tr><td>Unlock</td><td>₹0</td><td>₹150 once</td><td>₹200 once</td></tr>
+              <tr><td>Plan price</td><td>₹0</td><td><span data-price="ai_3m_150">₹150</span> for 3 months</td><td><span data-price="own_ai_3m_200">₹200</span> for 3 months, or <span data-price="lifetime_1500">₹1,500</span> for life</td></tr>
               <tr><td>Who pays the AI provider</td><td>Welcome credits</td><td>Belvoid, at cost, from your AI balance</td><td>You, on your own account</td></tr>
               <tr><td>Markup on AI</td><td>Credit prices</td><td>None</td><td>None, Belvoid is not involved</td></tr>
             </tbody>
@@ -162,13 +178,19 @@
         <header class="section-head reveal">
           <p class="kicker">AI balance</p>
           <h2 id="balanceTitle">Top up once, spend it paisa by paisa.</h2>
-          <p class="section-sub">For plan holders. Every rupee you add is a rupee of AI at the provider's price. Before an action runs, its estimate is held; when it finishes, only the real cost is kept and the rest is released. If an action fails you pay nothing, and if the real cost is ever more than your whole balance, Belvoid covers the difference. Unused balance is refundable.</p>
+          <p class="section-sub">For plan holders. Every rupee you add is a rupee of AI at the provider's price (outside India, every US$1 adds ₹93 of AI, the rate the price table uses). Before an action runs, its estimate is held; when it finishes, only the real cost is kept and the rest is released. If an action fails you pay nothing, and if the real cost is ever more than your whole balance, Belvoid covers the difference. Unused balance is refundable, and it stays on your account if a 3-month plan ends: it works again when you renew.</p>
         </header>
-        <ul class="pack-list reveal">
+        <ul class="pack-list reveal" data-balance-list="INR">
           <li class="pack"><span class="pack-name">AI balance</span><span class="pack-credits"><strong>₹100</strong> of AI at cost</span><span class="pack-price">₹100</span><button type="button" class="btn btn-ghost btn-sm" data-buy-pack="ai_balance_100">Add</button></li>
           <li class="pack"><span class="pack-name">AI balance</span><span class="pack-credits"><strong>₹250</strong> of AI at cost</span><span class="pack-price">₹250</span><button type="button" class="btn btn-ghost btn-sm" data-buy-pack="ai_balance_250">Add</button></li>
           <li class="pack"><span class="pack-name">AI balance</span><span class="pack-credits"><strong>₹500</strong> of AI at cost</span><span class="pack-price">₹500</span><button type="button" class="btn btn-ghost btn-sm" data-buy-pack="ai_balance_500">Add</button></li>
           <li class="pack"><span class="pack-name">AI balance</span><span class="pack-credits"><strong>₹1,000</strong> of AI at cost</span><span class="pack-price">₹1,000</span><button type="button" class="btn btn-ghost btn-sm" data-buy-pack="ai_balance_1000">Add</button></li>
+        </ul>
+        <ul class="pack-list reveal" data-balance-list="USD" hidden>
+          <li class="pack"><span class="pack-name">AI balance</span><span class="pack-credits"><strong>₹186</strong> of AI at cost</span><span class="pack-price">US$2</span><button type="button" class="btn btn-ghost btn-sm" data-buy-pack="ai_balance_usd_2">Add</button></li>
+          <li class="pack"><span class="pack-name">AI balance</span><span class="pack-credits"><strong>₹465</strong> of AI at cost</span><span class="pack-price">US$5</span><button type="button" class="btn btn-ghost btn-sm" data-buy-pack="ai_balance_usd_5">Add</button></li>
+          <li class="pack"><span class="pack-name">AI balance</span><span class="pack-credits"><strong>₹930</strong> of AI at cost</span><span class="pack-price">US$10</span><button type="button" class="btn btn-ghost btn-sm" data-buy-pack="ai_balance_usd_10">Add</button></li>
+          <li class="pack"><span class="pack-name">AI balance</span><span class="pack-credits"><strong>₹1,860</strong> of AI at cost</span><span class="pack-price">US$20</span><button type="button" class="btn btn-ghost btn-sm" data-buy-pack="ai_balance_usd_20">Add</button></li>
         </ul>
       </div>
     </section>
@@ -227,15 +249,23 @@
             <p>They keep working at the old prices until you use them up, in the app and the web editor. Once you unlock a plan, AI uses the real price instead and your credits stay untouched. Credit packs are no longer sold.</p>
           </details>
           <details>
-            <summary>I bought the ₹200 "Your own AI" pass for 3 months. What now?</summary>
-            <p>It is now plan 2 for life, at no extra cost. Nothing to do: open AI &amp; costs in Studio and it shows your plan.</p>
+            <summary>I bought a one-time unlock or the old 3-month pass. What now?</summary>
+            <p>Anyone who bought the one-time ₹150 or ₹200 unlock (12 to 13 December 2026), or had the old 3-month "Your own AI" pass running on 12 December 2026, keeps that plan for life at no extra cost. Nothing to do: open AI &amp; costs in Studio and it shows your plan.</p>
+          </details>
+          <details>
+            <summary>Does a 3-month plan renew automatically?</summary>
+            <p>No. Belvoid never saves your card and never charges you again without you pressing buy. A week before the end, Studio shows a reminder. When it ends, AI pauses (editing stays free), your AI balance stays on your account, and renewing turns it back on. Renew early and the new 3 months start when the current ones end.</p>
+          </details>
+          <details>
+            <summary>Why US dollars outside India?</summary>
+            <p>Payments from outside India are taken by Razorpay in US dollars on international cards. The dollar price is set close to the rupee price; your bank may add a foreign-exchange fee. Visitors in India always pay in rupees. You can switch the shown currency at the top of the plans.</p>
           </details>
           <details>
             <summary>How do you know the real cost?</summary>
             <p>Every provider reports how many tokens (or characters, for Sarvam voices) each request used. Belvoid multiplies them by the published price in the table above and shows you the result, in rupees and dollars, after each action. With OpenRouter we show the cost OpenRouter itself reports.</p>
           </details>
           <details>
-            <summary>Why charge ₹150 at all?</summary>
+            <summary>Why charge for a plan at all?</summary>
             <p>It pays for Belvoid's side: the Copilot brain and prompts, the tools that turn AI answers into safe edits with one-click Undo, the price tracking and updates. The AI itself is passed through at cost.</p>
           </details>
           <details>
@@ -244,7 +274,7 @@
           </details>
           <details>
             <summary>Can I get a refund?</summary>
-            <p>Yes. Either plan is refunded in full on request within 7 days of buying, and unused AI balance is refundable at any time. See <a href="/refund">refunds</a>.</p>
+            <p>Yes. Any plan (3 months, Lifetime or the upgrade) is refunded in full on request within 7 days of buying, and unused AI balance is refundable at any time. See <a href="/refund">refunds</a>.</p>
           </details>
         </div>
       </div>

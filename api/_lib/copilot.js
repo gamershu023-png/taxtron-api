@@ -255,9 +255,9 @@ async function handleByokStatus(req, res) {
   if (await enforceRateLimit(req, res, [{ name: "copilot-byok", limit: 60, windowSec: 600 }], { persist: false })) return;
   const { uid } = await resolveVerifiedUid(req).catch(() => ({ uid: null }));
   const plans = plansPayload();
-  // Older apps (2.8-2.10) read offer.amountInr/days: it now offers the lifetime Your own AI unlock.
-  const offer = { id: PLANS.own_ai.id, name: PLANS.own_ai.name, amountInr: PLANS.own_ai.amountInr, days: null, lifetime: true };
-  const none = { plan: "none", active: false, ownAi: false, atCost: false, lifetime: true, expiresAt: null, daysLeft: null };
+  // Older apps (2.8-2.10) read offer.amountInr/days: it offers the 3-month Your own AI plan.
+  const offer = { id: PLANS.own_ai.id, name: PLANS.own_ai.name, amountInr: PLANS.own_ai.amountInr, days: PLANS.own_ai.termDays, lifetime: false };
+  const none = { plan: "none", active: false, ownAi: false, atCost: false, lifetime: false, expiresAt: null, daysLeft: null };
   if (!uid) return res.status(200).json({ ok: true, signedIn: false, pass: none, offer, plans, prices: priceTable(), brain: null });
   const db = await getAdminDb(req);
   if (!db) throw httpError(503, "The plan service is not configured.");
@@ -268,7 +268,7 @@ async function handleByokStatus(req, res) {
     ok: true,
     signedIn: true,
     enabled,
-    pass: { plan: pass.plan, active: pass.ownAi, ownAi: pass.ownAi, atCost: pass.atCost, lifetime: true, since: pass.since, expiresAt: null, daysLeft: null },
+    pass: { plan: pass.plan, active: pass.ownAi, ownAi: pass.ownAi, atCost: pass.atCost, lifetime: pass.lifetime, since: pass.since, expiresAt: pass.expiresAt, daysLeft: pass.daysLeft, expired: pass.expired, timedPlan: pass.timedPlan, lifetimePlan: pass.lifetimePlan },
     aiBalanceInr: balance ? balance.balanceInr : null,
     aiSpentInr: balance ? balance.spentInr : null,
     offer,

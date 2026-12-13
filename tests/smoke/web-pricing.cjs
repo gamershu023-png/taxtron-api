@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// belvoid.com/pricing robot: the plans (₹150 at cost / ₹200 own AI), the side-by-side example
+// belvoid.com/pricing robot: the plans (₹150 / ₹200 for 3 months, ₹1,500 Lifetime; US$ abroad), the side-by-side example
 // costs, the Saver / Balanced / Best role table and the live model price table all come from
 // edit/ai-prices.js and render without errors, on a laptop and a phone. Arriving from the app
-// with ?buy=own_ai_200 points at the right button.
+// with the old ?buy=own_ai_200 link points at today's 3-month button.
 //
 //   node tests/smoke/web-pricing.cjs          SHOTS=/some/folder node tests/smoke/web-pricing.cjs
 const fs = require("fs");
@@ -30,8 +30,14 @@ const ok = (name, pass, detail = "") => {
 
   await page.locator("button:has-text('I Understand')").click({ timeout: 3000 }).catch(() => {});
   const plans = await page.textContent(".plan-grid");
-  ok("three plans: Free, ₹150 at cost, ₹200 own AI", /₹0/.test(plans) && /₹150/.test(plans) && /₹200/.test(plans) && /zero markup/.test(plans));
-  ok("buy buttons for both plans and four AI balance amounts", (await page.$$('[data-buy-pack^="ai_unlock_150"], [data-buy-pack="own_ai_200"]')).length === 2 && (await page.$$('[data-buy-pack^="ai_balance_"]')).length === 4);
+  ok("four plans: Free, ₹150 / ₹200 for 3 months, ₹1,500 Lifetime", /₹0/.test(plans) && /₹150/.test(plans) && /₹200/.test(plans) && /₹1,500/.test(plans) && /3 months/.test(plans) && /zero markup/.test(plans));
+  ok("says 3-month plans never renew by themselves", /never renew by themselves/.test(await page.textContent("#plans")));
+  ok("buy buttons for three plans and four ₹ AI balance amounts", (await page.$$('[data-buy-pack="ai_3m_150"], [data-buy-pack="own_ai_3m_200"], [data-buy-pack="lifetime_1500"]')).length === 3 && (await page.$$('[data-balance-list="INR"]:not([hidden]) [data-buy-pack^="ai_balance_"]')).length === 4);
+  await page.click('[data-currency="USD"]');
+  const usdPlans = await page.textContent(".plan-grid");
+  ok("$ switch: $1.99 / $2.49 / $17.99 and dollar top-ups", /\$1\.99/.test(usdPlans) && /\$2\.49/.test(usdPlans) && /\$17\.99/.test(usdPlans) && /\$0/.test(usdPlans) && (await page.$$('[data-balance-list="USD"]:not([hidden]) [data-buy-pack^="ai_balance_usd_"]')).length === 4);
+  await page.click('[data-currency="INR"]');
+  ok("₹ switch goes back", /₹1,500/.test(await page.textContent(".plan-grid")));
   const ex = await page.textContent('[data-ex="atcost"]');
   const nums = (ex.match(/₹([\d.,]+)/g) || []).map((x) => Number(x.slice(1).replace(/,/g, "")));
   ok("typical-video example costs go up Saver < Balanced < Best", nums.length === 3 && nums[0] < nums[1] && nums[1] < nums[2], ex.trim());
@@ -44,7 +50,7 @@ const ok = (name, pass, detail = "") => {
   ok("model price table lists Claude, Gemini and Sarvam", priceRows.length >= 10 && priceRows.some((t) => /Sonnet 5\.5/.test(t) && /\$2/.test(t)) && priceRows.some((t) => /Bulbul/.test(t)), `${priceRows.length} rows`);
   ok("sources and checked date shown", /checked 2026-/.test(await page.textContent("#pricesNote")) && (await page.$$("#pricesSources a")).length === 4);
   const status = await page.textContent("#packStatus");
-  ok("arriving from the app explains what to do", /same Google account/.test(status), status.trim());
+  ok("arriving from the app (old ?buy=own_ai_200 link) explains what to do", /same Google account/.test(status), status.trim());
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "web-pricing-plans.png") });
   await page.locator("#rolesTable").scrollIntoViewIfNeeded();
   await page.waitForTimeout(1200);
@@ -69,7 +75,24 @@ const ok = (name, pass, detail = "") => {
     ok(`${url}: no old credit-pack buttons or prices`, oldButtons === 0 && bad.length === 0, bad[0] ? bad[0].slice(0, 120) : `${oldButtons} buttons`);
   }
   await page.goto("http://app.localhost/");
-  ok("home page Auto-Cut tiers show real ₹ prices", /≈ ₹4/.test(await page.textContent("#pricing")) && (await page.$$('#pricing [data-buy-pack="ai_unlock_150"]')).length === 1);
+  ok("home page Auto-Cut tiers show real ₹ prices", /≈ ₹4/.test(await page.textContent("#pricing")) && (await page.$$('#pricing [data-buy-pack="ai_3m_150"]')).length === 1 && (await page.$$('#pricing [data-buy-pack="lifetime_1500"]')).length === 1);
+  // Old one-time-unlock wording is gone from the product pages (legal pages are checked by their own robot).
+  for (const url of ["/", "/studio/", "/pricing/", "/docs/", "/edit/"]) {
+    await page.goto(`http://app.localhost${url}`, { waitUntil: "domcontentloaded" });
+    const body = (await page.textContent("body")).replace(/\s+/g, " ");
+    const bad = body.match(/.{0,60}(₹150 once|₹200 once|one-time ₹150 unlock|unlock it once).{0,40}/);
+    ok(`${url}: no "once" wording for the 3-month plans`, !bad, bad ? bad[0] : "");
+  }
+
+  // A visitor abroad (US time zone) sees dollars first.
+  const us = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: "America/New_York", locale: "en-US" });
+  await serveRepo(us);
+  const up = await us.newPage();
+  up.on("pageerror", (e) => errors.push(String(e.message || e)));
+  await up.goto("http://app.localhost/pricing/");
+  await up.waitForFunction(() => document.documentElement.dataset.pricingReady === "1");
+  ok("US visitor sees US$ prices", /\$17\.99/.test(await up.textContent(".plan-grid")) && (await up.getAttribute('[data-currency="USD"]', "aria-pressed")) === "true");
+  await us.close();
 
   const phone = await browser.newContext({ ...devices["iPhone 13"] });
   await serveRepo(phone);

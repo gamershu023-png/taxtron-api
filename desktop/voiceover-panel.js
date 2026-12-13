@@ -208,7 +208,7 @@ export function installVoiceover(host, registry) {
     const b = balance();
     // Plan holders pay the real price (AI balance or their own key), never credits.
     if (!host.ownAi?.atCost && b !== null && b < cost) {
-      const err = new Error(`This voiceover needs ${cost} credits and you have ${b}. Unlock Belvoid AI at cost (₹150 once, real provider prices) in AI & costs.`);
+      const err = new Error(`This voiceover needs ${cost} credits and you have ${b}. Get Belvoid AI at cost (3 months or Lifetime, real provider prices) in AI & costs.`);
       err.status = 402;
       throw err;
     }

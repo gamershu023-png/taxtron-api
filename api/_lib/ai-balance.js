@@ -21,11 +21,16 @@ import crypto from "node:crypto";
 
 export const MICROS = 1_000_000;
 export const AI_BALANCE_PRODUCT = "belvoid_ai_balance";
-export const TOPUPS = Object.freeze([100, 250, 500, 1000].map((inr) => Object.freeze({ id: `ai_balance_${inr}`, amountInr: inr, amountPaise: inr * 100, label: `Belvoid AI balance ₹${inr} (spent at real provider prices, zero markup)` })));
+/** Rupee top-ups (India). Top-ups add exactly what was paid. */
+export const TOPUPS = Object.freeze([100, 250, 500, 1000].map((inr) => Object.freeze({ id: `ai_balance_${inr}`, currency: "INR", amountInr: inr, amountPaise: inr * 100, usdCents: null, label: `Belvoid AI balance ₹${inr} (spent at real provider prices, zero markup)` })));
+/** Dollar top-ups (outside India, 2.16.0): $1 adds ₹93 of AI, the same rate the price table uses. */
+export const INR_PER_USD_TOPUP = 93;
+export const USD_TOPUPS = Object.freeze([2, 5, 10, 20].map((usd) => Object.freeze({ id: `ai_balance_usd_${usd}`, currency: "USD", amountUsd: usd, usdCents: usd * 100, amountInr: usd * INR_PER_USD_TOPUP, amountPaise: usd * INR_PER_USD_TOPUP * 100, label: `Belvoid AI balance US$${usd} (adds ₹${usd * INR_PER_USD_TOPUP} of AI at real provider prices, zero markup)` })));
+export const ALL_TOPUPS = Object.freeze([...TOPUPS, ...USD_TOPUPS]);
 export const MIN_HOLD_INR = 0.25;
 
 export function topupFor(id) {
-  return TOPUPS.find((t) => t.id === String(id || "").trim().toLowerCase()) || null;
+  return ALL_TOPUPS.find((t) => t.id === String(id || "").trim().toLowerCase()) || null;
 }
 
 export const toMicros = (inr) => Math.round((Number(inr) || 0) * MICROS);

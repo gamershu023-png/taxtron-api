@@ -1,7 +1,7 @@
 /**
  * Who pays for one AI action on Belvoid's servers, and how much (open pricing, 2.11.0).
  *
- *   - Users with a plan (₹150 "AI at cost" or ₹200 "Your own AI"): the AI balance pays the
+ *   - Users with a plan (AI at cost, Your own AI or Lifetime): the AI balance pays the
  *     provider's real price for the tokens/characters the provider reports, zero markup
  *     (api/_lib/ai-balance.js, prices in edit/ai-prices.js).
  *   - Everyone else: the old Belvoid credits (welcome credits and credits bought before 2.11.0),

@@ -20,7 +20,10 @@ import {
   formatUsd,
   autoCutEstimate,
   AUTO_CUT_CREDITS,
-  AUTO_CUT_CAP_INR
+  AUTO_CUT_CAP_INR,
+  PLAN_PRICES,
+  formatPlanPrice,
+  guessCurrency
 } from "/edit/ai-prices.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -127,7 +130,74 @@ function stackTablesOnPhones() {
   }
 }
 
+
+/* ₹ in India, $ elsewhere. The server knows the visitor's country (/api/credit-packs); until it
+   answers (or on a static preview) the time zone decides. A choice made with the switch sticks. */
+const CURRENCY_KEY = "belvoid.currency";
+let usdCheckout = true;
+function storedCurrency() {
+  try {
+    const c = localStorage.getItem(CURRENCY_KEY);
+    return c === "USD" || c === "INR" ? c : "";
+  } catch {
+    return "";
+  }
+}
+function applyCurrency(c) {
+  const cur = c === "USD" ? "USD" : "INR";
+  document.documentElement.dataset.currency = cur;
+  for (const el of document.querySelectorAll("[data-price]")) {
+    const txt = formatPlanPrice(el.dataset.price, cur);
+    if (txt) el.textContent = txt;
+  }
+  for (const el of document.querySelectorAll("[data-zero]")) el.textContent = cur === "USD" ? "$0" : "₹0";
+  for (const ul of document.querySelectorAll("[data-balance-list]")) ul.hidden = ul.dataset.balanceList !== cur;
+  for (const b of document.querySelectorAll("[data-currency]")) b.setAttribute("aria-pressed", String(b.dataset.currency === cur));
+  const foot = document.getElementById("plansFoot");
+  if (foot) {
+    let n = foot.querySelector(".usd-note");
+    if (cur === "USD" && !usdCheckout) {
+      if (!n) {
+        n = document.createElement("span");
+        n.className = "usd-note";
+        foot.append(" ", n);
+      }
+      n.textContent = "Dollar checkout is being switched on: until then Razorpay charges the rupee price, which international cards also accept.";
+    } else if (n) n.remove();
+  }
+}
+function initCurrency() {
+  const tz = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch {
+      return "";
+    }
+  })();
+  applyCurrency(storedCurrency() || guessCurrency(tz, navigator.language));
+  for (const b of document.querySelectorAll("[data-currency]")) {
+    b.addEventListener("click", () => {
+      try {
+        localStorage.setItem(CURRENCY_KEY, b.dataset.currency);
+      } catch {}
+      applyCurrency(b.dataset.currency);
+    });
+  }
+  fetch("/api/credit-packs")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (!d) return;
+      usdCheckout = d.usdEnabled !== false;
+      // In India the server always charges rupees: show rupees.
+      if (d.country === "IN") applyCurrency("INR");
+      else applyCurrency(storedCurrency() || d.displayCurrency || document.documentElement.dataset.currency);
+    })
+    .catch(() => {});
+}
+void PLAN_PRICES;
+
 try {
+  initCurrency();
   fillPlanExamples();
   fillCompare();
   fillLevels();

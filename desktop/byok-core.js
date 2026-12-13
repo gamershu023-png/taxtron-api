@@ -8,7 +8,7 @@
  *   - Claude key (Anthropic Console) and Gemini key (Google AI Studio), pasted once.
  * The key never reaches JavaScript: `transport` is the Tauri command `byok_call`, which adds it.
  * The "brain" (system prompt, tools, model list, prices) comes from the server only for the
- * "Your own AI" plan (₹200 one-time, lifetime; open pricing 2.11.0). Plans go through the same shape check (plan-shape.js) and later
+ * "Your own AI" plan (₹200 for 3 months or part of ₹1,500 Lifetime; 2.16.0). Plans go through the same shape check (plan-shape.js) and later
  * the same preview / 40% guard / one-Undo apply as Copilot with credits. Export is never a step.
  *
  * `createByokRunner(...).call(body)` speaks the server's contract (docs/copilot-api.md):
@@ -19,8 +19,9 @@
 import { validatePlan as checkPlanShape } from "./plan-shape.js";
 import { costFromUsage, estimateTask, priceOf, PROVIDER_FORMAT, USD_INR, formatInr, formatUsd } from "./ai-prices.js";
 
-export const BYOK_PASS_URL = "https://belvoid.com/pricing/?buy=own_ai_200#plans";
-export const AT_COST_URL = "https://belvoid.com/pricing/?buy=ai_unlock_150#plans";
+export const BYOK_PASS_URL = "https://belvoid.com/pricing/?buy=own_ai_3m_200#plans";
+export const AT_COST_URL = "https://belvoid.com/pricing/?buy=ai_3m_150#plans";
+export const LIFETIME_URL = "https://belvoid.com/pricing/?buy=lifetime_1500#plans";
 export const UPGRADE_URL = "https://belvoid.com/pricing/?buy=own_ai_upgrade_50#plans";
 export const TOPUP_URL = "https://belvoid.com/pricing/?buy=ai_balance_250#ai-balance";
 export const PREFS_KEY = "belvoid_byok_v1";
@@ -355,7 +356,7 @@ function toOutputText(v) {
  * @param {object} [o.limits]   { monthlyLimitInr, runLimitInr }
  */
 export function createByokRunner({ brain, provider, model, transport, spend = null, limits = {}, onCost = null }) {
-  if (!brain?.system || !Array.isArray(brain.tools)) throw httpError(403, "Your own AI needs the ₹200 Your own AI unlock.", { code: "BYOK_NO_PASS" });
+  if (!brain?.system || !Array.isArray(brain.tools)) throw httpError(403, "Your own AI needs the Your own AI plan (3 months or Lifetime).", { code: "BYOK_NO_PASS" });
   if (!PROVIDERS[provider]) throw httpError(400, "Pick OpenRouter, Claude or Gemini.");
   const maxTurns = Number(brain.maxTurns) || 8;
   const labels = brain.toolLabels || {};

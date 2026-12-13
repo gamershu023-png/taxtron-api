@@ -671,3 +671,32 @@ export function autoCutEstimate(tier = "essential", { durationSec = 60, at = Dat
   out.text = `≈ ${formatInr(out.inr)}`;
   return out;
 }
+
+/* ---------- Belvoid plans (2.16.0): what the plans cost, in ₹ (India) and US$ (elsewhere) ----------
+   The server's copy is api/_lib/byok-pass.js (PLANS); tests/ai-prices.test.mjs checks they match. */
+export const PLAN_TERM_DAYS = 90;
+export const PLAN_PRICES = Object.freeze({
+  ai_3m_150: Object.freeze({ id: "ai_3m_150", plan: "at_cost", name: "Belvoid AI at cost", inr: 150, usd: 1.99, termDays: 90 }),
+  own_ai_3m_200: Object.freeze({ id: "own_ai_3m_200", plan: "own_ai", name: "Your own AI", inr: 200, usd: 2.49, termDays: 90 }),
+  lifetime_1500: Object.freeze({ id: "lifetime_1500", plan: "own_ai", name: "Belvoid Lifetime", inr: 1500, usd: 17.99, lifetime: true }),
+  own_ai_upgrade_50: Object.freeze({ id: "own_ai_upgrade_50", plan: "own_ai", name: "Upgrade to Your own AI", inr: 50, usd: 0.59, upgrade: true })
+});
+/** AI balance top-ups: rupees in India, dollars elsewhere ($1 adds ₹93 of AI). */
+export const BALANCE_TOPUPS = Object.freeze({
+  INR: Object.freeze([100, 250, 500, 1000].map((inr) => Object.freeze({ id: `ai_balance_${inr}`, inr, adds: inr }))),
+  USD: Object.freeze([2, 5, 10, 20].map((usd) => Object.freeze({ id: `ai_balance_usd_${usd}`, usd, adds: usd * 93 })))
+});
+/** "₹1,500" or "$17.99" for a plan id in a currency. */
+export function formatPlanPrice(id, currency = "INR") {
+  const p = PLAN_PRICES[id];
+  if (!p) return "";
+  return currency === "USD" ? `$${p.usd.toFixed(2)}` : `₹${p.inr.toLocaleString("en-IN")}`;
+}
+/** Guess the display currency in a browser when the server can't say: India time zone or en-IN = INR. */
+export function guessCurrency(tz = "", lang = "") {
+  const z = String(tz || "");
+  if (/^Asia\/(Kolkata|Calcutta)$/.test(z)) return "INR";
+  if (/-IN$/i.test(String(lang || ""))) return "INR";
+  // Unknown or UTC-style zones say nothing about where someone is: rupees, as the server defaults.
+  return z && z.includes("/") && !/^Etc\//.test(z) ? "USD" : "INR";
+}

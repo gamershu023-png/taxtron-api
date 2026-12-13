@@ -10,8 +10,8 @@ import {
   creditWalletTopUp,
   reverseWalletTopUp
 } from "./_lib/wallet.js";
-import { PLANS, PLAN_RANK, planProductFor, planSpecForOrder, isPlanProduct, grantPlan, revokePlan, getPlanStatus, plansPayload } from "./_lib/byok-pass.js";
-import { TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, reverseAiTopUp } from "./_lib/ai-balance.js";
+import { PLANS, planProductFor, planSpecForOrder, isPlanProduct, grantPlan, revokePlan, getPlanStatus, plansPayload, purchaseCheck, priceIn } from "./_lib/byok-pass.js";
+import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, reverseAiTopUp } from "./_lib/ai-balance.js";
 
 /**
  * Belvoid / Taxtron — Razorpay payments and credit wallet (`/api/export-payment`)
@@ -29,14 +29,23 @@ import { TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, reverseAiTopUp } 
  *     order and payment back from Razorpay and credit exactly what that order says.
  *   - Crediting is idempotent per payment id (`topup_<paymentId>`), so verify + webhook + retries
  *     credit once. Refund webhooks take the credits back once per refund id.
- *   - AI plans (open pricing, 2.11.0, api/_lib/byok-pass.js): ai_unlock_150 (₹150, AI at cost),
- *     own_ai_200 (₹200, your own AI; the old byok_pass_3m id buys this), own_ai_upgrade_50 (₹50).
- *     One-time, lifetime; granting is idempotent per payment id and a refund undoes that grant.
- *   - AI balance top-ups (ai_balance_100/250/500/1000, api/_lib/ai-balance.js): only for users with a
- *     plan; the rupees paid are spent at real provider prices, a refund takes back what is left.
+ *   - AI plans (2.16.0, api/_lib/byok-pass.js): ai_3m_150 (3 months AI at cost), own_ai_3m_200
+ *     (3 months your own AI), lifetime_1500 (both, for life), own_ai_upgrade_50. 3-month passes never
+ *     renew by themselves. Old ids (ai_unlock_150, own_ai_200, byok_pass_3m) buy the 3-month plan;
+ *     old orders created with them still grant what they were sold as. Idempotent per payment id,
+ *     a refund undoes that grant.
+ *   - AI balance top-ups (ai_balance_100/250/500/1000 in ₹, ai_balance_usd_2/5/10/20 in US$),
+ *     api/_lib/ai-balance.js: only for users with a plan; spent at real provider prices, a refund
+ *     takes back what is left.
+ *   - Currency: INR in India, USD elsewhere (Vercel's x-vercel-ip-country header; the buyer can ask
+ *     for either with body.currency). USD is only charged when RAZORPAY_USD_ENABLED=1 (Razorpay
+ *     international payments switched on); otherwise the order is in INR and the reply says
+ *     usdFallback: true. Visitors in India always pay in INR. Verify/webhook check the amount in
+ *     the order's own currency.
  *
  * Env (Vercel): RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET,
- *               FIREBASE_SERVICE_ACCOUNT (already used by the AI endpoints).
+ *               FIREBASE_SERVICE_ACCOUNT (already used by the AI endpoints),
+ *               RAZORPAY_USD_ENABLED=1 once international payments are live on the Razorpay account.
  */
 
 const WALLET_PRODUCT = "taxtron_credit_wallet";
@@ -130,9 +139,36 @@ async function verifiedUid(req) {
   return info && info.verified ? info.uid : "";
 }
 
-function packsPayload() {
+/* ------------------------------------------------------------------ currency */
+
+export function usdEnabled() {
+  return /^(1|true|yes|on)$/i.test(String(process.env.RAZORPAY_USD_ENABLED || "").trim());
+}
+export function visitorCountry(req) {
+  const h = req?.headers || {};
+  const c = String(h["x-vercel-ip-country"] || h["cf-ipcountry"] || "").trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(c) ? c : "";
+}
+/** Currency to show: INR for India (and when the country is unknown), USD elsewhere. */
+export function regionCurrency(req) {
+  const c = visitorCountry(req);
+  return c && c !== "IN" ? "USD" : "INR";
+}
+/** Currency to charge for `item`: { currency, usdFallback }. India always pays INR. */
+export function chargeCurrency(req, body, item) {
+  const asked = String(body?.currency || "").trim().toUpperCase();
+  const want = visitorCountry(req) === "IN" ? "INR" : asked === "USD" || asked === "INR" ? asked : regionCurrency(req);
+  if (want === "USD" && item?.usdCents && usdEnabled()) return { currency: "USD", usdFallback: false };
+  return { currency: "INR", usdFallback: want === "USD" };
+}
+const orderCurrency = (order) => (String(order?.currency || "INR").toUpperCase() === "USD" ? "USD" : String(order?.currency || "INR").toUpperCase());
+
+function packsPayload(req) {
   return {
     currency: "INR",
+    country: visitorCountry(req) || null,
+    displayCurrency: regionCurrency(req),
+    usdEnabled: usdEnabled(),
     signupFreeCredits: SIGNUP_FREE_CREDITS,
     runCosts: TIER_CREDIT_COSTS,
     // Credit packs are no longer sold (2.12.0). Older apps read this list: empty means "nothing to buy here".
@@ -141,8 +177,9 @@ function packsPayload() {
     pricingUrl: "https://belvoid.com/pricing/#plans",
     plans: plansPayload(),
     aiBalanceTopups: TOPUPS.map((t) => ({ id: t.id, amountInr: t.amountInr, label: t.label })),
-    // Older apps read this key: it now describes the lifetime "Your own AI" unlock.
-    byokPass: { id: PLANS.own_ai.id, name: PLANS.own_ai.name, amountInr: PLANS.own_ai.amountInr, days: null, lifetime: true, label: PLANS.own_ai.label }
+    aiBalanceTopupsUsd: USD_TOPUPS.map((t) => ({ id: t.id, amountUsd: t.amountUsd, amountInr: t.amountInr, label: t.label })),
+    // Older apps read this key: it now describes the 3-month "Your own AI" plan.
+    byokPass: { id: PLANS.own_ai.id, name: PLANS.own_ai.name, amountInr: PLANS.own_ai.amountInr, days: PLANS.own_ai.termDays, lifetime: false, label: PLANS.own_ai.label }
   };
 }
 
@@ -153,7 +190,7 @@ async function handleCreateOrder(req, body, res) {
   const { tier = "", packId = "", pack = "", projectTitle = "Belvoid Studio" } = body;
 
   const planSpec = planProductFor(packId || pack);
-  if (planSpec) return handleCreatePlanOrder(req, res, { keyId, testMode, spec: planSpec });
+  if (planSpec) return handleCreatePlanOrder(req, res, { keyId, testMode, spec: planSpec, body });
   const topup = topupFor(packId || pack);
   if (topup) return handleCreateTopupOrder(req, res, { keyId, testMode, topup });
 
@@ -161,7 +198,7 @@ async function handleCreateOrder(req, body, res) {
   // that still verify, credit and refund below. New AI money goes through the plans + AI balance.
   if (resolveCreditPack(packId || pack || tier) || EXPORT_TIERS[tier] || (!packId && !pack && !tier)) {
     return res.status(410).json({
-      error: "Credit packs are no longer sold. AI now runs at the real provider price: unlock it once (₹150, or ₹200 with your own AI) and top up your AI balance at belvoid.com/pricing. Credits you already have keep working.",
+      error: "Credit packs are no longer sold. AI now runs at the real provider price: pick a plan (3 months or lifetime) and top up your AI balance at belvoid.com/pricing. Credits you already have keep working.",
       code: "CREDIT_PACKS_RETIRED",
       pricingUrl: "https://belvoid.com/pricing/#plans",
       plans: plansPayload(),
@@ -171,7 +208,7 @@ async function handleCreateOrder(req, body, res) {
   return res.status(400).json({ error: "Unknown product. See belvoid.com/pricing for what can be bought.", code: "UNKNOWN_PRODUCT" });
 }
 
-async function handleCreatePlanOrder(req, res, { keyId, testMode, spec }) {
+async function handleCreatePlanOrder(req, res, { keyId, testMode, spec, body = {} }) {
   const uid = await verifiedUid(req);
   if (!uid) {
     return res.status(401).json({ error: "Sign in with Google before you unlock, so it is linked to your account.", code: "AUTH_REQUIRED" });
@@ -179,26 +216,21 @@ async function handleCreatePlanOrder(req, res, { keyId, testMode, spec }) {
   const db = await getAdminDb(req);
   const cur = db ? await getPlanStatus(db, uid).catch(() => null) : null;
   const curPlan = cur?.plan || "none";
-  if (spec.requires && curPlan !== spec.requires) {
-    return res.status(409).json({
-      error: curPlan === "own_ai" ? "You already have Your own AI." : "The ₹50 upgrade is for people who already have Belvoid AI at cost. Pick Your own AI (₹200) instead.",
-      code: curPlan === "own_ai" ? "ALREADY_UNLOCKED" : "UPGRADE_NOT_AVAILABLE",
-      plan: curPlan
-    });
+  const check = purchaseCheck(spec, cur);
+  if (check?.swapTo) {
+    // Never charge the full Your own AI price to someone who only needs the upgrade.
+    spec = check.swapTo;
+  } else if (check) {
+    return res.status(409).json({ error: check.error, code: check.code, plan: curPlan, expiresAt: cur?.expiresAt || null });
   }
-  if (!spec.requires && PLAN_RANK[curPlan] >= PLAN_RANK[spec.plan]) {
-    return res.status(409).json({ error: "This is already unlocked on your account. Nothing to pay.", code: "ALREADY_UNLOCKED", plan: curPlan });
-  }
-  if (!spec.requires && spec.plan === "own_ai" && curPlan === "at_cost") {
-    // Never charge ₹200 to someone who only needs the ₹50 upgrade.
-    spec = PLANS.upgrade;
-  }
+  const { currency, usdFallback } = chargeCurrency(req, body, spec);
+  const amount = priceIn(spec, currency);
   const receipt = `bv_plan_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
   const order = await razorpayApi(req, "POST", "/orders", {
-    amount: spec.amountPaise,
-    currency: "INR",
+    amount,
+    currency,
     receipt,
-    notes: { product: spec.product, packId: spec.id, packName: spec.name, plan: spec.plan, uid, userId: uid }
+    notes: { product: spec.product, packId: spec.id, packName: spec.name, plan: spec.plan, term: spec.lifetime ? "lifetime" : spec.upgrade ? "upgrade" : `${spec.termDays}d`, uid, userId: uid }
   });
   return res.status(200).json({
     orderId: order.id,
@@ -210,8 +242,12 @@ async function handleCreatePlanOrder(req, res, { keyId, testMode, spec }) {
     packName: spec.name,
     kind: "ai_plan",
     plan: spec.plan,
-    lifetime: true,
+    lifetime: Boolean(spec.lifetime),
+    termDays: spec.lifetime || spec.upgrade ? null : spec.termDays,
+    autoRenew: false,
     displayInr: spec.displayInr,
+    displayUsd: spec.usdCents / 100,
+    usdFallback,
     label: spec.label
   });
 }
@@ -222,16 +258,17 @@ async function handleCreateTopupOrder(req, res, { keyId, testMode, topup }) {
   const db = await getAdminDb(req);
   const cur = db ? await getPlanStatus(db, uid).catch(() => null) : null;
   if (!cur?.atCost) {
-    return res.status(403).json({ error: "Unlock Belvoid AI at cost (₹150) or Your own AI (₹200) first. The AI balance is spent at real provider prices.", code: "PLAN_REQUIRED" });
+    return res.status(403).json({ error: cur?.expired ? "Your 3-month plan has ended. Renew it first; your AI balance is still there." : "Pick a plan first (3 months or lifetime). The AI balance is spent at real provider prices.", code: "PLAN_REQUIRED" });
   }
+  const { currency, usdFallback } = chargeCurrency(req, { currency: topup.currency }, topup);
   const receipt = `bv_aib_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
   const order = await razorpayApi(req, "POST", "/orders", {
-    amount: topup.amountPaise,
-    currency: "INR",
+    amount: priceIn(topup, currency),
+    currency,
     receipt,
     notes: { product: AI_BALANCE_PRODUCT, packId: topup.id, packName: topup.label, amountInr: String(topup.amountInr), uid, userId: uid }
   });
-  return res.status(200).json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId, testMode, packId: topup.id, kind: "ai_balance", amountInr: topup.amountInr, displayInr: topup.amountInr, label: topup.label });
+  return res.status(200).json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId, testMode, packId: topup.id, kind: "ai_balance", amountInr: topup.amountInr, displayInr: topup.amountInr, usdFallback, label: topup.label });
 }
 
 /** Grant the plan for a paid plan order, using only what Razorpay reports. */
@@ -239,23 +276,25 @@ async function grantPassFromOrder(req, order, payment) {
   const notes = order.notes || {};
   const spec = planSpecForOrder(notes);
   if (!spec) return { skipped: "not_a_plan_order" };
-  if (Number(order.amount) !== spec.amountPaise || String(order.currency || "INR") !== "INR") {
+  const cur = orderCurrency(order);
+  const expected = priceIn(spec, cur);
+  if (!expected || Number(order.amount) !== expected || (cur !== "INR" && cur !== "USD")) {
     throw httpError(409, "Order amount does not match the plan price; not granting.");
   }
   const uid = cleanUid(notes.uid || notes.userId);
   if (!uid) throw httpError(409, "Order has no buyer account; not granting.");
   if (payment.order_id !== order.id) throw httpError(409, "Payment does not belong to this order.");
-  if (Number(payment.amount) !== spec.amountPaise) throw httpError(409, "Payment amount does not match the plan price.");
+  if (Number(payment.amount) !== expected) throw httpError(409, "Payment amount does not match the plan price.");
   let status = payment.status;
   if (status === "authorized") {
-    const captured = await razorpayApi(req, "POST", `/payments/${encodeURIComponent(payment.id)}/capture`, { amount: spec.amountPaise, currency: "INR" });
+    const captured = await razorpayApi(req, "POST", `/payments/${encodeURIComponent(payment.id)}/capture`, { amount: expected, currency: cur });
     status = captured.status;
   }
   if (status !== "captured") return { skipped: `payment_${status || "unknown"}`, uid };
   if (Number(payment.amount_refunded) > 0 || payment.refund_status) return { skipped: "payment_refunded", uid };
   const db = await getAdminDb(req);
   if (!db) throw httpError(503, "Firebase Admin is not configured on Vercel; cannot unlock.");
-  const pass = await grantPlan(db, uid, { paymentId: payment.id, orderId: order.id, productId: spec.id });
+  const pass = await grantPlan(db, uid, { paymentId: payment.id, orderId: order.id, productId: spec.id, currency: cur, amount: expected });
   return { uid, pass, spec };
 }
 
@@ -264,14 +303,16 @@ async function topupFromOrder(req, order, payment) {
   const notes = order.notes || {};
   const topup = topupFor(notes.packId);
   if (notes.product !== AI_BALANCE_PRODUCT || !topup) return { skipped: "not_a_topup_order" };
-  if (Number(order.amount) !== topup.amountPaise || String(order.currency || "INR") !== "INR") throw httpError(409, "Order amount does not match the top-up; not crediting.");
+  const cur = orderCurrency(order);
+  const expected = priceIn(topup, cur);
+  if (!expected || Number(order.amount) !== expected || (cur !== "INR" && cur !== "USD")) throw httpError(409, "Order amount does not match the top-up; not crediting.");
   const uid = cleanUid(notes.uid || notes.userId);
   if (!uid) throw httpError(409, "Order has no buyer account; not crediting.");
   if (payment.order_id !== order.id) throw httpError(409, "Payment does not belong to this order.");
-  if (Number(payment.amount) !== topup.amountPaise) throw httpError(409, "Payment amount does not match the top-up.");
+  if (Number(payment.amount) !== expected) throw httpError(409, "Payment amount does not match the top-up.");
   let status = payment.status;
   if (status === "authorized") {
-    const captured = await razorpayApi(req, "POST", `/payments/${encodeURIComponent(payment.id)}/capture`, { amount: topup.amountPaise, currency: "INR" });
+    const captured = await razorpayApi(req, "POST", `/payments/${encodeURIComponent(payment.id)}/capture`, { amount: expected, currency: cur });
     status = captured.status;
   }
   if (status !== "captured") return { skipped: `payment_${status || "unknown"}`, uid };
@@ -374,7 +415,7 @@ async function handleVerifyPayment(req, body, res) {
       packName: result.spec.name,
       amountInr: result.spec.amountInr,
       plan: result.pass.plan,
-      pass: { active: result.pass.active, plan: result.pass.plan, ownAi: result.pass.ownAi, atCost: result.pass.atCost, lifetime: true, expiresAt: null },
+      pass: { active: result.pass.active, plan: result.pass.plan, ownAi: result.pass.ownAi, atCost: result.pass.atCost, lifetime: result.pass.lifetime, expiresAt: result.pass.expiresAt, daysLeft: result.pass.daysLeft },
       alreadyGranted: Boolean(result.pass.alreadyGranted),
       orderId,
       paymentId
@@ -602,7 +643,11 @@ async function handleWebhook(req, res) {
       const pdb = await getAdminDb(req);
       if (!pdb) throw httpError(503, "Firebase Admin is not configured on Vercel.");
       if (order.notes?.product === AI_BALANCE_PRODUCT) {
-        const back = await reverseAiTopUp(pdb, passUid, { paymentId, refundId: refund.id, amountInr: (Number(refund.amount) || 0) / 100 });
+        // Take back the rupees that payment added, in proportion to how much of it was refunded.
+        const t = topupFor(order.notes?.packId);
+        const share = Number(order.amount) > 0 ? Math.min(1, (Number(refund.amount) || 0) / Number(order.amount)) : 0;
+        const amountInr = t ? Math.round(t.amountInr * share * 100) / 100 : (Number(refund.amount) || 0) / 100;
+        const back = await reverseAiTopUp(pdb, passUid, { paymentId, refundId: refund.id, amountInr });
         return res.status(200).json({ ok: true, event: type, kind: "ai_balance", ...back });
       }
       const revoked = await revokePlan(pdb, passUid, { paymentId, refundId: refund.id });
@@ -655,8 +700,9 @@ export default async function handler(req, res) {
       return await handleWebhook(req, res);
     }
     if (preAction === "packs") {
-      res.setHeader("Cache-Control", "public, max-age=300, s-maxage=300");
-      return res.status(200).json(packsPayload());
+      // Varies by the visitor's country (INR or USD), so browsers may cache it but shared caches not.
+      res.setHeader("Cache-Control", "private, max-age=300");
+      return res.status(200).json(packsPayload(req));
     }
 
     if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });

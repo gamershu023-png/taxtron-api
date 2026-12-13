@@ -4,7 +4,7 @@
  * One place for everything about AI money:
  *   - Plans, side by side: Free (editing + welcome credits), ₹150 "Belvoid AI at cost" (AI balance
  *     spent at the provider's real price, zero markup), ₹200 "Your own AI" (your OpenRouter /
- *     Claude / Gemini account pays the provider directly). One-time, lifetime, 7-day refund.
+ *     Claude / Gemini account pays the provider directly). 3 months (no auto-renew) or Lifetime, 7-day refund.
  *   - Quality level (Saver / Balanced / Best) for all AI roles in one click, and a model per role
  *     (director, transcriber, clip finder, writer, voice, reframer, designer) with why it matters
  *     and what it costs for a typical video.
@@ -26,6 +26,7 @@ import { isTauriRuntime, invokeCommand, openExternalUrl } from "./tauri-bridge.j
 import {
   BYOK_PASS_URL,
   AT_COST_URL,
+  LIFETIME_URL,
   UPGRADE_URL,
   TOPUP_URL,
   PROVIDERS,
@@ -60,12 +61,14 @@ import {
   PROVIDER_FORMAT,
   USD_INR,
   SOURCES,
-  FEES
+  FEES,
+  formatPlanPrice,
+  guessCurrency
 } from "./ai-prices.js";
 import { ownCanRun, runOwnTask } from "./own-ai-tasks.js";
 
 export const ROLES_KEY = "belvoid_ai_roles_v1";
-export const INTRO_KEY = "belvoid_pricing_intro_v1";
+export const INTRO_KEY = "belvoid_pricing_intro_v2"; // v2: 3-month plans + Lifetime (2.16.0)
 
 const CSS = `
 .bv-byok{display:flex;flex-direction:column;gap:12px;font-size:12.5px;color:#dbe4f3;max-width:860px}
@@ -86,7 +89,7 @@ const CSS = `
 .bv-byok .msg.err{color:#ff9b9b}
 .bv-byok .msg.ok{color:#7fe7d8}
 .bv-byok-engine label{display:flex;gap:6px;align-items:center;padding:4px 0}
-.bv-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bv-plans{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .bv-plan{border:1px solid #2a3449;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;background:#0f1420}
 .bv-plan.cur{border-color:#d6aa5c;box-shadow:0 0 0 1px #d6aa5c inset}
 .bv-plan b.price{font-size:20px;color:#f3e6c8}
@@ -110,7 +113,7 @@ const CSS = `
 .bv-ptable td.n{text-align:right;font-variant-numeric:tabular-nums}
 .bv-costchip{position:fixed;right:16px;bottom:56px;z-index:9999;background:#141a27;border:1px solid #d6aa5c;color:#f3e6c8;border-radius:10px;padding:8px 12px;font-size:12px;max-width:380px;box-shadow:0 6px 24px rgba(0,0,0,.4);line-height:1.45}
 .bv-costchip small{display:block;color:#8d9ab3}
-@media (max-width:900px){.bv-plans{grid-template-columns:1fr}}
+@media (max-width:1100px){.bv-plans{grid-template-columns:repeat(2,1fr)}}@media (max-width:700px){.bv-plans{grid-template-columns:1fr}}
 `;
 
 function injectCss() {
@@ -180,8 +183,8 @@ export function installByok(host, registry) {
     pass: null,
     brain: null,
     signedIn: null,
-    offer: { amountInr: 200, lifetime: true },
-    plans: { atCost: { id: "ai_unlock_150", amountInr: 150 }, ownAi: { id: "own_ai_200", amountInr: 200 }, upgrade: { id: "own_ai_upgrade_50", amountInr: 50 } },
+    offer: { amountInr: 200, lifetime: false },
+    plans: { atCost: { id: "ai_3m_150", amountInr: 150 }, ownAi: { id: "own_ai_3m_200", amountInr: 200 }, lifetime: { id: "lifetime_1500", amountInr: 1500 }, upgrade: { id: "own_ai_upgrade_50", amountInr: 50 } },
     aiBalanceInr: null,
     aiSpentInr: null,
     checkedAt: 0,
@@ -198,6 +201,25 @@ export function installByok(host, registry) {
     });
 
   const plan = () => st.pass?.plan || (st.pass?.active ? "own_ai" : "none");
+  // ₹ in India, $ elsewhere (the site decides the real checkout currency).
+  const displayCurrency = () => {
+    try {
+      return guessCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone || "", globalThis.navigator?.language || "");
+    } catch {
+      return "INR";
+    }
+  };
+  // A week before a 3-month plan ends: one reminder a day (it never renews by itself).
+  function remindRenewal() {
+    const p = st.pass || {};
+    if (p.lifetime || p.daysLeft == null || p.daysLeft > 7 || plan() === "none") return;
+    const day = new Date().toISOString().slice(0, 10);
+    try {
+      if (storage?.getItem("belvoid.renewReminder") === day) return;
+      storage?.setItem("belvoid.renewReminder", day);
+    } catch {}
+    showToast(`${planName()} ends in ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"}. It won't renew by itself: open AI › AI & costs to renew or get Lifetime.`);
+  }
   const atCost = () => plan() === "at_cost" || plan() === "own_ai";
   const ownAi = () => plan() === "own_ai";
 
@@ -242,12 +264,13 @@ export function installByok(host, registry) {
       st.aiSpentInr = data.aiSpentInr ?? null;
       st.offline = false;
       if (st.brain) cacheBrain(storage, { brain: st.brain, pass: st.pass });
+      remindRenewal();
     } catch {
       // Offline or server busy: a paid plan keeps working from the cache.
       const c = cachedBrain(storage);
       st.offline = true;
       if (c) {
-        st.pass = { plan: c.plan || "own_ai", active: true, ownAi: true, atCost: true, lifetime: true };
+        st.pass = { plan: c.plan || "own_ai", active: true, ownAi: true, atCost: true, lifetime: false, offlineUntil: c.expiresAt };
         st.brain = c.brain;
       } else if (!st.pass) st.pass = { plan: "none", active: false };
     }
@@ -273,7 +296,7 @@ export function installByok(host, registry) {
       const e = estimateTask("copilot", { mode, transcriptMinutes }, { provider: "anthropic", model });
       return `${formatInr(e.lowInr)}–${formatInr(e.highInr)} at cost on ${modelLabel(model)} · AI balance ${st.aiBalanceInr === null ? "…" : formatInr(st.aiBalanceInr)}`;
     }
-    if (!ownAi()) return `Your own AI needs the ₹${st.plans?.ownAi?.amountInr || 200} unlock${plan() === "at_cost" ? ` (₹${st.plans?.upgrade?.amountInr || 50} upgrade for you)` : ""}. Open AI & costs.`;
+    if (!ownAi()) return `Your own AI needs the ${formatPlanPrice("own_ai_3m_200", displayCurrency())} plan for 3 months, or Lifetime${plan() === "at_cost" ? ` (a ${formatPlanPrice("own_ai_upgrade_50", displayCurrency())} upgrade for you)` : ""}${st.pass?.expired ? ". Your plan has ended" : ""}. Open AI & costs.`;
     if (!keys[engine]?.saved) return `Connect ${PROVIDERS[engine].label} first (AI & costs).`;
     const model = copilotModelFor(engine);
     const est = estimateRun({ provider: engine, model, mode, transcriptMinutes, brain: st.brain });
@@ -293,7 +316,7 @@ export function installByok(host, registry) {
     if (!b) throw Object.assign(new Error("Your own AI works in the Belvoid Studio app for PC."), { status: 400, code: "BYOK_DESKTOP_ONLY" });
     await refreshPass();
     if (st.enabled === false && !st.offline) throw Object.assign(new Error("Your own AI is switched off for a short while. Use Belvoid AI at cost for now."), { status: 503, code: "COPILOT_DISABLED" });
-    if (!ownAi() || !st.brain) throw Object.assign(new Error(`Using your own AI needs the ₹${st.plans?.ownAi?.amountInr || 200} Your own AI unlock (one-time).`), { status: 403, code: "BYOK_NO_PASS" });
+    if (!ownAi() || !st.brain) throw Object.assign(new Error(`Using your own AI needs the Your own AI plan (3 months) or Lifetime.`), { status: 403, code: "BYOK_NO_PASS" });
     if (!keys[engine]?.saved) await refreshKeys();
     if (!keys[engine]?.saved) throw Object.assign(new Error(`Connect ${PROVIDERS[engine].label} first.`), { status: 400, code: "BYOK_NO_KEY" });
     const model = copilotModelFor(engine);
@@ -351,7 +374,7 @@ export function installByok(host, registry) {
     if (atCost() || (task && prefs.engine !== "credits" && ownProviderFor(task))) return true;
     const b = Number(walletClient?.wallet?.balance);
     if (Number.isFinite(b) && b < credits) {
-      showToast(`${what} needs ${credits} credits and you have ${b}. Unlock Belvoid AI at cost (₹150, real provider prices) in AI & costs, or use the free tools.`, "error");
+      showToast(`${what} needs ${credits} credits and you have ${b}. Get Belvoid AI at cost (3 months or Lifetime, real provider prices) in AI & costs, or use the free tools.`, "error");
       open();
       return false;
     }
@@ -479,36 +502,51 @@ export function installByok(host, registry) {
 
   function plansHtml() {
     const cur = plan();
+    const p = st.pass || {};
+    const lifetime = cur !== "none" && p.lifetime === true;
     const typical = levelCost({ level: roles.level });
     const typicalSaver = levelCost({ level: "saver" });
     const ownEx = estimateTask("copilot", { mode: "plan", transcriptMinutes: 10 }, { provider: "gemini", model: "gemini-3.8-flash" });
-    const atPrice = st.plans?.atCost?.amountInr || 150;
-    const ownPrice = st.plans?.ownAi?.amountInr || 200;
-    const upPrice = st.plans?.upgrade?.amountInr || 50;
+    const cc = displayCurrency();
+    const price = (id) => formatPlanPrice(id, cc);
     const btn = (id, label, kind = "") => `<button type="button" class="btn btn-xs ${kind}" data-byok="buy" data-buy="${id}">${label}</button>`;
+    const pill = (on) => (on ? `<span class="pill ok">Your plan${lifetime ? " · for life" : p.daysLeft != null ? ` · ${p.daysLeft} days left` : ""}</span>` : "");
+    const atCostBtn = cur === "none" ? btn("ai_3m_150", `Get 3 months · ${price("ai_3m_150")}`, "btn-gold") : cur === "at_cost" && !lifetime ? btn("ai_3m_150", `Renew +3 months · ${price("ai_3m_150")}`) : "";
+    const ownBtn =
+      cur === "none" ? btn("own_ai_3m_200", `Get 3 months · ${price("own_ai_3m_200")}`, "btn-gold") : cur === "at_cost" ? btn("own_ai_upgrade_50", `Upgrade · ${price("own_ai_upgrade_50")}`, "btn-gold") : cur === "own_ai" && !lifetime ? btn("own_ai_3m_200", `Renew +3 months · ${price("own_ai_3m_200")}`) : "";
+    const lifeBtn = cur === "own_ai" && lifetime ? "" : btn("lifetime_1500", `Get Lifetime · ${price("lifetime_1500")}`, cur === "none" ? "" : "btn-gold");
     return `<div class="bv-plans">
       <div class="bv-plan ${cur === "none" ? "cur" : ""}">
         <h4>Free ${cur === "none" ? '<span class="pill">Your plan</span>' : ""}</h4>
-        <b class="price">₹0</b>
+        <b class="price">${cc === "USD" ? "$0" : "₹0"}</b>
         <ul><li>All editing, templates, captions styling, exports on your PC</li><li>Your welcome credits for trying AI (old prices)</li></ul>
-        <div class="ex">AI after the welcome credits needs a plan.</div>
+        <div class="ex">${p.expired ? "<b>Your 3-month plan has ended.</b> Renew to turn AI back on; your AI balance is still here." : "AI after the welcome credits needs a plan."}</div>
       </div>
       <div class="bv-plan ${cur === "at_cost" ? "cur" : ""}">
-        <h4>Belvoid AI at cost ${cur === "at_cost" ? '<span class="pill ok">Your plan</span>' : ""}</h4>
-        <b class="price">₹${atPrice}</b><span class="muted">one-time, for life</span>
+        <h4>Belvoid AI at cost ${pill(cur === "at_cost")}</h4>
+        <b class="price">${price("ai_3m_150")}</b><span class="muted">for 3 months, does not renew by itself</span>
         <ul><li>AI runs on Belvoid's provider accounts</li><li>You pay the <b>real market price</b> per token, <b>zero markup</b>, from a prepaid AI balance</li><li>Pick Saver / Balanced / Best, or a model per AI role</li><li>No keys, nothing to set up</li></ul>
         <div class="ex">Typical 10-min video, all AI roles: about <b>${formatInr(typicalSaver.inr)}</b> on Saver, <b>${formatInr(levelCost({ level: "balanced" }).inr)}</b> on Balanced, <b>${formatInr(levelCost({ level: "best" }).inr)}</b> on Best.</div>
-        ${cur === "none" ? btn(st.plans?.atCost?.id || "ai_unlock_150", `Unlock for ₹${atPrice}`, "btn-gold") : ""}
+        ${atCostBtn}
       </div>
-      <div class="bv-plan ${cur === "own_ai" ? "cur" : ""}">
-        <h4>Your own AI ${cur === "own_ai" ? '<span class="pill ok">Your plan</span>' : ""}</h4>
-        <b class="price">₹${ownPrice}</b><span class="muted">one-time, for life</span>
-        <ul><li>Everything in AI at cost</li><li>Plus: use <b>your own</b> OpenRouter, Claude or Gemini account. The provider bills you directly; Belvoid never touches that money</li><li>Gemini's free tier can make many actions ₹0</li><li>Keys stay in Windows Credential Manager</li></ul>
+      <div class="bv-plan ${cur === "own_ai" && !lifetime ? "cur" : ""}">
+        <h4>Your own AI ${pill(cur === "own_ai" && !lifetime)}</h4>
+        <b class="price">${price("own_ai_3m_200")}</b><span class="muted">for 3 months, does not renew by itself</span>
+        <ul><li>Everything in AI at cost</li><li>Plus: use <b>your own</b> OpenRouter, Claude or Gemini account. The provider bills you directly; Belvoid never touches that money</li><li>Gemini's free tier can make many actions free</li><li>Keys stay in Windows Credential Manager</li></ul>
         <div class="ex">Example: a Copilot plan on your Gemini 3.8 Flash ≈ ${formatInr(ownEx.inr)} paid to Google (₹0 within the free tier).</div>
-        ${cur === "none" ? btn(st.plans?.ownAi?.id || "own_ai_200", `Unlock for ₹${ownPrice}`, "btn-gold") : cur === "at_cost" ? btn(st.plans?.upgrade?.id || "own_ai_upgrade_50", `Upgrade for ₹${upPrice}`, "btn-gold") : ""}
+        ${ownBtn}
+      </div>
+      <div class="bv-plan ${cur === "own_ai" && lifetime ? "cur" : ""}">
+        <h4>Lifetime <span class="rec">Best value</span> ${pill(cur === "own_ai" && lifetime)}</h4>
+        <b class="price">${price("lifetime_1500")}</b><span class="muted">once, for life</span>
+        <ul><li>Your own AI and AI at cost, for life</li><li>No renewals, ever</li><li>Costs less than two years of Your own AI</li></ul>
+        <div class="ex">The AI itself is still paid at cost: by your own account, or from your AI balance.</div>
+        ${lifeBtn}
       </div>
     </div>
-    <p class="muted">Both plans are one-time payments with no expiry and a full refund on request within 7 days. Your current level (${esc(LEVELS.find((l) => l.id === roles.level)?.label)}) makes a typical video ≈ ${formatInr(typical.inr)} (${formatUsd(typical.usd)}). Prices use ₹${USD_INR.rate} per $1 (${esc(USD_INR.checkedOn)}).${st.pass?.legacyPass ? " Your 3-month pass is now Your own AI for life." : ""}</p>`;
+    <p class="muted">${
+      lifetime ? "Your plan is for life." : p.expiresAt ? `Your plan ends on <b>${esc(new Date(p.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}</b> and will not renew by itself. Renewing early adds 3 months to that date.` : "3-month plans are paid once and never renew by themselves."
+    } Every plan can be refunded in full on request within 7 days. Your current level (${esc(LEVELS.find((l) => l.id === roles.level)?.label)}) makes a typical video ≈ ${formatInr(typical.inr)} (${formatUsd(typical.usd)}). Prices use ₹${USD_INR.rate} per $1 (${esc(USD_INR.checkedOn)}).${p.legacyPass ? " Your old 3-month pass is now Your own AI for life." : ""}</p>`;
   }
 
   function levelsHtml() {
@@ -584,7 +622,7 @@ export function installByok(host, registry) {
     return `<div class="bv-byok">
       <section data-byok-pass>
         <h4>Plans <span class="pill ${plan() === "none" ? "no" : "ok"}">${esc(planName())}${st.offline ? " · checked offline" : ""}</span></h4>
-        ${st.signedIn === false ? '<p class="muted">Sign in (top right) to unlock or to see your plan.</p>' : ""}
+        ${st.signedIn === false ? '<p class="muted">Sign in (top right) to get a plan or to see yours.</p>' : ""}
         ${plansHtml()}
         <div class="row"><button type="button" class="btn btn-xs" data-byok="refresh">I paid, check again</button><button type="button" class="btn btn-xs" data-byok="pricing">Full price list on belvoid.com</button></div>
       </section>
@@ -639,7 +677,7 @@ export function installByok(host, registry) {
     if (body) body.innerHTML = bodyHtml();
   }
 
-  const BUY_URLS = { ai_unlock_150: AT_COST_URL, own_ai_200: BYOK_PASS_URL, own_ai_upgrade_50: UPGRADE_URL };
+  const BUY_URLS = { ai_3m_150: AT_COST_URL, own_ai_3m_200: BYOK_PASS_URL, own_ai_upgrade_50: UPGRADE_URL, lifetime_1500: LIFETIME_URL, ai_unlock_150: AT_COST_URL, own_ai_200: BYOK_PASS_URL };
 
   async function onClick(e) {
     const link = e.target.closest("[data-link]");
@@ -674,7 +712,7 @@ export function installByok(host, registry) {
       case "buy": {
         const url = BUY_URLS[b.dataset.buy] || BYOK_PASS_URL;
         openExternalUrl(url).catch(() => window.open(url, "_blank", "noopener"));
-        showToast("The unlock page opened in your browser. Use the same Google account as here.");
+        showToast("The plan page opened in your browser. Use the same Google account as here.");
         break;
       }
       case "topup":
@@ -861,8 +899,9 @@ export function installByok(host, registry) {
       className: "bv-pricing-intro",
       bodyHtml: `<ul class="bv-intro-list">
         <li><b>Editing stays free.</b> Your welcome credits keep working for AI.</li>
-        <li><b>₹150 once: Belvoid AI at cost.</b> AI runs on our keys and you pay exactly what Claude, Gemini or Sarvam charge, with zero markup, from an AI balance you top up. A typical video costs about ${formatInr(ex.inr)}.</li>
-        <li><b>₹200 once: Your own AI.</b> Everything above, plus connect your own OpenRouter, Claude or Gemini account and pay them directly.</li>
+        <li><b>Belvoid AI at cost, ${formatPlanPrice("ai_3m_150", displayCurrency())} for 3 months.</b> AI runs on our keys and you pay exactly what Claude, Gemini or Sarvam charge, with zero markup, from an AI balance you top up. A typical video costs about ${formatInr(ex.inr)}.</li>
+        <li><b>Your own AI, ${formatPlanPrice("own_ai_3m_200", displayCurrency())} for 3 months.</b> Everything above, plus connect your own OpenRouter, Claude or Gemini account and pay them directly.</li>
+        <li><b>Lifetime, ${formatPlanPrice("lifetime_1500", displayCurrency())} once.</b> Both, for life. 3-month plans never renew by themselves.</li>
         <li>Each action shows an estimate before it runs and the real cost after. Full refund within 7 days.</li>
       </ul>`,
       actions: [{ label: "Later" }, { label: "See plans & prices", kind: "primary", onClick: () => setTimeout(open, 0) }]

@@ -1367,7 +1367,7 @@ export default async function handler(req, res) {
   let agentsSucceeded = 0;
   let reservation = null;
   let settled = false;
-  // Plan holders (₹150 / ₹200) pay the real token cost from their AI balance instead of credits.
+  // Plan holders (any active plan) pay the real token cost from their AI balance instead of credits.
   let aiHold = null;
 
   try {

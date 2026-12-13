@@ -98,7 +98,7 @@ const state = {
 // Host object shared with the Belvoid Studio modules (`studioHost.ai` = AI Studio, set on install).
 let studioHost = null;
 
-// AI Auto-Cut tiers. With a plan (₹150 / ₹200) a run costs the real provider price from the AI
+// AI Auto-Cut tiers. With any plan a run costs the real provider price from the AI
 // balance (estimate from ai-prices.js); without one, the welcome credits pay the old fixed price.
 const TIER_META = {
   essential: { name: "Essential", short: "Essential", cost: AUTO_CUT_CREDITS.essential },
@@ -3264,7 +3264,7 @@ async function runCloudAiAutoEdit(promptOverride = null) {
         : `${TIER_META[tier].name} needs ${data.required ?? TIER_META[tier].cost} credits and you have ${data.balance ?? 0}. Your timeline is preserved.`;
       const next = lowBalance
         ? "Add AI balance in AI & costs, or keep editing and exporting on this PC for free."
-        : "Unlock Belvoid AI at cost (₹150 once, real provider prices) in AI & costs, or keep editing and exporting on this PC for free.";
+        : "Get Belvoid AI at cost (3 months or Lifetime, real provider prices) in AI & costs, or keep editing and exporting on this PC for free.";
       showApiRecovery(lowBalance ? "AI balance too low" : "Not enough credits", `${msg} ${next}`, { offerBuy: true });
       showToast(msg, "error");
       if ($("aiCutStatusBadge")) $("aiCutStatusBadge").textContent = lowBalance ? "AI balance too low" : "Not enough credits";

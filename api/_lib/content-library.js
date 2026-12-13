@@ -467,7 +467,7 @@ export async function handleLibrary(req, res, { env = process.env } = {}) {
       if (doc.tier === "pro") {
         const uid = await requireUser(req);
         const db = req._adminDb || (await getAdminDb(req));
-        // Plan holders (₹150 / ₹200 unlock) use Pro items free. Others pay once per item.
+        // Plan holders (any active plan) use Pro items free. Others pay once per item.
         const plan = await getPassStatus(db, uid).catch(() => ({ unlocked: false }));
         // One charge per user per item: the run id is stable, so using it again is free.
         if (!plan.unlocked) try {

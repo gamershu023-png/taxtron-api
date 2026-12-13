@@ -126,4 +126,26 @@ await assert.rejects(own.runOwnTask("highlights", { sentences: sentences.slice(0
 const wav = own.pcmToWavBase64(Buffer.alloc(480).toString("base64"), 24000);
 assert.equal(Buffer.from(wav, "base64").subarray(0, 4).toString(), "RIFF");
 
+/* Plan prices: the shared table (site, Studio, web editor) matches what the server charges */
+{
+  const shared = await import("../edit/ai-prices.js");
+  const srv = await import("../api/_lib/byok-pass.js");
+  const bal = await import("../api/_lib/ai-balance.js");
+  for (const k of ["at_cost", "own_ai", "lifetime", "upgrade"]) {
+    const s = srv.PLANS[k];
+    const c = shared.PLAN_PRICES[s.id];
+    assert.ok(c, `shared price for ${s.id}`);
+    assert.equal(c.inr * 100, s.amountPaise, `${s.id} ₹`);
+    assert.equal(Math.round(c.usd * 100), s.usdCents, `${s.id} $`);
+    assert.equal(Boolean(c.lifetime), Boolean(s.lifetime));
+  }
+  assert.equal(shared.BALANCE_TOPUPS.INR.map((t) => t.id).join(), bal.TOPUPS.map((t) => t.id).join());
+  assert.equal(shared.BALANCE_TOPUPS.USD.map((t) => `${t.id}:${t.adds}`).join(), bal.USD_TOPUPS.map((t) => `${t.id}:${t.amountInr}`).join());
+  assert.equal(shared.formatPlanPrice("lifetime_1500", "INR"), "₹1,500");
+  assert.equal(shared.formatPlanPrice("lifetime_1500", "USD"), "$17.99");
+  assert.equal(shared.guessCurrency("Asia/Kolkata", "en-US"), "INR");
+  assert.equal(shared.guessCurrency("America/New_York", "en-US"), "USD");
+  assert.equal(shared.guessCurrency("", ""), "INR");
+}
+
 console.log("ai-prices: all tests passed");

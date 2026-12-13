@@ -103,7 +103,7 @@
     const d = err?.data || {};
     if (s === 401) return "Please sign in first (top right). New accounts get 30 free credits.";
     if (err?.code === "AI_BALANCE_LOW") return `Your AI balance is too low for this (about ${d.neededInr ? `₹${d.neededInr}` : "a few rupees"} needed). Top up on belvoid.com/pricing, then try again.`;
-    if (s === 402 || err?.code === "INSUFFICIENT_CREDITS") return `This needs ${d.required ?? "more"} credits and you have ${d.balance ?? 0}. Unlock Belvoid AI at cost (₹150 once, then the real AI price) on belvoid.com/pricing, or use Quick (free).`;
+    if (s === 402 || err?.code === "INSUFFICIENT_CREDITS") return `This needs ${d.required ?? "more"} credits and you have ${d.balance ?? 0}. Get Belvoid AI at cost (₹150 for 3 months, then the real AI price) on belvoid.com/pricing, or use Quick (free).`;
     if (s === 429) return `You've asked a lot in a short time. Please try again in ${Math.ceil((d.retryAfterSec || 60) / 60)} min.`;
     if (s === 503) return "Copilot is switched off for a short while. Your other tools still work.";
     if (s === 409) return "This plan went out of date. Please ask again.";

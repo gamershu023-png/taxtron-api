@@ -28,9 +28,10 @@ let plan = "none";
 let balance = 100;
 const seen = { transcribeBodies: [], highlightsServer: 0 };
 const PLANS = {
-  atCost: { id: "ai_unlock_150", plan: "at_cost", name: "Belvoid AI at cost", amountInr: 150, lifetime: true },
-  ownAi: { id: "own_ai_200", plan: "own_ai", name: "Your own AI", amountInr: 200, lifetime: true },
-  upgrade: { id: "own_ai_upgrade_50", plan: "own_ai", name: "Upgrade to Your own AI", amountInr: 50, requires: "at_cost", lifetime: true },
+  atCost: { id: "ai_3m_150", plan: "at_cost", name: "Belvoid AI at cost", amountInr: 150, lifetime: false, termDays: 90 },
+  ownAi: { id: "own_ai_3m_200", plan: "own_ai", name: "Your own AI", amountInr: 200, lifetime: false, termDays: 90 },
+  lifetime: { id: "lifetime_1500", plan: "own_ai", name: "Belvoid Lifetime", amountInr: 1500, lifetime: true },
+  upgrade: { id: "own_ai_upgrade_50", plan: "own_ai", name: "Upgrade to Your own AI", amountInr: 50, requires: "at_cost", lifetime: false },
   refundDays: 7
 };
 const SCRIPT = [["Namaste", 0.1, 0.5], ["doston,", 0.55, 0.9], ["aaj", 1.4, 1.7], ["baat", 2.35, 2.6], ["karenge.", 2.62, 2.95], ["Sabse", 4.8, 5.3], ["badi", 5.35, 5.7], ["galti.", 5.75, 6.1]];
@@ -44,7 +45,7 @@ function apiStub(route, u) {
       ok: true,
       signedIn: true,
       enabled: true,
-      pass: { plan, active: own, ownAi: own, atCost: plan !== "none", unlocked: plan !== "none", lifetime: plan !== "none" },
+      pass: { plan, active: own, ownAi: own, atCost: plan !== "none", unlocked: plan !== "none", lifetime: false, daysLeft: plan === "none" ? null : 5, expiresAt: plan === "none" ? null : new Date(Date.now() + 5 * 864e5).toISOString() },
       aiBalanceInr: plan === "none" ? null : balance,
       aiSpentInr: plan === "none" ? null : 100 - balance,
       plans: PLANS,
@@ -123,16 +124,16 @@ function apiStub(route, u) {
   // 1. First run: the short note on how AI is priced, once.
   await page.waitForSelector(".bv-pricing-intro", { timeout: 15000 });
   const intro = await page.textContent(".bv-pricing-intro");
-  ok("first-run note explains free editing, ₹150 at cost and ₹200 own AI", /Editing stays free/.test(intro) && /₹150/.test(intro) && /₹200/.test(intro) && /zero markup/.test(intro));
+  ok("first-run note explains free editing, ₹150 / ₹200 for 3 months and ₹1,500 Lifetime", /Editing stays free/.test(intro) && /₹150/.test(intro) && /₹200/.test(intro) && /₹1,500/.test(intro) && /3 months/.test(intro) && /zero markup/.test(intro));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "1-first-run-note.png") });
   await page.click(".bv-pricing-intro .bv-modal-actions button:has-text('See plans')");
   await page.waitForSelector(".bv-byok .bv-plans");
   const plansText = await page.textContent(".bv-plans");
-  ok("AI & costs compares Free, ₹150 at cost and ₹200 own AI", /₹0/.test(plansText) && /₹150/.test(plansText) && /₹200/.test(plansText) && /zero markup/.test(plansText));
+  ok("AI & costs compares Free, ₹150 / ₹200 for 3 months and ₹1,500 Lifetime", /₹0/.test(plansText) && /₹150/.test(plansText) && /₹200/.test(plansText) && /₹1,500/.test(plansText) && /does not renew by itself/.test(plansText) && /zero markup/.test(plansText));
   ok("plan cards show typical-video costs per level", /Saver/.test(plansText) && /Best/.test(plansText) && /₹\d+(\.\d+)?/.test(plansText));
-  ok("both unlock buttons are offered", (await page.$$('[data-byok="buy"]')).length === 2);
+  ok("three buy buttons: 3 months, 3 months, Lifetime", (await page.$$eval('[data-byok="buy"]', (b) => b.map((x) => x.dataset.buy))).join() === "ai_3m_150,own_ai_3m_200,lifetime_1500");
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "2-plans.png") });
-  const introAgain = await page.evaluate(() => localStorage.getItem("belvoid_pricing_intro_v1"));
+  const introAgain = await page.evaluate(() => localStorage.getItem("belvoid_pricing_intro_v2"));
   ok("the note is shown only once", introAgain === "1");
   // 2.12.0: no credit packs anywhere; Auto-Cut shows welcome credits without a plan.
   const tierCosts = () => page.$$eval("#aiCutTierSelector .tier-cost, #copilotTierSelector .tier-cost", (els) => els.map((e) => e.textContent.trim()));
@@ -150,7 +151,9 @@ function apiStub(route, u) {
   const planCosts = await tierCosts();
   ok("with the ₹150 plan, Auto-Cut tiers show the real ₹ price, not credits", planCosts.every((t) => /≈ ₹[\d.]+ at cost/.test(t) && !/cr\b/.test(t)), planCosts.slice(0, 3).join(" | "));
   ok("Auto-Cut badge shows the plan", /AI at cost|Your own AI/.test(await page.textContent("#aiCutUltraStatus")));
-  ok("only the ₹50 upgrade is offered now", (await page.$$eval('[data-byok="buy"]', (b) => b.map((x) => x.dataset.buy))).join() === "own_ai_upgrade_50");
+  ok("on AI at cost: renew, the ₹50 upgrade and Lifetime are offered", (await page.$$eval('[data-byok="buy"]', (b) => b.map((x) => x.dataset.buy))).join() === "ai_3m_150,own_ai_upgrade_50,lifetime_1500");
+  ok("plan shows days left and its end date (no auto-renew)", /5 days left/.test(await page.textContent(".bv-plans")) && /will not renew by itself/.test(await page.textContent("[data-byok-pass]")));
+  ok("a week before the end: renewal reminder", await page.evaluate(() => localStorage.getItem("belvoid.renewReminder") === new Date().toISOString().slice(0, 10)));
   const dirModel = (lvl) => page.evaluate(() => document.querySelector('[data-role-model="director"]').value);
   ok("Balanced is the default level (director = Sonnet 5.5)", (await dirModel()) === "claude-sonnet-5-5");
   await page.click('[data-level="saver"]');

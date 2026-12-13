@@ -259,7 +259,7 @@ export function installAiStudio(host, registry) {
     if (host.ownAi) return host.ownAi.gate(cost, what, task);
     const b = balance();
     if (b !== null && b < cost) {
-      showToast(`${what} needs ${cost} credits and you have ${b}. Unlock Belvoid AI at cost (₹150 once, real provider prices) in AI & costs, or use the free tools.`, "error");
+      showToast(`${what} needs ${cost} credits and you have ${b}. Get Belvoid AI at cost (3 months or Lifetime, real provider prices) in AI & costs, or use the free tools.`, "error");
       document.querySelector("[data-buy-credits]")?.click?.();
       return false;
     }
@@ -392,7 +392,7 @@ export function installAiStudio(host, registry) {
   function plainError(err, what) {
     if (err?.status === 402) {
       const d = err.data || {};
-      return `${what} needs ${d.required ?? "more"} credits and you have ${d.balance ?? 0}. Unlock Belvoid AI at cost (₹150 once, real provider prices) in AI & costs.`;
+      return `${what} needs ${d.required ?? "more"} credits and you have ${d.balance ?? 0}. Get Belvoid AI at cost (3 months or Lifetime, real provider prices) in AI & costs.`;
     }
     if (err?.status === 429) return "Too many AI requests in a short time. Please wait a few minutes.";
     if (err?.name === "AbortError") return `${what} took too long. Please check your internet and try again. Unused credits go back automatically.`;

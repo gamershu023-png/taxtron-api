@@ -447,28 +447,28 @@
 
   const DESKTOP_FEATURE_COPY = {
     pro: {
-      kicker: "PRO STUDIO • BELVOID STUDIO PC v2.15.0",
+      kicker: "PRO STUDIO • BELVOID STUDIO PC v2.16.0",
       title: "Unlock Pro Studio AI Director on PC",
       subtitle:
         "Pro Studio (about ₹10 a run at the real AI price, or 45 welcome credits) combines Claude Sonnet + Gemini Pro multi-agent directing with 0-credit local 4K FFmpeg exports on Windows 10/11. Sign in with Google for 30 free AI credits synced via users/{uid}/wallet/main."
     },
     ultra: {
-      kicker: "ULTRA SELF-EVOLVING • BELVOID STUDIO PC v2.15.0",
+      kicker: "ULTRA SELF-EVOLVING • BELVOID STUDIO PC v2.16.0",
       title: "Unlock Ultra Self-Evolving Creator DNA on PC",
       subtitle:
         "Ultra Self-Evolving (about ₹11 a run at the real AI price, or 90 welcome credits) pairs frontier models with your personal styleProfile — learning automatically from your post-AI manual edits and syncing via users/{uid}/wallet/main."
     },
     export: {
-      kicker: "0-CREDIT LOCAL FFMPEG • TAXTRON STUDIO PC v2.15.0",
+      kicker: "0-CREDIT LOCAL FFMPEG • TAXTRON STUDIO PC v2.16.0",
       title: "Export Unlimited 1080p 60fps & 4K Locally at 0 Credits",
       subtitle:
         "Skip browser memory limits and cloud queues. Belvoid Studio bundles FFmpeg with NVENC / AMF / QSV GPU acceleration, -14 LUFS loudness mastering, and burned-in .ass kinetic captions."
     },
     multitrack: {
-      kicker: "5-TAB PRO NLE • TAXTRON STUDIO PC v2.15.0",
+      kicker: "5-TAB PRO NLE • TAXTRON STUDIO PC v2.16.0",
       title: "Edit Longer Footage & V1–V6 / A1–A6 Multi-Track on PC",
       subtitle:
-        "Web Lite Preview is tuned for fast browser tryouts under 5 minutes. Download Belvoid Studio (v2.15.0) for uncompressed multi-GB camera footage, 720p local proxies, V1–V6 / A1–A6 magnetic tracks, and 0-credit GPU exports."
+        "Web Lite Preview is tuned for fast browser tryouts under 5 minutes. Download Belvoid Studio (v2.16.0) for uncompressed multi-GB camera footage, 720p local proxies, V1–V6 / A1–A6 magnetic tracks, and 0-credit GPU exports."
     }
   };
 
@@ -947,7 +947,7 @@
         if (currentRawDur + meta.durationSec > EDL.MAX_RAW_DURATION_SEC + 1) {
           URL.revokeObjectURL(objectUrl);
           showToast(
-            `Skipped "${file.name}" — exceeds 5-minute Web Lite Preview cap. Use Belvoid Studio (v2.15.0) for unlimited local footage & 0-credit exports.`,
+            `Skipped "${file.name}" — exceeds 5-minute Web Lite Preview cap. Use Belvoid Studio (v2.16.0) for unlimited local footage & 0-credit exports.`,
             "gold"
           );
           openDesktopAppModal("multitrack");
@@ -3053,11 +3053,12 @@
      -------------------------------------------------------------------------- */
   const EXPORT_STAGE_ORDER = ["uploading", "transcribing", "directing_and_reviewing", "rendering", "ready"];
 
-  // Credit packs are no longer sold (2.12.0). AI is unlocked once on belvoid.com/pricing and then runs
-  // at the real provider price from the AI balance; the same Google account works here and in Studio.
+  // Credit packs are no longer sold (2.12.0). AI plans (3 months or Lifetime, 2.16.0) are bought on
+  // belvoid.com/pricing in ₹ or US$; AI then runs at the real provider price from the AI balance.
   const PRICING_PRODUCTS = {
-    ai_unlock_150: "Belvoid AI at cost (₹150 once)",
-    own_ai_200: "Your own AI (₹200 once)",
+    ai_3m_150: "Belvoid AI at cost (3 months)",
+    own_ai_3m_200: "Your own AI (3 months)",
+    lifetime_1500: "Belvoid Lifetime",
     ai_balance_100: "₹100 AI balance",
     ai_balance_250: "₹250 AI balance"
   };
@@ -3106,7 +3107,8 @@
 
   function handleBuyTier(tier) {
     hideExportError();
-    const id = PRICING_PRODUCTS[tier] ? tier : "ai_unlock_150";
+    const OLD = { ai_unlock_150: "ai_3m_150", own_ai_200: "own_ai_3m_200" };
+    const id = PRICING_PRODUCTS[OLD[tier] || tier] ? OLD[tier] || tier : "ai_3m_150";
     const url = `/pricing/?buy=${encodeURIComponent(id)}${id.startsWith("ai_balance") ? "#ai-balance" : "#plans"}`;
     const win = window.open(url, "_blank", "noopener");
     if (!win) window.location.href = url;
@@ -4466,7 +4468,7 @@
       if (state.exportAbortController) state.exportAbortController.abort();
     });
 
-    // Belvoid Studio (v2.15.0) Desktop App upgrade modal triggers
+    // Belvoid Studio (v2.16.0) Desktop App upgrade modal triggers
     document.querySelectorAll("[data-desktop-feature]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const feature = btn.dataset.desktopFeature || "pro";

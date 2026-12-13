@@ -707,3 +707,13 @@ section { padding: clamp(72px, 9vw, 120px) 0; }
 @media (max-width: 1023px) {
   .plan-grid, .level-row { grid-template-columns: 1fr; }
 }
+
+/* Pricing 2.16.0: four plan cards and the ₹ / $ switch */
+.plan-grid.plan-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.plan-grid-4 .plan-card { padding: 24px; }
+.plan-grid-4 .plan-price strong { font-size: 44px; }
+.currency-switch { display: inline-flex; gap: 6px; margin-top: 14px; }
+.currency-switch .btn[aria-pressed="true"] { border-color: var(--gold); color: var(--text); }
+@media (max-width: 1180px) { .plan-grid.plan-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .plan-grid.plan-grid-4 { grid-template-columns: 1fr; } }
+.plan-grid-4 .plan-card ul { align-content: start; }

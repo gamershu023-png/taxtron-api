@@ -1,20 +1,20 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.15.0",
+  "latestVersion": "2.16.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-13",
-  "title": "Belvoid Studio 2.15.0",
+  "title": "Belvoid Studio 2.16.0",
   "highlights": [
-    "Library: 48 new designs for Indian creators: Diwali, Holi, Eid, Navratri, Ganpati, Rakhi and more, shop offers (50% off, COD, Order on WhatsApp, ₹ price drop), Reels calls to action and Hinglish lines like RUKO ZARA!",
-    "Long projects stay quick: on a 600-clip timeline an edit takes about 90 ms instead of 680 ms, Undo is 6 times faster and uses a third of the memory",
-    "Beat sync follows the song: beats land right through long and hand-played music, the tempo is exact, and pop songs are no longer read at half speed",
-    "Autopilot writes better hook titles (a question, a price or a number from what you say, not 'hey guys') and finds real B-roll from Hinglish talk",
-    "Safer AI billing: an empty AI balance stops a Copilot run, transcripts are billed by their real length, and one person can't hide a Library design alone"
+    "Plans: Belvoid AI at cost is ₹150 for 3 months and Your own AI ₹200 for 3 months; they never renew by themselves, and buying again adds 3 months",
+    "New: Belvoid Lifetime, ₹1,500 once, with Your own AI and AI at cost for life",
+    "Outside India, prices are shown in US dollars ($1.99, $2.49, $17.99), with dollar AI balance top-ups",
+    "AI & costs shows how many days your plan has left, its end date and a reminder a week before it ends",
+    "Bought the one-time ₹150 or ₹200 unlock before today? It stays yours for life"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.15.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.16.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false,
-  "tagline": "48 India designs, faster long timelines, sharper beat sync"
+  "tagline": "3-month plans, Lifetime for ₹1,500, US$ prices abroad"
 }

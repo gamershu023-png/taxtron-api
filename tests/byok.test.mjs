@@ -1,5 +1,5 @@
-// node tests/byok.test.mjs — open AI pricing: the ₹150 "AI at cost" and ₹200 "Your own AI"
-// lifetime plans and ₹50 upgrade (order, verify, webhook, refund), AI balance top-ups and
+// node tests/byok.test.mjs — AI plans (2.16.0): 3-month ₹150 "AI at cost" / ₹200 "Your own AI",
+// ₹1,500 Lifetime, ₹50 upgrade, INR/USD (order, verify, webhook, refund), AI balance top-ups and
 // at-cost billing (hold, settle, release), old 3-month passes, the server's plan/brain answer,
 // and the desktop loop (desktop/byok-core.js) against fake OpenRouter / Claude / Gemini answers.
 // No network, no npm extras.
@@ -80,7 +80,7 @@ const adminAuth = { verifyIdToken: async (t) => ({ uid: t.replace(/^tok_/, "") }
 
 async function pay({ query = {}, body, headers = {}, raw, db, rzp }) {
   const req = raw ? Readable.from([Buffer.from(raw)]) : {};
-  Object.assign(req, { method: "POST", url: "/api/export-payment", query, headers, _fetchImpl: rzp.fetchImpl, _adminDb: db, _adminAuth: adminAuth });
+  Object.assign(req, { method: "POST", url: "/api/export-payment", query, headers, _fetchImpl: rzp.fetchImpl, _adminDb: db, _adminAuth: adminAuth, _skipRateLimit: true });
   if (!raw) req.body = body;
   const out = { status: 0, body: undefined };
   const res = { setHeader() {}, status(c) { out.status = c; return this; }, json(d) { out.body = d; return this; }, end() { return this; } };
@@ -109,39 +109,94 @@ async function buy(db, rzp, uid, packId, { via = "verify" } = {}) {
 }
 const refundHook = (p, orderId, amount) => hook({ event: "refund.processed", payload: { refund: { entity: { id: `rfnd_${p.id}`, payment_id: p.id, amount } }, payment: { entity: { id: p.id, order_id: orderId } } } });
 
-/* 1. Plan orders need sign-in; price and uid are fixed by the server; old pass id = ₹200 own AI */
+/* 1. Plan orders need sign-in; price and uid are fixed by the server; old ids sell the 3-month plans */
 {
   const db = fakeDb(), rzp = fakeRazorpay();
-  const r = await pay({ query: { action: "create-order" }, body: { packId: "ai_unlock_150" }, db, rzp });
+  const r = await pay({ query: { action: "create-order" }, body: { packId: "ai_3m_150" }, db, rzp });
   assert.equal(r.status, 401);
-  const o = await pay({ query: { action: "create-order" }, body: { packId: "ai_unlock_150", uid: "mallory", amount: 1 }, headers: auth("alice"), db, rzp });
+  const o = await pay({ query: { action: "create-order" }, body: { packId: "ai_3m_150", uid: "mallory", amount: 1 }, headers: auth("alice"), db, rzp });
   assert.equal(o.status, 200, JSON.stringify(o.body));
   assert.equal(o.body.amount, 15000);
+  assert.equal(o.body.currency, "INR");
   assert.equal(o.body.kind, "ai_plan");
+  assert.equal(o.body.termDays, 90);
+  assert.equal(o.body.autoRenew, false);
   const notes = rzp.orders.get(o.body.orderId).notes;
   assert.equal(notes.uid, "alice");
   assert.equal(notes.product, "belvoid_ai_unlock");
-  const own = await pay({ query: { action: "create-order" }, body: { packId: "own_ai_200" }, headers: auth("alice"), db, rzp });
+  const own = await pay({ query: { action: "create-order" }, body: { packId: "own_ai_3m_200" }, headers: auth("alice"), db, rzp });
   assert.equal(own.body.amount, 20000);
-  const legacy = await pay({ query: { action: "create-order" }, body: { packId: "byok_pass_3m" }, headers: auth("alice"), db, rzp });
-  assert.equal(legacy.status, 200);
-  assert.equal(legacy.body.amount, 20000, "the old pass link now sells the ₹200 lifetime plan");
+  const life = await pay({ query: { action: "create-order" }, body: { packId: "lifetime_1500" }, headers: auth("alice"), db, rzp });
+  assert.equal(life.body.amount, 150000);
+  assert.equal(life.body.lifetime, true);
+  for (const [old, now, amt] of [["ai_unlock_150", "ai_3m_150", 15000], ["own_ai_200", "own_ai_3m_200", 20000], ["byok_pass_3m", "own_ai_3m_200", 20000]]) {
+    const x = await pay({ query: { action: "create-order" }, body: { packId: old }, headers: auth("alice"), db, rzp });
+    assert.equal(x.status, 200);
+    assert.equal(x.body.packId, now, `old link ${old} now sells ${now}`);
+    assert.equal(x.body.amount, amt);
+  }
   const top = await pay({ query: { action: "create-order" }, body: { packId: "ai_balance_250" }, headers: auth("alice"), db, rzp });
   assert.equal(top.status, 403, "AI balance needs a plan first");
   assert.equal(top.body.code, "PLAN_REQUIRED");
-  const packs = await pay({ query: { action: "packs" }, body: {}, db, rzp }).catch(() => null);
-  void packs;
+  const packs = await pay({ query: { action: "packs" }, body: {}, headers: { "x-vercel-ip-country": "US" }, db, rzp });
+  assert.equal(packs.body.displayCurrency, "USD");
+  assert.equal(packs.body.plans.lifetime.amountInr, 1500);
+  assert.equal(packs.body.plans.lifetime.amountUsd, 17.99);
+  assert.equal(packs.body.plans.atCost.termDays, 90);
+  assert.equal(packs.body.aiBalanceTopupsUsd.length, 4);
+  const packsIn = await pay({ query: { action: "packs" }, body: {}, headers: { "x-vercel-ip-country": "IN" }, db, rzp });
+  assert.equal(packsIn.body.displayCurrency, "INR");
 }
 
-/* 2. ₹150 unlock -> lifetime at cost, no credits; replay safe; again = 409; ₹200 becomes the ₹50 upgrade; refund goes back one step */
+/* 1b. Currency: USD outside India only when Razorpay USD is switched on; India always INR */
 {
   const db = fakeDb(), rzp = fakeRazorpay();
-  const a = await buy(db, rzp, "alice", "ai_unlock_150");
+  const us = { ...auth("sam"), "x-vercel-ip-country": "US" };
+  delete process.env.RAZORPAY_USD_ENABLED;
+  const off = await pay({ query: { action: "create-order" }, body: { packId: "own_ai_3m_200" }, headers: us, db, rzp });
+  assert.equal(off.body.currency, "INR", "USD not switched on: charge INR");
+  assert.equal(off.body.usdFallback, true);
+  process.env.RAZORPAY_USD_ENABLED = "1";
+  const on = await pay({ query: { action: "create-order" }, body: { packId: "own_ai_3m_200" }, headers: us, db, rzp });
+  assert.equal(on.body.currency, "USD");
+  assert.equal(on.body.amount, 249);
+  const pick = await pay({ query: { action: "create-order" }, body: { packId: "own_ai_3m_200", currency: "INR" }, headers: us, db, rzp });
+  assert.equal(pick.body.currency, "INR", "buyer abroad may choose INR");
+  const india = await pay({ query: { action: "create-order" }, body: { packId: "own_ai_3m_200", currency: "USD" }, headers: { ...auth("ira"), "x-vercel-ip-country": "IN" }, db, rzp });
+  assert.equal(india.body.currency, "INR", "India always pays in INR");
+  // Paid in USD -> granted; amount checked in cents.
+  const p = rzp.pay(on.body.orderId, { status: "authorized" });
+  const v = await pay({ query: { action: "verify-payment" }, body: { razorpay_order_id: on.body.orderId, razorpay_payment_id: p.id, razorpay_signature: sign(on.body.orderId, p.id) }, headers: us, db, rzp });
+  assert.equal(v.status, 200, JSON.stringify(v.body));
+  assert.equal(v.body.plan, "own_ai");
+  assert.equal(v.body.pass.lifetime, false);
+  assert.ok(v.body.pass.daysLeft >= 89 && v.body.pass.daysLeft <= 90);
+  // A USD order whose amount was tampered with is refused.
+  const bad = await pay({ query: { action: "create-order" }, body: { packId: "lifetime_1500" }, headers: us, db, rzp });
+  rzp.orders.get(bad.body.orderId).amount = 150000; // ₹ amount in a USD order
+  const bp = rzp.pay(bad.body.orderId, { status: "authorized" });
+  const bv = await pay({ query: { action: "verify-payment" }, body: { razorpay_order_id: bad.body.orderId, razorpay_payment_id: bp.id, razorpay_signature: sign(bad.body.orderId, bp.id) }, headers: us, db, rzp });
+  assert.equal(bv.status, 409);
+  // USD top-up adds ₹93 per dollar; refunding half takes back half.
+  const t = await buy(db, rzp, "sam", "ai_balance_usd_5", {});
+  assert.equal(t.order.body.currency, "USD");
+  assert.equal(t.order.body.amount, 500);
+  assert.equal((await balanceLib.getAiBalance(db, "sam")).balanceInr, 465);
+  const rf = refundHook(t.payment, t.order.body.orderId, 250);
+  await pay({ query: { action: "webhook" }, raw: rf.raw, headers: rf.headers, db, rzp });
+  assert.equal((await balanceLib.getAiBalance(db, "sam")).balanceInr, 232.5);
+  delete process.env.RAZORPAY_USD_ENABLED;
+}
+
+/* 2. 3-month at cost: no credits; replay safe; Your own AI becomes the ₹50 upgrade (same end date); refund goes back one step */
+{
+  const db = fakeDb(), rzp = fakeRazorpay();
+  const a = await buy(db, rzp, "alice", "ai_3m_150");
   assert.equal(a.out.status, 200, JSON.stringify(a.out.body));
   assert.equal(a.out.body.kind, "ai_plan");
   assert.equal(a.out.body.plan, "at_cost");
-  assert.equal(a.out.body.pass.lifetime, true);
-  assert.equal(a.out.body.pass.expiresAt, null);
+  assert.equal(a.out.body.pass.lifetime, false);
+  assert.ok(a.out.body.pass.expiresAt, "3-month plan has an end date");
   assert.equal(rzp.payments.get(a.payment.id).status, "captured");
   assert.equal(db.store.get("users/alice/wallet/main"), undefined, "a plan never adds credits");
   const ev = hook({ event: "payment.captured", payload: { payment: { entity: { id: a.payment.id, order_id: a.order.body.orderId } } } });
@@ -149,37 +204,97 @@ const refundHook = (p, orderId, amount) => hook({ event: "refund.processed", pay
   assert.equal(w.status, 200);
   assert.equal(w.body.alreadyGranted, true);
   assert.equal(passDoc(db, "alice").purchases, 1);
+  const end1 = passDoc(db, "alice").timedUntilMs;
 
-  const again = await pay({ query: { action: "create-order" }, body: { packId: "ai_unlock_150" }, headers: auth("alice"), db, rzp });
-  assert.equal(again.status, 409);
-  const up = await buy(db, rzp, "alice", "own_ai_200", { via: "webhook" });
-  assert.equal(up.order.body.amount, 5000, "already on ₹150: the ₹200 button charges only ₹50");
+  const up = await buy(db, rzp, "alice", "own_ai_3m_200", { via: "webhook" });
+  assert.equal(up.order.body.amount, 5000, "on AI at cost: the Your own AI button charges only the ₹50 upgrade");
   assert.equal(up.order.body.packId, "own_ai_upgrade_50");
   assert.equal(up.out.body.granted, true);
   assert.equal(passDoc(db, "alice").plan, "own_ai");
+  assert.equal(passDoc(db, "alice").timedUntilMs, end1, "upgrade keeps the end date");
   const st = await passLib.getPassStatus(db, "alice");
   assert.equal(st.ownAi, true);
   assert.equal(st.active, true);
   const done = await pay({ query: { action: "create-order" }, body: { packId: "own_ai_upgrade_50" }, headers: auth("alice"), db, rzp });
   assert.equal(done.status, 409);
   assert.equal(done.body.code, "ALREADY_UNLOCKED");
+  const lower = await pay({ query: { action: "create-order" }, body: { packId: "ai_3m_150" }, headers: auth("alice"), db, rzp });
+  assert.equal(lower.status, 409, "on Your own AI, renew Your own AI (not the cheaper plan)");
+  assert.equal(lower.body.code, "RENEW_SAME_PLAN");
 
   const rf = refundHook(up.payment, up.order.body.orderId, 5000);
   const r1 = await pay({ query: { action: "webhook" }, raw: rf.raw, headers: rf.headers, db, rzp });
   assert.equal(r1.body.revoked, true);
-  assert.equal(passDoc(db, "alice").plan, "at_cost", "refunding the upgrade goes back to ₹150 plan");
+  assert.equal(passDoc(db, "alice").plan, "at_cost", "refunding the upgrade goes back to AI at cost");
+  assert.equal(passDoc(db, "alice").timedUntilMs, end1);
   const r2 = await pay({ query: { action: "webhook" }, raw: rf.raw, headers: rf.headers, db, rzp });
   assert.equal(r2.body.revoked, false, "refund replay does nothing");
   assert.equal(passDoc(db, "alice").plan, "at_cost");
 
   const vb = await pay({ query: { action: "verify-payment" }, body: { razorpay_order_id: a.order.body.orderId, razorpay_payment_id: a.payment.id, razorpay_signature: sign(a.order.body.orderId, a.payment.id) }, headers: auth("bob"), db, rzp });
   assert.equal(vb.status, 403, "someone else's payment cannot be verified onto another account");
+
+  // Lifetime on top of a 3-month plan; then nothing more to buy; refund of lifetime goes back to the 3-month plan.
+  const L = await buy(db, rzp, "alice", "lifetime_1500");
+  assert.equal(L.out.status, 200, JSON.stringify(L.out.body));
+  assert.equal(L.out.body.pass.lifetime, true);
+  assert.equal(L.out.body.pass.expiresAt, null);
+  for (const id of ["ai_3m_150", "own_ai_3m_200", "lifetime_1500", "own_ai_upgrade_50"]) {
+    const x = await pay({ query: { action: "create-order" }, body: { packId: id }, headers: auth("alice"), db, rzp });
+    assert.equal(x.status, 409, `${id} after Lifetime`);
+  }
+  const rl = refundHook(L.payment, L.order.body.orderId, 150000);
+  await pay({ query: { action: "webhook" }, raw: rl.raw, headers: rl.headers, db, rzp });
+  const back = await passLib.getPassStatus(db, "alice");
+  assert.equal(back.plan, "at_cost");
+  assert.equal(back.lifetime, false);
+}
+
+/* 2b. 3-month terms: stack, expire, refund takes 3 months off, old lifetime unlocks stay for life */
+{
+  const db = fakeDb();
+  const now = Date.parse("2026-12-14T00:00:00Z");
+  await passLib.grantPlan(db, "kim", { paymentId: "pay_k1", productId: "own_ai_3m_200" }, now);
+  let s = await passLib.getPassStatus(db, "kim", now);
+  assert.equal(s.plan, "own_ai");
+  assert.equal(s.daysLeft, 90);
+  await passLib.grantPlan(db, "kim", { paymentId: "pay_k2", productId: "own_ai_3m_200" }, now + 30 * DAY);
+  s = await passLib.getPassStatus(db, "kim", now + 30 * DAY);
+  assert.equal(s.daysLeft, 150, "renewing adds 3 months on top of what is left");
+  assert.equal((await passLib.getPassStatus(db, "kim", now + 181 * DAY)).plan, "none", "ends after 180 days");
+  assert.equal((await passLib.getPassStatus(db, "kim", now + 181 * DAY)).expired, true);
+  await passLib.revokePlan(db, "kim", { paymentId: "pay_k2", refundId: "rf_k2" }, now + 31 * DAY);
+  s = await passLib.getPassStatus(db, "kim", now + 31 * DAY);
+  assert.equal(s.daysLeft, 59, "refunding one renewal takes its 3 months off");
+  assert.equal(passLib.purchaseCheck(passLib.PLANS.own_ai, { ...s, expiresAtMs: now + 400 * DAY }, now)?.code, "TOO_FAR_AHEAD");
+
+  // Unlocks sold 2026-12-12..13 (one-time, lifetime) keep working for life.
+  db.store.set("users/old150/wallet/byok_pass", { plan: "at_cost", purchases: 1, unlockedAt: "2026-12-12T10:00:00Z" });
+  db.store.set("users/old200/wallet/byok_pass", { plan: "own_ai", purchases: 1 });
+  const o1 = await passLib.getPassStatus(db, "old150", now + 3650 * DAY);
+  assert.equal(o1.plan, "at_cost");
+  assert.equal(o1.lifetime, true);
+  assert.equal((await passLib.getPassStatus(db, "old200", now + 3650 * DAY)).plan, "own_ai");
+  // Old lifetime at-cost + ₹50 upgrade = lifetime own AI.
+  await passLib.grantPlan(db, "old150", { paymentId: "pay_o1", productId: "own_ai_upgrade_50" }, now);
+  const o2 = await passLib.getPassStatus(db, "old150", now + 3650 * DAY);
+  assert.equal(o2.plan, "own_ai");
+  assert.equal(o2.lifetime, true);
+  // An old order created before the change (packId ai_unlock_150) still grants a lifetime unlock when paid.
+  await passLib.grantPlan(db, "late", { paymentId: "pay_l", productId: "ai_unlock_150" }, now);
+  assert.equal((await passLib.getPassStatus(db, "late", now + 3650 * DAY)).plan, "at_cost");
+  assert.equal(passLib.planSpecForOrder({ product: "belvoid_ai_unlock", packId: "ai_unlock_150" }).lifetime, true);
+  // A refund of a grant made by the old code (no snapshot) goes back to its planBefore.
+  db.store.set("users/oldr/wallet/byok_pass", { plan: "own_ai", purchases: 1 });
+  db.store.set("users/oldr/wallet/byok_pass/tx/grant_pay_or", { kind: "grant", productId: "own_ai_200", plan: "own_ai", planBefore: "none" });
+  await passLib.revokePlan(db, "oldr", { paymentId: "pay_or", refundId: "rf_or" }, now);
+  assert.equal((await passLib.getPassStatus(db, "oldr", now)).plan, "none");
 }
 
 /* 3. AI balance top-ups: rupee for rupee, replay safe, refund takes it back once */
 {
   const db = fakeDb(), rzp = fakeRazorpay();
-  await buy(db, rzp, "dev", "ai_unlock_150");
+  await buy(db, rzp, "dev", "ai_3m_150");
   const t = await buy(db, rzp, "dev", "ai_balance_250");
   assert.equal(t.order.body.amount, 25000);
   assert.equal(t.out.status, 200, JSON.stringify(t.out.body));
