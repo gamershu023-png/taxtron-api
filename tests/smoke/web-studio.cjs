@@ -32,7 +32,9 @@ const ok = (name, pass, detail = "") => {
 };
 
 // AI answers: the fixture (a real reply recorded from the live API) with the clip id swapped in.
+let lastAutoEditAuth = null;
 async function fakeAutoEdit(route) {
+  lastAutoEditAuth = route.request().headers()["authorization"] || "";
   const body = JSON.parse(route.request().postData() || "{}");
   const clipId = body.clipsManifest?.[0]?.clipId || "clip_1";
   return route.fulfill({ status: 200, contentType: "application/json", body: FIXTURE.replaceAll("__CLIP_ID__", clipId) });
@@ -89,11 +91,29 @@ async function webLiteFlow(browser, vp) {
   await page.waitForFunction(() => /2 silence gaps/.test(document.body.textContent), null, { timeout: LIVE ? 75000 : 20000 }).catch(() => {});
   ok(`${tag} finds the 2 pauses`, /2 silence gaps/.test(await text(page)));
 
+  if (vp.name === "laptop" && !LIVE) {
+    // Credits pill: a guest sees the sign-in offer, not a balance, and the pill explains what costs credits.
+    const pill = await page.evaluate(() => ({
+      text: document.getElementById("creditsCountLabel")?.textContent || "",
+      title: document.getElementById("creditsPillBtn")?.title || ""
+    }));
+    ok(`${tag} credits pill tells guests about sign-in and what is free`, /^Sign in: 30 free AI cr$/.test(pill.text) && /browser preview export are free/.test(pill.title), pill.text);
+    // A signed-in user's AI Auto-Cut must carry their sign-in token, or the server runs it free
+    // as a guest and the credits never go down (bug reported 2026-12-13).
+    await page.evaluate(() => {
+      const fb = (window.TaxtronFirebase = window.TaxtronFirebase || {});
+      fb.getCurrentUser = () => ({ uid: "robot", getIdToken: async () => "robot-token" });
+    });
+  }
+  lastAutoEditAuth = null;
   await page.evaluate(() => document.getElementById("autoEditBtn").click());
   await page.waitForFunction(() => /[2-9]\d* cuts • \d+ B-roll • [1-9]\d* captions/.test(document.body.textContent), null, { timeout: 150000 }).catch(() => {});
   const summary = (await text(page)).match(/\d+ cuts • \d+ B-roll • \d+ captions • \d+ FX • [\d.]+s/)?.[0] || "";
   ok(`${tag} AI Auto-Direct cuts and captions the clip`, /^([2-9]|\d\d+) cuts .* ([1-9]\d*) captions/.test(summary), summary || "no edit applied");
   await page.screenshot({ path: path.join(OUT, `web-${vp.name}-after-ai.png`) });
+  if (vp.name === "laptop" && !LIVE) {
+    ok(`${tag} signed-in AI Auto-Cut sends the sign-in token (so credits are charged)`, lastAutoEditAuth === "Bearer robot-token", lastAutoEditAuth || "no token sent");
+  }
 
   // Ready-made template on top of the AI edit: fill in a word, apply, check the graphics.
   await page.evaluate(() => document.getElementById("tplLibOpenBtn")?.click());

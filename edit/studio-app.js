@@ -487,14 +487,22 @@
     dom.desktopAppModal.classList.add("hidden");
   }
 
+  const CREDITS_EXPLAINER =
+    "AI credits are only used by AI actions: AI Auto-Cut (12 credits) and Indian AI voices. " +
+    "Editing, trimming, captions you type, effects and the browser preview export are free and never use credits. " +
+    "With an AI plan, AI actions are paid from your AI balance at the real AI price instead.";
+
   function updateCreditsUI() {
     const credits = state.user ? state.credits : Exporter.getCredits();
     const hasWallet = state.user && Number.isFinite(Number(state.walletBalance));
     if (hasWallet) {
       dom.creditsCountLabel.textContent = `${state.walletBalance} AI cr`;
+    } else if (state.user) {
+      dom.creditsCountLabel.textContent = "30 AI cr";
     } else {
-      dom.creditsCountLabel.textContent = "30 Free AI cr";
+      dom.creditsCountLabel.textContent = "Sign in: 30 free AI cr";
     }
+    if (dom.creditsPillBtn) dom.creditsPillBtn.title = CREDITS_EXPLAINER;
 
     const modalCreditText = hasWallet
       ? `${state.walletBalance} AI Credits${credits > 0 ? ` • ${credits} Legacy HD` : ""}`
@@ -1505,12 +1513,26 @@
         onAttempt(attempt, maxAttempts);
       }
       try {
+        // Send the signed-in user's token so the run is charged to their wallet / AI plan.
+        // Without it the server treats the run as an anonymous free run and credits never change.
+        const headers = Exporter && typeof Exporter.getAuthHeaders === "function"
+          ? await Exporter.getAuthHeaders().catch(() => ({ "Content-Type": "application/json" }))
+          : { "Content-Type": "application/json" };
         const res = await fetch(`${API_BASE}/auto-edit`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
+        if (res.status === 402) {
+          const err = new Error(
+            data.code === "AI_BALANCE_LOW"
+              ? "Your AI balance is too low for AI Auto-Cut. Add balance on the Pricing page (belvoid.com/pricing)."
+              : `Not enough AI credits for AI Auto-Cut (needs ${data.required || 12}, you have ${Number(data.balance) || 0}). Get a plan on the Pricing page (belvoid.com/pricing). Editing and browser export stay free.`
+          );
+          err.code = data.code || "INSUFFICIENT_CREDITS";
+          throw err;
+        }
 
         const isTransientHttp = res.status === 429 || res.status >= 500;
         if (!res.ok) {
