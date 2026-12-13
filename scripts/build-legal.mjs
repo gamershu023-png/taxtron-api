@@ -15,6 +15,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PAGES as SEO_PAGES } from "./seo-pages.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -70,7 +71,7 @@ function header() {
   return `  <header class="site-header" id="siteHeader">
     <div class="wrap header-row">
       <a href="/" class="brand" aria-label="Belvoid home">
-        <img src="/∫.png" alt="" width="28" height="28" />
+        <img src="/assets/site/belvoid-mark-56.png" alt="" width="28" height="28" />
         <span class="brand-name">Belvoid</span>
       </a>
 
@@ -87,7 +88,7 @@ function header() {
       <div class="header-actions">
         <button type="button" id="homeSignInBtn" class="link-btn">Sign in</button>
         <div id="homeAuthChip" class="account hidden">
-          <img id="homeAuthAvatar" class="account-avatar" src="/∫.png" alt="" referrerpolicy="no-referrer" width="24" height="24" />
+          <img id="homeAuthAvatar" class="account-avatar" src="/assets/site/belvoid-mark-56.png" alt="" referrerpolicy="no-referrer" width="24" height="24" />
           <a href="/profile.html" id="homeAuthName" class="account-name">Account</a>
           <a href="/studio" id="homeAuthCredits" class="account-credits" title="AI credits in your Belvoid wallet">30 cr</a>
           <button type="button" id="homeSignOutBtn" class="link-btn small">Sign out</button>
@@ -120,7 +121,7 @@ function footer() {
     <div class="wrap footer-grid">
       <div class="footer-brand">
         <a href="/" class="brand" aria-label="Belvoid home">
-          <img src="/∫.png" alt="" width="28" height="28" />
+          <img src="/assets/site/belvoid-mark-56.png" alt="" width="28" height="28" />
           <span class="brand-name">Belvoid</span>
         </a>
         <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
@@ -166,6 +167,20 @@ function footer() {
   </footer>`;
 }
 
+/** WebPage (AboutPage / ContactPage) + BreadcrumbList for search engines; names from scripts/seo-pages.mjs. */
+function structuredData(slug, title, description) {
+  const url = `https://belvoid.com/${slug}`;
+  const name = (SEO_PAGES.find((p) => p.path === `/${slug}`) || {}).name || title;
+  const type = slug === "aboutus" ? "AboutPage" : slug === "contact" ? "ContactPage" : "WebPage";
+  const graph = [
+    { "@type": type, "@id": `${url}#webpage`, url, name: title, description, inLanguage: "en-IN", isPartOf: { "@id": "https://belvoid.com/#website" }, publisher: { "@id": "https://belvoid.com/#organization" }, breadcrumb: { "@id": `${url}#breadcrumb` } },
+    { "@type": "Organization", "@id": "https://belvoid.com/#organization", name: "Belvoid", url: "https://belvoid.com/", logo: "https://belvoid.com/assets/site/belvoid-logo-512.png", email: "bliss@belvoid.com" },
+    { "@type": "WebSite", "@id": "https://belvoid.com/#website", name: "Belvoid", url: "https://belvoid.com/" },
+    { "@type": "BreadcrumbList", "@id": `${url}#breadcrumb`, itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: "https://belvoid.com/" }, { "@type": "ListItem", position: 2, name, item: url }] }
+  ];
+  return `{"@context":"https://schema.org","@graph":[\n    ${graph.map((n) => JSON.stringify(n)).join(",\n    ")}\n  ]}`.replace(/</g, "\\u003c");
+}
+
 function render(slug, src) {
   const meta = src.match(/^<!--([\s\S]*?)-->/);
   if (!meta) throw new Error(`${slug}: missing title/description comment`);
@@ -194,14 +209,26 @@ function render(slug, src) {
   <meta name="theme-color" content="#0c0b0a" />
   <title>${esc(title)}</title>
   <meta name="description" content="${escAttr(description)}" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
   <link rel="canonical" href="https://belvoid.com/${slug}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:locale" content="en_IN" />
   <meta property="og:title" content="${escAttr(title)}" />
   <meta property="og:description" content="${escAttr(description)}" />
-  <meta property="og:image" content="https://belvoid.com/∫ (1).png" />
   <meta property="og:url" content="https://belvoid.com/${slug}" />
-  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" type="image/png" href="/∫.png" />
+  <meta name="twitter:title" content="${escAttr(title)}" />
+  <meta name="twitter:description" content="${escAttr(description)}" />
+  <meta name="twitter:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <script type="application/ld+json">
+  ${structuredData(slug, title, description)}
+  </script>
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/site/favicon-192.png" />
+  <link rel="apple-touch-icon" href="/assets/site/apple-touch-icon.png" />
   <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/assets/site/site.css" />

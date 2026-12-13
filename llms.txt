@@ -1,0 +1,75 @@
+# Belvoid
+
+> Belvoid (belvoid.com) makes Belvoid Studio, a free desktop video editor for Windows 10 and 11 built on the Taxtron engine. Editing and exporting up to 4K60 on your own PC is free, with no watermark and no length limit. Optional AI tools (Claude, Gemini, Sarvam) are charged at the providers' real price with zero markup. Taxtron (taxtron.in) is Belvoid's earlier brand; its AI apps now live on belvoid.com.
+
+Key facts:
+
+- Maker: Belvoid, a sole proprietorship in India run by founder Raghav Shukla. Contact: bliss@belvoid.com.
+- Belvoid Studio runs on Windows 10 (build 1903 or later) and Windows 11, 64-bit. Download: https://belvoid.com/studio (installer on GitHub Releases).
+- There is no Mac or Linux app yet; the web editor at /edit works in any browser with the same account.
+- Footage stays on your PC when you edit and export locally. Data leaves your PC only when you run a cloud AI feature.
+- Plans for the AI tools (editing itself is free): AI at cost ₹150 for 3 months (₹129 every 3 months on optional 1-year auto-pay); Your own AI ₹200 for 3 months (₹150 on auto-pay); Lifetime ₹1,500 once. Outside India the same plans are US$1.99, US$2.49 and US$17.99. One-time plans never renew by themselves; auto-pay can be stopped anytime with no fee; every plan payment is refundable in full within 7 days. Details: https://belvoid.com/pricing
+- With a plan, AI usage is paid from a prepaid AI balance at the providers' published token prices, with no markup.
+
+## Belvoid Studio
+
+The desktop video editor, its web editor, prices and documentation.
+
+- [Belvoid Studio: free video editor for Windows, AI at cost](https://belvoid.com/): Belvoid Studio is a free desktop video editor for Windows, built on the Taxtron engine. Cut, caption, colour and mix on your PC, export up to 4K60 on your GPU, and use AI at its real price.
+- [Download Belvoid Studio · Free video editor for Windows](https://belvoid.com/studio): Download Belvoid Studio, the desktop video editor for Windows 10 and 11. Remove silence, caption, grade and mix, then export up to 4K60 on your GPU for free, with no watermark.
+- [Belvoid pricing · Free editing, AI at real cost](https://belvoid.com/pricing): Editing in Belvoid Studio is free. For AI, pay ₹150 for 3 months (₹129 a quarter on 1-year auto-pay) or ₹1,500 for life and use Claude, Gemini and Sarvam at their real price with zero markup, or ₹200 for 3 months (₹150 on auto-pay) to also use your own AI account.
+- [Belvoid Web Lite · Free online video editor with AI cuts](https://belvoid.com/edit): Edit short videos in your browser with Belvoid Web Lite: AI jump cuts, captions, templates and quick 720p previews. One account with Belvoid Studio for Windows, which exports up to 4K for free.
+- [Belvoid Docs · Guides for Belvoid Studio, AI and the CLI](https://belvoid.com/docs): How to install and use Belvoid Studio on Windows: free local GPU exports, the AI tools, Copilot, your own AI keys, the belvoid command line tool and MCP server, shortcuts and fixes.
+- [Belvoid Studio release notes and updates](https://belvoid.com/updates): Release notes for Belvoid Studio, the Windows video editor built on the Taxtron engine, plus news from Belvoid docs, books and tools.
+
+## Free tools
+
+Browser tools that process files locally, with nothing uploaded.
+
+- [Free creator tools that run in your browser · Belvoid](https://belvoid.com/tools): Free local-first creator tools from Belvoid: silence trimmer, loudness normalizer, thumbnail previewer, metadata scrubber, safe-zone checker and screen framer. Nothing is uploaded.
+- [Silence Trimmer · Remove dead air from audio and video free](https://belvoid.com/tools/silence-trimmer.html): Remove dead air and awkward pauses from audio or video in your browser. 100% local WebAudio processing, nothing uploaded, no login, instant 16-bit WAV export.
+- [Loudness Normalizer · Free -14 LUFS podcast and video tool](https://belvoid.com/tools/loudness-normalizer.html): Normalize podcasts, videos and voiceovers to -14, -16, -19 or -23 LUFS in your browser, with an ITU-R BS.1770 loudness meter, a -1 dBTP true-peak limiter and A/B preview. Nothing uploaded.
+- [Thumbnail Previewer · Test YouTube and Reel thumbnails free](https://belvoid.com/tools/thumbnail-previewer.html): Preview and split-test YouTube thumbnails and Shorts or Reels covers as they appear on desktop, mobile and the sidebar, with contrast and palette checks. Runs in your browser, nothing uploaded.
+- [EXIF and GPS Metadata Remover · Free, local image cleaner](https://belvoid.com/tools/metadata-scrubber.html): See and remove hidden EXIF, GPS location, camera serial numbers, XMP history, PNG prompts and AI/C2PA metadata from JPEG, PNG, WebP, HEIC and AVIF images, locally in your browser.
+- [Safe Zone Checker for Reels, Shorts and TikTok · Free](https://belvoid.com/tools/safe-zone-checker.html): Check Instagram Reels, YouTube Shorts and TikTok safe zones on 9:16 videos and images in your browser, see where captions collide with the app's buttons, and export overlay PNGs. Nothing uploaded.
+- [Screen Framer · Free screenshot and device mockup maker](https://belvoid.com/tools/screen-framer.html): Wrap screenshots and screen recordings in clean macOS, Windows 11 or glass frames with backgrounds and URL bars, then export PNG or video. Runs fully in your browser, nothing uploaded.
+- [Taxtron Convert · Free online PDF and image tools](https://belvoid.com/convert): Convert, compress and manage PDF and image files online with Taxtron Convert by Belvoid (belvoid.com). Free, private browser-based tools.
+
+## Taxtron apps
+
+Taxtron is Belvoid's earlier brand (taxtron.in). These apps now live on belvoid.com.
+
+- [Why Taxtron · Understanding, not answers · Belvoid](https://belvoid.com/why-Taxtron): Why JEE aspirants use Taxtron AI by Belvoid: no ads, no distractions, step-by-step understanding of physics and maths problems.
+- [Taxtron Workspace · AI JEE concept explorer by Belvoid](https://belvoid.com/explore): Explore JEE Physics, Chemistry and Maths concepts with Taxtron AI by Belvoid (belvoid.com). Get step-by-step solutions, interactive lab simulations and instant theory chat.
+- [Taxtron AI Chat · Free AI assistant by Belvoid](https://belvoid.com/ai): Chat with Taxtron AI, the free AI assistant from Belvoid. Ask questions in plain words, sign in with Google to keep your chat history, or continue as a guest.
+- [Taxtron AI · Ask anything, find the right Belvoid tool](https://belvoid.com/engine): Ask Taxtron AI anything in plain words. It answers and points you to the right Belvoid tool: the video editor, the creator studio, the JEE workspace or the file converters.
+- [Taxtron Creator Studio · AI titles and hooks for Reels](https://belvoid.com/create): Generate catchy titles, opening hooks and comment ideas for YouTube Shorts and Instagram Reels with Taxtron AI by Belvoid. Sign in with Google or continue as a guest.
+- [Naam Jaap Counter · Free online chanting counter](https://belvoid.com/counter): Count your naam jaap or mantra chanting online with a tap: set a target such as 108, save your sessions and get a reminder when you switch tabs. Free, from Belvoid.
+
+## Books and company
+
+Who runs Belvoid, how to reach us, and the main policies.
+
+- [Shiva Stotrams of Adi Shankaracharya, Vol. 1 · Raghav Shukla](https://belvoid.com/books): Official showcase on Belvoid (belvoid.com) for 'Shiva Stotrams of Adi Shankaracharya — Volume 1' by Raghav Shukla (Founder of Belvoid & Taxtron, CSE @ IIT Bhilai, IIT Madras Data Science Scholar & Documentarian). Explore trilingual hymns in Devanagari, IAST, and English.
+- [Official Belvoid and Taxtron sites and channels](https://belvoid.com/universe): Every official Belvoid and Taxtron website and YouTube channel in one place: belvoid.com, taxtron.in, content.taxtron.in, music.taxtron.in and the Legendary Playz channels.
+- [About Belvoid](https://belvoid.com/aboutus)
+- [Contact](https://belvoid.com/contact)
+- [Privacy policy](https://belvoid.com/privacy)
+- [Terms of service](https://belvoid.com/terms)
+- [Refunds and cancellations](https://belvoid.com/refund)
+
+## Docs
+
+- [belvoid-cli.md](https://belvoid.com/docs/belvoid-cli.md): belvoid CLI and MCP server: edit and render videos from a terminal or an AI agent
+- [copilot-api.md](https://belvoid.com/docs/copilot-api.md): Belvoid Copilot API: the AI editing agent behind Studio
+- [edit-ops-v1.md](https://belvoid.com/docs/edit-ops-v1.md): Edit Ops v1: the list of edits Copilot, the CLI and MCP can make
+- [byok.md](https://belvoid.com/docs/byok.md): Your own AI: connect OpenRouter, Claude or Gemini keys
+- [ai-fallback.md](https://belvoid.com/docs/ai-fallback.md): Which AI providers Belvoid uses and how it falls back between them
+- [media-finder.md](https://belvoid.com/docs/media-finder.md): Web media search and Autopilot
+- [library.md](https://belvoid.com/docs/library.md): Belvoid Library: shared cloud designs and the AI content maker
+- [desktop-performance.md](https://belvoid.com/docs/desktop-performance.md): Long projects in the desktop editor
+
+## Optional
+
+- [Sitemap](https://belvoid.com/sitemap.xml): every public page
+- [Announcements](https://belvoid.com/notifications): service notices

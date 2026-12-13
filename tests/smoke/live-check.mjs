@@ -130,7 +130,25 @@ for (const [url, want] of API_PROBES) {
   });
 }
 
-// 5. Optional: one real AI Auto-Cut, like the desktop app sends it (Essential tier, no sign-in)
+// 5. Search engines and AI crawlers: robots, sitemap, llms.txt, and taxtron.in pages moving to belvoid.com
+await check("robots.txt, sitemap.xml and llms.txt are served", async () => {
+  const [r, s, l] = await Promise.all(["/robots.txt", "/sitemap.xml", "/llms.txt"].map((p) => get(`https://belvoid.com${p}`)));
+  const ok = r.status === 200 && /Sitemap: https:\/\/belvoid\.com\/sitemap\.xml/.test(r.text) && /User-agent: GPTBot/.test(r.text) && s.status === 200 && s.text.includes("<urlset") && l.status === 200 && l.text.startsWith("# Belvoid");
+  return { ok, detail: `HTTP ${r.status} / ${s.status} / ${l.status}` };
+});
+await check("taxtron.in pages redirect to belvoid.com, its API and app paths do not", async () => {
+  const head = async (url) => {
+    const res = await fetch(url, { redirect: "manual" }).catch((e) => ({ status: 0, headers: new Map(), e }));
+    return { status: res.status, loc: res.headers.get ? res.headers.get("location") || "" : "" };
+  };
+  const page = await head("https://taxtron.in/pricing?ref=x");
+  const manifest = await head("https://taxtron.in/desktop/version.json");
+  const auth = await head("https://taxtron.in/studio/auth/");
+  const ok = [301, 308].includes(page.status) && page.loc.startsWith("https://belvoid.com/pricing") && manifest.status === 200 && auth.status === 200;
+  return { ok, detail: `/pricing ${page.status} -> ${page.loc || "-"}, version.json ${manifest.status}, studio/auth ${auth.status}` };
+});
+
+// 6. Optional: one real AI Auto-Cut, like the desktop app sends it (Essential tier, no sign-in)
 if (RUN_AI) {
   await check("AI Auto-Cut returns a usable edit plan", async () => {
     const clipId = "health_check_clip";

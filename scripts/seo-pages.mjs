@@ -1,0 +1,364 @@
+/**
+ * The one list of public pages for search engines and AI answer engines.
+ *
+ * scripts/build-seo.mjs reads this file and writes, for every page here:
+ *   - the <title>, meta description, robots, canonical, Open Graph and Twitter tags,
+ *   - JSON-LD structured data (WebPage + BreadcrumbList on every page, plus Organization,
+ *     WebSite, SoftwareApplication with the plan prices, WebApplication and FAQPage where they fit),
+ * and builds sitemap.xml and llms.txt from the same list.
+ *
+ * To change a page's title or description, edit it HERE and run `node scripts/build-seo.mjs`.
+ * Editing the tags inside the page's `<!-- seo -->` block by hand is undone by the next build.
+ *
+ * Legal and company pages (privacy, terms, ...) are built by scripts/build-legal.mjs, which writes
+ * their head tags itself; they are listed here only for the sitemap and llms.txt (legal: true).
+ *
+ * Fields:
+ *   path         URL path on https://belvoid.com
+ *   file         HTML file in the repo
+ *   title        <title> (aim for 60 characters or fewer)
+ *   description  meta description (about 120 to 160 characters)
+ *   name         short name for breadcrumbs and llms.txt
+ *   parent       path of the breadcrumb parent ("/" when left out)
+ *   kind         extra structured data: "home" | "studio" | "pricing" | "webapp" | "tool"
+ *   appName      name of the WebApplication for kind "webapp" / "tool"
+ *   category     schema.org applicationCategory for kind "webapp" / "tool"
+ *   faq          true: the page's visible <details><summary> questions become FAQPage data
+ *   keepLd       true: keep the page's own hand-written JSON-LD as well
+ *   llms         section of llms.txt the page goes in ("" or left out: not listed there)
+ *   index        false: noindex page (kept out of the sitemap and llms.txt)
+ */
+
+export const SITE = "https://belvoid.com";
+export const DEFAULT_IMAGE = {
+  url: `${SITE}/assets/home/og-belvoid-studio.jpg`,
+  width: 1200,
+  height: 630,
+  alt: "Belvoid Studio editing a 16:9 sunset clip with a caption and the Golden Hour look"
+};
+
+export const PAGES = [
+  // ---- Belvoid Studio (the main product) ----
+  {
+    path: "/",
+    file: "index.html",
+    title: "Belvoid Studio: free video editor for Windows, AI at cost",
+    description:
+      "Belvoid Studio is a free desktop video editor for Windows, built on the Taxtron engine. Cut, caption, colour and mix on your PC, export up to 4K60 on your GPU, and use AI at its real price.",
+    name: "Home",
+    kind: "home",
+    faq: true,
+    llms: "Belvoid Studio"
+  },
+  {
+    path: "/studio",
+    file: "studio/index.html",
+    title: "Download Belvoid Studio · Free video editor for Windows",
+    description:
+      "Download Belvoid Studio, the desktop video editor for Windows 10 and 11. Remove silence, caption, grade and mix, then export up to 4K60 on your GPU for free, with no watermark.",
+    name: "Belvoid Studio for Windows",
+    kind: "studio",
+    faq: true,
+    llms: "Belvoid Studio"
+  },
+  {
+    path: "/pricing",
+    file: "pricing/index.html",
+    title: "Belvoid pricing · Free editing, AI at real cost",
+    // Prices in this sentence are the pricing page's own wording; keep them in step with edit/ai-prices.js.
+    description:
+      "Editing in Belvoid Studio is free. For AI, pay ₹150 for 3 months (₹129 a quarter on 1-year auto-pay) or ₹1,500 for life and use Claude, Gemini and Sarvam at their real price with zero markup, or ₹200 for 3 months (₹150 on auto-pay) to also use your own AI account.",
+    name: "Pricing",
+    kind: "pricing",
+    faq: true,
+    llms: "Belvoid Studio"
+  },
+  {
+    path: "/edit",
+    file: "edit/index.html",
+    title: "Belvoid Web Lite · Free online video editor with AI cuts",
+    description:
+      "Edit short videos in your browser with Belvoid Web Lite: AI jump cuts, captions, templates and quick 720p previews. One account with Belvoid Studio for Windows, which exports up to 4K for free.",
+    name: "Web editor",
+    kind: "webapp",
+    appName: "Belvoid Web Lite",
+    category: "MultimediaApplication",
+    llms: "Belvoid Studio"
+  },
+  {
+    path: "/docs",
+    file: "docs/index.html",
+    title: "Belvoid Docs · Guides for Belvoid Studio, AI and the CLI",
+    description:
+      "How to install and use Belvoid Studio on Windows: free local GPU exports, the AI tools, Copilot, your own AI keys, the belvoid command line tool and MCP server, shortcuts and fixes.",
+    name: "Docs",
+    faq: true,
+    llms: "Belvoid Studio"
+  },
+  {
+    path: "/updates",
+    file: "updates/index.html",
+    title: "Belvoid Studio release notes and updates",
+    description:
+      "Release notes for Belvoid Studio, the Windows video editor built on the Taxtron engine, plus news from Belvoid docs, books and tools.",
+    name: "Updates",
+    llms: "Belvoid Studio"
+  },
+  {
+    path: "/notifications",
+    file: "notifications/index.html",
+    title: "Announcements · Belvoid",
+    description: "Announcements from Belvoid and the Taxtron engine: new Belvoid Studio releases, service notices and changes to plans and tools.",
+    name: "Announcements"
+  },
+
+  // ---- Free browser tools ----
+  {
+    path: "/tools",
+    file: "tools/index.html",
+    title: "Free creator tools that run in your browser · Belvoid",
+    description:
+      "Free local-first creator tools from Belvoid: silence trimmer, loudness normalizer, thumbnail previewer, metadata scrubber, safe-zone checker and screen framer. Nothing is uploaded.",
+    name: "Tools",
+    faq: true,
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/silence-trimmer.html",
+    file: "tools/silence-trimmer.html",
+    title: "Silence Trimmer · Remove dead air from audio and video free",
+    description:
+      "Remove dead air and awkward pauses from audio or video in your browser. 100% local WebAudio processing, nothing uploaded, no login, instant 16-bit WAV export.",
+    name: "Silence Trimmer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Silence Trimmer",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/loudness-normalizer.html",
+    file: "tools/loudness-normalizer.html",
+    title: "Loudness Normalizer · Free -14 LUFS podcast and video tool",
+    description:
+      "Normalize podcasts, videos and voiceovers to -14, -16, -19 or -23 LUFS in your browser, with an ITU-R BS.1770 loudness meter, a -1 dBTP true-peak limiter and A/B preview. Nothing uploaded.",
+    name: "Loudness Normalizer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Loudness Normalizer",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/thumbnail-previewer.html",
+    file: "tools/thumbnail-previewer.html",
+    title: "Thumbnail Previewer · Test YouTube and Reel thumbnails free",
+    description:
+      "Preview and split-test YouTube thumbnails and Shorts or Reels covers as they appear on desktop, mobile and the sidebar, with contrast and palette checks. Runs in your browser, nothing uploaded.",
+    name: "Thumbnail Previewer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Thumbnail Previewer",
+    category: "DesignApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/metadata-scrubber.html",
+    file: "tools/metadata-scrubber.html",
+    title: "EXIF and GPS Metadata Remover · Free, local image cleaner",
+    description:
+      "See and remove hidden EXIF, GPS location, camera serial numbers, XMP history, PNG prompts and AI/C2PA metadata from JPEG, PNG, WebP, HEIC and AVIF images, locally in your browser.",
+    name: "Metadata Scrubber",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid EXIF, GPS and AI Metadata Scrubber",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/safe-zone-checker.html",
+    file: "tools/safe-zone-checker.html",
+    title: "Safe Zone Checker for Reels, Shorts and TikTok · Free",
+    description:
+      "Check Instagram Reels, YouTube Shorts and TikTok safe zones on 9:16 videos and images in your browser, see where captions collide with the app's buttons, and export overlay PNGs. Nothing uploaded.",
+    name: "Safe Zone Checker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Safe Zone Checker",
+    category: "DesignApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/screen-framer.html",
+    file: "tools/screen-framer.html",
+    title: "Screen Framer · Free screenshot and device mockup maker",
+    description:
+      "Wrap screenshots and screen recordings in clean macOS, Windows 11 or glass frames with backgrounds and URL bars, then export PNG or video. Runs fully in your browser, nothing uploaded.",
+    name: "Screen Framer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Screen Framer",
+    category: "DesignApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/convert",
+    file: "convert/index.html",
+    title: "Taxtron Convert · Free online PDF and image tools",
+    description:
+      "Convert, compress and manage PDF and image files online with Taxtron Convert by Belvoid (belvoid.com). Free, private browser-based tools.",
+    name: "Taxtron Convert",
+    kind: "webapp",
+    appName: "Taxtron Convert",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+
+  // ---- Taxtron apps (the earlier taxtron.in apps, now on belvoid.com) ----
+  {
+    path: "/why-Taxtron",
+    file: "why-Taxtron/index.html",
+    title: "Why Taxtron · Understanding, not answers · Belvoid",
+    description:
+      "Why JEE aspirants use Taxtron AI by Belvoid: no ads, no distractions, step-by-step understanding of physics and maths problems.",
+    name: "Why Taxtron",
+    llms: "Taxtron apps"
+  },
+  {
+    path: "/explore",
+    file: "explore/index.html",
+    title: "Taxtron Workspace · AI JEE concept explorer by Belvoid",
+    description:
+      "Explore JEE Physics, Chemistry and Maths concepts with Taxtron AI by Belvoid (belvoid.com). Get step-by-step solutions, interactive lab simulations and instant theory chat.",
+    name: "Taxtron Workspace",
+    keepLd: true,
+    llms: "Taxtron apps"
+  },
+  {
+    path: "/ai",
+    file: "ai/index.html",
+    title: "Taxtron AI Chat · Free AI assistant by Belvoid",
+    description:
+      "Chat with Taxtron AI, the free AI assistant from Belvoid. Ask questions in plain words, sign in with Google to keep your chat history, or continue as a guest.",
+    name: "Taxtron AI Chat",
+    kind: "webapp",
+    appName: "Taxtron AI Chat",
+    category: "UtilitiesApplication",
+    llms: "Taxtron apps"
+  },
+  {
+    path: "/engine",
+    file: "engine/index.html",
+    title: "Taxtron AI · Ask anything, find the right Belvoid tool",
+    description:
+      "Ask Taxtron AI anything in plain words. It answers and points you to the right Belvoid tool: the video editor, the creator studio, the JEE workspace or the file converters.",
+    name: "Taxtron AI",
+    llms: "Taxtron apps"
+  },
+  {
+    path: "/create",
+    file: "create/index.html",
+    title: "Taxtron Creator Studio · AI titles and hooks for Reels",
+    description:
+      "Generate catchy titles, opening hooks and comment ideas for YouTube Shorts and Instagram Reels with Taxtron AI by Belvoid. Sign in with Google or continue as a guest.",
+    name: "Taxtron Creator Studio",
+    kind: "webapp",
+    appName: "Taxtron Creator Studio",
+    category: "MultimediaApplication",
+    llms: "Taxtron apps"
+  },
+  {
+    path: "/counter",
+    file: "counter/index.html",
+    title: "Naam Jaap Counter · Free online chanting counter",
+    description:
+      "Count your naam jaap or mantra chanting online with a tap: set a target such as 108, save your sessions and get a reminder when you switch tabs. Free, from Belvoid.",
+    name: "Naam Jaap Counter",
+    kind: "webapp",
+    appName: "Naam Jaap Counter",
+    category: "LifestyleApplication",
+    llms: "Taxtron apps"
+  },
+  {
+    path: "/books",
+    file: "books/index.html",
+    title: "Shiva Stotrams of Adi Shankaracharya, Vol. 1 · Raghav Shukla",
+    description:
+      "Official showcase on Belvoid (belvoid.com) for 'Shiva Stotrams of Adi Shankaracharya — Volume 1' by Raghav Shukla (Founder of Belvoid & Taxtron, CSE @ IIT Bhilai, IIT Madras Data Science Scholar & Documentarian). Explore trilingual hymns in Devanagari, IAST, and English.",
+    name: "Books",
+    keepLd: true,
+    llms: "Books and company"
+  },
+  {
+    path: "/universe",
+    file: "universe/index.html",
+    title: "Official Belvoid and Taxtron sites and channels",
+    description:
+      "Every official Belvoid and Taxtron website and YouTube channel in one place: belvoid.com, taxtron.in, content.taxtron.in, music.taxtron.in and the Legendary Playz channels.",
+    name: "Belvoid Universe",
+    llms: "Books and company"
+  },
+
+  // ---- Legal and company pages (head tags written by scripts/build-legal.mjs) ----
+  ...[
+    ["aboutus", "About Belvoid"],
+    ["contact", "Contact"],
+    ["privacy", "Privacy policy"],
+    ["terms", "Terms of service"],
+    ["refund", "Refunds and cancellations"],
+    ["shipping", "Pricing and delivery policy"],
+    ["cookies", "Cookie policy"],
+    ["acceptable-use", "Acceptable use policy"],
+    ["ai-content", "AI content and copyright"],
+    ["your-data", "Your data"],
+    ["grievance", "Grievance redressal"],
+    ["security", "Security"],
+    ["brand-identity-disclaimer", "Brand identity disclaimer"]
+  ].map(([slug, name]) => ({
+    path: `/${slug}`,
+    file: `${slug}/index.html`,
+    name,
+    legal: true,
+    llms: ["aboutus", "contact", "privacy", "terms", "refund"].includes(slug) ? "Books and company" : ""
+  })),
+
+  // ---- Not for search results: internal, sign-in, admin, duplicates and app shells ----
+  ...[
+    "search/index.html", // site search results page: follow its links, don't index it
+    "status/index.html",
+    "studio/auth/index.html",
+    "admin.html",
+    "tools-admin/index.html",
+    "library-admin/index.html",
+    "control/index.html",
+    "login.html",
+    "login2.html",
+    "profile.html",
+    "room/index.html",
+    "bhilai/index.html",
+    "trial/index.html",
+    "trail2/index.html",
+    "ai1/index.html",
+    "ai3/index.html"
+  ].map((file) => ({ file, index: false }))
+];
+
+/** Sections of llms.txt, in order, with one line on each. */
+export const LLMS_SECTIONS = [
+  ["Belvoid Studio", "The desktop video editor, its web editor, prices and documentation."],
+  ["Free tools", "Browser tools that process files locally, with nothing uploaded."],
+  ["Taxtron apps", "Taxtron is Belvoid's earlier brand (taxtron.in). These apps now live on belvoid.com."],
+  ["Books and company", "Who runs Belvoid, how to reach us, and the main policies."]
+];
+
+/** Plain-text docs written for people and machines, linked from llms.txt. */
+export const DOCS_MD = [
+  ["/docs/belvoid-cli.md", "belvoid CLI and MCP server: edit and render videos from a terminal or an AI agent"],
+  ["/docs/copilot-api.md", "Belvoid Copilot API: the AI editing agent behind Studio"],
+  ["/docs/edit-ops-v1.md", "Edit Ops v1: the list of edits Copilot, the CLI and MCP can make"],
+  ["/docs/byok.md", "Your own AI: connect OpenRouter, Claude or Gemini keys"],
+  ["/docs/ai-fallback.md", "Which AI providers Belvoid uses and how it falls back between them"],
+  ["/docs/media-finder.md", "Web media search and Autopilot"],
+  ["/docs/library.md", "Belvoid Library: shared cloud designs and the AI content maker"],
+  ["/docs/desktop-performance.md", "Long projects in the desktop editor"]
+];

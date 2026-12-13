@@ -243,7 +243,7 @@ async function initAccount() {
     }
     signInBtn.classList.add("hidden");
     chip.classList.remove("hidden");
-    if (avatar) avatar.src = user.photoURL || "/∫.png";
+    if (avatar) avatar.src = user.photoURL || "/assets/site/belvoid-mark-56.png";
     if (nameEl) {
       const display = (user.displayName || user.email || "Account").trim();
       nameEl.textContent = display.split(" ")[0] || display;
