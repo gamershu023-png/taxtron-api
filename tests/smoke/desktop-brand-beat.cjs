@@ -142,7 +142,9 @@ const ok = (name, pass, detail = "") => {
   const every = await page.evaluate(() => window.__TAXTRON_DESKTOP__.beatSync.run({ mode: "every", every: 2, markers: true }));
   e = await D();
   const lens = e.videoClips.filter((c) => c.track === "V1").map((c) => (c.endSec - c.startSec) / (c.speed || 1));
-  ok("every 2 beats: each clip lasts about 1 s", lens.every((l) => Math.abs(l - 1) < 0.08) && every.changed === 3, lens.map((l) => l.toFixed(2)).join(", "));
+  // The first clip runs from 0 s to the first beat pair (music starts at 0.1 s), the rest last 2 beats = 1 s.
+  const cutsAt = lens.slice(0, -1).map((_, i) => lens.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  ok("every 2 beats: each cut on a beat, clips last about 1 s", cutsAt.every(onBeat) && lens.slice(1).every((l) => Math.abs(l - 1) < 0.08) && every.changed === 3, lens.map((l) => l.toFixed(2)).join(", "));
   ok("bar markers added", e.markers.filter((m) => m.beat).length >= 4);
 
   ok("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));

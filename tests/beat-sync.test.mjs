@@ -36,6 +36,43 @@ for (const bpm of [92, 120, 128, 150]) {
   }).length;
   assert.ok(onKick / r.beats.length > 0.45, `${bpm}: ${onKick}/${r.beats.length} beats on kicks`);
 }
+// 2.15.0 quality pass: exact tempo, no drift over a long song, kick-on-1-and-3 pop is not half time.
+{
+  const rate = 22050;
+  const pop = (bpm, sec, { kickEvery = 1, snare = false, drift = 0 } = {}) => {
+    const s = new Float32Array(Math.round(sec * rate));
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    const truth = [];
+    for (let b = 0, t = 0.25; t < sec - 0.2; b++) {
+      truth.push(t);
+      const hit = (amp, f, noise) => {
+        for (let i = 0; i < rate * 0.2; i++) {
+          const k = Math.round(t * rate) + i;
+          if (k >= s.length) break;
+          const x = i / rate;
+          s[k] += amp * Math.exp(-x * (noise ? 20 : 12)) * (noise ? rnd() : Math.sin(2 * Math.PI * f * x));
+        }
+      };
+      if (b % kickEvery === 0) hit(0.9, 60, false);
+      if (snare && b % 2 === 1) hit(0.6, 0, true);
+      t += (60 / bpm) * (1 + drift * Math.sin(b / 40));
+    }
+    for (let i = 0; i < s.length; i++) s[i] += 0.1 * Math.sin((2 * Math.PI * 110 * i) / rate) + 0.02 * rnd();
+    return { s, truth };
+  };
+  const near = (beats, truth, tol = 0.07) => truth.filter((t) => beats.some((b) => Math.abs(b - t) < tol)).length / truth.length;
+  const steady = pop(128, 60);
+  const r0 = bc.detectBeats(steady.s, rate);
+  assert.ok(Math.abs(r0.bpm - 128) < 0.5, `tempo 128, got ${r0.bpm}`);
+  const long = pop(128, 90, { drift: 0.012 });
+  const r1 = bc.detectBeats(long.s, rate);
+  assert.ok(near(r1.beats, long.truth, 0.035) > 0.95, `drifting song: ${near(r1.beats, long.truth, 0.035)} of beats within 35 ms`);
+  const half = pop(140, 30, { kickEvery: 2, snare: true });
+  const r2 = bc.detectBeats(half.s, rate);
+  assert.ok(Math.abs(r2.bpm - 140) < 0.7, `kick on 1 and 3 + snare on 2 and 4 is 140, got ${r2.bpm}`);
+  assert.ok(near(r2.beats, half.truth) > 0.95);
+}
 assert.equal(bc.detectBeats(new Float32Array(22050 * 2), 22050), null); // too short
 assert.equal(bc.detectBeats(new Float32Array(22050 * 6), 22050), null); // silence
 
