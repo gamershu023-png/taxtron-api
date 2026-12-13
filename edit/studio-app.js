@@ -3053,12 +3053,14 @@
      -------------------------------------------------------------------------- */
   const EXPORT_STAGE_ORDER = ["uploading", "transcribing", "directing_and_reviewing", "rendering", "ready"];
 
-  // Credit packs are no longer sold (2.12.0). AI plans (3 months or Lifetime, 2.16.0) are bought on
+  // Credit packs are no longer sold (2.12.0). AI plans (3 months, 1-year auto-pay or Lifetime) are bought on
   // belvoid.com/pricing in ₹ or US$; AI then runs at the real provider price from the AI balance.
   const PRICING_PRODUCTS = {
     ai_3m_150: "Belvoid AI at cost (3 months)",
     own_ai_3m_200: "Your own AI (3 months)",
     lifetime_1500: "Belvoid Lifetime",
+    ai_autopay_129: "Belvoid AI at cost (1-year auto-pay)",
+    own_ai_autopay_150: "Your own AI (1-year auto-pay)",
     ai_balance_100: "₹100 AI balance",
     ai_balance_250: "₹250 AI balance"
   };

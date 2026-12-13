@@ -103,7 +103,7 @@
     const d = err?.data || {};
     if (s === 401) return "Please sign in first (top right). New accounts get 30 free credits.";
     if (err?.code === "AI_BALANCE_LOW") return `Your AI balance is too low for this (about ${d.neededInr ? `₹${d.neededInr}` : "a few rupees"} needed). Top up on belvoid.com/pricing, then try again.`;
-    if (s === 402 || err?.code === "INSUFFICIENT_CREDITS") return `This needs ${d.required ?? "more"} credits and you have ${d.balance ?? 0}. Get Belvoid AI at cost (₹150 for 3 months, then the real AI price) on belvoid.com/pricing, or use Quick (free).`;
+    if (s === 402 || err?.code === "INSUFFICIENT_CREDITS") return `This needs ${d.required ?? "more"} credits and you have ${d.balance ?? 0}. Get Belvoid AI at cost (₹150 for 3 months, or ₹129 a quarter on 1-year auto-pay, then the real AI price) on belvoid.com/pricing, or use Quick (free).`;
     if (s === 429) return `You've asked a lot in a short time. Please try again in ${Math.ceil((d.retryAfterSec || 60) / 60)} min.`;
     if (s === 503) return "Copilot is switched off for a short while. Your other tools still work.";
     if (s === 409) return "This plan went out of date. Please ask again.";
@@ -142,7 +142,7 @@
     if (d.billing === "at_cost") pay = `You pay exactly that, from your AI balance${Number.isFinite(Number(d.aiBalanceInr)) ? ` (${inr(d.aiBalanceInr)} left)` : ""}. No markup.`;
     else if (d.free) pay = "You pay: nothing, your first plan is free.";
     else if (Number(d.credits) === 0) pay = "You pay: nothing (Quick commands are free, up to 100 a day).";
-    else pay = `You pay: ${d.credits} credits${Number.isFinite(Number(d.balance)) ? ` (you have ${d.balance})` : ""}. With the ₹150 plan you'd pay only the real price.`;
+    else pay = `You pay: ${d.credits} credits${Number.isFinite(Number(d.balance)) ? ` (you have ${d.balance})` : ""}. With an AI plan (from ₹129 a quarter) you'd pay only the real price.`;
     return `<div class="price" id="bvwCpPrice">${real}. ${esc(pay)}<br><span class="note">Changing the plan in the same run costs nothing more. Credits go back if no plan is made.</span></div>`;
   }
 

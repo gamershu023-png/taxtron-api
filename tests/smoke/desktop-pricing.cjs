@@ -26,7 +26,8 @@ const ok = (name, pass, detail = "") => {
 
 let plan = "none";
 let balance = 100;
-const seen = { transcribeBodies: [], highlightsServer: 0 };
+let autopay = { on: false, status: "none" };
+const seen = { transcribeBodies: [], highlightsServer: 0, autopay: [] };
 const PLANS = {
   atCost: { id: "ai_3m_150", plan: "at_cost", name: "Belvoid AI at cost", amountInr: 150, lifetime: false, termDays: 90 },
   ownAi: { id: "own_ai_3m_200", plan: "own_ai", name: "Your own AI", amountInr: 200, lifetime: false, termDays: 90 },
@@ -45,12 +46,17 @@ function apiStub(route, u) {
       ok: true,
       signedIn: true,
       enabled: true,
-      pass: { plan, active: own, ownAi: own, atCost: plan !== "none", unlocked: plan !== "none", lifetime: false, daysLeft: plan === "none" ? null : 5, expiresAt: plan === "none" ? null : new Date(Date.now() + 5 * 864e5).toISOString() },
+      pass: { plan, active: own, ownAi: own, atCost: plan !== "none", unlocked: plan !== "none", lifetime: false, daysLeft: plan === "none" ? null : 5, expiresAt: plan === "none" ? null : new Date(Date.now() + 5 * 864e5).toISOString(), autopay },
       aiBalanceInr: plan === "none" ? null : balance,
       aiSpentInr: plan === "none" ? null : 100 - balance,
       plans: PLANS,
       brain: null
     });
+  }
+  if (u.pathname.endsWith("/autopay")) {
+    seen.autopay.push(body.op);
+    if (body.op === "cancel") autopay = { ...autopay, on: false, status: "cancelled", nextChargeAt: null, chargesLeft: 0, endedReason: "user" };
+    return json(200, { ok: true, cancelled: body.op === "cancel", message: "Auto-pay is off. Nothing more will be charged.", autopay, pass: { plan, autopay } });
   }
   if (u.pathname.endsWith("/transcribe")) {
     seen.transcribeBodies.push(body);
@@ -131,7 +137,8 @@ function apiStub(route, u) {
   const plansText = await page.textContent(".bv-plans");
   ok("AI & costs compares Free, ₹150 / ₹200 for 3 months and ₹1,500 Lifetime", /₹0/.test(plansText) && /₹150/.test(plansText) && /₹200/.test(plansText) && /₹1,500/.test(plansText) && /does not renew by itself/.test(plansText) && /zero markup/.test(plansText));
   ok("plan cards show typical-video costs per level", /Saver/.test(plansText) && /Best/.test(plansText) && /₹\d+(\.\d+)?/.test(plansText));
-  ok("three buy buttons: 3 months, 3 months, Lifetime", (await page.$$eval('[data-byok="buy"]', (b) => b.map((x) => x.dataset.buy))).join() === "ai_3m_150,own_ai_3m_200,lifetime_1500");
+  ok("buy buttons: 3 months and 1-year auto-pay for both plans, Lifetime", (await page.$$eval('[data-byok="buy"]', (b) => b.map((x) => x.dataset.buy))).join() === "ai_3m_150,ai_autopay_129,own_ai_3m_200,own_ai_autopay_150,lifetime_1500");
+  ok("auto-pay prices ₹129 / ₹150 every 3 months, 4 payments, stop anytime", /₹129/.test(plansText) && /every 3 months on 1-year auto-pay \(4 payments, stop early anytime, no fee\)/.test(plansText));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "2-plans.png") });
   const introAgain = await page.evaluate(() => localStorage.getItem("belvoid_pricing_intro_v2"));
   ok("the note is shown only once", introAgain === "1");
@@ -151,7 +158,7 @@ function apiStub(route, u) {
   const planCosts = await tierCosts();
   ok("with the ₹150 plan, Auto-Cut tiers show the real ₹ price, not credits", planCosts.every((t) => /≈ ₹[\d.]+ at cost/.test(t) && !/cr\b/.test(t)), planCosts.slice(0, 3).join(" | "));
   ok("Auto-Cut badge shows the plan", /AI at cost|Your own AI/.test(await page.textContent("#aiCutUltraStatus")));
-  ok("on AI at cost: renew, the ₹50 upgrade and Lifetime are offered", (await page.$$eval('[data-byok="buy"]', (b) => b.map((x) => x.dataset.buy))).join() === "ai_3m_150,own_ai_upgrade_50,lifetime_1500");
+  ok("on AI at cost: renew, auto-pay, the ₹50 upgrade and Lifetime are offered", (await page.$$eval('[data-byok="buy"]', (b) => b.map((x) => x.dataset.buy))).join() === "ai_3m_150,ai_autopay_129,own_ai_upgrade_50,own_ai_autopay_150,lifetime_1500");
   ok("plan shows days left and its end date (no auto-renew)", /5 days left/.test(await page.textContent(".bv-plans")) && /will not renew by itself/.test(await page.textContent("[data-byok-pass]")));
   ok("a week before the end: renewal reminder", await page.evaluate(() => localStorage.getItem("belvoid.renewReminder") === new Date().toISOString().slice(0, 10)));
   const dirModel = (lvl) => page.evaluate(() => document.querySelector('[data-role-model="director"]').value);
@@ -174,6 +181,22 @@ function apiStub(route, u) {
   ok("reset goes back to the level's recommendation", !(await page.evaluate(() => JSON.parse(localStorage.getItem("belvoid_ai_roles_v1")).models.transcriber)));
   const ptable = await page.textContent("[data-byok-prices]");
   ok("price table lists Claude, Gemini and Sarvam prices", /Sonnet 5\.5/.test(ptable) && /Gemini 3\.8 Flash/.test(ptable) && /Bulbul/.test(ptable) && /\$2/.test(ptable));
+  // 2b. 1-year auto-pay on: status, next charge, switch instead of the ₹50 upgrade, turn off in two presses.
+  autopay = { on: true, status: "active", plan: "at_cost", packId: "ai_autopay_129", currency: "INR", amount: 12900, nextChargeAt: new Date(Date.now() + 2 * 864e5).toISOString(), nextChargeAtMs: Date.now() + 2 * 864e5, paidCount: 1, totalCount: 4, chargesLeft: 3 };
+  await page.click('[data-byok="refresh"]');
+  await page.waitForSelector(".bv-autopay");
+  const apText = await page.textContent(".bv-autopay");
+  ok("auto-pay status: amount, next charge, payments left", /Auto-pay is on/.test(apText) && /₹129/.test(apText) && /3 of 4 payments left/.test(apText), apText.replace(/\s+/g, " ").trim().slice(0, 120));
+  ok("auto-pay pill on the plan", /auto-pay on/.test(await page.textContent(".bv-plans")));
+  ok("on AI at cost auto-pay: switch auto-pay to Your own AI, no ₹50 upgrade", (await page.$$eval('[data-byok="buy"]', (b) => b.map((x) => x.dataset.buy))).join() === "ai_3m_150,own_ai_autopay_150,lifetime_1500");
+  ok("a few days before the charge: auto-pay reminder", await page.evaluate(() => String(localStorage.getItem("belvoid.renewReminder") || "").startsWith("ap:")));
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "6-autopay-on.png") });
+  await page.click('[data-byok="autopay-off"]');
+  ok("turning off asks once more", seen.autopay.length === 0 && (await page.textContent('[data-byok="autopay-off"]')).includes("Yes, turn off"));
+  await page.click('[data-byok="autopay-off"]');
+  await page.waitForFunction(() => !document.querySelector(".bv-autopay"), null, { timeout: 5000 }).catch(() => {});
+  ok("auto-pay turned off from Studio", seen.autopay.includes("cancel") && !(await page.$(".bv-autopay")), seen.autopay.join());
+  autopay = { on: false, status: "none" };
   await page.click(".bv-byok-modal [data-close]");
 
   // 3. Transcribe at cost: ₹ estimate on the button, level sent to the server, real cost after.

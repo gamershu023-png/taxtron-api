@@ -10,9 +10,18 @@
  *   - Lifetime            ₹1,500 / US$17.99 Your own AI + AI at cost, for life, one payment.
  *   - Upgrade at_cost -> own_ai: ₹50 / US$0.59. Keeps the same end date (or makes a lifetime at_cost
  *     unlock a lifetime own_ai one).
- * 3-month passes never renew by themselves. Buying again adds 3 months on top of the time left
- * (at most about a year ahead). Full refund on request within 7 days; a processed refund undoes
- * exactly what that payment added.
+ * 2.17.0: each 3-month plan can also be taken as a 1-year auto-pay plan (Razorpay Subscriptions,
+ * optional): 4 charges, one now and one every 3 months, then it ends by itself (AUTOPAY_CYCLES).
+ *   - "at_cost" auto-pay  ₹129 / US$1.69 every 3 months   (id ai_autopay_129)
+ *   - "own_ai"  auto-pay  ₹150 / US$1.89 every 3 months   (id own_ai_autopay_150)
+ *   Every charge (subscription.charged, or the checkout verify of the first one) adds 92 days, the
+ *   longest 3 calendar months, so a renewal always lands before the plan ends. Idempotent per payment
+ *   id like every other grant. Turning auto-pay off (Studio, the site, or a refund) cancels the
+ *   Razorpay subscription at once and keeps the days already paid for. A failed charge that Razorpay
+ *   gives up on (subscription.halted) turns auto-pay off; the plan runs to its end date.
+ * One-time 3-month passes never renew by themselves. Buying again adds 3 months on top of the time
+ * left (at most about a year ahead). Full refund on request within 7 days of any payment (also an
+ * auto-pay renewal); a processed refund undoes exactly what that payment added.
  *
  * Kept for life (grandfathered): the one-time ₹150 / ₹200 unlocks sold 2026-12-12..13 (2.11.0-2.15.0)
  * and the old 3-month "Your own AI pass" (2.8.0-2.10.0) that was still running on 2026-12-12.
@@ -23,6 +32,8 @@
  *     timedPlan     "none"|"at_cost"|"own_ai"   3-month pass
  *     timedUntilMs  number                      3-month pass end
  *     plan          effective plan when last written (for older apps)
+ *     autopay       { subscriptionId, packId, plan, status, currency, amount, nextChargeAtMs, startedAt,
+ *                     lastChargedAt, failedAt, cancelledAt, cancelledBy }   (2.17.0, optional)
  *     unlockedAt, purchases, lastPaymentId, updatedAt, (legacy) expiresAtMs, expiresAt }
  *   users/{uid}/wallet/byok_pass/tx/{id}  { kind: "grant"|"revoke", productId, before{...}, addedMs, ... }
  */
@@ -33,11 +44,24 @@ export const TERM_MS = TERM_DAYS * 24 * 3600 * 1000;
 /** Stacked 3-month passes may reach at most this far ahead. */
 export const MAX_AHEAD_MS = 370 * 24 * 3600 * 1000;
 export const REFUND_DAYS = 7;
+/** Days one auto-pay charge adds: the longest 3 calendar months, so renewals never leave a gap. */
+export const AUTOPAY_TERM_DAYS = 92;
+/**
+ * Auto-pay is a 1-year plan: 4 charges, one every 3 months, then it ends by itself (no 5th charge;
+ * the buyer can start a new year). Stopping early is always allowed: no fee, no further charges, the
+ * days already paid for stay. (A forced lock-in would clash with the buyer's right under the RBI
+ * e-mandate rules to withdraw a mandate at any time.)
+ */
+export const AUTOPAY_CYCLES = 4;
+export const AUTOPAY_MONTHS = 12;
+/** Razorpay subscription states that still charge (or will). */
+export const AUTOPAY_LIVE = Object.freeze(["created", "authenticated", "active", "pending", "resumed"]);
 /** Rupees per US dollar used for AI prices and USD balance top-ups (matches edit/ai-prices.js). */
 export const INR_PER_USD = 93;
 
 export const PLAN_PRODUCT = "belvoid_ai_unlock";
 export const LEGACY_PASS_PRODUCT = "belvoid_byok_pass";
+export const AUTOPAY_PRODUCT = "belvoid_ai_autopay";
 
 const spec = (o) => Object.freeze({ product: PLAN_PRODUCT, displayInr: o.amountInr, amountPaise: o.amountInr * 100, ...o });
 
@@ -68,6 +92,28 @@ export const PLANS = Object.freeze({
     label: "Belvoid Lifetime: Your own AI and AI at cost, for life, one payment",
     amountInr: 1500,
     usdCents: 1799
+  }),
+  at_cost_autopay: spec({
+    id: "ai_autopay_129",
+    plan: "at_cost",
+    product: AUTOPAY_PRODUCT,
+    autopay: true,
+    termDays: AUTOPAY_TERM_DAYS,
+    name: "Belvoid AI at cost, auto-pay",
+    label: "Belvoid AI at cost, 1-year auto-pay: 4 payments, one now and one every 3 months, then it ends. Stop early anytime in Studio or at belvoid.com/pricing; no fee.",
+    amountInr: 129,
+    usdCents: 169
+  }),
+  own_ai_autopay: spec({
+    id: "own_ai_autopay_150",
+    plan: "own_ai",
+    product: AUTOPAY_PRODUCT,
+    autopay: true,
+    termDays: AUTOPAY_TERM_DAYS,
+    name: "Your own AI, auto-pay",
+    label: "Your own AI, 1-year auto-pay: 4 payments, one now and one every 3 months, then it ends. Stop early anytime in Studio or at belvoid.com/pricing; no fee.",
+    amountInr: 150,
+    usdCents: 189
   }),
   upgrade: spec({
     id: "own_ai_upgrade_50",
@@ -106,11 +152,23 @@ const PRODUCT_BY_ID = new Map([
   [PLANS.lifetime.id, PLANS.lifetime],
   ["lifetime", PLANS.lifetime],
   [PLANS.upgrade.id, PLANS.upgrade],
-  ["upgrade", PLANS.upgrade]
+  ["upgrade", PLANS.upgrade],
+  [PLANS.at_cost_autopay.id, PLANS.at_cost_autopay],
+  ["at_cost_autopay", PLANS.at_cost_autopay],
+  ["ai_autopay", PLANS.at_cost_autopay],
+  [PLANS.own_ai_autopay.id, PLANS.own_ai_autopay],
+  ["own_ai_autopay", PLANS.own_ai_autopay]
 ]);
 
 // Order ids (what a Razorpay order's notes.packId says it was sold as): exact matches only.
-const ORDER_SPECS = new Map([PLANS.at_cost, PLANS.own_ai, PLANS.lifetime, PLANS.upgrade, LEGACY_UNLOCKS.at_cost, LEGACY_UNLOCKS.own_ai].map((s) => [s.id, s]));
+const ORDER_SPECS = new Map([PLANS.at_cost, PLANS.own_ai, PLANS.lifetime, PLANS.upgrade, PLANS.at_cost_autopay, PLANS.own_ai_autopay, LEGACY_UNLOCKS.at_cost, LEGACY_UNLOCKS.own_ai].map((s) => [s.id, s]));
+const AUTOPAY_SPECS = new Map([PLANS.at_cost_autopay, PLANS.own_ai_autopay].map((s) => [s.id, s]));
+
+/** The auto-pay spec a Razorpay subscription (by its notes) was sold as, or null. */
+export function autopaySpecForNotes(notes = {}) {
+  if (notes.product !== AUTOPAY_PRODUCT) return null;
+  return AUTOPAY_SPECS.get(String(notes.packId || "")) || null;
+}
 
 /** Product for a buy id (`ai_3m_150`, `own_ai_3m_200`, `lifetime_1500`, `own_ai_upgrade_50`, old ids). */
 export function planProductFor(id) {
@@ -129,6 +187,30 @@ export function planSpecForOrder(notes = {}) {
 }
 export function isPlanProduct(product) {
   return product === PLAN_PRODUCT || product === LEGACY_PASS_PRODUCT;
+}
+
+/** Public view of the auto-pay record on a plan doc. `on` = it will charge again. */
+export function describeAutopay(a, now = Date.now()) {
+  if (!a || !a.subscriptionId) return { on: false, status: "none" };
+  const status = String(a.status || "created");
+  const on = ["authenticated", "active", "pending", "resumed"].includes(status);
+  const next = Number(a.nextChargeAtMs) || 0;
+  return {
+    on,
+    status,
+    plan: okPlan(a.plan),
+    packId: a.packId || null,
+    currency: a.currency === "USD" ? "USD" : "INR",
+    amount: Number(a.amount) || null,
+    nextChargeAt: on && next > now ? new Date(next).toISOString() : null,
+    nextChargeAtMs: on && next > now ? next : null,
+    failing: status === "pending",
+    paidCount: Number(a.paidCount) || 0,
+    totalCount: Number(a.totalCount) || AUTOPAY_CYCLES,
+    chargesLeft: on ? Math.max(0, (Number(a.totalCount) || AUTOPAY_CYCLES) - (Number(a.paidCount) || 0)) : 0,
+    cancelledAt: a.cancelledAt || null,
+    endedReason: on ? null : status === "halted" ? "payment_failed" : status === "cancelled" ? (a.cancelledBy || "cancelled") : status
+  };
 }
 
 /** Amount in the currency's smallest unit (paise or cents). */
@@ -198,6 +280,7 @@ export function describePass(data, now = Date.now()) {
     // The 3-month pass ended (and nothing else covers it): apps offer a renewal.
     expired: plan === "none" && s.rawTimedPlan !== "none" && s.timedUntilMs > 0 && s.timedUntilMs <= now,
     legacyPass: s.legacyPass,
+    autopay: describeAutopay(data?.autopay, now),
     purchases: Number(data?.purchases) || 0
   };
 }
@@ -226,7 +309,21 @@ export const getPlanStatus = getPassStatus;
 export function purchaseCheck(spec, status, now = Date.now()) {
   const st = status || describePass(null, now);
   const cur = st.plan || "none";
+  const ap = st.autopay || { on: false };
   if (st.lifetime && cur === "own_ai") return { code: "ALREADY_UNLOCKED", error: "You have Belvoid Lifetime (or a lifetime unlock) already. Nothing to pay." };
+  if (spec.autopay) {
+    if (st.lifetime && PLAN_RANK[st.lifetimePlan] >= PLAN_RANK[spec.plan]) return { code: "ALREADY_UNLOCKED", error: "This is already unlocked on your account for life. Nothing to pay." };
+    if (ap.on && ap.packId === spec.id) return { code: "AUTOPAY_ALREADY_ON", error: "Auto-pay for this plan is already on. It renews by itself; you can turn it off in AI & costs or on belvoid.com/pricing." };
+    if (ap.on && ap.plan === "own_ai" && spec.plan === "at_cost") return { code: "AUTOPAY_DOWNGRADE", error: "Your own AI auto-pay is on. Turn it off first; once your current 3 months end, start AI at cost auto-pay." };
+    if (spec.plan === "at_cost" && st.timedPlan === "own_ai") return { code: "RENEW_SAME_PLAN", error: "You have Your own AI right now. Pick Your own AI auto-pay, or start AI at cost auto-pay after your plan ends." };
+    if (st.expiresAtMs && st.expiresAtMs + AUTOPAY_TERM_DAYS * 86_400_000 - now > MAX_AHEAD_MS) return { code: "TOO_FAR_AHEAD", error: "Your plan already runs for about a year. Start auto-pay closer to the end date." };
+    return null; // at_cost auto-pay -> own_ai auto-pay is a switch: the old one is cancelled once the new one is charged
+  }
+  // On AI at cost auto-pay, plan 2 is a switch of auto-pay, not the ₹50 upgrade (the next ₹129 charge
+  // would otherwise keep paying for Your own AI).
+  if ((spec.upgrade || spec.plan === "own_ai") && !spec.lifetime && ap.on && ap.plan === "at_cost") {
+    return { code: "AUTOPAY_SWITCH", error: "You pay for AI at cost by auto-pay. To get Your own AI, switch auto-pay to Your own AI: the days you have left carry over.", switchTo: PLANS.own_ai_autopay.id };
+  }
   if (spec.upgrade) {
     if (cur === "at_cost") return null;
     return cur === "own_ai"
@@ -245,7 +342,7 @@ export function purchaseCheck(spec, status, now = Date.now()) {
 /**
  * Grant what a captured payment bought (idempotent per payment id). Never lowers anything.
  */
-export async function grantByokPass(db, uid, { paymentId, orderId = "", productId = PLANS.own_ai.id, currency = "INR", amount = null } = {}, now = Date.now()) {
+export async function grantByokPass(db, uid, { paymentId, orderId = "", productId = PLANS.own_ai.id, currency = "INR", amount = null, subscriptionId = "", autopay = null } = {}, now = Date.now()) {
   const pid = cleanId(paymentId, "");
   if (!db || !uid || !pid) {
     const err = new Error("A buyer account and payment id are needed to unlock.");
@@ -292,9 +389,19 @@ export async function grantByokPass(db, uid, { paymentId, orderId = "", productI
       updatedAt: at,
       ...(snap && snap.exists ? {} : { createdAt: at })
     };
+    if (autopay && subscriptionId) {
+      const prev = cur.autopay || {};
+      // A charge on a different subscription than the one on file is a switch (or a restart):
+      // the new one becomes the record. Never revive a subscription we already saw end.
+      const same = prev.subscriptionId === subscriptionId;
+      if (!same || AUTOPAY_LIVE.includes(String(prev.status || "created"))) {
+        next.autopay = { ...(same ? prev : {}), ...autopay, subscriptionId, status: same && prev.status === "pending" ? "active" : autopay.status || "active", lastChargedAt: at, failedAt: null };
+      }
+    }
     tx.set(planRef(db, uid), next, { merge: true });
     tx.set(txRef(db, uid, grantId), {
       kind: "grant",
+      ...(subscriptionId ? { subscriptionId: String(subscriptionId).slice(0, 80) } : {}),
       productId: sp.id,
       plan,
       planBefore: maxPlan(before.lifetimePlan, before.timedPlan),
@@ -308,10 +415,33 @@ export async function grantByokPass(db, uid, { paymentId, orderId = "", productI
       amountInr: sp.amountInr,
       at
     });
-    return { ...describePass({ ...cur, ...next }, now), alreadyGranted: false };
+    return { ...describePass({ ...cur, ...next }, now), alreadyGranted: false, previousAutopay: cur.autopay || null };
   });
 }
 export const grantPlan = grantByokPass;
+
+/**
+ * Record a subscription event on the plan doc. Only touches the record for `subscriptionId`
+ * (or an empty / ended record when `adopt`), and never brings an ended subscription back.
+ * Returns { updated, autopay } (public view).
+ */
+export async function setAutopay(db, uid, subscriptionId, patch = {}, { adopt = false } = {}, now = Date.now()) {
+  const sid = cleanId(subscriptionId, "");
+  if (!db || !uid || !sid) return { updated: false, reason: "missing_ids" };
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(planRef(db, uid));
+    const cur = snap && snap.exists ? snap.data() || {} : {};
+    const prev = cur.autopay || null;
+    const same = prev?.subscriptionId === sid;
+    const prevLive = prev && AUTOPAY_LIVE.includes(String(prev.status || "created"));
+    if (!same && !(adopt && (!prev || !prevLive))) return { updated: false, reason: "other_subscription", autopay: describeAutopay(prev, now) };
+    if (same && prev && !prevLive && patch.status && AUTOPAY_LIVE.includes(patch.status)) return { updated: false, reason: "already_ended", autopay: describeAutopay(prev, now) };
+    const at = new Date(now).toISOString();
+    const nextAp = { ...(same ? prev : {}), ...patch, subscriptionId: sid, updatedAt: at };
+    tx.set(planRef(db, uid), { autopay: nextAp, updatedAt: at }, { merge: true });
+    return { updated: true, autopay: describeAutopay(nextAp, now), previous: prev };
+  });
+}
 
 /** Undo one refunded payment's grant (once per refund id). */
 export async function revokeByokPass(db, uid, { paymentId, refundId } = {}, now = Date.now()) {
@@ -371,8 +501,20 @@ export function plansPayload() {
     label: p.label,
     ...(p.requires ? { requires: p.requires } : {}),
     lifetime: Boolean(p.lifetime),
-    termDays: p.lifetime ? null : p.upgrade ? null : p.termDays,
-    autoRenew: false
+    termDays: p.lifetime ? null : p.upgrade ? null : p.autopay ? TERM_DAYS : p.termDays,
+    autoRenew: Boolean(p.autopay),
+    ...(p.autopay ? { everyMonths: 3 } : {})
   });
-  return { atCost: pick(PLANS.at_cost), ownAi: pick(PLANS.own_ai), lifetime: pick(PLANS.lifetime), upgrade: pick(PLANS.upgrade), refundDays: REFUND_DAYS, termDays: TERM_DAYS, inrPerUsd: INR_PER_USD };
+  return {
+    atCost: pick(PLANS.at_cost),
+    ownAi: pick(PLANS.own_ai),
+    atCostAutopay: pick(PLANS.at_cost_autopay),
+    ownAiAutopay: pick(PLANS.own_ai_autopay),
+    lifetime: pick(PLANS.lifetime),
+    upgrade: pick(PLANS.upgrade),
+    refundDays: REFUND_DAYS,
+    termDays: TERM_DAYS,
+    autopayTermDays: AUTOPAY_TERM_DAYS,
+    inrPerUsd: INR_PER_USD
+  };
 }

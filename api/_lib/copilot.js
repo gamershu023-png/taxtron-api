@@ -268,7 +268,7 @@ async function handleByokStatus(req, res) {
     ok: true,
     signedIn: true,
     enabled,
-    pass: { plan: pass.plan, active: pass.ownAi, ownAi: pass.ownAi, atCost: pass.atCost, lifetime: pass.lifetime, since: pass.since, expiresAt: pass.expiresAt, daysLeft: pass.daysLeft, expired: pass.expired, timedPlan: pass.timedPlan, lifetimePlan: pass.lifetimePlan },
+    pass: { plan: pass.plan, active: pass.ownAi, ownAi: pass.ownAi, atCost: pass.atCost, lifetime: pass.lifetime, since: pass.since, expiresAt: pass.expiresAt, daysLeft: pass.daysLeft, expired: pass.expired, timedPlan: pass.timedPlan, lifetimePlan: pass.lifetimePlan, autopay: pass.autopay },
     aiBalanceInr: balance ? balance.balanceInr : null,
     aiSpentInr: balance ? balance.spentInr : null,
     offer,

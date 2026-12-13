@@ -130,11 +130,35 @@ async function deleteStoragePrefix(prefix, env = process.env) {
   }
 }
 
-export async function deleteAccount(db, auth, decoded, { now = Date.now(), env = process.env, storageCleanup = deleteStoragePrefix } = {}) {
+/** Cancel a running auto-pay subscription at Razorpay (2.17.0), so a deleted account is never charged again. */
+async function cancelRazorpaySubscription(subscriptionId, env = process.env, fetchImpl = globalThis.fetch) {
+  const keyId = String(env.RAZORPAY_KEY_ID || "").trim();
+  const keySecret = String(env.RAZORPAY_KEY_SECRET || "").trim();
+  if (!keyId || !keySecret) throw httpError(503, "Auto-pay could not be stopped right now, so the account was not deleted. Turn auto-pay off on belvoid.com/pricing, then try again.", "AUTOPAY_CANCEL_FAILED");
+  const res = await fetchImpl(`https://api.razorpay.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, {
+    method: "POST",
+    headers: { Authorization: "Basic " + Buffer.from(`${keyId}:${keySecret}`).toString("base64"), "Content-Type": "application/json" },
+    body: JSON.stringify({ cancel_at_cycle_end: false })
+  });
+  // 400 = already cancelled or completed: fine.
+  if (!res.ok && res.status !== 400) throw httpError(502, "Auto-pay could not be stopped right now, so the account was not deleted. Turn auto-pay off on belvoid.com/pricing, then try again.", "AUTOPAY_CANCEL_FAILED");
+  return true;
+}
+
+export async function deleteAccount(db, auth, decoded, { now = Date.now(), env = process.env, storageCleanup = deleteStoragePrefix, cancelAutopay = cancelRazorpaySubscription } = {}) {
   const uid = decoded.uid;
   const authAge = now / 1000 - Number(decoded.auth_time || 0);
   if (!(authAge >= 0 && authAge <= RECENT_SIGN_IN_SEC)) {
     throw httpError(401, "For your safety, sign out, sign in again and repeat within 15 minutes.", "RECENT_SIGN_IN_REQUIRED");
+  }
+
+  // 0. Stop any auto-pay first: if that fails, nothing is deleted.
+  const passSnap = await db.doc(`users/${uid}/wallet/byok_pass`).get().catch(() => null);
+  const ap = passSnap && passSnap.exists ? passSnap.data()?.autopay : null;
+  let autopayCancelled = false;
+  if (ap?.subscriptionId && ["created", "authenticated", "active", "pending", "resumed", "paused"].includes(String(ap.status || "created"))) {
+    await cancelAutopay(ap.subscriptionId, env);
+    autopayCancelled = true;
   }
 
   // 1. Keep only what the law requires: payment and refund records, keyed by a hash.
@@ -172,7 +196,7 @@ export async function deleteAccount(db, auth, decoded, { now = Date.now(), env =
 
   // 4. Finally the sign-in account itself.
   await auth.deleteUser(uid);
-  return { ok: true, deleted: true, billingRecordsKept: billing.length, retainUntil: billing.length ? retainUntil : null, storageCleared };
+  return { ok: true, deleted: true, autopayCancelled, billingRecordsKept: billing.length, retainUntil: billing.length ? retainUntil : null, storageCleared };
 }
 
 export async function handleAccount(req, res) {

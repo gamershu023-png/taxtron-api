@@ -33,6 +33,10 @@
       "destination": "/api/export-payment?action=packs"
     },
     {
+      "source": "/api/autopay",
+      "destination": "/api/export-payment?action=autopay"
+    },
+    {
       "source": "/api/transcribe",
       "destination": "/api/listen-analyze?action=transcribe"
     },

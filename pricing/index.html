@@ -15,10 +15,10 @@
   <meta name="theme-color" content="#0c0b0a" />
   <meta name="color-scheme" content="dark" />
   <title>Belvoid pricing · Real AI prices, zero markup</title>
-  <meta name="description" content="Editing in Belvoid Studio is free. For AI, pay ₹150 for 3 months (or ₹1,500 for life) and use Claude, Gemini and Sarvam at their real price with zero markup, or ₹200 for 3 months to also use your own AI account. See every model price." />
+  <meta name="description" content="Editing in Belvoid Studio is free. For AI, pay ₹150 for 3 months (₹129 a quarter on 1-year auto-pay) or ₹1,500 for life and use Claude, Gemini and Sarvam at their real price with zero markup, or ₹200 for 3 months (₹150 on auto-pay) to also use your own AI account." />
   <link rel="canonical" href="https://belvoid.com/pricing" />
   <meta property="og:title" content="Belvoid pricing: real AI prices, zero markup" />
-  <meta property="og:description" content="AI at the real provider price from ₹150 for 3 months, your own AI from ₹200, or Lifetime for ₹1,500. Editing is free." />
+  <meta property="og:description" content="AI at the real provider price from ₹129 a quarter, your own AI from ₹150 a quarter, or Lifetime for ₹1,500. Editing is free." />
   <meta property="og:url" content="https://belvoid.com/pricing" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Belvoid" />
@@ -81,7 +81,7 @@
       <div class="wrap">
         <p class="kicker rise" style="--d:0">Pricing</p>
         <h1 class="rise" style="--d:1">Pay what the AI costs. Nothing more.</h1>
-        <p class="lede rise" style="--d:2">Editing in Belvoid Studio is free. For AI, pick 3 months or Lifetime and see the real Claude, Gemini and Sarvam price of every action, before it runs and after. No markup, no auto-renewing subscription, no credit maths.</p>
+        <p class="lede rise" style="--d:2">Editing in Belvoid Studio is free. For AI, pick 3 months, a cheaper 1-year auto-pay, or Lifetime, and see the real Claude, Gemini and Sarvam price of every action, before it runs and after. No markup, no credit maths, and nothing renews unless you choose auto-pay.</p>
         <div class="hero-actions rise" style="--d:3">
           <a class="btn btn-solid btn-lg" href="#plans">Compare plans</a>
           <a class="btn btn-ghost btn-lg" href="#prices">See model prices</a>
@@ -93,8 +93,8 @@
       <div class="wrap">
         <header class="section-head reveal">
           <p class="kicker">Plans</p>
-          <h2 id="plansTitle">3 months at a time, or once for life.</h2>
-          <p class="section-sub">3-month plans are paid once and <b>never renew by themselves</b>: when they end, AI pauses until you renew, and nothing is charged. Buying again adds 3 months on top of the time you have left. Every plan can be refunded in full within 7 days.</p>
+          <h2 id="plansTitle">3 months at a time, a year on auto-pay, or once for life.</h2>
+          <p class="section-sub"><b>One-time 3 months:</b> paid once, <b>never renews by itself</b>; buying again adds 3 months on top of the time you have left. <b>1-year auto-pay</b> (optional, cheaper): 4 payments, one now and one every 3 months, then it ends by itself. You can stop it early at any time with one click, with no fee: nothing more is charged and you keep the months already paid. Every payment can be refunded in full within 7 days.</p>
           <div class="currency-switch" role="group" aria-label="Show prices in">
             <button type="button" class="btn btn-ghost btn-sm" data-currency="INR" aria-pressed="true">₹ INR</button>
             <button type="button" class="btn btn-ghost btn-sm" data-currency="USD" aria-pressed="false">$ USD</button>
@@ -114,6 +114,7 @@
           <article class="plan-card reveal" style="--d:1" id="plan-at-cost">
             <p class="plan-name">1 · Belvoid AI at cost</p>
             <p class="plan-price"><strong data-price="ai_3m_150">₹150</strong> for 3 months</p>
+            <p class="plan-autopay">or <b data-price="ai_autopay_129">₹129</b> every 3 months on 1-year auto-pay</p>
             <ul>
               <li>AI runs on Belvoid's Claude, Gemini and Sarvam accounts. Nothing to set up</li>
               <li>You pay the <b>real market price</b> per token, with <b>zero markup</b>, from a prepaid AI balance</li>
@@ -122,10 +123,13 @@
             </ul>
             <p class="plan-ex" data-ex="atcost">A typical 10-minute video with every AI role costs about ₹6 on Saver, ₹24 on Balanced or ₹56 on Best.</p>
             <button type="button" class="btn btn-ghost" data-buy-pack="ai_3m_150">Get 3 months for <span data-price="ai_3m_150">₹150</span></button>
+            <button type="button" class="btn btn-ghost btn-autopay" data-buy-pack="ai_autopay_129">Start auto-pay · <span data-price="ai_autopay_129">₹129</span></button>
+            <p class="autopay-terms">Auto-pay: <span data-price="ai_autopay_129">₹129</span> now, then every 3 months, 4 payments in all (1 year), then it stops. Stop early anytime, no fee.</p>
           </article>
           <article class="plan-card reveal" style="--d:2" id="plan-own-ai">
             <p class="plan-name">2 · Your own AI</p>
             <p class="plan-price"><strong data-price="own_ai_3m_200">₹200</strong> for 3 months</p>
+            <p class="plan-autopay">or <b data-price="own_ai_autopay_150">₹150</b> every 3 months on 1-year auto-pay</p>
             <ul>
               <li>Everything in plan 1</li>
               <li>Plus: connect <b>your own</b> OpenRouter, Claude or Gemini account in Belvoid Studio for PC. The provider bills you directly; Belvoid never touches that money</li>
@@ -134,6 +138,8 @@
             </ul>
             <p class="plan-ex" data-ex="own">Jobs your account can't do (transcribing and voice need a Gemini key) run at cost from your AI balance instead, and say so first.</p>
             <button type="button" class="btn btn-ghost" data-buy-pack="own_ai_3m_200">Get 3 months for <span data-price="own_ai_3m_200">₹200</span></button>
+            <button type="button" class="btn btn-ghost btn-autopay" data-buy-pack="own_ai_autopay_150">Start auto-pay · <span data-price="own_ai_autopay_150">₹150</span></button>
+            <p class="autopay-terms">Auto-pay: <span data-price="own_ai_autopay_150">₹150</span> now, then every 3 months, 4 payments in all (1 year), then it stops. Stop early anytime, no fee.</p>
           </article>
           <article class="plan-card plan-main reveal" style="--d:3" id="plan-lifetime">
             <p class="plan-name">Lifetime · best value</p>
@@ -142,14 +148,18 @@
               <li><b>Everything in plans 1 and 2, for life.</b> No renewals, ever</li>
               <li>Your own AI account in Studio, plus AI at cost from your balance</li>
               <li>Every future AI tool and price-table update included</li>
-              <li>Costs less than two years of plan 2</li>
+              <li>Costs less than two years of plan 2 bought 3 months at a time</li>
             </ul>
             <p class="plan-ex">The AI itself is still paid at cost: by your own account, or from your AI balance.</p>
             <button type="button" class="btn btn-solid" data-buy-pack="lifetime_1500">Get Lifetime for <span data-price="lifetime_1500">₹1,500</span></button>
           </article>
         </div>
+        <div class="autopay-box" id="autopayBox" hidden>
+          <p class="autopay-line" id="autopayLine"></p>
+          <button type="button" class="btn btn-ghost btn-sm" id="autopayOff">Turn off auto-pay</button>
+        </div>
         <p class="pack-status" id="packStatus" role="status" aria-live="polite"></p>
-        <p class="packs-foot" id="plansFoot">Payments by Razorpay: UPI, cards, net banking and wallets in India; international cards in US dollars elsewhere. The price shown is the full price you pay to Belvoid; your bank may add its own foreign-exchange charge. Sign in with Google first so the plan lands on your account; use the same account in Belvoid Studio. On plan 1 now? The plan 2 button charges only the <span data-price="own_ai_upgrade_50">₹50</span> difference and keeps your end date. Bought the old one-time ₹150 or ₹200 unlock before 13 December 2026? It stays yours for life.</p>
+        <p class="packs-foot" id="plansFoot">Payments by Razorpay: UPI, cards, net banking and wallets in India; international cards in US dollars elsewhere. The price shown is the full price you pay to Belvoid; your bank may add its own foreign-exchange charge. Sign in with Google first so the plan lands on your account; use the same account in Belvoid Studio. On one-time plan 1 now? The plan 2 button charges only the <span data-price="own_ai_upgrade_50">₹50</span> difference and keeps your end date. On plan 1 auto-pay? Start plan 2 auto-pay instead: your days carry over and the old auto-pay stops by itself. Auto-pay uses a UPI AutoPay or card e-mandate that you approve once at checkout; your bank tells you at least 24 hours before each charge. Bought the old one-time ₹150 or ₹200 unlock before 13 December 2026? It stays yours for life.</p>
       </div>
     </section>
 
@@ -164,7 +174,7 @@
           <table class="cmp-table" id="compareTable">
             <thead><tr><th>Action</th><th>Free</th><th>1 · AI at cost</th><th>2 · Your own AI and Lifetime</th></tr></thead>
             <tbody>
-              <tr><td>Plan price</td><td>₹0</td><td><span data-price="ai_3m_150">₹150</span> for 3 months</td><td><span data-price="own_ai_3m_200">₹200</span> for 3 months, or <span data-price="lifetime_1500">₹1,500</span> for life</td></tr>
+              <tr><td>Plan price</td><td>₹0</td><td><span data-price="ai_3m_150">₹150</span> for 3 months, or <span data-price="ai_autopay_129">₹129</span> every 3 months on 1-year auto-pay</td><td><span data-price="own_ai_3m_200">₹200</span> for 3 months, <span data-price="own_ai_autopay_150">₹150</span> every 3 months on 1-year auto-pay, or <span data-price="lifetime_1500">₹1,500</span> for life</td></tr>
               <tr><td>Who pays the AI provider</td><td>Welcome credits</td><td>Belvoid, at cost, from your AI balance</td><td>You, on your own account</td></tr>
               <tr><td>Markup on AI</td><td>Credit prices</td><td>None</td><td>None, Belvoid is not involved</td></tr>
             </tbody>
@@ -254,7 +264,15 @@
           </details>
           <details>
             <summary>Does a 3-month plan renew automatically?</summary>
-            <p>No. Belvoid never saves your card and never charges you again without you pressing buy. A week before the end, Studio shows a reminder. When it ends, AI pauses (editing stays free), your AI balance stays on your account, and renewing turns it back on. Renew early and the new 3 months start when the current ones end.</p>
+            <p>The one-time 3-month plan never does: Belvoid never charges you again without you pressing buy. A week before the end, Studio shows a reminder. When it ends, AI pauses (editing stays free), your AI balance stays on your account, and renewing turns it back on. Renew early and the new 3 months start when the current ones end.</p>
+          </details>
+          <details>
+            <summary>How does 1-year auto-pay work?</summary>
+            <p>It is the same plan for less: <span data-price="ai_autopay_129">₹129</span> (AI at cost) or <span data-price="own_ai_autopay_150">₹150</span> (Your own AI) every 3 months instead of <span data-price="ai_3m_150">₹150</span> or <span data-price="own_ai_3m_200">₹200</span>. At checkout you approve a UPI AutoPay or card e-mandate once, through Razorpay. You pay the first 3 months straight away, then Razorpay charges the same amount every 3 months, 4 payments in all. After the 4th it stops by itself; we never extend it without you starting a new year. Your bank or UPI app tells you at least 24 hours before each charge, and Studio shows the next charge date.</p>
+          </details>
+          <details>
+            <summary>Can I stop auto-pay before the year is over?</summary>
+            <p>Yes, at any time and with no fee: press "Turn off auto-pay" on this page or in Studio › AI › AI &amp; costs, or cancel the mandate in your UPI app or bank. Nothing more is charged after that, you keep the months you already paid for, and the auto-pay price of those months is not taken back. If a renewal charge surprised you, ask within 7 days for a full refund of that charge. If a charge fails, Razorpay retries it for a few days; if it still fails, auto-pay turns off and your plan runs to its end date.</p>
           </details>
           <details>
             <summary>Why US dollars outside India?</summary>

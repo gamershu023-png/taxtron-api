@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 delete process.env.FIREBASE_SERVICE_ACCOUNT;
-const { handleAccount, DELETE_CONFIRM_PHRASE, hashId } = await import("../api/_lib/account.js");
+const { handleAccount, deleteAccount, DELETE_CONFIRM_PHRASE, hashId } = await import("../api/_lib/account.js");
 const uploadUrl = (await import("../api/upload-url.js")).default;
 
 /* ---------- fake Firestore with subcollections ---------- */
@@ -150,6 +150,23 @@ await test("delete erases the account but keeps billing records under a hash", a
   assert.equal(recs.length, 2);
   for (const k of recs) assert.ok(!JSON.stringify(db.store.get(k)).includes("u1"), "archive must not hold the uid");
   assert.ok(db.store.has(`deleted_accounts/${hashId("a@b.c", "belvoid-email")}`));
+});
+
+await test("delete stops a running auto-pay first, and deletes nothing if that fails", async () => {
+  const mk = () => fakeDb({ ...seed(), "users/u1/wallet/byok_pass": { plan: "at_cost", autopay: { subscriptionId: "sub_1", status: "active" } } });
+  const cancelled = [];
+  const db = mk();
+  const r = await deleteAccount(db, fakeAuth({ uid: "u1" }), { uid: "u1", auth_time: now - 60 }, { now: now * 1000, storageCleanup: async () => true, cancelAutopay: async (id) => void cancelled.push(id) });
+  assert.equal(r.autopayCancelled, true);
+  assert.deepEqual(cancelled, ["sub_1"]);
+  const db2 = mk();
+  const auth2 = fakeAuth({ uid: "u1" });
+  await assert.rejects(
+    deleteAccount(db2, auth2, { uid: "u1", auth_time: now - 60 }, { now: now * 1000, storageCleanup: async () => true, cancelAutopay: async () => { throw Object.assign(new Error("no"), { statusCode: 502 }); } }),
+    /no/
+  );
+  assert.ok(db2.store.has("users/u1/wallet/byok_pass"), "nothing deleted");
+  assert.deepEqual(auth2.deleted, []);
 });
 
 /* ---------- static site checks ---------- */

@@ -10,7 +10,23 @@ import {
   creditWalletTopUp,
   reverseWalletTopUp
 } from "./_lib/wallet.js";
-import { PLANS, planProductFor, planSpecForOrder, isPlanProduct, grantPlan, revokePlan, getPlanStatus, plansPayload, purchaseCheck, priceIn } from "./_lib/byok-pass.js";
+import {
+  PLANS,
+  planProductFor,
+  planSpecForOrder,
+  isPlanProduct,
+  grantPlan,
+  revokePlan,
+  getPlanStatus,
+  plansPayload,
+  purchaseCheck,
+  priceIn,
+  AUTOPAY_PRODUCT,
+  AUTOPAY_CYCLES,
+  autopaySpecForNotes,
+  setAutopay,
+  describeAutopay
+} from "./_lib/byok-pass.js";
 import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, reverseAiTopUp } from "./_lib/ai-balance.js";
 
 /**
@@ -21,6 +37,7 @@ import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, rever
  *   POST /api/verify-export-payment -> ?action=verify-payment (checkout handler result)
  *   POST /api/razorpay-webhook      -> ?action=webhook        (Razorpay server-to-server events)
  *   GET  /api/credit-packs          -> ?action=packs          (public price list)
+ *   POST /api/autopay               -> ?action=autopay        (signed-in user: {op:"status"|"cancel"})
  *
  * Trust rules:
  *   - Prices, credits and the buyer's uid are fixed server-side when the order is created
@@ -34,6 +51,14 @@ import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, rever
  *     renew by themselves. Old ids (ai_unlock_150, own_ai_200, byok_pass_3m) buy the 3-month plan;
  *     old orders created with them still grant what they were sold as. Idempotent per payment id,
  *     a refund undoes that grant.
+ *   - 1-year auto-pay (2.17.0): ai_autopay_129 / own_ai_autopay_150 create a Razorpay Subscription
+ *     (plan of 3 months x 4 charges, created on first use and cached in billing_config/razorpay_plans).
+ *     Checkout returns razorpay_subscription_id; verify checks HMAC(payment_id|subscription_id).
+ *     Webhook: subscription.charged grants 92 days per charge (idempotent per payment id, so verify +
+ *     webhook + payment.captured never double-grant); authenticated/activated/pending/halted/
+ *     cancelled/completed/paused/resumed update users/{uid}/wallet/byok_pass.autopay. halted (Razorpay
+ *     gave up retrying) cancels the subscription. A refund of an auto-pay charge cancels auto-pay too.
+ *     Switching AI at cost auto-pay -> Your own AI auto-pay cancels the old one after the first charge.
  *   - AI balance top-ups (ai_balance_100/250/500/1000 in ₹, ai_balance_usd_2/5/10/20 in US$),
  *     api/_lib/ai-balance.js: only for users with a plan; spent at real provider prices, a refund
  *     takes back what is left.
@@ -190,6 +215,7 @@ async function handleCreateOrder(req, body, res) {
   const { tier = "", packId = "", pack = "", projectTitle = "Belvoid Studio" } = body;
 
   const planSpec = planProductFor(packId || pack);
+  if (planSpec?.autopay) return handleCreateAutopay(req, res, { keyId, testMode, spec: planSpec, body });
   if (planSpec) return handleCreatePlanOrder(req, res, { keyId, testMode, spec: planSpec, body });
   const topup = topupFor(packId || pack);
   if (topup) return handleCreateTopupOrder(req, res, { keyId, testMode, topup });
@@ -221,7 +247,7 @@ async function handleCreatePlanOrder(req, res, { keyId, testMode, spec, body = {
     // Never charge the full Your own AI price to someone who only needs the upgrade.
     spec = check.swapTo;
   } else if (check) {
-    return res.status(409).json({ error: check.error, code: check.code, plan: curPlan, expiresAt: cur?.expiresAt || null });
+    return res.status(409).json({ error: check.error, code: check.code, plan: curPlan, expiresAt: cur?.expiresAt || null, ...(check.switchTo ? { switchTo: check.switchTo } : {}) });
   }
   const { currency, usdFallback } = chargeCurrency(req, body, spec);
   const amount = priceIn(spec, currency);
@@ -269,6 +295,231 @@ async function handleCreateTopupOrder(req, res, { keyId, testMode, topup }) {
     notes: { product: AI_BALANCE_PRODUCT, packId: topup.id, packName: topup.label, amountInr: String(topup.amountInr), uid, userId: uid }
   });
   return res.status(200).json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId, testMode, packId: topup.id, kind: "ai_balance", amountInr: topup.amountInr, displayInr: topup.amountInr, usdFallback, label: topup.label });
+}
+
+
+/* ------------------------------------------------------------------ auto-pay (Razorpay Subscriptions) */
+
+/**
+ * Razorpay plan id for an auto-pay spec in a currency: cached in Firestore, else found by its notes
+ * among the account's plans, else created (period monthly, interval 3). A price change makes a new key,
+ * so existing subscriptions keep the price they were sold at.
+ */
+async function razorpayPlanId(req, db, spec, currency) {
+  const amount = priceIn(spec, currency);
+  const key = `${spec.id}_${currency}_${amount}`;
+  const ref = db ? db.doc("billing_config/razorpay_plans") : null;
+  if (ref) {
+    const snap = await ref.get().catch(() => null);
+    const hit = snap && snap.exists ? snap.data()?.[key] : null;
+    if (hit) return hit;
+  }
+  let id = "";
+  try {
+    const list = await razorpayApi(req, "GET", "/plans?count=100");
+    id = (list.items || []).find((p) => p?.notes?.belvoidKey === key)?.id || "";
+  } catch {
+    // listing is only a shortcut
+  }
+  if (!id) {
+    const plan = await razorpayApi(req, "POST", "/plans", {
+      period: "monthly",
+      interval: 3,
+      item: { name: spec.name, amount, currency, description: "Belvoid 1-year auto-pay: charged every 3 months, 4 times" },
+      notes: { belvoidKey: key, packId: spec.id, plan: spec.plan }
+    });
+    id = plan.id;
+  }
+  if (ref && id) await ref.set({ [key]: id }, { merge: true }).catch(() => {});
+  return id;
+}
+
+async function handleCreateAutopay(req, res, { keyId, testMode, spec, body = {} }) {
+  const uid = await verifiedUid(req);
+  if (!uid) return res.status(401).json({ error: "Sign in with Google before you start auto-pay, so it is linked to your account.", code: "AUTH_REQUIRED" });
+  const db = await getAdminDb(req);
+  if (!db) throw httpError(503, "Firebase Admin is not configured on Vercel; cannot start auto-pay.");
+  const cur = await getPlanStatus(db, uid).catch(() => null);
+  const check = purchaseCheck(spec, cur);
+  if (check) return res.status(409).json({ error: check.error, code: check.code, plan: cur?.plan || "none", expiresAt: cur?.expiresAt || null });
+  const { currency, usdFallback } = chargeCurrency(req, body, spec);
+  let sub;
+  try {
+    const planId = await razorpayPlanId(req, db, spec, currency);
+    sub = await razorpayApi(req, "POST", "/subscriptions", {
+      plan_id: planId,
+      total_count: AUTOPAY_CYCLES,
+      quantity: 1,
+      customer_notify: 1,
+      expire_by: Math.floor(Date.now() / 1000) + 2 * 86400,
+      notes: { product: AUTOPAY_PRODUCT, packId: spec.id, packName: spec.name, plan: spec.plan, term: `${AUTOPAY_CYCLES}x3m`, uid, userId: uid }
+    });
+  } catch (err) {
+    console.error("[autopay] subscription create failed:", err?.message);
+    if (err.statusCode === 400 || err.statusCode === 401 || err.statusCode === 403) {
+      throw httpError(503, "Auto-pay is not switched on for Belvoid's Razorpay account yet. Pick the one-time 3-month plan for now.", { code: "AUTOPAY_UNAVAILABLE" });
+    }
+    throw err;
+  }
+  return res.status(200).json({
+    subscriptionId: sub.id,
+    amount: priceIn(spec, currency),
+    currency,
+    keyId,
+    testMode,
+    packId: spec.id,
+    packName: spec.name,
+    kind: "ai_autopay",
+    plan: spec.plan,
+    lifetime: false,
+    termDays: 90,
+    autoRenew: true,
+    cycles: AUTOPAY_CYCLES,
+    everyMonths: 3,
+    displayInr: spec.displayInr,
+    displayUsd: spec.usdCents / 100,
+    usdFallback,
+    label: spec.label
+  });
+}
+
+/** Subscription for a payment (its invoice names it), or null. */
+async function subscriptionForPayment(req, payment) {
+  const subId = payment?.subscription_id || "";
+  if (subId) return razorpayApi(req, "GET", `/subscriptions/${encodeURIComponent(subId)}`);
+  if (!payment?.invoice_id) return null;
+  const inv = await razorpayApi(req, "GET", `/invoices/${encodeURIComponent(payment.invoice_id)}`).catch(() => null);
+  if (!inv?.subscription_id) return null;
+  return razorpayApi(req, "GET", `/subscriptions/${encodeURIComponent(inv.subscription_id)}`);
+}
+
+function autopayRecord(sub, spec, currency, extra = {}) {
+  return {
+    packId: spec.id,
+    plan: spec.plan,
+    currency,
+    amount: priceIn(spec, currency),
+    status: String(sub?.status || "active"),
+    totalCount: Number(sub?.total_count) || AUTOPAY_CYCLES,
+    paidCount: Number(sub?.paid_count) || 0,
+    nextChargeAtMs: Number(sub?.charge_at || sub?.current_end || 0) * 1000 || null,
+    ...extra
+  };
+}
+
+async function cancelSubscription(req, subscriptionId) {
+  try {
+    return await razorpayApi(req, "POST", `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, { cancel_at_cycle_end: false });
+  } catch (err) {
+    // Already cancelled / completed: fine.
+    if (err.statusCode === 400) return { id: subscriptionId, status: "cancelled", already: true };
+    throw err;
+  }
+}
+
+/** Grant one paid auto-pay charge, using only what Razorpay reports. */
+async function grantAutopayCharge(req, sub, payment) {
+  const spec = autopaySpecForNotes(sub?.notes || {});
+  if (!spec) return { skipped: "not_an_autopay_subscription" };
+  const uid = cleanUid(sub.notes.uid || sub.notes.userId);
+  if (!uid) throw httpError(409, "Subscription has no buyer account; not granting.");
+  const cur = String(payment.currency || "INR").toUpperCase() === "USD" ? "USD" : "INR";
+  const expected = priceIn(spec, cur);
+  let status = payment.status;
+  if (Number(payment.amount) !== expected) throw httpError(409, "Payment amount does not match the auto-pay price.");
+  if (status === "authorized") {
+    const captured = await razorpayApi(req, "POST", `/payments/${encodeURIComponent(payment.id)}/capture`, { amount: expected, currency: cur });
+    status = captured.status;
+  }
+  if (status !== "captured") return { skipped: `payment_${status || "unknown"}`, uid };
+  if (Number(payment.amount_refunded) > 0 || payment.refund_status) return { skipped: "payment_refunded", uid };
+  const db = await getAdminDb(req);
+  if (!db) throw httpError(503, "Firebase Admin is not configured on Vercel; cannot unlock.");
+  const record = autopayRecord(sub, spec, cur, { status: "active", startedAt: new Date((Number(sub.start_at) || Number(sub.created_at) || Date.now() / 1000) * 1000).toISOString() });
+  const pass = await grantPlan(db, uid, { paymentId: payment.id, orderId: payment.order_id || "", productId: spec.id, currency: cur, amount: expected, subscriptionId: sub.id, autopay: record });
+  // Switched from another auto-pay (AI at cost -> Your own AI): stop the old one now.
+  const prev = pass.previousAutopay;
+  if (prev?.subscriptionId && prev.subscriptionId !== sub.id && ["authenticated", "active", "pending", "resumed", "created"].includes(String(prev.status))) {
+    await cancelSubscription(req, prev.subscriptionId).catch((e) => console.error("[autopay] could not cancel the old subscription", prev.subscriptionId, e?.message));
+  }
+  return { uid, pass, spec };
+}
+
+/** Webhook subscription.* events. */
+async function handleSubscriptionEvent(req, res, type, payload) {
+  const subEntity = payload.subscription?.entity || null;
+  if (!subEntity?.id) return res.status(200).json({ ok: true, ignored: "no_subscription" });
+  // Read it back from Razorpay so the notes and status can be trusted as current.
+  const sub = await razorpayApi(req, "GET", `/subscriptions/${encodeURIComponent(subEntity.id)}`).catch(() => subEntity);
+  const spec = autopaySpecForNotes(sub.notes || subEntity.notes || {});
+  if (!spec) return res.status(200).json({ ok: true, ignored: "not_a_belvoid_subscription" });
+  const uid = cleanUid(sub.notes?.uid || sub.notes?.userId);
+  if (!uid) return res.status(200).json({ ok: true, ignored: "no_buyer" });
+
+  if (type === "subscription.charged") {
+    const pe = payload.payment?.entity;
+    if (!pe?.id) return res.status(200).json({ ok: true, ignored: "no_payment" });
+    const payment = await razorpayApi(req, "GET", `/payments/${encodeURIComponent(pe.id)}`);
+    const g = await grantAutopayCharge(req, sub, payment);
+    return res.status(200).json({ ok: true, event: type, kind: "ai_autopay", granted: Boolean(g.pass && !g.pass.alreadyGranted), alreadyGranted: Boolean(g.pass?.alreadyGranted), skipped: g.skipped || undefined });
+  }
+
+  const db = await getAdminDb(req);
+  if (!db) throw httpError(503, "Firebase Admin is not configured on Vercel.");
+  const cur = String(payload.payment?.entity?.currency || "").toUpperCase() === "USD" ? "USD" : "INR";
+  const map = {
+    "subscription.authenticated": "authenticated",
+    "subscription.activated": "active",
+    "subscription.resumed": "active",
+    "subscription.pending": "pending",
+    "subscription.halted": "halted",
+    "subscription.paused": "paused",
+    "subscription.cancelled": "cancelled",
+    "subscription.completed": "completed",
+    "subscription.expired": "expired"
+  };
+  const status = map[type];
+  if (!status) return res.status(200).json({ ok: true, ignored: type });
+  const at = new Date().toISOString();
+  const extra = status === "pending" ? { failedAt: at } : status === "halted" ? { failedAt: at, cancelledAt: at, cancelledBy: "payment_failed" } : status === "cancelled" ? { cancelledAt: at } : {};
+  const patch = { ...autopayRecord(sub, spec, cur), status, ...extra };
+  // An event for a subscription we have not seen yet (authenticated before its first charge) may
+  // only take the record when no other auto-pay is running.
+  const r = await setAutopay(db, uid, sub.id, patch, { adopt: status === "authenticated" || status === "active" });
+  if (status === "halted") {
+    // Razorpay stopped retrying: end it so a later retry can never charge without the buyer.
+    await cancelSubscription(req, sub.id).catch(() => {});
+  }
+  return res.status(200).json({ ok: true, event: type, kind: "ai_autopay", status, updated: r.updated });
+}
+
+/** POST /api/autopay {op:"status"|"cancel"}: the signed-in user's auto-pay. */
+async function handleAutopay(req, body, res) {
+  const uid = await verifiedUid(req);
+  if (!uid) return res.status(401).json({ error: "Sign in to manage auto-pay.", code: "AUTH_REQUIRED" });
+  const db = await getAdminDb(req);
+  if (!db) throw httpError(503, "Firebase Admin is not configured on Vercel.");
+  const op = String(body.op || "status").toLowerCase();
+  const status = await getPlanStatus(db, uid);
+  if (op === "status") return res.status(200).json({ ok: true, pass: status, autopay: status.autopay });
+  if (op !== "cancel") return res.status(400).json({ error: "Unknown auto-pay action.", code: "BAD_OP" });
+  const snap = await db.doc(`users/${uid}/wallet/byok_pass`).get();
+  const ap = snap && snap.exists ? snap.data()?.autopay : null;
+  if (!ap?.subscriptionId || !describeAutopay(ap).on) {
+    return res.status(200).json({ ok: true, alreadyOff: true, pass: status, autopay: status.autopay });
+  }
+  const sub = await cancelSubscription(req, ap.subscriptionId);
+  const at = new Date().toISOString();
+  await setAutopay(db, uid, ap.subscriptionId, { status: "cancelled", cancelledAt: at, cancelledBy: "user", nextChargeAtMs: null });
+  const after = await getPlanStatus(db, uid);
+  return res.status(200).json({
+    ok: true,
+    cancelled: true,
+    razorpayStatus: sub?.status || "cancelled",
+    message: after.expiresAt ? `Auto-pay is off. Nothing more will be charged. Your plan runs until ${after.expiresAt.slice(0, 10)}.` : "Auto-pay is off. Nothing more will be charged.",
+    pass: after,
+    autopay: after.autopay
+  });
 }
 
 /** Grant the plan for a paid plan order, using only what Razorpay reports. */
@@ -371,7 +622,44 @@ async function creditFromOrder(req, order, payment) {
 
 async function handleVerifyPayment(req, body, res) {
   const { keySecret } = razorpayKeys();
-  const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = body;
+  const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature, razorpay_subscription_id: subscriptionId } = body;
+
+  if (subscriptionId && paymentId && signature && !orderId) {
+    // Auto-pay checkout: Razorpay signs payment_id|subscription_id.
+    if (!timingSafeHexEqual(hmacHex(keySecret, `${paymentId}|${subscriptionId}`), String(signature))) {
+      return res.status(400).json({ verified: false, error: "Invalid payment signature." });
+    }
+    const [sub, payment] = await Promise.all([
+      razorpayApi(req, "GET", `/subscriptions/${encodeURIComponent(subscriptionId)}`),
+      razorpayApi(req, "GET", `/payments/${encodeURIComponent(paymentId)}`)
+    ]);
+    if (!autopaySpecForNotes(sub.notes || {})) return res.status(409).json({ verified: false, error: "Payment could not be matched to a Belvoid purchase." });
+    const callerUid = await verifiedUid(req).catch(() => "");
+    const ownerUid = cleanUid(sub.notes?.uid || sub.notes?.userId);
+    if (callerUid && ownerUid && callerUid !== ownerUid) return res.status(403).json({ verified: false, error: "This payment belongs to a different account." });
+    const g = await grantAutopayCharge(req, sub, payment);
+    if (!g.pass) {
+      const reason = g.skipped || "not_granted";
+      return res.status(reason === "payment_refunded" ? 409 : 402).json({
+        verified: false,
+        reason,
+        error: reason === "payment_refunded" ? "This payment was refunded, so nothing was added." : "Razorpay has not confirmed this payment yet. If money left your account, the plan is added automatically within a few minutes."
+      });
+    }
+    return res.status(200).json({
+      verified: true,
+      kind: "ai_plan",
+      autopay: g.pass.autopay,
+      packId: g.spec.id,
+      packName: g.spec.name,
+      amountInr: g.spec.amountInr,
+      plan: g.pass.plan,
+      pass: { active: g.pass.active, plan: g.pass.plan, ownAi: g.pass.ownAi, atCost: g.pass.atCost, lifetime: g.pass.lifetime, expiresAt: g.pass.expiresAt, daysLeft: g.pass.daysLeft, autopay: g.pass.autopay },
+      alreadyGranted: Boolean(g.pass.alreadyGranted),
+      subscriptionId,
+      paymentId
+    });
+  }
 
   if (!orderId || !paymentId || !signature) {
     return res.status(400).json({ verified: false, error: "Missing Razorpay payment details." });
@@ -598,6 +886,17 @@ async function handleWebhook(req, res) {
   const payload = event.payload || {};
   const paymentEntity = payload.payment?.entity || null;
 
+  if (type.startsWith("subscription.")) return handleSubscriptionEvent(req, res, type, payload);
+
+  if ((type === "payment.captured" || type === "order.paid") && paymentEntity && (paymentEntity.invoice_id || paymentEntity.subscription_id)) {
+    // An auto-pay charge. subscription.charged grants it; this is the backup if that event is lost.
+    const payment = await razorpayApi(req, "GET", `/payments/${encodeURIComponent(paymentEntity.id)}`);
+    const sub = await subscriptionForPayment(req, payment);
+    if (!sub || !autopaySpecForNotes(sub.notes || {})) return res.status(200).json({ ok: true, ignored: "not_a_belvoid_subscription" });
+    const g = await grantAutopayCharge(req, sub, payment);
+    return res.status(200).json({ ok: true, event: type, kind: "ai_autopay", granted: Boolean(g.pass && !g.pass.alreadyGranted), alreadyGranted: Boolean(g.pass?.alreadyGranted), skipped: g.skipped || undefined });
+  }
+
   if (type === "payment.captured" || type === "order.paid") {
     const orderId = payload.order?.entity?.id || paymentEntity?.order_id;
     if (!orderId || !paymentEntity) return res.status(200).json({ ok: true, ignored: "no_order" });
@@ -635,7 +934,20 @@ async function handleWebhook(req, res) {
     const refund = payload.refund?.entity || null;
     const paymentId = refund?.payment_id || paymentEntity?.id;
     if (!paymentId || !refund?.id) return res.status(200).json({ ok: true, ignored: "no_payment" });
-    const payment = paymentEntity && paymentEntity.order_id ? paymentEntity : await razorpayApi(req, "GET", `/payments/${encodeURIComponent(paymentId)}`);
+    const payment = paymentEntity && (paymentEntity.order_id || paymentEntity.invoice_id) ? paymentEntity : await razorpayApi(req, "GET", `/payments/${encodeURIComponent(paymentId)}`);
+    if (payment.invoice_id || payment.subscription_id) {
+      // Refund of an auto-pay charge: take its days back and stop auto-pay.
+      const sub = await subscriptionForPayment(req, payment);
+      if (!sub || !autopaySpecForNotes(sub.notes || {})) return res.status(200).json({ ok: true, ignored: "not_a_belvoid_subscription" });
+      const subUid = cleanUid(sub.notes?.uid || sub.notes?.userId);
+      if (!subUid) return res.status(200).json({ ok: true, ignored: "no_buyer" });
+      const sdb = await getAdminDb(req);
+      if (!sdb) throw httpError(503, "Firebase Admin is not configured on Vercel.");
+      const revoked = await revokePlan(sdb, subUid, { paymentId, refundId: refund.id });
+      if (["created", "authenticated", "active", "pending", "resumed"].includes(String(sub.status))) await cancelSubscription(req, sub.id).catch(() => {});
+      await setAutopay(sdb, subUid, sub.id, { status: "cancelled", cancelledAt: new Date().toISOString(), cancelledBy: "refund", nextChargeAtMs: null });
+      return res.status(200).json({ ok: true, event: type, kind: "ai_autopay", ...revoked });
+    }
     const order = await razorpayApi(req, "GET", `/orders/${encodeURIComponent(payment.order_id)}`);
     if (isPlanProduct(order.notes?.product) || order.notes?.product === AI_BALANCE_PRODUCT) {
       const passUid = cleanUid(order.notes?.uid || order.notes?.userId);
@@ -678,6 +990,7 @@ function resolveAction(req, body) {
 
   const urlStr = String(req.url || "").toLowerCase();
   if (urlStr.includes("razorpay-webhook")) return "webhook";
+  if (urlStr.includes("/api/autopay")) return "autopay";
   if (urlStr.includes("credit-packs")) return "packs";
   if (urlStr.includes("verify-export-payment")) return "verify-payment";
   if (urlStr.includes("create-export-order")) return "create-order";
@@ -726,10 +1039,12 @@ export default async function handler(req, res) {
       case "verify-export-payment":
       case "verify":
         return await handleVerifyPayment(req, body, res);
+      case "autopay":
+        return await handleAutopay(req, body, res);
       default:
         return res.status(400).json({
           error: `Unsupported action "${action}".`,
-          supportedActions: ["create-order", "verify-payment", "webhook", "packs"]
+          supportedActions: ["create-order", "verify-payment", "webhook", "packs", "autopay"]
         });
     }
   } catch (err) {

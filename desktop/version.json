@@ -1,20 +1,20 @@
 {
   "product": "Belvoid Studio",
   "engine": "Taxtron Engine",
-  "latestVersion": "2.16.0",
+  "latestVersion": "2.17.0",
   "minSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-13",
-  "title": "Belvoid Studio 2.16.0",
+  "title": "Belvoid Studio 2.17.0",
   "highlights": [
-    "Plans: Belvoid AI at cost is ₹150 for 3 months and Your own AI ₹200 for 3 months; they never renew by themselves, and buying again adds 3 months",
-    "New: Belvoid Lifetime, ₹1,500 once, with Your own AI and AI at cost for life",
-    "Outside India, prices are shown in US dollars ($1.99, $2.49, $17.99), with dollar AI balance top-ups",
-    "AI & costs shows how many days your plan has left, its end date and a reminder a week before it ends",
-    "Bought the one-time ₹150 or ₹200 unlock before today? It stays yours for life"
+    "New: 1-year auto-pay, the same plans for less: Belvoid AI at cost ₹129 and Your own AI ₹150 every 3 months (US$1.69 and US$1.89 abroad)",
+    "Auto-pay is 4 payments, one every 3 months, then it stops by itself; turn it off anytime in AI & costs with no fee, and keep the months you paid for",
+    "AI & costs shows when auto-pay charges next, how many payments are left, and warns you a few days before each charge or if a charge fails",
+    "One-time 3-month plans stay ₹150 and ₹200 and never renew by themselves; Lifetime stays ₹1,500",
+    "Terms, Refunds and Pricing & delivery explain auto-pay, cancelling and the bank's notice before each charge"
   ],
   "downloadUrl": "https://github.com/gamershu023-png/taxtron-api/releases/latest",
-  "installerFileName": "Belvoid Studio_2.16.0_x64-setup.exe",
+  "installerFileName": "Belvoid Studio_2.17.0_x64-setup.exe",
   "releaseNotesUrl": "https://belvoid.com/updates/",
   "mandatory": false,
-  "tagline": "3-month plans, Lifetime for ₹1,500, US$ prices abroad"
+  "tagline": "1-year auto-pay from ₹129 every 3 months, stop anytime"
 }

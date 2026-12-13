@@ -131,14 +131,20 @@ assert.equal(Buffer.from(wav, "base64").subarray(0, 4).toString(), "RIFF");
   const shared = await import("../edit/ai-prices.js");
   const srv = await import("../api/_lib/byok-pass.js");
   const bal = await import("../api/_lib/ai-balance.js");
-  for (const k of ["at_cost", "own_ai", "lifetime", "upgrade"]) {
+  for (const k of ["at_cost", "own_ai", "at_cost_autopay", "own_ai_autopay", "lifetime", "upgrade"]) {
     const s = srv.PLANS[k];
     const c = shared.PLAN_PRICES[s.id];
     assert.ok(c, `shared price for ${s.id}`);
     assert.equal(c.inr * 100, s.amountPaise, `${s.id} ₹`);
     assert.equal(Math.round(c.usd * 100), s.usdCents, `${s.id} $`);
     assert.equal(Boolean(c.lifetime), Boolean(s.lifetime));
+    assert.equal(Boolean(c.autopay), Boolean(s.autopay), `${s.id} auto-pay`);
   }
+  // Auto-pay is cheaper than the one-time pass, and Lifetime is unchanged.
+  assert.ok(shared.PLAN_PRICES.ai_autopay_129.inr < shared.PLAN_PRICES.ai_3m_150.inr && shared.PLAN_PRICES.ai_autopay_129.usd < shared.PLAN_PRICES.ai_3m_150.usd);
+  assert.ok(shared.PLAN_PRICES.own_ai_autopay_150.inr < shared.PLAN_PRICES.own_ai_3m_200.inr && shared.PLAN_PRICES.own_ai_autopay_150.usd < shared.PLAN_PRICES.own_ai_3m_200.usd);
+  assert.equal(srv.AUTOPAY_CYCLES, 4, "auto-pay is a 1-year plan: 4 charges");
+  assert.equal(shared.PLAN_PRICES.lifetime_1500.inr, 1500);
   assert.equal(shared.BALANCE_TOPUPS.INR.map((t) => t.id).join(), bal.TOPUPS.map((t) => t.id).join());
   assert.equal(shared.BALANCE_TOPUPS.USD.map((t) => `${t.id}:${t.adds}`).join(), bal.USD_TOPUPS.map((t) => `${t.id}:${t.amountInr}`).join());
   assert.equal(shared.formatPlanPrice("lifetime_1500", "INR"), "₹1,500");

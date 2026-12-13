@@ -23,6 +23,8 @@ export const BYOK_PASS_URL = "https://belvoid.com/pricing/?buy=own_ai_3m_200#pla
 export const AT_COST_URL = "https://belvoid.com/pricing/?buy=ai_3m_150#plans";
 export const LIFETIME_URL = "https://belvoid.com/pricing/?buy=lifetime_1500#plans";
 export const UPGRADE_URL = "https://belvoid.com/pricing/?buy=own_ai_upgrade_50#plans";
+export const AUTOPAY_AT_COST_URL = "https://belvoid.com/pricing/?buy=ai_autopay_129#plans";
+export const AUTOPAY_OWN_AI_URL = "https://belvoid.com/pricing/?buy=own_ai_autopay_150#plans";
 export const TOPUP_URL = "https://belvoid.com/pricing/?buy=ai_balance_250#ai-balance";
 export const PREFS_KEY = "belvoid_byok_v1";
 export const SPEND_KEY = "belvoid_byok_spend_v1";

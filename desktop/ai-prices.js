@@ -672,12 +672,15 @@ export function autoCutEstimate(tier = "essential", { durationSec = 60, at = Dat
   return out;
 }
 
-/* ---------- Belvoid plans (2.16.0): what the plans cost, in ₹ (India) and US$ (elsewhere) ----------
+/* ---------- Belvoid plans (2.16.0, auto-pay 2.17.0): what the plans cost, in ₹ (India) and US$ (elsewhere) ----------
    The server's copy is api/_lib/byok-pass.js (PLANS); tests/ai-prices.test.mjs checks they match. */
 export const PLAN_TERM_DAYS = 90;
 export const PLAN_PRICES = Object.freeze({
   ai_3m_150: Object.freeze({ id: "ai_3m_150", plan: "at_cost", name: "Belvoid AI at cost", inr: 150, usd: 1.99, termDays: 90 }),
   own_ai_3m_200: Object.freeze({ id: "own_ai_3m_200", plan: "own_ai", name: "Your own AI", inr: 200, usd: 2.49, termDays: 90 }),
+  // 1-year auto-pay (2.17.0): charged every 3 months, 4 times, then it ends. Stop early anytime, no fee.
+  ai_autopay_129: Object.freeze({ id: "ai_autopay_129", plan: "at_cost", name: "Belvoid AI at cost, auto-pay", inr: 129, usd: 1.69, termDays: 90, autopay: true, cycles: 4 }),
+  own_ai_autopay_150: Object.freeze({ id: "own_ai_autopay_150", plan: "own_ai", name: "Your own AI, auto-pay", inr: 150, usd: 1.89, termDays: 90, autopay: true, cycles: 4 }),
   lifetime_1500: Object.freeze({ id: "lifetime_1500", plan: "own_ai", name: "Belvoid Lifetime", inr: 1500, usd: 17.99, lifetime: true }),
   own_ai_upgrade_50: Object.freeze({ id: "own_ai_upgrade_50", plan: "own_ai", name: "Upgrade to Your own AI", inr: 50, usd: 0.59, upgrade: true })
 });

@@ -7,7 +7,7 @@
  */
 
 /** Fallback app version used in browser preview (Tauri reads the real one from tauri.conf.json). */
-export const APP_VERSION = "2.16.0";
+export const APP_VERSION = "2.17.0";
 export const APP_NAME = "Belvoid Studio";
 
 function getTauriGlobal() {

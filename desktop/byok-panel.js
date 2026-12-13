@@ -4,7 +4,8 @@
  * One place for everything about AI money:
  *   - Plans, side by side: Free (editing + welcome credits), ₹150 "Belvoid AI at cost" (AI balance
  *     spent at the provider's real price, zero markup), ₹200 "Your own AI" (your OpenRouter /
- *     Claude / Gemini account pays the provider directly). 3 months (no auto-renew) or Lifetime, 7-day refund.
+ *     Claude / Gemini account pays the provider directly). 3 months one-time (no auto-renew), 1-year
+ *     auto-pay (₹129 / ₹150 every 3 months x4, turn off here anytime: POST /api/autopay) or Lifetime, 7-day refund.
  *   - Quality level (Saver / Balanced / Best) for all AI roles in one click, and a model per role
  *     (director, transcriber, clip finder, writer, voice, reframer, designer) with why it matters
  *     and what it costs for a typical video.
@@ -28,6 +29,8 @@ import {
   AT_COST_URL,
   LIFETIME_URL,
   UPGRADE_URL,
+  AUTOPAY_AT_COST_URL,
+  AUTOPAY_OWN_AI_URL,
   TOPUP_URL,
   PROVIDERS,
   PROVIDER_IDS,
@@ -93,6 +96,10 @@ const CSS = `
 .bv-plan{border:1px solid #2a3449;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;background:#0f1420}
 .bv-plan.cur{border-color:#d6aa5c;box-shadow:0 0 0 1px #d6aa5c inset}
 .bv-plan b.price{font-size:20px;color:#f3e6c8}
+.bv-plan .btn+.btn{margin-top:4px}
+.bv-autopay{margin:10px 0 0;padding:8px 10px;border:1px solid #d6aa5c66;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.bv-autopay.warn{border-color:#e8a48f;color:#f1c4b6}
+.btn-danger{border-color:#e8a48f;color:#f1c4b6}
 .bv-plan ul{margin:0;padding-left:16px;line-height:1.5}
 .bv-plan .ex{font-size:11px;color:#c8d3e6;border-top:1px dashed #2a3449;padding-top:6px}
 .bv-levels{display:flex;gap:6px;flex-wrap:wrap}
@@ -212,6 +219,20 @@ export function installByok(host, registry) {
   // A week before a 3-month plan ends: one reminder a day (it never renews by itself).
   function remindRenewal() {
     const p = st.pass || {};
+    const ap = p.autopay || {};
+    if (ap.on) {
+      // Auto-pay: a heads-up 3 days before each charge (the bank also sends one 24 hours before).
+      const ms = ap.nextChargeAtMs || (ap.nextChargeAt ? Date.parse(ap.nextChargeAt) : 0);
+      if (ap.failing) return showToast(`Auto-pay for ${planName()} could not charge your card or UPI. Razorpay will retry; check your bank app. Your plan keeps working until ${p.expiresAt ? new Date(p.expiresAt).toLocaleDateString() : "its end date"}.`);
+      if (!ms || ms - Date.now() > 3 * 86_400_000) return;
+      const key = `ap:${ms}`;
+      try {
+        if (storage?.getItem("belvoid.renewReminder") === key) return;
+        storage?.setItem("belvoid.renewReminder", key);
+      } catch {}
+      showToast(`Auto-pay will charge ${apMoney(ap)} for ${planName()} on ${new Date(ms).toLocaleDateString()}. To stop it, open AI › AI & costs and turn auto-pay off.`);
+      return;
+    }
     if (p.lifetime || p.daysLeft == null || p.daysLeft > 7 || plan() === "none") return;
     const day = new Date().toISOString().slice(0, 10);
     try {
@@ -220,6 +241,7 @@ export function installByok(host, registry) {
     } catch {}
     showToast(`${planName()} ends in ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"}. It won't renew by itself: open AI › AI & costs to renew or get Lifetime.`);
   }
+  const apMoney = (ap) => (ap?.currency === "USD" ? `$${(Number(ap.amount) / 100).toFixed(2)}` : `₹${(Number(ap?.amount) / 100).toLocaleString("en-IN")}`);
   const atCost = () => plan() === "at_cost" || plan() === "own_ai";
   const ownAi = () => plan() === "own_ai";
 
@@ -510,10 +532,26 @@ export function installByok(host, registry) {
     const cc = displayCurrency();
     const price = (id) => formatPlanPrice(id, cc);
     const btn = (id, label, kind = "") => `<button type="button" class="btn btn-xs ${kind}" data-byok="buy" data-buy="${id}">${label}</button>`;
-    const pill = (on) => (on ? `<span class="pill ok">Your plan${lifetime ? " · for life" : p.daysLeft != null ? ` · ${p.daysLeft} days left` : ""}</span>` : "");
-    const atCostBtn = cur === "none" ? btn("ai_3m_150", `Get 3 months · ${price("ai_3m_150")}`, "btn-gold") : cur === "at_cost" && !lifetime ? btn("ai_3m_150", `Renew +3 months · ${price("ai_3m_150")}`) : "";
+    const ap = p.autopay || { on: false };
+    const pill = (on) => (on ? `<span class="pill ok">Your plan${lifetime ? " · for life" : ap.on ? " · auto-pay on" : p.daysLeft != null ? ` · ${p.daysLeft} days left` : ""}</span>` : "");
+    const auto = (id, label = `Auto-pay · ${price(id)} every 3 months`) => btn(id, label);
+    const atCostBtn =
+      cur === "none"
+        ? btn("ai_3m_150", `Get 3 months · ${price("ai_3m_150")}`, "btn-gold") + auto("ai_autopay_129")
+        : cur === "at_cost" && !lifetime
+          ? btn("ai_3m_150", `Renew +3 months · ${price("ai_3m_150")}`) + (ap.on ? "" : auto("ai_autopay_129"))
+          : "";
     const ownBtn =
-      cur === "none" ? btn("own_ai_3m_200", `Get 3 months · ${price("own_ai_3m_200")}`, "btn-gold") : cur === "at_cost" ? btn("own_ai_upgrade_50", `Upgrade · ${price("own_ai_upgrade_50")}`, "btn-gold") : cur === "own_ai" && !lifetime ? btn("own_ai_3m_200", `Renew +3 months · ${price("own_ai_3m_200")}`) : "";
+      cur === "none"
+        ? btn("own_ai_3m_200", `Get 3 months · ${price("own_ai_3m_200")}`, "btn-gold") + auto("own_ai_autopay_150")
+        : cur === "at_cost" && ap.on
+          ? auto("own_ai_autopay_150", `Switch auto-pay · ${price("own_ai_autopay_150")} every 3 months`)
+          : cur === "at_cost"
+            ? btn("own_ai_upgrade_50", `Upgrade · ${price("own_ai_upgrade_50")}`, "btn-gold") + auto("own_ai_autopay_150")
+            : cur === "own_ai" && !lifetime
+              ? btn("own_ai_3m_200", `Renew +3 months · ${price("own_ai_3m_200")}`) + (ap.on ? "" : auto("own_ai_autopay_150"))
+              : "";
+    const apNote = (id) => `<span class="muted">or <b>${price(id)}</b> every 3 months on 1-year auto-pay (4 payments, stop early anytime, no fee)</span>`;
     const lifeBtn = cur === "own_ai" && lifetime ? "" : btn("lifetime_1500", `Get Lifetime · ${price("lifetime_1500")}`, cur === "none" ? "" : "btn-gold");
     return `<div class="bv-plans">
       <div class="bv-plan ${cur === "none" ? "cur" : ""}">
@@ -524,14 +562,14 @@ export function installByok(host, registry) {
       </div>
       <div class="bv-plan ${cur === "at_cost" ? "cur" : ""}">
         <h4>Belvoid AI at cost ${pill(cur === "at_cost")}</h4>
-        <b class="price">${price("ai_3m_150")}</b><span class="muted">for 3 months, does not renew by itself</span>
+        <b class="price">${price("ai_3m_150")}</b><span class="muted">for 3 months, does not renew by itself</span>${apNote("ai_autopay_129")}
         <ul><li>AI runs on Belvoid's provider accounts</li><li>You pay the <b>real market price</b> per token, <b>zero markup</b>, from a prepaid AI balance</li><li>Pick Saver / Balanced / Best, or a model per AI role</li><li>No keys, nothing to set up</li></ul>
         <div class="ex">Typical 10-min video, all AI roles: about <b>${formatInr(typicalSaver.inr)}</b> on Saver, <b>${formatInr(levelCost({ level: "balanced" }).inr)}</b> on Balanced, <b>${formatInr(levelCost({ level: "best" }).inr)}</b> on Best.</div>
         ${atCostBtn}
       </div>
       <div class="bv-plan ${cur === "own_ai" && !lifetime ? "cur" : ""}">
         <h4>Your own AI ${pill(cur === "own_ai" && !lifetime)}</h4>
-        <b class="price">${price("own_ai_3m_200")}</b><span class="muted">for 3 months, does not renew by itself</span>
+        <b class="price">${price("own_ai_3m_200")}</b><span class="muted">for 3 months, does not renew by itself</span>${apNote("own_ai_autopay_150")}
         <ul><li>Everything in AI at cost</li><li>Plus: use <b>your own</b> OpenRouter, Claude or Gemini account. The provider bills you directly; Belvoid never touches that money</li><li>Gemini's free tier can make many actions free</li><li>Keys stay in Windows Credential Manager</li></ul>
         <div class="ex">Example: a Copilot plan on your Gemini 3.8 Flash ≈ ${formatInr(ownEx.inr)} paid to Google (₹0 within the free tier).</div>
         ${ownBtn}
@@ -539,14 +577,52 @@ export function installByok(host, registry) {
       <div class="bv-plan ${cur === "own_ai" && lifetime ? "cur" : ""}">
         <h4>Lifetime <span class="rec">Best value</span> ${pill(cur === "own_ai" && lifetime)}</h4>
         <b class="price">${price("lifetime_1500")}</b><span class="muted">once, for life</span>
-        <ul><li>Your own AI and AI at cost, for life</li><li>No renewals, ever</li><li>Costs less than two years of Your own AI</li></ul>
+        <ul><li>Your own AI and AI at cost, for life</li><li>No renewals, ever</li><li>Costs less than two years of Your own AI bought 3 months at a time</li></ul>
         <div class="ex">The AI itself is still paid at cost: by your own account, or from your AI balance.</div>
         ${lifeBtn}
       </div>
     </div>
+    ${autopayHtml(ap, p)}
     <p class="muted">${
-      lifetime ? "Your plan is for life." : p.expiresAt ? `Your plan ends on <b>${esc(new Date(p.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}</b> and will not renew by itself. Renewing early adds 3 months to that date.` : "3-month plans are paid once and never renew by themselves."
-    } Every plan can be refunded in full on request within 7 days. Your current level (${esc(LEVELS.find((l) => l.id === roles.level)?.label)}) makes a typical video ≈ ${formatInr(typical.inr)} (${formatUsd(typical.usd)}). Prices use ₹${USD_INR.rate} per $1 (${esc(USD_INR.checkedOn)}).${p.legacyPass ? " Your old 3-month pass is now Your own AI for life." : ""}</p>`;
+      lifetime
+        ? "Your plan is for life."
+        : ap.on
+          ? `Your plan runs until <b>${esc(fmtDay(p.expiresAt))}</b>; auto-pay adds 3 months with each payment.`
+          : p.expiresAt
+            ? `Your plan ends on <b>${esc(fmtDay(p.expiresAt))}</b> and will not renew by itself. Renewing early adds 3 months to that date.`
+            : "One-time 3-month plans never renew by themselves. 1-year auto-pay is optional: 4 payments, one every 3 months, then it stops; you can stop it early here at any time with no fee."
+    } Every payment can be refunded in full on request within 7 days. Your current level (${esc(LEVELS.find((l) => l.id === roles.level)?.label)}) makes a typical video ≈ ${formatInr(typical.inr)} (${formatUsd(typical.usd)}). Prices use ₹${USD_INR.rate} per $1 (${esc(USD_INR.checkedOn)}).${p.legacyPass ? " Your old 3-month pass is now Your own AI for life." : ""}</p>`;
+  }
+
+  function fmtDay(iso) {
+    return iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "the end date";
+  }
+
+  /** Auto-pay status and its off switch (two presses, so it is never hit by accident). */
+  function autopayHtml(ap, p) {
+    if (!ap?.on && ap?.endedReason !== "payment_failed") return "";
+    const name = ap.plan === "own_ai" ? "Your own AI" : "Belvoid AI at cost";
+    if (!ap.on) return `<div class="bv-autopay warn">Auto-pay for ${name} stopped because a payment failed. Your plan runs until <b>${esc(fmtDay(p.expiresAt))}</b>. Start auto-pay again or renew for 3 months when you are ready.</div>`;
+    const off = st.autopayConfirm
+      ? `<button type="button" class="btn btn-xs btn-danger" data-byok="autopay-off">Yes, turn off auto-pay</button> <button type="button" class="btn btn-xs" data-byok="autopay-keep">Keep it</button>`
+      : `<button type="button" class="btn btn-xs" data-byok="autopay-off">Turn off auto-pay</button>`;
+    const line = ap.failing
+      ? `The last auto-pay charge failed and Razorpay is retrying. Check your UPI app or card.`
+      : `Auto-pay is on: <b>${esc(apMoney(ap))}</b>${ap.nextChargeAt ? ` on <b>${esc(fmtDay(ap.nextChargeAt))}</b>` : " every 3 months"}, ${Number(ap.chargesLeft) || 0} of ${Number(ap.totalCount) || 4} payments left in this year, then it stops by itself.`;
+    return `<div class="bv-autopay${ap.failing ? " warn" : ""}"><span>${name}: ${line} Turning it off stops all further charges with no fee; you keep the months already paid.</span> ${off}</div>`;
+  }
+
+  async function autopayCall(op) {
+    let token = await walletClient?.getBearerToken?.(false).catch(() => null);
+    const send = (tok) => host.fetchWithTimeout(`${AI_API_BASE}/autopay`, { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: JSON.stringify({ op }) }, 20_000);
+    let res = await send(token);
+    if (res.status === 401 && token) {
+      token = await walletClient?.getBearerToken?.(true).catch(() => null);
+      res = await send(token);
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
   }
 
   function levelsHtml() {
@@ -677,7 +753,7 @@ export function installByok(host, registry) {
     if (body) body.innerHTML = bodyHtml();
   }
 
-  const BUY_URLS = { ai_3m_150: AT_COST_URL, own_ai_3m_200: BYOK_PASS_URL, own_ai_upgrade_50: UPGRADE_URL, lifetime_1500: LIFETIME_URL, ai_unlock_150: AT_COST_URL, own_ai_200: BYOK_PASS_URL };
+  const BUY_URLS = { ai_3m_150: AT_COST_URL, own_ai_3m_200: BYOK_PASS_URL, own_ai_upgrade_50: UPGRADE_URL, lifetime_1500: LIFETIME_URL, ai_autopay_129: AUTOPAY_AT_COST_URL, own_ai_autopay_150: AUTOPAY_OWN_AI_URL, ai_unlock_150: AT_COST_URL, own_ai_200: BYOK_PASS_URL };
 
   async function onClick(e) {
     const link = e.target.closest("[data-link]");
@@ -721,6 +797,29 @@ export function installByok(host, registry) {
       case "pricing":
         openExternalUrl("https://belvoid.com/pricing/").catch(() => window.open("https://belvoid.com/pricing/", "_blank", "noopener"));
         break;
+      case "autopay-keep":
+        st.autopayConfirm = false;
+        rerender();
+        break;
+      case "autopay-off": {
+        if (!st.autopayConfirm) {
+          st.autopayConfirm = true;
+          rerender();
+          break;
+        }
+        st.autopayConfirm = false;
+        b.disabled = true;
+        try {
+          const d = await autopayCall("cancel");
+          if (d.pass && st.pass) st.pass = { ...st.pass, autopay: d.autopay || d.pass.autopay };
+          showToast(d.message || "Auto-pay is off. Nothing more will be charged.");
+        } catch (err) {
+          showToast(`Auto-pay could not be turned off here (${err.message}). Try again, or turn it off at belvoid.com/pricing.`);
+        }
+        await refreshPass({ force: true });
+        rerender();
+        break;
+      }
       case "refresh":
         await refreshPass({ force: true });
         rerender();
@@ -899,9 +998,9 @@ export function installByok(host, registry) {
       className: "bv-pricing-intro",
       bodyHtml: `<ul class="bv-intro-list">
         <li><b>Editing stays free.</b> Your welcome credits keep working for AI.</li>
-        <li><b>Belvoid AI at cost, ${formatPlanPrice("ai_3m_150", displayCurrency())} for 3 months.</b> AI runs on our keys and you pay exactly what Claude, Gemini or Sarvam charge, with zero markup, from an AI balance you top up. A typical video costs about ${formatInr(ex.inr)}.</li>
-        <li><b>Your own AI, ${formatPlanPrice("own_ai_3m_200", displayCurrency())} for 3 months.</b> Everything above, plus connect your own OpenRouter, Claude or Gemini account and pay them directly.</li>
-        <li><b>Lifetime, ${formatPlanPrice("lifetime_1500", displayCurrency())} once.</b> Both, for life. 3-month plans never renew by themselves.</li>
+        <li><b>Belvoid AI at cost, ${formatPlanPrice("ai_3m_150", displayCurrency())} for 3 months</b> (or ${formatPlanPrice("ai_autopay_129", displayCurrency())} every 3 months on 1-year auto-pay). AI runs on our keys and you pay exactly what Claude, Gemini or Sarvam charge, with zero markup, from an AI balance you top up. A typical video costs about ${formatInr(ex.inr)}.</li>
+        <li><b>Your own AI, ${formatPlanPrice("own_ai_3m_200", displayCurrency())} for 3 months</b> (or ${formatPlanPrice("own_ai_autopay_150", displayCurrency())} on auto-pay). Everything above, plus connect your own OpenRouter, Claude or Gemini account and pay them directly.</li>
+        <li><b>Lifetime, ${formatPlanPrice("lifetime_1500", displayCurrency())} once.</b> Both, for life. One-time 3-month plans never renew by themselves; auto-pay is optional and you can turn it off here anytime.</li>
         <li>Each action shows an estimate before it runs and the real cost after. Full refund within 7 days.</li>
       </ul>`,
       actions: [{ label: "Later" }, { label: "See plans & prices", kind: "primary", onClick: () => setTimeout(open, 0) }]

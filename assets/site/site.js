@@ -277,6 +277,8 @@ const PACK_NAMES = {
   own_ai_3m_200: "Your own AI (3 months)",
   lifetime_1500: "Belvoid Lifetime",
   own_ai_upgrade_50: "Upgrade to Your own AI",
+  ai_autopay_129: "Belvoid AI at cost (1-year auto-pay)",
+  own_ai_autopay_150: "Your own AI (1-year auto-pay)",
   ai_balance_usd_2: "US$2 AI balance",
   ai_balance_usd_5: "US$5 AI balance",
   ai_balance_usd_10: "US$10 AI balance",
@@ -286,7 +288,9 @@ const PACK_NAMES = {
   ai_balance_500: "₹500 AI balance",
   ai_balance_1000: "₹1,000 AI balance"
 };
-const PLAN_IDS = ["ai_3m_150", "own_ai_3m_200", "lifetime_1500", "own_ai_upgrade_50"];
+const PLAN_IDS = ["ai_3m_150", "own_ai_3m_200", "lifetime_1500", "own_ai_upgrade_50", "ai_autopay_129", "own_ai_autopay_150"];
+const AUTOPAY_IDS = ["ai_autopay_129", "own_ai_autopay_150"];
+const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 // Links from older apps and pages: the one-time unlocks became 3-month plans in 2.16.0.
 const OLD_PLAN_IDS = { ai_unlock_150: "ai_3m_150", own_ai_200: "own_ai_3m_200", byok_pass_3m: "own_ai_3m_200", ai_unlock: "ai_3m_150", own_ai: "own_ai_3m_200", lifetime: "lifetime_1500" };
 const CREDIT_PACK_IDS = ["starter_200", "creator_550", "studio_pro_1800", "agency_5200"];
@@ -391,15 +395,21 @@ function initCreditPacks() {
           postJson("/api/create-export-order", { packId, currency }, token),
           loadRazorpayCheckout()
         ]);
-        if (!order.ok) throw new Error(order.data.error || `Could not start checkout (HTTP ${order.status}).`);
+        if (!order.ok) {
+          if (order.data.code === "AUTOPAY_SWITCH") {
+            const sw = buttons.find((b) => b.dataset.buyPack === order.data.switchTo);
+            sw?.scrollIntoView({ block: "center" });
+            sw?.focus({ preventScroll: true });
+          }
+          throw new Error(order.data.error || `Could not start checkout (HTTP ${order.status}).`);
+        }
+        const isAutopay = order.data.kind === "ai_autopay";
 
         const paid = await new Promise((resolve, reject) => {
           let done = false;
           const rzp = new window.Razorpay({
             key: order.data.keyId,
-            order_id: order.data.orderId,
-            amount: order.data.amount,
-            currency: order.data.currency || "INR",
+            ...(isAutopay ? { subscription_id: order.data.subscriptionId } : { order_id: order.data.orderId, amount: order.data.amount, currency: order.data.currency || "INR" }),
             name: "Belvoid",
             description: order.data.label || packName,
             image: `${location.origin}/∫.png`,
@@ -443,9 +453,11 @@ function initCreditPacks() {
           verify = await postJson("/api/verify-export-payment", paid, fresh);
         }
         if (verify.ok && verify.data.verified && verify.data.kind === "ai_plan") {
+          window.dispatchEvent(new Event("belvoid:plan-changed"));
           const name = verify.data.plan === "own_ai" ? "Your own AI" : "Belvoid AI at cost";
           const p = verify.data.pass || {};
-          const until = p.lifetime ? "for life" : p.expiresAt ? `until ${new Date(p.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} (it will not renew by itself)` : "";
+          const ap = p.autopay || verify.data.autopay || {};
+          const until = p.lifetime ? "for life" : p.expiresAt ? `until ${fmtDate(p.expiresAt)}${ap.on ? `, auto-pay on (next charge ${ap.nextChargeAt ? fmtDate(ap.nextChargeAt) : "in 3 months"}, ${ap.chargesLeft ?? 3} left; turn it off anytime on this page or in Studio)` : " (it will not renew by itself)"}` : "";
           say(`${verify.data.alreadyGranted ? "Already added" : "Done"}: ${p.lifetime && verify.data.packId === "lifetime_1500" ? "Belvoid Lifetime" : name}${until ? `, ${until}` : ""}. In Belvoid Studio open AI › AI & costs and press "I paid, check again".${verify.data.plan === "at_cost" || verify.data.plan === "own_ai" ? " Add AI balance below to run AI at cost." : ""} Payment ID ${paid.razorpay_payment_id}.`, "ok");
         } else if (verify.ok && verify.data.verified && verify.data.kind === "ai_balance") {
           const bal = Number(verify.data.aiBalanceInr);
@@ -472,6 +484,84 @@ function initCreditPacks() {
       } finally {
         setBusy(false);
       }
+    });
+  });
+}
+
+
+/* ---------- 6c. Auto-pay: show it and turn it off (pricing page) ----------
+   Asks the server (/api/autopay) so the site shows exactly what Studio and Razorpay know. */
+function initAutopayBox() {
+  const box = $("#autopayBox");
+  const line = $("#autopayLine");
+  const off = $("#autopayOff");
+  if (!box || !line || !off) return;
+  let user = null;
+  let confirming = false;
+  const show = (d) => {
+    const ap = d?.autopay || {};
+    const pass = d?.pass || {};
+    if (!ap.on && !(ap.status === "halted" || ap.endedReason === "payment_failed")) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    line.classList.toggle("is-warn", Boolean(ap.failing || !ap.on));
+    const name = ap.plan === "own_ai" ? "Your own AI" : "Belvoid AI at cost";
+    if (!ap.on) {
+      line.textContent = `Auto-pay for ${name} stopped because a payment failed. Your plan runs until ${pass.expiresAt ? fmtDate(pass.expiresAt) : "its end date"}; start auto-pay again or buy 3 months when you are ready.`;
+      off.hidden = true;
+      return;
+    }
+    off.hidden = false;
+    const money = ap.currency === "USD" ? `$${(Number(ap.amount) / 100).toFixed(2)}` : `₹${(Number(ap.amount) / 100).toLocaleString("en-IN")}`;
+    line.textContent = ap.failing
+      ? `Auto-pay for ${name}: the last charge failed and Razorpay is retrying. Check your UPI app or card. Your plan runs until ${pass.expiresAt ? fmtDate(pass.expiresAt) : "its end date"}.`
+      : `Auto-pay is on for ${name}: ${money} ${ap.nextChargeAt ? `on ${fmtDate(ap.nextChargeAt)}` : "every 3 months"}, ${ap.chargesLeft} of ${ap.totalCount} payments left in this year. Your plan runs until ${pass.expiresAt ? fmtDate(pass.expiresAt) : "the end of the paid months"}.`;
+  };
+  const call = async (op) => {
+    if (!user) return null;
+    const r = await postJson("/api/autopay", { op }, await user.getIdToken());
+    if (!r.ok) throw new Error(r.data.error || `Auto-pay could not be reached (HTTP ${r.status}).`);
+    return r.data;
+  };
+  const refresh = () => call("status").then(show).catch(() => (box.hidden = true));
+  window.addEventListener("belvoid:plan-changed", refresh);
+  off.addEventListener("click", async () => {
+    if (!confirming) {
+      confirming = true;
+      off.textContent = "Yes, turn off auto-pay";
+      setTimeout(() => {
+        confirming = false;
+        off.textContent = "Turn off auto-pay";
+      }, 6000);
+      return;
+    }
+    confirming = false;
+    off.disabled = true;
+    try {
+      const d = await call("cancel");
+      show(d);
+      const st = $("#packStatus");
+      if (st) {
+        st.textContent = d?.message || "Auto-pay is off. Nothing more will be charged.";
+        st.classList.add("is-ok");
+        st.classList.remove("is-error");
+      }
+    } catch (err) {
+      line.textContent = err.message;
+      line.classList.add("is-warn");
+    } finally {
+      off.disabled = false;
+      off.textContent = "Turn off auto-pay";
+    }
+  });
+  loadAccount().then((acct) => {
+    if (!acct) return;
+    acct.fb.onAuthStateChanged(acct.auth, (u) => {
+      user = u;
+      if (!u) box.hidden = true;
+      else refresh();
     });
   });
 }
@@ -504,6 +594,7 @@ initDownloads();
 initReleaseNotes();
 initAccount();
 initCreditPacks();
+initAutopayBox();
 
 /* Shared Firebase loader for page tools (/your-data). */
 window.belvoidLoadAccount = loadAccount;

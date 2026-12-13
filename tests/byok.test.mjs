@@ -591,4 +591,210 @@ const claudeUsage = { input_tokens: 4000, output_tokens: 800, cache_read_input_t
   assert.ok(prices.autoCutEstimate("essential").inr < prices.autoCutEstimate("pro").inr);
 }
 
+/* 10. 1-year auto-pay (2.17.0): ₹129 / ₹150 every 3 months x4 via Razorpay Subscriptions */
+{
+  const base = fakeRazorpay();
+  const plans = new Map(), subs = new Map(), invoices = new Map();
+  let k = 0, planCreates = 0;
+  const ok = (d) => ({ ok: true, status: 200, json: async () => d });
+  const rzp = {
+    ...base,
+    subs,
+    async fetchImpl(url, init) {
+      const path = url.replace("https://api.razorpay.com/v1", "");
+      const body = init.body ? JSON.parse(init.body) : null;
+      if (init.method === "GET" && path.startsWith("/plans")) return ok({ items: [...plans.values()] });
+      if (init.method === "POST" && path === "/plans") {
+        planCreates++;
+        const pl = { id: `plan_${++k}`, ...body };
+        plans.set(pl.id, pl);
+        return ok(pl);
+      }
+      if (init.method === "POST" && path === "/subscriptions") {
+        const sb = { id: `sub_${++k}`, plan_id: body.plan_id, total_count: body.total_count, paid_count: 0, status: "created", notes: body.notes, customer_notify: body.customer_notify };
+        subs.set(sb.id, sb);
+        return ok(sb);
+      }
+      let m = path.match(/^\/subscriptions\/([^/]+)\/cancel$/);
+      if (m) {
+        const sb = subs.get(m[1]);
+        if (sb.status === "cancelled") return { ok: false, status: 400, json: async () => ({ error: { description: "already cancelled" } }) };
+        sb.status = "cancelled";
+        sb.cancelBody = body;
+        return ok(sb);
+      }
+      m = path.match(/^\/subscriptions\/(.+)$/);
+      if (m) return ok(subs.get(decodeURIComponent(m[1])));
+      m = path.match(/^\/invoices\/(.+)$/);
+      if (m) return ok(invoices.get(decodeURIComponent(m[1])));
+      return base.fetchImpl(url, init);
+    },
+    charge(subId, { currency = "INR" } = {}) {
+      const sb = subs.get(subId);
+      const pl = plans.get(sb.plan_id);
+      const inv = { id: `inv_${++k}`, subscription_id: subId };
+      invoices.set(inv.id, inv);
+      const p = { id: `pay_${++k}`, order_id: `order_inv_${k}`, invoice_id: inv.id, amount: pl.item.amount, currency, status: "captured", amount_refunded: 0, refund_status: null };
+      base.payments.set(p.id, p);
+      sb.paid_count++;
+      sb.status = sb.paid_count >= sb.total_count ? "completed" : "active";
+      sb.charge_at = Math.floor(Date.now() / 1000) + 91 * 86400;
+      return p;
+    }
+  };
+  const db = fakeDb();
+  const subSign = (p, s) => crypto.createHmac("sha256", "test_secret").update(`${p}|${s}`).digest("hex");
+  const wh = async (event) => {
+    const e = hook(event);
+    return pay({ query: { action: "webhook" }, raw: e.raw, headers: e.headers, db, rzp });
+  };
+  const start = async (uid, packId, headers = {}) => pay({ query: { action: "create-order" }, body: { packId }, headers: { ...auth(uid), ...headers }, db, rzp });
+
+  // Sign-in needed; subscription made for 4 cycles with uid in its notes.
+  assert.equal((await start("", "ai_autopay_129").catch(() => ({ status: 401 }))).status, 401);
+  const s1 = await start("ana", "ai_autopay_129");
+  assert.equal(s1.status, 200, JSON.stringify(s1.body));
+  assert.equal(s1.body.kind, "ai_autopay");
+  assert.equal(s1.body.amount, 12900);
+  assert.equal(s1.body.autoRenew, true);
+  assert.equal(s1.body.cycles, 4);
+  const sub = subs.get(s1.body.subscriptionId);
+  assert.equal(sub.total_count, 4, "1-year commitment = 4 charges");
+  assert.equal(sub.notes.uid, "ana");
+  assert.equal(sub.notes.product, "belvoid_ai_autopay");
+  assert.equal(plans.get(sub.plan_id).period, "monthly");
+  assert.equal(plans.get(sub.plan_id).interval, 3);
+  // A second start reuses the cached Razorpay plan.
+  await start("bob", "ai_autopay_129");
+  assert.equal(planCreates, 1);
+
+  // First charge: verify (signed payment|subscription) + webhook + payment.captured grant once.
+  const p1 = rzp.charge(sub.id);
+  const bad = await pay({ query: { action: "verify-payment" }, body: { razorpay_payment_id: p1.id, razorpay_subscription_id: sub.id, razorpay_signature: "00" }, headers: auth("ana"), db, rzp });
+  assert.equal(bad.status, 400);
+  const other = await pay({ query: { action: "verify-payment" }, body: { razorpay_payment_id: p1.id, razorpay_subscription_id: sub.id, razorpay_signature: subSign(p1.id, sub.id) }, headers: auth("mallory"), db, rzp });
+  assert.equal(other.status, 403);
+  const v = await pay({ query: { action: "verify-payment" }, body: { razorpay_payment_id: p1.id, razorpay_subscription_id: sub.id, razorpay_signature: subSign(p1.id, sub.id) }, headers: auth("ana"), db, rzp });
+  assert.equal(v.status, 200, JSON.stringify(v.body));
+  assert.equal(v.body.plan, "at_cost");
+  assert.equal(v.body.pass.autopay.on, true);
+  assert.ok(v.body.pass.daysLeft >= 91 && v.body.pass.daysLeft <= 92, "a charge adds 92 days");
+  const w = await wh({ event: "subscription.charged", payload: { subscription: { entity: { id: sub.id } }, payment: { entity: { id: p1.id } } } });
+  assert.equal(w.body.alreadyGranted, true, "webhook after verify does not double-grant");
+  const pc = await wh({ event: "payment.captured", payload: { payment: { entity: { id: p1.id, invoice_id: p1.invoice_id, order_id: p1.order_id } } } });
+  assert.equal(pc.body.kind, "ai_autopay");
+  assert.equal(pc.body.alreadyGranted, true);
+  const until1 = passDoc(db, "ana").timedUntilMs;
+
+  // Renewal charge from the webhook adds 92 more days.
+  const p2 = rzp.charge(sub.id);
+  const w2 = await wh({ event: "subscription.charged", payload: { subscription: { entity: { id: sub.id } }, payment: { entity: { id: p2.id } } } });
+  assert.equal(w2.body.granted, true);
+  assert.equal(passDoc(db, "ana").timedUntilMs - until1, 92 * DAY);
+  assert.equal(passDoc(db, "ana").autopay.paidCount, 2);
+
+  // Same plan again: refused. ₹50 upgrade / one-time plan 2 on AI at cost auto-pay: switch instead.
+  assert.equal((await start("ana", "ai_autopay_129")).body.code, "AUTOPAY_ALREADY_ON");
+  const up = await start("ana", "own_ai_upgrade_50");
+  assert.equal(up.status, 409);
+  assert.equal(up.body.code, "AUTOPAY_SWITCH");
+  assert.equal(up.body.switchTo, "own_ai_autopay_150");
+  assert.equal((await start("ana", "own_ai_3m_200")).body.code, "AUTOPAY_SWITCH");
+
+  // A failing charge: pending, then halted -> auto-pay off and the subscription cancelled; plan keeps its days.
+  await wh({ event: "subscription.pending", payload: { subscription: { entity: { id: sub.id } } } });
+  assert.equal(passDoc(db, "ana").autopay.status, "pending");
+  const st = await pay({ query: { action: "autopay" }, body: { op: "status" }, headers: auth("ana"), db, rzp });
+  assert.equal(st.body.autopay.failing, true);
+  await wh({ event: "subscription.halted", payload: { subscription: { entity: { id: sub.id } } } });
+  assert.equal(passDoc(db, "ana").autopay.status, "halted");
+  assert.equal(sub.status, "cancelled", "halted subscription is cancelled at Razorpay");
+  assert.equal((await passLib.getPlanStatus(db, "ana")).autopay.on, false);
+  assert.equal((await passLib.getPlanStatus(db, "ana")).plan, "at_cost", "paid days stay");
+  // A late "activated" never revives an ended subscription.
+  await wh({ event: "subscription.activated", payload: { subscription: { entity: { id: sub.id } } } });
+  assert.equal(passDoc(db, "ana").autopay.status, "halted");
+
+  // Switch: start AI at cost auto-pay again, then Your own AI auto-pay; the old one is cancelled after the new charge.
+  const s3 = await start("ana", "ai_autopay_129");
+  const p3 = rzp.charge(s3.body.subscriptionId);
+  await wh({ event: "subscription.charged", payload: { subscription: { entity: { id: s3.body.subscriptionId } }, payment: { entity: { id: p3.id } } } });
+  assert.equal(passDoc(db, "ana").autopay.subscriptionId, s3.body.subscriptionId);
+  const s4 = await start("ana", "own_ai_autopay_150");
+  assert.equal(s4.status, 200, JSON.stringify(s4.body));
+  assert.equal(s4.body.amount, 15000);
+  const p4 = rzp.charge(s4.body.subscriptionId);
+  const before4 = passDoc(db, "ana").timedUntilMs;
+  await wh({ event: "subscription.charged", payload: { subscription: { entity: { id: s4.body.subscriptionId } }, payment: { entity: { id: p4.id } } } });
+  assert.equal(subs.get(s3.body.subscriptionId).status, "cancelled", "old auto-pay stopped");
+  assert.equal(passDoc(db, "ana").autopay.subscriptionId, s4.body.subscriptionId);
+  assert.equal(passDoc(db, "ana").timedPlan, "own_ai");
+  assert.equal(passDoc(db, "ana").timedUntilMs - before4, 92 * DAY, "days left carry over");
+  // The old subscription's cancelled event does not touch the new record.
+  await wh({ event: "subscription.cancelled", payload: { subscription: { entity: { id: s3.body.subscriptionId } } } });
+  assert.equal(passDoc(db, "ana").autopay.status, "active");
+  // Own AI auto-pay on: AI at cost auto-pay is a downgrade -> refused.
+  assert.equal((await start("ana", "ai_autopay_129")).body.code, "AUTOPAY_DOWNGRADE");
+
+  // Turn off from Studio / site: cancelled at once, nothing more charged, days kept.
+  const offBy = await pay({ query: { action: "autopay" }, body: { op: "cancel" }, headers: auth("ana"), db, rzp });
+  assert.equal(offBy.status, 200, JSON.stringify(offBy.body));
+  assert.equal(offBy.body.cancelled, true);
+  assert.equal(subs.get(s4.body.subscriptionId).status, "cancelled");
+  assert.equal(subs.get(s4.body.subscriptionId).cancelBody.cancel_at_cycle_end, false);
+  assert.equal(offBy.body.autopay.on, false);
+  assert.equal(offBy.body.pass.plan, "own_ai");
+  const again = await pay({ query: { action: "autopay" }, body: { op: "cancel" }, headers: auth("ana"), db, rzp });
+  assert.equal(again.body.alreadyOff, true);
+  assert.equal((await pay({ query: { action: "autopay" }, body: { op: "cancel" }, db, rzp })).status, 401);
+
+  // Refund of an auto-pay charge: its 92 days come off and auto-pay stops.
+  const s5 = await start("cy", "own_ai_autopay_150");
+  const p5 = rzp.charge(s5.body.subscriptionId);
+  await wh({ event: "subscription.charged", payload: { subscription: { entity: { id: s5.body.subscriptionId } }, payment: { entity: { id: p5.id } } } });
+  assert.equal((await passLib.getPlanStatus(db, "cy")).plan, "own_ai");
+  const rf = await wh({ event: "refund.processed", payload: { refund: { entity: { id: "rfnd_cy", payment_id: p5.id, amount: 15000 } }, payment: { entity: { id: p5.id, invoice_id: p5.invoice_id, order_id: p5.order_id } } } });
+  assert.equal(rf.body.kind, "ai_autopay", JSON.stringify(rf.body));
+  assert.equal(rf.body.revoked, true);
+  assert.equal((await passLib.getPlanStatus(db, "cy")).plan, "none");
+  assert.equal(subs.get(s5.body.subscriptionId).status, "cancelled");
+  assert.equal(passDoc(db, "cy").autopay.cancelledBy, "refund");
+
+  // After the 4th charge the subscription completes: auto-pay off, nothing more charged.
+  const s6 = await start("dee", "ai_autopay_129");
+  for (let i = 0; i < 4; i++) {
+    const pi = rzp.charge(s6.body.subscriptionId);
+    await wh({ event: "subscription.charged", payload: { subscription: { entity: { id: s6.body.subscriptionId } }, payment: { entity: { id: pi.id } } } });
+  }
+  await wh({ event: "subscription.completed", payload: { subscription: { entity: { id: s6.body.subscriptionId } } } });
+  const dee = await passLib.getPlanStatus(db, "dee");
+  assert.equal(dee.autopay.on, false);
+  assert.equal(dee.autopay.status, "completed");
+  assert.ok(dee.daysLeft >= 367 && dee.daysLeft <= 368, "4 charges = 368 days");
+
+  // USD abroad when switched on; Lifetime holders can't start auto-pay; amount mismatch refused.
+  process.env.RAZORPAY_USD_ENABLED = "1";
+  const us = await start("eli", "own_ai_autopay_150", { "x-vercel-ip-country": "US" });
+  assert.equal(us.body.currency, "USD");
+  assert.equal(us.body.amount, 189);
+  delete process.env.RAZORPAY_USD_ENABLED;
+  await passLib.grantPlan(db, "fay", { paymentId: "pay_fay", productId: "lifetime_1500" });
+  assert.equal((await start("fay", "ai_autopay_129")).body.code, "ALREADY_UNLOCKED");
+  const s7 = await start("gil", "ai_autopay_129");
+  const p7 = rzp.charge(s7.body.subscriptionId);
+  base.payments.get(p7.id).amount = 100;
+  const bad7 = await wh({ event: "subscription.charged", payload: { subscription: { entity: { id: s7.body.subscriptionId } }, payment: { entity: { id: p7.id } } } });
+  assert.equal(bad7.status, 409);
+  assert.equal((await passLib.getPlanStatus(db, "gil")).plan, "none");
+
+  // Price list and plan status carry auto-pay.
+  const packs = await pay({ query: { action: "packs" }, body: {}, db, rzp });
+  assert.equal(packs.body.plans.atCostAutopay.amountInr, 129);
+  assert.equal(packs.body.plans.ownAiAutopay.amountInr, 150);
+  assert.equal(packs.body.plans.ownAiAutopay.amountUsd, 1.89);
+  assert.equal(packs.body.plans.atCostAutopay.autoRenew, true);
+  assert.equal(packs.body.plans.atCost.autoRenew, false);
+  assert.equal(packs.body.plans.lifetime.amountInr, 1500, "Lifetime unchanged");
+}
+
 console.log("byok: all tests passed");

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// belvoid.com/pricing robot: the plans (₹150 / ₹200 for 3 months, ₹1,500 Lifetime; US$ abroad), the side-by-side example
+// belvoid.com/pricing robot: the plans (₹150 / ₹200 for 3 months, ₹129 / ₹150 on 1-year auto-pay, ₹1,500 Lifetime; US$ abroad), the side-by-side example
 // costs, the Saver / Balanced / Best role table and the live model price table all come from
 // edit/ai-prices.js and render without errors, on a laptop and a phone. Arriving from the app
 // with the old ?buy=own_ai_200 link points at today's 3-month button.
@@ -31,11 +31,14 @@ const ok = (name, pass, detail = "") => {
   await page.locator("button:has-text('I Understand')").click({ timeout: 3000 }).catch(() => {});
   const plans = await page.textContent(".plan-grid");
   ok("four plans: Free, ₹150 / ₹200 for 3 months, ₹1,500 Lifetime", /₹0/.test(plans) && /₹150/.test(plans) && /₹200/.test(plans) && /₹1,500/.test(plans) && /3 months/.test(plans) && /zero markup/.test(plans));
-  ok("says 3-month plans never renew by themselves", /never renew by themselves/.test(await page.textContent("#plans")));
+  ok("says one-time 3-month plans never renew by themselves", /never renews by itself/.test(await page.textContent("#plans")));
   ok("buy buttons for three plans and four ₹ AI balance amounts", (await page.$$('[data-buy-pack="ai_3m_150"], [data-buy-pack="own_ai_3m_200"], [data-buy-pack="lifetime_1500"]')).length === 3 && (await page.$$('[data-balance-list="INR"]:not([hidden]) [data-buy-pack^="ai_balance_"]')).length === 4);
+  ok("1-year auto-pay: ₹129 / ₹150 every 3 months, 4 payments, stop anytime", /₹129/.test(plans) && /every 3 months on 1-year auto-pay/.test(plans) && /4 payments in all/.test(plans) && /Stop early anytime, no fee/.test(plans) && (await page.$$('[data-buy-pack="ai_autopay_129"], [data-buy-pack="own_ai_autopay_150"]')).length === 2);
+  ok("auto-pay FAQ: RBI notice, stopping early", /at least 24 hours before each charge/.test(await page.textContent(".faq")) && /Can I stop auto-pay before the year is over/.test(await page.textContent(".faq")));
+  ok("turn-off box hidden when signed out", await page.$eval("#autopayBox", (el) => el.hidden));
   await page.click('[data-currency="USD"]');
   const usdPlans = await page.textContent(".plan-grid");
-  ok("$ switch: $1.99 / $2.49 / $17.99 and dollar top-ups", /\$1\.99/.test(usdPlans) && /\$2\.49/.test(usdPlans) && /\$17\.99/.test(usdPlans) && /\$0/.test(usdPlans) && (await page.$$('[data-balance-list="USD"]:not([hidden]) [data-buy-pack^="ai_balance_usd_"]')).length === 4);
+  ok("$ switch: $1.99 / $2.49 / $17.99, auto-pay $1.69 / $1.89, and dollar top-ups", /\$1\.69/.test(usdPlans) && /\$1\.89/.test(usdPlans) && /\$1\.99/.test(usdPlans) && /\$2\.49/.test(usdPlans) && /\$17\.99/.test(usdPlans) && /\$0/.test(usdPlans) && (await page.$$('[data-balance-list="USD"]:not([hidden]) [data-buy-pack^="ai_balance_usd_"]')).length === 4);
   await page.click('[data-currency="INR"]');
   ok("₹ switch goes back", /₹1,500/.test(await page.textContent(".plan-grid")));
   const ex = await page.textContent('[data-ex="atcost"]');
