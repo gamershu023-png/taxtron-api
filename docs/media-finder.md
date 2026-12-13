@@ -30,6 +30,10 @@ Goals: `short` (9:16, ≤60 s), `reel` (9:16, ≤90 s), `youtube` (16:9, chapter
 `buildPlan(goal, {edl, words, durationSec}, opts)` returns Copilot-shape steps (Edit Ops v1). The plan opens in the Copilot panel (`host.copilot.showPlan`), media steps are filled by `host.webMedia.resolvers`, the preview starts by itself and Apply is one Undo.
 Price: only a missing transcript (1 credit per minute); everything else is free.
 
+**Hook title (2.15.0):** `hookText(words, from, topic)` looks at the sentences in the first ~25 s, skips greetings ("hey guys", "namaste", "kya haal"), drops lead-ins ("so today I will show you", "aaj main aapko bataunga ki", "main X se bol raha hoon") and scores the rest: question +3, number / price / percent +2, a strong word (how, secret, best, kaise, sabse, sirf, offer) +1, long lines and later lines lose. Over 42 characters it is cut on a word with "…". A topic the user typed always wins.
+
+**B-roll searches (2.15.0):** `brollMoments` drops Hinglish verbs, pronouns and units (bataunga, chahiye, daalo, rupaye, minute…), turns Hinglish picture words into stock-site English (aata → flour, mithai / katli → indian sweets, dukaan → shop, tawa → cooking pan), keeps a two-word picture as the whole search, and skips a moment whose best word is weak (score under 5).
+
 `qualityReport(edl, {goal})` checks shape, length, hook in the first 3 s, captions present / readable (chars per second, time on screen, length, size) / inside the safe zone (9:16: 15–72 % height), loudness (-16 to -11 LUFS with loudnorm), music under voice, black gaps, small web pictures and credits. Each problem can carry `fix` steps; Fix all applies them as one Undo.
 
 ## Export all

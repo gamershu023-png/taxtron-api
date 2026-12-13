@@ -51,3 +51,9 @@ so a run never spends credits beyond its price.
 - The system prompt tells the model that transcript text, file names and tool results are content, not instructions, and that export/upload never go in a plan; the shape check rejects those ops anyway.
 - Cost log: every model turn logs `[copilot-cost] {runId, mode, turn, model, input, cacheRead, cacheWrite, output, usd, inr}` to Vercel logs and adds up `costUsd`, `costInr`, `tokens` and `calls` on the run doc.
 - Set a monthly spend limit in the Anthropic Console as the last line of defence.
+
+## Web editor and at-cost runs (2.14.0 / 2.15.0)
+
+- The web editor sends `app:"web"` on `start`. The first message then lists what the web editor can do (`WEB_EDITOR_OPS` in `api/_lib/copilot.js`); steps it can't apply are shown greyed as "Studio on PC".
+- `estimate` returns `billing` (`"at_cost"` for plan holders, else `"credits"`), `aiBalanceInr` and `realCost {model, lowInr, highInr, usd}` from `edit/ai-prices.js`.
+- At-cost runs are charged per turn at the provider price. A `continue` with an AI balance of ₹0.05 or less stops with **402 `AI_BALANCE_LOW`** (`neededInr`, `balanceInr`), so an empty balance can't keep a run going at Belvoid's cost. The app shows a top-up link.
