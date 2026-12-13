@@ -38,11 +38,23 @@ export function installUiPolish(host, registry) {
   const fitTopbar = () => {
     fitQueued = false;
     if (!topbar) return;
-    let level = 0;
-    setFit(0);
-    while (overflowing() && level < FIT_LEVELS) {
-      level += 1;
-      setFit(level);
+    // Start from the level we have: each check is a full layout, which is slow on a long timeline.
+    let level = Math.max(0, Math.min(FIT_LEVELS, Number(document.body.dataset.bvFit) || 0));
+    setFit(level);
+    if (overflowing()) {
+      while (level < FIT_LEVELS && overflowing()) {
+        level += 1;
+        setFit(level);
+      }
+    } else {
+      while (level > 0) {
+        setFit(level - 1);
+        if (overflowing()) {
+          setFit(level);
+          break;
+        }
+        level -= 1;
+      }
     }
     document.body.dataset.bvFit = String(level);
     // Our own bv-fit-* class changes must not queue another fit (that looped every frame).

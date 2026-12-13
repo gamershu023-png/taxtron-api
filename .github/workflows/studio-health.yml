@@ -173,6 +173,11 @@ jobs:
       - name: AI dubbing robot (listen, translate, voice lines in place)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-dub.cjs
+      - name: Long timeline robot (600 clips, edit and Undo speed, memory)
+        if: github.event_name == 'push'
+        env:
+          PERF_SLACK: "2"
+        run: node tests/smoke/desktop-long-timeline.cjs
       - name: Web pricing page robot (plans, roles, live price table, phone)
         if: github.event_name == 'push'
         run: node tests/smoke/web-pricing.cjs

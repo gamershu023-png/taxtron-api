@@ -217,33 +217,58 @@ export function installMediaThumbs(host) {
   };
 
   // ------------------------------------------------------------------ timeline filmstrips
+  // Long timelines: only clips near the visible part of the timeline get a filmstrip, every size
+  // is read before anything is written (no layout per clip), and a strip already drawn for the same
+  // clip, size and zoom is moved onto the new element instead of being drawn again after each edit.
+  const stripCache = new Map();
+  const STRIP_CACHE_MAX = 300;
   const decorateTimeline = () => {
     if (!enabled) return;
     const pps = Math.max(0.5, Number(state.pxPerSec) || 40);
-    document.querySelectorAll(".track-lane .timeline-clip[data-item-id]:not(.audio):not(.gfx)").forEach((el) => {
-      if (el.querySelector("canvas.bv-filmstrip")) return;
-      const clip = store.edl.videoClips.find((c) => c.id === el.dataset.itemId);
-      if (!clip) return;
-      const asset = state.mediaPool.get(clip.mediaId);
-      const s = stripFor(asset);
-      if (!s?.canvas || !s.times.length) return;
-      const w = Math.min(6000, Math.max(1, Math.round(el.getBoundingClientRect().width || parseFloat(el.style.width) || 0)));
-      const h = Math.max(12, Math.round(el.clientHeight || 28));
-      const cv = document.createElement("canvas");
-      cv.className = "bv-filmstrip";
-      cv.width = w;
-      cv.height = h;
-      const ctx = cv.getContext("2d");
-      const fw = Math.max(8, Math.round(h * (s.frameW / STRIP_H)));
+    const els = [...document.querySelectorAll(".track-lane .timeline-clip[data-item-id]:not(.audio):not(.gfx)")].filter((el) => !el.querySelector("canvas.bv-filmstrip"));
+    if (!els.length) return;
+    const clips = new Map(store.edl.videoClips.map((c) => [c.id, c]));
+    const scroller = document.getElementById("timelineScroll");
+    const viewW = scroller ? scroller.clientWidth || 1600 : Infinity;
+    const from = scroller ? scroller.scrollLeft - Math.max(800, viewW) : -Infinity;
+    const to = scroller ? scroller.scrollLeft + viewW * 2 + 800 : Infinity;
+    const laneH = els[0].clientHeight || 28;
+    const jobs = [];
+    for (const el of els) {
+      const clip = clips.get(el.dataset.itemId);
+      if (!clip) continue;
+      const left = parseFloat(el.style.left) || 0;
+      const styleW = parseFloat(el.style.width);
+      const w = Math.min(6000, Math.max(1, Math.round(Number.isFinite(styleW) ? styleW : el.getBoundingClientRect().width)));
+      if (left + w < from || left > to) continue; // off screen: drawn when scrolled into view
+      const s = stripFor(state.mediaPool.get(clip.mediaId));
+      if (!s?.canvas || !s.times.length) continue;
+      jobs.push({ el, clip, s, w });
+    }
+    const h = Math.max(12, Math.round(laneH));
+    for (const { el, clip, s, w } of jobs) {
       const speed = Math.max(0.25, Number(clip.speed) || 1);
-      for (let x = 0; x < w; x += fw) {
-        const src = clip.freeze ? Number(clip.startSec) || 0 : (Number(clip.startSec) || 0) + ((x + fw / 2) / pps) * speed;
-        const idx = frameIndex(s, src);
-        ctx.drawImage(s.canvas, idx * s.frameW, 0, s.frameW, STRIP_H, x, 0, fw, h);
+      const key = [clip.id, clip.mediaId, clip.startSec, speed, clip.freeze ? 1 : 0, w, h, pps, s.times.length, s.status].join("|");
+      let cv = stripCache.get(key);
+      if (!cv || (cv.isConnected && cv.parentNode !== el)) {
+        cv = document.createElement("canvas");
+        cv.className = "bv-filmstrip";
+        cv.width = w;
+        cv.height = h;
+        const ctx = cv.getContext("2d");
+        const fw = Math.max(8, Math.round(h * (s.frameW / STRIP_H)));
+        for (let x = 0; x < w; x += fw) {
+          const src = clip.freeze ? Number(clip.startSec) || 0 : (Number(clip.startSec) || 0) + ((x + fw / 2) / pps) * speed;
+          const idx = frameIndex(s, src);
+          ctx.drawImage(s.canvas, idx * s.frameW, 0, s.frameW, STRIP_H, x, 0, fw, h);
+        }
+        stripCache.delete(key);
+        stripCache.set(key, cv);
+        if (stripCache.size > STRIP_CACHE_MAX) stripCache.delete(stripCache.keys().next().value);
       }
       el.prepend(cv);
       el.classList.add("bv-has-strip");
-    });
+    }
   };
 
   let queued = false;
@@ -262,6 +287,7 @@ export function installMediaThumbs(host) {
     if (el) new MutationObserver(scheduleDecorate).observe(el, { childList: true, subtree: true });
   };
   watch("timelineTracksContainer");
+  document.getElementById("timelineScroll")?.addEventListener("scroll", scheduleDecorate, { passive: true });
   watch("editMediaPoolList");
   watch("mediaPageGrid");
   store.subscribe(scheduleDecorate);

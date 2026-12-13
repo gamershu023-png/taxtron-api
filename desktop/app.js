@@ -1928,11 +1928,29 @@ function renderRuler(canvas, totalSec, pxPerSec) {
   }
 }
 
+// The bar's width is watched instead of read on every redraw: reading it forced a full layout of
+// the timeline right after it was rebuilt (most of an edit's time on long timelines).
+let viewerRulerWidth = 0;
+let viewerRulerWatched = null;
 function renderViewerRuler() {
   const canvas = $("viewerRulerCanvas");
   const bar = $("viewerRulerBar");
   if (!canvas || !bar) return;
-  canvas.width = Math.max(200, bar.clientWidth);
+  if (viewerRulerWatched !== bar) {
+    viewerRulerWatched = bar;
+    viewerRulerWidth = bar.clientWidth;
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver((entries) => {
+        const w = Math.round(entries[0]?.contentRect?.width || 0);
+        if (w && w !== viewerRulerWidth) {
+          viewerRulerWidth = w;
+          renderViewerRuler();
+        }
+      }).observe(bar);
+    } else viewerRulerWidth = 0;
+  }
+  const width = Math.max(200, viewerRulerWidth || bar.clientWidth);
+  if (canvas.width !== width) canvas.width = width;
   const w = canvas.width;
   const h = canvas.height;
   const total = Math.max(1, store.getTotalDuration());
@@ -1960,6 +1978,7 @@ function renderViewerRuler() {
   ctx.fillRect(px - 1, 0, 2, h);
 }
 
+const TIMELINE_VIRTUAL_AT = 250;
 function renderTimeline() {
   const edl = store.edl;
   const headersCol = $("trackHeadersCol");
@@ -1977,6 +1996,21 @@ function renderTimeline() {
     ...[...VIDEO_TRACKS].reverse().map((k) => ({ key: k, type: "v", label: k })),
     ...AUDIO_TRACKS.map((k) => ({ key: k, type: "a", label: k }))
   ];
+
+  // Long timelines: only items near the visible part are built (scrolling builds the rest), so an
+  // edit on a 600-clip project doesn't lay out thousands of elements. The selected item is always built.
+  const itemCount = edl.videoClips.length + edl.audioClips.length + edl.captions.length + (edl.motionGraphics || []).length;
+  const scrollBox = $("timelineScroll");
+  const viewW = (scrollBox && scrollBox.clientWidth) || 1600;
+  const scrollX = scrollBox ? scrollBox.scrollLeft : 0;
+  const win = itemCount > TIMELINE_VIRTUAL_AT ? { from: scrollX - viewW * 1.5, to: scrollX + viewW * 2.5, viewW } : null;
+  state.timelineWindow = win;
+  const inWindow = (id, leftPx, widthPx) => !win || id === state.selectedItemId || (leftPx + widthPx >= win.from && leftPx <= win.to);
+  const clipInWindow = (clip) => {
+    if (!win) return true;
+    const dur = Math.max(0.15, (clip.endSec - clip.startSec) / Math.max(0.25, Number(clip.speed) || 1));
+    return inWindow(clip.id, Math.max(0, clip.timelineStartSec || 0) * state.pxPerSec, Math.max(22, dur * state.pxPerSec));
+  };
 
   headersCol.innerHTML = "";
   container.innerHTML = '<div class="playhead-line" id="timelinePlayhead"><div class="playhead-cap"></div></div>';
@@ -2058,6 +2092,7 @@ function renderTimeline() {
       for (const mg of edl.motionGraphics || []) {
         const left = Math.max(0, Number(mg.startSec) || 0) * state.pxPerSec;
         const dur = Math.max(0.2, (Number(mg.endSec) || 1) - (Number(mg.startSec) || 0));
+        if (!inWindow(mg.id, left, Math.max(24, dur * state.pxPerSec))) continue;
         const el = document.createElement("div");
         el.className = `timeline-clip gfx${state.selectedItemId === mg.id ? " selected" : ""}`;
         el.dataset.itemId = mg.id;
@@ -2078,6 +2113,7 @@ function renderTimeline() {
         const left = Math.max(0, Number(cap.startSec) || 0) * state.pxPerSec;
         const dur = Math.max(0.2, (Number(cap.endSec) || 1) - (Number(cap.startSec) || 0));
         const width = Math.max(24, dur * state.pxPerSec);
+        if (!inWindow(cap.id, left, width)) continue;
         const el = document.createElement("div");
         el.className = `timeline-clip caption${state.selectedItemId === cap.id ? " selected" : ""}`;
         el.dataset.itemId = cap.id;
@@ -2094,12 +2130,12 @@ function renderTimeline() {
         lane.appendChild(el);
       }
     } else if (row.type === "v") {
-      const clips = edl.videoClips.filter((c) => c.track === row.key);
+      const clips = edl.videoClips.filter((c) => c.track === row.key && clipInWindow(c));
       for (const clip of clips) {
         lane.appendChild(buildClipElement(clip, false));
       }
     } else if (row.type === "a") {
-      const clips = edl.audioClips.filter((c) => c.track === row.key);
+      const clips = edl.audioClips.filter((c) => c.track === row.key && clipInWindow(c));
       for (const clip of clips) {
         lane.appendChild(buildClipElement(clip, true));
       }
@@ -4071,8 +4107,19 @@ function wireEvents() {
   });
 
   // Sync vertical scrolling between track headers & timeline lanes
+  let windowRefresh = false;
   $("timelineScroll").addEventListener("scroll", (e) => {
     $("trackHeadersCol").scrollTop = e.target.scrollTop;
+    const win = state.timelineWindow;
+    if (!win || windowRefresh) return;
+    const x = e.target.scrollLeft;
+    if (x < win.from + win.viewW * 0.5 || x + win.viewW > win.to - win.viewW * 0.5) {
+      windowRefresh = true;
+      requestAnimationFrame(() => {
+        windowRefresh = false;
+        renderTimeline();
+      });
+    }
   });
   $("trackHeadersCol").addEventListener(
     "wheel",

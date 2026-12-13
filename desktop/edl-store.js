@@ -122,6 +122,9 @@ function deepClone(obj) {
  */
 export function cloneEdlForHistory(value, key = "") {
   if (key === "peaks") return value;
+  // Transcripts are never changed in place (a new transcript replaces the entry), so Undo steps
+  // share them: a 1-hour talk's words were copied into every one of the 100 steps before.
+  if (key === "transcripts" && value && typeof value === "object" && !Array.isArray(value)) return { ...value };
   if (Array.isArray(value)) return value.map((v) => cloneEdlForHistory(v));
   if (value && typeof value === "object") {
     const out = {};
