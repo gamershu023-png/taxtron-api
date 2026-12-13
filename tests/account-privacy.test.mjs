@@ -203,10 +203,13 @@ await test("Google Analytics only loads through the consent script", async () =>
   for (const f of files) {
     const html = read(f);
     assert.ok(!/<script[^>]+googletagmanager\.com\/gtag\/js/.test(html), `${f} loads gtag.js without consent`);
+    assert.ok(!/<script[^>]+googletagmanager\.com\/gtm\.js/.test(html), `${f} loads Google Tag Manager without consent`);
   }
   const consent = read("assets/site/consent.js");
   assert.ok(consent.includes("globalPrivacyControl"));
   assert.ok(consent.includes("googletagmanager.com/gtag/js"));
+  assert.ok(consent.includes("googletagmanager.com/gtm.js"), "GTM container loads through the consent script");
+  assert.ok(consent.includes("GTM-N37FWR27"));
 });
 
 console.log(`\n${passed} account/privacy checks passed`);

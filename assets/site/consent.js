@@ -1,12 +1,15 @@
 /* Belvoid cookie consent.
    Essential storage (sign-in session, preferences) always works. Google Analytics is NOT loaded
-   until the visitor chooses "Allow analytics". A browser Global Privacy Control signal counts as
+   and the Google Tag Manager container (GTM-N37FWR27) are NOT loaded
+   until the visitor chooses "Allow analytics". GTM is not loaded inside the /edit and /desktop
+   app shells. A browser Global Privacy Control signal counts as
    "no" and no banner is shown. The choice is kept in localStorage under belvoid_consent_v1
    ("analytics" or "essential"). /cookies has a button that reopens the choice:
    window.belvoidConsent.open(). */
 (function () {
   var KEY = "belvoid_consent_v1";
   var GA_ID = "G-RYE7JTKQTB";
+  var GTM_ID = "GTM-N37FWR27";
   var loaded = false;
 
   function get() {
@@ -29,6 +32,19 @@
     s.async = true;
     s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
     document.head.appendChild(s);
+    if (!/^\/(edit|desktop)(\/|$)/.test(location.pathname)) loadTagManager();
+  }
+
+  // Google Tag Manager container, same as on the old Taxtron site. Only runs after consent.
+  function loadTagManager() {
+    if (window.belvoidGtmLoaded) return;
+    window.belvoidGtmLoaded = true;
+    window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+    window.gtag("js", new Date());
+    var t = document.createElement("script");
+    t.async = true;
+    t.src = "https://www.googletagmanager.com/gtm.js?id=" + GTM_ID;
+    document.head.appendChild(t);
   }
 
   function clearAnalyticsCookies() {
@@ -77,7 +93,7 @@
     bar.setAttribute("role", "dialog");
     bar.setAttribute("aria-label", "Cookie choice");
     bar.innerHTML =
-      "<p>We use essential storage to keep you signed in. With your OK we also use Google Analytics to count visits " +
+      "<p>We use essential storage to keep you signed in. With your OK we also use Google Analytics (through Google Tag Manager) to count visits " +
       "and see which pages help. No ads, and we never sell your data. <a href=\"/cookies\">Cookie policy</a></p>" +
       "<div class=\"bc-row\"><button type=\"button\" class=\"bc-yes\">Allow analytics</button>" +
       "<button type=\"button\" class=\"bc-no\">Essential only</button></div>";
