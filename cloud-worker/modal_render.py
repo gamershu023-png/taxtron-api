@@ -2416,11 +2416,12 @@ def generate_pro_broll_image(payload: dict[str, Any]) -> dict[str, Any]:
     Pro AI B-Roll & Thumbnail Generator (SDXL-Turbo / optional FLUX.1-schnell on Modal T4, ~1.5s = ~$0.0003/image).
     Model weights cached persistently on `taxtron-model-cache` Volume. Saves to `edit-assets/{uid}/` (7-day expiry).
     """
-    import torch
-    from diffusers import AutoPipelineForText2Image
-
+    # Check the secret before loading the model, so a stranger's call ends before any GPU work.
     if not _webhook_secret_ok(payload):
         return {"ok": False, "error": "Unauthorized webhook secret."}
+
+    import torch
+    from diffusers import AutoPipelineForText2Image
 
     prompt = str(payload.get("prompt") or "").strip()[:360]
     if not prompt:
