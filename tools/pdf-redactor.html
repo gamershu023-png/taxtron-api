@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-RYE7JTKQTB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Zero-Upload PDF Redactor (True Pixel Burn) · Belvoid</title>
+  <meta name="description" content="Truly black out and flatten sensitive info like Aadhaar, phone numbers, PAN, and bank details on PDFs by rasterizing locally in your browser. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/pdf-redactor.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Zero-Upload PDF Redactor (True Pixel Burn) · Belvoid" />
+  <meta property="og:description" content="Rasterize and permanently burn black redaction boxes into PDFs locally so no hidden text remains underneath. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/pdf-redactor.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --surface-3: #211e1a;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+      --gold-border: rgba(214, 170, 92, 0.45);
+      --gold-tint: rgba(214, 170, 92, 0.10);
+    }
+
+    .tool-hero {
+      padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px);
+      border-bottom: 1px solid var(--line);
+    }
+    .crumb {
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--dim); margin-bottom: 16px;
+    }
+    .crumb a { color: var(--muted); text-decoration: none; }
+    .crumb a:hover { color: var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.04; max-width: 19ch; }
+    .tool-hero .lede { margin-top: 16px; max-width: 660px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); }
+    .privacy-bar {
+      margin-top: 22px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+      padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px;
+      font-family: var(--mono); font-size: 12.5px; color: var(--muted);
+    }
+    .privacy-bar strong { color: var(--gold); font-weight: 500; }
+
+    .workspace-section { padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px); }
+    .workspace-grid {
+      display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 28px; align-items: start;
+    }
+    .panel {
+      background: var(--surface-1); border: 1px solid var(--border-hair); border-radius: var(--radius);
+      padding: 20px; min-width: 0;
+    }
+    .panel + .panel { margin-top: 18px; }
+    .panel-head {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hair);
+    }
+    .panel-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .panel-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+    .dropzone {
+      border: 1px dashed var(--border-mid); border-radius: 10px; background: var(--surface-2);
+      padding: 22px 16px; text-align: center; cursor: pointer;
+    }
+    .dropzone:hover, .dropzone.is-drag { border-color: var(--gold); background: var(--surface-3); }
+    .dropzone-title { font-size: 15.5px; font-weight: 550; color: var(--ivory); }
+    .dropzone-sub { margin-top: 5px; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+    .drop-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; justify-content: center; }
+
+    .tbtn {
+      appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border-mid);
+      background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 13.5px; font-weight: 500;
+      cursor: pointer;
+    }
+    .tbtn:hover:not(:disabled) { border-color: var(--gold); color: var(--ivory); }
+    .tbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tbtn-gold { background: var(--gold); border-color: var(--gold); color: #0c0b0a; font-weight: 600; }
+    .tbtn-gold:hover:not(:disabled) { background: #e2b86d; border-color: #e2b86d; color: #0c0b0a; }
+    .tbtn-sm { min-height: 34px; padding: 6px 11px; font-size: 12.5px; }
+
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .field-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .field-val { font-family: var(--mono); font-size: 12px; color: var(--gold); }
+    .t-select {
+      width: 100%; min-height: 42px; padding: 8px 12px; border-radius: 8px;
+      border: 1px solid var(--border-mid); background: var(--bg); color: var(--text);
+      font-family: var(--sans); font-size: 15px;
+    }
+    .t-select:focus { outline: none; border-color: var(--gold); }
+
+    .check-list { display: grid; gap: 8px; margin-bottom: 14px; }
+    .check-row {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+      background: var(--bg); border: 1px solid var(--border-hair); border-radius: 8px;
+      font-size: 13.5px; color: var(--text); cursor: pointer;
+    }
+    .check-row input { accent-color: var(--gold); width: 16px; height: 16px; }
+
+    .box-list { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+    .box-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 7px;
+      font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+    }
+    .box-item button {
+      border: 0; background: transparent; color: var(--dim); font-family: var(--mono); cursor: pointer; padding: 2px 6px;
+    }
+    .box-item button:hover { color: var(--gold); }
+
+    .preview-panel { display: flex; flex-direction: column; gap: 14px; }
+    .preview-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .preview-title { font-size: 15px; font-weight: 550; color: var(--ivory); }
+    .preview-sub { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+    .preview-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .stage {
+      background: var(--bg); border: 1px solid var(--border-hair); border-radius: 10px;
+      min-height: clamp(280px, 46vw, 520px); display: grid; place-items: center;
+      padding: 12px; overflow: hidden;
+    }
+    .canvas-wrap {
+      position: relative; display: inline-block; max-width: 100%; line-height: 0;
+    }
+    .canvas-wrap canvas {
+      display: block; max-width: 100%; height: auto; border-radius: 3px;
+    }
+    #overlayCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      cursor: crosshair; touch-action: none;
+    }
+    .stage-empty { text-align: center; padding: 36px 16px; max-width: 400px; }
+    .stage-empty h2 { font-size: 28px; color: var(--ivory); margin-bottom: 8px; }
+    .stage-empty p { color: var(--muted); font-size: 14.5px; }
+
+    .progress-track {
+      height: 4px; width: 100%; background: var(--bg); border-radius: 999px;
+      overflow: hidden; border: 1px solid var(--border-hair); display: none;
+    }
+    .progress-track.is-visible { display: block; }
+    .progress-fill { height: 100%; width: 0%; background: var(--gold); transition: width 0.08s linear; }
+
+    .export-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding-top: 12px; border-top: 1px solid var(--border-hair);
+    }
+    .status-line { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .status-line strong { color: var(--gold); font-weight: 500; }
+
+    .notes-section { padding: 0 0 clamp(56px, 7vw, 88px); }
+    .notes-box {
+      border-top: 1px solid var(--line); padding-top: 28px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px;
+    }
+    .note-col h2 { font-size: 26px; margin-bottom: 8px; }
+    .note-col p { font-size: 14.5px; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+      .preview-col { order: -1; }
+      .notes-box { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    }
+    @media (max-width: 560px) {
+      .panel { padding: 15px; }
+      .t-select { font-size: 16px; }
+      .export-bar .tbtn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>Zero-Upload PDF Redactor</span>
+        </nav>
+        <p class="kicker">True Pixel Burn</p>
+        <h1>Zero-Upload PDF Redactor</h1>
+        <p class="lede">Black out and permanently flatten sensitive details (Aadhaar, phone numbers, PAN, bank accounts) by rasterizing every page locally so zero copyable text remains underneath.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Pages are rasterized in browser memory &middot; Zero uploads &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="PDF redaction workspace">
+      <div class="wrap">
+        <div class="workspace-grid">
+          <div class="controls-col">
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">1. PDF Document</span>
+                <span class="panel-meta" id="docMeta">No PDF loaded</span>
+              </div>
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a PDF file">
+                <div class="dropzone-title">Drop a PDF here or choose file</div>
+                <div class="dropzone-sub">Processed locally via PDF.js + Canvas</div>
+                <div class="drop-actions">
+                  <button type="button" class="tbtn tbtn-gold tbtn-sm" id="pickPdfBtn">Choose PDF</button>
+                  <button type="button" class="tbtn tbtn-sm" id="samplePdfBtn">Load Sample PDF</button>
+                </div>
+                <input type="file" id="pdfInput" accept="application/pdf,.pdf" class="sr-only" />
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">2. Auto-Detect Sensitive Text</span>
+                <span class="panel-meta" id="detectMeta">Optional</span>
+              </div>
+              <div class="check-list">
+                <label class="check-row"><input type="checkbox" id="chkAadhaar" checked /> Aadhaar / 12-digit IDs</label>
+                <label class="check-row"><input type="checkbox" id="chkPhone" checked /> Phone numbers (+91 / 10-digit)</label>
+                <label class="check-row"><input type="checkbox" id="chkBank" checked /> Bank account / PAN / Email</label>
+              </div>
+              <button type="button" class="tbtn" id="autoDetectBtn" disabled style="width:100%;">Scan &amp; Mark Matches</button>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">3. Burn Settings &amp; Marks</span>
+                <span class="panel-meta" id="markCount">0 marks</span>
+              </div>
+              <div class="field">
+                <div class="field-top">
+                  <label class="field-label" for="burnDpi">Rasterization quality</label>
+                </div>
+                <select id="burnDpi" class="t-select">
+                  <option value="1.5">150 DPI (Fast, compact PDF)</option>
+                  <option value="2.0" selected>200 DPI (Balanced sharpness)</option>
+                  <option value="2.8">300 DPI (Print quality)</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="field-top">
+                  <span class="field-label">Redactions on current page</span>
+                  <button type="button" class="tbtn tbtn-sm" id="clearPageBtn" disabled>Clear Page</button>
+                </div>
+                <div class="box-list" id="boxList">
+                  <div class="panel-meta">Drag on the page canvas to draw a black-out box.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-col">
+            <div class="panel preview-panel">
+              <div class="preview-bar">
+                <div>
+                  <div class="preview-title" id="pageTitle">No document loaded</div>
+                  <div class="preview-sub" id="pageSub">Draw rectangles directly on any page with mouse or finger</div>
+                </div>
+                <div class="preview-nav">
+                  <button type="button" class="tbtn tbtn-sm" id="prevPageBtn" disabled>Prev Page</button>
+                  <button type="button" class="tbtn tbtn-sm" id="nextPageBtn" disabled>Next Page</button>
+                  <button type="button" class="tbtn tbtn-sm" id="undoBtn" disabled>Undo</button>
+                </div>
+              </div>
+
+              <div class="stage" id="stage">
+                <div class="canvas-wrap hidden" id="canvasWrap">
+                  <canvas id="pdfCanvas"></canvas>
+                  <canvas id="overlayCanvas" aria-label="Draw redaction boxes"></canvas>
+                </div>
+                <div class="stage-empty" id="stageEmpty">
+                  <h2>Burn sensitive data out for good</h2>
+                  <p>Upload any PDF or load the built-in sample. Drag across text or use Auto-Detect, then export a rasterized PDF with zero recoverable text underneath.</p>
+                </div>
+              </div>
+
+              <div class="progress-track" id="progressTrack" aria-hidden="true">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+
+              <div class="export-bar">
+                <div class="status-line" id="statusLine">Ready &middot; <strong>0 redactions</strong> placed</div>
+                <button type="button" class="tbtn tbtn-gold" id="burnExportBtn" disabled>Burn &amp; Download Flattened PDF</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes-section" aria-label="Technical notes">
+      <div class="wrap">
+        <div class="notes-box">
+          <div class="note-col">
+            <h2>True pixel burn, not fake overlays</h2>
+            <p>Many free tools draw a black annotation rectangle on top of intact PDF text, which anyone can highlight and paste. This tool paints solid black onto raw canvas pixels and discards the original text stream.</p>
+          </div>
+          <div class="note-col">
+            <h2>Clean rebuilt PDF structure</h2>
+            <p>Each page is exported as a flattened bitmap inside a brand-new PDF container via <code>pdf-lib</code>, stripping hidden annotations, incremental history, and selectable strings.</p>
+          </div>
+          <div class="note-col">
+            <h2>100% client-side privacy</h2>
+            <p>Sensitive identity documents, bank statements, and KYC proofs never leave your browser tab. Turn off Wi-Fi after loading the page and it still runs identically.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      pdfDoc: null,
+      fileName: "",
+      pageNum: 1,
+      numPages: 0,
+      boxesByPage: new Map(), // pageNum -> [{ x, y, w, h, label }] normalized 0..1
+      drawing: null,
+      busy: false
+    };
+
+    const dom = {
+      dropzone: $("dropzone"),
+      pdfInput: $("pdfInput"),
+      pickPdfBtn: $("pickPdfBtn"),
+      samplePdfBtn: $("samplePdfBtn"),
+      docMeta: $("docMeta"),
+      detectMeta: $("detectMeta"),
+      chkAadhaar: $("chkAadhaar"),
+      chkPhone: $("chkPhone"),
+      chkBank: $("chkBank"),
+      autoDetectBtn: $("autoDetectBtn"),
+      burnDpi: $("burnDpi"),
+      markCount: $("markCount"),
+      clearPageBtn: $("clearPageBtn"),
+      boxList: $("boxList"),
+      pageTitle: $("pageTitle"),
+      pageSub: $("pageSub"),
+      prevPageBtn: $("prevPageBtn"),
+      nextPageBtn: $("nextPageBtn"),
+      undoBtn: $("undoBtn"),
+      canvasWrap: $("canvasWrap"),
+      stageEmpty: $("stageEmpty"),
+      pdfCanvas: $("pdfCanvas"),
+      overlayCanvas: $("overlayCanvas"),
+      progressTrack: $("progressTrack"),
+      progressFill: $("progressFill"),
+      statusLine: $("statusLine"),
+      burnExportBtn: $("burnExportBtn")
+    };
+
+    function waitForLibs() {
+      return new Promise((resolve, reject) => {
+        const start = Date.now();
+        (function check() {
+          if (window.pdfjsLib && window.PDFLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+              "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            return resolve();
+          }
+          if (Date.now() - start > 15000) return reject(new Error("PDF libraries failed to load"));
+          setTimeout(check, 60);
+        })();
+      });
+    }
+
+    function totalBoxes() {
+      let n = 0;
+      for (const arr of state.boxesByPage.values()) n += arr.length;
+      return n;
+    }
+
+    function currentBoxes() {
+      if (!state.boxesByPage.has(state.pageNum)) state.boxesByPage.set(state.pageNum, []);
+      return state.boxesByPage.get(state.pageNum);
+    }
+
+    function setProgress(pct, show) {
+      dom.progressTrack.classList.toggle("is-visible", Boolean(show));
+      dom.progressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    }
+
+    function drawOverlay() {
+      const ov = dom.overlayCanvas;
+      const ctx = ov.getContext("2d");
+      ctx.clearRect(0, 0, ov.width, ov.height);
+
+      const list = currentBoxes();
+      for (const b of list) {
+        const x = b.x * ov.width;
+        const y = b.y * ov.height;
+        const w = b.w * ov.width;
+        const h = b.h * ov.height;
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = "#d6aa5c";
+        ctx.lineWidth = Math.max(1.5, ov.width * 0.002);
+        ctx.strokeRect(x, y, w, h);
+      }
+
+      if (state.drawing) {
+        const d = state.drawing;
+        const x = Math.min(d.x0, d.x1) * ov.width;
+        const y = Math.min(d.y0, d.y1) * ov.height;
+        const w = Math.abs(d.x1 - d.x0) * ov.width;
+        const h = Math.abs(d.y1 - d.y0) * ov.height;
+        ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = "#d6aa5c";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, w, h);
+      }
+    }
+
+    function syncUi() {
+      const hasDoc = Boolean(state.pdfDoc);
+      const boxes = hasDoc ? currentBoxes() : [];
+      const total = totalBoxes();
+
+      dom.autoDetectBtn.disabled = !hasDoc || state.busy;
+      dom.burnExportBtn.disabled = !hasDoc || state.busy;
+      dom.prevPageBtn.disabled = !hasDoc || state.busy || state.pageNum <= 1;
+      dom.nextPageBtn.disabled = !hasDoc || state.busy || state.pageNum >= state.numPages;
+      dom.undoBtn.disabled = !hasDoc || state.busy || boxes.length === 0;
+      dom.clearPageBtn.disabled = !hasDoc || state.busy || boxes.length === 0;
+      dom.markCount.textContent = `${total} ${total === 1 ? "mark" : "marks"}`;
+
+      if (hasDoc) {
+        dom.docMeta.textContent = `${state.numPages} ${state.numPages === 1 ? "page" : "pages"}`;
+        dom.pageTitle.textContent = `${state.fileName} — Page ${state.pageNum} of ${state.numPages}`;
+        dom.pageSub.textContent = `${boxes.length} redaction ${boxes.length === 1 ? "box" : "boxes"} on this page · Drag anywhere to redact`;
+      }
+
+      if (!boxes.length) {
+        dom.boxList.innerHTML = '<div class="panel-meta">Drag on the page canvas to draw a black-out box.</div>';
+      } else {
+        const frag = document.createDocumentFragment();
+        boxes.forEach((b, i) => {
+          const row = document.createElement("div");
+          row.className = "box-item";
+          const lbl = document.createElement("span");
+          lbl.textContent = b.label ? `${b.label}` : `Manual box #${i + 1}`;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = "Remove";
+          btn.addEventListener("click", () => {
+            boxes.splice(i, 1);
+            drawOverlay();
+            syncUi();
+          });
+          row.append(lbl, btn);
+          frag.appendChild(row);
+        });
+        dom.boxList.replaceChildren(frag);
+      }
+
+      if (!state.busy && hasDoc && !state.holdStatus) {
+        dom.statusLine.innerHTML = `Ready &middot; <strong>${total} ${total === 1 ? "redaction" : "redactions"}</strong> across ${state.numPages} ${state.numPages === 1 ? "page" : "pages"}`;
+      }
+    }
+
+    async function renderCurrentPage() {
+      if (!state.pdfDoc) return;
+      const page = await state.pdfDoc.getPage(state.pageNum);
+      const viewport = page.getViewport({ scale: 1.5 });
+      dom.pdfCanvas.width = viewport.width;
+      dom.pdfCanvas.height = viewport.height;
+      dom.overlayCanvas.width = viewport.width;
+      dom.overlayCanvas.height = viewport.height;
+
+      const ctx = dom.pdfCanvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, viewport.width, viewport.height);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      dom.stageEmpty.classList.add("hidden");
+      dom.canvasWrap.classList.remove("hidden");
+      drawOverlay();
+      syncUi();
+    }
+
+    async function loadPdfBytes(bytes, name) {
+      await waitForLibs();
+      state.busy = true;
+      syncUi();
+      dom.statusLine.innerHTML = `Opening <strong>${name}</strong> locally...`;
+      try {
+        const loadingTask = window.pdfjsLib.getDocument({ data: bytes });
+        state.pdfDoc = await loadingTask.promise;
+        state.fileName = name;
+        state.numPages = state.pdfDoc.numPages;
+        state.pageNum = 1;
+        state.boxesByPage.clear();
+        dom.detectMeta.textContent = "Ready to scan";
+        await renderCurrentPage();
+      } catch (err) {
+        dom.statusLine.textContent = `Could not open PDF: ${err && err.message ? err.message : "Invalid or encrypted PDF"}`;
+      } finally {
+        state.busy = false;
+        syncUi();
+      }
+    }
+
+    async function autoDetectSensitive() {
+      if (!state.pdfDoc || state.busy) return;
+      state.busy = true;
+      syncUi();
+      dom.statusLine.innerHTML = "Scanning text coordinates locally...";
+
+      const patterns = [];
+      if (dom.chkAadhaar.checked) patterns.push({ name: "Aadhaar / ID", re: /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g });
+      if (dom.chkPhone.checked) patterns.push({ name: "Phone", re: /(?:\+?\d{1,3}[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/g });
+      if (dom.chkBank.checked) {
+        patterns.push({ name: "Account / Card", re: /\b\d{11,18}\b/g });
+        patterns.push({ name: "PAN", re: /\b[A-Z]{5}\d{4}[A-Z]\b/g });
+        patterns.push({ name: "Email", re: /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g });
+      }
+
+      let found = 0;
+      try {
+        for (let p = 1; p <= state.numPages; p++) {
+          const page = await state.pdfDoc.getPage(p);
+          const vp = page.getViewport({ scale: 1 });
+          const tc = await page.getTextContent();
+          if (!state.boxesByPage.has(p)) state.boxesByPage.set(p, []);
+          const pageBoxes = state.boxesByPage.get(p);
+
+          for (const item of tc.items) {
+            const str = item.str || "";
+            if (!str.trim()) continue;
+            for (const pat of patterns) {
+              pat.re.lastIndex = 0;
+              let m;
+              while ((m = pat.re.exec(str)) !== null) {
+                const tx = window.pdfjsLib.Util.transform(vp.transform, item.transform);
+                const fontH = Math.hypot(tx[2], tx[3]) || Math.abs(item.height) || 12;
+                const fullW = item.width || str.length * fontH * 0.55;
+                const charStart = m.index / Math.max(1, str.length);
+                const charSpan = m[0].length / Math.max(1, str.length);
+
+                const pad = 3;
+                const x = Math.max(0, (tx[4] + fullW * charStart - pad) / vp.width);
+                const y = Math.max(0, (tx[5] - fontH * 0.95 - pad) / vp.height);
+                const w = Math.min(1 - x, (fullW * charSpan + pad * 2) / vp.width);
+                const h = Math.min(1 - y, (fontH * 1.25 + pad * 2) / vp.height);
+
+                pageBoxes.push({ x, y, w, h, label: `${pat.name} (p.${p})` });
+                found++;
+              }
+            }
+          }
+        }
+        dom.detectMeta.textContent = `${found} ${found === 1 ? "match" : "matches"}`;
+        drawOverlay();
+        dom.statusLine.innerHTML = `Auto-detected <strong>${found} sensitive ${found === 1 ? "match" : "matches"}</strong> &middot; Inspect and burn to flatten`;
+      } finally {
+        state.busy = false;
+        syncUi();
+      }
+    }
+
+    async function burnAndDownload() {
+      if (!state.pdfDoc || state.busy) return;
+      state.busy = true;
+      syncUi();
+      setProgress(2, true);
+      const scale = Number(dom.burnDpi.value) || 2.0;
+      const t0 = performance.now();
+
+      try {
+        const outPdf = await window.PDFLib.PDFDocument.create();
+        const work = document.createElement("canvas");
+        const ctx = work.getContext("2d");
+
+        for (let p = 1; p <= state.numPages; p++) {
+          dom.statusLine.innerHTML = `Rasterizing &amp; burning page <strong>${p} / ${state.numPages}</strong>...`;
+          const page = await state.pdfDoc.getPage(p);
+          const baseVp = page.getViewport({ scale: 1 });
+          const renderVp = page.getViewport({ scale });
+          work.width = Math.round(renderVp.width);
+          work.height = Math.round(renderVp.height);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, work.width, work.height);
+          await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+
+          const boxes = state.boxesByPage.get(p) || [];
+          ctx.fillStyle = "#000000";
+          for (const b of boxes) {
+            ctx.fillRect(
+              Math.floor(b.x * work.width),
+              Math.floor(b.y * work.height),
+              Math.ceil(b.w * work.width),
+              Math.ceil(b.h * work.height)
+            );
+          }
+
+          const jpgBlob = await new Promise((res) => work.toBlob(res, "image/jpeg", 0.92));
+          const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
+          const img = await outPdf.embedJpg(jpgBytes);
+          const outPage = outPdf.addPage([baseVp.width, baseVp.height]);
+          outPage.drawImage(img, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+
+          setProgress((p / state.numPages) * 94, true);
+          await new Promise((r) => setTimeout(r, 0));
+        }
+
+        const pdfBytes = await outPdf.save();
+        const blob = new Blob([pdfBytes], { type: "application/pdf" });
+        const outName = state.fileName.replace(/\.pdf$/i, "") + "-redacted-flat.pdf";
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = outName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+        setProgress(100, true);
+        const sec = ((performance.now() - t0) / 1000).toFixed(2);
+        state.holdStatus = true;
+        dom.statusLine.innerHTML = `Burned <strong>${totalBoxes()} redactions</strong> across ${state.numPages} pages in ${sec}s &middot; 0 text objects remain &middot; 0 bytes uploaded`;
+      } catch (err) {
+        dom.statusLine.textContent = `Redaction export failed: ${err && err.message ? err.message : "Unknown error"}`;
+      } finally {
+        state.busy = false;
+        setTimeout(() => setProgress(0, false), 600);
+        syncUi();
+      }
+    }
+
+    async function loadSamplePdf() {
+      await waitForLibs();
+      const doc = await window.PDFLib.PDFDocument.create();
+      const font = await doc.embedFont(window.PDFLib.StandardFonts.Helvetica);
+      const bold = await doc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
+      const p1 = doc.addPage([595, 842]);
+      p1.drawText("KYC VERIFICATION SUMMARY (SAMPLE)", { x: 50, y: 760, size: 18, font: bold });
+      p1.drawText("Applicant Name: Aarav Sharma", { x: 50, y: 715, size: 12, font });
+      p1.drawText("Aadhaar Number: 4829 7310 5542", { x: 50, y: 690, size: 12, font });
+      p1.drawText("Mobile Phone: +91 98765 43210", { x: 50, y: 665, size: 12, font });
+      p1.drawText("PAN: ABCDE1234F   Email: aarav.sample@example.com", { x: 50, y: 640, size: 12, font });
+      p1.drawText("Bank Account: 0049102000384921", { x: 50, y: 615, size: 12, font });
+      p1.drawText("Drag across any sensitive text above or press Scan & Mark Matches.", { x: 50, y: 560, size: 11, font });
+      const bytes = await doc.save();
+      await loadPdfBytes(bytes, "sample-kyc-proof.pdf");
+    }
+
+    /* Pointer drawing on overlayCanvas */
+    function normCoords(e) {
+      const rect = dom.overlayCanvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+        y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+      };
+    }
+
+    dom.overlayCanvas.addEventListener("pointerdown", (e) => {
+      if (!state.pdfDoc || state.busy) return;
+      dom.overlayCanvas.setPointerCapture(e.pointerId);
+      const pt = normCoords(e);
+      state.drawing = { x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y };
+      drawOverlay();
+    });
+
+    dom.overlayCanvas.addEventListener("pointermove", (e) => {
+      if (!state.drawing) return;
+      const pt = normCoords(e);
+      state.drawing.x1 = pt.x;
+      state.drawing.y1 = pt.y;
+      drawOverlay();
+    });
+
+    dom.overlayCanvas.addEventListener("pointerup", () => {
+      if (!state.drawing) return;
+      const d = state.drawing;
+      state.drawing = null;
+      const x = Math.min(d.x0, d.x1);
+      const y = Math.min(d.y0, d.y1);
+      const w = Math.abs(d.x1 - d.x0);
+      const h = Math.abs(d.y1 - d.y0);
+      if (w > 0.008 && h > 0.008) {
+        currentBoxes().push({ x, y, w, h, label: `Manual box (p.${state.pageNum})` });
+      }
+      drawOverlay();
+      syncUi();
+    });
+
+    /* Controls */
+    dom.pickPdfBtn.addEventListener("click", (e) => { e.stopPropagation(); dom.pdfInput.click(); });
+    dom.samplePdfBtn.addEventListener("click", (e) => { e.stopPropagation(); loadSamplePdf(); });
+    dom.dropzone.addEventListener("click", () => dom.pdfInput.click());
+    dom.dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); dom.pdfInput.click(); } });
+    dom.dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dom.dropzone.classList.add("is-drag"); });
+    dom.dropzone.addEventListener("dragleave", () => dom.dropzone.classList.remove("is-drag"));
+    dom.dropzone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dom.dropzone.classList.remove("is-drag");
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) loadPdfBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+    });
+    dom.pdfInput.addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (f) loadPdfBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+    });
+
+    dom.prevPageBtn.addEventListener("click", () => { if (state.pageNum > 1) { state.pageNum--; renderCurrentPage(); } });
+    dom.nextPageBtn.addEventListener("click", () => { if (state.pageNum < state.numPages) { state.pageNum++; renderCurrentPage(); } });
+    dom.undoBtn.addEventListener("click", () => { currentBoxes().pop(); drawOverlay(); syncUi(); });
+    dom.clearPageBtn.addEventListener("click", () => { state.boxesByPage.set(state.pageNum, []); drawOverlay(); syncUi(); });
+    dom.autoDetectBtn.addEventListener("click", autoDetectSensitive);
+    dom.burnExportBtn.addEventListener("click", burnAndDownload);
+  </script>
+</body>
+</html>
