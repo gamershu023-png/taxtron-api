@@ -98,6 +98,11 @@ async function recordAndSeal(w, { token = "tok-a", bytes = crypto.randomBytes(50
   r = await w.call({ method: "GET", action: "config", envOver: { ...ENV, BELVOID_PROOF_PAUSED: "1" } });
   assert.equal(r.body.enabled, false);
   assert.equal(r.body.paused, true);
+  r = await w.call({ method: "GET", action: "config", envOver: { PROOF_SIGNING_KEY: "MyOwnPassword@123" } });
+  assert.equal(r.body.enabled, false);
+  assert.equal(r.body.keyProblem, "invalid", "a typed password is reported as an invalid key");
+  const bad = await w.call({ action: "start", token: "tok-a", body: { scenario: "unboxing" }, envOver: { PROOF_SIGNING_KEY: "MyOwnPassword@123" } });
+  assert.equal(bad.body.code, "PROOF_KEY_INVALID");
   ok("config: limits, 3 free a month, public key; off without a key or with the kill switch");
 }
 

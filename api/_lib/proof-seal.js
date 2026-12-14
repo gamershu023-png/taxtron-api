@@ -45,6 +45,12 @@ export function loadSigningKey(env = process.env) {
   return { privateKey, publicKeyRaw, publicKey: publicKeyRaw.toString("base64url"), keyId: keyIdFor(publicKeyRaw) };
 }
 
+/** "missing" | "invalid" | "" : why PROOF_SIGNING_KEY cannot be used (a typed password is "invalid"). */
+export function signingKeyProblem(env = process.env) {
+  if (!String(env.PROOF_SIGNING_KEY || "").trim()) return "missing";
+  return loadSigningKey(env) ? "" : "invalid";
+}
+
 export function keyIdFor(publicKeyRaw) {
   return "bp1-" + crypto.createHash("sha256").update(publicKeyRaw).digest("hex").slice(0, 16);
 }

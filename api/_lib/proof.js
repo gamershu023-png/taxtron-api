@@ -26,7 +26,7 @@ import { setCors, isAllowedOrigin } from "./cors.js";
 import { getAdminAuth, getAdminDb } from "./firebase-admin.js";
 import { enforceRateLimit, clientIp, safeEqual } from "./security.js";
 import { verifyHuman, freebieCheck } from "./abuse.js";
-import { loadSigningKey, publicKeys, signPayload, verifySignature } from "./proof-seal.js";
+import { loadSigningKey, publicKeys, signPayload, verifySignature, signingKeyProblem } from "./proof-seal.js";
 import { proofStore, proofStoreByName } from "./proof-storage.js";
 import {
   PROOF_VERSION, MAX_SECONDS, MAX_BYTES, FREE_PER_MONTH, PROOF_ID_RE, TOKEN_RE, SHA256_RE,
@@ -42,6 +42,14 @@ function httpError(status, message, code) {
   err.statusCode = status;
   if (code) err.code = code;
   return err;
+}
+
+function keyError(env) {
+  if (signingKeyProblem(env) === "invalid") {
+    console.error("[proof] PROOF_SIGNING_KEY is invalid: it must be 32 random bytes in base64 (or 64 hex characters, or an ed25519 PEM), not a password.");
+    return httpError(503, "Proof is not set up correctly on this server yet.", "PROOF_KEY_INVALID");
+  }
+  return httpError(503, "Proof is not set up on this server yet.", "NOT_CONFIGURED");
 }
 
 const truthy = (v) => ["1", "true", "yes", "on"].includes(String(v || "").trim().toLowerCase());
@@ -191,6 +199,7 @@ function configAction(req, res, env) {
     enabled: Boolean(key) && !proofPaused(env),
     paused: proofPaused(env),
     configured: Boolean(key),
+    keyProblem: signingKeyProblem(env) || null,
     freePerMonth: freePerMonth(env),
     maxSeconds: MAX_SECONDS,
     maxBytes: MAX_BYTES,
@@ -204,7 +213,7 @@ function configAction(req, res, env) {
 
 async function startAction(req, res, body, { env, now }) {
   if (proofPaused(env)) throw httpError(503, "New recordings are paused for maintenance. Your existing proofs still work.", "PROOF_PAUSED");
-  if (!loadSigningKey(env)) throw httpError(503, "Proof is not set up on this server yet.", "NOT_CONFIGURED");
+  if (!loadSigningKey(env)) throw keyError(env);
   const uid = await requireUid(req);
   if (await enforceRateLimit(req, res, [
     { name: "proof-start", key: `uid:${uid}`, limit: 10, windowSec: 3600 },
@@ -258,7 +267,7 @@ async function uploadAction(req, res, body, { env, now }) {
 async function sealAction(req, res, body, { env, now }) {
   if (proofPaused(env)) throw httpError(503, "Sealing is paused for maintenance. Keep this page open and try again later; your recording is saved on this device.", "PROOF_PAUSED");
   const key = loadSigningKey(env);
-  if (!key) throw httpError(503, "Proof is not set up on this server yet.", "NOT_CONFIGURED");
+  if (!key) throw keyError(env);
   const uid = await requireUid(req);
   if (await enforceRateLimit(req, res, [{ name: "proof-seal", key: `uid:${uid}`, limit: 20, windowSec: 3600 }])) return;
   const db = await requireDb(req);
