@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>HTTP Header, CORS &amp; JWT Token Inspector · Belvoid</title>
+  <meta name="description" content="Decode JWT headers and payloads, verify HS256 signatures, check expiry timestamps, and diagnose HTTP CORS mismatches purely client-side without pasting auth tokens onto third-party servers. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/jwt-cors-inspector.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="HTTP Header, CORS &amp; JWT Token Inspector · Belvoid" />
+  <meta property="og:description" content="Inspect JWT tokens, verify HMAC signatures, and diagnose CORS & security headers locally in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/jwt-cors-inspector.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --surface-3: #211e1a;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+      --gold-border: rgba(214, 170, 92, 0.45);
+    }
+
+    .tool-hero { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px); border-bottom: 1px solid var(--line); }
+    .crumb { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; }
+    .crumb a { color: var(--muted); text-decoration: none; }
+    .crumb a:hover { color: var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.04; max-width: 19ch; }
+    .tool-hero .lede { margin-top: 16px; max-width: 660px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); }
+    .privacy-bar { margin-top: 22px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .privacy-bar strong { color: var(--gold); font-weight: 500; }
+
+    .workspace-section { padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px); }
+    .seg { display: inline-grid; grid-template-columns: repeat(2, auto); gap: 4px; padding: 4px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px; margin-bottom: 20px; }
+    .seg button { min-height: 40px; padding: 0 20px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 12.5px; cursor: pointer; }
+    .seg button.is-active { background: var(--surface-3); color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-border); }
+
+    .split-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .panel { background: var(--surface-1); border: 1px solid var(--border-hair); border-radius: var(--radius); padding: 20px; min-width: 0; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hair); }
+    .panel-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .panel-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+    .tbtn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; }
+    .tbtn:hover { border-color: var(--gold); color: var(--ivory); }
+    .tbtn-gold { background: var(--gold); border-color: var(--gold); color: #0c0b0a; font-weight: 600; }
+
+    .field { margin-bottom: 12px; }
+    .field-label { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+    .t-input, .t-select, .t-textarea { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--bg); color: var(--ivory); font-family: var(--mono); font-size: 12.5px; line-height: 1.55; }
+    .t-input, .t-select { min-height: 40px; }
+    .t-textarea { min-height: 165px; resize: vertical; }
+    .t-input:focus, .t-select:focus, .t-textarea:focus { outline: none; border-color: var(--gold); }
+    .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .check-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+    .check-row input { accent-color: var(--gold); }
+
+    .json-pre { margin: 0 0 14px; padding: 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border-hair); font-family: var(--mono); font-size: 12.5px; color: var(--ivory); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .diag-list { display: grid; gap: 8px; }
+    .diag-item { padding: 10px 12px; background: var(--bg); border: 1px solid var(--border-hair); border-left: 2px solid var(--gold); border-radius: 8px; }
+    .diag-item strong { display: block; font-family: var(--mono); font-size: 12px; color: var(--ivory); margin-bottom: 3px; }
+    .diag-item p { font-size: 13.5px; color: var(--muted); }
+    .diag-item.is-ok { border-left-color: var(--border-mid); }
+    .diag-item.is-ok strong { color: var(--gold); }
+
+    @media (max-width: 960px) {
+      .split-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .panel { padding: 15px; }
+      .t-input, .t-select, .t-textarea { font-size: 15px; }
+      .row-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>HTTP Header, CORS &amp; JWT Token Inspector</span>
+        </nav>
+        <p class="kicker">Zero-Leak Auth &amp; API Debugger</p>
+        <h1>HTTP Header, CORS &amp; JWT Token Inspector</h1>
+        <p class="lede">Decode JWT payloads, verify HMAC signatures, inspect expiry timestamps, and diagnose CORS header mismatches purely client-side without pasting auth tokens onto third-party servers.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Decoded locally via Web Crypto &middot; Zero network traffic &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="JWT and CORS inspector workspace">
+      <div class="wrap">
+        <div class="seg" role="tablist" aria-label="Inspector mode">
+          <button type="button" class="is-active" data-mode="jwt" role="tab" aria-selected="true">JWT Decoder &amp; Verifier</button>
+          <button type="button" data-mode="cors" role="tab" aria-selected="false">HTTP Headers &amp; CORS Diagnoser</button>
+        </div>
+
+        <div id="paneJwt" class="split-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">Encoded JWT Token</span>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="tbtn tbtn-gold" id="sampleJwtBtn">Generate Sample HS256 JWT</button>
+                <button type="button" class="tbtn" id="clearJwtBtn">Clear</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="jwtInput">Paste JWT (header.payload.signature)</label>
+              <textarea id="jwtInput" class="t-textarea" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+            </div>
+            <div class="field">
+              <label class="field-label" for="jwtSecret">Optional HMAC secret to verify signature locally</label>
+              <input type="text" id="jwtSecret" class="t-input" value="belvoid-local-demo-secret" placeholder="Enter HS256/384/512 secret..." />
+            </div>
+            <div class="panel-meta" id="sigStatus">Signature not checked</div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">Decoded Claims &amp; Security Audit</span>
+              <span class="panel-meta" id="jwtStatus">Waiting</span>
+            </div>
+            <div class="field-label">Header</div>
+            <pre class="json-pre" id="jwtHeader">{}</pre>
+            <div class="field-label">Payload</div>
+            <pre class="json-pre" id="jwtPayload">{}</pre>
+            <div class="field-label">Timing &amp; Claim Checks</div>
+            <div class="diag-list" id="jwtChecks"></div>
+          </div>
+        </div>
+
+        <div id="paneCors" class="split-grid hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">Request Context &amp; Response Headers</span>
+              <button type="button" class="tbtn tbtn-gold" id="sampleCorsBtn">Load Broken CORS Example</button>
+            </div>
+            <div class="row-2 field">
+              <div>
+                <label class="field-label" for="reqOrigin">Frontend Origin</label>
+                <input type="text" id="reqOrigin" class="t-input" value="https://app.belvoid.com" />
+              </div>
+              <div>
+                <label class="field-label" for="reqMethod">HTTP Method</label>
+                <select id="reqMethod" class="t-select">
+                  <option value="GET">GET</option>
+                  <option value="POST" selected>POST</option>
+                  <option value="PUT">PUT</option>
+                  <option value="DELETE">DELETE</option>
+                  <option value="PATCH">PATCH</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2 field">
+              <div>
+                <label class="field-label" for="reqHeaders">Custom Request Headers</label>
+                <input type="text" id="reqHeaders" class="t-input" value="Authorization, Content-Type" />
+              </div>
+              <div style="display:flex;align-items:end;">
+                <label class="check-row" style="width:100%;"><input type="checkbox" id="reqCreds" checked /> credentials: include</label>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="rawHeaders">Paste raw HTTP response headers</label>
+              <textarea id="rawHeaders" class="t-textarea" placeholder="HTTP/2 200&#10;access-control-allow-origin: *&#10;content-type: application/json"></textarea>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">CORS &amp; Security Header Diagnosis</span>
+              <span class="panel-meta" id="corsVerdict">Waiting</span>
+            </div>
+            <div class="diag-list" id="corsChecks"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    function b64UrlToBytes(s) {
+      const pad = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
+      const bin = atob(pad);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function bytesToB64Url(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function addDiag(list, title, body, ok) {
+      const d = document.createElement("div");
+      d.className = `diag-item${ok ? " is-ok" : ""}`;
+      const st = document.createElement("strong"); st.textContent = title;
+      const p = document.createElement("p"); p.textContent = body;
+      d.append(st, p);
+      list.appendChild(d);
+    }
+
+    async function inspectJwt() {
+      const raw = $("jwtInput").value.trim().replace(/^Bearer\s+/i, "");
+      const checks = $("jwtChecks");
+      checks.replaceChildren();
+      if (!raw) {
+        $("jwtHeader").textContent = "{}";
+        $("jwtPayload").textContent = "{}";
+        $("jwtStatus").textContent = "Waiting";
+        $("sigStatus").textContent = "Signature not checked";
+        return;
+      }
+      const parts = raw.split(".");
+      if (parts.length !== 3) {
+        $("jwtStatus").textContent = "Invalid JWT format";
+        addDiag(checks, "Malformed token", "A compact JWS token must have exactly 3 dot-separated segments (header.payload.signature).", false);
+        return;
+      }
+      let hdr, pay;
+      try {
+        hdr = JSON.parse(new TextDecoder().decode(b64UrlToBytes(parts[0])));
+        pay = JSON.parse(new TextDecoder().decode(b64UrlToBytes(parts[1])));
+      } catch {
+        $("jwtStatus").textContent = "Decode error";
+        addDiag(checks, "Base64URL / JSON parse failed", "Header or payload is not valid Base64URL-encoded JSON.", false);
+        return;
+      }
+
+      $("jwtHeader").textContent = JSON.stringify(hdr, null, 2);
+      $("jwtPayload").textContent = JSON.stringify(pay, null, 2);
+      const now = Math.floor(Date.now() / 1000);
+
+      if (String(hdr.alg || "").toLowerCase() === "none") {
+        addDiag(checks, "CRITICAL: alg=none", "Unsigned JWT detected. Never accept alg:none tokens in production.", false);
+      } else {
+        addDiag(checks, `Algorithm: ${hdr.alg || "unspecified"}`, "Header algorithm parsed locally.", true);
+      }
+
+      if (typeof pay.exp === "number") {
+        const diff = pay.exp - now;
+        const iso = new Date(pay.exp * 1000).toLocaleString();
+        if (diff <= 0) {
+          $("jwtStatus").textContent = "Expired";
+          addDiag(checks, `Expired (${Math.abs(diff)}s ago)`, `exp = ${pay.exp} (${iso})`, false);
+        } else {
+          $("jwtStatus").textContent = "Active";
+          const hrs = (diff / 3600).toFixed(1);
+          addDiag(checks, `Valid for ${hrs} hours`, `Expires at ${iso} (exp = ${pay.exp})`, true);
+        }
+      } else {
+        $("jwtStatus").textContent = "No exp claim";
+        addDiag(checks, "Missing exp claim", "Token has no expiration timestamp — leaked tokens would stay valid indefinitely.", false);
+      }
+
+      if (typeof pay.iat === "number") {
+        addDiag(checks, "Issued At (iat)", new Date(pay.iat * 1000).toLocaleString(), true);
+      }
+
+      // Optional HMAC verification
+      const secret = $("jwtSecret").value;
+      const hashMap = { HS256: "SHA-256", HS384: "SHA-384", HS512: "SHA-512" };
+      if (secret && hashMap[hdr.alg] && window.crypto?.subtle) {
+        try {
+          const enc = new TextEncoder();
+          const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: hashMap[hdr.alg] }, false, ["sign"]);
+          const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(`${parts[0]}.${parts[1]}`));
+          const expected = bytesToB64Url(new Uint8Array(sigBuf));
+          const valid = expected === parts[2];
+          $("sigStatus").textContent = valid ? `Verified ${hdr.alg} signature` : `Invalid ${hdr.alg} signature`;
+          addDiag(checks, valid ? `${hdr.alg} Signature Verified` : `${hdr.alg} Signature Mismatch`, valid ? "HMAC digest matches the supplied secret." : "Token signature does not match this secret (or payload was modified).", valid);
+        } catch {
+          $("sigStatus").textContent = "Verification error";
+        }
+      } else {
+        $("sigStatus").textContent = hashMap[hdr.alg] ? "Enter HMAC secret to verify signature" : `Asymmetric algorithm (${hdr.alg || "?"}) — decoded offline`;
+      }
+    }
+
+    async function makeSampleJwt() {
+      const enc = new TextEncoder();
+      const now = Math.floor(Date.now() / 1000);
+      const h = bytesToB64Url(enc.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+      const p = bytesToB64Url(enc.encode(JSON.stringify({ sub: "usr_98412", email: "dev@belvoid.com", role: "creator", iss: "https://belvoid.com", iat: now, exp: now + 7200 })));
+      const secret = $("jwtSecret").value || "belvoid-local-demo-secret";
+      const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const sig = bytesToB64Url(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`${h}.${p}`))));
+      $("jwtInput").value = `${h}.${p}.${sig}`;
+      inspectJwt();
+    }
+
+    function inspectCors() {
+      const origin = $("reqOrigin").value.trim();
+      const method = $("reqMethod").value;
+      const reqHdrs = $("reqHeaders").value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+      const withCreds = $("reqCreds").checked;
+      const raw = $("rawHeaders").value;
+      const list = $("corsChecks");
+      list.replaceChildren();
+
+      const headers = new Map();
+      for (const ln of raw.split(/\r?\n/)) {
+        const idx = ln.indexOf(":");
+        if (idx <= 0) continue;
+        headers.set(ln.slice(0, idx).trim().toLowerCase(), ln.slice(idx + 1).trim());
+      }
+
+      if (!headers.size) {
+        $("corsVerdict").textContent = "Paste headers";
+        return;
+      }
+
+      let fails = 0;
+      const acao = headers.get("access-control-allow-origin");
+      const acac = headers.get("access-control-allow-credentials");
+      const acam = headers.get("access-control-allow-methods");
+      const acah = headers.get("access-control-allow-headers");
+
+      if (!acao) {
+        fails++;
+        addDiag(list, "FAIL: Missing Access-Control-Allow-Origin", `Browser blocks cross-origin reads. Server must return: Access-Control-Allow-Origin: ${origin}`, false);
+      } else if (acao === "*" && withCreds) {
+        fails++;
+        addDiag(list, "FAIL: Wildcard '*' forbidden with credentials: include", `When sending cookies or Authorization with credentials: include, Access-Control-Allow-Origin cannot be '*'. Echo exact origin '${origin}' and add Vary: Origin.`, false);
+      } else if (acao !== "*" && acao !== origin) {
+        fails++;
+        addDiag(list, "FAIL: Origin mismatch", `Header allows '${acao}', but frontend requested from '${origin}'.`, false);
+      } else {
+        addDiag(list, "PASS: Access-Control-Allow-Origin", `Matches '${acao}'.`, true);
+      }
+
+      if (withCreds) {
+        if (acac !== "true") {
+          fails++;
+          addDiag(list, "FAIL: Missing Access-Control-Allow-Credentials: true", "Requests with credentials: include require exact header Access-Control-Allow-Credentials: true.", false);
+        } else {
+          addDiag(list, "PASS: Allow-Credentials", "Access-Control-Allow-Credentials is true.", true);
+        }
+      }
+
+      if (["PUT","DELETE","PATCH"].includes(method) || reqHdrs.length) {
+        const methods = (acam || "").toUpperCase().split(",").map((s) => s.trim());
+        if (acam && !methods.includes(method) && !methods.includes("*")) {
+          fails++;
+          addDiag(list, `FAIL: Method ${method} not allowed`, `Access-Control-Allow-Methods (${acam}) does not include ${method}.`, false);
+        }
+        const allowedHdrs = (acah || "").toLowerCase().split(",").map((s) => s.trim());
+        const missing = reqHdrs.filter((h) => !["accept","accept-language","content-language"].includes(h) && !allowedHdrs.includes(h) && !(allowedHdrs.includes("*") && !withCreds));
+        if (missing.length) {
+          fails++;
+          addDiag(list, `FAIL: Blocked request headers (${missing.join(", ")})`, `Add ${missing.join(", ")} to Access-Control-Allow-Headers on your OPTIONS preflight response.`, false);
+        } else if (reqHdrs.length) {
+          addDiag(list, "PASS: Request headers allowed", `All custom headers permitted (${acah || "simple"}).`, true);
+        }
+      }
+
+      // Security header check
+      const secMissing = ["strict-transport-security","content-security-policy","x-content-type-options"].filter((h) => !headers.has(h));
+      if (secMissing.length) {
+        addDiag(list, "Security hardening note", `Missing recommended headers: ${secMissing.join(", ")}`, true);
+      }
+
+      $("corsVerdict").textContent = fails ? `${fails} CORS ${fails === 1 ? "issue" : "issues"} found` : "CORS checks passed";
+    }
+
+    function loadSampleCors() {
+      $("rawHeaders").value = `HTTP/2 200 OK\naccess-control-allow-origin: *\naccess-control-allow-methods: GET, POST\naccess-control-allow-headers: Content-Type\ncontent-type: application/json`;
+      inspectCors();
+    }
+
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const m = btn.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        $("paneJwt").classList.toggle("hidden", m !== "jwt");
+        $("paneCors").classList.toggle("hidden", m !== "cors");
+      });
+    });
+
+    $("sampleJwtBtn").addEventListener("click", makeSampleJwt);
+    $("clearJwtBtn").addEventListener("click", () => { $("jwtInput").value = ""; inspectJwt(); });
+    $("jwtInput").addEventListener("input", inspectJwt);
+    $("jwtSecret").addEventListener("input", inspectJwt);
+
+    $("sampleCorsBtn").addEventListener("click", loadSampleCors);
+    ["reqOrigin","reqMethod","reqHeaders","reqCreds","rawHeaders"].forEach((id) => {
+      $(id).addEventListener("input", inspectCors);
+      $(id).addEventListener("change", inspectCors);
+    });
+
+    makeSampleJwt();
+    loadSampleCors();
+  </script>
+</body>
+</html>
