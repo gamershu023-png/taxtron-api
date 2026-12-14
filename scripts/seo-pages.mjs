@@ -132,7 +132,7 @@ export const PAGES = [
     file: "tools/index.html",
     title: "Free creator tools that run in your browser · Belvoid",
     description:
-      "Free local-first creator tools from Belvoid: silence trimmer, loudness normalizer, thumbnail previewer, metadata scrubber, safe-zone checker and screen framer. Nothing is uploaded.",
+      "Free local-first tools from Belvoid: silence trimmer, loudness normalizer, PDF redactor and signer, QR codes, invoices, link cleaner and more. Nothing is uploaded.",
     name: "Tools",
     faq: true,
     llms: "Free tools"
@@ -213,6 +213,149 @@ export const PAGES = [
     kind: "tool",
     appName: "Belvoid Screen Framer",
     category: "DesignApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/pdf-redactor.html",
+    file: "tools/pdf-redactor.html",
+    title: "PDF Redactor · Black out PDF text for real, free and local",
+    description:
+      "Black out Aadhaar, PAN, phone and bank details in a PDF and flatten each page so no hidden text is left underneath. Runs in your browser, nothing uploaded.",
+    name: "PDF Redactor",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid PDF Redactor",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/pdf-signer.html",
+    file: "tools/pdf-signer.html",
+    title: "PDF Signer · Add a signature and date stamp to a PDF free",
+    description:
+      "Draw or type a signature, add a date stamp and place them on any PDF page, then save the signed PDF. Runs in your browser, no account, nothing uploaded.",
+    name: "PDF Signer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid PDF Signer",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/pdf-to-markdown.html",
+    file: "tools/pdf-to-markdown.html",
+    title: "PDF to Markdown · Clean text from messy PDFs, free",
+    description:
+      "Turn PDFs and eBooks into clean Markdown: repeated headers, footers, page numbers and broken line wraps are removed. Runs in your browser, nothing uploaded.",
+    name: "PDF to Markdown",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid PDF to Markdown",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/syllabus-condenser.html",
+    file: "tools/syllabus-condenser.html",
+    title: "Notes Condenser · Turn long PDFs into a 2-page revision sheet",
+    description:
+      "Condense long lecture PDFs, syllabus files and notes into a short printable revision outline before an exam. Runs in your browser, nothing uploaded.",
+    name: "Notes Condenser",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Syllabus and Notes Condenser",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/article-distiller.html",
+    file: "tools/article-distiller.html",
+    title: "Article Cleaner · Read any page without ads or clutter, free",
+    description:
+      "Paste a web page or messy copied text and get a clean article with no ads, menus or trackers, ready to read offline or save as Markdown. Runs in your browser.",
+    name: "Article Cleaner",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Article Distiller",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/invoice-generator.html",
+    file: "tools/invoice-generator.html",
+    title: "Invoice Generator with UPI QR · Free PDF invoices and receipts",
+    description:
+      "Make clean freelance invoices and receipts as PDF with a scannable UPI payment QR code. No sign-up, no paywall, runs in your browser and nothing is uploaded.",
+    name: "Invoice Generator",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Invoice and Receipt Generator",
+    category: "BusinessApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/document-scanner.html",
+    file: "tools/document-scanner.html",
+    title: "Document Scanner · Straighten and clean phone photos of pages",
+    description:
+      "Fix crooked, shadowy phone photos of notes, receipts and forms into crisp black-and-white scans, then save PNG or PDF. Runs in your browser, nothing uploaded.",
+    name: "Document Scanner",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Document Scanner",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/batch-watermark.html",
+    file: "tools/batch-watermark.html",
+    title: "Batch Watermark · Stamp a logo or text on many images free",
+    description:
+      "Add a logo or text watermark to many photos at once and download them as a ZIP. Works in your browser with no sign-in, and nothing is uploaded.",
+    name: "Batch Watermark",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Batch Watermark",
+    category: "DesignApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/link-cleaner.html",
+    file: "tools/link-cleaner.html",
+    title: "Link Cleaner · Remove utm, fbclid and tracking from links free",
+    description:
+      "Strip utm, fbclid, igsh, si and Amazon referral tags from links in bulk before you share them. Runs fully in your browser, nothing is sent anywhere.",
+    name: "Link Cleaner",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Link Cleaner",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/qr-generator.html",
+    file: "tools/qr-generator.html",
+    title: "QR Code Generator · Wi-Fi, UPI and contact QR codes that never expire",
+    description:
+      "Make QR codes for Wi-Fi, UPI payments, contacts and links as SVG or PNG. No redirects, no expiry, made in your browser and nothing uploaded.",
+    name: "QR Code Generator",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid QR Code Generator",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/secret-vault.html",
+    file: "tools/secret-vault.html",
+    title: "Secret Vault · Encrypt .env files and notes with a passphrase",
+    description:
+      "Encrypt .env files, API keys and private notes with AES-256-GCM and a passphrase, so you can store or share them safely. Runs in your browser, nothing uploaded.",
+    name: "Secret Vault",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Secret Vault",
+    category: "SecurityApplication",
     llms: "Free tools"
   },
   {
