@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Local Diff &amp; Side-by-Side Config Comparator · Belvoid</title>
+  <meta name="description" content="Compare two .env, JSON, or source code files offline with key-sorted normalization and side-by-side or unified patch diffs — zero risk of leaking proprietary code. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/local-diff.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Local Diff &amp; Side-by-Side Config Comparator · Belvoid" />
+  <meta property="og:description" content="Diff .env files, JSON configs, and code side-by-side offline in your browser with zero uploads. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/local-diff.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --surface-3: #211e1a;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+      --gold-border: rgba(214, 170, 92, 0.45);
+      --gold-tint: rgba(214, 170, 92, 0.14);
+    }
+
+    .tool-hero { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px); border-bottom: 1px solid var(--line); }
+    .crumb { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; }
+    .crumb a { color: var(--muted); text-decoration: none; }
+    .crumb a:hover { color: var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.04; max-width: 19ch; }
+    .tool-hero .lede { margin-top: 16px; max-width: 660px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); }
+    .privacy-bar { margin-top: 22px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .privacy-bar strong { color: var(--gold); font-weight: 500; }
+
+    .workspace-section { padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px); }
+    .panel { background: var(--surface-1); border: 1px solid var(--border-hair); border-radius: var(--radius); padding: 20px; min-width: 0; }
+    .panel + .panel { margin-top: 20px; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hair); }
+    .panel-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .panel-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+    .tbtn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; }
+    .tbtn:hover:not(:disabled) { border-color: var(--gold); color: var(--ivory); }
+    .tbtn-gold { background: var(--gold); border-color: var(--gold); color: #0c0b0a; font-weight: 600; }
+    .tbtn-gold:hover:not(:disabled) { background: #e2b86d; border-color: #e2b86d; color: #0c0b0a; }
+
+    .inputs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .t-textarea { width: 100%; min-height: 190px; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--bg); color: var(--ivory); font-family: var(--mono); font-size: 12.5px; line-height: 1.55; resize: vertical; }
+    .t-textarea:focus { outline: none; border-color: var(--gold); }
+
+    .controls-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-hair); }
+    .check-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .check-row { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 8px; font-size: 12.5px; color: var(--text); cursor: pointer; }
+    .check-row input { accent-color: var(--gold); }
+
+    .diff-scroll { overflow-x: auto; border: 1px solid var(--border-hair); border-radius: 9px; background: var(--bg); }
+    .diff-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; min-width: 560px; }
+    .diff-table td { padding: 4px 10px; border-bottom: 1px solid rgba(236, 226, 204, 0.05); vertical-align: top; white-space: pre-wrap; word-break: break-word; }
+    .diff-table td.ln { width: 44px; text-align: right; color: var(--dim); user-select: none; border-right: 1px solid var(--border-hair); }
+    .diff-table td.mark { width: 24px; text-align: center; user-select: none; font-weight: 600; }
+    .diff-table tr.is-add { background: var(--gold-tint); }
+    .diff-table tr.is-add td.mark { color: var(--gold); }
+    .diff-table tr.is-del { background: rgba(236, 226, 204, 0.06); }
+    .diff-table tr.is-del td.mark { color: var(--muted); }
+    .diff-table tr.is-del td.code { color: var(--muted); text-decoration: line-through; }
+
+    .export-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-hair); }
+    .export-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .status-line { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 820px) {
+      .inputs-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .panel { padding: 15px; }
+      .t-textarea { font-size: 15px; }
+      .export-btns { width: 100%; }
+      .export-btns .tbtn { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>Local Diff &amp; Config Comparator</span>
+        </nav>
+        <p class="kicker">Zero-Leak Code &amp; Config Diff</p>
+        <h1>Local Diff &amp; Side-by-Side Config Comparator</h1>
+        <p class="lede">Compare two messy <code>.env</code>, JSON, or source code files offline with key-sorted normalization and line-by-line diffs — zero risk of leaking proprietary configs to third-party diff sites.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Computed locally via LCS diff &middot; Zero uploads &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="Local diff workspace">
+      <div class="wrap">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-label">1. Original vs Modified Files</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="tbtn tbtn-gold" id="sampleBtn">Load Sample Configs</button>
+              <button type="button" class="tbtn" id="swapBtn">Swap A / B</button>
+              <button type="button" class="tbtn" id="clearBtn">Clear</button>
+            </div>
+          </div>
+
+          <div class="inputs-grid">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <label class="panel-label" for="leftInput">A · Original</label>
+                <button type="button" class="tbtn" id="pickLeftBtn">Upload A</button>
+                <input type="file" id="leftFile" class="sr-only" />
+              </div>
+              <textarea id="leftInput" class="t-textarea" placeholder="Paste original .env, JSON, or code..."></textarea>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <label class="panel-label" for="rightInput">B · Modified</label>
+                <button type="button" class="tbtn" id="pickRightBtn">Upload B</button>
+                <input type="file" id="rightFile" class="sr-only" />
+              </div>
+              <textarea id="rightInput" class="t-textarea" placeholder="Paste modified .env, JSON, or code..."></textarea>
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <div class="check-group">
+              <label class="check-row"><input type="checkbox" id="optSortJson" /> Sort JSON keys</label>
+              <label class="check-row"><input type="checkbox" id="optSortEnv" /> Sort .env lines</label>
+              <label class="check-row"><input type="checkbox" id="optTrimWs" /> Ignore trailing spaces</label>
+              <label class="check-row"><input type="checkbox" id="optOnlyChanges" /> Only show changes</label>
+            </div>
+            <span class="panel-meta" id="diffSummary">0 added · 0 removed</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-label">2. Line Diff Output</span>
+            <span class="panel-meta" id="lineMeta">0 lines</span>
+          </div>
+          <div class="diff-scroll">
+            <table class="diff-table">
+              <tbody id="diffBody"></tbody>
+            </table>
+          </div>
+          <div class="export-bar">
+            <div class="status-line" id="statusLine">Ready &middot; 0 bytes uploaded</div>
+            <div class="export-btns">
+              <button type="button" class="tbtn" id="copyPatchBtn">Copy Unified Patch</button>
+              <button type="button" class="tbtn tbtn-gold" id="dlPatchBtn">Download .diff</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    let lastPatch = "";
+
+    function sortJsonDeep(val) {
+      if (Array.isArray(val)) return val.map(sortJsonDeep);
+      if (val && typeof val === "object") {
+        const out = {};
+        for (const k of Object.keys(val).sort()) out[k] = sortJsonDeep(val[k]);
+        return out;
+      }
+      return val;
+    }
+
+    function normalizeText(text) {
+      let s = text.replace(/\r\n/g, "\n");
+      if ($("optSortJson").checked) {
+        try { s = JSON.stringify(sortJsonDeep(JSON.parse(s)), null, 2); } catch {}
+      }
+      let lines = s.length ? s.split("\n") : [];
+      if ($("optTrimWs").checked) lines = lines.map((l) => l.trimEnd());
+      if ($("optSortEnv").checked) {
+        lines = [...lines].sort((a, b) => a.localeCompare(b));
+      }
+      return lines;
+    }
+
+    function computeLcsDiff(a, b) {
+      const m = a.length, n = b.length;
+      if (m * n > 2500000) {
+        // Linear fallback for huge files
+        const max = Math.max(m, n);
+        const ops = [];
+        for (let i = 0; i < max; i++) {
+          if (i < m && i < n && a[i] === b[i]) ops.push({ type: "eq", text: a[i], la: i + 1, lb: i + 1 });
+          else {
+            if (i < m) ops.push({ type: "del", text: a[i], la: i + 1, lb: null });
+            if (i < n) ops.push({ type: "add", text: b[i], la: null, lb: i + 1 });
+          }
+        }
+        return ops;
+      }
+      const dp = Array.from({ length: m + 1 }, () => new Uint32Array(n + 1));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      const ops = [];
+      let i = 0, j = 0;
+      while (i < m && j < n) {
+        if (a[i] === b[j]) { ops.push({ type: "eq", text: a[i], la: i + 1, lb: j + 1 }); i++; j++; }
+        else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ type: "del", text: a[i], la: i + 1, lb: null }); i++; }
+        else { ops.push({ type: "add", text: b[j], la: null, lb: j + 1 }); j++; }
+      }
+      while (i < m) { ops.push({ type: "del", text: a[i], la: i + 1, lb: null }); i++; }
+      while (j < n) { ops.push({ type: "add", text: b[j], la: null, lb: j + 1 }); j++; }
+      return ops;
+    }
+
+    function renderDiff() {
+      const a = normalizeText($("leftInput").value);
+      const b = normalizeText($("rightInput").value);
+      const ops = computeLcsDiff(a, b);
+      const onlyChanges = $("optOnlyChanges").checked;
+
+      let added = 0, removed = 0;
+      const patchLines = ["--- original", "+++ modified"];
+      const frag = document.createDocumentFragment();
+
+      for (const op of ops) {
+        if (op.type === "add") { added++; patchLines.push(`+${op.text}`); }
+        else if (op.type === "del") { removed++; patchLines.push(`-${op.text}`); }
+        else patchLines.push(` ${op.text}`);
+
+        if (onlyChanges && op.type === "eq") continue;
+        const tr = document.createElement("tr");
+        if (op.type === "add") tr.className = "is-add";
+        if (op.type === "del") tr.className = "is-del";
+
+        const tdA = document.createElement("td"); tdA.className = "ln"; tdA.textContent = op.la ?? "";
+        const tdB = document.createElement("td"); tdB.className = "ln"; tdB.textContent = op.lb ?? "";
+        const tdM = document.createElement("td"); tdM.className = "mark"; tdM.textContent = op.type === "add" ? "+" : op.type === "del" ? "-" : " ";
+        const tdC = document.createElement("td"); tdC.className = "code"; tdC.textContent = op.text;
+        tr.append(tdA, tdB, tdM, tdC);
+        frag.appendChild(tr);
+      }
+
+      lastPatch = patchLines.join("\n") + "\n";
+      $("diffBody").replaceChildren(frag);
+      $("diffSummary").textContent = `+${added} added · -${removed} removed`;
+      $("lineMeta").textContent = `${ops.length} diff rows`;
+      $("statusLine").textContent = added === 0 && removed === 0 && (a.length || b.length)
+        ? "Files are identical · 0 bytes uploaded"
+        : `Compared locally: +${added} added, -${removed} removed · 0 bytes uploaded`;
+    }
+
+    function loadSample() {
+      $("leftInput").value = `NODE_ENV=staging\nPORT=3000\nCACHE_TTL=60\nAPI_REGION=ap-south-1\nFEATURE_LOCAL_TOOLS=false\nLOG_LEVEL=debug`;
+      $("rightInput").value = `NODE_ENV=production\nPORT=3000\nCACHE_TTL=300\nAPI_REGION=ap-south-1\nFEATURE_LOCAL_TOOLS=true\nRATE_LIMIT_RPM=120`;
+      renderDiff();
+    }
+
+    $("sampleBtn").addEventListener("click", loadSample);
+    $("swapBtn").addEventListener("click", () => {
+      const tmp = $("leftInput").value;
+      $("leftInput").value = $("rightInput").value;
+      $("rightInput").value = tmp;
+      renderDiff();
+    });
+    $("clearBtn").addEventListener("click", () => { $("leftInput").value = ""; $("rightInput").value = ""; renderDiff(); });
+    $("pickLeftBtn").addEventListener("click", () => $("leftFile").click());
+    $("pickRightBtn").addEventListener("click", () => $("rightFile").click());
+    $("leftFile").addEventListener("change", async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { $("leftInput").value = await f.text(); renderDiff(); } });
+    $("rightFile").addEventListener("change", async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { $("rightInput").value = await f.text(); renderDiff(); } });
+
+    ["leftInput","rightInput","optSortJson","optSortEnv","optTrimWs","optOnlyChanges"].forEach((id) => {
+      $(id).addEventListener("input", renderDiff);
+      $(id).addEventListener("change", renderDiff);
+    });
+
+    $("copyPatchBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(lastPatch);
+        $("copyPatchBtn").textContent = "Copied";
+        setTimeout(() => { $("copyPatchBtn").textContent = "Copy Unified Patch"; }, 1400);
+      } catch {}
+    });
+
+    $("dlPatchBtn").addEventListener("click", () => {
+      const blob = new Blob([lastPatch], { type: "text/x-diff;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "local-comparison.diff";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    loadSample();
+  </script>
+</body>
+</html>
