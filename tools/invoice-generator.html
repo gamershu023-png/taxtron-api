@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-RYE7JTKQTB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Local Invoice &amp; Freelance Receipt Generator (UPI QR Ready) · Belvoid</title>
+  <meta name="description" content="Generate clean freelance PDF invoices and receipts with an embedded scannable UPI payment QR code locally in your browser — no signup or paywalls. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/invoice-generator.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Local Invoice &amp; Freelance Receipt Generator (UPI QR Ready) · Belvoid" />
+  <meta property="og:description" content="Create clean PDF invoices with an embedded scannable UPI payment QR code offline in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/invoice-generator.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --surface-3: #211e1a;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+      --gold-border: rgba(214, 170, 92, 0.45);
+    }
+
+    .tool-hero { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px); border-bottom: 1px solid var(--line); }
+    .crumb { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; }
+    .crumb a { color: var(--muted); text-decoration: none; }
+    .crumb a:hover { color: var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.04; max-width: 19ch; }
+    .tool-hero .lede { margin-top: 16px; max-width: 660px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); }
+    .privacy-bar { margin-top: 22px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .privacy-bar strong { color: var(--gold); font-weight: 500; }
+
+    .workspace-section { padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px); }
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 28px; align-items: start; }
+    .panel { background: var(--surface-1); border: 1px solid var(--border-hair); border-radius: var(--radius); padding: 20px; min-width: 0; }
+    .panel + .panel { margin-top: 18px; }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hair); }
+    .panel-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .panel-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+    .tbtn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+    .tbtn:hover:not(:disabled) { border-color: var(--gold); color: var(--ivory); }
+    .tbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tbtn-gold { background: var(--gold); border-color: var(--gold); color: #0c0b0a; font-weight: 600; }
+    .tbtn-gold:hover:not(:disabled) { background: #e2b86d; border-color: #e2b86d; color: #0c0b0a; }
+    .tbtn-sm { min-height: 34px; padding: 6px 11px; font-size: 12.5px; }
+
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-label { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+    .t-input, .t-select, .t-textarea { width: 100%; min-height: 40px; padding: 8px 11px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14.5px; }
+    .t-textarea { min-height: 68px; resize: vertical; }
+    .t-input:focus, .t-select:focus, .t-textarea:focus { outline: none; border-color: var(--gold); }
+    .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+    .item-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 92px 32px; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .item-del { min-height: 38px; border: 1px solid var(--border-hair); border-radius: 7px; background: var(--bg); color: var(--dim); cursor: pointer; font-family: var(--mono); }
+    .item-del:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* Live Invoice Paper */
+    .inv-paper {
+      background: #faf7f0; color: #161412; border-radius: 8px; padding: clamp(20px, 3vw, 34px);
+      border: 1px solid var(--border-mid); font-size: 13.5px; line-height: 1.5;
+    }
+    .inv-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #161412; padding-bottom: 16px; margin-bottom: 18px; }
+    .inv-brand { display: flex; align-items: center; gap: 12px; }
+    .inv-brand img { width: 44px; height: 44px; object-fit: contain; border-radius: 4px; }
+    .inv-brand h2 { font-family: var(--serif); font-size: 30px; color: #161412; line-height: 1.05; }
+    .inv-meta { text-align: right; font-family: var(--mono); font-size: 11.5px; color: #4a453d; }
+    .inv-meta strong { display: block; font-size: 15px; color: #161412; letter-spacing: 0.08em; text-transform: uppercase; }
+    .inv-parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 20px; }
+    .inv-party-lbl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #6e675d; margin-bottom: 4px; }
+    .inv-party strong { display: block; font-size: 14.5px; color: #161412; }
+    .inv-party p { color: #3c3832; white-space: pre-line; font-size: 12.5px; }
+
+    .inv-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+    .inv-table th { text-align: left; font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #5c564d; border-bottom: 1px solid #c9c2b6; padding: 8px 6px; }
+    .inv-table td { padding: 9px 6px; border-bottom: 1px solid #e6e0d5; color: #161412; }
+    .inv-table th.num, .inv-table td.num { text-align: right; font-family: var(--mono); }
+
+    .inv-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px; margin-top: 12px; }
+    .inv-qr-box { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #d7d0c4; border-radius: 6px; background: #ffffff; }
+    .inv-qr-box canvas { width: 92px; height: 92px; image-rendering: pixelated; }
+    .inv-qr-info { font-family: var(--mono); font-size: 11px; color: #4a453d; max-width: 190px; overflow-wrap: anywhere; }
+    .inv-qr-info strong { display: block; color: #161412; font-size: 11.5px; margin-bottom: 3px; }
+
+    .inv-totals { min-width: 210px; margin-left: auto; font-family: var(--mono); font-size: 12.5px; }
+    .inv-tot-row { display: flex; justify-content: space-between; padding: 4px 0; color: #4a453d; }
+    .inv-tot-grand { display: flex; justify-content: space-between; padding: 8px 0 0; margin-top: 6px; border-top: 2px solid #161412; font-size: 15.5px; font-weight: 700; color: #161412; }
+    .inv-notes { margin-top: 18px; padding-top: 12px; border-top: 1px solid #e0d9cc; font-size: 12px; color: #4a453d; white-space: pre-line; }
+
+    .export-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-hair); }
+    .export-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .status-line { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .status-line strong { color: var(--gold); font-weight: 500; }
+
+    .notes-section { padding: 0 0 clamp(56px, 7vw, 88px); }
+    .notes-box { border-top: 1px solid var(--line); padding-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+    .note-col h2 { font-size: 26px; margin-bottom: 8px; }
+    .note-col p { font-size: 14.5px; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+      .notes-box { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    }
+    @media (max-width: 560px) {
+      .panel { padding: 15px; }
+      .t-input, .t-select, .t-textarea { font-size: 16px; }
+      .row-2, .row-3, .inv-parties { grid-template-columns: minmax(0, 1fr); }
+      .inv-meta { text-align: left; }
+      .item-row { grid-template-columns: minmax(0, 1fr) 56px 78px 30px; }
+      .export-btns { width: 100%; }
+      .export-btns .tbtn { flex: 1 1 auto; }
+    }
+    @media print {
+      .site-header, .site-footer, .tool-hero, .controls-col, .export-bar, .notes-section, .panel-head { display: none !important; }
+      body, .panel { background: #ffffff !important; border: 0 !important; padding: 0 !important; }
+      .inv-paper { border: 0 !important; background: #ffffff !important; padding: 0 !important; }
+      .workspace-grid { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>Local Invoice &amp; Receipt Generator</span>
+        </nav>
+        <p class="kicker">UPI QR Ready · Zero Signup</p>
+        <h1>Local Invoice &amp; Freelance Receipt Generator</h1>
+        <p class="lede">Generate clean vector PDF invoices and receipts with an embedded scannable UPI payment QR code offline in your browser — no Zoho or FreshBooks signup required.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Client details and PDFs never leave your browser &middot; Zero uploads &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="Invoice builder workspace">
+      <div class="wrap">
+        <div class="workspace-grid">
+          <div class="controls-col">
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">1. Document &amp; Parties</span>
+                <button type="button" class="tbtn tbtn-sm" id="pickLogoBtn">Add Logo</button>
+                <input type="file" id="logoInput" accept="image/*" class="sr-only" />
+              </div>
+              <div class="row-3 field">
+                <div>
+                  <label class="field-label" for="docType">Type</label>
+                  <select id="docType" class="t-select">
+                    <option value="INVOICE" selected>Invoice</option>
+                    <option value="RECEIPT">Receipt</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="invNo">Number</label>
+                  <input type="text" id="invNo" class="t-input" value="INV-2026-041" />
+                </div>
+                <div>
+                  <label class="field-label" for="currencySel">Currency</label>
+                  <select id="currencySel" class="t-select">
+                    <option value="INR" selected>INR (₹)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="GBP">GBP (£)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row-2 field">
+                <div>
+                  <label class="field-label" for="issueDate">Issue date</label>
+                  <input type="date" id="issueDate" class="t-input" />
+                </div>
+                <div>
+                  <label class="field-label" for="dueDate">Due date</label>
+                  <input type="date" id="dueDate" class="t-input" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="fromName">Your business / freelance name</label>
+                <input type="text" id="fromName" class="t-input" value="Belvoid Creative Studio" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="fromDetails">Your address / GSTIN / email</label>
+                <textarea id="fromDetails" class="t-textarea">Raipur, Chhattisgarh, India
+billing@belvoid.com</textarea>
+              </div>
+              <div class="field">
+                <label class="field-label" for="toName">Bill to (client name)</label>
+                <input type="text" id="toName" class="t-input" value="Acme Media Pvt. Ltd." />
+              </div>
+              <div class="field">
+                <label class="field-label" for="toDetails">Client address / email</label>
+                <textarea id="toDetails" class="t-textarea">Bengaluru, Karnataka, India
+accounts@acmemedia.example</textarea>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">2. Line Items &amp; Tax</span>
+                <button type="button" class="tbtn tbtn-sm" id="addItemBtn">+ Add Item</button>
+              </div>
+              <div id="itemsContainer"></div>
+              <div class="row-2" style="margin-top:12px;">
+                <div>
+                  <label class="field-label" for="taxPct">Tax / GST (%)</label>
+                  <input type="number" id="taxPct" class="t-input" min="0" max="50" step="0.5" value="18" />
+                </div>
+                <div>
+                  <label class="field-label" for="discPct">Discount (%)</label>
+                  <input type="number" id="discPct" class="t-input" min="0" max="100" step="0.5" value="0" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">3. UPI Payment QR &amp; Notes</span>
+              </div>
+              <div class="row-2 field">
+                <div>
+                  <label class="field-label" for="upiId">UPI ID (VPA)</label>
+                  <input type="text" id="upiId" class="t-input" value="studio@okaxis" placeholder="name@upi" />
+                </div>
+                <div>
+                  <label class="field-label" for="upiPayee">UPI Payee Name</label>
+                  <input type="text" id="upiPayee" class="t-input" value="Belvoid Studio" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="invNotes">Payment terms / bank notes</label>
+                <textarea id="invNotes" class="t-textarea">Thank you for your business. Scan the UPI QR code to pay the exact invoice amount instantly via GPay, PhonePe, or Paytm.</textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-col">
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">Live A4 Invoice Preview</span>
+                <span class="panel-meta" id="totalMeta">Total: INR 0.00</span>
+              </div>
+
+              <div class="inv-paper" id="invPaper">
+                <div class="inv-top">
+                  <div class="inv-brand">
+                    <img id="previewLogo" class="hidden" alt="" />
+                    <div>
+                      <h2 id="pFromName">Belvoid Creative Studio</h2>
+                    </div>
+                  </div>
+                  <div class="inv-meta">
+                    <strong id="pDocType">INVOICE</strong>
+                    <div id="pInvNo">#INV-2026-041</div>
+                    <div id="pDates"></div>
+                  </div>
+                </div>
+
+                <div class="inv-parties">
+                  <div class="inv-party">
+                    <div class="inv-party-lbl">From</div>
+                    <strong id="pFromName2">Belvoid Creative Studio</strong>
+                    <p id="pFromDetails"></p>
+                  </div>
+                  <div class="inv-party">
+                    <div class="inv-party-lbl">Bill To</div>
+                    <strong id="pToName">Acme Media Pvt. Ltd.</strong>
+                    <p id="pToDetails"></p>
+                  </div>
+                </div>
+
+                <table class="inv-table">
+                  <thead>
+                    <tr>
+                      <th>Description</th>
+                      <th class="num">Qty</th>
+                      <th class="num">Rate</th>
+                      <th class="num">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pItemsBody"></tbody>
+                </table>
+
+                <div class="inv-foot">
+                  <div class="inv-qr-box" id="qrBox">
+                    <canvas id="upiQrCanvas" width="180" height="180" aria-label="UPI payment QR code"></canvas>
+                    <div class="inv-qr-info">
+                      <strong>Scan to Pay via UPI</strong>
+                      <div id="pUpiId">studio@okaxis</div>
+                      <div id="pUpiAmt"></div>
+                    </div>
+                  </div>
+
+                  <div class="inv-totals">
+                    <div class="inv-tot-row"><span>Subtotal</span><span id="pSub">0.00</span></div>
+                    <div class="inv-tot-row" id="pDiscRow"><span>Discount</span><span id="pDisc">0.00</span></div>
+                    <div class="inv-tot-row" id="pTaxRow"><span>Tax / GST</span><span id="pTax">0.00</span></div>
+                    <div class="inv-tot-grand"><span>Total Due</span><span id="pGrand">0.00</span></div>
+                  </div>
+                </div>
+
+                <div class="inv-notes" id="pNotes"></div>
+              </div>
+
+              <div class="export-bar">
+                <div class="status-line" id="statusLine">Ready &middot; <strong>UPI QR</strong> embedded locally</div>
+                <div class="export-btns">
+                  <button type="button" class="tbtn" id="printBtn">Print</button>
+                  <button type="button" class="tbtn tbtn-gold" id="dlPdfBtn">Download PDF Invoice</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes-section" aria-label="Technical notes">
+      <div class="wrap">
+        <div class="notes-box">
+          <div class="note-col">
+            <h2>Standard NPCI UPI deep-link QR</h2>
+            <p>Embeds a static <code>upi://pay?pa=...&amp;am=...&amp;cu=INR</code> QR matrix generated locally — works with GPay, PhonePe, Paytm, and BHIM with zero intermediary link shorteners.</p>
+          </div>
+          <div class="note-col">
+            <h2>Direct vector A4 PDF export</h2>
+            <p>Built on the fly in your browser using <code>pdf-lib</code> so clients receive a sharp, lightweight A4 PDF file with clean typography and a scannable payment QR.</p>
+          </div>
+          <div class="note-col">
+            <h2>Private freelance ledger</h2>
+            <p>Your rates, client addresses, GSTIN, and UPI details are never transmitted to any SaaS database or billing portal.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    const SYMBOLS = { INR: "Rs.", USD: "$", EUR: "EUR ", GBP: "GBP " };
+    const PREVIEW_SYM = { INR: "₹", USD: "$", EUR: "€", GBP: "£" };
+
+    const state = {
+      items: [
+        { desc: "Brand Film Edit & Color Grading (60s)", qty: 1, rate: 12000 },
+        { desc: "Motion Graphics Title Package", qty: 2, rate: 3500 }
+      ],
+      logoDataUrl: null
+    };
+
+    const dom = {
+      docType: $("docType"), invNo: $("invNo"), currencySel: $("currencySel"),
+      issueDate: $("issueDate"), dueDate: $("dueDate"),
+      fromName: $("fromName"), fromDetails: $("fromDetails"),
+      toName: $("toName"), toDetails: $("toDetails"),
+      itemsContainer: $("itemsContainer"), addItemBtn: $("addItemBtn"),
+      taxPct: $("taxPct"), discPct: $("discPct"),
+      upiId: $("upiId"), upiPayee: $("upiPayee"), invNotes: $("invNotes"),
+      pickLogoBtn: $("pickLogoBtn"), logoInput: $("logoInput"), previewLogo: $("previewLogo"),
+      totalMeta: $("totalMeta"), pFromName: $("pFromName"), pFromName2: $("pFromName2"),
+      pDocType: $("pDocType"), pInvNo: $("pInvNo"), pDates: $("pDates"),
+      pFromDetails: $("pFromDetails"), pToName: $("pToName"), pToDetails: $("pToDetails"),
+      pItemsBody: $("pItemsBody"), qrBox: $("qrBox"), upiQrCanvas: $("upiQrCanvas"),
+      pUpiId: $("pUpiId"), pUpiAmt: $("pUpiAmt"),
+      pSub: $("pSub"), pDisc: $("pDisc"), pDiscRow: $("pDiscRow"), pTax: $("pTax"), pTaxRow: $("pTaxRow"), pGrand: $("pGrand"),
+      pNotes: $("pNotes"), statusLine: $("statusLine"), printBtn: $("printBtn"), dlPdfBtn: $("dlPdfBtn")
+    };
+
+    const today = new Date();
+    const due = new Date(today.getTime() + 14 * 86400000);
+    dom.issueDate.value = today.toISOString().slice(0, 10);
+    dom.dueDate.value = due.toISOString().slice(0, 10);
+
+    function calcTotals() {
+      const sub = state.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
+      const disc = sub * ((Number(dom.discPct.value) || 0) / 100);
+      const taxable = Math.max(0, sub - disc);
+      const tax = taxable * ((Number(dom.taxPct.value) || 0) / 100);
+      const grand = taxable + tax;
+      return { sub, disc, tax, grand };
+    }
+
+    function fmtMoney(val, forPdf = false) {
+      const cur = dom.currencySel.value;
+      const sym = forPdf ? SYMBOLS[cur] : PREVIEW_SYM[cur];
+      return `${sym}${val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function buildUpiUri(grand) {
+      const pa = dom.upiId.value.trim();
+      if (!pa) return "";
+      const pn = dom.upiPayee.value.trim() || dom.fromName.value.trim() || "Payee";
+      const tn = dom.invNo.value.trim() || "Invoice";
+      const params = new URLSearchParams({ pa, pn, am: grand.toFixed(2), cu: "INR", tn });
+      return `upi://pay?${params.toString()}`;
+    }
+
+    function drawQrToCanvas(text, canvas) {
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (!text || typeof window.qrcode !== "function") return false;
+      const qr = window.qrcode(0, "M");
+      qr.addData(text);
+      qr.make();
+      const count = qr.getModuleCount();
+      const margin = 2;
+      const cell = Math.floor(canvas.width / (count + margin * 2));
+      const size = cell * (count + margin * 2);
+      const offset = Math.floor((canvas.width - size) / 2);
+      ctx.fillStyle = "#111111";
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(offset + (c + margin) * cell, offset + (r + margin) * cell, cell, cell);
+          }
+        }
+      }
+      return true;
+    }
+
+    function renderItemInputs() {
+      const frag = document.createDocumentFragment();
+      state.items.forEach((it, idx) => {
+        const row = document.createElement("div");
+        row.className = "item-row";
+
+        const desc = document.createElement("input");
+        desc.type = "text"; desc.className = "t-input"; desc.value = it.desc; desc.placeholder = "Service description";
+        desc.addEventListener("input", () => { it.desc = desc.value; syncPreview(); });
+
+        const qty = document.createElement("input");
+        qty.type = "number"; qty.className = "t-input"; qty.value = String(it.qty); qty.min = "0"; qty.step = "1"; qty.ariaLabel = "Quantity";
+        qty.addEventListener("input", () => { it.qty = Number(qty.value) || 0; syncPreview(); });
+
+        const rate = document.createElement("input");
+        rate.type = "number"; rate.className = "t-input"; rate.value = String(it.rate); rate.min = "0"; rate.step = "0.01"; rate.ariaLabel = "Rate";
+        rate.addEventListener("input", () => { it.rate = Number(rate.value) || 0; syncPreview(); });
+
+        const del = document.createElement("button");
+        del.type = "button"; del.className = "item-del"; del.textContent = "×"; del.title = "Remove line";
+        del.addEventListener("click", () => {
+          state.items.splice(idx, 1);
+          if (!state.items.length) state.items.push({ desc: "Consulting Services", qty: 1, rate: 0 });
+          renderItemInputs();
+          syncPreview();
+        });
+
+        row.append(desc, qty, rate, del);
+        frag.appendChild(row);
+      });
+      dom.itemsContainer.replaceChildren(frag);
+    }
+
+    function syncPreview() {
+      const { sub, disc, tax, grand } = calcTotals();
+      dom.pFromName.textContent = dom.fromName.value.trim() || "Your Studio";
+      dom.pFromName2.textContent = dom.fromName.value.trim() || "Your Studio";
+      dom.pFromDetails.textContent = dom.fromDetails.value.trim();
+      dom.pToName.textContent = dom.toName.value.trim() || "Client";
+      dom.pToDetails.textContent = dom.toDetails.value.trim();
+      dom.pDocType.textContent = dom.docType.value;
+      dom.pInvNo.textContent = `#${dom.invNo.value.trim() || "001"}`;
+      dom.pDates.textContent = `Issued ${dom.issueDate.value || ""} · Due ${dom.dueDate.value || ""}`;
+
+      const tbody = document.createDocumentFragment();
+      for (const it of state.items) {
+        const tr = document.createElement("tr");
+        const amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+        const td1 = document.createElement("td"); td1.textContent = it.desc || "Item";
+        const td2 = document.createElement("td"); td2.className = "num"; td2.textContent = String(it.qty);
+        const td3 = document.createElement("td"); td3.className = "num"; td3.textContent = fmtMoney(Number(it.rate) || 0);
+        const td4 = document.createElement("td"); td4.className = "num"; td4.textContent = fmtMoney(amt);
+        tr.append(td1, td2, td3, td4);
+        tbody.appendChild(tr);
+      }
+      dom.pItemsBody.replaceChildren(tbody);
+
+      dom.pSub.textContent = fmtMoney(sub);
+      dom.pDisc.textContent = `-${fmtMoney(disc)}`;
+      dom.pDiscRow.classList.toggle("hidden", disc <= 0);
+      dom.pTax.textContent = `${fmtMoney(tax)} (${dom.taxPct.value || 0}%)`;
+      dom.pTaxRow.classList.toggle("hidden", tax <= 0);
+      dom.pGrand.textContent = fmtMoney(grand);
+      dom.totalMeta.textContent = `Total: ${fmtMoney(grand)}`;
+      dom.pNotes.textContent = dom.invNotes.value.trim();
+
+      const upiUri = buildUpiUri(grand);
+      dom.qrBox.classList.toggle("hidden", !upiUri);
+      if (upiUri) {
+        drawQrToCanvas(upiUri, dom.upiQrCanvas);
+        dom.pUpiId.textContent = dom.upiId.value.trim();
+        dom.pUpiAmt.textContent = `Amount: ${fmtMoney(grand)}`;
+      }
+    }
+
+    async function downloadPdf() {
+      if (!window.PDFLib) return;
+      dom.dlPdfBtn.disabled = true;
+      dom.statusLine.innerHTML = "Building vector A4 PDF locally...";
+      try {
+        const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+        const pdf = await PDFDocument.create();
+        const page = pdf.addPage([595, 842]);
+        const font = await pdf.embedFont(StandardFonts.Helvetica);
+        const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+        const dark = rgb(0.08, 0.08, 0.07);
+        const muted = rgb(0.35, 0.33, 0.30);
+        const lineCol = rgb(0.84, 0.81, 0.76);
+        const safeText = (s) => String(s || "").replace(/[^\x20-\x7e]/g, " ");
+
+        let y = 785;
+        let titleX = 48;
+        if (state.logoDataUrl) {
+          try {
+            const logoBytes = await (await fetch(state.logoDataUrl)).arrayBuffer();
+            const logoImg = await pdf.embedPng(logoBytes);
+            const ar = logoImg.width / Math.max(1, logoImg.height);
+            const lh = 34;
+            const lw = Math.min(80, lh * ar);
+            page.drawImage(logoImg, { x: 48, y: y - 10, width: lw, height: lh });
+            titleX = 58 + lw;
+          } catch {}
+        }
+
+        page.drawText(safeText(dom.fromName.value || "Studio"), { x: titleX, y, size: 20, font: bold, color: dark });
+        page.drawText(safeText(dom.docType.value), { x: 440, y: y + 4, size: 16, font: bold, color: dark });
+        page.drawText(safeText(`#${dom.invNo.value}`), { x: 440, y: y - 14, size: 10, font, color: muted });
+        page.drawText(safeText(`Issued: ${dom.issueDate.value}`), { x: 440, y: y - 28, size: 9.5, font, color: muted });
+        page.drawText(safeText(`Due: ${dom.dueDate.value}`), { x: 440, y: y - 41, size: 9.5, font, color: muted });
+
+        y -= 55;
+        page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 1.5, color: dark });
+
+        y -= 24;
+        page.drawText("FROM", { x: 48, y, size: 8.5, font: bold, color: muted });
+        page.drawText("BILL TO", { x: 310, y, size: 8.5, font: bold, color: muted });
+        y -= 16;
+        page.drawText(safeText(dom.fromName.value), { x: 48, y, size: 11, font: bold, color: dark });
+        page.drawText(safeText(dom.toName.value), { x: 310, y, size: 11, font: bold, color: dark });
+
+        const fromLines = dom.fromDetails.value.split(/\r?\n/).slice(0, 4);
+        const toLines = dom.toDetails.value.split(/\r?\n/).slice(0, 4);
+        const maxPartyLines = Math.max(fromLines.length, toLines.length);
+        for (let i = 0; i < maxPartyLines; i++) {
+          y -= 14;
+          if (fromLines[i]) page.drawText(safeText(fromLines[i]), { x: 48, y, size: 9.5, font, color: muted });
+          if (toLines[i]) page.drawText(safeText(toLines[i]), { x: 310, y, size: 9.5, font, color: muted });
+        }
+
+        // Table Header
+        y -= 32;
+        page.drawText("DESCRIPTION", { x: 48, y, size: 8.5, font: bold, color: muted });
+        page.drawText("QTY", { x: 350, y, size: 8.5, font: bold, color: muted });
+        page.drawText("RATE", { x: 405, y, size: 8.5, font: bold, color: muted });
+        page.drawText("AMOUNT", { x: 480, y, size: 8.5, font: bold, color: muted });
+        y -= 8;
+        page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 0.8, color: lineCol });
+
+        for (const it of state.items) {
+          y -= 20;
+          const amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+          page.drawText(safeText(it.desc).slice(0, 52), { x: 48, y, size: 10, font, color: dark });
+          page.drawText(String(it.qty), { x: 350, y, size: 10, font, color: dark });
+          page.drawText(safeText(fmtMoney(Number(it.rate) || 0, true)), { x: 405, y, size: 10, font, color: dark });
+          page.drawText(safeText(fmtMoney(amt, true)), { x: 480, y, size: 10, font, color: dark });
+          y -= 8;
+          page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 0.5, color: lineCol });
+        }
+
+        const { sub, disc, tax, grand } = calcTotals();
+        const footTop = y - 24;
+
+        // Totals on right
+        let ty = footTop;
+        page.drawText("Subtotal:", { x: 365, y: ty, size: 10, font, color: muted });
+        page.drawText(safeText(fmtMoney(sub, true)), { x: 465, y: ty, size: 10, font, color: dark });
+        if (disc > 0) {
+          ty -= 16;
+          page.drawText("Discount:", { x: 365, y: ty, size: 10, font, color: muted });
+          page.drawText(safeText(`-${fmtMoney(disc, true)}`), { x: 465, y: ty, size: 10, font, color: dark });
+        }
+        if (tax > 0) {
+          ty -= 16;
+          page.drawText(`Tax (${dom.taxPct.value}%):`, { x: 365, y: ty, size: 10, font, color: muted });
+          page.drawText(safeText(fmtMoney(tax, true)), { x: 465, y: ty, size: 10, font, color: dark });
+        }
+        ty -= 22;
+        page.drawLine({ start: { x: 365, y: ty + 14 }, end: { x: 547, y: ty + 14 }, thickness: 1.2, color: dark });
+        page.drawText("TOTAL DUE:", { x: 365, y: ty, size: 11.5, font: bold, color: dark });
+        page.drawText(safeText(fmtMoney(grand, true)), { x: 465, y: ty, size: 11.5, font: bold, color: dark });
+
+        // Embed UPI QR on left
+        const upiUri = buildUpiUri(grand);
+        if (upiUri) {
+          drawQrToCanvas(upiUri, dom.upiQrCanvas);
+          const qrPngBytes = await (await fetch(dom.upiQrCanvas.toDataURL("image/png"))).arrayBuffer();
+          const qrImg = await pdf.embedPng(qrPngBytes);
+          const qrY = Math.max(100, footTop - 96);
+          page.drawImage(qrImg, { x: 48, y: qrY, width: 92, height: 92 });
+          page.drawText("SCAN TO PAY VIA UPI", { x: 150, y: qrY + 68, size: 9, font: bold, color: dark });
+          page.drawText(safeText(dom.upiId.value.trim()), { x: 150, y: qrY + 52, size: 9.5, font, color: muted });
+          page.drawText(safeText(fmtMoney(grand, true)), { x: 150, y: qrY + 36, size: 10, font: bold, color: dark });
+        }
+
+        // Notes at bottom
+        const noteLines = dom.invNotes.value.trim().split(/\r?\n/).slice(0, 3);
+        let ny = 76;
+        for (const nl of noteLines) {
+          page.drawText(safeText(nl).slice(0, 95), { x: 48, y: ny, size: 9, font, color: muted });
+          ny -= 13;
+        }
+
+        const outBytes = await pdf.save();
+        const blob = new Blob([outBytes], { type: "application/pdf" });
+        const outName = `${(dom.invNo.value.trim() || "invoice").replace(/[^a-z0-9-_]+/gi, "-")}.pdf`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = outName;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+        dom.statusLine.innerHTML = `Generated <strong>${outName}</strong> (${(outBytes.length / 1024).toFixed(1)} KB) with embedded UPI QR &middot; 0 bytes uploaded`;
+      } catch (err) {
+        dom.statusLine.textContent = `PDF export failed: ${err?.message || "Unknown error"}`;
+      } finally {
+        dom.dlPdfBtn.disabled = false;
+      }
+    }
+
+    dom.addItemBtn.addEventListener("click", () => {
+      state.items.push({ desc: "Additional Deliverable", qty: 1, rate: 2500 });
+      renderItemInputs();
+      syncPreview();
+    });
+
+    dom.pickLogoBtn.addEventListener("click", () => dom.logoInput.click());
+    dom.logoInput.addEventListener("change", (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext("2d").drawImage(img, 0, 0);
+        state.logoDataUrl = c.toDataURL("image/png");
+        dom.previewLogo.src = state.logoDataUrl;
+        dom.previewLogo.classList.remove("hidden");
+        dom.pickLogoBtn.textContent = "Change Logo";
+      };
+      img.src = url;
+    });
+
+    [dom.docType, dom.invNo, dom.currencySel, dom.issueDate, dom.dueDate, dom.fromName, dom.fromDetails, dom.toName, dom.toDetails, dom.taxPct, dom.discPct, dom.upiId, dom.upiPayee, dom.invNotes]
+      .forEach((el) => el.addEventListener("input", syncPreview));
+
+    dom.printBtn.addEventListener("click", () => window.print());
+    dom.dlPdfBtn.addEventListener("click", downloadPdf);
+
+    renderItemInputs();
+    // Wait briefly for deferred qrcode lib to be ready before first draw
+    const waitQr = () => {
+      if (typeof window.qrcode === "function") syncPreview();
+      else setTimeout(waitQr, 50);
+    };
+    syncPreview();
+    waitQr();
+  </script>
+</body>
+</html>

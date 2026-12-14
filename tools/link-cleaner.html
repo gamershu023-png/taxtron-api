@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-RYE7JTKQTB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Tracking-Parameter &amp; Affiliate Link Cleaner · Belvoid</title>
+  <meta name="description" content="Strip utm_*, fbclid, igsh, si=, and Amazon referral tracking parameters from URLs in bulk before sharing — 100% local in your browser. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/link-cleaner.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Tracking-Parameter &amp; Affiliate Link Cleaner · Belvoid" />
+  <meta property="og:description" content="Bulk-clean tracking parameters (utm, fbclid, igsh, si, Amazon tags) and unwrap redirect links offline in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/link-cleaner.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --surface-3: #211e1a;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+    }
+
+    .tool-hero { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px); border-bottom: 1px solid var(--line); }
+    .crumb { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; }
+    .crumb a { color: var(--muted); text-decoration: none; }
+    .crumb a:hover { color: var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.04; max-width: 19ch; }
+    .tool-hero .lede { margin-top: 16px; max-width: 660px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); }
+    .privacy-bar { margin-top: 22px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .privacy-bar strong { color: var(--gold); font-weight: 500; }
+
+    .workspace-section { padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px); }
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+    .panel { background: var(--surface-1); border: 1px solid var(--border-hair); border-radius: var(--radius); padding: 20px; min-width: 0; }
+    .panel + .panel { margin-top: 18px; }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hair); }
+    .panel-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .panel-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+    .tbtn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+    .tbtn:hover:not(:disabled) { border-color: var(--gold); color: var(--ivory); }
+    .tbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tbtn-gold { background: var(--gold); border-color: var(--gold); color: #0c0b0a; font-weight: 600; }
+    .tbtn-gold:hover:not(:disabled) { background: #e2b86d; border-color: #e2b86d; color: #0c0b0a; }
+    .tbtn-sm { min-height: 34px; padding: 6px 11px; font-size: 12.5px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .t-textarea { width: 100%; min-height: 250px; padding: 12px; border-radius: 9px; border: 1px solid var(--border-mid); background: var(--bg); color: var(--ivory); font-family: var(--mono); font-size: 12.5px; line-height: 1.6; resize: vertical; }
+    .t-textarea:focus { outline: none; border-color: var(--gold); }
+
+    .check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .check-row { display: flex; align-items: center; gap: 9px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+    .check-row input { accent-color: var(--gold); width: 15px; height: 15px; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--bg); border: 1px solid var(--border-hair); border-radius: 8px; padding: 10px 12px; }
+    .stat-box strong { display: block; font-family: var(--serif); font-size: 28px; color: var(--ivory); line-height: 1.08; }
+    .stat-box span { font-family: var(--mono); font-size: 10.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .audit-list { display: grid; gap: 10px; max-height: 320px; overflow-y: auto; margin-top: 14px; }
+    .audit-item { padding: 11px 12px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 8px; }
+    .audit-url { font-family: var(--mono); font-size: 12.5px; color: var(--ivory); overflow-wrap: anywhere; }
+    .audit-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+    .audit-tag { font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--border-mid); color: var(--gold); }
+    .audit-clean { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: 5px; }
+
+    .export-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-hair); }
+    .export-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .status-line { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .status-line strong { color: var(--gold); font-weight: 500; }
+
+    .notes-section { padding: 0 0 clamp(56px, 7vw, 88px); }
+    .notes-box { border-top: 1px solid var(--line); padding-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+    .note-col h2 { font-size: 26px; margin-bottom: 8px; }
+    .note-col p { font-size: 14.5px; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+      .notes-box { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    }
+    @media (max-width: 560px) {
+      .panel { padding: 15px; }
+      .t-textarea { font-size: 16px; }
+      .check-grid, .stats-row { grid-template-columns: minmax(0, 1fr); }
+      .export-btns { width: 100%; }
+      .export-btns .tbtn { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>Tracking-Parameter &amp; Affiliate Link Cleaner</span>
+        </nav>
+        <p class="kicker">Bulk URL Sanitizer</p>
+        <h1>Tracking-Parameter &amp; Affiliate Link Cleaner</h1>
+        <p class="lede">Strip <code>utm_*</code>, <code>fbclid</code>, <code>igsh</code>, <code>si=</code>, and Amazon referral tracking junk from URLs in bulk before sharing — zero network lookups.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Cleaned locally using the browser URL parser &middot; Zero requests sent &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="Link cleaner workspace">
+      <div class="wrap">
+        <div class="workspace-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">1. Dirty URLs (One Per Line or Mixed Text)</span>
+              <span class="panel-meta" id="inMeta">0 links</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="tbtn tbtn-gold tbtn-sm" id="sampleBtn">Load Sample Links</button>
+              <button type="button" class="tbtn tbtn-sm" id="pickFileBtn">Upload .txt / .csv</button>
+              <button type="button" class="tbtn tbtn-sm" id="clearBtn">Clear</button>
+              <input type="file" id="fileInput" accept=".txt,.csv,.md,text/plain" class="sr-only" />
+            </div>
+            <textarea id="urlInput" class="t-textarea" placeholder="Paste one or more URLs (or a whole block of text containing links)..."></textarea>
+            <div class="check-grid">
+              <label class="check-row"><input type="checkbox" id="optAmazon" checked /> Shorten Amazon /dp/ASIN</label>
+              <label class="check-row"><input type="checkbox" id="optUnwrap" checked /> Unwrap Google/FB redirects</label>
+              <label class="check-row"><input type="checkbox" id="optDedupe" checked /> Deduplicate cleaned links</label>
+              <label class="check-row"><input type="checkbox" id="optStripHash" /> Strip #fragment hashes</label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">2. Cleaned Links &amp; Tracker Audit</span>
+              <span class="panel-meta" id="savedMeta">0 chars saved</span>
+            </div>
+
+            <div class="stats-row">
+              <div class="stat-box"><strong id="statUrls">0</strong><span>Links cleaned</span></div>
+              <div class="stat-box"><strong id="statStripped">0</strong><span>Trackers cut</span></div>
+              <div class="stat-box"><strong id="statChars">0%</strong><span>Shorter</span></div>
+            </div>
+
+            <textarea id="urlOutput" class="t-textarea" style="min-height:140px;" readonly placeholder="Cleaned URLs appear here automatically..."></textarea>
+
+            <div class="audit-list" id="auditList">
+              <div class="panel-meta">Paste URLs or press Load Sample Links to inspect stripped trackers.</div>
+            </div>
+
+            <div class="export-bar">
+              <div class="status-line" id="statusLine">Ready &middot; <strong>0 trackers</strong> stripped</div>
+              <div class="export-btns">
+                <button type="button" class="tbtn" id="copyBtn" disabled>Copy Clean Links</button>
+                <button type="button" class="tbtn tbtn-gold" id="dlTxtBtn" disabled>Download .txt</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes-section" aria-label="Technical notes">
+      <div class="wrap">
+        <div class="notes-box">
+          <div class="note-col">
+            <h2>Stops cross-account link graphing</h2>
+            <p>Parameters like <code>igsh</code> (Instagram), <code>si</code> (YouTube/Spotify), and <code>fbclid</code> tie whoever opens a shared link directly back to your personal social account.</p>
+          </div>
+          <div class="note-col">
+            <h2>Clean Amazon &amp; redirect links</h2>
+            <p>Collapses multi-line Amazon search/affiliate URLs down to their canonical <code>/dp/ASIN</code> path and unwraps Google or Facebook outbound redirect wrappers offline.</p>
+          </div>
+          <div class="note-col">
+            <h2>Zero network probes</h2>
+            <p>Unlike online link-unshorteners that ping destination servers from the cloud, this cleaner uses pure string and <code>URL</code> parsing so no external request is ever fired.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    const EXACT_TRACKERS = new Set([
+      "fbclid","gclid","dclid","gbraid","wbraid","msclkid","yclid","ttclid","twclid","li_fat_id",
+      "igsh","igshid","si","feature","pp","ref","ref_","ref_src","ref_url","s","share_id","share_source",
+      "mc_cid","mc_eid","_hsenc","_hsmi","hsctatracking","mkt_tok","vero_id","oly_anon_id","oly_enc_id",
+      "spm","scm","tag","linkcode","linkid","camp","creative","creativeasin","ascsubtag","qid","sr",
+      "keywords","dib","dib_tag","crid","sprefix","th","psc","pf_rd_i","pf_rd_m","pf_rd_p","pf_rd_r","pf_rd_s","pf_rd_t",
+      "pd_rd_i","pd_rd_r","pd_rd_w","pd_rd_wg","content-id","aff_id","affiliate_id","aff_sub","source","medium","campaign",
+      "trk","trkcampaign","trackingid","lipi","licu","midtoken","mide","otc","ic_cid","ns_mchannel","ns_source"
+    ]);
+    const PREFIX_TRACKERS = ["utm_", "mtm_", "pk_", "hsa_", "pd_rd_", "pf_rd_", "ga_", "mc_", "fb_", "ig_", "oly_"];
+
+    const dom = {
+      sampleBtn: $("sampleBtn"), pickFileBtn: $("pickFileBtn"), clearBtn: $("clearBtn"), fileInput: $("fileInput"),
+      urlInput: $("urlInput"), urlOutput: $("urlOutput"), inMeta: $("inMeta"), savedMeta: $("savedMeta"),
+      optAmazon: $("optAmazon"), optUnwrap: $("optUnwrap"), optDedupe: $("optDedupe"), optStripHash: $("optStripHash"),
+      statUrls: $("statUrls"), statStripped: $("statStripped"), statChars: $("statChars"),
+      auditList: $("auditList"), statusLine: $("statusLine"), copyBtn: $("copyBtn"), dlTxtBtn: $("dlTxtBtn")
+    };
+
+    function isTrackerKey(key) {
+      const k = key.toLowerCase();
+      if (EXACT_TRACKERS.has(k)) return true;
+      return PREFIX_TRACKERS.some((p) => k.startsWith(p));
+    }
+
+    function cleanOneUrl(rawStr) {
+      let current = rawStr.trim();
+      const removed = [];
+      let u;
+      try {
+        u = new URL(current);
+      } catch {
+        try { u = new URL("https://" + current); } catch { return null; }
+      }
+
+      if (dom.optUnwrap.checked) {
+        const host = u.hostname.toLowerCase();
+        const unwrapParam =
+          ((host.includes("google.") && u.pathname === "/url") ? (u.searchParams.get("q") || u.searchParams.get("url")) : null) ||
+          ((host === "l.facebook.com" || host === "lm.facebook.com") ? u.searchParams.get("u") : null) ||
+          ((host === "www.linkedin.com" && u.pathname.startsWith("/redir")) ? u.searchParams.get("url") : null);
+        if (unwrapParam && /^https?:\/\//i.test(unwrapParam)) {
+          removed.push(`unwrap:${host}`);
+          try { u = new URL(unwrapParam); } catch {}
+        }
+      }
+
+      if (dom.optAmazon.checked && /(^|\.)amazon\.[a-z.]+$/i.test(u.hostname)) {
+        const asin = u.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})/i);
+        if (asin) {
+          if (u.pathname !== `/dp/${asin[1]}`) removed.push("amazon-path-ref");
+          u.pathname = `/dp/${asin[1]}`;
+        }
+      }
+
+      const toDelete = [];
+      for (const [k] of u.searchParams.entries()) {
+        if (isTrackerKey(k)) toDelete.push(k);
+      }
+      for (const k of toDelete) {
+        u.searchParams.delete(k);
+        removed.push(k);
+      }
+
+      if (dom.optStripHash.checked && u.hash) {
+        removed.push("hash");
+        u.hash = "";
+      }
+
+      return { original: rawStr, clean: u.toString(), removed };
+    }
+
+    function processAll() {
+      const raw = dom.urlInput.value;
+      const matches = raw.match(/https?:\/\/[^\s<>"'`]+/gi) || [];
+      dom.inMeta.textContent = `${matches.length} ${matches.length === 1 ? "link" : "links"}`;
+
+      if (!matches.length) {
+        dom.urlOutput.value = "";
+        dom.statUrls.textContent = "0";
+        dom.statStripped.textContent = "0";
+        dom.statChars.textContent = "0%";
+        dom.savedMeta.textContent = "0 chars saved";
+        dom.auditList.innerHTML = '<div class="panel-meta">Paste URLs or press Load Sample Links to inspect stripped trackers.</div>';
+        dom.copyBtn.disabled = true;
+        dom.dlTxtBtn.disabled = true;
+        dom.statusLine.innerHTML = 'Ready &middot; <strong>0 trackers</strong> stripped';
+        return;
+      }
+
+      const results = [];
+      const seen = new Set();
+      let totalTrackers = 0;
+      let origLen = 0;
+      let cleanLen = 0;
+
+      for (const m of matches) {
+        const cleaned = cleanOneUrl(m.replace(/[),.;]+$/, ""));
+        if (!cleaned) continue;
+        if (dom.optDedupe.checked && seen.has(cleaned.clean)) continue;
+        seen.add(cleaned.clean);
+        results.push(cleaned);
+        totalTrackers += cleaned.removed.length;
+        origLen += cleaned.original.length;
+        cleanLen += cleaned.clean.length;
+      }
+
+      dom.urlOutput.value = results.map((r) => r.clean).join("\n");
+      const savedChars = Math.max(0, origLen - cleanLen);
+      const pct = origLen > 0 ? Math.round((savedChars / origLen) * 100) : 0;
+
+      dom.statUrls.textContent = String(results.length);
+      dom.statStripped.textContent = String(totalTrackers);
+      dom.statChars.textContent = `${pct}%`;
+      dom.savedMeta.textContent = `${savedChars} chars saved`;
+
+      const frag = document.createDocumentFragment();
+      for (const r of results) {
+        const card = document.createElement("div");
+        card.className = "audit-item";
+        const urlDiv = document.createElement("div");
+        urlDiv.className = "audit-url";
+        urlDiv.textContent = r.clean;
+        card.appendChild(urlDiv);
+        if (r.removed.length) {
+          const tags = document.createElement("div");
+          tags.className = "audit-tags";
+          for (const p of r.removed) {
+            const t = document.createElement("span");
+            t.className = "audit-tag";
+            t.textContent = `-${p}`;
+            tags.appendChild(t);
+          }
+          card.appendChild(tags);
+        } else {
+          const ok = document.createElement("div");
+          ok.className = "audit-clean";
+          ok.textContent = "Already clean";
+          card.appendChild(ok);
+        }
+        frag.appendChild(card);
+      }
+      dom.auditList.replaceChildren(frag);
+      dom.copyBtn.disabled = !results.length;
+      dom.dlTxtBtn.disabled = !results.length;
+      dom.statusLine.innerHTML = `Cleaned <strong>${results.length} ${results.length === 1 ? "link" : "links"}</strong> &middot; stripped <strong>${totalTrackers} trackers</strong> &middot; 0 bytes uploaded`;
+    }
+
+    function loadSamples() {
+      dom.urlInput.value = [
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=x8K2p9LqT3vN7mQp&feature=shared",
+        "https://www.instagram.com/reel/C8xYz9AbCdE/?igsh=MW9xZ2F0cHR1b2N0aQ==&utm_source=ig_web_copy_link",
+        "https://www.amazon.in/Sony-WH-1000XM5-Wireless-Cancelling-Headphones/dp/B09XS7JWHH/ref=sr_1_3?crid=2K9X1&keywords=sony+xm5&qid=171000123&sprefix=sony&sr=8-3&tag=affiliate-21&dib=eyJ2IjoiMSJ9",
+        "https://www.google.com/url?q=https://belvoid.com/tools?utm_source=newsletter&utm_medium=email&utm_campaign=launch&fbclid=IwAR39xYz&sa=D",
+        "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=8f92a3c1d4e54f2b&utm_medium=copy-link"
+      ].join("\n");
+      processAll();
+    }
+
+    dom.sampleBtn.addEventListener("click", loadSamples);
+    dom.pickFileBtn.addEventListener("click", () => dom.fileInput.click());
+    dom.fileInput.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      dom.urlInput.value = await f.text();
+      processAll();
+    });
+    dom.clearBtn.addEventListener("click", () => { dom.urlInput.value = ""; processAll(); });
+    dom.urlInput.addEventListener("input", processAll);
+    [dom.optAmazon, dom.optUnwrap, dom.optDedupe, dom.optStripHash].forEach((el) => el.addEventListener("change", processAll));
+
+    dom.copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(dom.urlOutput.value);
+        dom.copyBtn.textContent = "Copied";
+        setTimeout(() => { dom.copyBtn.textContent = "Copy Clean Links"; }, 1600);
+      } catch {}
+    });
+
+    dom.dlTxtBtn.addEventListener("click", () => {
+      const blob = new Blob([dom.urlOutput.value + "\n"], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "clean-links.txt";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+  </script>
+</body>
+</html>

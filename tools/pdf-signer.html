@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-RYE7JTKQTB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Local E-Signature &amp; Stamp Placer · Belvoid</title>
+  <meta name="description" content="Place transparent handwritten signatures, typed ink marks, and date stamps onto PDFs locally in your browser without accounts or paywalls. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/pdf-signer.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Local E-Signature &amp; Stamp Placer · Belvoid" />
+  <meta property="og:description" content="Draw, type, or upload transparent signatures and date stamps onto PDFs offline in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/pdf-signer.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --surface-3: #211e1a;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+      --gold-border: rgba(214, 170, 92, 0.45);
+    }
+
+    .tool-hero { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px); border-bottom: 1px solid var(--line); }
+    .crumb { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; }
+    .crumb a { color: var(--muted); text-decoration: none; }
+    .crumb a:hover { color: var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.04; max-width: 18ch; }
+    .tool-hero .lede { margin-top: 16px; max-width: 660px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); }
+    .privacy-bar { margin-top: 22px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .privacy-bar strong { color: var(--gold); font-weight: 500; }
+
+    .workspace-section { padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px); }
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 28px; align-items: start; }
+    .panel { background: var(--surface-1); border: 1px solid var(--border-hair); border-radius: var(--radius); padding: 20px; min-width: 0; }
+    .panel + .panel { margin-top: 18px; }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hair); }
+    .panel-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .panel-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+    .dropzone { border: 1px dashed var(--border-mid); border-radius: 10px; background: var(--surface-2); padding: 20px 14px; text-align: center; cursor: pointer; }
+    .dropzone:hover, .dropzone.is-drag { border-color: var(--gold); background: var(--surface-3); }
+    .dropzone-title { font-size: 15.5px; font-weight: 550; color: var(--ivory); }
+    .dropzone-sub { margin-top: 4px; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+    .drop-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; justify-content: center; }
+
+    .tbtn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+    .tbtn:hover:not(:disabled) { border-color: var(--gold); color: var(--ivory); }
+    .tbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tbtn-gold { background: var(--gold); border-color: var(--gold); color: #0c0b0a; font-weight: 600; }
+    .tbtn-gold:hover:not(:disabled) { background: #e2b86d; border-color: #e2b86d; color: #0c0b0a; }
+    .tbtn-sm { min-height: 34px; padding: 6px 11px; font-size: 12.5px; }
+
+    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 9px; margin-bottom: 14px; }
+    .seg button { min-height: 36px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 12px; cursor: pointer; }
+    .seg button.is-active { background: var(--surface-3); color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-border); }
+
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .field-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .field-val { font-family: var(--mono); font-size: 12px; color: var(--gold); }
+    .t-input, .t-select { width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; }
+    .t-input:focus, .t-select:focus { outline: none; border-color: var(--gold); }
+    input[type="range"].t-range { width: 100%; accent-color: var(--gold); cursor: pointer; }
+
+    .sig-pad-wrap { border: 1px solid var(--border-mid); border-radius: 8px; background: #f7f4ec; overflow: hidden; margin-bottom: 10px; }
+    #sigPad { display: block; width: 100%; height: 132px; touch-action: none; cursor: crosshair; }
+
+    .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+    .preview-panel { display: flex; flex-direction: column; gap: 14px; }
+    .preview-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .preview-title { font-size: 15px; font-weight: 550; color: var(--ivory); }
+    .preview-sub { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+    .preview-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .stage { background: var(--bg); border: 1px solid var(--border-hair); border-radius: 10px; min-height: clamp(280px, 46vw, 520px); display: grid; place-items: center; padding: 12px; overflow: hidden; }
+    .canvas-wrap { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+    .canvas-wrap canvas { display: block; max-width: 100%; height: auto; border-radius: 3px; }
+    #overlayCanvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #overlayCanvas.is-dragging { cursor: grabbing; }
+    .stage-empty { text-align: center; padding: 36px 16px; max-width: 400px; }
+    .stage-empty h2 { font-size: 28px; color: var(--ivory); margin-bottom: 8px; }
+    .stage-empty p { color: var(--muted); font-size: 14.5px; }
+
+    .export-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border-hair); }
+    .status-line { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .status-line strong { color: var(--gold); font-weight: 500; }
+
+    .placed-list { display: grid; gap: 6px; max-height: 180px; overflow-y: auto; }
+    .placed-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 7px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); cursor: pointer; }
+    .placed-item.is-selected { border-color: var(--gold); color: var(--ivory); }
+    .placed-item button { border: 0; background: transparent; color: var(--dim); font-family: var(--mono); cursor: pointer; }
+    .placed-item button:hover { color: var(--gold); }
+
+    .notes-section { padding: 0 0 clamp(56px, 7vw, 88px); }
+    .notes-box { border-top: 1px solid var(--line); padding-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+    .note-col h2 { font-size: 26px; margin-bottom: 8px; }
+    .note-col p { font-size: 14.5px; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+      .preview-col { order: -1; }
+      .notes-box { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    }
+    @media (max-width: 560px) {
+      .panel { padding: 15px; }
+      .t-input, .t-select { font-size: 16px; }
+      .export-bar .tbtn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>Local E-Signature &amp; Stamp Placer</span>
+        </nav>
+        <p class="kicker">Offline PDF Signing</p>
+        <h1>Local E-Signature &amp; Stamp Placer</h1>
+        <p class="lede">Draw, type, or upload transparent handwritten signatures and date stamps onto PDF contracts offline without DocuSign or Adobe Acrobat account walls.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Signed directly with <code>pdf-lib</code> in your browser &middot; Zero uploads &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="PDF signing workspace">
+      <div class="wrap">
+        <div class="workspace-grid">
+          <div class="controls-col">
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">1. PDF Document</span>
+                <span class="panel-meta" id="docMeta">No PDF loaded</span>
+              </div>
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a PDF file">
+                <div class="dropzone-title">Drop a PDF contract or choose file</div>
+                <div class="dropzone-sub">Preserves crisp original vector text</div>
+                <div class="drop-actions">
+                  <button type="button" class="tbtn tbtn-gold tbtn-sm" id="pickPdfBtn">Choose PDF</button>
+                  <button type="button" class="tbtn tbtn-sm" id="samplePdfBtn">Load Sample PDF</button>
+                </div>
+                <input type="file" id="pdfInput" accept="application/pdf,.pdf" class="sr-only" />
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">2. Signature &amp; Stamps</span>
+                <span class="panel-meta" id="sigModeMeta">Draw</span>
+              </div>
+
+              <div class="seg" role="tablist" aria-label="Signature source">
+                <button type="button" class="is-active" data-tab="draw" role="tab" aria-selected="true">Draw</button>
+                <button type="button" data-tab="type" role="tab" aria-selected="false">Type</button>
+                <button type="button" data-tab="upload" role="tab" aria-selected="false">Upload</button>
+              </div>
+
+              <div id="tabDraw">
+                <div class="sig-pad-wrap">
+                  <canvas id="sigPad" width="520" height="200" aria-label="Draw your signature"></canvas>
+                </div>
+                <div class="row-2 field">
+                  <select id="inkColor" class="t-select" aria-label="Ink color">
+                    <option value="#111111" selected>Black ink</option>
+                    <option value="#143266">Navy ink</option>
+                    <option value="#2d261e">Sepia ink</option>
+                  </select>
+                  <button type="button" class="tbtn tbtn-sm" id="clearPadBtn">Clear Pad</button>
+                </div>
+              </div>
+
+              <div id="tabType" class="hidden">
+                <div class="field">
+                  <label class="field-label" for="typedSig">Full name / initials</label>
+                  <input type="text" id="typedSig" class="t-input" value="Raghav Shukla" maxlength="60" style="margin-top:6px;" />
+                </div>
+              </div>
+
+              <div id="tabUpload" class="hidden">
+                <div class="field">
+                  <button type="button" class="tbtn tbtn-sm" id="pickSigImgBtn" style="width:100%;">Upload Signature PNG / JPG</button>
+                  <input type="file" id="sigImgInput" accept="image/*" class="sr-only" />
+                </div>
+                <div class="field">
+                  <div class="field-top">
+                    <label class="field-label" for="whiteThreshold">Remove white paper background</label>
+                    <span class="field-val" id="whiteVal">215</span>
+                  </div>
+                  <input type="range" id="whiteThreshold" class="t-range" min="0" max="250" step="5" value="215" />
+                </div>
+              </div>
+
+              <div class="row-2" style="margin-top:12px;">
+                <button type="button" class="tbtn tbtn-gold tbtn-sm" id="placeSigBtn" disabled>Place Signature</button>
+                <button type="button" class="tbtn tbtn-sm" id="placeDateBtn" disabled>Place Date Stamp</button>
+              </div>
+
+              <div class="field" style="margin-top:14px;">
+                <div class="field-top">
+                  <label class="field-label" for="dateStampText">Date / approval stamp text</label>
+                </div>
+                <input type="text" id="dateStampText" class="t-input" maxlength="60" />
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">3. Placed Marks</span>
+                <span class="panel-meta" id="placedCount">0 marks</span>
+              </div>
+              <div class="field">
+                <div class="field-top">
+                  <label class="field-label" for="markSize">Selected stamp width</label>
+                  <span class="field-val" id="markSizeVal">26%</span>
+                </div>
+                <input type="range" id="markSize" class="t-range" min="8" max="60" step="1" value="26" disabled />
+              </div>
+              <div class="placed-list" id="placedList">
+                <div class="panel-meta">Place a signature or date stamp, then drag it on the page.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-col">
+            <div class="panel preview-panel">
+              <div class="preview-bar">
+                <div>
+                  <div class="preview-title" id="pageTitle">No document loaded</div>
+                  <div class="preview-sub" id="pageSub">Drag placed signatures anywhere on the page</div>
+                </div>
+                <div class="preview-nav">
+                  <button type="button" class="tbtn tbtn-sm" id="prevPageBtn" disabled>Prev Page</button>
+                  <button type="button" class="tbtn tbtn-sm" id="nextPageBtn" disabled>Next Page</button>
+                </div>
+              </div>
+
+              <div class="stage">
+                <div class="canvas-wrap hidden" id="canvasWrap">
+                  <canvas id="pdfCanvas"></canvas>
+                  <canvas id="overlayCanvas" aria-label="Drag and position signatures"></canvas>
+                </div>
+                <div class="stage-empty" id="stageEmpty">
+                  <h2>Sign PDFs without an account</h2>
+                  <p>Load any PDF agreement, draw or type your signature, place date stamps, drag them into position, and download the signed PDF locally.</p>
+                </div>
+              </div>
+
+              <div class="export-bar">
+                <div class="status-line" id="statusLine">Ready &middot; <strong>0 stamps</strong> placed</div>
+                <button type="button" class="tbtn tbtn-gold" id="exportSignedBtn" disabled>Download Signed PDF</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes-section" aria-label="Technical notes">
+      <div class="wrap">
+        <div class="notes-box">
+          <div class="note-col">
+            <h2>True transparent PNG ink</h2>
+            <p>Handwritten strokes and uploaded signatures are trimmed and alpha-keyed in Canvas so they blend cleanly onto forms without white rectangular boxes.</p>
+          </div>
+          <div class="note-col">
+            <h2>Vector PDF stays untouched</h2>
+            <p>Your original PDF text, hyperlinks, and crisp vector layout remain intact — <code>pdf-lib</code> embeds only your transparent signature PNGs onto the chosen pages.</p>
+          </div>
+          <div class="note-col">
+            <h2>Zero account walls</h2>
+            <p>No monthly seats, no 3-document trial cap, and no third-party cloud storing your signed NDAs or offer letters.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      pdfBytes: null,
+      pdfDoc: null,
+      fileName: "",
+      pageNum: 1,
+      numPages: 0,
+      tab: "draw",
+      padDirty: false,
+      padDrawing: false,
+      uploadedSigImg: null,
+      marks: [], // { id, page, x, y, w, aspect, dataUrl, img, label } (x,y,w normalized 0..1)
+      selectedId: null,
+      dragging: null,
+      busy: false,
+      holdStatus: false
+    };
+
+    const dom = {
+      dropzone: $("dropzone"), pdfInput: $("pdfInput"), pickPdfBtn: $("pickPdfBtn"), samplePdfBtn: $("samplePdfBtn"),
+      docMeta: $("docMeta"), sigModeMeta: $("sigModeMeta"),
+      tabDraw: $("tabDraw"), tabType: $("tabType"), tabUpload: $("tabUpload"),
+      sigPad: $("sigPad"), inkColor: $("inkColor"), clearPadBtn: $("clearPadBtn"),
+      typedSig: $("typedSig"), pickSigImgBtn: $("pickSigImgBtn"), sigImgInput: $("sigImgInput"),
+      whiteThreshold: $("whiteThreshold"), whiteVal: $("whiteVal"),
+      placeSigBtn: $("placeSigBtn"), placeDateBtn: $("placeDateBtn"), dateStampText: $("dateStampText"),
+      placedCount: $("placedCount"), markSize: $("markSize"), markSizeVal: $("markSizeVal"), placedList: $("placedList"),
+      pageTitle: $("pageTitle"), pageSub: $("pageSub"), prevPageBtn: $("prevPageBtn"), nextPageBtn: $("nextPageBtn"),
+      canvasWrap: $("canvasWrap"), stageEmpty: $("stageEmpty"), pdfCanvas: $("pdfCanvas"), overlayCanvas: $("overlayCanvas"),
+      statusLine: $("statusLine"), exportSignedBtn: $("exportSignedBtn")
+    };
+
+    const todayStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    dom.dateStampText.value = `SIGNED · ${todayStr}`;
+
+    function waitForLibs() {
+      return new Promise((resolve, reject) => {
+        const t0 = Date.now();
+        (function check() {
+          if (window.pdfjsLib && window.PDFLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            return resolve();
+          }
+          if (Date.now() - t0 > 15000) return reject(new Error("PDF libraries did not load"));
+          setTimeout(check, 60);
+        })();
+      });
+    }
+
+    /* ---------- Signature Pad ---------- */
+    const padCtx = dom.sigPad.getContext("2d");
+    padCtx.lineCap = "round";
+    padCtx.lineJoin = "round";
+
+    function padPos(e) {
+      const r = dom.sigPad.getBoundingClientRect();
+      return {
+        x: (e.clientX - r.left) * (dom.sigPad.width / r.width),
+        y: (e.clientY - r.top) * (dom.sigPad.height / r.height)
+      };
+    }
+
+    dom.sigPad.addEventListener("pointerdown", (e) => {
+      dom.sigPad.setPointerCapture(e.pointerId);
+      state.padDrawing = true;
+      state.padDirty = true;
+      const p = padPos(e);
+      padCtx.strokeStyle = dom.inkColor.value;
+      padCtx.lineWidth = 4.2;
+      padCtx.beginPath();
+      padCtx.moveTo(p.x, p.y);
+      padCtx.lineTo(p.x + 0.1, p.y + 0.1);
+      padCtx.stroke();
+    });
+
+    dom.sigPad.addEventListener("pointermove", (e) => {
+      if (!state.padDrawing) return;
+      const p = padPos(e);
+      padCtx.lineTo(p.x, p.y);
+      padCtx.stroke();
+    });
+
+    dom.sigPad.addEventListener("pointerup", () => { state.padDrawing = false; });
+    dom.clearPadBtn.addEventListener("click", () => {
+      padCtx.clearRect(0, 0, dom.sigPad.width, dom.sigPad.height);
+      state.padDirty = false;
+    });
+
+    function trimTransparentCanvas(srcCanvas) {
+      const w = srcCanvas.width, h = srcCanvas.height;
+      const data = srcCanvas.getContext("2d").getImageData(0, 0, w, h).data;
+      let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 10) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+            found = true;
+          }
+        }
+      }
+      if (!found) return null;
+      const pad = 10;
+      const sx = Math.max(0, minX - pad), sy = Math.max(0, minY - pad);
+      const sw = Math.min(w - sx, maxX - minX + pad * 2 + 1);
+      const sh = Math.min(h - sy, maxY - minY + pad * 2 + 1);
+      const out = document.createElement("canvas");
+      out.width = sw; out.height = sh;
+      out.getContext("2d").drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+      return out;
+    }
+
+    function buildSignaturePng() {
+      if (state.tab === "draw") {
+        if (!state.padDirty) {
+          // If pad is empty, fallback to typed signature gracefully
+          return buildTypedPng(dom.typedSig.value.trim() || "Signature");
+        }
+        const trimmed = trimTransparentCanvas(dom.sigPad);
+        if (!trimmed) return buildTypedPng("Signature");
+        return { dataUrl: trimmed.toDataURL("image/png"), aspect: trimmed.width / trimmed.height, label: "Drawn signature" };
+      }
+      if (state.tab === "type") {
+        const text = dom.typedSig.value.trim() || "Signature";
+        return buildTypedPng(text);
+      }
+      if (state.uploadedSigImg) {
+        const img = state.uploadedSigImg;
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        const thr = Number(dom.whiteThreshold.value);
+        if (thr > 0) {
+          const im = ctx.getImageData(0, 0, c.width, c.height);
+          const d = im.data;
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i] >= thr && d[i + 1] >= thr && d[i + 2] >= thr) d[i + 3] = 0;
+          }
+          ctx.putImageData(im, 0, 0);
+        }
+        const trimmed = trimTransparentCanvas(c) || c;
+        return { dataUrl: trimmed.toDataURL("image/png"), aspect: trimmed.width / trimmed.height, label: "Uploaded stamp" };
+      }
+      return buildTypedPng("Signature");
+    }
+
+    function buildTypedPng(text) {
+      const c = document.createElement("canvas");
+      c.width = 760; c.height = 190;
+      const ctx = c.getContext("2d");
+      ctx.font = 'italic 400 84px "Instrument Serif", Georgia, serif';
+      ctx.fillStyle = dom.inkColor.value;
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 24, 98);
+      const trimmed = trimTransparentCanvas(c) || c;
+      return { dataUrl: trimmed.toDataURL("image/png"), aspect: trimmed.width / trimmed.height, label: `Typed: ${text.slice(0, 18)}` };
+    }
+
+    function buildDateStampPng(text) {
+      const label = (text || `SIGNED · ${todayStr}`).trim();
+      const c = document.createElement("canvas");
+      c.width = 720; c.height = 120;
+      const ctx = c.getContext("2d");
+      ctx.font = '600 32px "Geist Mono", monospace';
+      const tw = ctx.measureText(label).width;
+      const bw = Math.min(700, Math.max(240, tw + 48));
+      const bh = 74;
+      ctx.strokeStyle = dom.inkColor.value;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(10, 22, bw, bh);
+      ctx.fillStyle = dom.inkColor.value;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, 10 + bw / 2, 22 + bh / 2);
+      const trimmed = trimTransparentCanvas(c) || c;
+      return { dataUrl: trimmed.toDataURL("image/png"), aspect: trimmed.width / trimmed.height, label: `Stamp: ${label.slice(0, 18)}` };
+    }
+
+    function addMark(spec, defaultX, defaultY, defaultW) {
+      if (!state.pdfDoc) return;
+      const img = new Image();
+      img.onload = () => {
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        state.marks.push({
+          id,
+          page: state.pageNum,
+          x: defaultX,
+          y: defaultY,
+          w: defaultW,
+          aspect: spec.aspect,
+          dataUrl: spec.dataUrl,
+          img,
+          label: `${spec.label} (p.${state.pageNum})`
+        });
+        state.selectedId = id;
+        state.holdStatus = false;
+        drawOverlay();
+        syncUi();
+      };
+      img.src = spec.dataUrl;
+    }
+
+    /* ---------- Overlay Rendering & Dragging ---------- */
+    function markRectPx(m, ov) {
+      const w = m.w * ov.width;
+      const h = w / Math.max(0.1, m.aspect);
+      return { x: m.x * ov.width, y: m.y * ov.height, w, h };
+    }
+
+    function drawOverlay() {
+      const ov = dom.overlayCanvas;
+      const ctx = ov.getContext("2d");
+      ctx.clearRect(0, 0, ov.width, ov.height);
+      const pageMarks = state.marks.filter((m) => m.page === state.pageNum);
+      for (const m of pageMarks) {
+        const r = markRectPx(m, ov);
+        ctx.drawImage(m.img, r.x, r.y, r.w, r.h);
+        if (m.id === state.selectedId) {
+          ctx.strokeStyle = "#d6aa5c";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
+          ctx.setLineDash([]);
+        }
+      }
+    }
+
+    function ovPos(e) {
+      const r = dom.overlayCanvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - r.left) * (dom.overlayCanvas.width / r.width),
+        y: (e.clientY - r.top) * (dom.overlayCanvas.height / r.height)
+      };
+    }
+
+    dom.overlayCanvas.addEventListener("pointerdown", (e) => {
+      if (!state.pdfDoc) return;
+      const pt = ovPos(e);
+      const pageMarks = state.marks.filter((m) => m.page === state.pageNum).reverse();
+      for (const m of pageMarks) {
+        const r = markRectPx(m, dom.overlayCanvas);
+        if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+          state.selectedId = m.id;
+          state.dragging = { mark: m, dx: pt.x - r.x, dy: pt.y - r.y };
+          dom.overlayCanvas.setPointerCapture(e.pointerId);
+          dom.overlayCanvas.classList.add("is-dragging");
+          drawOverlay();
+          syncUi();
+          return;
+        }
+      }
+    });
+
+    dom.overlayCanvas.addEventListener("pointermove", (e) => {
+      if (!state.dragging) return;
+      const pt = ovPos(e);
+      const ov = dom.overlayCanvas;
+      const m = state.dragging.mark;
+      const r = markRectPx(m, ov);
+      const nx = Math.max(0, Math.min(ov.width - r.w, pt.x - state.dragging.dx));
+      const ny = Math.max(0, Math.min(ov.height - r.h, pt.y - state.dragging.dy));
+      m.x = nx / ov.width;
+      m.y = ny / ov.height;
+      drawOverlay();
+    });
+
+    dom.overlayCanvas.addEventListener("pointerup", () => {
+      state.dragging = null;
+      dom.overlayCanvas.classList.remove("is-dragging");
+    });
+
+    function syncUi() {
+      const hasDoc = Boolean(state.pdfDoc);
+      dom.placeSigBtn.disabled = !hasDoc || state.busy;
+      dom.placeDateBtn.disabled = !hasDoc || state.busy;
+      dom.exportSignedBtn.disabled = !hasDoc || state.busy || state.marks.length === 0;
+      dom.prevPageBtn.disabled = !hasDoc || state.busy || state.pageNum <= 1;
+      dom.nextPageBtn.disabled = !hasDoc || state.busy || state.pageNum >= state.numPages;
+      dom.placedCount.textContent = `${state.marks.length} ${state.marks.length === 1 ? "mark" : "marks"}`;
+
+      const sel = state.marks.find((m) => m.id === state.selectedId);
+      dom.markSize.disabled = !sel;
+      if (sel) {
+        const pct = Math.round(sel.w * 100);
+        dom.markSize.value = String(pct);
+        dom.markSizeVal.textContent = `${pct}%`;
+      }
+
+      if (hasDoc) {
+        dom.docMeta.textContent = `${state.numPages} ${state.numPages === 1 ? "page" : "pages"}`;
+        dom.pageTitle.textContent = `${state.fileName} — Page ${state.pageNum} of ${state.numPages}`;
+      }
+
+      if (!state.marks.length) {
+        dom.placedList.innerHTML = '<div class="panel-meta">Place a signature or date stamp, then drag it on the page.</div>';
+      } else {
+        const frag = document.createDocumentFragment();
+        state.marks.forEach((m, idx) => {
+          const row = document.createElement("div");
+          row.className = `placed-item${m.id === state.selectedId ? " is-selected" : ""}`;
+          const lbl = document.createElement("span");
+          lbl.textContent = m.label;
+          const del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "Remove";
+          del.addEventListener("click", (e) => {
+            e.stopPropagation();
+            state.marks.splice(idx, 1);
+            if (state.selectedId === m.id) state.selectedId = state.marks[0]?.id || null;
+            drawOverlay();
+            syncUi();
+          });
+          row.addEventListener("click", () => {
+            state.selectedId = m.id;
+            if (m.page !== state.pageNum) {
+              state.pageNum = m.page;
+              renderCurrentPage();
+            } else {
+              drawOverlay();
+              syncUi();
+            }
+          });
+          row.append(lbl, del);
+          frag.appendChild(row);
+        });
+        dom.placedList.replaceChildren(frag);
+      }
+
+      if (!state.busy && !state.holdStatus) {
+        dom.statusLine.innerHTML = `Ready &middot; <strong>${state.marks.length} ${state.marks.length === 1 ? "stamp" : "stamps"}</strong> placed`;
+      }
+    }
+
+    async function renderCurrentPage() {
+      if (!state.pdfDoc) return;
+      const page = await state.pdfDoc.getPage(state.pageNum);
+      const vp = page.getViewport({ scale: 1.5 });
+      dom.pdfCanvas.width = vp.width; dom.pdfCanvas.height = vp.height;
+      dom.overlayCanvas.width = vp.width; dom.overlayCanvas.height = vp.height;
+      const ctx = dom.pdfCanvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, vp.width, vp.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      dom.stageEmpty.classList.add("hidden");
+      dom.canvasWrap.classList.remove("hidden");
+      drawOverlay();
+      syncUi();
+    }
+
+    async function loadPdfBytes(bytes, name) {
+      await waitForLibs();
+      state.busy = true;
+      state.holdStatus = false;
+      syncUi();
+      try {
+        state.pdfBytes = new Uint8Array(bytes);
+        state.pdfDoc = await window.pdfjsLib.getDocument({ data: state.pdfBytes.slice() }).promise;
+        state.fileName = name;
+        state.numPages = state.pdfDoc.numPages;
+        state.pageNum = 1;
+        state.marks = [];
+        state.selectedId = null;
+        await renderCurrentPage();
+      } catch (err) {
+        dom.statusLine.textContent = `Could not open PDF: ${err?.message || "Invalid PDF"}`;
+      } finally {
+        state.busy = false;
+        syncUi();
+      }
+    }
+
+    async function exportSignedPdf() {
+      if (!state.pdfBytes || !state.marks.length || state.busy) return;
+      state.busy = true;
+      syncUi();
+      dom.statusLine.innerHTML = "Embedding transparent PNG stamps into PDF locally...";
+      try {
+        const doc = await window.PDFLib.PDFDocument.load(state.pdfBytes);
+        const pages = doc.getPages();
+        for (const m of state.marks) {
+          const page = pages[m.page - 1];
+          if (!page) continue;
+          const { width: pw, height: ph } = page.getSize();
+          const pngBytes = await (await fetch(m.dataUrl)).arrayBuffer();
+          const embedded = await doc.embedPng(pngBytes);
+          const drawW = m.w * pw;
+          const drawH = drawW / Math.max(0.1, m.aspect);
+          const drawX = m.x * pw;
+          const drawY = ph - m.y * ph - drawH;
+          page.drawImage(embedded, { x: drawX, y: drawY, width: drawW, height: drawH });
+        }
+        const outBytes = await doc.save();
+        const blob = new Blob([outBytes], { type: "application/pdf" });
+        const outName = state.fileName.replace(/\.pdf$/i, "") + "-signed.pdf";
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = outName;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        state.holdStatus = true;
+        dom.statusLine.innerHTML = `Signed <strong>${outName}</strong> (${state.marks.length} ${state.marks.length === 1 ? "stamp" : "stamps"}) &middot; 0 bytes uploaded`;
+      } catch (err) {
+        dom.statusLine.textContent = `Signing failed: ${err?.message || "Unknown error"}`;
+      } finally {
+        state.busy = false;
+        syncUi();
+      }
+    }
+
+    async function loadSamplePdf() {
+      await waitForLibs();
+      const doc = await window.PDFLib.PDFDocument.create();
+      const font = await doc.embedFont(window.PDFLib.StandardFonts.Helvetica);
+      const bold = await doc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
+      const p1 = doc.addPage([595, 842]);
+      p1.drawText("FREELANCE SERVICE AGREEMENT (SAMPLE)", { x: 50, y: 760, size: 18, font: bold });
+      p1.drawText("This agreement confirms local delivery of creative assets between Client and Studio.", { x: 50, y: 710, size: 11.5, font });
+      p1.drawText("Deliverables remain the property of the signatory upon final invoice settlement.", { x: 50, y: 690, size: 11.5, font });
+      p1.drawText("Authorized Signature:", { x: 50, y: 240, size: 12, font: bold });
+      p1.drawText("_____________________________________", { x: 50, y: 175, size: 12, font });
+      p1.drawText("Date:", { x: 350, y: 240, size: 12, font: bold });
+      p1.drawText("______________________", { x: 350, y: 175, size: 12, font });
+      const bytes = await doc.save();
+      await loadPdfBytes(bytes, "sample-agreement.pdf");
+    }
+
+    /* Events */
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tab = btn.dataset.tab;
+        document.querySelectorAll("[data-tab]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        dom.tabDraw.classList.toggle("hidden", state.tab !== "draw");
+        dom.tabType.classList.toggle("hidden", state.tab !== "type");
+        dom.tabUpload.classList.toggle("hidden", state.tab !== "upload");
+        dom.sigModeMeta.textContent = btn.textContent;
+      });
+    });
+
+    dom.pickPdfBtn.addEventListener("click", (e) => { e.stopPropagation(); dom.pdfInput.click(); });
+    dom.samplePdfBtn.addEventListener("click", (e) => { e.stopPropagation(); loadSamplePdf(); });
+    dom.dropzone.addEventListener("click", () => dom.pdfInput.click());
+    dom.dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); dom.pdfInput.click(); } });
+    dom.dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dom.dropzone.classList.add("is-drag"); });
+    dom.dropzone.addEventListener("dragleave", () => dom.dropzone.classList.remove("is-drag"));
+    dom.dropzone.addEventListener("drop", async (e) => {
+      e.preventDefault(); dom.dropzone.classList.remove("is-drag");
+      const f = e.dataTransfer.files?.[0];
+      if (f) loadPdfBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+    });
+    dom.pdfInput.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (f) loadPdfBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+    });
+
+    dom.pickSigImgBtn.addEventListener("click", () => dom.sigImgInput.click());
+    dom.sigImgInput.addEventListener("change", (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); state.uploadedSigImg = img; dom.pickSigImgBtn.textContent = `Loaded: ${f.name}`; };
+      img.src = url;
+    });
+    dom.whiteThreshold.addEventListener("input", () => { dom.whiteVal.textContent = dom.whiteThreshold.value; });
+
+    dom.placeSigBtn.addEventListener("click", () => addMark(buildSignaturePng(), 0.12, 0.72, 0.28));
+    dom.placeDateBtn.addEventListener("click", () => addMark(buildDateStampPng(dom.dateStampText.value), 0.56, 0.74, 0.26));
+    dom.markSize.addEventListener("input", () => {
+      const sel = state.marks.find((m) => m.id === state.selectedId);
+      if (!sel) return;
+      sel.w = Number(dom.markSize.value) / 100;
+      dom.markSizeVal.textContent = `${dom.markSize.value}%`;
+      drawOverlay();
+    });
+
+    dom.prevPageBtn.addEventListener("click", () => { if (state.pageNum > 1) { state.pageNum--; renderCurrentPage(); } });
+    dom.nextPageBtn.addEventListener("click", () => { if (state.pageNum < state.numPages) { state.pageNum++; renderCurrentPage(); } });
+    dom.exportSignedBtn.addEventListener("click", exportSignedPdf);
+  </script>
+</body>
+</html>

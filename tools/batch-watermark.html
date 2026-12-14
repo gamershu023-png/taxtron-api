@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-RYE7JTKQTB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Batch Watermark &amp; Creator Stamp Applier · Belvoid</title>
+  <meta name="description" content="Stamp custom logos or subtle text watermarks across up to 50+ portfolio images locally in your browser. Zero uploads, zero sign-in, instant ZIP export. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/batch-watermark.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Batch Watermark &amp; Creator Stamp Applier · Belvoid" />
+  <meta property="og:description" content="Stamp custom logos or subtle text watermarks across portfolio images locally in seconds. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/batch-watermark.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --surface-3: #211e1a;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+      --gold-border: rgba(214, 170, 92, 0.45);
+      --gold-tint: rgba(214, 170, 92, 0.10);
+    }
+
+    .tool-hero {
+      padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .crumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 16px;
+    }
+
+    .crumb a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .crumb a:hover {
+      color: var(--gold);
+    }
+
+    .tool-hero h1 {
+      font-size: clamp(36px, 5.2vw, 62px);
+      line-height: 1.04;
+      max-width: 18ch;
+    }
+
+    .tool-hero .lede {
+      margin-top: 16px;
+      max-width: 660px;
+      color: var(--muted);
+      font-size: clamp(16px, 1.4vw, 18px);
+    }
+
+    .privacy-bar {
+      margin-top: 22px;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      padding: 10px 14px;
+      background: var(--surface-1);
+      border: 1px solid var(--border-mid);
+      border-radius: 10px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .privacy-bar strong {
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    .workspace-section {
+      padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px);
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 390px) minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface-1);
+      border: 1px solid var(--border-hair);
+      border-radius: var(--radius);
+      padding: 20px;
+      min-width: 0;
+    }
+
+    .panel + .panel {
+      margin-top: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-hair);
+    }
+
+    .panel-label {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .panel-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--dim);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1px dashed var(--border-mid);
+      border-radius: 10px;
+      background: var(--surface-2);
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.is-drag {
+      border-color: var(--gold);
+      background: var(--surface-3);
+    }
+
+    .dropzone-title {
+      font-size: 15.5px;
+      font-weight: 550;
+      color: var(--ivory);
+    }
+
+    .dropzone-sub {
+      margin-top: 5px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--dim);
+    }
+
+    .drop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      justify-content: center;
+    }
+
+    .tbtn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-mid);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tbtn:hover:not(:disabled) {
+      border-color: var(--gold);
+      color: var(--ivory);
+    }
+
+    .tbtn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tbtn-gold {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #0c0b0a;
+      font-weight: 600;
+    }
+
+    .tbtn-gold:hover:not(:disabled) {
+      background: #e2b86d;
+      border-color: #e2b86d;
+      color: #0c0b0a;
+    }
+
+    .tbtn-sm {
+      min-height: 34px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+    }
+
+    /* Controls */
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border-hair);
+      border-radius: 9px;
+      margin-bottom: 16px;
+    }
+
+    .seg.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .seg button {
+      min-height: 36px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .seg button.is-active {
+      background: var(--surface-3);
+      color: var(--gold);
+      box-shadow: inset 0 0 0 1px var(--gold-border);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .field-label {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .field-val {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--gold);
+    }
+
+    .t-input,
+    .t-select {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+    }
+
+    .t-input:focus,
+    .t-select:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    input[type="range"].t-range {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+      height: 24px;
+      margin: 0;
+      background: transparent;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      min-height: 36px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .swatch-btn.is-active {
+      border-color: var(--gold);
+      color: var(--ivory);
+      background: var(--surface-3);
+    }
+
+    .swatch-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(236, 226, 204, 0.35);
+      flex-shrink: 0;
+    }
+
+    .color-pick {
+      width: 36px;
+      height: 36px;
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg);
+      cursor: pointer;
+    }
+
+    /* 3x3 Anchor Grid */
+    .anchor-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .anchor-btn {
+      min-height: 36px;
+      border: 1px solid var(--border-hair);
+      border-radius: 7px;
+      background: var(--bg);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .anchor-btn:hover {
+      border-color: var(--border-mid);
+      color: var(--text);
+    }
+
+    .anchor-btn.is-active {
+      border-color: var(--gold);
+      background: var(--gold-tint);
+      color: var(--gold);
+    }
+
+    /* Logo box */
+    .logo-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .logo-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .logo-thumb img {
+      max-width: 40px;
+      max-height: 40px;
+      object-fit: contain;
+    }
+
+    .logo-empty {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--dim);
+    }
+
+    /* Preview & Stage */
+    .preview-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .preview-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .preview-file {
+      min-width: 0;
+    }
+
+    .preview-name {
+      font-size: 15px;
+      font-weight: 550;
+      color: var(--ivory);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 360px;
+    }
+
+    .preview-dims {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--dim);
+    }
+
+    .preview-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stage {
+      background: var(--bg);
+      border: 1px solid var(--border-hair);
+      border-radius: 10px;
+      min-height: clamp(240px, 42vw, 460px);
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .stage canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 440px;
+      width: auto;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    .stage-empty {
+      text-align: center;
+      padding: 36px 16px;
+      max-width: 380px;
+    }
+
+    .stage-empty h2 {
+      font-size: 28px;
+      color: var(--ivory);
+      margin-bottom: 8px;
+    }
+
+    .stage-empty p {
+      color: var(--muted);
+      font-size: 14.5px;
+    }
+
+    /* Export bar */
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hair);
+    }
+
+    .export-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .status-line {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-line strong {
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    .progress-track {
+      height: 4px;
+      width: 100%;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-hair);
+      display: none;
+    }
+
+    .progress-track.is-visible {
+      display: block;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--gold);
+      transition: width 0.08s linear;
+    }
+
+    /* Queue strip */
+    .queue-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .q-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hair);
+      background: var(--bg);
+      cursor: pointer;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .q-item:hover {
+      border-color: var(--border-mid);
+    }
+
+    .q-item.is-selected {
+      border-color: var(--gold);
+      background: var(--surface-3);
+    }
+
+    .q-thumb {
+      width: 38px;
+      height: 38px;
+      border-radius: 5px;
+      object-fit: cover;
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+
+    .q-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .q-title {
+      font-size: 12.5px;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .q-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--dim);
+    }
+
+    .q-del {
+      border: 0;
+      background: transparent;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 13px;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .q-del:hover {
+      color: var(--gold);
+      background: var(--surface-2);
+    }
+
+    .notes-section {
+      padding: 0 0 clamp(56px, 7vw, 88px);
+    }
+
+    .notes-box {
+      border-top: 1px solid var(--line);
+      padding-top: 28px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+    }
+
+    .note-col h2 {
+      font-size: 26px;
+      margin-bottom: 8px;
+    }
+
+    .note-col p {
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .preview-col {
+        order: -1;
+      }
+
+      .notes-box {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .panel {
+        padding: 15px;
+      }
+
+      .t-input,
+      .t-select {
+        font-size: 16px;
+      }
+
+      .row-2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .preview-name {
+        max-width: 240px;
+      }
+
+      .export-btns {
+        width: 100%;
+      }
+
+      .export-btns .tbtn {
+        flex: 1 1 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>Batch Watermark &amp; Creator Stamp</span>
+        </nav>
+        <p class="kicker">Local Image Stamping</p>
+        <h1>Batch Watermark &amp; Creator Stamp Applier</h1>
+        <p class="lede">Stamp custom logos or subtle text watermarks across up to 50+ portfolio images locally in seconds without third-party servers touching your files.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Processed in HTML5 Canvas &middot; Zero uploads &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="Watermark workspace">
+      <div class="wrap">
+        <div class="workspace-grid">
+
+          <!-- Left column: Queue input + Watermark controls -->
+          <div class="controls-col">
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">1. Portfolio Images</span>
+                <span class="panel-meta" id="fileCountLabel">0 loaded</span>
+              </div>
+
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Add portfolio images">
+                <div class="dropzone-title">Drop images here or choose files</div>
+                <div class="dropzone-sub">PNG, JPG, WebP, GIF, AVIF &middot; Select 1 to 50+ files</div>
+                <div class="drop-actions">
+                  <button type="button" class="tbtn tbtn-gold tbtn-sm" id="pickImagesBtn">Choose Images</button>
+                  <button type="button" class="tbtn tbtn-sm" id="loadSampleBtn">Load 3 Samples</button>
+                  <button type="button" class="tbtn tbtn-sm" id="clearImagesBtn" disabled>Clear</button>
+                </div>
+                <input type="file" id="imageInput" accept="image/*" multiple class="sr-only" />
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">2. Stamp Style</span>
+                <span class="panel-meta" id="modeMeta">Text</span>
+              </div>
+
+              <div class="seg" role="tablist" aria-label="Watermark mode">
+                <button type="button" class="is-active" data-mode="text" role="tab" aria-selected="true">Text</button>
+                <button type="button" data-mode="logo" role="tab" aria-selected="false">Logo</button>
+                <button type="button" data-mode="both" role="tab" aria-selected="false">Logo + Text</button>
+              </div>
+
+              <div id="textControls">
+                <div class="field">
+                  <div class="field-top">
+                    <label class="field-label" for="wmText">Watermark text</label>
+                    <span class="field-val" id="charCount">19 chars</span>
+                  </div>
+                  <input type="text" id="wmText" class="t-input" value="© Belvoid Portfolio" maxlength="120" placeholder="Enter handle, copyright, or domain" />
+                </div>
+
+                <div class="row-2 field">
+                  <div>
+                    <div class="field-top">
+                      <label class="field-label" for="wmFont">Typeface</label>
+                    </div>
+                    <select id="wmFont" class="t-select">
+                      <option value="serif">Instrument Serif</option>
+                      <option value="sans" selected>Geist Sans</option>
+                      <option value="mono">Geist Mono</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="field-top">
+                      <label class="field-label" for="wmBacking">Readability</label>
+                    </div>
+                    <select id="wmBacking" class="t-select">
+                      <option value="shadow" selected>Subtle shadow</option>
+                      <option value="pill">Matte dark pill</option>
+                      <option value="none">Clean flat</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-top">
+                    <span class="field-label">Ink color</span>
+                    <span class="field-val" id="colorHex">#f3ecdf</span>
+                  </div>
+                  <div class="swatch-row">
+                    <button type="button" class="swatch-btn is-active" data-color="#f3ecdf"><span class="swatch-dot" style="background:#f3ecdf;"></span>Ivory</button>
+                    <button type="button" class="swatch-btn" data-color="#d6aa5c"><span class="swatch-dot" style="background:#d6aa5c;"></span>Gold</button>
+                    <button type="button" class="swatch-btn" data-color="#0c0b0a"><span class="swatch-dot" style="background:#0c0b0a;"></span>Obsidian</button>
+                    <input type="color" id="wmColorPicker" class="color-pick" value="#f3ecdf" aria-label="Custom watermark color" />
+                  </div>
+                </div>
+              </div>
+
+              <div id="logoControls" class="hidden">
+                <div class="field">
+                  <div class="field-top">
+                    <span class="field-label">Logo image</span>
+                    <span class="field-val" id="logoStatus">None loaded</span>
+                  </div>
+                  <div class="logo-row">
+                    <div class="logo-thumb" id="logoThumb">
+                      <span class="logo-empty">LOGO</span>
+                    </div>
+                    <button type="button" class="tbtn tbtn-sm" id="pickLogoBtn">Upload Logo</button>
+                    <button type="button" class="tbtn tbtn-sm" id="sampleLogoBtn">Use Sample Mark</button>
+                    <input type="file" id="logoInput" accept="image/*" class="sr-only" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-top">
+                    <label class="field-label" for="logoTint">Logo tint</label>
+                  </div>
+                  <select id="logoTint" class="t-select">
+                    <option value="original" selected>Original logo colors</option>
+                    <option value="ivory">Monochrome Ivory (#f3ecdf)</option>
+                    <option value="gold">Monochrome Gold (#d6aa5c)</option>
+                    <option value="obsidian">Monochrome Obsidian (#0c0b0a)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">3. Placement &amp; Scale</span>
+                <span class="panel-meta" id="layoutMeta">Bottom-Right</span>
+              </div>
+
+              <div class="seg two" role="tablist" aria-label="Placement mode">
+                <button type="button" class="is-active" data-layout="single" role="tab" aria-selected="true">Single Stamp</button>
+                <button type="button" data-layout="tiled" role="tab" aria-selected="false">Tiled Pattern</button>
+              </div>
+
+              <div class="field" id="anchorField">
+                <div class="field-top">
+                  <span class="field-label">Anchor position</span>
+                </div>
+                <div class="anchor-grid" id="anchorGrid">
+                  <button type="button" class="anchor-btn" data-anchor="tl">Top L</button>
+                  <button type="button" class="anchor-btn" data-anchor="tc">Top C</button>
+                  <button type="button" class="anchor-btn" data-anchor="tr">Top R</button>
+                  <button type="button" class="anchor-btn" data-anchor="ml">Mid L</button>
+                  <button type="button" class="anchor-btn" data-anchor="mc">Center</button>
+                  <button type="button" class="anchor-btn" data-anchor="mr">Mid R</button>
+                  <button type="button" class="anchor-btn" data-anchor="bl">Bot L</button>
+                  <button type="button" class="anchor-btn" data-anchor="bc">Bot C</button>
+                  <button type="button" class="anchor-btn is-active" data-anchor="br">Bot R</button>
+                </div>
+              </div>
+
+              <div class="field hidden" id="tileGapField">
+                <div class="field-top">
+                  <label class="field-label" for="tileGap">Tile spacing</label>
+                  <span class="field-val" id="tileGapVal">190%</span>
+                </div>
+                <input type="range" id="tileGap" class="t-range" min="120" max="340" step="10" value="190" />
+              </div>
+
+              <div class="field">
+                <div class="field-top">
+                  <label class="field-label" for="wmScale">Stamp scale</label>
+                  <span class="field-val" id="scaleVal">18%</span>
+                </div>
+                <input type="range" id="wmScale" class="t-range" min="4" max="50" step="1" value="18" />
+              </div>
+
+              <div class="field">
+                <div class="field-top">
+                  <label class="field-label" for="wmOpacity">Opacity</label>
+                  <span class="field-val" id="opacityVal">72%</span>
+                </div>
+                <input type="range" id="wmOpacity" class="t-range" min="5" max="100" step="1" value="72" />
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <div class="field-top">
+                    <label class="field-label" for="wmRotation">Rotation</label>
+                    <span class="field-val" id="rotVal">0°</span>
+                  </div>
+                  <input type="range" id="wmRotation" class="t-range" min="-45" max="45" step="1" value="0" />
+                </div>
+
+                <div class="field" id="marginField">
+                  <div class="field-top">
+                    <label class="field-label" for="wmMargin">Edge margin</label>
+                    <span class="field-val" id="marginVal">4%</span>
+                  </div>
+                  <input type="range" id="wmMargin" class="t-range" min="1" max="15" step="0.5" value="4" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">4. Export Options</span>
+                <span class="panel-meta" id="exportMeta">Original format</span>
+              </div>
+
+              <div class="row-2 field">
+                <div>
+                  <div class="field-top">
+                    <label class="field-label" for="outFormat">Format</label>
+                  </div>
+                  <select id="outFormat" class="t-select">
+                    <option value="original" selected>Match original</option>
+                    <option value="image/jpeg">JPEG (.jpg)</option>
+                    <option value="image/png">PNG (.png)</option>
+                    <option value="image/webp">WebP (.webp)</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="field-top">
+                    <label class="field-label" for="maxEdge">Max long edge</label>
+                  </div>
+                  <select id="maxEdge" class="t-select">
+                    <option value="0" selected>Original pixels</option>
+                    <option value="2400">2400 px</option>
+                    <option value="1920">1920 px</option>
+                    <option value="1200">1200 px</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <div class="field-top">
+                    <label class="field-label" for="outQuality">Quality</label>
+                    <span class="field-val" id="qualityVal">92%</span>
+                  </div>
+                  <input type="range" id="outQuality" class="t-range" min="60" max="100" step="1" value="92" />
+                </div>
+
+                <div class="field">
+                  <div class="field-top">
+                    <label class="field-label" for="outSuffix">Filename suffix</label>
+                  </div>
+                  <input type="text" id="outSuffix" class="t-input" value="-stamped" maxlength="32" placeholder="-stamped" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right column: Live Preview + Export + Batch Queue -->
+          <div class="preview-col">
+            <div class="panel preview-panel">
+              <div class="preview-bar">
+                <div class="preview-file">
+                  <div class="preview-name" id="previewName">No image selected</div>
+                  <div class="preview-dims" id="previewDims">Add images or load the 3 sample portfolio frames</div>
+                </div>
+                <div class="preview-nav">
+                  <button type="button" class="tbtn tbtn-sm" id="prevImgBtn" disabled>Prev</button>
+                  <button type="button" class="tbtn tbtn-sm" id="nextImgBtn" disabled>Next</button>
+                  <button type="button" class="tbtn tbtn-sm" id="compareBtn" disabled aria-pressed="false">Show Original</button>
+                </div>
+              </div>
+
+              <div class="stage" id="previewStage">
+                <canvas id="previewCanvas" class="hidden" aria-label="Watermarked image preview"></canvas>
+                <div class="stage-empty" id="stageEmpty">
+                  <h2>Drop a portfolio set</h2>
+                  <p>Select up to 50+ photos or illustrations. Every watermark is stamped locally on HTML5 Canvas — your file stays on your device.</p>
+                </div>
+              </div>
+
+              <div class="progress-track" id="progressTrack" aria-hidden="true">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+
+              <div class="export-bar">
+                <div class="status-line" id="statusLine">Ready &middot; <strong>0 files</strong> queued</div>
+                <div class="export-btns">
+                  <button type="button" class="tbtn" id="downloadOneBtn" disabled>Download Current</button>
+                  <button type="button" class="tbtn tbtn-gold" id="downloadAllBtn" disabled>Stamp &amp; Download All</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel" id="queuePanel">
+              <div class="panel-head">
+                <span class="panel-label">Batch Queue</span>
+                <span class="panel-meta" id="queueMeta">Click any image to inspect</span>
+              </div>
+              <div class="queue-list" id="queueList">
+                <div class="panel-meta">No files queued yet.</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <section class="notes-section" aria-label="Technical notes">
+      <div class="wrap">
+        <div class="notes-box">
+          <div class="note-col">
+            <h2>Zero-upload Canvas engine</h2>
+            <p>Each photo is decoded directly in browser memory via <code>createImageBitmap</code>, composited on an offscreen Canvas, and written straight to a downloadable file or local ZIP archive.</p>
+          </div>
+          <div class="note-col">
+            <h2>Proportional across aspect ratios</h2>
+            <p>Stamp size and edge padding scale relative to each image's short edge, so landscape, vertical 9:16, and square portfolio pieces receive balanced marks in one batch.</p>
+          </div>
+          <div class="note-col">
+            <h2>Low-memory batching</h2>
+            <p>Only one full-resolution bitmap is held in memory at a time during export, keeping 50-image batches responsive on both phones and desktops.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      items: [],          // { id, file, name, type, size, width, height, thumbUrl }
+      selectedIdx: -1,
+      compareOriginal: false,
+      busy: false,
+      mode: "text",       // "text" | "logo" | "both"
+      layout: "single",   // "single" | "tiled"
+      anchor: "br",       // tl, tc, tr, ml, mc, mr, bl, bc, br
+      color: "#f3ecdf",
+      logoImg: null,      // HTMLImageElement | ImageBitmap
+      logoTintCache: new Map(), // key: tint -> canvas
+      previewBitmap: null,
+      previewItemId: null,
+      renderQueued: false
+    };
+
+    const dom = {
+      dropzone: $("dropzone"),
+      imageInput: $("imageInput"),
+      pickImagesBtn: $("pickImagesBtn"),
+      loadSampleBtn: $("loadSampleBtn"),
+      clearImagesBtn: $("clearImagesBtn"),
+      fileCountLabel: $("fileCountLabel"),
+      modeMeta: $("modeMeta"),
+      textControls: $("textControls"),
+      logoControls: $("logoControls"),
+      wmText: $("wmText"),
+      charCount: $("charCount"),
+      wmFont: $("wmFont"),
+      wmBacking: $("wmBacking"),
+      wmColorPicker: $("wmColorPicker"),
+      colorHex: $("colorHex"),
+      pickLogoBtn: $("pickLogoBtn"),
+      sampleLogoBtn: $("sampleLogoBtn"),
+      logoInput: $("logoInput"),
+      logoThumb: $("logoThumb"),
+      logoStatus: $("logoStatus"),
+      logoTint: $("logoTint"),
+      layoutMeta: $("layoutMeta"),
+      anchorField: $("anchorField"),
+      anchorGrid: $("anchorGrid"),
+      tileGapField: $("tileGapField"),
+      tileGap: $("tileGap"),
+      tileGapVal: $("tileGapVal"),
+      wmScale: $("wmScale"),
+      scaleVal: $("scaleVal"),
+      wmOpacity: $("wmOpacity"),
+      opacityVal: $("opacityVal"),
+      wmRotation: $("wmRotation"),
+      rotVal: $("rotVal"),
+      wmMargin: $("wmMargin"),
+      marginVal: $("marginVal"),
+      marginField: $("marginField"),
+      outFormat: $("outFormat"),
+      maxEdge: $("maxEdge"),
+      outQuality: $("outQuality"),
+      qualityVal: $("qualityVal"),
+      outSuffix: $("outSuffix"),
+      exportMeta: $("exportMeta"),
+      previewName: $("previewName"),
+      previewDims: $("previewDims"),
+      prevImgBtn: $("prevImgBtn"),
+      nextImgBtn: $("nextImgBtn"),
+      compareBtn: $("compareBtn"),
+      previewCanvas: $("previewCanvas"),
+      stageEmpty: $("stageEmpty"),
+      progressTrack: $("progressTrack"),
+      progressFill: $("progressFill"),
+      statusLine: $("statusLine"),
+      downloadOneBtn: $("downloadOneBtn"),
+      downloadAllBtn: $("downloadAllBtn"),
+      queueList: $("queueList"),
+      queueMeta: $("queueMeta")
+    };
+
+    /* ---------- Zero-Dependency Local ZIP Builder (STORE method 0 + CRC-32) ---------- */
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    async function buildZipBlob(entries) {
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+      const usedNames = new Map();
+
+      for (const entry of entries) {
+        let safeName = entry.name;
+        if (usedNames.has(safeName)) {
+          const count = usedNames.get(safeName) + 1;
+          usedNames.set(safeName, count);
+          const dot = safeName.lastIndexOf(".");
+          safeName = dot > 0
+            ? `${safeName.slice(0, dot)}-${count}${safeName.slice(dot)}`
+            : `${safeName}-${count}`;
+        } else {
+          usedNames.set(safeName, 1);
+        }
+
+        const nameBytes = encoder.encode(safeName);
+        const dataBytes = new Uint8Array(await entry.blob.arrayBuffer());
+        const checksum = crc32(dataBytes);
+        const size = dataBytes.length;
+
+        const lfh = new ArrayBuffer(30 + nameBytes.length);
+        const lv = new DataView(lfh);
+        lv.setUint32(0, 0x04034B50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x0021, true);
+        lv.setUint32(14, checksum, true);
+        lv.setUint32(18, size, true);
+        lv.setUint32(22, size, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        new Uint8Array(lfh, 30).set(nameBytes);
+        localParts.push(new Uint8Array(lfh), dataBytes);
+
+        const cdh = new ArrayBuffer(46 + nameBytes.length);
+        const cv = new DataView(cdh);
+        cv.setUint32(0, 0x02014B50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0x0021, true);
+        cv.setUint32(16, checksum, true);
+        cv.setUint32(20, size, true);
+        cv.setUint32(24, size, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        new Uint8Array(cdh, 46).set(nameBytes);
+        centralParts.push(new Uint8Array(cdh));
+
+        offset += 30 + nameBytes.length + size;
+      }
+
+      let centralSize = 0;
+      for (const p of centralParts) centralSize += p.length;
+
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054B50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: "application/zip" });
+    }
+
+    /* ---------- Helpers ---------- */
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 1024) return `${bytes || 0} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function setStatus(html) {
+      dom.statusLine.innerHTML = html;
+    }
+
+    function setProgress(pct, visible) {
+      dom.progressTrack.classList.toggle("is-visible", Boolean(visible));
+      dom.progressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    }
+
+    async function decodeBitmap(file, maxDim = 0) {
+      if (typeof createImageBitmap === "function") {
+        try {
+          const bmp = await createImageBitmap(file);
+          if (maxDim > 0 && (bmp.width > maxDim || bmp.height > maxDim)) {
+            const ratio = Math.min(maxDim / bmp.width, maxDim / bmp.height);
+            const tw = Math.max(1, Math.round(bmp.width * ratio));
+            const th = Math.max(1, Math.round(bmp.height * ratio));
+            const scaled = await createImageBitmap(bmp, { resizeWidth: tw, resizeHeight: th, resizeQuality: "high" });
+            const origW = bmp.width;
+            const origH = bmp.height;
+            bmp.close();
+            return { drawable: scaled, width: origW, height: origH, drawW: tw, drawH: th, close: () => scaled.close() };
+          }
+          return { drawable: bmp, width: bmp.width, height: bmp.height, drawW: bmp.width, drawH: bmp.height, close: () => bmp.close() };
+        } catch {
+          // fall through to HTMLImageElement
+        }
+      }
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error(`Could not decode ${file.name}`));
+          el.src = url;
+        });
+        return { drawable: img, width: img.naturalWidth, height: img.naturalHeight, drawW: img.naturalWidth, drawH: img.naturalHeight, close: () => {} };
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function makeThumbUrl(file) {
+      const dec = await decodeBitmap(file, 140);
+      try {
+        const c = document.createElement("canvas");
+        const size = 96;
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d");
+        const scale = Math.max(size / dec.drawW, size / dec.drawH);
+        const dw = dec.drawW * scale;
+        const dh = dec.drawH * scale;
+        ctx.drawImage(dec.drawable, (size - dw) / 2, (size - dh) / 2, dw, dh);
+        return { thumbUrl: c.toDataURL("image/jpeg", 0.72), width: dec.width, height: dec.height };
+      } finally {
+        dec.close();
+      }
+    }
+
+    function getTintedLogo() {
+      if (!state.logoImg) return null;
+      const tint = dom.logoTint.value;
+      if (tint === "original") return state.logoImg;
+      if (state.logoTintCache.has(tint)) return state.logoTintCache.get(tint);
+
+      const w = state.logoImg.naturalWidth || state.logoImg.width;
+      const h = state.logoImg.naturalHeight || state.logoImg.height;
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(state.logoImg, 0, 0, w, h);
+      ctx.globalCompositeOperation = "source-in";
+      ctx.fillStyle = tint === "gold" ? "#d6aa5c" : tint === "obsidian" ? "#0c0b0a" : "#f3ecdf";
+      ctx.fillRect(0, 0, w, h);
+      state.logoTintCache.set(tint, c);
+      return c;
+    }
+
+    function fontStack(key) {
+      if (key === "serif") return '"Instrument Serif", Georgia, serif';
+      if (key === "mono") return '"Geist Mono", ui-monospace, Consolas, monospace';
+      return '"Geist", system-ui, -apple-system, sans-serif';
+    }
+
+    /* ---------- Watermark Rendering Core ---------- */
+    function drawStampUnit(ctx, unitW, unitH, logoSrc, textStr, fontPx, fontCss) {
+      const hasLogo = (state.mode === "logo" || state.mode === "both") && logoSrc;
+      const hasText = (state.mode === "text" || state.mode === "both") && textStr.length > 0;
+      if (!hasLogo && !hasText) return;
+
+      const backing = dom.wmBacking.value;
+      const padX = fontPx * 0.55;
+      const padY = fontPx * 0.32;
+
+      if (hasText && backing === "pill") {
+        const bgW = unitW + padX * 2;
+        const bgH = unitH + padY * 2;
+        const r = Math.min(bgH * 0.28, fontPx * 0.45);
+        ctx.save();
+        ctx.fillStyle = state.color === "#0c0b0a" ? "rgba(243, 236, 223, 0.84)" : "rgba(12, 11, 10, 0.72)";
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") {
+          ctx.roundRect(-bgW / 2, -bgH / 2, bgW, bgH, r);
+        } else {
+          ctx.rect(-bgW / 2, -bgH / 2, bgW, bgH);
+        }
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (hasText && backing === "shadow") {
+        ctx.shadowColor = state.color === "#0c0b0a" ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.65)";
+        ctx.shadowBlur = Math.max(2, fontPx * 0.18);
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = Math.max(1, fontPx * 0.06);
+      } else {
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+      }
+
+      if (hasLogo && !hasText) {
+        ctx.drawImage(logoSrc, -unitW / 2, -unitH / 2, unitW, unitH);
+        return;
+      }
+
+      if (!hasLogo && hasText) {
+        ctx.font = fontCss;
+        ctx.fillStyle = state.color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(textStr, 0, 0);
+        return;
+      }
+
+      // Both logo and text side-by-side
+      const gap = fontPx * 0.42;
+      const logoAspect = (logoSrc.naturalWidth || logoSrc.width) / Math.max(1, (logoSrc.naturalHeight || logoSrc.height));
+      const logoH = fontPx * 1.35;
+      const logoW = logoH * logoAspect;
+      const leftX = -unitW / 2;
+
+      ctx.drawImage(logoSrc, leftX, -logoH / 2, logoW, logoH);
+      ctx.font = fontCss;
+      ctx.fillStyle = state.color;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(textStr, leftX + logoW + gap, 0);
+    }
+
+    function renderWatermarked(canvas, sourceDrawable, targetW, targetH, skipStamp = false) {
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, targetW, targetH);
+      ctx.drawImage(sourceDrawable, 0, 0, targetW, targetH);
+
+      if (skipStamp) return;
+
+      const logoSrc = getTintedLogo();
+      const textStr = dom.wmText.value.trim();
+      const wantLogo = (state.mode === "logo" || state.mode === "both") && logoSrc;
+      const wantText = (state.mode === "text" || state.mode === "both") && textStr.length > 0;
+      if (!wantLogo && !wantText) return;
+
+      const shortEdge = Math.min(targetW, targetH);
+      const scalePct = Number(dom.wmScale.value) / 100;
+      const opacity = Number(dom.wmOpacity.value) / 100;
+      const rotRad = (Number(dom.wmRotation.value) * Math.PI) / 180;
+      const marginPx = shortEdge * (Number(dom.wmMargin.value) / 100);
+
+      // Compute stamp dimensions proportional to shortEdge
+      const fontPx = Math.max(10, shortEdge * scalePct * 0.34);
+      const fontWeight = dom.wmFont.value === "serif" ? "400" : "550";
+      const fontCss = `${fontWeight} ${fontPx}px ${fontStack(dom.wmFont.value)}`;
+
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.font = fontCss;
+
+      let unitW = 0;
+      let unitH = 0;
+
+      if (wantLogo && !wantText) {
+        const aspect = (logoSrc.naturalWidth || logoSrc.width) / Math.max(1, (logoSrc.naturalHeight || logoSrc.height));
+        unitW = shortEdge * scalePct * 1.4;
+        unitH = unitW / Math.max(0.05, aspect);
+      } else if (!wantLogo && wantText) {
+        const m = ctx.measureText(textStr);
+        unitW = m.width;
+        unitH = fontPx * 1.15;
+      } else {
+        const aspect = (logoSrc.naturalWidth || logoSrc.width) / Math.max(1, (logoSrc.naturalHeight || logoSrc.height));
+        const logoH = fontPx * 1.35;
+        const logoW = logoH * aspect;
+        const m = ctx.measureText(textStr);
+        unitW = logoW + fontPx * 0.42 + m.width;
+        unitH = Math.max(logoH, fontPx * 1.15);
+      }
+
+      if (state.layout === "tiled") {
+        const gapFactor = Number(dom.tileGap.value) / 100;
+        const stepX = Math.max(unitW * gapFactor, shortEdge * 0.22);
+        const stepY = Math.max(unitH * gapFactor * 2.1, shortEdge * 0.18);
+        const diag = Math.hypot(targetW, targetH);
+
+        ctx.translate(targetW / 2, targetH / 2);
+        ctx.rotate(rotRad === 0 ? -0.42 : rotRad);
+
+        for (let y = -diag / 2, row = 0; y <= diag / 2; y += stepY, row++) {
+          const offsetX = (row % 2) * (stepX * 0.5);
+          for (let x = -diag / 2 - stepX; x <= diag / 2 + stepX; x += stepX) {
+            ctx.save();
+            ctx.translate(x + offsetX, y);
+            drawStampUnit(ctx, unitW, unitH, logoSrc, textStr, fontPx, fontCss);
+            ctx.restore();
+          }
+        }
+      } else {
+        const extraPadX = (wantText && dom.wmBacking.value === "pill") ? fontPx * 0.55 : 0;
+        const extraPadY = (wantText && dom.wmBacking.value === "pill") ? fontPx * 0.32 : 0;
+        const halfW = unitW / 2 + extraPadX;
+        const halfH = unitH / 2 + extraPadY;
+
+        let cx = targetW / 2;
+        let cy = targetH / 2;
+        const a = state.anchor;
+
+        if (a.endsWith("l")) cx = marginPx + halfW;
+        else if (a.endsWith("r")) cx = targetW - marginPx - halfW;
+
+        if (a.startsWith("t")) cy = marginPx + halfH;
+        else if (a.startsWith("b")) cy = targetH - marginPx - halfH;
+
+        ctx.translate(cx, cy);
+        ctx.rotate(rotRad);
+        drawStampUnit(ctx, unitW, unitH, logoSrc, textStr, fontPx, fontCss);
+      }
+
+      ctx.restore();
+    }
+
+    /* ---------- Preview & UI Sync ---------- */
+    function schedulePreview() {
+      if (state.renderQueued) return;
+      state.renderQueued = true;
+      requestAnimationFrame(() => {
+        state.renderQueued = false;
+        drawPreviewNow();
+      });
+    }
+
+    async function ensurePreviewBitmap(item) {
+      if (!item) return null;
+      if (state.previewItemId === item.id && state.previewBitmap) return state.previewBitmap;
+      if (state.previewBitmap) {
+        state.previewBitmap.close();
+        state.previewBitmap = null;
+      }
+      state.previewItemId = item.id;
+      const dec = await decodeBitmap(item.file, 1400);
+      if (state.previewItemId !== item.id) {
+        dec.close();
+        return null;
+      }
+      state.previewBitmap = dec;
+      return dec;
+    }
+
+    async function drawPreviewNow() {
+      const item = state.items[state.selectedIdx];
+      if (!item) {
+        dom.previewCanvas.classList.add("hidden");
+        dom.stageEmpty.classList.remove("hidden");
+        return;
+      }
+      const dec = await ensurePreviewBitmap(item);
+      if (!dec) return;
+
+      dom.stageEmpty.classList.add("hidden");
+      dom.previewCanvas.classList.remove("hidden");
+      renderWatermarked(dom.previewCanvas, dec.drawable, dec.drawW, dec.drawH, state.compareOriginal);
+    }
+
+    function renderQueue() {
+      dom.fileCountLabel.textContent = `${state.items.length} ${state.items.length === 1 ? "file" : "files"}`;
+      dom.clearImagesBtn.disabled = state.busy || state.items.length === 0;
+      dom.downloadOneBtn.disabled = state.busy || state.items.length === 0;
+      dom.downloadAllBtn.disabled = state.busy || state.items.length === 0;
+      dom.prevImgBtn.disabled = state.busy || state.items.length <= 1 || state.selectedIdx <= 0;
+      dom.nextImgBtn.disabled = state.busy || state.items.length <= 1 || state.selectedIdx >= state.items.length - 1;
+      dom.compareBtn.disabled = state.items.length === 0;
+
+      if (state.items.length >= 2) {
+        dom.downloadAllBtn.textContent = `Stamp & Download ZIP (${state.items.length})`;
+      } else {
+        dom.downloadAllBtn.textContent = "Stamp & Download Image";
+      }
+
+      const current = state.items[state.selectedIdx];
+      if (current) {
+        dom.previewName.textContent = current.name;
+        dom.previewDims.textContent = `${current.width} × ${current.height} px · ${formatBytes(current.size)} · Image ${state.selectedIdx + 1} of ${state.items.length}`;
+      } else {
+        dom.previewName.textContent = "No image selected";
+        dom.previewDims.textContent = "Add images or load the 3 sample portfolio frames";
+      }
+
+      if (!state.items.length) {
+        dom.queueList.innerHTML = '<div class="panel-meta">No files queued yet.</div>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      state.items.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = `q-item${idx === state.selectedIdx ? " is-selected" : ""}`;
+        card.setAttribute("role", "button");
+        card.tabIndex = 0;
+
+        const img = document.createElement("img");
+        img.className = "q-thumb";
+        img.src = item.thumbUrl;
+        img.alt = "";
+
+        const info = document.createElement("div");
+        info.className = "q-info";
+        const t = document.createElement("div");
+        t.className = "q-title";
+        t.textContent = item.name;
+        const s = document.createElement("div");
+        s.className = "q-sub";
+        s.textContent = `${item.width}×${item.height}`;
+        info.append(t, s);
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "q-del";
+        del.title = `Remove ${item.name}`;
+        del.setAttribute("aria-label", `Remove ${item.name}`);
+        del.textContent = "×";
+        del.addEventListener("click", (e) => {
+          e.stopPropagation();
+          removeItem(idx);
+        });
+
+        card.addEventListener("click", () => selectItem(idx));
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            selectItem(idx);
+          }
+        });
+
+        card.append(img, info, del);
+        frag.appendChild(card);
+      });
+
+      dom.queueList.replaceChildren(frag);
+    }
+
+    function selectItem(idx) {
+      if (idx < 0 || idx >= state.items.length) return;
+      state.selectedIdx = idx;
+      renderQueue();
+      schedulePreview();
+    }
+
+    function removeItem(idx) {
+      if (state.busy) return;
+      state.items.splice(idx, 1);
+      if (state.items.length === 0) {
+        state.selectedIdx = -1;
+        if (state.previewBitmap) {
+          state.previewBitmap.close();
+          state.previewBitmap = null;
+          state.previewItemId = null;
+        }
+        setStatus('Ready &middot; <strong>0 files</strong> queued');
+      } else {
+        state.selectedIdx = Math.min(idx, state.items.length - 1);
+        setStatus(`Ready &middot; <strong>${state.items.length} ${state.items.length === 1 ? "file" : "files"}</strong> queued`);
+      }
+      renderQueue();
+      schedulePreview();
+    }
+
+    async function addFiles(fileList) {
+      const candidates = Array.from(fileList || []).filter((f) => f && (f.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name)));
+      if (!candidates.length) {
+        setStatus("No supported image files found. Try PNG, JPG, WebP, or AVIF.");
+        return;
+      }
+
+      setProgress(5, true);
+      setStatus(`Reading <strong>${candidates.length}</strong> local ${candidates.length === 1 ? "image" : "images"}...`);
+
+      let added = 0;
+      for (let i = 0; i < candidates.length; i++) {
+        const f = candidates[i];
+        try {
+          const meta = await makeThumbUrl(f);
+          state.items.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            file: f,
+            name: f.name,
+            type: f.type || "image/jpeg",
+            size: f.size,
+            width: meta.width,
+            height: meta.height,
+            thumbUrl: meta.thumbUrl
+          });
+          added++;
+        } catch {
+          // skip unreadable file
+        }
+        setProgress(((i + 1) / candidates.length) * 100, true);
+      }
+
+      setProgress(0, false);
+      if (state.selectedIdx === -1 && state.items.length > 0) {
+        state.selectedIdx = 0;
+      }
+      renderQueue();
+      schedulePreview();
+      setStatus(`Ready &middot; <strong>${state.items.length} ${state.items.length === 1 ? "file" : "files"}</strong> queued (${added} added)`);
+    }
+
+    /* ---------- Sample Generators (100% Local, Flat Editorial Canvas) ---------- */
+    async function loadSampleSet() {
+      const specs = [
+        { name: "architecture-study-01.jpg", w: 1600, h: 1066, bg: "#1c1a17", block: "#2d2821", accent: "#d6aa5c", title: "STUDY 01", sub: "3:2 LANDSCAPE FRAME" },
+        { name: "editorial-portrait-02.jpg", w: 1080, h: 1350, bg: "#16191d", block: "#232830", accent: "#efe9dd", title: "PORTRAIT 02", sub: "4:5 VERTICAL FRAME" },
+        { name: "product-monolith-03.jpg", w: 1200, h: 1200, bg: "#181512", block: "#27221d", accent: "#d6aa5c", title: "OBJECT 03", sub: "1:1 SQUARE FRAME" }
+      ];
+
+      const files = [];
+      for (const s of specs) {
+        const c = document.createElement("canvas");
+        c.width = s.w;
+        c.height = s.h;
+        const ctx = c.getContext("2d");
+
+        ctx.fillStyle = s.bg;
+        ctx.fillRect(0, 0, s.w, s.h);
+
+        ctx.fillStyle = s.block;
+        ctx.fillRect(s.w * 0.12, s.h * 0.14, s.w * 0.76, s.h * 0.72);
+
+        ctx.strokeStyle = "rgba(239, 233, 221, 0.18)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(s.w * 0.12, s.h * 0.14, s.w * 0.76, s.h * 0.72);
+
+        ctx.strokeStyle = s.accent;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(s.w * 0.22, s.h * 0.56);
+        ctx.lineTo(s.w * 0.78, s.h * 0.56);
+        ctx.stroke();
+
+        ctx.fillStyle = "#efe9dd";
+        ctx.font = `400 ${Math.round(s.w * 0.055)}px "Instrument Serif", Georgia, serif`;
+        ctx.fillText(s.title, s.w * 0.22, s.h * 0.48);
+
+        ctx.fillStyle = "#a39c8f";
+        ctx.font = `500 ${Math.round(s.w * 0.02)}px "Geist Mono", monospace`;
+        ctx.fillText(s.sub, s.w * 0.22, s.h * 0.63);
+
+        const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.92));
+        files.push(new File([blob], s.name, { type: "image/jpeg" }));
+      }
+      await addFiles(files);
+    }
+
+    async function loadSampleLogo() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+        <rect x="20" y="20" width="200" height="200" rx="28" fill="none" stroke="#d6aa5c" stroke-width="10"/>
+        <circle cx="120" cy="120" r="56" fill="none" stroke="#efe9dd" stroke-width="8"/>
+        <polygon points="120,44 186,158 54,158" fill="none" stroke="#d6aa5c" stroke-width="8"/>
+      </svg>`;
+      const blob = new Blob([svg], { type: "image/svg+xml" });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        state.logoImg = img;
+        state.logoTintCache.clear();
+        dom.logoThumb.replaceChildren(Object.assign(document.createElement("img"), { src: img.src, alt: "Sample creator mark" }));
+        dom.logoStatus.textContent = "Belvoid Mark (SVG)";
+        schedulePreview();
+      };
+      img.src = url;
+    }
+
+    /* ---------- Export Engine ---------- */
+    function resolveOutputSpec(item) {
+      const chosen = dom.outFormat.value;
+      let mime = chosen === "original" ? item.type : chosen;
+      if (mime !== "image/jpeg" && mime !== "image/png" && mime !== "image/webp") {
+        mime = "image/jpeg";
+      }
+      const ext = mime === "image/png" ? ".png" : mime === "image/webp" ? ".webp" : ".jpg";
+      const base = item.name.replace(/\.[^.]+$/, "");
+      const suffix = dom.outSuffix.value.replace(/[\\/:*?"<>|]/g, "");
+      const outName = `${base}${suffix}${ext}`;
+      const quality = Number(dom.outQuality.value) / 100;
+      return { mime, quality, outName };
+    }
+
+    async function renderSingleBlob(item, workCanvas) {
+      const maxEdge = Number(dom.maxEdge.value);
+      const dec = await decodeBitmap(item.file, 0);
+      try {
+        let outW = dec.width;
+        let outH = dec.height;
+        if (maxEdge > 0 && (outW > maxEdge || outH > maxEdge)) {
+          const r = Math.min(maxEdge / outW, maxEdge / outH);
+          outW = Math.max(1, Math.round(outW * r));
+          outH = Math.max(1, Math.round(outH * r));
+        }
+        renderWatermarked(workCanvas, dec.drawable, outW, outH, false);
+        const { mime, quality, outName } = resolveOutputSpec(item);
+        const blob = await new Promise((resolve) => workCanvas.toBlob(resolve, mime, quality));
+        return { name: outName, blob };
+      } finally {
+        dec.close();
+      }
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    async function exportCurrentOnly() {
+      const item = state.items[state.selectedIdx];
+      if (!item || state.busy) return;
+      state.busy = true;
+      renderQueue();
+      setStatus(`Stamping <strong>${item.name}</strong>...`);
+      try {
+        const work = document.createElement("canvas");
+        const t0 = performance.now();
+        const res = await renderSingleBlob(item, work);
+        const sec = ((performance.now() - t0) / 1000).toFixed(2);
+        triggerDownload(res.blob, res.name);
+        setStatus(`Exported <strong>${res.name}</strong> (${formatBytes(res.blob.size)}) in ${sec}s &middot; 0 bytes uploaded`);
+      } catch (err) {
+        setStatus(`Export failed: ${err && err.message ? err.message : "Unable to process image"}`);
+      } finally {
+        state.busy = false;
+        renderQueue();
+      }
+    }
+
+    async function exportAll() {
+      if (!state.items.length || state.busy) return;
+      if (state.items.length === 1) {
+        return exportCurrentOnly();
+      }
+
+      state.busy = true;
+      renderQueue();
+      setProgress(0, true);
+      const work = document.createElement("canvas");
+      const entries = [];
+      const t0 = performance.now();
+
+      try {
+        for (let i = 0; i < state.items.length; i++) {
+          const item = state.items[i];
+          setStatus(`Stamping <strong>${i + 1} / ${state.items.length}</strong>: ${item.name}`);
+          const entry = await renderSingleBlob(item, work);
+          entries.push(entry);
+          setProgress(((i + 1) / state.items.length) * 92, true);
+          await new Promise((r) => setTimeout(r, 0));
+        }
+
+        setStatus(`Packing <strong>${entries.length}</strong> stamped images into ZIP locally...`);
+        const zipBlob = await buildZipBlob(entries);
+        setProgress(100, true);
+        const sec = ((performance.now() - t0) / 1000).toFixed(2);
+        triggerDownload(zipBlob, "belvoid-watermarked-batch.zip");
+        setStatus(`Stamped <strong>${entries.length} images</strong> in ${sec}s &middot; ${formatBytes(zipBlob.size)} ZIP &middot; 0 bytes uploaded`);
+      } catch (err) {
+        setStatus(`Batch failed: ${err && err.message ? err.message : "Unable to export batch"}`);
+      } finally {
+        work.width = 1;
+        work.height = 1;
+        state.busy = false;
+        setTimeout(() => setProgress(0, false), 600);
+        renderQueue();
+      }
+    }
+
+    /* ---------- Event Wiring ---------- */
+    dom.pickImagesBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dom.imageInput.click();
+    });
+
+    dom.loadSampleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      loadSampleSet();
+    });
+
+    dom.clearImagesBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (state.busy) return;
+      state.items = [];
+      state.selectedIdx = -1;
+      if (state.previewBitmap) {
+        state.previewBitmap.close();
+        state.previewBitmap = null;
+        state.previewItemId = null;
+      }
+      setStatus('Ready &middot; <strong>0 files</strong> queued');
+      renderQueue();
+      schedulePreview();
+    });
+
+    dom.dropzone.addEventListener("click", () => dom.imageInput.click());
+    dom.dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        dom.imageInput.click();
+      }
+    });
+
+    dom.dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dom.dropzone.classList.add("is-drag");
+    });
+    dom.dropzone.addEventListener("dragleave", () => dom.dropzone.classList.remove("is-drag"));
+    dom.dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dom.dropzone.classList.remove("is-drag");
+      addFiles(e.dataTransfer.files);
+    });
+
+    dom.imageInput.addEventListener("change", (e) => {
+      addFiles(e.target.files);
+      e.target.value = "";
+    });
+
+    // Mode tabs
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        dom.textControls.classList.toggle("hidden", state.mode === "logo");
+        dom.logoControls.classList.toggle("hidden", state.mode === "text");
+        dom.modeMeta.textContent = state.mode === "text" ? "Text" : state.mode === "logo" ? "Logo" : "Logo + Text";
+        if ((state.mode === "logo" || state.mode === "both") && !state.logoImg) {
+          loadSampleLogo();
+        }
+        schedulePreview();
+      });
+    });
+
+    // Layout tabs
+    document.querySelectorAll("[data-layout]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.layout = btn.dataset.layout;
+        document.querySelectorAll("[data-layout]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        const isTiled = state.layout === "tiled";
+        dom.anchorField.classList.toggle("hidden", isTiled);
+        dom.marginField.classList.toggle("hidden", isTiled);
+        dom.tileGapField.classList.toggle("hidden", !isTiled);
+        dom.layoutMeta.textContent = isTiled ? "Tiled Pattern" : "Single Stamp";
+        schedulePreview();
+      });
+    });
+
+    // Anchor buttons
+    dom.anchorGrid.querySelectorAll("[data-anchor]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.anchor = btn.dataset.anchor;
+        dom.anchorGrid.querySelectorAll("[data-anchor]").forEach((b) => b.classList.toggle("is-active", b === btn));
+        dom.layoutMeta.textContent = btn.textContent;
+        schedulePreview();
+      });
+    });
+
+    // Color swatches + picker
+    function setColor(hex) {
+      state.color = hex;
+      dom.colorHex.textContent = hex.toLowerCase();
+      dom.wmColorPicker.value = hex;
+      document.querySelectorAll(".swatch-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.color.toLowerCase() === hex.toLowerCase()));
+      schedulePreview();
+    }
+
+    document.querySelectorAll(".swatch-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setColor(btn.dataset.color));
+    });
+    dom.wmColorPicker.addEventListener("input", (e) => setColor(e.target.value));
+
+    // Logo upload
+    dom.pickLogoBtn.addEventListener("click", () => dom.logoInput.click());
+    dom.sampleLogoBtn.addEventListener("click", loadSampleLogo);
+    dom.logoInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        if (state.logoObjectUrl) URL.revokeObjectURL(state.logoObjectUrl);
+        state.logoObjectUrl = url;
+        state.logoImg = img;
+        state.logoTintCache.clear();
+        const thumb = document.createElement("img");
+        thumb.src = url;
+        thumb.alt = f.name;
+        dom.logoThumb.replaceChildren(thumb);
+        dom.logoStatus.textContent = `${f.name} (${img.naturalWidth}×${img.naturalHeight})`;
+        schedulePreview();
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        dom.logoStatus.textContent = "Could not load logo";
+      };
+      img.src = url;
+    });
+    dom.logoTint.addEventListener("change", schedulePreview);
+
+    // Text & slider inputs
+    dom.wmText.addEventListener("input", () => {
+      dom.charCount.textContent = `${dom.wmText.value.length} chars`;
+      schedulePreview();
+    });
+    dom.wmFont.addEventListener("change", schedulePreview);
+    dom.wmBacking.addEventListener("change", schedulePreview);
+
+    dom.wmScale.addEventListener("input", () => {
+      dom.scaleVal.textContent = `${dom.wmScale.value}%`;
+      schedulePreview();
+    });
+    dom.wmOpacity.addEventListener("input", () => {
+      dom.opacityVal.textContent = `${dom.wmOpacity.value}%`;
+      schedulePreview();
+    });
+    dom.wmRotation.addEventListener("input", () => {
+      dom.rotVal.textContent = `${dom.wmRotation.value}°`;
+      schedulePreview();
+    });
+    dom.wmMargin.addEventListener("input", () => {
+      dom.marginVal.textContent = `${dom.wmMargin.value}%`;
+      schedulePreview();
+    });
+    dom.tileGap.addEventListener("input", () => {
+      dom.tileGapVal.textContent = `${dom.tileGap.value}%`;
+      schedulePreview();
+    });
+    dom.outQuality.addEventListener("input", () => {
+      dom.qualityVal.textContent = `${dom.outQuality.value}%`;
+    });
+    dom.outFormat.addEventListener("change", () => {
+      const label = dom.outFormat.options[dom.outFormat.selectedIndex].text;
+      dom.exportMeta.textContent = label;
+    });
+
+    // Preview navigation & compare
+    dom.prevImgBtn.addEventListener("click", () => selectItem(state.selectedIdx - 1));
+    dom.nextImgBtn.addEventListener("click", () => selectItem(state.selectedIdx + 1));
+    dom.compareBtn.addEventListener("click", () => {
+      state.compareOriginal = !state.compareOriginal;
+      dom.compareBtn.setAttribute("aria-pressed", String(state.compareOriginal));
+      dom.compareBtn.textContent = state.compareOriginal ? "Show Stamped" : "Show Original";
+      schedulePreview();
+    });
+
+    dom.downloadOneBtn.addEventListener("click", exportCurrentOnly);
+    dom.downloadAllBtn.addEventListener("click", exportAll);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (state.items.length) schedulePreview();
+      });
+    }
+  </script>
+</body>
+</html>

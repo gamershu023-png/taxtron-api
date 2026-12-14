@@ -124,7 +124,7 @@
     </section>
     <section class="tools-section" aria-labelledby="currentHead">
       <div class="wrap">
-        <div class="tools-head"><h2 id="currentHead">Available now</h2><span class="count" id="currentCount">6 tools</span></div>
+        <div class="tools-head"><h2 id="currentHead">Available now</h2><span class="count" id="currentCount">17 tools</span></div>
         <div class="tools-grid" id="currentGrid"></div>
       </div>
     </section>
@@ -273,6 +273,127 @@ const BUILTIN_LOCAL_TOOLS = [
     iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/><circle cx="5.5" cy="6.5" r="0.8" fill="currentColor"/><circle cx="8.5" cy="6.5" r="0.8" fill="currentColor"/><circle cx="11.5" cy="6.5" r="0.8" fill="currentColor"/></svg>',
     status: "current",
     order: -50
+  },
+  {
+    id: "article-distiller",
+    title: "Clean-Read Article & Documentation Distiller",
+    description: "Paste raw HTML or messy copied web text to strip ad-clutter, tracking cruft, and navigation noise into a distraction-free offline reader, Markdown, or printable PDF.",
+    category: "Reading / Docs",
+    url: "/tools/article-distiller.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>',
+    status: "current",
+    order: -40
+  },
+  {
+    id: "batch-watermark",
+    title: "Batch Watermark & Creator Stamp Applier",
+    description: "Stamp custom logos or subtle text watermarks across up to 50+ portfolio images locally in seconds with 9-point anchoring, diagonal tiling, and instant ZIP export.",
+    category: "Portfolio / Images",
+    url: "/tools/batch-watermark.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M15 15l3 3"/></svg>',
+    status: "current",
+    order: -40
+  },
+  {
+    id: "document-scanner",
+    title: "Scanned Document Deskew & Contrast Enhancer",
+    description: "Fix crooked, shadow-heavy phone photos of whiteboard notes, receipts, or forms into crisp printable black-and-white scans and A4 PDFs locally via Canvas filters.",
+    category: "Documents / Scans",
+    url: "/tools/document-scanner.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h3"/><path d="M20 7V4h-3"/><path d="M4 17v3h3"/><path d="M20 17v3h-3"/><line x1="7" y1="12" x2="17" y2="12"/></svg>',
+    status: "current",
+    order: -40
+  },
+  {
+    id: "invoice-generator",
+    title: "Local Invoice & Freelance Receipt Generator (UPI QR)",
+    description: "Generate clean A4 PDF invoices and freelance receipts with an embedded scannable UPI payment QR code offline in your browser — no account or paywall.",
+    category: "Freelance / PDF",
+    url: "/tools/invoice-generator.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>',
+    status: "current",
+    order: -40
+  },
+  {
+    id: "link-cleaner",
+    title: "Tracking-Parameter & Affiliate Link Cleaner",
+    description: "Strip utm_*, fbclid, igsh, si=, and Amazon referral tracking parameters from URLs in bulk and unwrap redirect links offline in your browser.",
+    category: "Privacy / Links",
+    url: "/tools/link-cleaner.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    status: "current",
+    order: -40
+  },
+  {
+    id: "pdf-redactor",
+    title: "Zero-Upload PDF Redactor (True Pixel Burn)",
+    description: "Black out and permanently flatten sensitive details (Aadhaar, phone numbers, PAN, bank accounts) on PDFs by rasterizing locally with zero recoverable text underneath.",
+    category: "Privacy / PDF",
+    url: "/tools/pdf-redactor.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="7" y="13" width="10" height="4" fill="currentColor"/></svg>',
+    status: "current",
+    order: -40
+  },
+  {
+    id: "pdf-signer",
+    title: "Local E-Signature & Stamp Placer",
+    description: "Draw, type, or upload transparent handwritten signatures and date stamps onto PDF contracts offline without DocuSign or Adobe Acrobat account walls.",
+    category: "Documents / PDF",
+    url: "/tools/pdf-signer.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="M2 22h20"/></svg>',
+    status: "current",
+    order: -40
+  },
+  {
+    id: "pdf-to-markdown",
+    title: "Messy PDF-to-Clean Markdown Extractor",
+    description: "Strip running headers, footers, page numbers, and broken line-wraps from academic PDFs or eBooks into clean Markdown ready for notes or AI prompts.",
+    category: "Documents / Markdown",
+    url: "/tools/pdf-to-markdown.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+    status: "current",
+    order: -40
+  },
+  {
+    id: "qr-generator",
+    title: "Offline Wi-Fi, vCard & UPI QR Generator (SVG/PNG)",
+    description: "Generate permanent high-resolution vector SVG and PNG QR codes for Wi-Fi, UPI payments, vCard contacts, and URLs locally with zero redirect traps or expiry.",
+    category: "Privacy / QR",
+    url: "/tools/qr-generator.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M18 18h3v3h-3z"/></svg>',
+    status: "current",
+    order: -40
+  },
+  {
+    id: "secret-vault",
+    title: "Client-Side Secret / Env-File Vault Encryptor",
+    description: "Encrypt .env keys or sensitive notes locally with native browser AES-256-GCM and 600k-round PBKDF2-SHA256 into a portable chat-safe vault block.",
+    category: "Privacy / Security",
+    url: "/tools/secret-vault.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    status: "current",
+    order: -40
+  },
+  {
+    id: "syllabus-condenser",
+    title: "80-Page Syllabus / Notes Exam Cheat-Sheet Condenser",
+    description: "Extract headings, definitions, formulas, and top keywords from bulky lecture PDFs locally into a printable 2-page exam revision outline.",
+    category: "Study / PDF",
+    url: "/tools/syllabus-condenser.html",
+    localOnly: true,
+    iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
+    status: "current",
+    order: -40
   }
 ];
 
