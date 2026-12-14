@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>JSON / CSV / SQL Schema &amp; Mock-Data Synthesizer · Belvoid</title>
+  <meta name="description" content="Convert messy JSON API responses or CSV files into clean SQL CREATE TABLE statements, TypeScript interfaces, or realistic mock test rows locally in your browser. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/schema-synthesizer.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="JSON / CSV / SQL Schema &amp; Mock-Data Synthesizer · Belvoid" />
+  <meta property="og:description" content="Infer SQL schemas, TypeScript interfaces, and realistic mock rows from JSON or CSV offline in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/schema-synthesizer.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --surface-3: #211e1a;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+      --gold-border: rgba(214, 170, 92, 0.45);
+    }
+
+    .tool-hero { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px); border-bottom: 1px solid var(--line); }
+    .crumb { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; }
+    .crumb a { color: var(--muted); text-decoration: none; }
+    .crumb a:hover { color: var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.04; max-width: 19ch; }
+    .tool-hero .lede { margin-top: 16px; max-width: 660px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); }
+    .privacy-bar { margin-top: 22px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .privacy-bar strong { color: var(--gold); font-weight: 500; }
+
+    .workspace-section { padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px); }
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: start; }
+    .panel { background: var(--surface-1); border: 1px solid var(--border-hair); border-radius: var(--radius); padding: 20px; min-width: 0; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hair); }
+    .panel-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .panel-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+    .tbtn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+    .tbtn:hover:not(:disabled) { border-color: var(--gold); color: var(--ivory); }
+    .tbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tbtn-gold { background: var(--gold); border-color: var(--gold); color: #0c0b0a; font-weight: 600; }
+    .tbtn-gold:hover:not(:disabled) { background: #e2b86d; border-color: #e2b86d; color: #0c0b0a; }
+    .tbtn-sm { min-height: 34px; padding: 6px 11px; font-size: 12.5px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .field-label { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+    .t-input, .t-select, .t-textarea { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--bg); color: var(--ivory); font-family: var(--mono); font-size: 12.5px; line-height: 1.55; }
+    .t-input, .t-select { min-height: 40px; }
+    .t-textarea { min-height: 360px; resize: vertical; }
+    .t-input:focus, .t-select:focus, .t-textarea:focus { outline: none; border-color: var(--gold); }
+
+    .seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 9px; margin-bottom: 14px; }
+    .seg button { min-height: 36px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 11.5px; cursor: pointer; }
+    .seg button.is-active { background: var(--surface-3); color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-border); }
+
+    .export-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-hair); }
+    .export-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .status-line { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .panel { padding: 15px; }
+      .t-input, .t-select, .t-textarea { font-size: 15px; }
+      .row-3 { grid-template-columns: minmax(0, 1fr); }
+      .seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .export-btns { width: 100%; }
+      .export-btns .tbtn { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>JSON / CSV / SQL Schema &amp; Mock-Data Synthesizer</span>
+        </nav>
+        <p class="kicker">Local Data Engineering</p>
+        <h1>JSON / CSV / SQL Schema &amp; Mock-Data Synthesizer</h1>
+        <p class="lede">Convert messy JSON API responses or CSV exports into clean SQL <code>CREATE TABLE</code> statements, TypeScript interfaces, or realistic test rows locally.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Proprietary API payloads stay in browser memory &middot; Zero uploads &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="Schema synthesizer workspace">
+      <div class="wrap">
+        <div class="workspace-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">1. Source JSON or CSV</span>
+              <span class="panel-meta" id="inMeta">Ready</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="tbtn tbtn-gold tbtn-sm" id="sampleBtn">Load Sample API JSON</button>
+              <button type="button" class="tbtn tbtn-sm" id="pickFileBtn">Upload .json / .csv</button>
+              <button type="button" class="tbtn tbtn-sm" id="clearBtn">Clear</button>
+              <input type="file" id="fileInput" accept=".json,.csv,.txt,application/json,text/csv" class="sr-only" />
+            </div>
+            <div class="row-3">
+              <div>
+                <label class="field-label" for="tableName">Table / Type</label>
+                <input type="text" id="tableName" class="t-input" value="orders" />
+              </div>
+              <div>
+                <label class="field-label" for="sqlDialect">SQL Dialect</label>
+                <select id="sqlDialect" class="t-select">
+                  <option value="postgres" selected>PostgreSQL</option>
+                  <option value="sqlite">SQLite</option>
+                  <option value="mysql">MySQL</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="mockCount">Mock rows</label>
+                <input type="number" id="mockCount" class="t-input" min="1" max="100" value="5" />
+              </div>
+            </div>
+            <textarea id="srcInput" class="t-textarea" placeholder='Paste a JSON object/array or CSV rows...'></textarea>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">2. Synthesized Output</span>
+              <span class="panel-meta" id="outMeta">0 fields inferred</span>
+            </div>
+
+            <div class="seg" role="tablist" aria-label="Output format">
+              <button type="button" class="is-active" data-out="sql" role="tab" aria-selected="true">SQL DDL</button>
+              <button type="button" data-out="ts" role="tab" aria-selected="false">TypeScript</button>
+              <button type="button" data-out="mock" role="tab" aria-selected="false">Mock JSON</button>
+              <button type="button" data-out="csv" role="tab" aria-selected="false">Flat CSV</button>
+            </div>
+
+            <textarea id="outCode" class="t-textarea" readonly placeholder="Generated SQL, TypeScript, Mock JSON, or CSV will appear here..."></textarea>
+
+            <div class="export-bar">
+              <div class="status-line" id="statusLine">Ready &middot; 0 bytes uploaded</div>
+              <div class="export-btns">
+                <button type="button" class="tbtn" id="copyBtn" disabled>Copy Output</button>
+                <button type="button" class="tbtn tbtn-gold" id="dlBtn" disabled>Download File</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    let outMode = "sql";
+
+    function parseCsv(text) {
+      const lines = text.trim().split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return null;
+      const splitLine = (ln) => {
+        const res = []; let cur = "", inQ = false;
+        for (let i = 0; i < ln.length; i++) {
+          const ch = ln[i];
+          if (ch === '"' && ln[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQ = !inQ;
+          else if (ch === "," && !inQ) { res.push(cur.trim()); cur = ""; }
+          else cur += ch;
+        }
+        res.push(cur.trim());
+        return res;
+      };
+      const headers = splitLine(lines[0]);
+      if (headers.length < 2) return null;
+      return lines.slice(1).map((ln) => {
+        const vals = splitLine(ln);
+        const obj = {};
+        headers.forEach((h, i) => {
+          const v = vals[i] ?? "";
+          if (v === "") obj[h] = null;
+          else if (v === "true" || v === "false") obj[h] = v === "true";
+          else if (/^-?\d+(\.\d+)?$/.test(v)) obj[h] = Number(v);
+          else obj[h] = v;
+        });
+        return obj;
+      });
+    }
+
+    function parseInput(raw) {
+      const t = raw.trim();
+      if (!t) return null;
+      try {
+        const parsed = JSON.parse(t);
+        if (Array.isArray(parsed)) return parsed.filter((x) => x && typeof x === "object");
+        if (parsed && typeof parsed === "object") {
+          // If wrapper like { data: [...] }, inspect array if present
+          const arrKey = Object.keys(parsed).find((k) => Array.isArray(parsed[k]) && parsed[k].length && typeof parsed[k][0] === "object");
+          return arrKey ? parsed[arrKey] : [parsed];
+        }
+      } catch {
+        return parseCsv(t);
+      }
+      return null;
+    }
+
+    function inferKind(val) {
+      if (val === null || val === undefined) return "null";
+      if (typeof val === "boolean") return "boolean";
+      if (typeof val === "number") return Number.isInteger(val) ? "integer" : "float";
+      if (Array.isArray(val)) return "array";
+      if (typeof val === "object") return "object";
+      const s = String(val);
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return "uuid";
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return "timestamp";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return "date";
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return "email";
+      return "string";
+    }
+
+    function mergeKinds(set) {
+      const nullable = set.has("null");
+      const nonNull = [...set].filter((k) => k !== "null");
+      if (!nonNull.length) return { kind: "string", nullable: true };
+      if (nonNull.length === 1) return { kind: nonNull[0], nullable };
+      if (nonNull.every((k) => k === "integer" || k === "float")) return { kind: "float", nullable };
+      if (nonNull.every((k) => ["string","uuid","timestamp","date","email"].includes(k))) return { kind: "string", nullable };
+      return { kind: "json", nullable };
+    }
+
+    function inferSchema(rows) {
+      const map = new Map();
+      for (const row of rows) {
+        for (const [k, v] of Object.entries(row)) {
+          if (!map.has(k)) map.set(k, { kinds: new Set(), sample: v });
+          map.get(k).kinds.add(inferKind(v));
+          if (map.get(k).sample === null && v !== null) map.get(k).sample = v;
+        }
+      }
+      for (const [k, info] of map.entries()) {
+        if (rows.some((r) => !(k in r))) info.kinds.add("null");
+      }
+      return [...map.entries()].map(([name, info]) => ({ name, ...mergeKinds(info.kinds), sample: info.sample }));
+    }
+
+    function sqlType(kind, dialect) {
+      const map = {
+        postgres: { uuid: "UUID", integer: "BIGINT", float: "NUMERIC(12,2)", boolean: "BOOLEAN", timestamp: "TIMESTAMPTZ", date: "DATE", email: "VARCHAR(255)", string: "TEXT", object: "JSONB", array: "JSONB", json: "JSONB" },
+        sqlite: { uuid: "TEXT", integer: "INTEGER", float: "REAL", boolean: "INTEGER", timestamp: "TEXT", date: "TEXT", email: "TEXT", string: "TEXT", object: "TEXT", array: "TEXT", json: "TEXT" },
+        mysql: { uuid: "CHAR(36)", integer: "BIGINT", float: "DECIMAL(12,2)", boolean: "TINYINT(1)", timestamp: "DATETIME", date: "DATE", email: "VARCHAR(255)", string: "TEXT", object: "JSON", array: "JSON", json: "JSON" }
+      };
+      return (map[dialect] || map.postgres)[kind] || "TEXT";
+    }
+
+    function toPascal(s) {
+      return (s || "RecordItem").replace(/[^a-zA-Z0-9]+(.)/g, (_, c) => c.toUpperCase()).replace(/^[a-z]/, (c) => c.toUpperCase()).replace(/[^a-zA-Z0-9]/g, "") || "RecordItem";
+    }
+
+    function genSql(table, schema, dialect) {
+      const safeTbl = (table || "records").replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
+      const cols = schema.map((f) => {
+        const col = f.name.replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
+        const pk = col === "id" ? " PRIMARY KEY" : "";
+        const nn = !f.nullable && !pk ? " NOT NULL" : "";
+        return `  ${col} ${sqlType(f.kind, dialect)}${pk}${nn}`;
+      });
+      return `CREATE TABLE ${safeTbl} (\n${cols.join(",\n")}\n);`;
+    }
+
+    function tsTypeForVal(val) {
+      if (val === null || val === undefined) return "unknown";
+      if (typeof val === "boolean") return "boolean";
+      if (typeof val === "number") return "number";
+      if (typeof val === "string") return "string";
+      if (Array.isArray(val)) return val.length ? `${tsTypeForVal(val[0])}[]` : "unknown[]";
+      if (typeof val === "object") {
+        const inner = Object.entries(val).map(([k, v]) => `${/^[a-zA-Z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${tsTypeForVal(v)}`).join("; ");
+        return `{ ${inner} }`;
+      }
+      return "unknown";
+    }
+
+    function genTs(table, schema) {
+      const iface = toPascal(table);
+      const lines = schema.map((f) => {
+        const key = /^[a-zA-Z_$][\w$]*$/.test(f.name) ? f.name : JSON.stringify(f.name);
+        let t = "string";
+        if (f.kind === "integer" || f.kind === "float") t = "number";
+        else if (f.kind === "boolean") t = "boolean";
+        else if (f.kind === "object" || f.kind === "array") t = tsTypeForVal(f.sample);
+        else if (f.kind === "json") t = "unknown";
+        return `  ${key}${f.nullable ? "?" : ""}: ${t}${f.nullable ? " | null" : ""};`;
+      });
+      return `export interface ${iface} {\n${lines.join("\n")}\n}`;
+    }
+
+    function genMock(schema, count) {
+      const names = ["Aarav Sharma","Diya Patel","Kabir Nair","Meera Iyer","Rohan Verma","Ananya Rao","Vikram Joshi"];
+      const cities = ["Bengaluru","Mumbai","Raipur","Pune","Hyderabad","Delhi","Chennai"];
+      const statuses = ["paid","pending","shipped","completed","active"];
+      const rows = [];
+      for (let i = 0; i < count; i++) {
+        const obj = {};
+        for (const f of schema) {
+          const lk = f.name.toLowerCase();
+          if (f.kind === "uuid") obj[f.name] = `550e8400-e29b-41d4-a716-${String(446655440000 + i).slice(0, 12)}`;
+          else if (f.kind === "boolean") obj[f.name] = i % 2 === 0;
+          else if (f.kind === "integer") obj[f.name] = lk.includes("id") ? 1001 + i : (i + 1) * 15;
+          else if (f.kind === "float") obj[f.name] = Number(((i + 1) * 499.5).toFixed(2));
+          else if (f.kind === "timestamp") obj[f.name] = new Date(Date.now() - i * 86400000).toISOString();
+          else if (f.kind === "date") obj[f.name] = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+          else if (f.kind === "email" || lk.includes("email")) obj[f.name] = `${names[i % names.length].split(" ")[0].toLowerCase()}${i + 1}@example.com`;
+          else if (lk.includes("name")) obj[f.name] = names[i % names.length];
+          else if (lk.includes("city")) obj[f.name] = cities[i % cities.length];
+          else if (lk.includes("status")) obj[f.name] = statuses[i % statuses.length];
+          else if (f.kind === "array") obj[f.name] = Array.isArray(f.sample) ? f.sample : [];
+          else if (f.kind === "object") obj[f.name] = f.sample && typeof f.sample === "object" ? f.sample : {};
+          else obj[f.name] = `${f.name}_${i + 1}`;
+        }
+        rows.push(obj);
+      }
+      return JSON.stringify(rows, null, 2);
+    }
+
+    function genCsv(rows, schema) {
+      const esc = (v) => {
+        const s = v === null || v === undefined ? "" : (typeof v === "object" ? JSON.stringify(v) : String(v));
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const hdr = schema.map((f) => esc(f.name)).join(",");
+      const body = rows.map((r) => schema.map((f) => esc(r[f.name])).join(","));
+      return [hdr, ...body].join("\n");
+    }
+
+    function runSynthesize() {
+      const rows = parseInput($("srcInput").value);
+      if (!rows || !rows.length) {
+        $("outCode").value = "";
+        $("outMeta").textContent = "0 fields inferred";
+        $("inMeta").textContent = $("srcInput").value.trim() ? "Invalid JSON/CSV" : "Ready";
+        $("copyBtn").disabled = true;
+        $("dlBtn").disabled = true;
+        return;
+      }
+      const schema = inferSchema(rows);
+      const tbl = $("tableName").value.trim() || "orders";
+      const dialect = $("sqlDialect").value;
+      const count = Math.max(1, Math.min(100, Number($("mockCount").value) || 5));
+
+      let out = "";
+      if (outMode === "sql") out = genSql(tbl, schema, dialect);
+      else if (outMode === "ts") out = genTs(tbl, schema);
+      else if (outMode === "mock") out = genMock(schema, count);
+      else out = genCsv(rows, schema);
+
+      $("outCode").value = out;
+      $("inMeta").textContent = `${rows.length} input ${rows.length === 1 ? "row" : "rows"}`;
+      $("outMeta").textContent = `${schema.length} fields inferred`;
+      $("copyBtn").disabled = false;
+      $("dlBtn").disabled = false;
+      $("statusLine").textContent = `Synthesized ${outMode.toUpperCase()} for ${schema.length} columns · 0 bytes uploaded`;
+    }
+
+    function loadSample() {
+      $("srcInput").value = JSON.stringify([
+        {
+          id: "550e8400-e29b-41d4-a716-446655440001",
+          customer_name: "Aarav Sharma",
+          email: "aarav@example.com",
+          total_inr: 2499.50,
+          item_count: 3,
+          paid: true,
+          status: "shipped",
+          created_at: "2026-12-10T09:15:00Z",
+          tags: ["express", "gst"]
+        },
+        {
+          id: "550e8400-e29b-41d4-a716-446655440002",
+          customer_name: "Diya Patel",
+          email: "diya@example.com",
+          total_inr: 1200,
+          item_count: 1,
+          paid: false,
+          status: "pending",
+          created_at: "2026-12-12T14:40:00Z",
+          tags: null
+        }
+      ], null, 2);
+      runSynthesize();
+    }
+
+    document.querySelectorAll("[data-out]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        outMode = btn.dataset.out;
+        document.querySelectorAll("[data-out]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        runSynthesize();
+      });
+    });
+
+    $("sampleBtn").addEventListener("click", loadSample);
+    $("pickFileBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      $("tableName").value = f.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_]/g, "_");
+      $("srcInput").value = await f.text();
+      runSynthesize();
+    });
+    $("clearBtn").addEventListener("click", () => { $("srcInput").value = ""; runSynthesize(); });
+    ["srcInput","tableName","sqlDialect","mockCount"].forEach((id) => $(id).addEventListener("input", runSynthesize));
+
+    $("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("outCode").value);
+        $("copyBtn").textContent = "Copied";
+        setTimeout(() => { $("copyBtn").textContent = "Copy Output"; }, 1400);
+      } catch {}
+    });
+
+    $("dlBtn").addEventListener("click", () => {
+      const extMap = { sql: ".sql", ts: ".ts", mock: "-mock.json", csv: ".csv" };
+      const base = ($("tableName").value.trim() || "schema").replace(/[^a-z0-9-_]+/gi, "-");
+      const blob = new Blob([$("outCode").value], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `${base}${extMap[outMode]}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+  </script>
+</body>
+</html>
