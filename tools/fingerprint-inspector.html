@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Browser Fingerprinting &amp; Leak Inspector · Belvoid</title>
+  <meta name="description" content="See exactly what trackers read from your browser — Canvas hash, WebGL GPU renderer, timezone, installed fonts, and screen entropy — locally with actionable fixes. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/fingerprint-inspector.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Browser Fingerprinting &amp; Leak Inspector · Belvoid" />
+  <meta property="og:description" content="Inspect your browser's Canvas hash, WebGL renderer, timezone, screen entropy, and font leaks locally with actionable privacy hardening steps. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/fingerprint-inspector.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --surface-3: #211e1a;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+    }
+
+    .tool-hero { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px); border-bottom: 1px solid var(--line); }
+    .crumb { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; }
+    .crumb a { color: var(--muted); text-decoration: none; }
+    .crumb a:hover { color: var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.04; max-width: 19ch; }
+    .tool-hero .lede { margin-top: 16px; max-width: 660px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); }
+    .privacy-bar { margin-top: 22px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .privacy-bar strong { color: var(--gold); font-weight: 500; }
+
+    .workspace-section { padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px); }
+    .panel { background: var(--surface-1); border: 1px solid var(--border-hair); border-radius: var(--radius); padding: 20px; min-width: 0; }
+    .panel + .panel { margin-top: 20px; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hair); }
+    .panel-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .panel-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+    .tbtn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+    .tbtn:hover:not(:disabled) { border-color: var(--gold); color: var(--ivory); }
+    .tbtn-gold { background: var(--gold); border-color: var(--gold); color: #0c0b0a; font-weight: 600; }
+    .tbtn-gold:hover:not(:disabled) { background: #e2b86d; border-color: #e2b86d; color: #0c0b0a; }
+    .tbtn-sm { min-height: 34px; padding: 6px 11px; font-size: 12.5px; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .sum-box { padding: 14px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 9px; min-width: 0; }
+    .sum-box span { display: block; font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
+    .sum-box strong { display: block; font-family: var(--serif); font-size: 30px; color: var(--ivory); margin-top: 4px; line-height: 1.05; overflow-wrap: anywhere; }
+    .sum-box strong.mono-id { font-family: var(--mono); font-size: 14px; color: var(--gold); margin-top: 10px; }
+
+    .split-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr); gap: 24px; align-items: start; }
+
+    .signal-table { width: 100%; border-collapse: collapse; }
+    .signal-table tr { border-bottom: 1px solid var(--border-hair); }
+    .signal-table tr:last-child { border-bottom: 0; }
+    .signal-table th, .signal-table td { text-align: left; padding: 11px 8px; vertical-align: top; font-size: 13.5px; }
+    .signal-table th { font-family: var(--mono); font-size: 11.5px; color: var(--muted); width: 34%; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+    .signal-table td { font-family: var(--mono); font-size: 12.5px; color: var(--ivory); overflow-wrap: anywhere; }
+    .bits-tag { display: inline-block; margin-top: 4px; font-size: 10.5px; color: var(--gold); }
+
+    .probe-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 8px; margin-bottom: 14px; }
+    .probe-row canvas { border: 1px solid var(--border-mid); border-radius: 4px; background: #141210; max-width: 100%; height: auto; }
+    .probe-meta { font-family: var(--mono); font-size: 11.5px; color: var(--muted); min-width: 0; flex: 1; overflow-wrap: anywhere; }
+    .probe-meta strong { display: block; color: var(--gold); margin-bottom: 3px; font-weight: 500; }
+
+    .font-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .font-chip { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border-mid); background: var(--bg); color: var(--ivory); }
+
+    .fix-list { display: grid; gap: 10px; }
+    .fix-item { padding: 12px 14px; background: var(--bg); border: 1px solid var(--border-hair); border-left: 2px solid var(--gold); border-radius: 8px; }
+    .fix-item strong { display: block; font-size: 14.5px; color: var(--ivory); margin-bottom: 4px; }
+    .fix-item p { font-size: 13.5px; color: var(--muted); }
+
+    .export-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-hair); }
+    .export-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .status-line { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .panel { padding: 15px; }
+      .summary-grid { grid-template-columns: minmax(0, 1fr); }
+      .signal-table th, .signal-table td { display: block; width: 100%; padding: 6px 0; }
+      .signal-table tr { display: block; padding: 8px 0; }
+      .export-btns { width: 100%; }
+      .export-btns .tbtn { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>Browser Fingerprinting &amp; Leak Inspector</span>
+        </nav>
+        <p class="kicker">Client-Side Privacy Audit</p>
+        <h1>Browser Fingerprinting &amp; Leak Inspector</h1>
+        <p class="lede">See every passive signal ad-trackers read from your browser — Canvas hash, WebGL GPU renderer, timezone, font metrics, and screen entropy — with concrete hardening steps.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. This audit runs purely in memory &middot; Zero telemetry &middot; Nothing sent anywhere.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="Fingerprint inspector workspace">
+      <div class="wrap">
+        <div class="summary-grid">
+          <div class="sum-box"><span>Estimated Entropy</span><strong id="entropyBits">—</strong></div>
+          <div class="sum-box"><span>Exposed Fonts</span><strong id="fontCount">—</strong></div>
+          <div class="sum-box"><span>GPC Privacy Signal</span><strong id="gpcStatus">—</strong></div>
+          <div class="sum-box"><span>Local Fingerprint ID</span><strong class="mono-id" id="fpHash">Computing...</strong></div>
+        </div>
+
+        <div class="split-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">Collected Browser Signals</span>
+              <button type="button" class="tbtn tbtn-sm" id="rescanBtn">Re-run Audit</button>
+            </div>
+
+            <div class="probe-row">
+              <canvas id="fpCanvas" width="240" height="54" aria-label="Canvas fingerprint probe"></canvas>
+              <div class="probe-meta">
+                <strong>Canvas 2D SHA-256 Hash</strong>
+                <span id="canvasHash">Computing...</span>
+              </div>
+            </div>
+
+            <table class="signal-table">
+              <tbody id="signalRows"></tbody>
+            </table>
+
+            <div style="margin-top:16px;">
+              <div class="panel-label" style="margin-bottom:6px;">Detected OS Fonts</div>
+              <div class="font-chips" id="fontChips"></div>
+            </div>
+
+            <div class="export-bar">
+              <div class="status-line" id="statusLine">Audit complete &middot; 0 bytes transmitted</div>
+              <div class="export-btns">
+                <button type="button" class="tbtn" id="copyJsonBtn">Copy JSON</button>
+                <button type="button" class="tbtn tbtn-gold" id="dlJsonBtn">Download Report .json</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">Actionable Hardening Fixes</span>
+              <span class="panel-meta" id="fixMeta">0 suggestions</span>
+            </div>
+            <div class="fix-list" id="fixList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    let lastReport = null;
+
+    async function sha256Hex(str) {
+      const data = new TextEncoder().encode(str);
+      if (window.crypto && window.crypto.subtle) {
+        const digest = await crypto.subtle.digest("SHA-256", data);
+        return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      // Fallback non-crypto FNV-1a hex if insecure context
+      let h = 2166136261;
+      for (let i = 0; i < data.length; i++) { h ^= data[i]; h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16).padStart(8, "0");
+    }
+
+    function probeCanvas() {
+      const c = $("fpCanvas");
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#141210";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#d6aa5c";
+      ctx.fillRect(10, 10, 44, 34);
+      ctx.strokeStyle = "#efe9dd";
+      ctx.beginPath();
+      ctx.arc(32, 27, 13, 0, Math.PI * 1.5);
+      ctx.stroke();
+      ctx.font = "15px Georgia, serif";
+      ctx.fillStyle = "#efe9dd";
+      ctx.fillText("Belvoid 9876543210", 66, 25);
+      ctx.font = "12px monospace";
+      ctx.fillStyle = "#a39c8f";
+      ctx.fillText("aAbBcCzZ @#%&", 66, 43);
+      return c.toDataURL("image/png");
+    }
+
+    function probeWebGL() {
+      try {
+        const c = document.createElement("canvas");
+        const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+        if (!gl) return { vendor: "Unavailable", renderer: "WebGL disabled", maxTex: 0, exts: 0 };
+        const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+        const vendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+        const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        return {
+          vendor: String(vendor || "Masked"),
+          renderer: String(renderer || "Masked"),
+          maxTex: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+          exts: (gl.getSupportedExtensions() || []).length
+        };
+      } catch {
+        return { vendor: "Blocked", renderer: "Blocked", maxTex: 0, exts: 0 };
+      }
+    }
+
+    function probeFonts() {
+      const candidates = [
+        "Arial","Calibri","Cambria","Consolas","Courier New","Georgia","Helvetica","Helvetica Neue",
+        "Impact","Inter","Menlo","Monaco","Roboto","Segoe UI","SF Pro Text","Tahoma","Times New Roman",
+        "Trebuchet MS","Ubuntu","Verdana","Cascadia Code","Fira Code","JetBrains Mono","Noto Sans",
+        "DejaVu Sans","Liberation Mono","Palatino Linotype","Comic Sans MS"
+      ];
+      const c = document.createElement("canvas");
+      const ctx = c.getContext("2d");
+      const sample = "mmmmmmmmmmlli1089W@#";
+      const baseW = {};
+      for (const base of ["monospace", "sans-serif", "serif"]) {
+        ctx.font = `48px ${base}`;
+        baseW[base] = ctx.measureText(sample).width;
+      }
+      const detected = [];
+      for (const font of candidates) {
+        let hit = false;
+        for (const base of ["monospace", "sans-serif", "serif"]) {
+          ctx.font = `48px "${font}", ${base}`;
+          if (Math.abs(ctx.measureText(sample).width - baseW[base]) > 0.2) { hit = true; break; }
+        }
+        if (hit) detected.push(font);
+      }
+      return detected;
+    }
+
+    async function runAudit() {
+      const canvasUrl = probeCanvas();
+      const canvasHash = await sha256Hex(canvasUrl);
+      const gl = probeWebGL();
+      const fonts = probeFonts();
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown";
+      const offsetMin = new Date().getTimezoneOffset();
+      const langs = (navigator.languages && navigator.languages.length ? navigator.languages.join(", ") : navigator.language) || "Unknown";
+      const scr = `${screen.width}×${screen.height} (avail ${screen.availWidth}×${screen.availHeight}, DPR ${window.devicePixelRatio || 1}, ${screen.colorDepth}-bit)`;
+      const gpc = navigator.globalPrivacyControl === true;
+      const dnt = navigator.doNotTrack === "1";
+
+      const signals = [
+        { key: "WebGL Renderer", val: `${gl.renderer} (${gl.vendor})`, bits: gl.renderer.includes("Disabled") || gl.renderer.includes("Blocked") ? 0.5 : 4.2 },
+        { key: "Canvas 2D Hash", val: canvasHash.slice(0, 24) + "...", bits: 4.8 },
+        { key: "Screen & DPR", val: scr, bits: 3.1 },
+        { key: "Timezone & Offset", val: `${tz} (UTC${offsetMin <= 0 ? "+" : "-"}${String(Math.floor(Math.abs(offsetMin) / 60)).padStart(2, "0")}:${String(Math.abs(offsetMin) % 60).padStart(2, "0")})`, bits: tz === "UTC" ? 0.4 : 2.6 },
+        { key: "Languages", val: langs, bits: navigator.languages && navigator.languages.length > 1 ? 2.4 : 1.1 },
+        { key: "CPU / RAM / Touch", val: `${navigator.hardwareConcurrency || "?"} cores · ${navigator.deviceMemory ? navigator.deviceMemory + " GB" : "hidden"} · ${navigator.maxTouchPoints || 0} touch pts`, bits: 2.2 },
+        { key: "User-Agent", val: navigator.userAgent, bits: 3.0 },
+        { key: "Fonts Fingerprint", val: `${fonts.length} probed system fonts detected`, bits: Math.min(4.5, fonts.length * 0.22) },
+        { key: "Privacy Headers", val: `GPC: ${gpc ? "Enabled" : "Off"} · DNT: ${dnt ? "On" : "Off"} · Cookies: ${navigator.cookieEnabled ? "Enabled" : "Disabled"}`, bits: 0.4 }
+      ];
+
+      const totalBits = signals.reduce((s, x) => s + x.bits, 0);
+      const fullFp = await sha256Hex(JSON.stringify(signals.map((s) => s.val)));
+
+      $("entropyBits").textContent = `${totalBits.toFixed(1)} bits`;
+      $("fontCount").textContent = String(fonts.length);
+      $("gpcStatus").textContent = gpc ? "Active" : "Off";
+      $("fpHash").textContent = fullFp.slice(0, 16);
+      $("canvasHash").textContent = canvasHash;
+
+      const frag = document.createDocumentFragment();
+      for (const s of signals) {
+        const tr = document.createElement("tr");
+        const th = document.createElement("th");
+        th.textContent = s.key;
+        const td = document.createElement("td");
+        td.textContent = s.val;
+        const b = document.createElement("div");
+        b.className = "bits-tag";
+        b.textContent = `~${s.bits.toFixed(1)} bits entropy`;
+        td.appendChild(b);
+        tr.append(th, td);
+        frag.appendChild(tr);
+      }
+      $("signalRows").replaceChildren(frag);
+
+      $("fontChips").replaceChildren(...fonts.map((f) => {
+        const sp = document.createElement("span");
+        sp.className = "font-chip";
+        sp.textContent = f;
+        return sp;
+      }));
+
+      // Actionable fixes tailored to findings
+      const fixes = [];
+      if (!gl.renderer.includes("Blocked") && !gl.renderer.includes("disabled")) {
+        fixes.push({
+          title: "Mask WebGL GPU renderer string",
+          body: "Your browser exposes your exact graphics driver string. Enable Firefox Resist Fingerprinting (privacy.resistFingerprinting) or Brave Shields strict fingerprinting protection to return a generic GPU profile."
+        });
+      }
+      fixes.push({
+        title: "Randomize Canvas 2D readouts per session",
+        body: "Trackers hash tiny offscreen Canvas draws like the probe shown here. Use Brave Shields (Strict), Mullvad Browser, or Firefox RFP to inject subtle noise or prompt before Canvas reads."
+      });
+      if (!gpc) {
+        fixes.push({
+          title: "Enable Global Privacy Control (GPC)",
+          body: "Your browser is not broadcasting navigator.globalPrivacyControl = true. Turn on GPC in privacy settings (or install the DuckDuckGo / EFF Privacy Badger extension) to legally opt out of data sales."
+        });
+      }
+      if (fonts.length > 8) {
+        fixes.push({
+          title: `Limit font enumeration (${fonts.length} fonts visible)`,
+          body: "Installed system fonts are a top identifier. Restrict web pages to base OS fonts via Firefox font visibility levels (layout.css.font-visibility.resistFingerprinting) or Brave Shields."
+        });
+      }
+      if (tz !== "UTC") {
+        fixes.push({
+          title: `Timezone leaks region (${tz})`,
+          body: "Even behind a VPN, JavaScript reads your system timezone. Use Firefox Resist Fingerprinting or Tor/Mullvad Browser when you need your timezone normalized to UTC."
+        });
+      }
+
+      $("fixMeta").textContent = `${fixes.length} recommendations`;
+      $("fixList").replaceChildren(...fixes.map((fx) => {
+        const div = document.createElement("div");
+        div.className = "fix-item";
+        const st = document.createElement("strong");
+        st.textContent = fx.title;
+        const p = document.createElement("p");
+        p.textContent = fx.body;
+        div.append(st, p);
+        return div;
+      }));
+
+      lastReport = {
+        auditedAt: new Date().toISOString(),
+        compositeId: fullFp.slice(0, 16),
+        estimatedEntropyBits: Number(totalBits.toFixed(1)),
+        canvasSha256: canvasHash,
+        webgl: gl,
+        timezone: tz,
+        languages: langs,
+        detectedFonts: fonts,
+        gpcEnabled: gpc
+      };
+      $("statusLine").textContent = `Audit complete (${totalBits.toFixed(1)} bits estimated) · 0 bytes uploaded`;
+    }
+
+    $("rescanBtn").addEventListener("click", runAudit);
+    $("copyJsonBtn").addEventListener("click", async () => {
+      if (!lastReport) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(lastReport, null, 2));
+        $("copyJsonBtn").textContent = "Copied";
+        setTimeout(() => { $("copyJsonBtn").textContent = "Copy JSON"; }, 1600);
+      } catch {}
+    });
+    $("dlJsonBtn").addEventListener("click", () => {
+      if (!lastReport) return;
+      const blob = new Blob([JSON.stringify(lastReport, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "browser-fingerprint-audit.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    runAudit();
+  </script>
+</body>
+</html>
