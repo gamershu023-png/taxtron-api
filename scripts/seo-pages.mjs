@@ -359,6 +359,175 @@ export const PAGES = [
     llms: "Free tools"
   },
   {
+    path: "/tools/warranty-locker.html",
+    file: "tools/warranty-locker.html",
+    title: "Warranty Locker · Keep receipts and warranty dates in one offline file",
+    description:
+      "Keep bills, serial numbers and warranty expiry dates in one offline HTML or JSON file you own. Receipt photos are compressed in your browser, nothing uploaded.",
+    name: "Warranty Locker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Warranty Locker",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/fingerprint-inspector.html",
+    file: "tools/fingerprint-inspector.html",
+    title: "Browser Fingerprint Inspector · See what your browser leaks",
+    description:
+      "See which canvas, WebGL, font and screen signals make your browser trackable, with plain fixes. Everything is checked locally and nothing is sent anywhere.",
+    name: "Browser Fingerprint Inspector",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Browser Fingerprint Inspector",
+    category: "SecurityApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/password-audit.html",
+    file: "tools/password-audit.html",
+    title: "Password Strength Audit · Passphrase generator and crack time",
+    description:
+      "Make strong Diceware passphrases and sign-up aliases, and see how long a password lasts against real attackers. Runs in your browser, nothing is sent anywhere.",
+    name: "Password Strength Audit",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Password Strength Audit",
+    category: "SecurityApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/schema-synthesizer.html",
+    file: "tools/schema-synthesizer.html",
+    title: "JSON to SQL Schema · TypeScript types and mock data from samples",
+    description:
+      "Paste JSON or CSV and get a SQL CREATE TABLE, TypeScript interface and realistic mock rows. Runs fully in your browser, nothing uploaded.",
+    name: "Schema and Mock Data Synthesizer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Schema and Mock Data Synthesizer",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/cron-regex-debugger.html",
+    file: "tools/cron-regex-debugger.html",
+    title: "Cron and Regex Explainer · Plain-English cron and regex debugger",
+    description:
+      "Turn cron expressions into plain English with the next run times, and see each regex token explained with live matches. Runs in your browser.",
+    name: "Cron and Regex Debugger",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Cron and Regex Debugger",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/repo-scaffold.html",
+    file: "tools/repo-scaffold.html",
+    title: "Gitignore and README Builder · Start a repo the right way",
+    description:
+      "Combine .gitignore presets for Node, Python, Tauri and more, draft a README and write a clean conventional commit. Runs in your browser, nothing uploaded.",
+    name: "Repo Scaffold Builder",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Repo Scaffold Builder",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/llm-cost-calculator.html",
+    file: "tools/llm-cost-calculator.html",
+    title: "LLM Cost Calculator · Tokens and API cost across AI models",
+    description:
+      "Count tokens in a prompt or file and compare per-call and batch API costs across popular AI models in USD or INR. Runs in your browser, nothing uploaded.",
+    name: "LLM Cost Calculator",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid LLM Cost Calculator",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/local-diff.html",
+    file: "tools/local-diff.html",
+    title: "Local Diff · Compare two files or configs side by side privately",
+    description:
+      "Compare two texts, .env or JSON files side by side with sorted keys, and export a .diff. Runs fully in your browser, nothing uploaded.",
+    name: "Local Diff",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Local Diff",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/svg-favicon-kit.html",
+    file: "tools/svg-favicon-kit.html",
+    title: "SVG Optimizer and Favicon Generator · ICO, PNG and manifest",
+    description:
+      "Shrink an SVG and turn it into a full favicon pack with favicon.ico, PNG sizes and a web manifest as one zip. Made in your browser, nothing uploaded.",
+    name: "SVG Favicon Kit",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid SVG Favicon Kit",
+    category: "DesignApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/contrast-auditor.html",
+    file: "tools/contrast-auditor.html",
+    title: "Contrast Checker · WCAG colors and dark-mode palette tokens",
+    description:
+      "Check text and background contrast against WCAG AA and AAA, auto-fix weak pairs and export CSS or Tailwind dark-mode tokens. Runs in your browser.",
+    name: "Contrast Auditor",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Contrast Auditor",
+    category: "DesignApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/jwt-cors-inspector.html",
+    file: "tools/jwt-cors-inspector.html",
+    title: "JWT Decoder and CORS Checker · Inspect tokens and headers locally",
+    description:
+      "Decode JWTs, check HS256 signatures and expiry, and find what is wrong with CORS headers. Tokens never leave your browser.",
+    name: "JWT and CORS Inspector",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid JWT and CORS Inspector",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/tab-organizer.html",
+    file: "tools/tab-organizer.html",
+    title: "Tab Organizer · Turn a pile of open tabs into tidy groups",
+    description:
+      "Paste a list of tab URLs and get them grouped by topic, de-duplicated and stripped of trackers, as Markdown or an offline HTML page. Runs in your browser.",
+    name: "Tab Organizer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Tab Organizer",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/taxtron-bundler.html",
+    file: "tools/taxtron-bundler.html",
+    title: "Studio Project Bundler · Pack media, script and brand kit in a zip",
+    description:
+      "Pack audio, images, a voiceover script and brand colors into one zip with a project manifest, ready to unzip into Belvoid Studio. Made in your browser.",
+    name: "Studio Project Bundler",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Studio Project Bundler",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
     path: "/convert",
     file: "convert/index.html",
     title: "Taxtron Convert · Free online PDF and image tools",
