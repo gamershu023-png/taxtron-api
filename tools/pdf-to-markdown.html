@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-RYE7JTKQTB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Messy PDF-to-Clean Markdown Extractor · Belvoid</title>
+  <meta name="description" content="Strip repeated headers, footers, page numbers, and broken line-wraps from academic PDFs or eBooks into clean Markdown locally in your browser. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/pdf-to-markdown.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Messy PDF-to-Clean Markdown Extractor · Belvoid" />
+  <meta property="og:description" content="Extract clean Markdown from academic PDFs and eBooks locally — strips running headers, page numbers, and broken line wraps. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/pdf-to-markdown.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --surface-3: #211e1a;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+      --gold-border: rgba(214, 170, 92, 0.45);
+    }
+
+    .tool-hero { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px); border-bottom: 1px solid var(--line); }
+    .crumb { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; }
+    .crumb a { color: var(--muted); text-decoration: none; }
+    .crumb a:hover { color: var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.04; max-width: 19ch; }
+    .tool-hero .lede { margin-top: 16px; max-width: 660px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); }
+    .privacy-bar { margin-top: 22px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .privacy-bar strong { color: var(--gold); font-weight: 500; }
+
+    .workspace-section { padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px); }
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 350px) minmax(0, 1fr); gap: 28px; align-items: start; }
+    .panel { background: var(--surface-1); border: 1px solid var(--border-hair); border-radius: var(--radius); padding: 20px; min-width: 0; }
+    .panel + .panel { margin-top: 18px; }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hair); }
+    .panel-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .panel-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+    .dropzone { border: 1px dashed var(--border-mid); border-radius: 10px; background: var(--surface-2); padding: 22px 14px; text-align: center; cursor: pointer; }
+    .dropzone:hover, .dropzone.is-drag { border-color: var(--gold); background: var(--surface-3); }
+    .dropzone-title { font-size: 15.5px; font-weight: 550; color: var(--ivory); }
+    .dropzone-sub { margin-top: 5px; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+    .drop-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; justify-content: center; }
+
+    .tbtn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+    .tbtn:hover:not(:disabled) { border-color: var(--gold); color: var(--ivory); }
+    .tbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tbtn-gold { background: var(--gold); border-color: var(--gold); color: #0c0b0a; font-weight: 600; }
+    .tbtn-gold:hover:not(:disabled) { background: #e2b86d; border-color: #e2b86d; color: #0c0b0a; }
+    .tbtn-sm { min-height: 34px; padding: 6px 11px; font-size: 12.5px; }
+
+    .check-list { display: grid; gap: 8px; }
+    .check-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 8px; font-size: 13.5px; color: var(--text); cursor: pointer; }
+    .check-row input { accent-color: var(--gold); width: 16px; height: 16px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stat-box { background: var(--bg); border: 1px solid var(--border-hair); border-radius: 8px; padding: 10px 12px; }
+    .stat-box strong { display: block; font-family: var(--serif); font-size: 28px; color: var(--ivory); line-height: 1.1; }
+    .stat-box span { font-family: var(--mono); font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .out-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .seg { display: inline-grid; grid-template-columns: repeat(2, auto); gap: 4px; padding: 4px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 9px; }
+    .seg button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 12px; cursor: pointer; }
+    .seg button.is-active { background: var(--surface-3); color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-border); }
+
+    .md-area {
+      width: 100%; min-height: 460px; padding: 16px; border-radius: 10px;
+      border: 1px solid var(--border-hair); background: var(--bg); color: var(--ivory);
+      font-family: var(--mono); font-size: 13.5px; line-height: 1.65; resize: vertical;
+    }
+    .md-area:focus { outline: none; border-color: var(--gold); }
+
+    .md-preview {
+      min-height: 460px; padding: 20px; border-radius: 10px;
+      border: 1px solid var(--border-hair); background: var(--bg); color: var(--text);
+      font-size: 15.5px; line-height: 1.7; overflow-wrap: anywhere;
+    }
+    .md-preview h1 { font-family: var(--serif); font-size: 34px; margin: 16px 0 10px; color: var(--ivory); }
+    .md-preview h2 { font-family: var(--serif); font-size: 26px; margin: 16px 0 8px; color: var(--gold); }
+    .md-preview h3 { font-size: 19px; font-weight: 600; margin: 14px 0 6px; color: var(--ivory); }
+    .md-preview p { margin: 0 0 12px; color: var(--text); }
+    .md-preview ul { margin: 0 0 14px; padding-left: 22px; color: var(--muted); }
+    .md-preview li { margin-bottom: 5px; }
+
+    .export-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-hair); }
+    .export-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+    .status-line { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .status-line strong { color: var(--gold); font-weight: 500; }
+
+    .notes-section { padding: 0 0 clamp(56px, 7vw, 88px); }
+    .notes-box { border-top: 1px solid var(--line); padding-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+    .note-col h2 { font-size: 26px; margin-bottom: 8px; }
+    .note-col p { font-size: 14.5px; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+      .notes-box { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    }
+    @media (max-width: 560px) {
+      .panel { padding: 15px; }
+      .md-area { font-size: 15px; min-height: 320px; }
+      .export-btns { width: 100%; }
+      .export-btns .tbtn { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>PDF-to-Clean Markdown Extractor</span>
+        </nav>
+        <p class="kicker">Academic &amp; eBook Parser</p>
+        <h1>Messy PDF-to-Clean Markdown Extractor</h1>
+        <p class="lede">Strip repeating headers, footers, page numbers, and broken line-wraps from academic PDFs or eBooks into clean Markdown ready for Obsidian, Notion, or AI prompts.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Extracted locally with PDF.js geometry &middot; Zero uploads &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="PDF to Markdown workspace">
+      <div class="wrap">
+        <div class="workspace-grid">
+          <div class="controls-col">
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">1. Source PDF</span>
+                <span class="panel-meta" id="docMeta">No PDF loaded</span>
+              </div>
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload PDF file">
+                <div class="dropzone-title">Drop a PDF paper or eBook here</div>
+                <div class="dropzone-sub">Extracts text layout, font hierarchy &amp; lists</div>
+                <div class="drop-actions">
+                  <button type="button" class="tbtn tbtn-gold tbtn-sm" id="pickPdfBtn">Choose PDF</button>
+                  <button type="button" class="tbtn tbtn-sm" id="samplePdfBtn">Load Sample PDF</button>
+                </div>
+                <input type="file" id="pdfInput" accept="application/pdf,.pdf" class="sr-only" />
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">2. Cleanup Rules</span>
+                <span class="panel-meta">Live re-format</span>
+              </div>
+              <div class="check-list">
+                <label class="check-row"><input type="checkbox" id="optStripHF" checked /> Strip repeated headers &amp; footers</label>
+                <label class="check-row"><input type="checkbox" id="optStripPageNums" checked /> Strip standalone page numbers</label>
+                <label class="check-row"><input type="checkbox" id="optHealWraps" checked /> Heal broken line-wraps &amp; hyphens</label>
+                <label class="check-row"><input type="checkbox" id="optHeadings" checked /> Detect Markdown headings (# / ##)</label>
+                <label class="check-row"><input type="checkbox" id="optPageMarkers" /> Insert page break comments</label>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-label">3. Extraction Stats</span>
+              </div>
+              <div class="stats-grid">
+                <div class="stat-box"><strong id="statPages">0</strong><span>Pages</span></div>
+                <div class="stat-box"><strong id="statStripped">0</strong><span>Noise lines cut</span></div>
+                <div class="stat-box"><strong id="statWords">0</strong><span>Words</span></div>
+                <div class="stat-box"><strong id="statTokens">0</strong><span>Est. AI tokens</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="output-col">
+            <div class="panel">
+              <div class="out-bar">
+                <span class="panel-label" id="outLabel">Markdown Output</span>
+                <div class="seg" role="tablist" aria-label="Output view">
+                  <button type="button" class="is-active" data-view="raw" role="tab" aria-selected="true">Markdown</button>
+                  <button type="button" data-view="preview" role="tab" aria-selected="false">Preview</button>
+                </div>
+              </div>
+
+              <textarea id="mdOutput" class="md-area" placeholder="Drop a PDF on the left (or press Load Sample PDF) to extract clean Markdown..."></textarea>
+              <div id="mdPreview" class="md-preview hidden" aria-live="polite"></div>
+
+              <div class="export-bar">
+                <div class="status-line" id="statusLine">Ready &middot; <strong>0 bytes</strong> uploaded</div>
+                <div class="export-btns">
+                  <button type="button" class="tbtn" id="copyMdBtn" disabled>Copy Markdown</button>
+                  <button type="button" class="tbtn tbtn-gold" id="downloadMdBtn" disabled>Download .md</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes-section" aria-label="Technical notes">
+      <div class="wrap">
+        <div class="notes-box">
+          <div class="note-col">
+            <h2>Running header &amp; footer detection</h2>
+            <p>Lines appearing in the top or bottom margin across multiple pages — plus standalone page counters like <code>Page 4 of 32</code> — are automatically identified and pruned.</p>
+          </div>
+          <div class="note-col">
+            <h2>Paragraph &amp; hyphen healing</h2>
+            <p>PDF files store text line-by-line rather than by paragraph. Broken mid-sentence wraps and end-of-line word hyphens are rejoined into clean, flowing Markdown blocks.</p>
+          </div>
+          <div class="note-col">
+            <h2>AI-prompt &amp; notes ready</h2>
+            <p>Font sizes relative to the document's median body text become <code>#</code> and <code>##</code> headings so your extracted notes paste cleanly into Obsidian, Notion, or LLM prompts.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      fileName: "",
+      pagesData: [], // array of { pageNum, height, lines: [{ text, yNorm, fontSize }] }
+      view: "raw"
+    };
+
+    const dom = {
+      dropzone: $("dropzone"), pdfInput: $("pdfInput"), pickPdfBtn: $("pickPdfBtn"), samplePdfBtn: $("samplePdfBtn"),
+      docMeta: $("docMeta"),
+      optStripHF: $("optStripHF"), optStripPageNums: $("optStripPageNums"),
+      optHealWraps: $("optHealWraps"), optHeadings: $("optHeadings"), optPageMarkers: $("optPageMarkers"),
+      statPages: $("statPages"), statStripped: $("statStripped"), statWords: $("statWords"), statTokens: $("statTokens"),
+      mdOutput: $("mdOutput"), mdPreview: $("mdPreview"), outLabel: $("outLabel"),
+      statusLine: $("statusLine"), copyMdBtn: $("copyMdBtn"), downloadMdBtn: $("downloadMdBtn")
+    };
+
+    function waitForLibs() {
+      return new Promise((resolve, reject) => {
+        const t0 = Date.now();
+        (function check() {
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            return resolve();
+          }
+          if (Date.now() - t0 > 15000) return reject(new Error("PDF.js failed to load"));
+          setTimeout(check, 60);
+        })();
+      });
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderSimpleMarkdown(md) {
+      const blocks = md.split(/\n{2,}/);
+      return blocks.map((blk) => {
+        const t = blk.trim();
+        if (!t || t.startsWith("<!--")) return "";
+        if (t.startsWith("### ")) return `<h3>${escapeHtml(t.slice(4))}</h3>`;
+        if (t.startsWith("## ")) return `<h2>${escapeHtml(t.slice(3))}</h2>`;
+        if (t.startsWith("# ")) return `<h1>${escapeHtml(t.slice(2))}</h1>`;
+        const lines = t.split("\n");
+        if (lines.every((l) => /^[-*]\s+/.test(l.trim()))) {
+          return `<ul>${lines.map((l) => `<li>${escapeHtml(l.trim().replace(/^[-*]\s+/, ""))}</li>`).join("")}</ul>`;
+        }
+        return `<p>${escapeHtml(t).replace(/\n/g, "<br/>")}</p>`;
+      }).join("");
+    }
+
+    function isPageNumberLine(str) {
+      const t = str.trim();
+      return /^(?:page\s*)?\d+(?:\s*(?:of|\/)\s*\d+)?$/i.test(t) || /^[-–—]\s*\d+\s*[-–—]$/.test(t);
+    }
+
+    function rebuildMarkdown() {
+      if (!state.pagesData.length) return;
+
+      const stripHF = dom.optStripHF.checked;
+      const stripPN = dom.optStripPageNums.checked;
+      const healWraps = dom.optHealWraps.checked;
+      const inferHeadings = dom.optHeadings.checked;
+      const pageMarkers = dom.optPageMarkers.checked;
+
+      // Compute median font size across all lines
+      const allSizes = [];
+      const edgeFreq = new Map();
+      const totalPages = state.pagesData.length;
+
+      for (const pg of state.pagesData) {
+        const seenOnPage = new Set();
+        for (const ln of pg.lines) {
+          if (ln.text.length >= 3) allSizes.push(ln.fontSize);
+          if (ln.yNorm < 0.12 || ln.yNorm > 0.88) {
+            const norm = ln.text.replace(/\d+/g, "#").trim().toLowerCase();
+            if (norm && !seenOnPage.has(norm)) {
+              seenOnPage.add(norm);
+              edgeFreq.set(norm, (edgeFreq.get(norm) || 0) + 1);
+            }
+          }
+        }
+      }
+
+      allSizes.sort((a, b) => a - b);
+      const bodySize = allSizes.length ? allSizes[Math.floor(allSizes.length * 0.5)] : 12;
+      const repeatingEdges = new Set();
+      if (totalPages >= 2) {
+        for (const [k, count] of edgeFreq.entries()) {
+          if (count >= Math.max(2, Math.floor(totalPages * 0.5))) repeatingEdges.add(k);
+        }
+      }
+
+      let strippedCount = 0;
+      const mdParts = [];
+
+      for (const pg of state.pagesData) {
+        const pageBlocks = [];
+        let para = "";
+
+        const flushPara = () => {
+          if (para.trim()) pageBlocks.push(para.trim());
+          para = "";
+        };
+
+        for (const ln of pg.lines) {
+          const text = ln.text.trim();
+          if (!text) continue;
+
+          const inEdge = ln.yNorm < 0.12 || ln.yNorm > 0.88;
+          const normKey = text.replace(/\d+/g, "#").toLowerCase();
+
+          if (stripPN && inEdge && isPageNumberLine(text)) { strippedCount++; continue; }
+          if (stripHF && inEdge && repeatingEdges.has(normKey)) { strippedCount++; continue; }
+
+          const isH1 = inferHeadings && ln.fontSize >= bodySize * 1.45 && text.length < 140;
+          const isH2 = inferHeadings && !isH1 && ln.fontSize >= bodySize * 1.15 && text.length < 140;
+          const isBullet = /^([•●◦▪–—-]|\d+[.)])\s+/.test(text);
+
+          if (isH1 || isH2) {
+            flushPara();
+            pageBlocks.push(`${isH1 ? "#" : "##"} ${text}`);
+            continue;
+          }
+
+          if (isBullet) {
+            flushPara();
+            const cleanBullet = text.replace(/^[•●◦▪–—-]\s+/, "- ");
+            pageBlocks.push(cleanBullet);
+            continue;
+          }
+
+          if (!healWraps) {
+            flushPara();
+            pageBlocks.push(text);
+          } else {
+            if (!para) {
+              para = text;
+            } else if (para.endsWith("-") && !para.endsWith(" -")) {
+              para = para.slice(0, -1) + text;
+            } else if (/[.!?:"”]$/.test(para) && /^[A-Z0-9]/.test(text) && para.length > 160) {
+              flushPara();
+              para = text;
+            } else {
+              para += " " + text;
+            }
+          }
+        }
+        flushPara();
+
+        if (pageBlocks.length) {
+          if (pageMarkers) mdParts.push(`<!-- Page ${pg.pageNum} -->`);
+          mdParts.push(pageBlocks.join("\n\n"));
+        }
+      }
+
+      const md = mdParts.join("\n\n");
+      dom.mdOutput.value = md;
+      dom.mdPreview.innerHTML = renderSimpleMarkdown(md);
+
+      const words = md.trim() ? md.trim().split(/\s+/).length : 0;
+      const tokens = Math.round(words * 1.33);
+      dom.statPages.textContent = String(totalPages);
+      dom.statStripped.textContent = String(strippedCount);
+      dom.statWords.textContent = words.toLocaleString();
+      dom.statTokens.textContent = tokens.toLocaleString();
+
+      dom.copyMdBtn.disabled = !md.trim();
+      dom.downloadMdBtn.disabled = !md.trim();
+      dom.outLabel.textContent = `${state.fileName} → Markdown`;
+      dom.statusLine.innerHTML = `Extracted <strong>${totalPages} ${totalPages === 1 ? "page" : "pages"}</strong> &middot; stripped ${strippedCount} header/footer/page-number lines &middot; 0 bytes uploaded`;
+    }
+
+    async function extractPdf(bytes, name) {
+      await waitForLibs();
+      dom.statusLine.innerHTML = `Reading <strong>${name}</strong> locally...`;
+      try {
+        const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+        const pagesData = [];
+
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const vp = page.getViewport({ scale: 1 });
+          const tc = await page.getTextContent();
+
+          // Group items into lines by Y coordinate
+          const rows = [];
+          for (const item of tc.items) {
+            const str = (item.str || "").replace(/\s+/g, " ");
+            if (!str.trim()) continue;
+            const yTop = vp.height - item.transform[5];
+            const xLeft = item.transform[4];
+            const fontSize = Math.hypot(item.transform[0], item.transform[1]) || Math.abs(item.height) || 12;
+
+            let row = rows.find((r) => Math.abs(r.y - yTop) <= Math.max(3, fontSize * 0.4));
+            if (!row) {
+              row = { y: yTop, items: [], maxFont: fontSize };
+              rows.push(row);
+            }
+            row.items.push({ x: xLeft, str });
+            if (fontSize > row.maxFont) row.maxFont = fontSize;
+          }
+
+          rows.sort((a, b) => a.y - b.y);
+          const lines = rows.map((r) => {
+            r.items.sort((a, b) => a.x - b.x);
+            return {
+              text: r.items.map((it) => it.str).join(" ").replace(/\s+/g, " ").trim(),
+              yNorm: r.y / Math.max(1, vp.height),
+              fontSize: r.maxFont
+            };
+          });
+          pagesData.push({ pageNum: p, height: vp.height, lines });
+        }
+
+        state.fileName = name;
+        state.pagesData = pagesData;
+        dom.docMeta.textContent = `${pdf.numPages} ${pdf.numPages === 1 ? "page" : "pages"}`;
+        rebuildMarkdown();
+      } catch (err) {
+        dom.statusLine.textContent = `Extraction failed: ${err?.message || "Invalid PDF"}`;
+      }
+    }
+
+    async function loadSamplePdf() {
+      await waitForLibs();
+      if (!window.PDFLib) return;
+      const doc = await window.PDFLib.PDFDocument.create();
+      const f = await doc.embedFont(window.PDFLib.StandardFonts.Helvetica);
+      const b = await doc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
+
+      const p1 = doc.addPage([595, 842]);
+      p1.drawText("Journal of Local-First Computing — Vol. 4", { x: 50, y: 810, size: 9, font: f });
+      p1.drawText("1. Distributed Notes Without Cloud Lock-In", { x: 50, y: 745, size: 19, font: b });
+      p1.drawText("Modern academic papers suffer from rigid two-column formatting, repeated", { x: 50, y: 710, size: 11.5, font: f });
+      p1.drawText("running headers, and awkward mid-word line breaks that disrupt copy-past-", { x: 50, y: 693, size: 11.5, font: f });
+      p1.drawText("ing into Markdown note graphs or LLM context windows.", { x: 50, y: 676, size: 11.5, font: f });
+      p1.drawText("1.1 Core Benefits", { x: 50, y: 635, size: 14, font: b });
+      p1.drawText("- Preserves heading hierarchy automatically via font metrics.", { x: 50, y: 610, size: 11.5, font: f });
+      p1.drawText("- Strips repetitive top banners and bottom page counters.", { x: 50, y: 590, size: 11.5, font: f });
+      p1.drawText("Page 1 of 2", { x: 270, y: 32, size: 9, font: f });
+
+      const p2 = doc.addPage([595, 842]);
+      p2.drawText("Journal of Local-First Computing — Vol. 4", { x: 50, y: 810, size: 9, font: f });
+      p2.drawText("2. Offline Verification", { x: 50, y: 745, size: 19, font: b });
+      p2.drawText("All parsing executes inside WebAssembly and JavaScript directly in your", { x: 50, y: 710, size: 11.5, font: f });
+      p2.drawText("browser tab so private manuscripts never touch a third-party server.", { x: 50, y: 693, size: 11.5, font: f });
+      p2.drawText("Page 2 of 2", { x: 270, y: 32, size: 9, font: f });
+
+      await extractPdf(await doc.save(), "sample-academic-paper.pdf");
+    }
+
+    /* Events */
+    dom.pickPdfBtn.addEventListener("click", (e) => { e.stopPropagation(); dom.pdfInput.click(); });
+    dom.samplePdfBtn.addEventListener("click", (e) => { e.stopPropagation(); loadSamplePdf(); });
+    dom.dropzone.addEventListener("click", () => dom.pdfInput.click());
+    dom.dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); dom.pdfInput.click(); } });
+    dom.dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dom.dropzone.classList.add("is-drag"); });
+    dom.dropzone.addEventListener("dragleave", () => dom.dropzone.classList.remove("is-drag"));
+    dom.dropzone.addEventListener("drop", async (e) => {
+      e.preventDefault(); dom.dropzone.classList.remove("is-drag");
+      const f = e.dataTransfer.files?.[0];
+      if (f) extractPdf(new Uint8Array(await f.arrayBuffer()), f.name);
+    });
+    dom.pdfInput.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (f) extractPdf(new Uint8Array(await f.arrayBuffer()), f.name);
+    });
+
+    [dom.optStripHF, dom.optStripPageNums, dom.optHealWraps, dom.optHeadings, dom.optPageMarkers].forEach((el) => {
+      el.addEventListener("change", rebuildMarkdown);
+    });
+
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.view = btn.dataset.view;
+        document.querySelectorAll("[data-view]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        dom.mdOutput.classList.toggle("hidden", state.view !== "raw");
+        dom.mdPreview.classList.toggle("hidden", state.view !== "preview");
+        if (state.view === "preview") dom.mdPreview.innerHTML = renderSimpleMarkdown(dom.mdOutput.value);
+      });
+    });
+
+    dom.copyMdBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(dom.mdOutput.value);
+        dom.copyMdBtn.textContent = "Copied";
+        setTimeout(() => { dom.copyMdBtn.textContent = "Copy Markdown"; }, 1600);
+      } catch {
+        dom.mdOutput.select();
+      }
+    });
+
+    dom.downloadMdBtn.addEventListener("click", () => {
+      const blob = new Blob([dom.mdOutput.value], { type: "text/markdown;charset=utf-8" });
+      const outName = (state.fileName || "extracted").replace(/\.pdf$/i, "") + ".md";
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = outName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+  </script>
+</body>
+</html>
