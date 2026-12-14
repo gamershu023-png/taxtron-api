@@ -69,11 +69,18 @@
     {
       "source": "/api/library",
       "destination": "/api/generate-template?mode=library"
+    },
+    {
+      "source": "/api/proof",
+      "destination": "/api/upload-url?mode=proof"
     }
   ],
   "functions": {
     "api/desktop-version.js": {
       "includeFiles": "desktop/version.json"
+    },
+    "api/upload-url.js": {
+      "maxDuration": 60
     }
   },
   "headers": [
@@ -111,6 +118,15 @@
         {
           "key": "X-Permitted-Cross-Domain-Policies",
           "value": "none"
+        }
+      ]
+    },
+    {
+      "source": "/proof(/?|/index.html)",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(self), display-capture=(self), geolocation=(self), usb=(), serial=(), hid=(), bluetooth=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=(), payment=(self \"https://checkout.razorpay.com\" \"https://api.razorpay.com\")"
         }
       ]
     },
@@ -177,6 +193,10 @@
     {
       "path": "/api/generate-template?mode=library&action=seed",
       "schedule": "30 21 * * *"
+    },
+    {
+      "path": "/api/upload-url?mode=proof&action=sweep",
+      "schedule": "10 22 * * *"
     }
   ]
 }

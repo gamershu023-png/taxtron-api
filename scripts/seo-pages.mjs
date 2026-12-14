@@ -96,6 +96,20 @@ export const PAGES = [
     llms: "Belvoid Studio"
   },
   {
+    path: "/proof",
+    file: "proof/index.html",
+    title: "Belvoid Proof: verified video for unboxing, rentals and deposits",
+    description:
+      "Record a parcel unboxing, a rented flat or a vehicle live in your phone's browser. Belvoid seals it with its server clock and a SHA-256 fingerprint and gives you a link anyone can check. 3 free a month.",
+    name: "Belvoid Proof",
+    kind: "webapp",
+    appName: "Belvoid Proof",
+    category: "UtilitiesApplication",
+    faq: true,
+    llms: "Belvoid Proof"
+  },
+  { file: "proof/v/index.html", index: false },
+  {
     path: "/updates",
     file: "updates/index.html",
     title: "Belvoid Studio release notes and updates",
@@ -346,6 +360,7 @@ export const PAGES = [
 /** Sections of llms.txt, in order, with one line on each. */
 export const LLMS_SECTIONS = [
   ["Belvoid Studio", "The desktop video editor, its web editor, prices and documentation."],
+  ["Belvoid Proof", "Live recordings sealed with a server time and fingerprint, shared as a verified link."],
   ["Free tools", "Browser tools that process files locally, with nothing uploaded."],
   ["Taxtron apps", "Taxtron is Belvoid's earlier brand (taxtron.in). These apps now live on belvoid.com."],
   ["Books and company", "Who runs Belvoid, how to reach us, and the main policies."]

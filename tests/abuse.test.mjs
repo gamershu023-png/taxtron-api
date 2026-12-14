@@ -180,6 +180,10 @@ const USERS = {
   const get = (k) => all.find((h) => h.key === k)?.value || "";
   assert.match(get("Permissions-Policy"), /geolocation=\(\)/);
   assert.match(get("Permissions-Policy"), /microphone=\(self\)/);
+  // Location is allowed only on the Belvoid Proof recorder (a later rule for /proof wins there).
+  const proofRule = vj.headers.find((h) => h.source.startsWith("/proof"));
+  assert.match(proofRule.headers.find((h) => h.key === "Permissions-Policy").value, /geolocation=\(self\).*camera=\(self\)|camera=\(self\).*geolocation=\(self\)/);
+  assert.equal(vj.headers.filter((h) => /geolocation=\(self\)/.test(JSON.stringify(h))).length, 1);
   assert.match(get("Content-Security-Policy"), /frame-ancestors 'self'/);
   assert.match(get("Strict-Transport-Security"), /max-age=\d{8}/);
   assert.equal(get("X-Content-Type-Options"), "nosniff");

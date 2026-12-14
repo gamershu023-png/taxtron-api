@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { setCors } from "./_lib/cors.js";
 import { resolveVerifiedUid } from "./_lib/firebase-admin.js";
 import { handleAccount } from "./_lib/account.js";
+import { handleProof } from "./_lib/proof.js";
 
 const DEFAULT_FIREBASE_BUCKET = "taxtron-ai.firebasestorage.app";
 
@@ -17,6 +18,8 @@ function getFirebaseStorageBucket() {
 export default async function handler(req, res) {
   setCors(req, res);
 
+  // /api/proof (Belvoid Proof: sealed live recordings) shares this function too.
+  if (req.query?.mode === "proof" || String(req.url || "").startsWith("/api/proof")) return handleProof(req, res);
   if (req.method === "OPTIONS") return res.status(200).end();
   // /api/account (data export + account deletion) shares this function to stay under the Vercel cap.
   if (req.query?.mode === "account" || String(req.url || "").startsWith("/api/account")) return handleAccount(req, res);

@@ -22,6 +22,12 @@ The desktop video editor, its web editor, prices and documentation.
 - [Belvoid Docs · Guides for Belvoid Studio, AI and the CLI](https://belvoid.com/docs): How to install and use Belvoid Studio on Windows: free local GPU exports, the AI tools, Copilot, your own AI keys, the belvoid command line tool and MCP server, shortcuts and fixes.
 - [Belvoid Studio release notes and updates](https://belvoid.com/updates): Release notes for Belvoid Studio, the Windows video editor built on the Taxtron engine, plus news from Belvoid docs, books and tools.
 
+## Belvoid Proof
+
+Live recordings sealed with a server time and fingerprint, shared as a verified link.
+
+- [Belvoid Proof: verified video for unboxing, rentals and deposits](https://belvoid.com/proof): Record a parcel unboxing, a rented flat or a vehicle live in your phone's browser. Belvoid seals it with its server clock and a SHA-256 fingerprint and gives you a link anyone can check. 3 free a month.
+
 ## Free tools
 
 Browser tools that process files locally, with nothing uploaded.

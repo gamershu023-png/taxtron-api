@@ -19,6 +19,8 @@ on:
       - "src-tauri/**"
       - "api/**"
       - "status/**"
+      - "proof/**"
+      - "assets/proof/**"
       - "tests/smoke/**"
       - "cli/**"
       - "tests/cli-belvoid.test.mjs"
@@ -111,6 +113,7 @@ jobs:
           node tests/dub.test.mjs
           node tests/copilot-web.test.mjs
           node tests/seo.test.mjs
+          node tests/proof.test.mjs
       - name: Install Playwright and FFmpeg
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
@@ -127,6 +130,9 @@ jobs:
       - name: Test this commit's web editor
         if: github.event_name == 'push'
         run: node tests/smoke/web-studio.cjs
+      - name: Belvoid Proof robot (fake camera, seal, verified link, tamper tests)
+        if: github.event_name == 'push'
+        run: OFFLINE=1 node tests/smoke/web-proof.cjs
       - name: Desktop Copilot robot (ask, plan, preview, apply, one undo)
         if: github.event_name == 'push'
         run: node tests/smoke/desktop-copilot.cjs

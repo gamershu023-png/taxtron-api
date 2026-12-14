@@ -18,6 +18,7 @@
 import crypto from "node:crypto";
 import { getAdminAuth, getAdminDb } from "./firebase-admin.js";
 import { enforceRateLimit } from "./security.js";
+import { deleteUserProofs } from "./proof.js";
 
 export const DELETE_CONFIRM_PHRASE = "DELETE MY ACCOUNT";
 export const RECENT_SIGN_IN_SEC = 15 * 60;
@@ -98,6 +99,10 @@ export async function exportAccount(db, decoded) {
   const trial = await db.doc(`copilot_trials/${uid}`).get().catch(() => null);
   if (trial?.exists) docs.push({ path: `copilot_trials/${uid}`, data: plain(trial.data()) });
   for (const d of await queryByUid(db, "edit_jobs", uid)) docs.push({ path: d.ref.path, data: plain(d.data()) });
+  for (const d of await queryByUid(db, "proofs", uid)) {
+    const { shareToken, poster, ipHash, ...rest } = d.data() || {};
+    docs.push({ path: d.ref.path, data: plain({ ...rest, link: shareToken && !rest.linkRevoked ? `https://belvoid.com/proof/v/#${rest.id}.${shareToken}` : null }) });
+  }
   return {
     ok: true,
     exportedAt: new Date().toISOString(),
@@ -105,6 +110,7 @@ export async function exportAccount(db, decoded) {
     truncated: budget.left <= 0,
     notes: [
       "Video files you edit in Belvoid Studio for PC stay on your computer and are not part of this export.",
+      "Belvoid Proof videos are listed with their verified links; download each video from its link.",
       "API keys for your own AI are stored only on your PC and are never sent to Belvoid.",
       "Payment card or UPI details are held by Razorpay, not Belvoid."
     ],
@@ -189,8 +195,9 @@ export async function deleteAccount(db, auth, decoded, { now = Date.now(), env =
   }
   await db.doc(`copilot_trials/${uid}`).delete().catch(() => {});
   for (const d of await queryByUid(db, "edit_jobs", uid)) await d.ref.delete().catch(() => {});
+  await deleteUserProofs(db, uid, null, env);
   let storageCleared = true;
-  for (const prefix of ["edit-uploads", "edit-renders", "edit-assets"]) {
+  for (const prefix of ["edit-uploads", "edit-renders", "edit-assets", "proofs"]) {
     if (!(await storageCleanup(`${prefix}/${uid}/`, env))) storageCleared = false;
   }
 

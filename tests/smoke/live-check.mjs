@@ -120,6 +120,7 @@ const API_PROBES = [
   [`${BASE}/api/listen-analyze`, 405],
   [`${BASE}/api/upload-url`, 405],
   [`${BASE}/api/stock-broll`, 405],
+  [`${BASE}/api/proof?action=config`, 200],
   [`${WEB_LITE_API}/auto-edit`, 405],
   [`${WEB_LITE_API}/desktop-version`, 200]
 ];
