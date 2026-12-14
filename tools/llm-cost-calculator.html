@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>LLM Token, Context &amp; API Cost Calculator · Belvoid</title>
+  <meta name="description" content="Paste a prompt or upload a source file to inspect token counts, context-window fill, and exact API cost across major LLMs in USD or INR locally. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/llm-cost-calculator.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="LLM Token, Context &amp; API Cost Calculator · Belvoid" />
+  <meta property="og:description" content="Count tokens, context window fill, and batch API costs across Gemini, Claude, GPT, and DeepSeek models offline in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/llm-cost-calculator.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root {
+      --surface-1: #131210;
+      --surface-2: #191714;
+      --border-hair: rgba(236, 226, 204, 0.11);
+      --border-mid: rgba(236, 226, 204, 0.22);
+    }
+
+    .tool-hero { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 3vw, 36px); border-bottom: 1px solid var(--line); }
+    .crumb { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-bottom: 16px; }
+    .crumb a { color: var(--muted); text-decoration: none; }
+    .crumb a:hover { color: var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.04; max-width: 19ch; }
+    .tool-hero .lede { margin-top: 16px; max-width: 660px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); }
+    .privacy-bar { margin-top: 22px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border-mid); border-radius: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .privacy-bar strong { color: var(--gold); font-weight: 500; }
+
+    .workspace-section { padding: clamp(28px, 4vw, 48px) 0 clamp(56px, 7vw, 88px); }
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 28px; align-items: start; }
+    .panel { background: var(--surface-1); border: 1px solid var(--border-hair); border-radius: var(--radius); padding: 20px; min-width: 0; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-hair); }
+    .panel-label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .panel-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+
+    .tbtn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--surface-2); color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; }
+    .tbtn:hover { border-color: var(--gold); color: var(--ivory); }
+    .tbtn-gold { background: var(--gold); border-color: var(--gold); color: #0c0b0a; font-weight: 600; }
+    .tbtn-gold:hover { background: #e2b86d; border-color: #e2b86d; color: #0c0b0a; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .field { margin-bottom: 12px; }
+    .field-label { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+    .t-input, .t-select, .t-textarea { width: 100%; min-height: 40px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-mid); background: var(--bg); color: var(--ivory); font-family: var(--mono); font-size: 13px; line-height: 1.55; }
+    .t-textarea { min-height: 210px; resize: vertical; }
+    .t-input:focus, .t-select:focus, .t-textarea:focus { outline: none; border-color: var(--gold); }
+    .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .stat-box { padding: 11px 12px; background: var(--bg); border: 1px solid var(--border-hair); border-radius: 8px; }
+    .stat-box strong { display: block; font-family: var(--serif); font-size: 28px; color: var(--ivory); line-height: 1.1; }
+    .stat-box span { font-family: var(--mono); font-size: 10.5px; color: var(--dim); text-transform: uppercase; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-hair); border-radius: 9px; background: var(--bg); }
+    .cost-table { width: 100%; border-collapse: collapse; min-width: 540px; }
+    .cost-table th, .cost-table td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border-hair); font-size: 13px; }
+    .cost-table thead th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+    .cost-table tbody tr:last-child td { border-bottom: 0; }
+    .cost-table td.num { text-align: right; font-family: var(--mono); color: var(--ivory); }
+    .cost-table td.hi { color: var(--gold); font-weight: 500; }
+    .ctx-bar { height: 4px; width: 70px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .ctx-fill { height: 100%; background: var(--gold); }
+
+    .export-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-hair); }
+    .status-line { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .panel { padding: 15px; }
+      .t-input, .t-select, .t-textarea { font-size: 16px; }
+      .row-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home">
+        <img src="/∫.png" alt="" width="28" height="28" />
+        <span class="brand-name">Belvoid</span>
+      </a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Docs</a>
+        <a href="/updates">Updates</a>
+        <a href="/books">Books</a>
+        <a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav">
+          <span class="sr-only">Menu</span>
+          <span class="menu-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/tools">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span>LLM Token, Context &amp; API Cost Calculator</span>
+        </nav>
+        <p class="kicker">Prompt &amp; Pipeline Estimator</p>
+        <h1>LLM Token, Context &amp; API Cost Calculator</h1>
+        <p class="lede">Paste a prompt or drop a source file to inspect estimated token counts, context-window headroom, and real batch API costs across major models before running pipelines.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Tokenized locally in your browser &middot; Zero prompts sent anywhere &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="workspace-section" aria-label="LLM cost calculator workspace">
+      <div class="wrap">
+        <div class="workspace-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">1. Prompt / Document Input</span>
+              <span class="panel-meta" id="fileMeta">Manual input</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="tbtn tbtn-gold" id="sampleBtn">Load Sample Prompt</button>
+              <button type="button" class="tbtn" id="pickFileBtn">Upload Text / Code File</button>
+              <button type="button" class="tbtn" id="clearBtn">Clear</button>
+              <input type="file" id="fileInput" accept=".txt,.md,.json,.js,.ts,.py,.csv,.html,.xml,text/*" class="sr-only" />
+            </div>
+            <div class="field">
+              <textarea id="promptInput" class="t-textarea" placeholder="Paste your system prompt, RAG context, or code file here..."></textarea>
+            </div>
+            <div class="row-2 field">
+              <div>
+                <label class="field-label" for="outTokens">Expected output tokens</label>
+                <input type="number" id="outTokens" class="t-input" min="0" max="200000" step="50" value="800" />
+              </div>
+              <div>
+                <label class="field-label" for="callCount">API calls (batch size)</label>
+                <input type="number" id="callCount" class="t-input" min="1" max="1000000" step="1" value="1000" />
+              </div>
+            </div>
+            <div class="row-2">
+              <div>
+                <label class="field-label" for="cachePct">Cached input (%)</label>
+                <input type="number" id="cachePct" class="t-input" min="0" max="95" step="5" value="0" />
+              </div>
+              <div>
+                <label class="field-label" for="curSel">Currency</label>
+                <select id="curSel" class="t-select">
+                  <option value="USD" selected>USD ($)</option>
+                  <option value="INR">INR (₹ @ 86/$)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-label">2. Token Metrics &amp; Model Pricing</span>
+              <span class="panel-meta">Rates per 1M tokens</span>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-box"><strong id="stTokens">0</strong><span>Input tokens</span></div>
+              <div class="stat-box"><strong id="stWords">0</strong><span>Words</span></div>
+              <div class="stat-box"><strong id="stChars">0</strong><span>Characters</span></div>
+              <div class="stat-box"><strong id="stLines">0</strong><span>Lines</span></div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="cost-table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Context</th>
+                    <th style="text-align:right;">In / Out (1M)</th>
+                    <th style="text-align:right;">Per Call</th>
+                    <th style="text-align:right;">Batch Total</th>
+                  </tr>
+                </thead>
+                <tbody id="modelRows"></tbody>
+              </table>
+            </div>
+
+            <div class="export-bar">
+              <div class="status-line" id="statusLine">Estimates use BPE-style subword segmentation · 0 bytes uploaded</div>
+              <button type="button" class="tbtn" id="dlCsvBtn">Export CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand" aria-label="Belvoid home">
+          <img src="/∫.png" alt="" width="28" height="28" />
+          <span class="brand-name">Belvoid</span>
+        </a>
+        <p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p>
+        <p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="/studio">Belvoid Studio</a>
+        <a href="/edit">Web editor</a>
+        <a href="/docs">Documentation</a>
+        <a href="/updates">Updates</a>
+        <a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a>
+      </nav>
+      <nav class="footer-col" aria-label="Belvoid">
+        <h4>Belvoid</h4>
+        <a href="/books">Books</a>
+        <a href="/tools">Tools</a>
+        <a href="/create">Creator suite</a>
+        <a href="/explore/">Study hub</a>
+        <a href="/aboutus">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <nav class="footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds and cancellation</a>
+        <a href="/shipping">Pricing and delivery</a>
+        <a href="/brand-identity-disclaimer">Brand disclaimer</a>
+      </nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom">
+      <span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span>
+      <span>Payments by Razorpay</span>
+    </div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    const INR_RATE = 86;
+    const MODELS = [
+      { name: "Gemini 2.5 Flash", ctx: 1000000, inUsd: 0.15, outUsd: 0.60, cacheDisc: 0.75 },
+      { name: "Gemini 2.5 Pro", ctx: 1000000, inUsd: 1.25, outUsd: 10.00, cacheDisc: 0.75 },
+      { name: "Claude Haiku 4.5", ctx: 200000, inUsd: 0.80, outUsd: 4.00, cacheDisc: 0.90 },
+      { name: "Claude Sonnet 4.5", ctx: 200000, inUsd: 3.00, outUsd: 15.00, cacheDisc: 0.90 },
+      { name: "GPT-4o mini", ctx: 128000, inUsd: 0.15, outUsd: 0.60, cacheDisc: 0.50 },
+      { name: "GPT-5", ctx: 400000, inUsd: 1.25, outUsd: 10.00, cacheDisc: 0.90 },
+      { name: "DeepSeek V3", ctx: 128000, inUsd: 0.27, outUsd: 1.10, cacheDisc: 0.75 },
+      { name: "Llama 3.3 70B (API)", ctx: 128000, inUsd: 0.59, outUsd: 0.79, cacheDisc: 0.0 }
+    ];
+
+    let lastRows = [];
+
+    function estimateTokens(text) {
+      if (!text) return 0;
+      const chunks = text.match(/[A-Za-z]+|\d{1,3}|[^\sA-Za-z0-9]+|\s+/g) || [];
+      let total = 0;
+      for (const ch of chunks) {
+        if (/^\s+$/.test(ch)) {
+          total += Math.max(0, Math.floor((ch.length - 1) / 4));
+        } else if (/^[A-Za-z]+$/.test(ch)) {
+          total += Math.max(1, Math.ceil(ch.length / 4.3));
+        } else if (/^\d+$/.test(ch)) {
+          total += 1;
+        } else {
+          // Non-ASCII scripts & code punctuation take ~1–1.5 tokens per char/cluster
+          const nonAscii = (ch.match(/[^\x00-\x7F]/g) || []).length;
+          total += nonAscii > 0 ? Math.ceil(nonAscii * 1.25) : Math.ceil(ch.length / 2);
+        }
+      }
+      return Math.max(1, Math.round(total));
+    }
+
+    function fmtMoney(usd, cur) {
+      const val = cur === "INR" ? usd * INR_RATE : usd;
+      const sym = cur === "INR" ? "₹" : "$";
+      if (val === 0) return `${sym}0.00`;
+      if (val < 0.01) return `${sym}${val.toFixed(5)}`;
+      if (val < 1) return `${sym}${val.toFixed(4)}`;
+      return `${sym}${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function update() {
+      const txt = $("promptInput").value;
+      const inTok = estimateTokens(txt);
+      const outTok = Math.max(0, Number($("outTokens").value) || 0);
+      const calls = Math.max(1, Number($("callCount").value) || 1);
+      const cacheRatio = Math.max(0, Math.min(0.95, (Number($("cachePct").value) || 0) / 100));
+      const cur = $("curSel").value;
+
+      $("stTokens").textContent = inTok.toLocaleString();
+      $("stWords").textContent = (txt.trim() ? txt.trim().split(/\s+/).length : 0).toLocaleString();
+      $("stChars").textContent = txt.length.toLocaleString();
+      $("stLines").textContent = (txt ? txt.split(/\r?\n/).length : 0).toLocaleString();
+
+      lastRows = [];
+      const frag = document.createDocumentFragment();
+      for (const m of MODELS) {
+        const effectiveIn = inTok * (1 - cacheRatio) + inTok * cacheRatio * (1 - m.cacheDisc);
+        const perCallUsd = (effectiveIn * m.inUsd + outTok * m.outUsd) / 1e6;
+        const batchUsd = perCallUsd * calls;
+        const fillPct = Math.min(100, ((inTok + outTok) / m.ctx) * 100);
+
+        lastRows.push({ model: m.name, ctx: m.ctx, perCall: fmtMoney(perCallUsd, cur), batch: fmtMoney(batchUsd, cur) });
+
+        const tr = document.createElement("tr");
+        const tdName = document.createElement("td");
+        tdName.textContent = m.name;
+
+        const tdCtx = document.createElement("td");
+        tdCtx.style.fontFamily = "var(--mono)";
+        tdCtx.style.fontSize = "11.5px";
+        tdCtx.textContent = `${Math.round(m.ctx / 1000)}k (${fillPct < 0.1 && inTok > 0 ? "<0.1" : fillPct.toFixed(1)}%)`;
+        const bar = document.createElement("div"); bar.className = "ctx-bar";
+        const fill = document.createElement("div"); fill.className = "ctx-fill"; fill.style.width = `${fillPct}%`;
+        bar.appendChild(fill);
+        tdCtx.appendChild(bar);
+
+        const tdRate = document.createElement("td");
+        tdRate.className = "num";
+        tdRate.textContent = `$${m.inUsd.toFixed(2)} / $${m.outUsd.toFixed(2)}`;
+
+        const tdOne = document.createElement("td");
+        tdOne.className = "num";
+        tdOne.textContent = fmtMoney(perCallUsd, cur);
+
+        const tdBatch = document.createElement("td");
+        tdBatch.className = "num hi";
+        tdBatch.textContent = fmtMoney(batchUsd, cur);
+
+        tr.append(tdName, tdCtx, tdRate, tdOne, tdBatch);
+        frag.appendChild(tr);
+      }
+      $("modelRows").replaceChildren(frag);
+      $("statusLine").textContent = `${inTok.toLocaleString()} input + ${outTok.toLocaleString()} output tokens × ${calls.toLocaleString()} calls · 0 bytes uploaded`;
+    }
+
+    $("sampleBtn").addEventListener("click", () => {
+      $("promptInput").value = `System: You are an expert video editor assistant inside Belvoid Studio.\nAnalyze the attached transcript, identify the 3 strongest 45-second short-form hooks, remove filler pauses, and return strictly valid JSON with start_ms, end_ms, and caption_text for each cut.\n\nTranscript:\n[00:00] Today we are testing why local-first creator software beats cloud render queues...\n`.repeat(6);
+      $("fileMeta").textContent = "Sample prompt";
+      update();
+    });
+
+    $("pickFileBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      $("promptInput").value = await f.text();
+      $("fileMeta").textContent = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+      update();
+    });
+    $("clearBtn").addEventListener("click", () => { $("promptInput").value = ""; $("fileMeta").textContent = "Manual input"; update(); });
+
+    ["promptInput","outTokens","callCount","cachePct","curSel"].forEach((id) => $(id).addEventListener("input", update));
+    $("dlCsvBtn").addEventListener("click", () => {
+      const csv = ["Model,Context,PerCall,BatchTotal", ...lastRows.map((r) => `"${r.model}",${r.ctx},"${r.perCall}","${r.batch}"`)].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "llm-cost-estimate.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    update();
+  </script>
+</body>
+</html>
