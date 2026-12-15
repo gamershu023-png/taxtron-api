@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Formula Sheet &amp; Variable Dependency Mapper · Belvoid</title>
+  <meta name="description" content="Extract equations and symbol dependencies from physics, math, or engineering notes, map shared variables across formulas, and print a clean quick-reference sheet offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/formula-sheet-mapper.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Formula Sheet &amp; Variable Dependency Mapper · Belvoid" />
+  <meta property="og:description" content="Map equation dependencies and shared variables locally to build exam-ready formula cheat sheets. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/formula-sheet-mapper.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,390px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    textarea { width:100%; min-height:240px; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:11px 12px; font-family:var(--mono); font-size:13px; line-height:1.55; resize:vertical; }
+    textarea:focus { outline:none; border-color:var(--gold); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .graph-box { background:var(--bg); border:1px solid var(--bh); border-radius:9px; padding:10px; margin-bottom:14px; }
+    .graph-box canvas { display:block; width:100%; height:220px; }
+    .eq-list { display:grid; gap:9px; margin-bottom:16px; }
+    .eq-card { padding:11px 13px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .eq-formula { font-family:var(--mono); font-size:14.5px; color:var(--ivory); }
+    .eq-meta { margin-top:5px; font-family:var(--mono); font-size:11px; color:var(--dim); }
+    .eq-meta b { color:var(--gold); font-weight:500; }
+    .var-table-wrap { border:1px solid var(--bh); border-radius:8px; overflow:auto; background:var(--bg); }
+    table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; }
+    th, td { padding:8px 10px; border-bottom:1px solid var(--bh); text-align:left; }
+    th { background:var(--s2); color:var(--gold); text-transform:uppercase; font-size:10.5px; }
+    td { color:var(--ivory); }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+    @media print { header, footer, .tool-hero, .no-print { display:none !important; } body { background:#fff; color:#111; } .panel, .eq-card, .var-table-wrap { border-color:#ccc; background:#fff; color:#111; } .eq-formula, td, th { color:#111; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Formula Sheet Mapper</span></nav>
+        <p class="kicker">Equation Dependency Graph</p>
+        <h1>Formula Sheet &amp; Variable Dependency Mapper</h1>
+        <p class="lede">Paste physics, math, or engineering equations to extract variable dependencies, spot bridge symbols connecting multiple formulas, and print a clean quick-reference sheet offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local symbolic parser &amp; Canvas graph &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Formula mapper workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel no-print">
+            <div class="p-head"><span class="p-lbl">1. Equations &amp; Comments</span><span class="p-meta" id="eqMeta">0 formulas</span></div>
+            <textarea id="eqInput" placeholder="One equation per line (optional # label after equation)..."></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="mapBtn">Map Dependencies</button>
+              <button type="button" class="tbtn" id="samplePhysBtn">Mechanics Sample</button>
+              <button type="button" class="tbtn" id="sampleElecBtn">Circuits Sample</button>
+              <button type="button" class="tbtn" id="printBtn">Print Reference</button>
+              <button type="button" class="tbtn" id="exportMdBtn">Export Markdown</button>
+            </div>
+            <p class="p-meta" id="statusMsg" style="margin-top:10px;">Format: LHS = RHS # Optional formula name</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Variable Graph &amp; Cross-Reference</span><span class="p-meta" id="varMeta">0 variables</span></div>
+            <div class="graph-box no-print">
+              <canvas id="depCanvas" width="720" height="220" aria-label="Variable dependency graph"></canvas>
+            </div>
+            <div class="eq-list" id="eqList"></div>
+            <div class="var-table-wrap">
+              <table>
+                <thead><tr><th>Symbol</th><th>Defined By</th><th>Used In (Dependencies)</th><th>Links</th></tr></thead>
+                <tbody id="varBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const FUNC_WORDS = new Set(["sin", "cos", "tan", "log", "ln", "exp", "sqrt", "abs", "pi", "frac", "cdot"]);
+    let parsedEqs = [];
+    let varIndex = new Map();
+
+    function extractSyms(expr) {
+      const clean = expr.replace(/\\[a-zA-Z]+/g, (m) => {
+        const name = m.slice(1);
+        return FUNC_WORDS.has(name.toLowerCase()) ? " " : ` ${name} `;
+      });
+      const matches = clean.match(/\b[A-Za-z][A-Za-z0-9_]*\b/g) || [];
+      return [...new Set(matches.filter((s) => !FUNC_WORDS.has(s.toLowerCase())))];
+    }
+
+    function mapFormulas() {
+      const lines = $("eqInput").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      parsedEqs = [];
+      varIndex = new Map();
+
+      const touch = (v) => {
+        if (!varIndex.has(v)) varIndex.set(v, { definedBy: [], usedIn: [] });
+        return varIndex.get(v);
+      };
+
+      for (const line of lines) {
+        if (line.startsWith("#") || !line.includes("=")) continue;
+        const [body, ...rest] = line.split("#");
+        const label = rest.join("#").trim();
+        const eqIdx = body.indexOf("=");
+        const lhs = body.slice(0, eqIdx).trim();
+        const rhs = body.slice(eqIdx + 1).trim();
+        if (!lhs || !rhs) continue;
+
+        const lhsSyms = extractSyms(lhs);
+        const rhsSyms = extractSyms(rhs).filter((s) => !lhsSyms.includes(s));
+        const item = { formula: `${lhs} = ${rhs}`, label, lhsSyms, rhsSyms };
+        parsedEqs.push(item);
+
+        for (const s of lhsSyms) touch(s).definedBy.push(item.formula);
+        for (const s of rhsSyms) touch(s).usedIn.push(item.formula);
+      }
+
+      $("eqMeta").textContent = `${parsedEqs.length} formulas`;
+      $("varMeta").textContent = `${varIndex.size} variables`;
+      renderList();
+      renderTable();
+      drawGraph();
+    }
+
+    function renderList() {
+      const list = $("eqList");
+      list.textContent = "";
+      for (const eq of parsedEqs) {
+        const card = document.createElement("div");
+        card.className = "eq-card";
+        const f = document.createElement("div"); f.className = "eq-formula"; f.textContent = eq.formula;
+        const m = document.createElement("div"); m.className = "eq-meta";
+        const targetText = eq.lhsSyms.join(", ") || "—";
+        const depText = eq.rhsSyms.join(", ") || "none";
+        m.append(document.createTextNode(eq.label ? `${eq.label} · Solves: ` : "Solves: "));
+        const b1 = document.createElement("b"); b1.textContent = targetText;
+        m.append(b1, document.createTextNode(" · Needs: "));
+        const b2 = document.createElement("b"); b2.textContent = depText;
+        m.appendChild(b2);
+        card.append(f, m);
+        list.appendChild(card);
+      }
+    }
+
+    function renderTable() {
+      const tbody = $("varBody");
+      tbody.textContent = "";
+      const entries = [...varIndex.entries()].sort((a, b) => (b[1].definedBy.length + b[1].usedIn.length) - (a[1].definedBy.length + a[1].usedIn.length));
+      for (const [sym, info] of entries) {
+        const tr = document.createElement("tr");
+        const cells = [
+          sym,
+          info.definedBy.length ? info.definedBy.join(" ; ") : "Input / Constant",
+          info.usedIn.length ? info.usedIn.join(" ; ") : "Output target",
+          String(info.definedBy.length + info.usedIn.length)
+        ];
+        for (const c of cells) {
+          const td = document.createElement("td"); td.textContent = c;
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    function drawGraph() {
+      const canvas = $("depCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = "#0c0b0a";
+      ctx.fillRect(0, 0, w, h);
+
+      const vars = [...varIndex.keys()];
+      if (!vars.length) return;
+
+      const pos = new Map();
+      const cx = w / 2, cy = h / 2;
+      const rx = Math.min(w * 0.4, 280), ry = Math.min(h * 0.37, 82);
+      vars.forEach((v, i) => {
+        const ang = (i / vars.length) * Math.PI * 2 - Math.PI / 2;
+        pos.set(v, { x: cx + Math.cos(ang) * rx, y: cy + Math.sin(ang) * ry });
+      });
+
+      // Draw directed edges rhs -> lhs
+      ctx.strokeStyle = "rgba(214,170,92,0.42)";
+      ctx.lineWidth = 1.4;
+      for (const eq of parsedEqs) {
+        for (const src of eq.rhsSyms) {
+          for (const dst of eq.lhsSyms) {
+            const p1 = pos.get(src), p2 = pos.get(dst);
+            if (!p1 || !p2) continue;
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          }
+        }
+      }
+
+      // Draw nodes
+      for (const v of vars) {
+        const p = pos.get(v);
+        const info = varIndex.get(v);
+        const isBridge = info.definedBy.length > 0 && info.usedIn.length > 0;
+        ctx.fillStyle = isBridge ? "#d6aa5c" : "#191714";
+        ctx.strokeStyle = "#d6aa5c";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = isBridge ? "#0c0b0a" : "#efe9dd";
+        ctx.font = "12px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(v.slice(0, 5), p.x, p.y);
+      }
+    }
+
+    $("mapBtn").addEventListener("click", mapFormulas);
+    $("samplePhysBtn").addEventListener("click", () => {
+      $("eqInput").value = [
+        "v = u + a * t # Velocity-Time",
+        "s = u * t + 0.5 * a * t^2 # Displacement",
+        "F = m * a # Newton Second Law",
+        "p = m * v # Linear Momentum",
+        "K = 0.5 * m * v^2 # Kinetic Energy",
+        "W = F * s # Mechanical Work"
+      ].join("\n");
+      mapFormulas();
+    });
+    $("sampleElecBtn").addEventListener("click", () => {
+      $("eqInput").value = [
+        "V = I * R # Ohm Law",
+        "P = V * I # Electrical Power",
+        "E = P * t # Electrical Energy",
+        "Q = I * t # Charge",
+        "C = Q / V # Capacitance"
+      ].join("\n");
+      mapFormulas();
+    });
+    $("printBtn").addEventListener("click", () => window.print());
+    $("exportMdBtn").addEventListener("click", () => {
+      const md = ["# Formula Sheet", ...parsedEqs.map((e) => `- \`${e.formula}\`${e.label ? ` — ${e.label}` : ""}`)].join("\n");
+      const url = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = "formula-sheet.md";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      $("statusMsg").textContent = "Exported formula-sheet.md locally.";
+    });
+
+    $("samplePhysBtn").click();
+  </script>
+</body>
+</html>
