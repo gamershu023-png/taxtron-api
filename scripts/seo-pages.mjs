@@ -528,6 +528,435 @@ export const PAGES = [
     llms: "Free tools"
   },
   {
+    path: "/tools/hook-retention-inspector.html",
+    file: "tools/hook-retention-inspector.html",
+    title: "Hook Retention Inspector · Find dead frames in your first seconds",
+    description:
+      "Check the opening 3 to 6 seconds of a Short or Reel for static, low-motion frames where viewers swipe away. Runs on your video in your browser, nothing uploaded.",
+    name: "Hook Retention Inspector",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Hook Retention Inspector",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/beat-cut-marker.html",
+    file: "tools/beat-cut-marker.html",
+    title: "Beat & Cut-Point Marker · Find beats and export edit markers",
+    description:
+      "Detect beats and transients in a music or voice track and export cut markers as CSV or Audacity labels for faster edits. Runs in your browser, nothing uploaded.",
+    name: "Beat & Cut-Point Marker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Beat & Cut-Point Marker",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/subtitle-timing-auditor.html",
+    file: "tools/subtitle-timing-auditor.html",
+    title: "Subtitle Timing Auditor · Check SRT and VTT reading speed",
+    description:
+      "Check SRT, VTT and ASS subtitles for captions that flash too fast to read, overlapping times and long lines, and fix overlaps in one click. Nothing uploaded.",
+    name: "Subtitle Timing Auditor",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Subtitle Timing Auditor",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/script-slop-scrubber.html",
+    file: "tools/script-slop-scrubber.html",
+    title: "AI-Slop Scrubber · Remove overused AI phrases from scripts",
+    description:
+      "Find tired AI phrases, cliché hooks and robotic transitions in a video script or essay and swap in plainer wording. Runs in your browser, nothing uploaded.",
+    name: "AI-Slop Scrubber",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid AI-Slop Scrubber",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/smart-focal-cropper.html",
+    file: "tools/smart-focal-cropper.html",
+    title: "Smart Focal Cropper · Crop images to 9:16, 16:9, 1:1 and 4:5",
+    description:
+      "Find the subject of an image and preview or export clean 9:16, 16:9, 1:1 and 4:5 crops around it. Runs in your browser with Canvas, nothing uploaded.",
+    name: "Smart Focal Cropper",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Smart Focal Cropper",
+    category: "DesignApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/color-vectorscope.html",
+    file: "tools/color-vectorscope.html",
+    title: "Color Vectorscope & Skin-Tone Check · RGB parade and waveform",
+    description:
+      "See an RGB parade, luma waveform and vectorscope with a skin-tone line for any image or video still, so skin never turns orange or muddy. Nothing uploaded.",
+    name: "Color Vectorscope",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Color Vectorscope",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/audio-ducking-planner.html",
+    file: "tools/audio-ducking-planner.html",
+    title: "Audio Ducking Planner · Lower music under your voiceover",
+    description:
+      "Work out smooth music ducking from your voiceover, see the gain curve and export keyframes as CSV or a ducked WAV mix. Runs in your browser, nothing uploaded.",
+    name: "Audio Ducking Planner",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Audio Ducking Planner",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/title-stress-tester.html",
+    file: "tools/title-stress-tester.html",
+    title: "YouTube Title Stress Tester · Truncation and clickbait check",
+    description:
+      "See where a YouTube title cuts off on phone, desktop, Shorts and TV, score the hook against clickbait signals and preview it with your thumbnail. Nothing uploaded.",
+    name: "YouTube Title Stress Tester",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid YouTube Title Stress Tester",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/disclosure-checker.html",
+    file: "tools/disclosure-checker.html",
+    title: "Sponsor Disclosure Checker · FTC, ASCI and YouTube paid promotion",
+    description:
+      "Check a script or SRT/VTT captions for missing, late or vague sponsor and affiliate disclosures and copy clear wording. A helper, not legal advice. Nothing uploaded.",
+    name: "Sponsor Disclosure Checker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Sponsor Disclosure Checker",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/bitrate-spec-advisor.html",
+    file: "tools/bitrate-spec-advisor.html",
+    title: "Bitrate & Spec Advisor · Export settings for YouTube, Reels, TikTok",
+    description:
+      "Get suggested bitrate, keyframe interval, audio settings, file size and an FFmpeg command for YouTube, Reels, TikTok, Shorts, LinkedIn and X. Runs in your browser.",
+    name: "Bitrate & Spec Advisor",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Bitrate & Spec Advisor",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/local-asset-organizer.html",
+    file: "tools/local-asset-organizer.html",
+    title: "Local Asset Organizer · Tag and search your clips in the browser",
+    description:
+      "Index B-roll clips, audio and images by size, length, tags and notes in your browser's own storage, search them instantly and export JSON or CSV. Nothing uploaded.",
+    name: "Local Asset Organizer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Local Asset Organizer",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/active-recall-cloze.html",
+    file: "tools/active-recall-cloze.html",
+    title: "Active-Recall Cloze Maker · Turn notes into fill-in-the-blank cards",
+    description:
+      "Turn study notes into fill-in-the-blank cloze cards and self-test questions, then export Anki-ready TSV flashcards. Runs offline in your browser.",
+    name: "Active-Recall Cloze Maker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Active-Recall Cloze Maker",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/formula-sheet-mapper.html",
+    file: "tools/formula-sheet-mapper.html",
+    title: "Formula Sheet Mapper · Map formulas and shared variables",
+    description:
+      "Pull equations from physics, maths or engineering notes, map which variables they share and print a clean quick-reference formula sheet. Runs in your browser.",
+    name: "Formula Sheet Mapper",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Formula Sheet Mapper",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/spaced-repetition-sm2.html",
+    file: "tools/spaced-repetition-sm2.html",
+    title: "Spaced-Repetition Flashcards · SM-2 review queue in your browser",
+    description:
+      "Review flashcards with the classic SM-2 spaced-repetition schedule, saved in your browser, with Again/Hard/Good/Easy and JSON deck backup. No account.",
+    name: "Spaced-Repetition Flashcards",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Spaced-Repetition Flashcards",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/citation-normalizer.html",
+    file: "tools/citation-normalizer.html",
+    title: "Citation Normalizer · Clean BibTeX, APA, IEEE and MLA references",
+    description:
+      "Parse BibTeX or messy pasted references, remove duplicates and format a clean APA 7, IEEE, MLA 9 or BibTeX bibliography. Runs offline in your browser.",
+    name: "Citation Normalizer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Citation Normalizer",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/exam-time-planner.html",
+    file: "tools/exam-time-planner.html",
+    title: "Exam Time Planner · Marks-per-minute pacing for any paper",
+    description:
+      "Plan exam pacing with marks per minute, time per question, reading and review buffers and clock-time checkpoints you can print. Runs in your browser.",
+    name: "Exam Time Planner",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Exam Time Planner",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/transcript-cleaner.html",
+    file: "tools/transcript-cleaner.html",
+    title: "Transcript Cleaner · Strip timestamps and filler words",
+    description:
+      "Clean Zoom, YouTube or Whisper transcripts: remove timestamps, speaker tags, filler words like um and uh, stammers and broken lines. Nothing uploaded.",
+    name: "Transcript Cleaner",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Transcript Cleaner",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/pdf-page-organizer.html",
+    file: "tools/pdf-page-organizer.html",
+    title: "PDF Page Organizer · Reorder, split and remove blank pages",
+    description:
+      "Reorder, rotate and split PDF pages, find blank scanner pages automatically and download a rebuilt PDF. Runs in your browser, the file is never uploaded.",
+    name: "PDF Page Organizer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid PDF Page Organizer",
+    category: "BusinessApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/resume-jd-analyzer.html",
+    file: "tools/resume-jd-analyzer.html",
+    title: "Resume vs Job Description Analyzer · Find missing keywords",
+    description:
+      "Compare your resume with a job description to see keyword coverage, missing skills and weak action verbs to replace. Runs in your browser, nothing uploaded.",
+    name: "Resume vs JD Analyzer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Resume vs JD Analyzer",
+    category: "BusinessApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/lab-data-checker.html",
+    file: "tools/lab-data-checker.html",
+    title: "Lab Data Sanity Checker · Outliers, missing values and units",
+    description:
+      "Check pasted CSV or TSV lab data for outliers, missing readings, mixed units and significant-figure drift, with mean and standard deviation. Nothing uploaded.",
+    name: "Lab Data Sanity Checker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Lab Data Sanity Checker",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/markdown-print-typesetter.html",
+    file: "tools/markdown-print-typesetter.html",
+    title: "Markdown Print Typesetter · Clean A4 and Letter print layouts",
+    description:
+      "Typeset Markdown resumes, lab reports and memos into clean A4 or US Letter print pages with your choice of margins and fonts. Runs in your browser.",
+    name: "Markdown Print Typesetter",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Markdown Print Typesetter",
+    category: "BusinessApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/focus-distraction-log.html",
+    file: "tools/focus-distraction-log.html",
+    title: "Focus & Distraction Log · Track study sessions and interruptions",
+    description:
+      "Run focus blocks, log each interruption in one tap, see your distraction pattern on a chart and export CSV or JSON. Saved in your browser, no account.",
+    name: "Focus & Distraction Log",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Focus & Distraction Log",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/env-leak-scanner.html",
+    file: "tools/env-leak-scanner.html",
+    title: ".env Leak Scanner · Find API keys and secrets before you commit",
+    description:
+      "Scan .env files, configs and code for leaked API keys, database passwords and private keys, then make a clean .env.example. Runs locally, nothing uploaded.",
+    name: ".env Leak Scanner",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid .env Leak Scanner",
+    category: "SecurityApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/prompt-injection-sanitizer.html",
+    file: "tools/prompt-injection-sanitizer.html",
+    title: "Prompt Injection Sanitizer · Clean untrusted text for LLMs",
+    description:
+      "Strip hidden Unicode, bidi tricks, HTML comments and injected instructions from untrusted text before you paste it into an LLM. Runs in your browser.",
+    name: "Prompt Injection Sanitizer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Prompt Injection Sanitizer",
+    category: "SecurityApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/payload-redactor-faker.html",
+    file: "tools/payload-redactor-faker.html",
+    title: "JSON Payload Redactor · Mask emails, tokens and keys in webhooks",
+    description:
+      "Mask or replace emails, phone numbers, IPs, tokens and API keys in JSON webhook payloads before sharing a bug report or fixture. Nothing uploaded.",
+    name: "JSON Payload Redactor",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid JSON Payload Redactor",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/rate-limit-simulator.html",
+    file: "tools/rate-limit-simulator.html",
+    title: "API Rate-Limit Simulator · Retries, backoff and jitter",
+    description:
+      "Simulate token-bucket rate limits, bursts, 429 retry storms and exponential backoff with jitter on a timeline, and copy ready retry code. Runs in your browser.",
+    name: "API Rate-Limit Simulator",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid API Rate-Limit Simulator",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/merge-conflict-visualizer.html",
+    file: "tools/merge-conflict-visualizer.html",
+    title: "Merge Conflict Visualizer · Resolve Git conflicts side by side",
+    description:
+      "See Git conflict markers side by side, pick current, incoming or both for each hunk and download the resolved file. Runs in your browser, nothing uploaded.",
+    name: "Merge Conflict Visualizer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Merge Conflict Visualizer",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/browser-storage-audit.html",
+    file: "tools/browser-storage-audit.html",
+    title: "Browser Storage & Permission Audit · Cleanup guide",
+    description:
+      "See what this site can store and which permissions your browser grants, then follow cleanup steps for Chrome, Firefox, Safari and Edge. Runs locally.",
+    name: "Browser Storage Audit",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Browser Storage Audit",
+    category: "SecurityApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/clipboard-snippet-shelf.html",
+    file: "tools/clipboard-snippet-shelf.html",
+    title: "Snippet Shelf & Text Expander · Saved replies in your browser",
+    description:
+      "Save reusable replies, commands and code templates in your browser, expand /shortcuts in a scratchpad and back them up as JSON. No account, nothing uploaded.",
+    name: "Snippet Shelf & Text Expander",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Snippet Shelf & Text Expander",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/glob-path-playground.html",
+    file: "tools/glob-path-playground.html",
+    title: "Glob & .gitignore Playground · Test path patterns live",
+    description:
+      "Test .gitignore rules, glob patterns and regular expressions against a pasted file list and see which rule matched each path. Runs in your browser.",
+    name: "Glob & .gitignore Playground",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Glob & .gitignore Playground",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/image-quality-sweeper.html",
+    file: "tools/image-quality-sweeper.html",
+    title: "Image Quality Sweeper · Compare JPEG and WebP compression",
+    description:
+      "Compress an image at JPEG and WebP qualities from 15 to 95%, compare file sizes in one table and check artifacts with a split slider. Nothing uploaded.",
+    name: "Image Quality Sweeper",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Image Quality Sweeper",
+    category: "DesignApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/csv-cleaner-deduper.html",
+    file: "tools/csv-cleaner-deduper.html",
+    title: "CSV Cleaner & Deduper · Trim, dedupe and fix dates",
+    description:
+      "Trim spaces, drop blank and duplicate rows, normalise dates and emails, then export clean CSV or JSON. Runs in your browser, the file is never uploaded.",
+    name: "CSV Cleaner & Deduper",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid CSV Cleaner & Deduper",
+    category: "BusinessApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/decision-matrix-scorer.html",
+    file: "tools/decision-matrix-scorer.html",
+    title: "Decision Matrix Scorer · Weighted pros and cons for any choice",
+    description:
+      "Score options against weighted criteria, see live rankings and the winning margin, and export Markdown or JSON. Saved in your browser, no account.",
+    name: "Decision Matrix Scorer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Decision Matrix Scorer",
+    category: "BusinessApplication",
+    llms: "Free tools"
+  },
+  {
     path: "/convert",
     file: "convert/index.html",
     title: "Taxtron Convert · Free online PDF and image tools",

@@ -124,7 +124,7 @@
     </section>
     <section class="tools-section" aria-labelledby="currentHead">
       <div class="wrap">
-        <div class="tools-head"><h2 id="currentHead">Available now</h2><span class="count" id="currentCount">30 tools</span></div>
+        <div class="tools-head"><h2 id="currentHead">Available now</h2><span class="count" id="currentCount">63 tools</span></div>
         <div class="tools-grid" id="currentGrid"></div>
       </div>
     </section>
@@ -537,6 +537,369 @@ const BUILTIN_LOCAL_TOOLS = [
     iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
     status: "current",
     order: -18
+  },
+  {
+    id: "hook-retention-inspector",
+    title: "Hook & First-3-Second Retention Frame Inspector",
+    description: "Scrub the opening 3 to 6 seconds of a local video via Canvas frame differencing to flag static dead frames where Shorts and Reels viewers swipe away.",
+    category: "Video / Retention",
+    url: "/tools/hook-retention-inspector.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M7 5v14\"/><path d=\"M17 5v14\"/></svg>",
+    status: "current",
+    order: -17
+  },
+  {
+    id: "beat-cut-marker",
+    title: "B-Roll Beat & Cut-Point Marker",
+    description: "Analyze local audio tracks in WebAudio to detect beat transients and export CSV or Audacity label markers for faster timeline cuts.",
+    category: "Audio / Editing",
+    url: "/tools/beat-cut-marker.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 12h3l2-7 4 14 3-9 2 4h6\"/></svg>",
+    status: "current",
+    order: -16
+  },
+  {
+    id: "subtitle-timing-auditor",
+    title: "Kinetic Caption & Subtitle Timing Auditor",
+    description: "Audit .srt, .vtt, and .ass files locally to catch overly fast reading speeds (CPS), timestamp overlaps, and long lines with one-click overlap repair.",
+    category: "Captions / Video",
+    url: "/tools/subtitle-timing-auditor.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"M6 12h6\"/><path d=\"M6 16h10\"/></svg>",
+    status: "current",
+    order: -15
+  },
+  {
+    id: "script-slop-scrubber",
+    title: "AI-Slop & Overused-Phrase Scrubber for Scripts",
+    description: "Flag repetitive AI filler tropes, cliché hooks, and robotic transitions in pasted video scripts or essays locally with direct human-sounding replacements.",
+    category: "Scripts / Writing",
+    url: "/tools/script-slop-scrubber.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z\"/></svg>",
+    status: "current",
+    order: -14
+  },
+  {
+    id: "smart-focal-cropper",
+    title: "Vertical-to-Horizontal & Horizontal-to-Vertical Focal Cropper",
+    description: "Detect visual subject saliency locally on HTML5 Canvas to frame and export crisp 9:16, 16:9, 1:1, and 4:5 crops.",
+    category: "Images / Framing",
+    url: "/tools/smart-focal-cropper.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 2v14a2 2 0 0 0 2 2h14\"/><path d=\"M18 22V8a2 2 0 0 0-2-2H2\"/></svg>",
+    status: "current",
+    order: -13
+  },
+  {
+    id: "color-vectorscope",
+    title: "Color Grading LUT & Skin-Tone Vectorscope Check",
+    description: "Inspect live Luma Waveform, RGB Parade, and Rec.709 Skin-Tone I-line Vectorscope on local images or video stills without uploading.",
+    category: "Color / Video",
+    url: "/tools/color-vectorscope.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><line x1=\"12\" y1=\"12\" x2=\"6\" y2=\"7\"/></svg>",
+    status: "current",
+    order: -12
+  },
+  {
+    id: "audio-ducking-planner",
+    title: "Audio Ducking & Voice-Under-Music Gain Planner",
+    description: "Compute smooth attack and release music-ducking curves from a local voiceover track in WebAudio, visualize gain reduction, and export keyframe CSV or a ducked WAV mix.",
+    category: "Audio / Mixing",
+    url: "/tools/audio-ducking-planner.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 10v4\"/><path d=\"M6 6v12\"/><path d=\"M10 3v18\"/><path d=\"M14 8v8\"/><path d=\"M18 5v14\"/><path d=\"M22 10v4\"/></svg>",
+    status: "current",
+    order: -11
+  },
+  {
+    id: "title-stress-tester",
+    title: "YouTube Title & Curiosity-Gap Stress Tester",
+    description: "Preview YouTube title truncation on mobile, desktop, Shorts, and TV, score curiosity-gap clarity vs. clickbait fatigue, and preview local thumbnails.",
+    category: "Video / Packaging",
+    url: "/tools/title-stress-tester.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7V4h16v3\"/><path d=\"M9 20h6\"/><path d=\"M12 4v16\"/></svg>",
+    status: "current",
+    order: -10
+  },
+  {
+    id: "disclosure-checker",
+    title: "Sponsor & Affiliate Disclosure Timing/Placement Checker",
+    description: "Audit video scripts and .srt or .vtt captions locally against FTC, ASCI, and YouTube disclosure timing and wording rules with copy-ready templates.",
+    category: "Creator / Compliance",
+    url: "/tools/disclosure-checker.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/><path d=\"m9 12 2 2 4-4\"/></svg>",
+    status: "current",
+    order: -9
+  },
+  {
+    id: "bitrate-spec-advisor",
+    title: "Multi-Platform Aspect & Bitrate Spec Advisor",
+    description: "Calculate target bitrate, peak VBV, GOP keyframes, audio settings, estimated file size, and FFmpeg commands for YouTube, Reels, TikTok, Shorts, LinkedIn, and X.",
+    category: "Video / Encoding",
+    url: "/tools/bitrate-spec-advisor.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 21h8\"/><path d=\"M12 17v4\"/></svg>",
+    status: "current",
+    order: -8
+  },
+  {
+    id: "local-asset-organizer",
+    title: "Local Asset & Clip Tagging Organizer (IndexedDB)",
+    description: "Index local video, audio, and image metadata by dimensions, duration, size, custom tags, and shoot notes in IndexedDB with search and JSON/CSV export.",
+    category: "Media / Organization",
+    url: "/tools/local-asset-organizer.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z\"/></svg>",
+    status: "current",
+    order: -7
+  },
+  {
+    id: "active-recall-cloze",
+    title: "Active-Recall Cloze & Question Generator",
+    description: "Convert pasted Markdown or lecture notes into interactive fill-in-the-blank cloze cards and Anki-ready TSV decks offline.",
+    category: "Study / Recall",
+    url: "/tools/active-recall-cloze.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 9h10\"/><path d=\"M7 14h4\"/></svg>",
+    status: "current",
+    order: -6
+  },
+  {
+    id: "formula-sheet-mapper",
+    title: "Formula Sheet & Variable Dependency Mapper",
+    description: "Extract equations and symbol dependencies from physics, math, or engineering notes, map shared bridge variables, and print a clean quick-reference sheet.",
+    category: "Study / STEM",
+    url: "/tools/formula-sheet-mapper.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"3\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"12\" cy=\"18\" r=\"3\"/><path d=\"M8.5 7.5 11 15.5\"/><path d=\"M15.5 7.5 13 15.5\"/></svg>",
+    status: "current",
+    order: -5
+  },
+  {
+    id: "spaced-repetition-sm2",
+    title: "Spaced-Repetition Review Queue Scheduler (SM-2)",
+    description: "Review flashcards offline with the SM-2 spaced-repetition interval scheduler persisted in localStorage with JSON backup and restore.",
+    category: "Study / Memory",
+    url: "/tools/spaced-repetition-sm2.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l3 2\"/></svg>",
+    status: "current",
+    order: -4
+  },
+  {
+    id: "citation-normalizer",
+    title: "Citation, BibTeX & Reference Normalizer",
+    description: "Parse BibTeX entries or messy text references locally, remove duplicates, and export clean APA 7th, IEEE, MLA 9th, or normalized BibTeX.",
+    category: "Research / Writing",
+    url: "/tools/citation-normalizer.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20\"/><path d=\"M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z\"/></svg>",
+    status: "current",
+    order: -3
+  },
+  {
+    id: "exam-time-planner",
+    title: "Exam Time-Allocation & Marks-Per-Minute Planner",
+    description: "Turn any exam paper layout into exact marks-per-minute targets, per-question time caps, reading and review buffers, and printable wall-clock checkpoints.",
+    category: "Study / Exams",
+    url: "/tools/exam-time-planner.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 3\"/></svg>",
+    status: "current",
+    order: -2
+  },
+  {
+    id: "transcript-cleaner",
+    title: "Lecture Transcript Cleaner & Filler-Word Stripper",
+    description: "Strip timestamps, speaker tags, verbal fillers, repeated stammers, and broken wraps from raw lecture transcripts into clean study prose offline.",
+    category: "Study / Notes",
+    url: "/tools/transcript-cleaner.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h16\"/><path d=\"M4 12h12\"/><path d=\"M4 18h8\"/></svg>",
+    status: "current",
+    order: -1
+  },
+  {
+    id: "pdf-page-organizer",
+    title: "PDF Page Reorderer, Splitter & Blank-Page Remover",
+    description: "Inspect local PDF thumbnails, auto-flag blank scanner pages, reorder or rotate pages, extract custom ranges, and download a rebuilt PDF offline.",
+    category: "Documents / PDF",
+    url: "/tools/pdf-page-organizer.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/><line x1=\"9\" y1=\"15\" x2=\"15\" y2=\"15\"/></svg>",
+    status: "current",
+    order: 0
+  },
+  {
+    id: "resume-jd-analyzer",
+    title: "Resume vs. Job-Description Keyword Gap Analyzer",
+    description: "Compare your resume against any job description locally to surface missing domain skills, matched terms, quantified metrics, and weak bullet verbs.",
+    category: "Career / Writing",
+    url: "/tools/resume-jd-analyzer.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"m9 14 2 2 4-4\"/></svg>",
+    status: "current",
+    order: 1
+  },
+  {
+    id: "lab-data-checker",
+    title: "Lab Report & Experiment Data Sanity Checker",
+    description: "Audit CSV or TSV lab tables offline for mean, sample standard deviation, IQR outliers, missing readings, unit mismatches, and decimal precision drift.",
+    category: "Study / Science",
+    url: "/tools/lab-data-checker.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 3h6\"/><path d=\"M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3\"/></svg>",
+    status: "current",
+    order: 2
+  },
+  {
+    id: "markdown-print-typesetter",
+    title: "Offline Markdown-to-Clean-Print / Resume Typesetter",
+    description: "Typeset Markdown resumes, lab reports, and memos into crisp A4 or US Letter print layouts with clean typography and zero uploads.",
+    category: "Documents / Print",
+    url: "/tools/markdown-print-typesetter.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polyline points=\"6 9 6 2 18 2 18 9\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\"/></svg>",
+    status: "current",
+    order: 3
+  },
+  {
+    id: "focus-distraction-log",
+    title: "Study Session Focus & Distraction-Log Analyzer",
+    description: "Run offline study timers, tag interruptions in one tap, inspect distraction patterns on a local Canvas chart, and export CSV session logs.",
+    category: "Study / Focus",
+    url: "/tools/focus-distraction-log.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>",
+    status: "current",
+    order: 4
+  },
+  {
+    id: "env-leak-scanner",
+    title: "Local .env Secret & Leak Scanner",
+    description: "Scan .env files, configs, and snippets locally for leaked API keys, database URLs, and high-entropy secrets, then generate a sanitized .env.example.",
+    category: "Developer / Security",
+    url: "/tools/env-leak-scanner.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg>",
+    status: "current",
+    order: 5
+  },
+  {
+    id: "prompt-injection-sanitizer",
+    title: "Prompt Injection & Untrusted-Context Sanitizer",
+    description: "Strip zero-width Unicode traps, hidden HTML, and adversarial prompt-injection instructions from untrusted text locally before pasting into an LLM.",
+    category: "AI / Security",
+    url: "/tools/prompt-injection-sanitizer.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/><path d=\"M12 8v4\"/><path d=\"M12 16h.01\"/></svg>",
+    status: "current",
+    order: 6
+  },
+  {
+    id: "payload-redactor-faker",
+    title: "Webhook & JSON Payload Redactor / Faker",
+    description: "Mask or replace emails, phone numbers, IPs, tokens, and custom sensitive keys inside JSON payloads locally before sharing bug reports or test fixtures.",
+    category: "Developer / Privacy",
+    url: "/tools/payload-redactor-faker.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polyline points=\"16 18 22 12 16 6\"/><polyline points=\"8 6 2 12 8 18\"/></svg>",
+    status: "current",
+    order: 7
+  },
+  {
+    id: "rate-limit-simulator",
+    title: "API Rate-Limit, Retry & Backoff Simulator",
+    description: "Simulate token-bucket rate limits, burst traffic, 429 retry queues, and jittered exponential backoff on a live Canvas timeline with copyable JS retry code.",
+    category: "Developer / APIs",
+    url: "/tools/rate-limit-simulator.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v18h18\"/><path d=\"m19 9-5 5-4-4-3 3\"/></svg>",
+    status: "current",
+    order: 8
+  },
+  {
+    id: "merge-conflict-visualizer",
+    title: "Git Merge-Conflict & Patch Visualizer",
+    description: "Compare Git merge-conflict hunks side-by-side offline, choose Current, Incoming, or Both per hunk in one click, and download the resolved file.",
+    category: "Developer / Git",
+    url: "/tools/merge-conflict-visualizer.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"18\" r=\"3\"/><circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M6 21V9a9 9 0 0 0 9 9\"/></svg>",
+    status: "current",
+    order: 9
+  },
+  {
+    id: "browser-storage-audit",
+    title: "Browser Permission, Cookie & Storage Audit Guide",
+    description: "Inspect this browser's storage quota, permission states, cookies, and privacy signals locally alongside per-browser cleanup playbooks.",
+    category: "Privacy / Browser",
+    url: "/tools/browser-storage-audit.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><line x1=\"2\" y1=\"12\" x2=\"22\" y2=\"12\"/><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/></svg>",
+    status: "current",
+    order: 10
+  },
+  {
+    id: "clipboard-snippet-shelf",
+    title: "Snippet Shelf & Text Expander (Local)",
+    description: "Store reusable replies, commands, and templates in localStorage, expand /shortcut triggers live in a scratchpad, and export portable JSON backups.",
+    category: "Productivity / Local",
+    url: "/tools/clipboard-snippet-shelf.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/></svg>",
+    status: "current",
+    order: 11
+  },
+  {
+    id: "glob-path-playground",
+    title: "Regex / Glob / Path Matcher Playground",
+    description: "Test .gitignore rules, glob expressions (**, *, {a,b}, !negation), and regexes against pasted file trees locally with rule-by-rule match attribution.",
+    category: "Developer / Files",
+    url: "/tools/glob-path-playground.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" y1=\"21\" x2=\"16.65\" y2=\"16.65\"/></svg>",
+    status: "current",
+    order: 12
+  },
+  {
+    id: "image-quality-sweeper",
+    title: "Image Compression vs. Visual Quality Sweeper",
+    description: "Sweep JPEG and WebP compression qualities locally on HTML5 Canvas, compare byte savings, and inspect artifacts with an interactive split slider.",
+    category: "Images / Optimization",
+    url: "/tools/image-quality-sweeper.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"21\"/></svg>",
+    status: "current",
+    order: 13
+  },
+  {
+    id: "csv-cleaner-deduper",
+    title: "Local CSV / TSV Cleaner & Deduplicator",
+    description: "Trim whitespace, drop blank and duplicate rows, normalize ISO dates and email casing, and export clean CSV or JSON spreadsheets offline.",
+    category: "Data / Spreadsheets",
+    url: "/tools/csv-cleaner-deduper.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"3\" y1=\"9\" x2=\"21\" y2=\"9\"/><line x1=\"3\" y1=\"15\" x2=\"21\" y2=\"15\"/><line x1=\"9\" y1=\"3\" x2=\"9\" y2=\"21\"/></svg>",
+    status: "current",
+    order: 14
+  },
+  {
+    id: "decision-matrix-scorer",
+    title: "Offline Decision Matrix & Trade-Off Scorer",
+    description: "Score competing options across weighted criteria (1–10) with live normalized rankings, winning margins, and Markdown or JSON export offline.",
+    category: "Productivity / Decisions",
+    url: "/tools/decision-matrix-scorer.html",
+    localOnly: true,
+    iconSvg: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><line x1=\"18\" y1=\"20\" x2=\"18\" y2=\"10\"/><line x1=\"12\" y1=\"20\" x2=\"12\" y2=\"4\"/><line x1=\"6\" y1=\"20\" x2=\"6\" y2=\"14\"/></svg>",
+    status: "current",
+    order: 15
   }
 ];
 
