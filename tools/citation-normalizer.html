@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Citation, BibTeX &amp; Reference Normalizer · Belvoid</title>
+  <meta name="description" content="Parse BibTeX entries or messy text references locally, deduplicate citations, and format clean APA 7th, IEEE, MLA 9th, and normalized BibTeX bibliographies offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/citation-normalizer.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Citation, BibTeX &amp; Reference Normalizer · Belvoid" />
+  <meta property="og:description" content="Normalize BibTeX and academic references into clean APA 7th, IEEE, MLA 9th, and BibTeX formats offline. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/citation-normalizer.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    textarea { width:100%; min-height:270px; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:11px 12px; font-family:var(--mono); font-size:12.5px; line-height:1.55; resize:vertical; }
+    textarea:focus { outline:none; border-color:var(--gold); }
+    .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+    .tab { appearance:none; padding:6px 12px; border-radius:7px; border:1px solid var(--bm); background:var(--bg); color:var(--muted); font-family:var(--mono); font-size:11.5px; cursor:pointer; }
+    .tab.is-on { border-color:var(--gold); background:var(--gold); color:#0c0b0a; font-weight:600; }
+    .out-box { background:var(--bg); border:1px solid var(--bh); border-radius:8px; padding:13px; min-height:270px; max-height:420px; overflow:auto; font-family:var(--mono); font-size:12.5px; color:var(--ivory); white-space:pre-wrap; line-height:1.65; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Citation &amp; BibTeX Normalizer</span></nav>
+        <p class="kicker">Academic Bibliography Formatter</p>
+        <h1>Citation, BibTeX &amp; Reference Normalizer</h1>
+        <p class="lede">Paste BibTeX blocks or messy plain-text references to clean whitespace, deduplicate repeated papers, normalize author initials, and export APA 7th, IEEE, MLA 9th, or clean BibTeX locally.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Pure client-side BibTeX &amp; citation parser &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Citation normalizer workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Raw BibTeX or References</span><span class="p-meta" id="inMeta">0 entries</span></div>
+            <textarea id="rawInput" placeholder="Paste @article{...} BibTeX blocks or one plain-text citation per line..."></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="parseBtn">Normalize Citations</button>
+              <button type="button" class="tbtn" id="pickBtn">Load .BIB / .TXT</button>
+              <button type="button" class="tbtn" id="sampleBtn">Load Mixed Sample</button>
+            </div>
+            <input type="file" id="fileInput" accept=".bib,.txt" class="sr-only" />
+            <p class="p-meta" id="statusMsg" style="margin-top:10px;">Supports BibTeX entries and plain lines like "Author (Year). Title. Venue. doi:..."</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Normalized Bibliography</span><span class="p-meta" id="outMeta">APA 7th</span></div>
+            <div class="tabs" role="tablist">
+              <button type="button" class="tab is-on" data-style="apa">APA 7th</button>
+              <button type="button" class="tab" data-style="ieee">IEEE</button>
+              <button type="button" class="tab" data-style="mla">MLA 9th</button>
+              <button type="button" class="tab" data-style="bibtex">Clean BibTeX</button>
+            </div>
+            <div class="out-box" id="outBox"></div>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="copyBtn">Copy Output</button>
+              <button type="button" class="tbtn" id="dlBtn">Download File</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let entries = [];
+    let style = "apa";
+
+    function cleanVal(v) { return String(v || "").replace(/[{}]/g, "").replace(/\s+/g, " ").trim(); }
+
+    function splitAuthors(str) {
+      return cleanVal(str).split(/\s+and\s+|;\s*/i).map((a) => a.trim()).filter(Boolean).map((name) => {
+        if (name.includes(",")) {
+          const [last, first] = name.split(",").map((s) => s.trim());
+          return { first: first || "", last: last || "" };
+        }
+        const parts = name.split(/\s+/);
+        return { first: parts.slice(0, -1).join(" "), last: parts[parts.length - 1] || name };
+      });
+    }
+
+    function initials(first) {
+      return first.split(/[\s-]+/).filter(Boolean).map((p) => `${p[0].toUpperCase()}.`).join(" ");
+    }
+
+    function parseEntries(raw) {
+      const list = [];
+      const bibRe = /@(\w+)\s*\{\s*([^,\s]+)\s*,([\s\S]*?)\n\s*\}/g;
+      let rest = raw;
+      let m;
+      while ((m = bibRe.exec(raw)) !== null) {
+        const type = m[1].toLowerCase();
+        const key = m[2].trim();
+        const body = m[3];
+        const fields = {};
+        const fRe = /(\w+)\s*=\s*(?:\{([^}]*)\}|"([^"]*)"|(\d+))/g;
+        let fm;
+        while ((fm = fRe.exec(body)) !== null) {
+          fields[fm[1].toLowerCase()] = cleanVal(fm[2] ?? fm[3] ?? fm[4] ?? "");
+        }
+        list.push({
+          type, key,
+          authors: splitAuthors(fields.author || "Unknown Author"),
+          year: fields.year || "n.d.",
+          title: fields.title || "Untitled",
+          venue: fields.journal || fields.booktitle || fields.publisher || "",
+          volume: fields.volume || "",
+          pages: fields.pages || "",
+          doi: fields.doi || "",
+          url: fields.url || ""
+        });
+        rest = rest.replace(m[0], "");
+      }
+
+      // Parse remaining plain-text lines
+      for (const line of rest.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+        const ym = line.match(/\((\d{4})\)|\b(19\d{2}|20\d{2})\b/);
+        const year = ym ? (ym[1] || ym[2]) : "n.d.";
+        const doiM = line.match(/(?:doi:\s*|https?:\/\/doi\.org\/)(10\.\d{4,9}\/[^\s,;]+)/i);
+        const doi = doiM ? doiM[1].replace(/\.$/, "") : "";
+        const cleaned = line.replace(/(?:doi:\s*|https?:\/\/doi\.org\/)10\.\d{4,9}\/[^\s,;]+/i, "").trim();
+        const segs = cleaned.split(/\.\s+/).map((s) => s.trim()).filter(Boolean);
+        const authorRaw = (segs[0] || "Unknown").replace(/\(\d{4}\)/, "").trim();
+        const title = segs[1] || cleaned;
+        const venue = segs.slice(2).join(". ");
+        const authors = splitAuthors(authorRaw);
+        const firstLast = (authors[0]?.last || "ref").toLowerCase().replace(/[^a-z]/g, "");
+        list.push({ type: "article", key: `${firstLast}${year}`, authors, year, title, venue, volume: "", pages: "", doi, url: "" });
+      }
+
+      // Deduplicate by lowercase title + year
+      const seen = new Set();
+      const deduped = [];
+      let dupes = 0;
+      for (const e of list) {
+        const sig = `${e.title.toLowerCase().replace(/[^a-z0-9]/g, "")}|${e.year}`;
+        if (seen.has(sig)) { dupes++; continue; }
+        seen.add(sig);
+        deduped.push(e);
+      }
+      return { deduped, dupes };
+    }
+
+    function formatApa(e) {
+      const aStr = e.authors.map((a) => a.first ? `${a.last}, ${initials(a.first)}` : a.last).join(", ");
+      const venuePart = e.venue ? ` ${e.venue}${e.volume ? `, ${e.volume}` : ""}${e.pages ? `, ${e.pages}` : ""}.` : "";
+      const doiPart = e.doi ? ` https://doi.org/${e.doi}` : (e.url ? ` ${e.url}` : "");
+      return `${aStr} (${e.year}). ${e.title}.${venuePart}${doiPart}`;
+    }
+
+    function formatIeee(e, idx) {
+      const aStr = e.authors.map((a) => a.first ? `${initials(a.first)} ${a.last}` : a.last).join(", ");
+      const venuePart = e.venue ? ` ${e.venue},` : "";
+      const volPart = e.volume ? ` vol. ${e.volume},` : "";
+      const pgPart = e.pages ? ` pp. ${e.pages},` : "";
+      const doiPart = e.doi ? ` doi: ${e.doi}.` : "";
+      return `[${idx + 1}] ${aStr}, "${e.title},"${venuePart}${volPart}${pgPart} ${e.year}.${doiPart}`;
+    }
+
+    function formatMla(e) {
+      const aStr = e.authors.map((a, i) => i === 0 ? (a.first ? `${a.last}, ${a.first}` : a.last) : `${a.first} ${a.last}`.trim()).join(", and ");
+      const venuePart = e.venue ? ` ${e.venue},` : "";
+      const doiPart = e.doi ? ` https://doi.org/${e.doi}.` : "";
+      return `${aStr}. "${e.title}."${venuePart} ${e.year}.${doiPart}`;
+    }
+
+    function formatBib(e) {
+      const aStr = e.authors.map((a) => a.first ? `${a.last}, ${a.first}` : a.last).join(" and ");
+      const rows = [
+        `@${e.type}{${e.key},`,
+        `  author  = {${aStr}},`,
+        `  title   = {${e.title}},`,
+        e.venue ? `  journal = {${e.venue}},` : "",
+        `  year    = {${e.year}},`,
+        e.volume ? `  volume  = {${e.volume}},` : "",
+        e.pages ? `  pages   = {${e.pages}},` : "",
+        e.doi ? `  doi     = {${e.doi}},` : "",
+        `}`
+      ].filter(Boolean);
+      return rows.join("\n");
+    }
+
+    function renderOutput() {
+      const labels = { apa: "APA 7th", ieee: "IEEE", mla: "MLA 9th", bibtex: "Clean BibTeX" };
+      $("outMeta").textContent = `${labels[style]} · ${entries.length} unique`;
+      if (!entries.length) { $("outBox").textContent = "Paste references or BibTeX on the left and click Normalize Citations."; return; }
+      const lines = entries.map((e, i) => {
+        if (style === "ieee") return formatIeee(e, i);
+        if (style === "mla") return formatMla(e);
+        if (style === "bibtex") return formatBib(e);
+        return formatApa(e);
+      });
+      $("outBox").textContent = lines.join("\n\n");
+    }
+
+    function run() {
+      const { deduped, dupes } = parseEntries($("rawInput").value);
+      entries = deduped;
+      $("inMeta").textContent = `${entries.length} entries${dupes ? ` (${dupes} dupes removed)` : ""}`;
+      renderOutput();
+    }
+
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((x) => x.classList.remove("is-on"));
+        t.classList.add("is-on");
+        style = t.dataset.style;
+        renderOutput();
+      });
+    });
+
+    $("parseBtn").addEventListener("click", run);
+    $("pickBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      $("rawInput").value = await f.text();
+      $("statusMsg").textContent = `Loaded ${f.name} locally. 0 bytes uploaded.`;
+      run();
+    });
+    $("sampleBtn").addEventListener("click", () => {
+      $("rawInput").value = [
+        `@article{vaswani2017attention,`,
+        `  author = {Ashish Vaswani and Noam Shazeer and Niki Parmar},`,
+        `  title = {Attention Is All You Need},`,
+        `  booktitle = {Advances in Neural Information Processing Systems},`,
+        `  year = {2017},`,
+        `  volume = {30},`,
+        `  pages = {5998--6008}`,
+        `}`,
+        ``,
+        `Shannon, Claude E. (1948). A Mathematical Theory of Communication. Bell System Technical Journal. doi:10.1002/j.1538-7305.1948.tb01338.x`,
+        `Shannon, Claude E. (1948). A Mathematical Theory of Communication. Bell System Technical Journal.`
+      ].join("\n");
+      run();
+    });
+    $("copyBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("outBox").textContent); $("statusMsg").textContent = `Copied ${style.toUpperCase()} references.`; }
+      catch { $("statusMsg").textContent = "Clipboard unavailable."; }
+    });
+    $("dlBtn").addEventListener("click", () => {
+      const ext = style === "bibtex" ? "bib" : "txt";
+      const url = URL.createObjectURL(new Blob([$("outBox").textContent], { type: "text/plain;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = `belvoid-citations-${style}.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    $("sampleBtn").click();
+  </script>
+</body>
+</html>
