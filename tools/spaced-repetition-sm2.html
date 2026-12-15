@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Spaced-Repetition Review Queue Scheduler (Local SM-2) · Belvoid</title>
+  <meta name="description" content="Review flashcards offline with the classic SM-2 spaced-repetition algorithm stored in browser localStorage, with Again/Hard/Good/Easy intervals and JSON deck backup. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/spaced-repetition-sm2.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Spaced-Repetition Review Queue Scheduler (Local SM-2) · Belvoid" />
+  <meta property="og:description" content="Offline SM-2 spaced-repetition flashcard queue with localStorage persistence and portable JSON export. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/spaced-repetition-sm2.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,370px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    label.f-lbl { display:block; margin-top:11px; margin-bottom:5px; font-family:var(--mono); font-size:10.5px; text-transform:uppercase; color:var(--muted); }
+    .tinp, .tarea { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:9px 11px; font-family:var(--sans); font-size:15px; }
+    .tinp:focus, .tarea:focus { outline:none; border-color:var(--gold); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover:not(:disabled) { border-color:var(--gold); color:var(--ivory); }
+    .tbtn:disabled { opacity:0.45; cursor:not-allowed; }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .stats { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+    .stat { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .stat strong { display:block; font-family:var(--serif); font-size:26px; color:var(--ivory); line-height:1.1; }
+    .stat span { font-family:var(--mono); font-size:10px; color:var(--dim); text-transform:uppercase; }
+    .stage { background:var(--bg); border:1px solid var(--bm); border-radius:10px; padding:22px; min-height:210px; display:flex; flex-direction:column; justify-content:space-between; }
+    .stage-tag { font-family:var(--mono); font-size:11px; color:var(--gold); text-transform:uppercase; }
+    .stage-q { margin-top:12px; font-family:var(--serif); font-size:clamp(24px,3vw,32px); color:var(--ivory); line-height:1.25; }
+    .stage-a { margin-top:16px; padding-top:14px; border-top:1px solid var(--bh); font-size:15.5px; color:var(--muted); line-height:1.5; display:none; }
+    .stage-a.is-open { display:block; }
+    .rate-bar { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:8px; margin-top:16px; }
+    .rate-btn { appearance:none; padding:10px 8px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--ivory); cursor:pointer; text-align:center; }
+    .rate-btn:hover { border-color:var(--gold); }
+    .rate-btn b { display:block; font-size:13px; }
+    .rate-btn span { display:block; margin-top:2px; font-family:var(--mono); font-size:10.5px; color:var(--gold); }
+    .deck-list { margin-top:16px; max-height:200px; overflow-y:auto; display:grid; gap:7px; }
+    .d-row { padding:8px 11px; background:var(--bg); border:1px solid var(--bh); border-radius:7px; display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; }
+    .d-meta { font-family:var(--mono); font-size:11px; color:var(--dim); white-space:nowrap; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } .stats { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    @media (max-width:560px) { .panel { padding:15px; } .rate-bar { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Spaced-Repetition Scheduler (SM-2)</span></nav>
+        <p class="kicker">Offline Flashcard Engine</p>
+        <h1>Spaced-Repetition Review Queue Scheduler</h1>
+        <p class="lede">Schedule daily flashcard reviews using the proven SM-2 interval and ease-factor algorithm stored locally in your browser, with zero accounts and one-click JSON deck backups.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Stored in localStorage &middot; Export or restore JSON anytime.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="SM-2 scheduler workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Add &amp; Manage Cards</span><span class="p-meta" id="storeMeta">localStorage</span></div>
+            <label class="f-lbl" for="frontIn">Front (Question / Prompt)</label>
+            <textarea id="frontIn" class="tarea" rows="2" placeholder="What is the time complexity of binary search?"></textarea>
+            <label class="f-lbl" for="backIn">Back (Answer / Explanation)</label>
+            <textarea id="backIn" class="tarea" rows="2" placeholder="O(log n) on a sorted random-access array."></textarea>
+            <label class="f-lbl" for="tagIn">Deck / Tag</label>
+            <input type="text" id="tagIn" class="tinp" value="algorithms" />
+
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="addCardBtn">Add Card</button>
+              <button type="button" class="tbtn" id="sampleBtn">Load Starter Deck</button>
+            </div>
+            <div class="row-btns">
+              <button type="button" class="tbtn" id="exportBtn">Export JSON</button>
+              <button type="button" class="tbtn" id="importBtn">Import JSON</button>
+              <button type="button" class="tbtn" id="resetBtn">Clear Deck</button>
+              <input type="file" id="jsonInput" accept=".json" class="sr-only" />
+            </div>
+            <p class="p-meta" id="statusMsg" style="margin-top:10px;">0 bytes uploaded.</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Active SM-2 Review Queue</span><span class="p-meta" id="queueMeta">0 due</span></div>
+            <div class="stats">
+              <div class="stat"><strong id="stDue">0</strong><span>Due Now</span></div>
+              <div class="stat"><strong id="stTotal">0</strong><span>Total Cards</span></div>
+              <div class="stat"><strong id="stEase">2.50</strong><span>Avg Ease</span></div>
+              <div class="stat"><strong id="stMastered">0</strong><span>Interval &ge;14d</span></div>
+            </div>
+
+            <div class="stage" id="reviewStage">
+              <div>
+                <div class="stage-tag" id="cardTag">Queue Complete</div>
+                <div class="stage-q" id="cardQ">No cards due right now. Add a card or load the starter deck.</div>
+                <div class="stage-a" id="cardA"></div>
+              </div>
+              <div>
+                <div class="row-btns" id="revealRow">
+                  <button type="button" class="tbtn tbtn-gold" id="revealBtn" disabled>Show Answer</button>
+                </div>
+                <div class="rate-bar" id="rateBar" style="display:none;">
+                  <button type="button" class="rate-btn" data-q="1"><b>Again</b><span id="iv1">1d</span></button>
+                  <button type="button" class="rate-btn" data-q="3"><b>Hard</b><span id="iv3">1d</span></button>
+                  <button type="button" class="rate-btn" data-q="4"><b>Good</b><span id="iv4">1d</span></button>
+                  <button type="button" class="rate-btn" data-q="5"><b>Easy</b><span id="iv5">4d</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="deck-list" id="deckList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const KEY = "belvoid_sm2_deck_v1";
+    const DAY_MS = 86400000;
+    let deck = [];
+    let activeCard = null;
+
+    function loadDeck() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+      return [];
+    }
+
+    function saveDeck() {
+      try { localStorage.setItem(KEY, JSON.stringify(deck)); } catch {}
+    }
+
+    function computeSm2(card, quality) {
+      let ef = card.ef ?? 2.5;
+      let reps = card.reps ?? 0;
+      let interval = card.interval ?? 0;
+
+      if (quality < 3) {
+        reps = 0;
+        interval = 1;
+      } else {
+        if (reps === 0) interval = quality === 5 ? 4 : 1;
+        else if (reps === 1) interval = quality === 3 ? 4 : 6;
+        else interval = Math.max(1, Math.round(interval * ef * (quality === 3 ? 0.8 : quality === 5 ? 1.25 : 1.0)));
+        reps += 1;
+      }
+      ef = Math.max(1.3, ef + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));
+      return { ef: Number(ef.toFixed(2)), reps, interval, dueAt: Date.now() + interval * DAY_MS };
+    }
+
+    function render() {
+      const now = Date.now();
+      const due = deck.filter((c) => (c.dueAt || 0) <= now).sort((a, b) => (a.dueAt || 0) - (b.dueAt || 0));
+      $("stDue").textContent = String(due.length);
+      $("stTotal").textContent = String(deck.length);
+      const avgEf = deck.length ? deck.reduce((s, c) => s + (c.ef || 2.5), 0) / deck.length : 2.5;
+      $("stEase").textContent = avgEf.toFixed(2);
+      $("stMastered").textContent = String(deck.filter((c) => (c.interval || 0) >= 14).length);
+      $("queueMeta").textContent = `${due.length} due today`;
+
+      activeCard = due[0] || null;
+      $("cardA").classList.remove("is-open");
+      $("rateBar").style.display = "none";
+
+      if (activeCard) {
+        $("cardTag").textContent = `${activeCard.tag || "general"} · EF ${(activeCard.ef || 2.5).toFixed(2)} · Reps ${activeCard.reps || 0}`;
+        $("cardQ").textContent = activeCard.front;
+        $("cardA").textContent = activeCard.back;
+        $("revealBtn").disabled = false;
+        [1, 3, 4, 5].forEach((q) => {
+          const sim = computeSm2(activeCard, q);
+          $(`iv${q}`).textContent = `${sim.interval}d`;
+        });
+      } else {
+        $("cardTag").textContent = deck.length ? "All Caught Up" : "Empty Deck";
+        $("cardQ").textContent = deck.length ? "Every card is scheduled for a future review date." : "Add a card or click Load Starter Deck to begin.";
+        $("cardA").textContent = "";
+        $("revealBtn").disabled = true;
+      }
+
+      const list = $("deckList");
+      list.textContent = "";
+      for (const c of deck) {
+        const row = document.createElement("div");
+        row.className = "d-row";
+        const left = document.createElement("span");
+        left.textContent = c.front.slice(0, 68) + (c.front.length > 68 ? "…" : "");
+        const right = document.createElement("span");
+        right.className = "d-meta";
+        const daysLeft = Math.max(0, Math.ceil(((c.dueAt || 0) - now) / DAY_MS));
+        right.textContent = daysLeft === 0 ? "DUE NOW" : `in ${daysLeft}d · EF ${(c.ef || 2.5).toFixed(2)}`;
+        row.append(left, right);
+        list.appendChild(row);
+      }
+    }
+
+    $("revealBtn").addEventListener("click", () => {
+      if (!activeCard) return;
+      $("cardA").classList.add("is-open");
+      $("rateBar").style.display = "grid";
+    });
+
+    document.querySelectorAll(".rate-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!activeCard) return;
+        const q = Number(btn.dataset.q);
+        Object.assign(activeCard, computeSm2(activeCard, q));
+        saveDeck();
+        $("statusMsg").textContent = `Scheduled next review in ${activeCard.interval} day(s) (EF ${activeCard.ef}).`;
+        render();
+      });
+    });
+
+    $("addCardBtn").addEventListener("click", () => {
+      const front = $("frontIn").value.trim();
+      const back = $("backIn").value.trim();
+      const tag = $("tagIn").value.trim() || "general";
+      if (!front || !back) { $("statusMsg").textContent = "Enter both Front and Back text."; return; }
+      deck.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, front, back, tag, ef: 2.5, reps: 0, interval: 0, dueAt: Date.now() });
+      saveDeck();
+      $("frontIn").value = "";
+      $("backIn").value = "";
+      $("statusMsg").textContent = "Added card to local SM-2 queue.";
+      render();
+    });
+
+    $("sampleBtn").addEventListener("click", () => {
+      const starters = [
+        { id: "sm2-1", front: "What does ACID stand for in relational databases?", back: "Atomicity, Consistency, Isolation, Durability.", tag: "databases", ef: 2.5, reps: 0, interval: 0, dueAt: Date.now() - 1000 },
+        { id: "sm2-2", front: "State Ohm's Law and the SI unit of resistance.", back: "V = I × R; resistance is measured in Ohms (Ω).", tag: "physics", ef: 2.5, reps: 0, interval: 0, dueAt: Date.now() - 1000 },
+        { id: "sm2-3", front: "Why does HTTPS require TLS handshake before sending HTTP headers?", back: "To authenticate the server certificate and negotiate symmetric session keys so headers and body are encrypted in transit.", tag: "networking", ef: 2.5, reps: 0, interval: 0, dueAt: Date.now() - 1000 }
+      ];
+      for (const s of starters) if (!deck.some((x) => x.id === s.id)) deck.push(s);
+      saveDeck();
+      $("statusMsg").textContent = "Loaded starter deck into localStorage.";
+      render();
+    });
+
+    $("exportBtn").addEventListener("click", () => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(deck, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = "belvoid-sm2-deck.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      $("statusMsg").textContent = `Exported ${deck.length} cards to JSON.`;
+    });
+    $("importBtn").addEventListener("click", () => $("jsonInput").click());
+    $("jsonInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        if (!Array.isArray(parsed)) throw new Error("Expected JSON array");
+        deck = parsed.filter((c) => c && typeof c.front === "string" && typeof c.back === "string").map((c) => ({
+          id: String(c.id || Math.random().toString(36).slice(2)),
+          front: c.front, back: c.back, tag: String(c.tag || "general"),
+          ef: Number(c.ef) || 2.5, reps: Number(c.reps) || 0, interval: Number(c.interval) || 0, dueAt: Number(c.dueAt) || Date.now()
+        }));
+        saveDeck();
+        $("statusMsg").textContent = `Imported ${deck.length} cards locally.`;
+        render();
+      } catch (err) { $("statusMsg").textContent = `Invalid JSON: ${err.message}`; }
+    });
+    $("resetBtn").addEventListener("click", () => { deck = []; saveDeck(); render(); $("statusMsg").textContent = "Cleared local deck."; });
+
+    deck = loadDeck();
+    if (!deck.length) $("sampleBtn").click(); else render();
+  </script>
+</body>
+</html>
