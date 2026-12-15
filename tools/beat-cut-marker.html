@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>B-Roll Beat &amp; Cut-Point Marker (Audio Transient Detector) · Belvoid</title>
+  <meta name="description" content="Analyze local audio or music tracks in WebAudio to detect beat transients and vocal pauses, preview waveform markers, and export CSV or Audacity label tracks. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/beat-cut-marker.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="B-Roll Beat &amp; Cut-Point Marker (Audio Transient Detector) · Belvoid" />
+  <meta property="og:description" content="Detect music beats and cut-point timestamps locally in WebAudio and export timeline markers for video editors. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/beat-cut-marker.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px,5.2vw,62px); line-height:1.04; max-width:19ch; }
+    .tool-hero .lede { margin-top:16px; max-width:660px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,360px) minmax(0,1fr); gap:28px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .drop { border:1px dashed var(--bm); border-radius:10px; background:var(--s2); padding:20px 14px; text-align:center; cursor:pointer; }
+    .drop:hover, .drop.is-drag { border-color:var(--gold); background:var(--s3); }
+    .drop-t { font-size:15px; font-weight:550; color:var(--ivory); }
+    .drop-s { margin-top:4px; font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .drop-a { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; justify-content:center; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; }
+    .tbtn:hover:not(:disabled) { border-color:var(--gold); color:var(--ivory); }
+    .tbtn:disabled { opacity:0.45; cursor:not-allowed; }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .field { margin-top:14px; }
+    .f-top { display:flex; justify-content:space-between; margin-bottom:5px; font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; }
+    .f-top b { color:var(--gold); font-weight:500; }
+    input[type="range"] { width:100%; accent-color:var(--gold); }
+    .stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { padding:11px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .stat strong { display:block; font-family:var(--serif); font-size:28px; color:var(--ivory); line-height:1.1; }
+    .stat span { font-family:var(--mono); font-size:10.5px; color:var(--dim); text-transform:uppercase; }
+    .wave-box { background:var(--bg); border:1px solid var(--bh); border-radius:9px; padding:12px; margin-bottom:14px; }
+    .wave-box canvas { display:block; width:100%; height:150px; }
+    .marker-list { display:grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap:8px; max-height:220px; overflow-y:auto; }
+    .mk-pill { padding:7px 9px; background:var(--bg); border:1px solid var(--bh); border-radius:7px; font-family:var(--mono); font-size:11.5px; color:var(--ivory); display:flex; justify-content:space-between; }
+    .mk-pill span { color:var(--gold); }
+    .export-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid var(--bh); }
+    .export-btns { display:flex; flex-wrap:wrap; gap:8px; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .stats { grid-template-columns: minmax(0,1fr); } .export-btns { width:100%; } .export-btns .tbtn { flex:1 1 auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>B-Roll Beat &amp; Cut-Point Marker</span></nav>
+        <p class="kicker">WebAudio Transient Detector</p>
+        <h1>B-Roll Beat &amp; Cut-Point Marker</h1>
+        <p class="lede">Analyze local music or voiceover tracks in WebAudio to drop timestamp markers on strong beat transients and pauses, then export CSV or Audacity label tracks for instant B-roll cuts.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Decoded locally via WebAudio API &middot; Zero uploads &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Beat marker workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Audio Track</span><span class="p-meta" id="audMeta">No track</span></div>
+            <div class="drop" id="dropzone" tabindex="0" role="button" aria-label="Choose audio file">
+              <div class="drop-t">Drop WAV, MP3, M4A, or OGG</div>
+              <div class="drop-s">Local energy-flux onset detection</div>
+              <div class="drop-a">
+                <button type="button" class="tbtn tbtn-gold" id="pickBtn">Choose Audio</button>
+                <button type="button" class="tbtn" id="sampleBtn">Generate 120 BPM Demo</button>
+              </div>
+              <input type="file" id="audInput" accept="audio/*" class="sr-only" />
+            </div>
+
+            <div class="field">
+              <div class="f-top"><label for="sens">Transient sensitivity</label><b id="sensVal">1.45×</b></div>
+              <input type="range" id="sens" min="1.1" max="2.4" step="0.05" value="1.45" />
+            </div>
+            <div class="field">
+              <div class="f-top"><label for="minGap">Minimum cut spacing</label><b id="gapVal">0.35 s</b></div>
+              <input type="range" id="minGap" min="0.15" max="1.5" step="0.05" value="0.35" />
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Waveform &amp; Cut Markers</span><span class="p-meta" id="statusLine">Ready · 0 bytes uploaded</span></div>
+            <div class="stats">
+              <div class="stat"><strong id="stMarkers">0</strong><span>Cut markers</span></div>
+              <div class="stat"><strong id="stBpm">—</strong><span>Est. BPM</span></div>
+              <div class="stat"><strong id="stDur">0.0s</strong><span>Duration</span></div>
+            </div>
+            <div class="wave-box"><canvas id="waveCanvas" width="760" height="160" aria-label="Audio waveform with cut markers"></canvas></div>
+            <div class="marker-list" id="markerList"><div class="p-meta">Drop an audio track or press Generate 120 BPM Demo to detect beat cut points.</div></div>
+            <div class="export-bar">
+              <span class="p-meta" id="expInfo">Export markers for DaVinci / Premiere / Audacity</span>
+              <div class="export-btns">
+                <button type="button" class="tbtn" id="dlLabelsBtn" disabled>Audacity Labels (.txt)</button>
+                <button type="button" class="tbtn tbtn-gold" id="dlCsvBtn" disabled>Download CSV Markers</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let monoData = null;
+    let sampleRate = 44100;
+    let duration = 0;
+    let markers = [];
+
+    function fmtTc(sec) {
+      const m = Math.floor(sec / 60);
+      const s = (sec % 60).toFixed(2).padStart(5, "0");
+      return `${String(m).padStart(2, "0")}:${s}`;
+    }
+
+    function detectBeats() {
+      if (!monoData) return;
+      const mult = Number($("sens").value);
+      const minGap = Number($("minGap").value);
+      $("sensVal").textContent = `${mult.toFixed(2)}×`;
+      $("gapVal").textContent = `${minGap.toFixed(2)} s`;
+
+      const hop = Math.max(128, Math.floor(sampleRate * 0.02));
+      const frames = Math.floor(monoData.length / hop);
+      const energies = new Float32Array(frames);
+      for (let f = 0; f < frames; f++) {
+        let sum = 0;
+        const base = f * hop;
+        for (let i = 0; i < hop; i++) { const v = monoData[base + i]; sum += v * v; }
+        energies[f] = Math.sqrt(sum / hop);
+      }
+
+      const win = 20;
+      const found = [];
+      let lastT = -99;
+      for (let f = 1; f < frames - 1; f++) {
+        let avg = 0;
+        const a = Math.max(0, f - win), b = Math.min(frames - 1, f + win);
+        for (let k = a; k <= b; k++) avg += energies[k];
+        avg /= (b - a + 1);
+        const cur = energies[f];
+        const t = (f * hop) / sampleRate;
+        if (cur > 0.025 && cur > avg * mult && cur >= energies[f - 1] && cur >= energies[f + 1] && (t - lastT) >= minGap) {
+          found.push({ t, strength: Math.min(1, cur / Math.max(0.05, avg * 2)) });
+          lastT = t;
+        }
+      }
+      markers = found;
+
+      // Estimate BPM from median inter-onset interval
+      let bpm = "—";
+      if (markers.length >= 3) {
+        const gaps = [];
+        for (let i = 1; i < markers.length; i++) {
+          const g = markers[i].t - markers[i - 1].t;
+          if (g >= 0.2 && g <= 1.5) gaps.push(g);
+        }
+        if (gaps.length) {
+          gaps.sort((a, b) => a - b);
+          let est = 60 / gaps[Math.floor(gaps.length / 2)];
+          while (est < 70) est *= 2;
+          while (est > 180) est /= 2;
+          bpm = `${Math.round(est)}`;
+        }
+      }
+
+      $("stMarkers").textContent = String(markers.length);
+      $("stBpm").textContent = bpm;
+      $("stDur").textContent = `${duration.toFixed(1)}s`;
+      $("dlCsvBtn").disabled = markers.length === 0;
+      $("dlLabelsBtn").disabled = markers.length === 0;
+
+      // Draw waveform + markers
+      const c = $("waveCanvas"), ctx = c.getContext("2d");
+      const w = c.width, h = c.height, mid = h / 2;
+      ctx.fillStyle = "#0c0b0a"; ctx.fillRect(0, 0, w, h);
+      const step = Math.max(1, Math.floor(monoData.length / w));
+      ctx.fillStyle = "rgba(239,233,221,0.35)";
+      for (let x = 0; x < w; x++) {
+        let peak = 0;
+        const s = x * step;
+        for (let i = 0; i < step && s + i < monoData.length; i += Math.max(1, Math.floor(step / 16))) {
+          const a = Math.abs(monoData[s + i]);
+          if (a > peak) peak = a;
+        }
+        const bar = Math.max(1, peak * (h - 24));
+        ctx.fillRect(x, mid - bar / 2, 1, bar);
+      }
+      ctx.fillStyle = "#d6aa5c";
+      for (const mk of markers) {
+        const x = Math.round((mk.t / Math.max(0.01, duration)) * w);
+        ctx.fillRect(x, 0, 2, h);
+      }
+
+      if (!markers.length) {
+        $("markerList").innerHTML = '<div class="p-meta">No strong transients detected — try lowering sensitivity.</div>';
+      } else {
+        $("markerList").replaceChildren(...markers.map((m, idx) => {
+          const d = document.createElement("div"); d.className = "mk-pill";
+          const s1 = document.createElement("span"); s1.textContent = `#${idx + 1}`;
+          const s2 = document.createTextNode(fmtTc(m.t));
+          d.append(s1, s2);
+          return d;
+        }));
+      }
+      $("statusLine").textContent = `Detected ${markers.length} beat cut markers · 0 bytes uploaded`;
+    }
+
+    async function decodeAudioFile(file) {
+      $("statusLine").textContent = `Decoding ${file.name} locally...`;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+        sampleRate = buf.sampleRate;
+        duration = buf.duration;
+        monoData = buf.getChannelData(0).slice();
+        ctx.close();
+        $("audMeta").textContent = `${file.name} · ${duration.toFixed(1)}s`;
+        detectBeats();
+      } catch {
+        $("statusLine").textContent = "Could not decode audio file in this browser.";
+      }
+    }
+
+    function loadDemoBeat() {
+      sampleRate = 22050;
+      duration = 8.0;
+      const len = Math.floor(sampleRate * duration);
+      monoData = new Float32Array(len);
+      // 120 BPM = 1 kick every 0.5s
+      for (let beat = 0; beat < 16; beat++) {
+        const start = Math.floor(beat * 0.5 * sampleRate);
+        for (let i = 0; i < 2200 && start + i < len; i++) {
+          const env = Math.exp(-i / 380);
+          monoData[start + i] = Math.sin(2 * Math.PI * (140 - i * 0.04) * (i / sampleRate)) * env * 0.9;
+        }
+      }
+      $("audMeta").textContent = "Synthetic 120 BPM · 8.0s";
+      detectBeats();
+    }
+
+    function downloadText(text, name, mime) {
+      const url = URL.createObjectURL(new Blob([text], { type: mime }));
+      const a = document.createElement("a"); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    $("pickBtn").addEventListener("click", (e) => { e.stopPropagation(); $("audInput").click(); });
+    $("sampleBtn").addEventListener("click", (e) => { e.stopPropagation(); loadDemoBeat(); });
+    $("dropzone").addEventListener("click", () => $("audInput").click());
+    $("dropzone").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("audInput").click(); } });
+    $("dropzone").addEventListener("dragover", (e) => { e.preventDefault(); $("dropzone").classList.add("is-drag"); });
+    $("dropzone").addEventListener("dragleave", () => $("dropzone").classList.remove("is-drag"));
+    $("dropzone").addEventListener("drop", (e) => { e.preventDefault(); $("dropzone").classList.remove("is-drag"); const f = e.dataTransfer.files?.[0]; if (f) decodeAudioFile(f); });
+    $("audInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) decodeAudioFile(f); });
+    $("sens").addEventListener("input", detectBeats);
+    $("minGap").addEventListener("input", detectBeats);
+
+    $("dlCsvBtn").addEventListener("click", () => {
+      const csv = ["Marker,Seconds,Timecode", ...markers.map((m, i) => `Cut ${i + 1},${m.t.toFixed(3)},${fmtTc(m.t)}`)].join("\n");
+      downloadText(csv, "beat-cut-markers.csv", "text/csv;charset=utf-8");
+    });
+    $("dlLabelsBtn").addEventListener("click", () => {
+      const txt = markers.map((m, i) => `${m.t.toFixed(4)}\t${m.t.toFixed(4)}\tBeat ${i + 1}`).join("\n");
+      downloadText(txt, "audacity-beat-labels.txt", "text/plain;charset=utf-8");
+    });
+  </script>
+</body>
+</html>
