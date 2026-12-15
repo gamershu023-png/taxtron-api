@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>PDF Page Reorderer, Splitter &amp; Blank-Page Remover · Belvoid</title>
+  <meta name="description" content="Reorder, rotate, split by page range, auto-detect blank pages, and rebuild PDFs completely offline in your browser with self-hosted PDF.js and pdf-lib. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/pdf-page-organizer.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="PDF Page Reorderer, Splitter &amp; Blank-Page Remover · Belvoid" />
+  <meta property="og:description" content="Reorder, rotate, split, and strip blank pages from local PDFs privately in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/pdf-page-organizer.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; margin-bottom:22px; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .drop { border:1px dashed var(--bm); border-radius:10px; background:var(--s2); padding:20px 14px; text-align:center; cursor:pointer; }
+    .drop:hover, .drop.is-drag { border-color:var(--gold); background:var(--s3); }
+    .drop-t { font-size:15px; font-weight:550; color:var(--ivory); }
+    .drop-s { margin-top:4px; font-family:var(--mono); font-size:11px; color:var(--dim); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover:not(:disabled) { border-color:var(--gold); color:var(--ivory); }
+    .tbtn:disabled { opacity:0.45; cursor:not-allowed; }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .tbtn-sm { min-height:28px; padding:3px 8px; font-size:11.5px; }
+    .tinp { background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:8px 11px; font-family:var(--mono); font-size:14px; min-width:180px; }
+    .tinp:focus { outline:none; border-color:var(--gold); }
+    .pages-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap:14px; }
+    .pg-card { background:var(--bg); border:1px solid var(--bh); border-radius:9px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+    .pg-card.is-removed { opacity:0.42; border-style:dashed; }
+    .pg-card.is-blank { border-color:var(--gold); }
+    .pg-head { display:flex; justify-content:space-between; align-items:center; font-family:var(--mono); font-size:11px; color:var(--muted); }
+    .pg-badge { color:#0c0b0a; background:var(--gold); padding:1px 6px; border-radius:4px; font-size:10px; font-weight:600; }
+    .pg-thumb { width:100%; aspect-ratio:3/4; background:#fff; border-radius:5px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+    .pg-thumb canvas { max-width:100%; max-height:100%; display:block; }
+    .pg-acts { display:flex; flex-wrap:wrap; gap:5px; }
+    @media (max-width:560px) { .panel { padding:15px; } .tinp { width:100%; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>PDF Page Organizer</span></nav>
+        <p class="kicker">Offline PDF Structure Editor</p>
+        <h1>PDF Page Reorderer, Splitter &amp; Blank-Page Remover</h1>
+        <p class="lede">Inspect local PDF thumbnails, auto-flag blank scanner pages by pixel variance, reorder or rotate individual pages, extract custom page ranges, and download a clean rebuilt PDF offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Powered by self-hosted PDF.js &amp; pdf-lib &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="PDF organizer workspace">
+      <div class="wrap">
+        <div class="panel">
+          <div class="p-head"><span class="p-lbl">1. Load Local PDF</span><span class="p-meta" id="docMeta">No PDF loaded</span></div>
+          <div class="drop" id="dropzone" tabindex="0" role="button" aria-label="Choose local PDF file">
+            <div class="drop-t">Drop a PDF file or click to browse</div>
+            <div class="drop-s">Renders locally with isEvalSupported disabled · Blank-page pixel detector</div>
+            <div class="row-btns" style="justify-content:center;">
+              <button type="button" class="tbtn tbtn-gold" id="pickBtn">Choose PDF</button>
+              <button type="button" class="tbtn" id="demoPdfBtn">Generate 4-Page Demo PDF</button>
+            </div>
+            <input type="file" id="pdfInput" accept="application/pdf,.pdf" class="sr-only" />
+          </div>
+
+          <div class="row-btns" style="margin-top:16px;">
+            <input type="text" id="rangeIn" class="tinp" placeholder="Keep range e.g. 1-2, 4" aria-label="Page range filter" />
+            <button type="button" class="tbtn" id="applyRangeBtn" disabled>Apply Range</button>
+            <button type="button" class="tbtn" id="dropBlanksBtn" disabled>Remove Blank Pages</button>
+            <button type="button" class="tbtn" id="keepAllBtn" disabled>Keep All</button>
+            <button type="button" class="tbtn" id="reverseBtn" disabled>Reverse Order</button>
+            <button type="button" class="tbtn tbtn-gold" id="exportPdfBtn" disabled>Download Rebuilt PDF</button>
+          </div>
+          <p class="p-meta" id="statusMsg" style="margin-top:10px;">0 bytes uploaded.</p>
+        </div>
+
+        <div class="panel">
+          <div class="p-head"><span class="p-lbl">2. Pages</span><span class="p-meta" id="pageStats">0 kept · 0 blank flagged</span></div>
+          <div class="pages-grid" id="pagesGrid">
+            <p class="p-meta">Load a PDF or generate the 4-page demo PDF to organize pages.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script src="/assets/vendor/pdfjs-3.11.174.min.js"></script>
+  <script src="/assets/vendor/pdf-lib-1.17.1.min.js"></script>
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "/assets/vendor/pdfjs-3.11.174.worker.min.js";
+    }
+
+    let sourceBytes = null;
+    let sourceName = "document.pdf";
+    let pages = []; // { origIndex, pageNum, rotation, keep, isBlank, canvas }
+    let loadSeq = 0;
+
+    function checkBlank(canvas) {
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let nonWhite = 0;
+      const total = canvas.width * canvas.height;
+      for (let i = 0; i < data.length; i += 4) {
+        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        if (lum < 242) nonWhite++;
+      }
+      return (nonWhite / Math.max(1, total)) < 0.003;
+    }
+
+    async function loadPdfBytes(bytes, name) {
+      if (!window.pdfjsLib || !window.PDFLib) {
+        $("statusMsg").textContent = "PDF libraries failed to initialize.";
+        return;
+      }
+      const seq = ++loadSeq;
+      sourceBytes = new Uint8Array(bytes);
+      sourceName = name || "document.pdf";
+      $("statusMsg").textContent = `Rendering ${sourceName} locally...`;
+
+      const loadingTask = window.pdfjsLib.getDocument({ data: sourceBytes.slice(), isEvalSupported: false });
+      const pdf = await loadingTask.promise;
+      const nextPages = [];
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        if (seq !== loadSeq) return;
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 0.45 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(60, Math.round(vp.width));
+        canvas.height = Math.max(80, Math.round(vp.height));
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        const isBlank = checkBlank(canvas);
+        nextPages.push({ origIndex: i - 1, pageNum: i, rotation: 0, keep: true, isBlank, canvas });
+      }
+      if (seq !== loadSeq) return;
+      pages = nextPages;
+
+      $("docMeta").textContent = `${sourceName} · ${pdf.numPages} pages`;
+      ["applyRangeBtn", "dropBlanksBtn", "keepAllBtn", "reverseBtn", "exportPdfBtn"].forEach((id) => { $(id).disabled = false; });
+      const blanks = pages.filter((p) => p.isBlank).length;
+      $("statusMsg").textContent = `Loaded ${pdf.numPages} page(s) locally (${blanks} blank page(s) detected). 0 bytes uploaded.`;
+      renderPages();
+    }
+
+    function renderPages() {
+      const grid = $("pagesGrid");
+      grid.textContent = "";
+      const kept = pages.filter((p) => p.keep).length;
+      const blanks = pages.filter((p) => p.isBlank).length;
+      $("pageStats").textContent = `${kept} of ${pages.length} kept · ${blanks} blank flagged`;
+
+      pages.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = `pg-card${p.keep ? "" : " is-removed"}${p.isBlank ? " is-blank" : ""}`;
+
+        const head = document.createElement("div");
+        head.className = "pg-head";
+        const lbl = document.createElement("span"); lbl.textContent = `Pos ${idx + 1} (Orig #${p.pageNum})`;
+        head.appendChild(lbl);
+        if (p.isBlank) {
+          const b = document.createElement("span"); b.className = "pg-badge"; b.textContent = "BLANK";
+          head.appendChild(b);
+        }
+
+        const thumb = document.createElement("div");
+        thumb.className = "pg-thumb";
+        p.canvas.style.transform = `rotate(${p.rotation}deg)`;
+        thumb.appendChild(p.canvas);
+
+        const acts = document.createElement("div");
+        acts.className = "pg-acts";
+        const mkBtn = (txt, fn, dis = false) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "tbtn tbtn-sm"; b.textContent = txt; b.disabled = dis;
+          b.onclick = fn;
+          return b;
+        };
+        acts.append(
+          mkBtn("←", () => { if (idx > 0) { [pages[idx - 1], pages[idx]] = [pages[idx], pages[idx - 1]]; renderPages(); } }, idx === 0),
+          mkBtn("→", () => { if (idx < pages.length - 1) { [pages[idx], pages[idx + 1]] = [pages[idx + 1], pages[idx]]; renderPages(); } }, idx === pages.length - 1),
+          mkBtn("Rot 90°", () => { p.rotation = (p.rotation + 90) % 360; renderPages(); }),
+          mkBtn(p.keep ? "Remove" : "Restore", () => { p.keep = !p.keep; renderPages(); })
+        );
+
+        card.append(head, thumb, acts);
+        grid.appendChild(card);
+      });
+    }
+
+    function parseRange(spec, max) {
+      const set = new Set();
+      for (const part of spec.split(",").map((s) => s.trim()).filter(Boolean)) {
+        const m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+        if (m) {
+          const a = Math.max(1, Math.min(max, Number(m[1])));
+          const b = Math.max(1, Math.min(max, Number(m[2])));
+          for (let i = Math.min(a, b); i <= Math.max(a, b); i++) set.add(i);
+        } else if (/^\d+$/.test(part)) {
+          const n = Number(part);
+          if (n >= 1 && n <= max) set.add(n);
+        }
+      }
+      return set;
+    }
+
+    async function generateDemoPdf() {
+      const doc = await window.PDFLib.PDFDocument.create();
+      const font = await doc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
+      const titles = ["Page 1 — Cover Summary", "", "Page 3 — Methodology & Notes", "Page 4 — Appendix Checklist"];
+      for (const t of titles) {
+        const pg = doc.addPage([420, 560]);
+        if (t) {
+          pg.drawText(t, { x: 40, y: 480, size: 18, font });
+          pg.drawText("Generated locally in browser memory via pdf-lib.", { x: 40, y: 440, size: 11, font });
+        }
+      }
+      const bytes = await doc.save();
+      await loadPdfBytes(bytes, "demo-4page-with-blank.pdf");
+    }
+
+    async function exportRebuiltPdf() {
+      const kept = pages.filter((p) => p.keep);
+      if (!kept.length || !sourceBytes) {
+        $("statusMsg").textContent = "Keep at least one page before exporting.";
+        return;
+      }
+      const srcDoc = await window.PDFLib.PDFDocument.load(sourceBytes);
+      const outDoc = await window.PDFLib.PDFDocument.create();
+      const copied = await outDoc.copyPages(srcDoc, kept.map((p) => p.origIndex));
+      copied.forEach((pg, idx) => {
+        const extra = kept[idx].rotation;
+        if (extra) pg.setRotation(window.PDFLib.degrees((pg.getRotation().angle + extra) % 360));
+        outDoc.addPage(pg);
+      });
+      const outBytes = await outDoc.save();
+      const url = URL.createObjectURL(new Blob([outBytes], { type: "application/pdf" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = sourceName.replace(/\.pdf$/i, "") + "-organized.pdf";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      $("statusMsg").textContent = `Downloaded rebuilt PDF with ${kept.length} page(s).`;
+    }
+
+    $("pickBtn").addEventListener("click", (e) => { e.stopPropagation(); $("pdfInput").click(); });
+    $("demoPdfBtn").addEventListener("click", (e) => { e.stopPropagation(); generateDemoPdf(); });
+    $("dropzone").addEventListener("click", () => $("pdfInput").click());
+    $("dropzone").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("pdfInput").click(); } });
+    $("dropzone").addEventListener("dragover", (e) => { e.preventDefault(); $("dropzone").classList.add("is-drag"); });
+    $("dropzone").addEventListener("dragleave", () => $("dropzone").classList.remove("is-drag"));
+    $("dropzone").addEventListener("drop", async (e) => {
+      e.preventDefault(); $("dropzone").classList.remove("is-drag");
+      const f = e.dataTransfer.files?.[0];
+      if (f) await loadPdfBytes(await f.arrayBuffer(), f.name);
+    });
+    $("pdfInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (f) await loadPdfBytes(await f.arrayBuffer(), f.name);
+    });
+    $("applyRangeBtn").addEventListener("click", () => {
+      const keepSet = parseRange($("rangeIn").value, pages.length);
+      if (!keepSet.size) { $("statusMsg").textContent = "Enter a valid page range like 1-2, 4."; return; }
+      pages.forEach((p, idx) => { p.keep = keepSet.has(idx + 1); });
+      renderPages();
+      $("statusMsg").textContent = `Applied range filter (${keepSet.size} page(s) kept).`;
+    });
+    $("dropBlanksBtn").addEventListener("click", () => {
+      let count = 0;
+      pages.forEach((p) => { if (p.isBlank && p.keep) { p.keep = false; count++; } });
+      renderPages();
+      $("statusMsg").textContent = count ? `Removed ${count} blank page(s).` : "No active blank pages to remove.";
+    });
+    $("keepAllBtn").addEventListener("click", () => { pages.forEach((p) => { p.keep = true; }); renderPages(); });
+    $("reverseBtn").addEventListener("click", () => { pages.reverse(); renderPages(); });
+    $("exportPdfBtn").addEventListener("click", exportRebuiltPdf);
+  </script>
+</body>
+</html>
