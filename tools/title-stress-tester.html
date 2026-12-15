@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>YouTube Title &amp; Curiosity-Gap Stress Tester · Belvoid</title>
+  <meta name="description" content="Preview YouTube title truncation across mobile, desktop, Shorts, and TV, score curiosity-gap clarity vs. clickbait fatigue, and inspect thumbnail feed cards locally. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/title-stress-tester.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="YouTube Title &amp; Curiosity-Gap Stress Tester · Belvoid" />
+  <meta property="og:description" content="Stress-test YouTube titles for truncation, hook front-loading, curiosity gap, and clickbait signals locally in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/title-stress-tester.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,410px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    label.f-lbl { display:block; margin-top:12px; margin-bottom:6px; font-family:var(--mono); font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:0.06em; }
+    .tinp, .tarea { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:10px 12px; font-family:var(--sans); font-size:15px; }
+    .tinp:focus, .tarea:focus { outline:none; border-color:var(--gold); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .scores { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .score-card { padding:11px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .score-card strong { display:block; font-family:var(--serif); font-size:28px; color:var(--ivory); line-height:1.1; }
+    .score-card span { font-family:var(--mono); font-size:10px; color:var(--dim); text-transform:uppercase; }
+    .feed-card { background:var(--bg); border:1px solid var(--bh); border-radius:10px; overflow:hidden; margin-bottom:14px; }
+    .thumb-wrap { position:relative; aspect-ratio:16/9; background:var(--s2); border-bottom:1px solid var(--bh); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .thumb-wrap img { width:100%; height:100%; object-fit:cover; display:none; }
+    .thumb-ph { font-family:var(--mono); font-size:12px; color:var(--dim); padding:12px; text-align:center; }
+    .dur-badge { position:absolute; right:8px; bottom:8px; padding:2px 6px; border-radius:4px; background:#0c0b0a; border:1px solid var(--bh); font-family:var(--mono); font-size:11px; color:var(--ivory); }
+    .feed-body { padding:12px 14px; }
+    .feed-title { font-size:15.5px; font-weight:600; color:var(--ivory); line-height:1.3; word-break:break-word; }
+    .feed-sub { margin-top:5px; font-family:var(--mono); font-size:11px; color:var(--dim); }
+    .trunc-list { display:grid; gap:10px; margin-bottom:14px; }
+    .trunc-item { padding:11px 13px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .trunc-top { display:flex; justify-content:space-between; gap:8px; font-family:var(--mono); font-size:10.5px; color:var(--dim); text-transform:uppercase; margin-bottom:5px; }
+    .trunc-top b { color:var(--gold); font-weight:500; }
+    .trunc-txt { font-size:14px; color:var(--ivory); line-height:1.35; word-break:break-word; }
+    .trunc-cut { color:var(--dim); text-decoration:line-through; }
+    .checks { display:grid; gap:8px; }
+    .chk { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-left:3px solid var(--gold); border-radius:7px; font-size:13.5px; color:var(--muted); }
+    .chk strong { color:var(--ivory); display:block; font-family:var(--mono); font-size:11px; text-transform:uppercase; margin-bottom:3px; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .scores { grid-template-columns: minmax(0,1fr); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>YouTube Title Stress Tester</span></nav>
+        <p class="kicker">Packaging &amp; CTR Diagnostics</p>
+        <h1>YouTube Title &amp; Curiosity-Gap Stress Tester</h1>
+        <p class="lede">Check exactly where your title truncates across Mobile, Desktop, Shorts, and TV, score curiosity-gap strength against clickbait fatigue, and preview with a local thumbnail image.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Zero uploads, zero API calls, instant local scoring.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Title stress tester workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Title &amp; Thumbnail</span><span class="p-meta" id="charCount">0 chars</span></div>
+            <label class="f-lbl" for="titleInput">Candidate Video Title</label>
+            <textarea id="titleInput" class="tarea" rows="3" placeholder="Type a video title to stress-test...">Why 91% of Indie Video Tools Fail Before Day 30 (And the 1 Fix That Worked)</textarea>
+
+            <label class="f-lbl" for="channelInput">Channel Name (Preview)</label>
+            <input type="text" id="channelInput" class="tinp" value="Belvoid Studio" />
+
+            <label class="f-lbl" for="thumbInput">Optional Local Thumbnail (16:9 Preview)</label>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="pickThumbBtn">Upload Local Thumbnail</button>
+              <button type="button" class="tbtn" id="sampleStrongBtn">Strong Curiosity</button>
+              <button type="button" class="tbtn" id="sampleBaitBtn">Clickbait Example</button>
+              <button type="button" class="tbtn" id="copyReportBtn">Copy Audit Report</button>
+            </div>
+            <input type="file" id="thumbInput" accept="image/*" class="sr-only" />
+            <p class="p-meta" id="statusMsg" style="margin-top:12px;">Live audit active. 0 bytes uploaded.</p>
+
+            <div class="feed-card" style="margin-top:16px;">
+              <div class="thumb-wrap">
+                <img id="thumbImg" alt="Local thumbnail preview" />
+                <div class="thumb-ph" id="thumbPh">16:9 Thumbnail Preview (Drop or choose local image)</div>
+                <span class="dur-badge">11:42</span>
+              </div>
+              <div class="feed-body">
+                <div class="feed-title" id="previewTitle"></div>
+                <div class="feed-sub" id="previewSub">Belvoid Studio · 24K views · 2 hours ago</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Truncation &amp; Curiosity Audit</span><span class="p-meta" id="verdictMeta">—</span></div>
+            <div class="scores">
+              <div class="score-card"><strong id="scOverall">—</strong><span>Packaging Score</span></div>
+              <div class="score-card"><strong id="scCuriosity">—</strong><span>Curiosity Gap</span></div>
+              <div class="score-card"><strong id="scBait">—</strong><span>Clickbait Risk</span></div>
+            </div>
+
+            <div class="trunc-list" id="truncList"></div>
+            <div class="checks" id="checkList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let thumbUrl = null;
+
+    const SURFACES = [
+      { name: "YouTube Shorts Overlay", limit: 42 },
+      { name: "Mobile Home Feed (Safe Cut)", limit: 58 },
+      { name: "Smart TV / Suggested Rail", limit: 65 },
+      { name: "Desktop Search & Browse", limit: 70 }
+    ];
+
+    const BAIT_PATTERNS = [
+      /\byou won'?t believe\b/i, /\bgone wrong\b/i, /\bshocking\b/i, /\binsane\b/i,
+      /\bmind[- ]?blown\b/i, /\b100% real\b/i, /\bsecret they don'?t want\b/i,
+      /\bwatch till the end\b/i, /\bdoctors hate\b/i, /\bbreaking the internet\b/i
+    ];
+
+    const CURIOSITY_SIGNALS = [
+      /\bwhy\b/i, /\bhow\b/i, /\bwhat happens\b/i, /\binstead of\b/i,
+      /\bwithout\b/i, /\bstopped\b/i, /\bfailed\b/i, /\btested\b/i,
+      /\btruth about\b/i, /\bvs\.?\b/i, /\bactually\b/i, /\bhidden\b/i
+    ];
+
+    function analyze() {
+      const raw = $("titleInput").value.trim();
+      const ch = $("channelInput").value.trim() || "Your Channel";
+      $("charCount").textContent = `${raw.length} chars · ${raw ? raw.split(/\s+/).length : 0} words`;
+      $("previewSub").textContent = `${ch} · 24K views · 2 hours ago`;
+      $("previewTitle").textContent = raw.length > 68 ? raw.slice(0, 67).trimEnd() + "…" : (raw || "Enter a title to preview");
+
+      // Truncation cards
+      const tList = $("truncList");
+      tList.textContent = "";
+      for (const s of SURFACES) {
+        const div = document.createElement("div");
+        div.className = "trunc-item";
+        const top = document.createElement("div");
+        top.className = "trunc-top";
+        const nm = document.createElement("span"); nm.textContent = s.name;
+        const st = document.createElement("b");
+        const overflow = Math.max(0, raw.length - s.limit);
+        st.textContent = overflow > 0 ? `Cuts ${overflow} chars at ${s.limit}` : `Fits cleanly (${raw.length}/${s.limit})`;
+        top.append(nm, st);
+
+        const txt = document.createElement("div");
+        txt.className = "trunc-txt";
+        if (overflow > 0) {
+          const vis = document.createElement("span"); vis.textContent = raw.slice(0, s.limit) + "… ";
+          const cut = document.createElement("span"); cut.className = "trunc-cut"; cut.textContent = raw.slice(s.limit);
+          txt.append(vis, cut);
+        } else {
+          txt.textContent = raw || "—";
+        }
+        div.append(top, txt);
+        tList.appendChild(div);
+      }
+
+      // Scoring
+      let curiosity = 40;
+      let baitRisk = 5;
+      const checks = [];
+
+      const hasNumber = /\d/.test(raw);
+      if (hasNumber) { curiosity += 15; checks.push(["Specificity Anchor", "Contains a concrete number or timeframe, which raises viewer trust and CTR."]); }
+      else { checks.push(["Consider a Concrete Anchor", "Adding a specific number, cost, or duration often sharpens the value promise."]); }
+
+      const cueHits = CURIOSITY_SIGNALS.filter((re) => re.test(raw)).length;
+      if (cueHits >= 1) {
+        curiosity += Math.min(28, cueHits * 16);
+        checks.push(["Curiosity Loop Detected", `Uses ${cueHits} open-loop framing signal(s) that invite an explanation without spoiling the payoff.`]);
+      } else {
+        checks.push(["Flat Framing", "No strong open-loop trigger (e.g., why, without, tested, vs., instead of). Consider framing a clear contrast or question."]);
+      }
+
+      const first38 = raw.slice(0, 38);
+      const hookFront = /\d/.test(first38) || CURIOSITY_SIGNALS.some((re) => re.test(first38));
+      if (hookFront) {
+        curiosity += 12;
+        checks.push(["Hook Front-Loaded", `Core tension appears inside the first 38 characters ("${first38}"), surviving mobile and Shorts truncation.`]);
+      } else if (raw.length > 42) {
+        checks.push(["Late Payoff Risk", "Your strongest hook words appear late in the title. Move the main subject or stakes into the first 40 characters."]);
+      }
+
+      const baitHits = BAIT_PATTERNS.filter((re) => re.test(raw)).length;
+      if (baitHits > 0) {
+        baitRisk += baitHits * 28;
+        checks.push(["Clickbait Cliché Warning", `Detected ${baitHits} overused clickbait phrase(s). High-retention audiences tend to skip generic hype.`]);
+      }
+
+      const words = raw.split(/\s+/).filter(Boolean);
+      const allCapsWords = words.filter((w) => w.length >= 3 && w === w.toUpperCase() && /[A-Z]/.test(w)).length;
+      if (allCapsWords >= 3) {
+        baitRisk += 25;
+        checks.push(["Excessive ALL-CAPS", `${allCapsWords} words are fully capitalized. Limit emphasis to 0–1 key word so the title reads credibly.`]);
+      }
+      if ((raw.match(/[!?]{2,}/g) || []).length > 0) {
+        baitRisk += 18;
+        checks.push(["Punctuation Shouting", "Repeated exclamation or question marks trigger spam/clickbait fatigue."]);
+      }
+      if (raw.length > 70) {
+        checks.push(["Desktop Truncation", `At ${raw.length} characters, this title will clip on desktop feeds (70-char safe zone). Trim by ${raw.length - 66} chars.`]);
+      } else if (raw.length < 22 && raw.length > 0) {
+        checks.push(["Very Short Title", "Ultra-short titles work only when the thumbnail carries the full curiosity premise."]);
+      }
+
+      curiosity = Math.max(0, Math.min(100, curiosity));
+      baitRisk = Math.max(0, Math.min(100, baitRisk));
+      const lengthPenalty = raw.length > 72 ? Math.min(20, raw.length - 72) : 0;
+      const overall = raw ? Math.max(0, Math.min(100, Math.round(curiosity * 0.85 + 20 - baitRisk * 0.55 - lengthPenalty))) : 0;
+
+      $("scOverall").textContent = `${overall}/100`;
+      $("scCuriosity").textContent = `${curiosity}/100`;
+      $("scBait").textContent = `${baitRisk}%`;
+      $("verdictMeta").textContent = overall >= 75 ? "Strong packaging" : overall >= 50 ? "Needs tightening" : "High rewrite priority";
+
+      const cList = $("checkList");
+      cList.textContent = "";
+      for (const [heading, detail] of checks) {
+        const div = document.createElement("div");
+        div.className = "chk";
+        const st = document.createElement("strong"); st.textContent = heading;
+        const p = document.createElement("span"); p.textContent = detail;
+        div.append(st, p);
+        cList.appendChild(div);
+      }
+    }
+
+    function handleThumb(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+      thumbUrl = URL.createObjectURL(file);
+      const img = $("thumbImg");
+      img.src = thumbUrl;
+      img.style.display = "block";
+      $("thumbPh").style.display = "none";
+      $("statusMsg").textContent = `Loaded local thumbnail ${file.name}. 0 bytes uploaded.`;
+    }
+
+    $("titleInput").addEventListener("input", analyze);
+    $("channelInput").addEventListener("input", analyze);
+    $("pickThumbBtn").addEventListener("click", () => $("thumbInput").click());
+    $("thumbInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) handleThumb(f); });
+    $("sampleStrongBtn").addEventListener("click", () => {
+      $("titleInput").value = "I Cut 14 Hours of Editing Down to 22 Minutes Without Plugins";
+      analyze();
+    });
+    $("sampleBaitBtn").addEventListener("click", () => {
+      $("titleInput").value = "INSANE SECRET TRICK!! YOU WON'T BELIEVE WHAT HAPPENED WHEN I TRIED THIS GONE WRONG WATCH TILL THE END";
+      analyze();
+    });
+    $("copyReportBtn").addEventListener("click", async () => {
+      const report = [
+        `Title: ${$("titleInput").value.trim()}`,
+        `Packaging: ${$("scOverall").textContent} | Curiosity: ${$("scCuriosity").textContent} | Clickbait Risk: ${$("scBait").textContent}`,
+        `Mobile (58ch): ${$("titleInput").value.trim().slice(0, 58)}`
+      ].join("\n");
+      try { await navigator.clipboard.writeText(report); $("statusMsg").textContent = "Copied audit report to clipboard."; }
+      catch { $("statusMsg").textContent = "Clipboard unavailable in this context."; }
+    });
+
+    analyze();
+  </script>
+</body>
+</html>
