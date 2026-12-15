@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Local .env Secret &amp; Leak Scanner · Belvoid</title>
+  <meta name="description" content="Scan .env files, configs, and code snippets locally for leaked API keys, database credentials, private keys, and high-entropy secrets, then generate a clean .env.example offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/env-leak-scanner.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Local .env Secret &amp; Leak Scanner · Belvoid" />
+  <meta property="og:description" content="Detect leaked API keys, tokens, and high-entropy secrets in .env files offline and export a sanitized .env.example. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/env-leak-scanner.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    textarea { width:100%; min-height:240px; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:10px 12px; font-family:var(--mono); font-size:12.5px; line-height:1.5; resize:vertical; }
+    textarea:focus { outline:none; border-color:var(--gold); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .stat strong { display:block; font-family:var(--serif); font-size:26px; color:var(--ivory); line-height:1.1; }
+    .stat span { font-family:var(--mono); font-size:10px; color:var(--dim); text-transform:uppercase; }
+    .hits { display:grid; gap:8px; max-height:230px; overflow-y:auto; margin-bottom:14px; }
+    .hit { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-left:3px solid var(--gold); border-radius:7px; font-family:var(--mono); font-size:12px; }
+    .hit-top { display:flex; justify-content:space-between; gap:8px; color:var(--gold); font-size:11px; text-transform:uppercase; margin-bottom:3px; }
+    .hit-val { color:var(--ivory); word-break:break-all; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .stats { grid-template-columns: minmax(0,1fr); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>.env Secret &amp; Leak Scanner</span></nav>
+        <p class="kicker">Pre-Commit Security Check</p>
+        <h1>Local .env Secret &amp; Leak Scanner</h1>
+        <p class="lede">Audit .env files, YAML configs, or source snippets offline against 20+ known secret signatures and Shannon entropy thresholds, then export a sanitized .env.example template in one click.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Never paste real API keys onto online validators &middot; Zero network calls.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Env leak scanner workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. .env / Config Input</span><span class="p-meta" id="lineMeta">0 lines</span></div>
+            <textarea id="envIn" placeholder="Paste .env, config, or source snippet to scan locally..."></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="scanBtn">Scan for Secrets</button>
+              <button type="button" class="tbtn" id="pickBtn">Load Local File</button>
+              <button type="button" class="tbtn" id="sampleBtn">Load Test .env</button>
+            </div>
+            <input type="file" id="fileInput" accept=".env,.txt,.yml,.yaml,.json,.js,.ts,.py" class="sr-only" />
+            <p class="p-meta" id="statusMsg" style="margin-top:10px;">0 bytes uploaded.</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Findings &amp; Redacted .env.example</span><span class="p-meta" id="riskMeta">—</span></div>
+            <div class="stats">
+              <div class="stat"><strong id="stTotal">0</strong><span>Secrets Found</span></div>
+              <div class="stat"><strong id="stHigh">0</strong><span>Critical Matches</span></div>
+              <div class="stat"><strong id="stEntropy">0</strong><span>High Entropy</span></div>
+            </div>
+            <div class="hits" id="hitList"></div>
+            <textarea id="exampleOut" readonly style="min-height:145px;" aria-label="Sanitized .env.example output"></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="copyExBtn">Copy .env.example</button>
+              <button type="button" class="tbtn" id="dlExBtn">Download .env.example</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    const RULES = [
+      { name: "AWS Access Key ID", sev: "CRITICAL", re: /\bAKIA[0-9A-Z]{16}\b/g },
+      { name: "GitHub Token", sev: "CRITICAL", re: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b/g },
+      { name: "Stripe Secret Key", sev: "CRITICAL", re: /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g },
+      { name: "Razorpay Secret/Key", sev: "CRITICAL", re: /\brzp_(?:live|test)_[A-Za-z0-9]{10,}\b/g },
+      { name: "OpenAI / AI Provider Key", sev: "CRITICAL", re: /\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b/g },
+      { name: "Google API Key", sev: "HIGH", re: /\bAIza[0-9A-Za-z_-]{35}\b/g },
+      { name: "Slack Token", sev: "CRITICAL", re: /\bxox[baprs]-[A-Za-z0-9-]{16,}\b/g },
+      { name: "Private Key PEM Header", sev: "CRITICAL", re: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g },
+      { name: "Database URL with Password", sev: "CRITICAL", re: /\b(?:postgres(?:ql)?|mongodb(?:\+srv)?|mysql|redis):\/\/[^:\s/]+:[^@\s/]+@[^\s]+/gi },
+      { name: "JWT Bearer Token", sev: "HIGH", re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g }
+    ];
+
+    const SENSITIVE_KEY_RE = /(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE|AUTH|CREDENTIAL|WEBHOOK)/i;
+
+    function shannonEntropy(str) {
+      const freq = new Map();
+      for (const ch of str) freq.set(ch, (freq.get(ch) || 0) + 1);
+      let ent = 0;
+      for (const c of freq.values()) {
+        const p = c / str.length;
+        ent -= p * Math.log2(p);
+      }
+      return ent;
+    }
+
+    function maskSecret(val) {
+      if (val.length <= 10) return "***";
+      return `${val.slice(0, 4)}…${val.slice(-4)} (${val.length} chars)`;
+    }
+
+    function scan() {
+      const raw = $("envIn").value;
+      const lines = raw.split(/\r?\n/);
+      $("lineMeta").textContent = `${lines.length} lines`;
+
+      const hits = [];
+      const redactedLines = [];
+      let critCount = 0;
+      let entCount = 0;
+
+      lines.forEach((line, idx) => {
+        const lineNum = idx + 1;
+        let flagged = false;
+        for (const rule of RULES) {
+          rule.re.lastIndex = 0;
+          let m;
+          while ((m = rule.re.exec(line)) !== null) {
+            hits.push({ line: lineNum, rule: rule.name, sev: rule.sev, preview: maskSecret(m[0]) });
+            if (rule.sev === "CRITICAL") critCount++;
+            flagged = true;
+          }
+        }
+
+        const kv = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+?)\s*$/);
+        if (kv) {
+          const key = kv[1];
+          const val = kv[2].replace(/^['"]|['"]$/g, "");
+          if (!flagged && val.length >= 16 && !/^REPLACE_WITH_|^your_|^example/i.test(val)) {
+            const ent = shannonEntropy(val);
+            if ((SENSITIVE_KEY_RE.test(key) && ent >= 3.2) || ent >= 4.2) {
+              entCount++;
+              flagged = true;
+              hits.push({ line: lineNum, rule: `High Entropy (${ent.toFixed(2)} bits/ch)`, sev: "ENTROPY", preview: `${key}=${maskSecret(val)}` });
+            }
+          }
+          redactedLines.push(flagged || SENSITIVE_KEY_RE.test(key) ? `${key}=REPLACE_WITH_${key}` : line);
+        } else {
+          redactedLines.push(flagged ? `# [REDACTED SECRET ON LINE ${lineNum}]` : line);
+        }
+      });
+
+      $("stTotal").textContent = String(hits.length);
+      $("stHigh").textContent = String(critCount);
+      $("stEntropy").textContent = String(entCount);
+      $("riskMeta").textContent = hits.length ? "Do not commit raw file" : "No obvious secrets detected";
+      $("exampleOut").value = redactedLines.join("\n");
+
+      const list = $("hitList");
+      list.textContent = "";
+      if (!hits.length) {
+        const d = document.createElement("div"); d.className = "hit";
+        d.textContent = "Clean scan: 0 known secret signatures or high-entropy credentials detected.";
+        list.appendChild(d);
+      } else {
+        for (const h of hits) {
+          const d = document.createElement("div"); d.className = "hit";
+          const top = document.createElement("div"); top.className = "hit-top";
+          const l = document.createElement("span"); l.textContent = `${h.sev} · ${h.rule}`;
+          const r = document.createElement("span"); r.textContent = `Line ${h.line}`;
+          top.append(l, r);
+          const v = document.createElement("div"); v.className = "hit-val"; v.textContent = h.preview;
+          d.append(top, v);
+          list.appendChild(d);
+        }
+      }
+    }
+
+    $("scanBtn").addEventListener("click", scan);
+    $("pickBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      $("envIn").value = await f.text();
+      $("statusMsg").textContent = `Scanned ${f.name} locally. 0 bytes uploaded.`;
+      scan();
+    });
+    $("sampleBtn").addEventListener("click", () => {
+      $("envIn").value = [
+        "NODE_ENV=production",
+        "PORT=3000",
+        "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE",
+        "STRIPE_SECRET_KEY=sk_test_51MockDemoKey9876543210abcdef",
+        "DATABASE_URL=postgres://admin:S3cr3tP4ssw0rd@db.internal:5432/app",
+        "WEBHOOK_SIGNING_SECRET=9f8a7c6b5e4d3a2f1c0b9e8d7a6c5b4a"
+      ].join("\n");
+      scan();
+    });
+    $("copyExBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("exampleOut").value); $("statusMsg").textContent = "Copied sanitized .env.example."; }
+      catch { $("statusMsg").textContent = "Clipboard unavailable."; }
+    });
+    $("dlExBtn").addEventListener("click", () => {
+      const url = URL.createObjectURL(new Blob([$("exampleOut").value], { type: "text/plain;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = ".env.example";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    $("sampleBtn").click();
+  </script>
+</body>
+</html>
