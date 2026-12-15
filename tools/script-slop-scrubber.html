@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>AI-Slop &amp; Overused-Phrase Scrubber for Scripts · Belvoid</title>
+  <meta name="description" content="Flag repetitive AI filler tropes, cliché hooks, and robotic transitions in pasted video scripts or essays locally and apply direct human-sounding replacements. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/script-slop-scrubber.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="AI-Slop &amp; Overused-Phrase Scrubber for Scripts · Belvoid" />
+  <meta property="og:description" content="Detect and scrub repetitive AI clichés, robotic transitions, and filler phrases from scripts locally in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/script-slop-scrubber.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); --gt:rgba(214,170,92,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(36px,5.2vw,62px); line-height:1.04; max-width:19ch; }
+    .tool-hero .lede { margin-top:16px; max-width:660px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:28px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; }
+    .tbtn:hover:not(:disabled) { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .btn-row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+    .t-textarea { width:100%; min-height:280px; padding:12px; border-radius:8px; border:1px solid var(--bm); background:var(--bg); color:var(--ivory); font-family:var(--sans); font-size:15px; line-height:1.65; resize:vertical; }
+    .stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .stat strong { display:block; font-family:var(--serif); font-size:28px; color:var(--ivory); line-height:1.1; }
+    .stat span { font-family:var(--mono); font-size:10px; color:var(--dim); text-transform:uppercase; }
+    .hl-box { padding:14px; background:var(--bg); border:1px solid var(--bh); border-radius:9px; font-size:15px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--text); min-height:140px; margin-bottom:14px; }
+    .hl-box mark { background:var(--gt); color:var(--ivory); border-bottom:2px solid var(--gold); padding:0 2px; border-radius:2px; }
+    .hit-list { display:grid; gap:8px; max-height:220px; overflow-y:auto; }
+    .hit-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; background:var(--bg); border:1px solid var(--bh); border-radius:7px; font-family:var(--mono); font-size:12px; }
+    .hit-row b { color:var(--gold); font-weight:500; }
+    .hit-row span { color:var(--muted); }
+    .export-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid var(--bh); }
+    .export-btns { display:flex; flex-wrap:wrap; gap:8px; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .stats { grid-template-columns: minmax(0,1fr); } .export-btns { width:100%; } .export-btns .tbtn { flex:1 1 auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>AI-Slop &amp; Overused-Phrase Scrubber</span></nav>
+        <p class="kicker">Human-Voice Script Editor</p>
+        <h1>AI-Slop &amp; Overused-Phrase Scrubber</h1>
+        <p class="lede">Flag repetitive AI filler tropes, cliché YouTube hooks, and robotic transitions in pasted video scripts or essays locally before recording or publishing.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Scanned locally with zero cloud detectors &middot; Zero uploads &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Script scrubber workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Draft Script or Essay</span><span class="p-meta" id="wordMeta">0 words</span></div>
+            <div class="btn-row">
+              <button type="button" class="tbtn tbtn-gold" id="sampleBtn">Load AI-Slop Sample</button>
+              <button type="button" class="tbtn" id="pickBtn">Upload .txt / .md</button>
+              <button type="button" class="tbtn" id="clearBtn">Clear</button>
+              <input type="file" id="fileInput" accept=".txt,.md" class="sr-only" />
+            </div>
+            <textarea id="scriptInput" class="t-textarea" placeholder="Paste your video script, newsletter, or essay draft..."></textarea>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Highlighted Tropes &amp; Clean Rewrite</span><span class="p-meta" id="slopMeta">0 hits</span></div>
+            <div class="stats">
+              <div class="stat"><strong id="stHits">0</strong><span>Clichés flagged</span></div>
+              <div class="stat"><strong id="stScore">100%</strong><span>Human-voice score</span></div>
+              <div class="stat"><strong id="stEmDash">0</strong><span>Em-dash crutches</span></div>
+            </div>
+            <div class="hl-box" id="hlBox">Paste a script to inspect AI filler tropes and cliché transitions.</div>
+            <div class="hit-list" id="hitList"></div>
+            <div class="export-bar">
+              <span class="p-meta" id="statusLine">Ready · 0 bytes uploaded</span>
+              <div class="export-btns">
+                <button type="button" class="tbtn tbtn-gold" id="scrubBtn">Auto-Scrub Script</button>
+                <button type="button" class="tbtn" id="copyBtn">Copy Clean Script</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    const RULES = [
+      { re: /\bin today'?s fast-paced (?:world|digital landscape|era)\b/gi, rep: "today", why: "Overused AI opener" },
+      { re: /\bdelve(?:s|d|ing)? into\b/gi, rep: "look at", why: "Classic AI verb" },
+      { re: /\blet'?s dive (?:right )?in(?:to)?\b/gi, rep: "here is", why: "Cliché video intro" },
+      { re: /\bgame[- ]changer\b/gi, rep: "big shift", why: "Hollow hype noun" },
+      { re: /\bunlock(?:ing)? the (?:full )?potential of\b/gi, rep: "get more from", why: "Marketing fluff" },
+      { re: /\bnot just\b([^.!?\n]{2,50})\bbut also\b/gi, rep: "$1 and", why: "Robotic contrast cadence" },
+      { re: /\bin conclusion,?\s*/gi, rep: "", why: "Stiff essay transition" },
+      { re: /\bfurthermore,?\s*/gi, rep: "Also, ", why: "Stiff transition" },
+      { re: /\bmoreover,?\s*/gi, rep: "Plus, ", why: "Stiff transition" },
+      { re: /\bit'?s important to note that\s*/gi, rep: "", why: "Wordy throat-clearing" },
+      { re: /\bit'?s worth noting that\s*/gi, rep: "", why: "Wordy throat-clearing" },
+      { re: /\bseamless(?:ly)?\b/gi, rep: "smoothly", why: "Overused tech adjective" },
+      { re: /\bcutting[- ]edge\b/gi, rep: "modern", why: "Cliché buzzword" },
+      { re: /\btapestry of\b/gi, rep: "mix of", why: "Classic AI metaphor" },
+      { re: /\btestament to\b/gi, rep: "proof of", why: "Overused AI phrase" },
+      { re: /\belevate your\b/gi, rep: "improve your", why: "Generic copywriting verb" },
+      { re: /\bleverage\b/gi, rep: "use", why: "Corporate jargon" },
+      { re: /\bnavigate the complexities of\b/gi, rep: "handle", why: "Wordy AI filler" },
+      { re: /\bwithout further ado,?\s*/gi, rep: "", why: "Stale YouTube hook filler" },
+      { re: /\bin this video,? we'?re going to\b/gi, rep: "I will", why: "Slow opening cadence" },
+      { re: /\bimagine a world where\b/gi, rep: "Picture this:", why: "Cliché storytelling hook" },
+      { re: /\bparamount\b/gi, rep: "essential", why: "Stiff synonym" },
+      { re: /\bmeticulously crafted\b/gi, rep: "carefully built", why: "AI product-copy trope" }
+    ];
+
+    function scan() {
+      const text = $("scriptInput").value;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      $("wordMeta").textContent = `${words} words`;
+
+      const matches = [];
+      for (const r of RULES) {
+        r.re.lastIndex = 0;
+        let m;
+        while ((m = r.re.exec(text)) !== null) {
+          matches.push({ start: m.index, end: m.index + m[0].length, found: m[0], rep: r.rep, why: r.why });
+        }
+      }
+      matches.sort((a, b) => a.start - b.start);
+      // Merge overlapping spans
+      const cleanMatches = [];
+      for (const m of matches) {
+        if (!cleanMatches.length || m.start >= cleanMatches[cleanMatches.length - 1].end) cleanMatches.push(m);
+      }
+
+      const emDashes = (text.match(/—/g) || []).length;
+      const frag = document.createDocumentFragment();
+      let pos = 0;
+      for (const m of cleanMatches) {
+        if (m.start > pos) frag.appendChild(document.createTextNode(text.slice(pos, m.start)));
+        const mk = document.createElement("mark");
+        mk.textContent = text.slice(m.start, m.end);
+        mk.title = `${m.why} → "${m.rep || "(delete)"}"`;
+        frag.appendChild(mk);
+        pos = m.end;
+      }
+      if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+
+      if (!text.trim()) {
+        $("hlBox").textContent = "Paste a script to inspect AI filler tropes and cliché transitions.";
+      } else {
+        $("hlBox").replaceChildren(frag);
+      }
+
+      const penalty = cleanMatches.length * 9 + Math.max(0, emDashes - 2) * 3;
+      const score = words ? Math.max(5, 100 - penalty) : 100;
+
+      $("stHits").textContent = String(cleanMatches.length);
+      $("stScore").textContent = `${score}%`;
+      $("stEmDash").textContent = String(emDashes);
+      $("slopMeta").textContent = `${cleanMatches.length} ${cleanMatches.length === 1 ? "flag" : "flags"}`;
+
+      $("hitList").replaceChildren(...cleanMatches.map((m) => {
+        const row = document.createElement("div"); row.className = "hit-row";
+        const b = document.createElement("b"); b.textContent = `"${m.found}" → ${m.rep ? `"${m.rep}"` : "remove"}`;
+        const s = document.createElement("span"); s.textContent = m.why;
+        row.append(b, s);
+        return row;
+      }));
+      $("statusLine").textContent = `Scanned ${words} words locally · ${cleanMatches.length} tropes flagged`;
+    }
+
+    $("scrubBtn").addEventListener("click", () => {
+      let text = $("scriptInput").value;
+      for (const r of RULES) text = text.replace(r.re, r.rep);
+      text = text.replace(/[ \t]{2,}/g, " ").replace(/\n[ \t]+/g, "\n").trim();
+      $("scriptInput").value = text;
+      scan();
+      $("statusLine").textContent = "Scrubbed flagged AI tropes locally · review for natural flow";
+    });
+
+    $("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("scriptInput").value);
+        $("copyBtn").textContent = "Copied";
+        setTimeout(() => { $("copyBtn").textContent = "Copy Clean Script"; }, 1400);
+      } catch {}
+    });
+
+    $("sampleBtn").addEventListener("click", () => {
+      $("scriptInput").value = `In today's fast-paced digital landscape, without further ado, let's dive into a cutting-edge game-changer for video editors.\n\nIt's important to note that this meticulously crafted workflow lets you seamlessly leverage local Canvas tools to unlock the full potential of your studio.\n\nFurthermore, it's worth noting that keeping your footage offline is a testament to privacy — and elevates your editing speed.\n\nIn conclusion, let's delve into how to navigate the complexities of local audio tools.`;
+      scan();
+    });
+
+    $("pickBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { $("scriptInput").value = await f.text(); scan(); } });
+    $("clearBtn").addEventListener("click", () => { $("scriptInput").value = ""; scan(); });
+    $("scriptInput").addEventListener("input", scan);
+  </script>
+</body>
+</html>
