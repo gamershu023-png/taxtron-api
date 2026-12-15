@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Offline Decision Matrix &amp; Trade-Off Scorer · Belvoid</title>
+  <meta name="description" content="Compare options across weighted criteria (1–10) with live normalized scores, rank order, winning margin, localStorage persistence, and Markdown or JSON export offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/decision-matrix-scorer.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Offline Decision Matrix &amp; Trade-Off Scorer · Belvoid" />
+  <meta property="og:description" content="Build weighted decision matrices locally to rank tech stacks, job offers, or purchases transparently offline. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/decision-matrix-scorer.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; margin-bottom:22px; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .tbl-wrap { overflow:auto; border:1px solid var(--bh); border-radius:8px; background:var(--bg); }
+    table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; }
+    th, td { padding:9px 10px; border-bottom:1px solid var(--bh); text-align:left; vertical-align:middle; }
+    th { background:var(--s2); color:var(--gold); text-transform:uppercase; font-size:10.5px; }
+    .cell-inp { width:100%; min-width:72px; background:var(--s2); border:1px solid var(--bm); border-radius:6px; color:var(--ivory); padding:6px 8px; font-family:var(--mono); font-size:13px; }
+    .cell-num { width:64px; text-align:center; }
+    .cell-inp:focus { outline:none; border-color:var(--gold); }
+    .ranks { display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
+    .rk-card { padding:14px; background:var(--bg); border:1px solid var(--bh); border-radius:9px; }
+    .rk-card.is-win { border-color:var(--gold); }
+    .rk-pos { font-family:var(--mono); font-size:11px; color:var(--gold); text-transform:uppercase; }
+    .rk-name { font-family:var(--serif); font-size:26px; color:var(--ivory); line-height:1.15; margin-top:4px; }
+    .rk-score { margin-top:6px; font-family:var(--mono); font-size:13px; color:var(--muted); }
+    .rk-bar { margin-top:8px; height:6px; background:var(--s2); border-radius:3px; overflow:hidden; }
+    .rk-fill { height:100%; background:var(--gold); }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Decision Matrix Scorer</span></nav>
+        <p class="kicker">Weighted Trade-Off Engine</p>
+        <h1>Offline Decision Matrix &amp; Trade-Off Scorer</h1>
+        <p class="lede">Assign importance weights (1–10) to criteria and score competing options side-by-side to compute transparent normalized rankings, winning margins, and clean Markdown tables offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Saved locally in localStorage &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Decision matrix workspace">
+      <div class="wrap">
+        <div class="panel">
+          <div class="p-head"><span class="p-lbl">1. Ranked Verdict</span><span class="p-meta" id="verdictMeta">—</span></div>
+          <div class="ranks" id="rankGrid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="p-head"><span class="p-lbl">2. Criteria Weights &amp; Option Scores (1–10)</span><span class="p-meta" id="dimMeta">0 × 0</span></div>
+          <div class="row-btns">
+            <button type="button" class="tbtn tbtn-gold" id="addCritBtn">+ Add Criterion</button>
+            <button type="button" class="tbtn" id="addOptBtn">+ Add Option</button>
+            <button type="button" class="tbtn" id="presetStackBtn">Tech Stack Preset</button>
+            <button type="button" class="tbtn" id="presetOfferBtn">Job Offer Preset</button>
+            <button type="button" class="tbtn" id="exportMdBtn">Export Markdown</button>
+            <button type="button" class="tbtn" id="exportJsonBtn">Export JSON</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead id="matHead"></thead>
+              <tbody id="matBody"></tbody>
+            </table>
+          </div>
+          <p class="p-meta" id="statusMsg" style="margin-top:10px;">Scores normalize automatically to a 0–100 scale.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const KEY = "belvoid_decision_matrix_v1";
+
+    const STACK_PRESET = {
+      options: ["Local-First Static", "Node + Postgres", "Managed PaaS"],
+      criteria: [
+        { name: "Zero Compute Cost", weight: 10, scores: [10, 6, 4] },
+        { name: "Privacy / Zero Uploads", weight: 9, scores: [10, 5, 5] },
+        { name: "Ship Speed", weight: 8, scores: [9, 6, 8] },
+        { name: "Cross-Device Sync", weight: 5, scores: [4, 9, 9] }
+      ]
+    };
+
+    const OFFER_PRESET = {
+      options: ["Early Startup", "Mid-Stage Product", "Remote Consulting"],
+      criteria: [
+        { name: "Base Compensation", weight: 9, scores: [6, 8, 9] },
+        { name: "Learning Velocity", weight: 9, scores: [10, 8, 7] },
+        { name: "Work-Life Balance", weight: 7, scores: [5, 8, 8] },
+        { name: "Stability", weight: 6, scores: [4, 9, 6] }
+      ]
+    };
+
+    let model = structuredClone(STACK_PRESET);
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(model)); } catch {} }
+    function load() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) { const p = JSON.parse(raw); if (p && Array.isArray(p.options) && Array.isArray(p.criteria)) return p; }
+      } catch {}
+      return structuredClone(STACK_PRESET);
+    }
+
+    function computeRanks() {
+      const totalW = Math.max(1, model.criteria.reduce((s, c) => s + (Number(c.weight) || 0), 0));
+      return model.options.map((name, oi) => {
+        const weighted = model.criteria.reduce((s, c) => s + (Number(c.weight) || 0) * (Number(c.scores[oi]) || 0), 0);
+        const pct = Number(((weighted / (totalW * 10)) * 100).toFixed(1));
+        return { name, oi, pct, weighted };
+      }).sort((a, b) => b.pct - a.pct);
+    }
+
+    function renderRanks() {
+      const ranks = computeRanks();
+      const grid = $("rankGrid");
+      grid.textContent = "";
+      const margin = ranks.length >= 2 ? (ranks[0].pct - ranks[1].pct).toFixed(1) : "0.0";
+      $("verdictMeta").textContent = ranks.length ? `Leader: ${ranks[0].name} (+${margin} pts)` : "No options";
+      $("dimMeta").textContent = `${model.criteria.length} criteria × ${model.options.length} options`;
+
+      ranks.forEach((r, idx) => {
+        const card = document.createElement("div");
+        card.className = `rk-card${idx === 0 ? " is-win" : ""}`;
+        const pos = document.createElement("div"); pos.className = "rk-pos"; pos.textContent = idx === 0 ? "#1 Recommended" : `Rank #${idx + 1}`;
+        const nm = document.createElement("div"); nm.className = "rk-name"; nm.textContent = r.name;
+        const sc = document.createElement("div"); sc.className = "rk-score"; sc.textContent = `${r.pct} / 100 (${r.weighted} raw pts)`;
+        const bar = document.createElement("div"); bar.className = "rk-bar";
+        const fill = document.createElement("div"); fill.className = "rk-fill"; fill.style.width = `${Math.max(4, Math.min(100, r.pct))}%`;
+        bar.appendChild(fill);
+        card.append(pos, nm, sc, bar);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderTable() {
+      const thead = $("matHead"); thead.textContent = "";
+      const htr = document.createElement("tr");
+      const th1 = document.createElement("th"); th1.textContent = "Criterion";
+      const th2 = document.createElement("th"); th2.textContent = "Weight (1–10)";
+      htr.append(th1, th2);
+
+      model.options.forEach((opt, oi) => {
+        const th = document.createElement("th");
+        const inp = document.createElement("input");
+        inp.type = "text"; inp.className = "cell-inp"; inp.value = opt; inp.ariaLabel = `Option ${oi + 1} name`;
+        inp.addEventListener("input", () => { model.options[oi] = inp.value || `Option ${oi + 1}`; save(); renderRanks(); });
+        th.appendChild(inp);
+        htr.appendChild(th);
+      });
+      const thRm = document.createElement("th"); thRm.textContent = "";
+      htr.appendChild(thRm);
+      thead.appendChild(htr);
+
+      const tbody = $("matBody"); tbody.textContent = "";
+      model.criteria.forEach((crit, ci) => {
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        const nInp = document.createElement("input"); nInp.type = "text"; nInp.className = "cell-inp"; nInp.value = crit.name;
+        nInp.addEventListener("input", () => { crit.name = nInp.value; save(); });
+        tdName.appendChild(nInp);
+
+        const tdW = document.createElement("td");
+        const wInp = document.createElement("input"); wInp.type = "number"; wInp.min = "1"; wInp.max = "10"; wInp.className = "cell-inp cell-num"; wInp.value = String(crit.weight);
+        wInp.addEventListener("input", () => { crit.weight = Math.max(1, Math.min(10, Number(wInp.value) || 1)); save(); renderRanks(); });
+        tdW.appendChild(wInp);
+        tr.append(tdName, tdW);
+
+        model.options.forEach((_, oi) => {
+          const td = document.createElement("td");
+          const sInp = document.createElement("input"); sInp.type = "number"; sInp.min = "1"; sInp.max = "10"; sInp.className = "cell-inp cell-num"; sInp.value = String(crit.scores[oi] ?? 5);
+          sInp.addEventListener("input", () => { crit.scores[oi] = Math.max(1, Math.min(10, Number(sInp.value) || 1)); save(); renderRanks(); });
+          td.appendChild(sInp);
+          tr.appendChild(td);
+        });
+
+        const tdDel = document.createElement("td");
+        const rm = document.createElement("button"); rm.type = "button"; rm.className = "tbtn"; rm.style.minHeight = "30px"; rm.style.padding = "3px 8px"; rm.textContent = "×";
+        rm.disabled = model.criteria.length <= 1;
+        rm.onclick = () => { model.criteria.splice(ci, 1); save(); renderTable(); renderRanks(); };
+        tdDel.appendChild(rm);
+        tr.appendChild(tdDel);
+        tbody.appendChild(tr);
+      });
+      renderRanks();
+    }
+
+    function downloadText(text, name, mime) {
+      const url = URL.createObjectURL(new Blob([text], { type: mime }));
+      const a = document.createElement("a"); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    $("addCritBtn").addEventListener("click", () => {
+      model.criteria.push({ name: `Criterion ${model.criteria.length + 1}`, weight: 7, scores: model.options.map(() => 7) });
+      save(); renderTable();
+    });
+    $("addOptBtn").addEventListener("click", () => {
+      model.options.push(`Option ${model.options.length + 1}`);
+      model.criteria.forEach((c) => c.scores.push(7));
+      save(); renderTable();
+    });
+    $("presetStackBtn").addEventListener("click", () => { model = structuredClone(STACK_PRESET); save(); renderTable(); });
+    $("presetOfferBtn").addEventListener("click", () => { model = structuredClone(OFFER_PRESET); save(); renderTable(); });
+    $("exportMdBtn").addEventListener("click", () => {
+      const ranks = computeRanks();
+      const md = [
+        "# Decision Matrix",
+        `| Criterion | Weight | ${model.options.join(" | ")} |`,
+        `|---|---|${model.options.map(() => "---").join("|")}|`,
+        ...model.criteria.map((c) => `| ${c.name} | ${c.weight} | ${c.scores.join(" | ")} |`),
+        "",
+        "## Ranking",
+        ...ranks.map((r, i) => `${i + 1}. **${r.name}** — ${r.pct}/100`)
+      ].join("\n");
+      downloadText(md, "belvoid-decision-matrix.md", "text/markdown;charset=utf-8");
+      $("statusMsg").textContent = "Exported decision matrix as Markdown.";
+    });
+    $("exportJsonBtn").addEventListener("click", () => {
+      downloadText(JSON.stringify({ model, ranking: computeRanks() }, null, 2), "belvoid-decision-matrix.json", "application/json");
+    });
+
+    model = load();
+    renderTable();
+  </script>
+</body>
+</html>
