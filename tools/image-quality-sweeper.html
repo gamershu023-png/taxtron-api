@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Image Compression vs. Visual Quality Sweeper · Belvoid</title>
+  <meta name="description" content="Sweep JPEG and WebP compression qualities from 15% to 95% locally on HTML5 Canvas, compare byte savings in one table, and inspect artifacts with an interactive before/after split slider offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/image-quality-sweeper.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Image Compression vs. Visual Quality Sweeper · Belvoid" />
+  <meta property="og:description" content="Benchmark JPEG and WebP quality levels offline with a live split-screen visual comparison slider and instant downloads. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/image-quality-sweeper.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,1.08fr) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .drop { border:1px dashed var(--bm); border-radius:10px; background:var(--s2); padding:16px 14px; text-align:center; cursor:pointer; margin-bottom:14px; }
+    .drop:hover, .drop.is-drag { border-color:var(--gold); background:var(--s3); }
+    .drop-t { font-size:14.5px; font-weight:550; color:var(--ivory); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; justify-content:center; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:36px; padding:6px 12px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .tbtn-sm { min-height:28px; padding:3px 9px; font-size:11.5px; }
+    .stage-box { background:var(--bg); border:1px solid var(--bh); border-radius:9px; padding:10px; }
+    .stage-box canvas { display:block; width:100%; height:auto; max-height:340px; object-fit:contain; }
+    .slider-row { margin-top:12px; }
+    .f-top { display:flex; justify-content:space-between; margin-bottom:4px; font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; }
+    .f-top b { color:var(--gold); font-weight:500; }
+    input[type="range"] { width:100%; accent-color:var(--gold); }
+    .tbl-wrap { overflow:auto; border:1px solid var(--bh); border-radius:8px; background:var(--bg); }
+    table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; }
+    th, td { padding:8px 9px; border-bottom:1px solid var(--bh); text-align:left; }
+    th { background:var(--s2); color:var(--gold); text-transform:uppercase; font-size:10px; }
+    td { color:var(--ivory); }
+    tr.is-active td { background:var(--s2); }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Image Quality Sweeper</span></nav>
+        <p class="kicker">Visual Artifact &amp; Byte Benchmark</p>
+        <h1>Image Compression vs. Visual Quality Sweeper</h1>
+        <p class="lede">Encode any local image across JPEG and WebP quality presets (20% to 92%) on HTML5 Canvas, compare exact file sizes side-by-side, inspect artifacts with a split slider, and download the sweet spot.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local HTML5 Canvas encoding &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Image quality sweeper workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Split-Screen Visual Check</span><span class="p-meta" id="imgMeta">No image</span></div>
+            <div class="drop" id="dropzone" tabindex="0" role="button" aria-label="Choose local image">
+              <div class="drop-t">Drop PNG, JPG, or WebP to sweep quality levels</div>
+              <div class="row-btns">
+                <button type="button" class="tbtn tbtn-gold" id="pickBtn">Choose Image</button>
+                <button type="button" class="tbtn" id="sampleBtn">Generate Test Pattern</button>
+              </div>
+              <input type="file" id="imgInput" accept="image/*" class="sr-only" />
+            </div>
+
+            <div class="stage-box">
+              <canvas id="cmpCanvas" width="640" height="420" aria-label="Before and after compression comparison"></canvas>
+            </div>
+            <div class="slider-row">
+              <div class="f-top"><label for="splitRange">Split Position (Left: Original · Right: Compressed)</label><b id="splitVal">50%</b></div>
+              <input type="range" id="splitRange" min="5" max="95" step="1" value="50" />
+            </div>
+            <p class="p-meta" id="statusMsg" style="margin-top:10px;">0 bytes uploaded.</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Quality Sweep Table</span><span class="p-meta" id="activeVariant">—</span></div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Format</th><th>Quality</th><th>Size</th><th>Savings</th><th>Action</th></tr></thead>
+                <tbody id="sweepBody"><tr><td colspan="5" style="color:var(--dim);">Choose an image or click Generate Test Pattern to run the quality sweep.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let srcCanvas = null;
+    let srcSize = 0;
+    let baseName = "image";
+    let variants = [];
+    let activeIdx = 0;
+
+    function fmtKb(bytes) { return bytes >= 1e6 ? `${(bytes / 1e6).toFixed(2)} MB` : `${(bytes / 1024).toFixed(1)} KB`; }
+
+    function toBlobAsync(canvas, mime, q) {
+      return new Promise((res) => canvas.toBlob((b) => res(b), mime, q));
+    }
+
+    function blobToImg(blob) {
+      return new Promise((res, rej) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); res(img); };
+        img.onerror = (e) => { URL.revokeObjectURL(url); rej(e); };
+        img.src = url;
+      });
+    }
+
+    function drawSplit() {
+      if (!srcCanvas || !variants[activeIdx]) return;
+      const v = variants[activeIdx];
+      const splitPct = Number($("splitRange").value);
+      $("splitVal").textContent = `${splitPct}%`;
+      $("activeVariant").textContent = `${v.fmt} @ ${v.qPct}% (${fmtKb(v.size)})`;
+
+      const c = $("cmpCanvas");
+      c.width = srcCanvas.width;
+      c.height = srcCanvas.height;
+      const ctx = c.getContext("2d");
+      const cutX = Math.round((c.width * splitPct) / 100);
+
+      // Right side: compressed
+      ctx.drawImage(v.img, 0, 0, c.width, c.height);
+      // Left side: original clipped
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, cutX, c.height); ctx.clip();
+      ctx.drawImage(srcCanvas, 0, 0, c.width, c.height);
+      ctx.restore();
+
+      // Divider line
+      ctx.strokeStyle = "#d6aa5c";
+      ctx.lineWidth = Math.max(2, Math.round(c.width / 320));
+      ctx.beginPath(); ctx.moveTo(cutX, 0); ctx.lineTo(cutX, c.height); ctx.stroke();
+    }
+
+    async function runSweep(canvas, origBytes, name) {
+      srcCanvas = canvas;
+      srcSize = origBytes;
+      baseName = name.replace(/\.[^.]+$/, "");
+      $("imgMeta").textContent = `${canvas.width}×${canvas.height} · Orig ${fmtKb(origBytes)}`;
+
+      const presets = [
+        { mime: "image/webp", fmt: "WebP", q: 0.85 },
+        { mime: "image/webp", fmt: "WebP", q: 0.70 },
+        { mime: "image/webp", fmt: "WebP", q: 0.50 },
+        { mime: "image/webp", fmt: "WebP", q: 0.25 },
+        { mime: "image/jpeg", fmt: "JPEG", q: 0.85 },
+        { mime: "image/jpeg", fmt: "JPEG", q: 0.70 },
+        { mime: "image/jpeg", fmt: "JPEG", q: 0.45 },
+        { mime: "image/jpeg", fmt: "JPEG", q: 0.20 }
+      ];
+
+      variants = [];
+      for (const p of presets) {
+        const blob = await toBlobAsync(canvas, p.mime, p.q);
+        if (!blob) continue;
+        const img = await blobToImg(blob);
+        variants.push({ ...p, qPct: Math.round(p.q * 100), blob, size: blob.size, img, ext: p.fmt.toLowerCase() });
+      }
+      activeIdx = Math.min(2, Math.max(0, variants.length - 1));
+      renderTable();
+      drawSplit();
+      $("statusMsg").textContent = `Swept ${variants.length} compression presets locally. Click any row to compare on the slider.`;
+    }
+
+    function renderTable() {
+      const tbody = $("sweepBody");
+      tbody.textContent = "";
+      variants.forEach((v, idx) => {
+        const tr = document.createElement("tr");
+        if (idx === activeIdx) tr.className = "is-active";
+        tr.style.cursor = "pointer";
+        tr.onclick = () => { activeIdx = idx; renderTable(); drawSplit(); };
+
+        const sav = srcSize ? Math.round((1 - v.size / srcSize) * 100) : 0;
+        const vals = [v.fmt, `${v.qPct}%`, fmtKb(v.size), `${sav >= 0 ? "-" : "+"}${Math.abs(sav)}%`];
+        for (const text of vals) { const td = document.createElement("td"); td.textContent = text; tr.appendChild(td); }
+
+        const tdAct = document.createElement("td");
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "tbtn tbtn-sm"; btn.textContent = "Save";
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const url = URL.createObjectURL(v.blob);
+          const a = document.createElement("a"); a.href = url; a.download = `${baseName}-q${v.qPct}.${v.ext}`;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        };
+        tdAct.appendChild(btn);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function handleFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const img = await blobToImg(file);
+      const maxDim = 1280;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * scale);
+      c.height = Math.round(img.naturalHeight * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      await runSweep(c, file.size, file.name);
+    }
+
+    async function loadPattern() {
+      const c = document.createElement("canvas");
+      c.width = 640; c.height = 420;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#1c1915"; ctx.fillRect(0, 0, 640, 420);
+      for (let i = 0; i < 16; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "#d6aa5c" : "#2f2a22";
+        ctx.fillRect(24 + i * 37, 26, 28, 160);
+      }
+      ctx.fillStyle = "#efe9dd"; ctx.font = "bold 30px serif"; ctx.fillText("Fine Serif Edge Test 123", 36, 250);
+      ctx.strokeStyle = "#d6aa5c"; ctx.lineWidth = 2;
+      for (let r = 20; r <= 70; r += 10) { ctx.beginPath(); ctx.arc(510, 310, r, 0, Math.PI * 2); ctx.stroke(); }
+      const png = await toBlobAsync(c, "image/png", 1);
+      await runSweep(c, png.size, "test-pattern.png");
+    }
+
+    $("pickBtn").addEventListener("click", (e) => { e.stopPropagation(); $("imgInput").click(); });
+    $("sampleBtn").addEventListener("click", (e) => { e.stopPropagation(); loadPattern(); });
+    $("dropzone").addEventListener("click", () => $("imgInput").click());
+    $("dropzone").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("imgInput").click(); } });
+    $("dropzone").addEventListener("dragover", (e) => { e.preventDefault(); $("dropzone").classList.add("is-drag"); });
+    $("dropzone").addEventListener("dragleave", () => $("dropzone").classList.remove("is-drag"));
+    $("dropzone").addEventListener("drop", (e) => { e.preventDefault(); $("dropzone").classList.remove("is-drag"); const f = e.dataTransfer.files?.[0]; if (f) handleFile(f); });
+    $("imgInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) handleFile(f); });
+    $("splitRange").addEventListener("input", drawSplit);
+  </script>
+</body>
+</html>
