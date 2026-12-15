@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>API Rate-Limit, Retry &amp; Backoff Simulator · Belvoid</title>
+  <meta name="description" content="Simulate token-bucket API rate limits, burst traffic, 429 retry storms, and exponential backoff with full or equal jitter on a live Canvas timeline, plus generate copy-ready JavaScript retry code offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/rate-limit-simulator.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="API Rate-Limit, Retry &amp; Backoff Simulator · Belvoid" />
+  <meta property="og:description" content="Visualize token-bucket rate limiting, 429 retry queues, and jittered exponential backoff offline. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/rate-limit-simulator.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,360px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .field { margin-top:12px; }
+    .f-top { display:flex; justify-content:space-between; margin-bottom:4px; font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; }
+    .f-top b { color:var(--gold); font-weight:500; }
+    input[type="range"] { width:100%; accent-color:var(--gold); }
+    select { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:9px 11px; font-size:14px; }
+    .stats { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .stat strong { display:block; font-family:var(--serif); font-size:26px; color:var(--ivory); line-height:1.1; }
+    .stat span { font-family:var(--mono); font-size:10px; color:var(--dim); text-transform:uppercase; }
+    .plot-box { background:var(--bg); border:1px solid var(--bh); border-radius:9px; padding:10px; margin-bottom:14px; }
+    .plot-box canvas { display:block; width:100%; height:190px; }
+    .code-box { background:var(--bg); border:1px solid var(--bh); border-radius:8px; padding:12px; overflow:auto; }
+    .code-box pre { margin:0; font-family:var(--mono); font-size:12px; color:var(--ivory); white-space:pre-wrap; line-height:1.5; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } .stats { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Rate-Limit &amp; Backoff Simulator</span></nav>
+        <p class="kicker">Token-Bucket &amp; Jitter Lab</p>
+        <h1>API Rate-Limit, Retry &amp; Backoff Simulator</h1>
+        <p class="lede">Model token-bucket API limits against traffic bursts to see how fixed exponential backoff causes retry storms compared to full or equal jitter, and copy a tuned JavaScript retry helper.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local discrete-event simulator &middot; Zero network requests.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Rate-limit simulator workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Bucket &amp; Retry Parameters</span><span class="p-meta">Token Bucket</span></div>
+            <div class="field"><div class="f-top"><label for="burst">Incoming Burst (reqs)</label><b id="burstVal">40</b></div><input type="range" id="burst" min="10" max="120" step="5" value="40" /></div>
+            <div class="field"><div class="f-top"><label for="rate">Server Refill Rate (req/s)</label><b id="rateVal">8 /s</b></div><input type="range" id="rate" min="2" max="40" step="1" value="8" /></div>
+            <div class="field"><div class="f-top"><label for="cap">Bucket Burst Capacity</label><b id="capVal">10</b></div><input type="range" id="cap" min="2" max="40" step="1" value="10" /></div>
+            <div class="field"><div class="f-top"><label for="baseMs">Base Backoff Delay</label><b id="baseMsVal">250 ms</b></div><input type="range" id="baseMs" min="50" max="1000" step="50" value="250" /></div>
+            <div class="field"><div class="f-top"><label for="maxRetries">Max Retries</label><b id="maxRetriesVal">5</b></div><input type="range" id="maxRetries" min="1" max="8" step="1" value="5" /></div>
+            <div class="field">
+              <div class="f-top"><label for="strategy">Backoff Strategy</label></div>
+              <select id="strategy">
+                <option value="full">Exponential + Full Jitter (Recommended)</option>
+                <option value="equal">Exponential + Equal Jitter</option>
+                <option value="fixed">Fixed Exponential (No Jitter)</option>
+                <option value="linear">Linear Backoff</option>
+              </select>
+            </div>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="runBtn">Re-Run Simulation</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Traffic Timeline &amp; Helper</span><span class="p-meta" id="simMeta">—</span></div>
+            <div class="stats">
+              <div class="stat"><strong id="stSucc">—</strong><span>Succeeded (200)</span></div>
+              <div class="stat"><strong id="st429">—</strong><span>429 Retries</span></div>
+              <div class="stat"><strong id="stFail">—</strong><span>Exhausted</span></div>
+              <div class="stat"><strong id="stP95">—</strong><span>P95 Latency</span></div>
+            </div>
+
+            <div class="plot-box">
+              <canvas id="simCanvas" width="720" height="190" aria-label="Rate limit simulation timeline"></canvas>
+            </div>
+
+            <div class="code-box"><pre id="codeOut"></pre></div>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="copyBtn">Copy JS Retry Helper</button>
+              <span class="p-meta" id="statusMsg"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    function seededRng(seed) {
+      let s = seed >>> 0;
+      return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    }
+
+    function delayFor(strategy, baseMs, attempt, rng) {
+      const exp = Math.min(12000, baseMs * Math.pow(2, attempt));
+      if (strategy === "full") return Math.round(rng() * exp);
+      if (strategy === "equal") return Math.round(exp / 2 + rng() * (exp / 2));
+      if (strategy === "linear") return baseMs * (attempt + 1);
+      return exp;
+    }
+
+    function simulate() {
+      const burst = Number($("burst").value);
+      const rate = Number($("rate").value);
+      const cap = Number($("cap").value);
+      const baseMs = Number($("baseMs").value);
+      const maxRetries = Number($("maxRetries").value);
+      const strategy = $("strategy").value;
+
+      $("burstVal").textContent = String(burst);
+      $("rateVal").textContent = `${rate} /s`;
+      $("capVal").textContent = String(cap);
+      $("baseMsVal").textContent = `${baseMs} ms`;
+      $("maxRetriesVal").textContent = String(maxRetries);
+
+      const rng = seededRng(burst * 31 + rate * 17 + baseMs);
+      const queue = [];
+      for (let i = 0; i < burst; i++) queue.push({ id: i, t: i * 12, start: i * 12, attempt: 0 });
+
+      let tokens = cap;
+      let lastRefill = 0;
+      let ok = 0, r429 = 0, failed = 0;
+      const events = [];
+      const latencies = [];
+
+      while (queue.length) {
+        queue.sort((a, b) => a.t - b.t);
+        const ev = queue.shift();
+        const dt = Math.max(0, ev.t - lastRefill) / 1000;
+        tokens = Math.min(cap, tokens + dt * rate);
+        lastRefill = ev.t;
+
+        if (tokens >= 1) {
+          tokens -= 1;
+          ok++;
+          events.push({ t: ev.t, ok: true });
+          latencies.push(ev.t - ev.start);
+        } else {
+          r429++;
+          events.push({ t: ev.t, ok: false });
+          if (ev.attempt < maxRetries) {
+            const d = Math.max(15, delayFor(strategy, baseMs, ev.attempt, rng));
+            queue.push({ id: ev.id, t: ev.t + d, start: ev.start, attempt: ev.attempt + 1 });
+          } else {
+            failed++;
+          }
+        }
+      }
+
+      latencies.sort((a, b) => a - b);
+      const p95 = latencies.length ? latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * 0.95))] : 0;
+      const totalTime = events.length ? events[events.length - 1].t : 0;
+
+      $("stSucc").textContent = `${ok}/${burst}`;
+      $("st429").textContent = String(r429);
+      $("stFail").textContent = String(failed);
+      $("stP95").textContent = `${(p95 / 1000).toFixed(2)}s`;
+      $("simMeta").textContent = `Drain window: ${(totalTime / 1000).toFixed(2)}s`;
+
+      drawTimeline(events, Math.max(1000, totalTime));
+      renderHelper(strategy, baseMs, maxRetries);
+    }
+
+    function drawTimeline(events, spanMs) {
+      const c = $("simCanvas");
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.fillStyle = "#0c0b0a";
+      ctx.fillRect(0, 0, w, h);
+
+      const bins = 40;
+      const okBins = new Array(bins).fill(0);
+      const errBins = new Array(bins).fill(0);
+      for (const e of events) {
+        const bi = Math.min(bins - 1, Math.floor((e.t / spanMs) * bins));
+        if (e.ok) okBins[bi]++; else errBins[bi]++;
+      }
+      const maxH = Math.max(1, ...okBins.map((v, i) => v + errBins[i]));
+      const bw = Math.floor((w - 24) / bins);
+
+      for (let i = 0; i < bins; i++) {
+        const x = 12 + i * bw;
+        const okH = Math.round((okBins[i] / maxH) * (h - 42));
+        const errH = Math.round((errBins[i] / maxH) * (h - 42));
+        ctx.fillStyle = "#d6aa5c";
+        ctx.fillRect(x, h - 22 - okH, Math.max(2, bw - 3), okH);
+        ctx.fillStyle = "rgba(239,233,221,0.34)";
+        ctx.fillRect(x, h - 22 - okH - errH, Math.max(2, bw - 3), errH);
+      }
+
+      ctx.fillStyle = "rgba(239,233,221,0.65)";
+      ctx.font = "11px monospace";
+      ctx.fillText("Gold = 200 OK · Ivory = 429 Throttled", 12, 15);
+      ctx.fillText(`0.0s`, 12, h - 6);
+      ctx.fillText(`${(spanMs / 1000).toFixed(1)}s`, w - 48, h - 6);
+    }
+
+    function renderHelper(strategy, baseMs, maxRetries) {
+      const delayExpr = strategy === "full"
+        ? `Math.random() * Math.min(12000, ${baseMs} * 2 ** attempt)`
+        : strategy === "equal"
+        ? `const cap = Math.min(12000, ${baseMs} * 2 ** attempt); const delay = cap / 2 + Math.random() * (cap / 2)`
+        : strategy === "linear"
+        ? `${baseMs} * (attempt + 1)`
+        : `Math.min(12000, ${baseMs} * 2 ** attempt)`;
+      const delayLine = strategy === "equal" ? `      ${delayExpr};` : `      const delay = ${delayExpr};`;
+      $("codeOut").textContent = [
+        `export async function fetchWithBackoff(url, options = {}) {`,
+        `  for (let attempt = 0; attempt <= ${maxRetries}; attempt++) {`,
+        `    const res = await fetch(url, options);`,
+        `    if (res.status !== 429 && res.status < 500) return res;`,
+        `    if (attempt === ${maxRetries}) return res;`,
+        delayLine,
+        `    await new Promise((r) => setTimeout(r, Math.round(delay)));`,
+        `  }`,
+        `}`
+      ].join("\n");
+    }
+
+    ["burst", "rate", "cap", "baseMs", "maxRetries", "strategy"].forEach((id) => {
+      $(id).addEventListener("input", simulate);
+      $(id).addEventListener("change", simulate);
+    });
+    $("runBtn").addEventListener("click", simulate);
+    $("copyBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("codeOut").textContent); $("statusMsg").textContent = "Copied JS helper."; }
+      catch { $("statusMsg").textContent = "Clipboard unavailable."; }
+    });
+
+    simulate();
+  </script>
+</body>
+</html>
