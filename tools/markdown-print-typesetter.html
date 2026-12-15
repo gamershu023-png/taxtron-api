@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Offline Markdown-to-Clean-Print &amp; Resume Typesetter · Belvoid</title>
+  <meta name="description" content="Typeset Markdown resumes, lab reports, and memos into crisp A4 or US Letter print layouts with custom margins, serif or sans themes, and zero cloud uploads. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/markdown-print-typesetter.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Offline Markdown-to-Clean-Print &amp; Resume Typesetter · Belvoid" />
+  <meta property="og:description" content="Convert Markdown into clean, print-ready A4 or US Letter resumes and reports offline in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/markdown-print-typesetter.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,430px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .ctrl-row { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+    label.f-lbl { display:block; margin-bottom:4px; font-family:var(--mono); font-size:10px; text-transform:uppercase; color:var(--muted); }
+    select, textarea { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:8px 10px; font-size:14px; }
+    textarea { min-height:330px; font-family:var(--mono); font-size:12.5px; line-height:1.55; resize:vertical; }
+    select:focus, textarea:focus { outline:none; border-color:var(--gold); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .sheet-stage { background:#1a1815; border:1px solid var(--bh); border-radius:10px; padding:16px; overflow:auto; }
+    .sheet { background:#ffffff; color:#181614; margin:0 auto; max-width:740px; min-height:560px; padding:34px 38px; box-sizing:border-box; line-height:1.48; font-size:13.5px; }
+    .sheet.font-serif { font-family:Georgia, "Times New Roman", serif; }
+    .sheet.font-sans { font-family:system-ui, -apple-system, sans-serif; }
+    .sheet.font-mono { font-family:ui-monospace, Consolas, monospace; font-size:12.5px; }
+    .sheet.m-narrow { padding:22px 26px; }
+    .sheet.m-wide { padding:46px 52px; }
+    .sheet h1 { font-size:24px; margin:0 0 6px; color:#111; line-height:1.15; border-bottom:1.5px solid #222; padding-bottom:6px; font-family:inherit; }
+    .sheet h2 { font-size:13.5px; text-transform:uppercase; letter-spacing:0.08em; margin:16px 0 6px; color:#222; border-bottom:1px solid #d4d0c8; padding-bottom:3px; font-family:inherit; }
+    .sheet h3 { font-size:14px; margin:10px 0 3px; color:#111; font-family:inherit; }
+    .sheet p { margin:5px 0; color:#222; }
+    .sheet ul { margin:4px 0 8px; padding-left:18px; }
+    .sheet li { margin:3px 0; color:#222; }
+    .sheet hr { border:0; border-top:1px solid #d4d0c8; margin:12px 0; }
+    .sheet code { background:#f2efe9; padding:1px 4px; border-radius:3px; font-family:monospace; font-size:0.92em; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .ctrl-row { grid-template-columns: minmax(0,1fr); } .sheet { padding:20px 18px; } }
+    @media print {
+      header, footer, .tool-hero, .no-print { display:none !important; }
+      body, .ws, .wrap, .grid, .panel, .sheet-stage { background:#fff !important; padding:0 !important; margin:0 !important; border:0 !important; max-width:none !important; display:block !important; }
+      .sheet { max-width:none; min-height:0; box-shadow:none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Markdown Print Typesetter</span></nav>
+        <p class="kicker">A4 / Letter Resume &amp; Report Engine</p>
+        <h1>Offline Markdown-to-Clean-Print Typesetter</h1>
+        <p class="lede">Turn plain Markdown resumes, lab reports, and memos into crisp print-ready A4 or US Letter sheets with clean typography, safe HTML escaping, and one-click Save-as-PDF printing offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local Markdown-to-print sheet &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Markdown print typesetter workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel no-print">
+            <div class="p-head"><span class="p-lbl">1. Markdown Source</span><span class="p-meta" id="wordMeta">0 words</span></div>
+            <div class="ctrl-row">
+              <div>
+                <label class="f-lbl" for="fontSel">Typography</label>
+                <select id="fontSel">
+                  <option value="font-sans">Clean Sans</option>
+                  <option value="font-serif">Classic Serif</option>
+                  <option value="font-mono">Technical Mono</option>
+                </select>
+              </div>
+              <div>
+                <label class="f-lbl" for="marginSel">Margins</label>
+                <select id="marginSel">
+                  <option value="">Standard</option>
+                  <option value="m-narrow">Compact (1-Page CV)</option>
+                  <option value="m-wide">Generous Report</option>
+                </select>
+              </div>
+              <div>
+                <label class="f-lbl" for="sizeSel">Text Scale</label>
+                <select id="sizeSel">
+                  <option value="12.5px">10pt Compact</option>
+                  <option value="13.5px" selected>11pt Standard</option>
+                  <option value="15px">12pt Readable</option>
+                </select>
+              </div>
+            </div>
+
+            <textarea id="mdIn" placeholder="Write or paste Markdown here..."></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="printBtn">Print / Save PDF</button>
+              <button type="button" class="tbtn" id="pickBtn">Load .MD</button>
+              <button type="button" class="tbtn" id="presetResumeBtn">Resume Preset</button>
+              <button type="button" class="tbtn" id="presetBriefBtn">Report Preset</button>
+              <button type="button" class="tbtn" id="dlHtmlBtn">Export Print HTML</button>
+            </div>
+            <input type="file" id="fileInput" accept=".md,.txt" class="sr-only" />
+            <p class="p-meta" id="statusMsg" style="margin-top:10px;">Tip: In the Print dialog, disable "Headers and footers" for a spotless resume PDF.</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head no-print"><span class="p-lbl">2. Live Paper Preview</span><span class="p-meta" id="sheetMeta">A4 / Letter Ready</span></div>
+            <div class="sheet-stage">
+              <article class="sheet font-sans" id="sheetOut"></article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function inlineFmt(text) {
+      return esc(text)
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    }
+
+    function mdToSafeHtml(md) {
+      const lines = md.split(/\r?\n/);
+      const out = [];
+      let inList = false;
+      const closeList = () => { if (inList) { out.push("</ul>"); inList = false; } };
+
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) { closeList(); continue; }
+        if (/^---+$/.test(line)) { closeList(); out.push("<hr />"); continue; }
+        if (/^###\s+/.test(line)) { closeList(); out.push(`<h3>${inlineFmt(line.slice(4))}</h3>`); continue; }
+        if (/^##\s+/.test(line)) { closeList(); out.push(`<h2>${inlineFmt(line.slice(3))}</h2>`); continue; }
+        if (/^#\s+/.test(line)) { closeList(); out.push(`<h1>${inlineFmt(line.slice(2))}</h1>`); continue; }
+        if (/^[-*]\s+/.test(line)) {
+          if (!inList) { out.push("<ul>"); inList = true; }
+          out.push(`<li>${inlineFmt(line.slice(2))}</li>`);
+          continue;
+        }
+        closeList();
+        out.push(`<p>${inlineFmt(line)}</p>`);
+      }
+      closeList();
+      return out.join("\n");
+    }
+
+    function render() {
+      const md = $("mdIn").value;
+      const words = md.trim() ? md.trim().split(/\s+/).length : 0;
+      $("wordMeta").textContent = `${words} words`;
+      const sheet = $("sheetOut");
+      sheet.className = `sheet ${$("fontSel").value} ${$("marginSel").value}`.trim();
+      sheet.style.fontSize = $("sizeSel").value;
+      sheet.innerHTML = mdToSafeHtml(md);
+    }
+
+    $("mdIn").addEventListener("input", render);
+    ["fontSel", "marginSel", "sizeSel"].forEach((id) => $(id).addEventListener("change", render));
+    $("printBtn").addEventListener("click", () => window.print());
+    $("pickBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      $("mdIn").value = await f.text();
+      $("statusMsg").textContent = `Loaded ${f.name} locally. 0 bytes uploaded.`;
+      render();
+    });
+    $("presetResumeBtn").addEventListener("click", () => {
+      $("mdIn").value = [
+        "# Aarav Mehta",
+        "Bengaluru, India · aarav@example.com · github.com/aaravmehta",
+        "",
+        "## Experience",
+        "### Senior Frontend Engineer — Northstar Labs (2023–Present)",
+        "- Architected a zero-upload Canvas & WebAudio toolkit serving **120k monthly users** at 0 server compute cost.",
+        "- Cut initial bundle size by **44%** using native ES modules and lazy vendor loading.",
+        "",
+        "### Software Engineer — Harbor Systems (2021–2023)",
+        "- Delivered TypeScript + PostgreSQL analytics pipelines processing **8M daily events**.",
+        "",
+        "## Technical Skills",
+        "- **Languages:** TypeScript, JavaScript, Python, SQL, Rust",
+        "- **Systems:** HTML5 Canvas, WebAudio, IndexedDB, FFmpeg, Linux"
+      ].join("\n");
+      render();
+    });
+    $("presetBriefBtn").addEventListener("click", () => {
+      $("mdIn").value = [
+        "# Experiment 04: Simple Harmonic Motion",
+        "**Author:** Lab Group B · **Date:** 2026-12-15",
+        "",
+        "## Objective",
+        "Determine local gravitational acceleration `g` by measuring oscillation period `T` across five string lengths `L`.",
+        "",
+        "## Key Findings",
+        "- Slope of `T^2` vs `L` yielded **g = 9.79 ± 0.08 m/s^2** (0.2% deviation from standard value).",
+        "- Small-angle approximation held cleanly below **10 degrees** amplitude."
+      ].join("\n");
+      render();
+    });
+    $("dlHtmlBtn").addEventListener("click", () => {
+      const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Typeset Document</title><style>body{font-family:system-ui,sans-serif;max-width:740px;margin:32px auto;color:#181614;line-height:1.5;padding:0 24px;}h1{border-bottom:1.5px solid #222;padding-bottom:6px;}h2{font-size:14px;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid #d4d0c8;margin-top:18px;}</style></head><body>${$("sheetOut").innerHTML}</body></html>`;
+      const url = URL.createObjectURL(new Blob([doc], { type: "text/html;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = "belvoid-typeset-document.html";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    $("presetResumeBtn").click();
+  </script>
+</body>
+</html>
