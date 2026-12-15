@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Local Asset &amp; Clip Tagging Organizer (IndexedDB) · Belvoid</title>
+  <meta name="description" content="Index local B-roll clips, audio files, and images by dimensions, duration, size, custom tags, and shoot notes in browser IndexedDB with instant search and JSON or CSV export. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/local-asset-organizer.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Local Asset &amp; Clip Tagging Organizer (IndexedDB) · Belvoid" />
+  <meta property="og:description" content="Organize, tag, filter, and catalog local creator clips and media metadata privately in IndexedDB without uploading media files. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/local-asset-organizer.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,360px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .drop { border:1px dashed var(--bm); border-radius:10px; background:var(--s2); padding:18px 14px; text-align:center; cursor:pointer; }
+    .drop:hover, .drop.is-drag { border-color:var(--gold); background:var(--s3); }
+    .drop-t { font-size:14.5px; font-weight:550; color:var(--ivory); }
+    .drop-s { margin-top:4px; font-family:var(--mono); font-size:11px; color:var(--dim); }
+    .drop-a { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; justify-content:center; }
+    label.f-lbl { display:block; margin-top:12px; margin-bottom:5px; font-family:var(--mono); font-size:10.5px; text-transform:uppercase; color:var(--muted); }
+    .tinp, select { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:9px 11px; font-family:var(--sans); font-size:15px; }
+    .tinp:focus, select:focus { outline:none; border-color:var(--gold); }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .tbtn-sm { min-height:30px; padding:4px 9px; font-size:11.5px; }
+    .toolbar { display:grid; grid-template-columns: minmax(0,1fr) 150px; gap:10px; margin-bottom:12px; }
+    .tag-bar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+    .chip { appearance:none; padding:4px 10px; border-radius:999px; border:1px solid var(--bm); background:var(--bg); color:var(--muted); font-family:var(--mono); font-size:11px; cursor:pointer; }
+    .chip.is-on { border-color:var(--gold); color:#0c0b0a; background:var(--gold); }
+    .asset-list { display:grid; gap:10px; max-height:460px; overflow-y:auto; }
+    .asset-card { padding:12px 14px; background:var(--bg); border:1px solid var(--bh); border-radius:9px; display:grid; gap:8px; }
+    .asset-top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px; }
+    .asset-name { font-weight:600; color:var(--ivory); font-size:14.5px; word-break:break-word; }
+    .asset-meta { font-family:var(--mono); font-size:11px; color:var(--dim); }
+    .asset-tags { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .tag-pill { padding:2px 8px; border-radius:6px; background:var(--s2); border:1px solid var(--bh); font-family:var(--mono); font-size:11px; color:var(--gold); }
+    .asset-note { font-size:13px; color:var(--muted); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .toolbar { grid-template-columns: minmax(0,1fr); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Local Asset Organizer</span></nav>
+        <p class="kicker">IndexedDB Media Catalog</p>
+        <h1>Local Asset &amp; Clip Tagging Organizer</h1>
+        <p class="lede">Drop B-roll videos, images, and audio clips to index their local resolution, aspect ratio, duration, file size, custom tags, and shoot notes in browser IndexedDB without uploading a single byte.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Stored locally in IndexedDB &middot; Zero cloud sync &middot; Exportable JSON/CSV.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Local asset organizer workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Index Local Clips</span><span class="p-meta" id="dbMeta">IndexedDB ready</span></div>
+            <div class="drop" id="dropzone" tabindex="0" role="button" aria-label="Choose local media files">
+              <div class="drop-t">Drop Video, Audio, or Image Files</div>
+              <div class="drop-s">Reads local metadata only — originals stay untouched</div>
+              <div class="drop-a">
+                <button type="button" class="tbtn tbtn-gold" id="pickBtn">Select Media Files</button>
+                <button type="button" class="tbtn" id="sampleBtn">Add Demo Clips</button>
+              </div>
+              <input type="file" id="fileInput" accept="video/*,audio/*,image/*" multiple class="sr-only" />
+            </div>
+
+            <label class="f-lbl" for="defaultTags">Default Tags for Incoming Files (comma-separated)</label>
+            <input type="text" id="defaultTags" class="tinp" value="b-roll, 2026" placeholder="e.g. b-roll, desk, hook" />
+
+            <label class="f-lbl" for="defaultNote">Default Shoot Note</label>
+            <input type="text" id="defaultNote" class="tinp" placeholder="e.g. A-cam 4K 24fps natural light" />
+
+            <div class="row-btns">
+              <button type="button" class="tbtn" id="exportJsonBtn">Export JSON</button>
+              <button type="button" class="tbtn" id="exportCsvBtn">Export CSV</button>
+              <button type="button" class="tbtn" id="importJsonBtn">Import JSON</button>
+              <button type="button" class="tbtn" id="clearAllBtn">Clear Catalog</button>
+              <input type="file" id="jsonInput" accept=".json" class="sr-only" />
+            </div>
+            <p class="p-meta" id="statusMsg" style="margin-top:12px;">0 bytes uploaded.</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Searchable Local Library</span><span class="p-meta" id="countMeta">0 assets</span></div>
+            <div class="toolbar">
+              <input type="search" id="searchInput" class="tinp" placeholder="Search filename, tags, or notes..." />
+              <select id="typeFilter" aria-label="Filter by media type">
+                <option value="all">All Types</option>
+                <option value="video">Video</option>
+                <option value="image">Image</option>
+                <option value="audio">Audio</option>
+              </select>
+            </div>
+            <div class="tag-bar" id="tagBar"></div>
+            <div class="asset-list" id="assetList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const DB_NAME = "belvoid_local_asset_catalog_v1";
+    const STORE = "assets";
+    let db = null;
+    let assets = [];
+    let activeTag = "";
+
+    function openDb() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) { $("dbMeta").textContent = "Memory mode"; resolve(null); return; }
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: "id" });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => { $("dbMeta").textContent = "Memory fallback"; resolve(null); };
+      });
+    }
+
+    function dbPut(item) {
+      return new Promise((resolve) => {
+        if (!db) { resolve(); return; }
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).put(item);
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    }
+
+    function dbDelete(id) {
+      return new Promise((resolve) => {
+        if (!db) { resolve(); return; }
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    }
+
+    function dbClear() {
+      return new Promise((resolve) => {
+        if (!db) { resolve(); return; }
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).clear();
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    }
+
+    function dbAll() {
+      return new Promise((resolve) => {
+        if (!db) { resolve([]); return; }
+        const tx = db.transaction(STORE, "readonly");
+        const req = tx.objectStore(STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    }
+
+    function fmtSize(bytes) {
+      if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(2)} MB`;
+      if (bytes >= 1e3) return `${(bytes / 1e3).toFixed(1)} KB`;
+      return `${bytes} B`;
+    }
+
+    function parseTags(str) {
+      return [...new Set(String(str || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean))];
+    }
+
+    function probeFile(file) {
+      return new Promise((resolve) => {
+        const kind = file.type.startsWith("video/") ? "video" : file.type.startsWith("audio/") ? "audio" : "image";
+        const base = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: file.name,
+          kind,
+          mime: file.type || "application/octet-stream",
+          size: file.size,
+          width: 0,
+          height: 0,
+          duration: 0,
+          tags: parseTags($("defaultTags").value),
+          note: $("defaultNote").value.trim(),
+          addedAt: new Date().toISOString().slice(0, 10)
+        };
+        const url = URL.createObjectURL(file);
+        const done = () => { URL.revokeObjectURL(url); resolve(base); };
+        if (kind === "image") {
+          const img = new Image();
+          img.onload = () => { base.width = img.naturalWidth; base.height = img.naturalHeight; done(); };
+          img.onerror = done;
+          img.src = url;
+        } else {
+          const el = document.createElement(kind);
+          el.preload = "metadata";
+          el.onloadedmetadata = () => {
+            base.duration = Number((el.duration || 0).toFixed(2));
+            if (kind === "video") { base.width = el.videoWidth || 0; base.height = el.videoHeight || 0; }
+            done();
+          };
+          el.onerror = done;
+          el.src = url;
+        }
+      });
+    }
+
+    function render() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const tf = $("typeFilter").value;
+
+      // Tag chips
+      const tagSet = new Set();
+      for (const a of assets) for (const t of a.tags) tagSet.add(t);
+      const bar = $("tagBar");
+      bar.textContent = "";
+      const allChip = document.createElement("button");
+      allChip.type = "button";
+      allChip.className = `chip${activeTag === "" ? " is-on" : ""}`;
+      allChip.textContent = `all (${assets.length})`;
+      allChip.onclick = () => { activeTag = ""; render(); };
+      bar.appendChild(allChip);
+      [...tagSet].sort().forEach((tag) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `chip${activeTag === tag ? " is-on" : ""}`;
+        btn.textContent = `#${tag}`;
+        btn.onclick = () => { activeTag = activeTag === tag ? "" : tag; render(); };
+        bar.appendChild(btn);
+      });
+
+      const filtered = assets.filter((a) => {
+        if (tf !== "all" && a.kind !== tf) return false;
+        if (activeTag && !a.tags.includes(activeTag)) return false;
+        if (q && !(a.name.toLowerCase().includes(q) || a.note.toLowerCase().includes(q) || a.tags.some((t) => t.includes(q)))) return false;
+        return true;
+      });
+
+      $("countMeta").textContent = `${filtered.length} of ${assets.length} assets`;
+      const list = $("assetList");
+      list.textContent = "";
+      if (!filtered.length) {
+        const empty = document.createElement("p");
+        empty.className = "p-meta";
+        empty.textContent = "No matching local assets indexed yet. Drop files or click Add Demo Clips.";
+        list.appendChild(empty);
+        return;
+      }
+
+      for (const a of filtered) {
+        const card = document.createElement("div");
+        card.className = "asset-card";
+
+        const top = document.createElement("div");
+        top.className = "asset-top";
+        const nm = document.createElement("span"); nm.className = "asset-name"; nm.textContent = a.name;
+        const meta = document.createElement("span"); meta.className = "asset-meta";
+        const dims = a.width && a.height ? `${a.width}×${a.height}` : "";
+        const dur = a.duration ? `${a.duration}s` : "";
+        meta.textContent = [a.kind.toUpperCase(), dims, dur, fmtSize(a.size)].filter(Boolean).join(" · ");
+        top.append(nm, meta);
+
+        const tagRow = document.createElement("div");
+        tagRow.className = "asset-tags";
+        for (const t of a.tags) {
+          const sp = document.createElement("span"); sp.className = "tag-pill"; sp.textContent = `#${t}`;
+          tagRow.appendChild(sp);
+        }
+        const addTagBtn = document.createElement("button");
+        addTagBtn.type = "button"; addTagBtn.className = "tbtn tbtn-sm"; addTagBtn.textContent = "+ Tag";
+        addTagBtn.onclick = async () => {
+          const next = prompt("Comma-separated tags:", a.tags.join(", "));
+          if (next === null) return;
+          a.tags = parseTags(next);
+          await dbPut(a);
+          render();
+        };
+        const delBtn = document.createElement("button");
+        delBtn.type = "button"; delBtn.className = "tbtn tbtn-sm"; delBtn.textContent = "Remove";
+        delBtn.onclick = async () => {
+          assets = assets.filter((x) => x.id !== a.id);
+          await dbDelete(a.id);
+          render();
+        };
+        tagRow.append(addTagBtn, delBtn);
+
+        card.append(top, tagRow);
+        if (a.note) {
+          const nt = document.createElement("div"); nt.className = "asset-note"; nt.textContent = a.note;
+          card.appendChild(nt);
+        }
+        list.appendChild(card);
+      }
+    }
+
+    async function ingestFiles(fileList) {
+      const files = [...fileList];
+      if (!files.length) return;
+      for (const f of files) {
+        const rec = await probeFile(f);
+        assets.unshift(rec);
+        await dbPut(rec);
+      }
+      $("statusMsg").textContent = `Indexed ${files.length} local file(s) into IndexedDB. 0 bytes uploaded.`;
+      render();
+    }
+
+    function downloadText(text, name, mime) {
+      const url = URL.createObjectURL(new Blob([text], { type: mime }));
+      const a = document.createElement("a"); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    $("pickBtn").addEventListener("click", (e) => { e.stopPropagation(); $("fileInput").click(); });
+    $("dropzone").addEventListener("click", () => $("fileInput").click());
+    $("dropzone").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fileInput").click(); } });
+    $("dropzone").addEventListener("dragover", (e) => { e.preventDefault(); $("dropzone").classList.add("is-drag"); });
+    $("dropzone").addEventListener("dragleave", () => $("dropzone").classList.remove("is-drag"));
+    $("dropzone").addEventListener("drop", (e) => { e.preventDefault(); $("dropzone").classList.remove("is-drag"); ingestFiles(e.dataTransfer.files); });
+    $("fileInput").addEventListener("change", (e) => { ingestFiles(e.target.files); e.target.value = ""; });
+
+    $("sampleBtn").addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const demos = [
+        { id: "demo-1", name: "A004_desk_overhead_4k.mp4", kind: "video", mime: "video/mp4", size: 84200000, width: 3840, height: 2160, duration: 18.4, tags: ["b-roll", "desk", "hook"], note: "Clean natural key light, usable for first 3 seconds", addedAt: "2026-12-15" },
+        { id: "demo-2", name: "room_tone_studio_48k.wav", kind: "audio", mime: "audio/wav", size: 6400000, width: 0, height: 0, duration: 35.0, tags: ["audio", "room-tone"], note: "Matched to main vocal mic", addedAt: "2026-12-15" },
+        { id: "demo-3", name: "thumb_hero_portrait.png", kind: "image", mime: "image/png", size: 2150000, width: 1920, height: 1080, duration: 0, tags: ["thumbnail", "portrait"], note: "High-contrast warm background", addedAt: "2026-12-15" }
+      ];
+      for (const d of demos) {
+        if (!assets.some((x) => x.id === d.id)) { assets.unshift(d); await dbPut(d); }
+      }
+      $("statusMsg").textContent = "Added 3 demo clip entries to local IndexedDB.";
+      render();
+    });
+
+    $("searchInput").addEventListener("input", render);
+    $("typeFilter").addEventListener("change", render);
+
+    $("exportJsonBtn").addEventListener("click", () => {
+      downloadText(JSON.stringify(assets, null, 2), "belvoid-asset-catalog.json", "application/json");
+      $("statusMsg").textContent = `Exported ${assets.length} asset records as JSON.`;
+    });
+    $("exportCsvBtn").addEventListener("click", () => {
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = ["Name,Type,Width,Height,DurationSec,SizeBytes,Tags,Note", ...assets.map((a) => [a.name, a.kind, a.width, a.height, a.duration, a.size, a.tags.join("|"), a.note].map(esc).join(","))];
+      downloadText(rows.join("\n"), "belvoid-asset-catalog.csv", "text/csv;charset=utf-8");
+      $("statusMsg").textContent = `Exported ${assets.length} asset records as CSV.`;
+    });
+    $("importJsonBtn").addEventListener("click", () => $("jsonInput").click());
+    $("jsonInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        if (!Array.isArray(parsed)) throw new Error("Expected JSON array");
+        for (const item of parsed) {
+          if (!item || typeof item.name !== "string") continue;
+          const clean = {
+            id: String(item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
+            name: item.name,
+            kind: ["video", "audio", "image"].includes(item.kind) ? item.kind : "image",
+            mime: String(item.mime || ""),
+            size: Number(item.size) || 0,
+            width: Number(item.width) || 0,
+            height: Number(item.height) || 0,
+            duration: Number(item.duration) || 0,
+            tags: Array.isArray(item.tags) ? item.tags.map((t) => String(t).toLowerCase()) : [],
+            note: String(item.note || ""),
+            addedAt: String(item.addedAt || "")
+          };
+          assets = [clean, ...assets.filter((x) => x.id !== clean.id)];
+          await dbPut(clean);
+        }
+        $("statusMsg").textContent = `Imported ${parsed.length} records locally.`;
+        render();
+      } catch (err) {
+        $("statusMsg").textContent = `Import error: ${err.message}`;
+      }
+    });
+    $("clearAllBtn").addEventListener("click", async () => {
+      assets = [];
+      activeTag = "";
+      await dbClear();
+      $("statusMsg").textContent = "Cleared local IndexedDB catalog.";
+      render();
+    });
+
+    db = await openDb();
+    assets = await dbAll();
+    render();
+  </script>
+</body>
+</html>
