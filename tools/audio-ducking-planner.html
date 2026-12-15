@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Audio Ducking &amp; Voice-Under-Music Gain Planner · Belvoid</title>
+  <meta name="description" content="Compute smooth attack and release music-ducking curves from a local voiceover track in WebAudio, visualize gain attenuation, and export keyframe CSV or a ducked WAV mix. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/audio-ducking-planner.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Audio Ducking &amp; Voice-Under-Music Gain Planner · Belvoid" />
+  <meta property="og:description" content="Generate smooth voice-under-music ducking gain curves and export keyframe CSV or WAV mixes offline in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/audio-ducking-planner.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,370px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .drop { border:1px dashed var(--bm); border-radius:10px; background:var(--s2); padding:16px 14px; text-align:center; cursor:pointer; }
+    .drop:hover, .drop.is-drag { border-color:var(--gold); background:var(--s3); }
+    .drop-t { font-size:14.5px; font-weight:550; color:var(--ivory); }
+    .drop-s { margin-top:4px; font-family:var(--mono); font-size:11px; color:var(--dim); }
+    .drop-a { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; justify-content:center; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover:not(:disabled) { border-color:var(--gold); color:var(--ivory); }
+    .tbtn:disabled { opacity:0.45; cursor:not-allowed; }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .field { margin-top:14px; }
+    .f-top { display:flex; justify-content:space-between; margin-bottom:5px; font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; }
+    .f-top b { color:var(--gold); font-weight:500; }
+    input[type="range"] { width:100%; accent-color:var(--gold); }
+    .stats { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; min-width:0; }
+    .stat strong { display:block; font-family:var(--serif); font-size:26px; color:var(--ivory); line-height:1.1; }
+    .stat span { font-family:var(--mono); font-size:10px; color:var(--dim); text-transform:uppercase; }
+    .plot-box { background:var(--bg); border:1px solid var(--bh); border-radius:9px; padding:12px; margin-bottom:14px; }
+    .plot-box canvas { display:block; width:100%; height:190px; }
+    .legend { display:flex; flex-wrap:wrap; gap:14px; margin-top:8px; font-family:var(--mono); font-size:11px; color:var(--dim); }
+    .lg-dot { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+    .seg-table-wrap { max-height:220px; overflow:auto; border:1px solid var(--bh); border-radius:8px; background:var(--bg); }
+    table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:11.5px; }
+    th, td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--bh); }
+    th { color:var(--gold); font-weight:500; text-transform:uppercase; font-size:10.5px; background:var(--s2); position:sticky; top:0; }
+    td { color:var(--ivory); }
+    .export-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid var(--bh); }
+    .export-btns { display:flex; flex-wrap:wrap; gap:8px; }
+    .status-line { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    @media (max-width:980px) { .grid { grid-template-columns: minmax(0,1fr); } .stats { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    @media (max-width:560px) { .panel { padding:15px; } .export-btns { width:100%; } .export-btns .tbtn { flex:1 1 auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Audio Ducking &amp; Gain Planner</span></nav>
+        <p class="kicker">WebAudio Sidechain Envelope</p>
+        <h1>Audio Ducking &amp; Voice-Under-Music Gain Planner</h1>
+        <p class="lede">Measure local voiceover activity via RMS envelope detection to generate smooth attack and release music-ducking curves. Export gain keyframes for your NLE or render a balanced WAV mix offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Computed locally via WebAudio API &middot; Zero uploads &middot; No login.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Audio ducking planner workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Tracks &amp; Envelope</span><span class="p-meta" id="trackMeta">No voice track</span></div>
+            <div class="drop" id="voiceDrop" tabindex="0" role="button" aria-label="Choose voiceover file">
+              <div class="drop-t">Voiceover Track (WAV, MP3, M4A)</div>
+              <div class="drop-s">Drives sidechain RMS ducking curve</div>
+              <div class="drop-a">
+                <button type="button" class="tbtn tbtn-gold" id="pickVoiceBtn">Choose Voice</button>
+                <button type="button" class="tbtn" id="pickMusicBtn">Optional Music Bed</button>
+                <button type="button" class="tbtn" id="demoBtn">Load Synthetic Demo</button>
+              </div>
+              <input type="file" id="voiceInput" accept="audio/*" class="sr-only" />
+              <input type="file" id="musicInput" accept="audio/*" class="sr-only" />
+            </div>
+
+            <div class="field">
+              <div class="f-top"><label for="depth">Ducking Depth</label><b id="depthVal">-14.0 dB</b></div>
+              <input type="range" id="depth" min="-24" max="-3" step="0.5" value="-14" />
+            </div>
+            <div class="field">
+              <div class="f-top"><label for="thresh">Voice Threshold</label><b id="threshVal">-28 dB</b></div>
+              <input type="range" id="thresh" min="-44" max="-12" step="1" value="-28" />
+            </div>
+            <div class="field">
+              <div class="f-top"><label for="attack">Attack Time</label><b id="attackVal">80 ms</b></div>
+              <input type="range" id="attack" min="15" max="300" step="5" value="80" />
+            </div>
+            <div class="field">
+              <div class="f-top"><label for="release">Release Hold</label><b id="releaseVal">420 ms</b></div>
+              <input type="range" id="release" min="80" max="1200" step="20" value="420" />
+            </div>
+            <div class="field">
+              <div class="f-top"><label for="bedBase">Music Base Gain</label><b id="bedBaseVal">-6.0 dB</b></div>
+              <input type="range" id="bedBase" min="-18" max="0" step="0.5" value="-6" />
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Gain Curve &amp; Segments</span><span class="p-meta" id="curveMeta">Waiting for audio</span></div>
+            <div class="stats">
+              <div class="stat"><strong id="stActive">—</strong><span>Voice Active</span></div>
+              <div class="stat"><strong id="stAvgDuck">—</strong><span>Avg Music Gain</span></div>
+              <div class="stat"><strong id="stPeak">—</strong><span>Peak Ducking</span></div>
+              <div class="stat"><strong id="stSegs">—</strong><span>Duck Regions</span></div>
+            </div>
+
+            <div class="plot-box">
+              <canvas id="gainCanvas" width="760" height="190" aria-label="Voice RMS and music gain reduction plot"></canvas>
+              <div class="legend">
+                <span><i class="lg-dot" style="background:rgba(239,233,221,0.38);"></i>Voice RMS Envelope</span>
+                <span><i class="lg-dot" style="background:#d6aa5c;"></i>Music Gain Curve (dB)</span>
+                <span><i class="lg-dot" style="background:rgba(214,170,92,0.18);border:1px solid #d6aa5c;"></i>Active Duck Region</span>
+              </div>
+            </div>
+
+            <div class="seg-table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>Start</th><th>End</th><th>Duration</th><th>Target Gain</th></tr></thead>
+                <tbody id="segBody"><tr><td colspan="5" style="color:var(--dim);">Load a voice track or click Load Synthetic Demo to compute ducking intervals.</td></tr></tbody>
+              </table>
+            </div>
+
+            <div class="export-bar">
+              <span class="status-line" id="statusLine">0 bytes uploaded.</span>
+              <div class="export-btns">
+                <button type="button" class="tbtn" id="csvBtn" disabled>Export Keyframes CSV</button>
+                <button type="button" class="tbtn" id="jsonBtn" disabled>Export JSON</button>
+                <button type="button" class="tbtn tbtn-gold" id="wavBtn" disabled>Render Ducked WAV</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let voiceMono = null;
+    let musicMono = null;
+    let sampleRate = 44100;
+    let duration = 0;
+    let keyframes = [];
+    let regions = [];
+    const STEP_SEC = 0.05;
+
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = (sec % 60).toFixed(2).padStart(5, "0");
+      return `${String(m).padStart(2, "0")}:${s}`;
+    }
+
+    function dbToLin(db) { return Math.pow(10, db / 20); }
+
+    async function decodeMono(file) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      try {
+        const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+        const len = buf.length;
+        const out = new Float32Array(len);
+        const ch = buf.numberOfChannels;
+        for (let c = 0; c < ch; c++) {
+          const data = buf.getChannelData(c);
+          for (let i = 0; i < len; i++) out[i] += data[i] / ch;
+        }
+        return { mono: out, sr: buf.sampleRate, duration: buf.duration };
+      } finally {
+        ctx.close();
+      }
+    }
+
+    function computeDucking() {
+      if (!voiceMono) return;
+      const depthDb = Number($("depth").value);
+      const threshDb = Number($("thresh").value);
+      const attackSec = Number($("attack").value) / 1000;
+      const releaseSec = Number($("release").value) / 1000;
+      const baseDb = Number($("bedBase").value);
+
+      $("depthVal").textContent = `${depthDb.toFixed(1)} dB`;
+      $("threshVal").textContent = `${threshDb} dB`;
+      $("attackVal").textContent = `${Math.round(attackSec * 1000)} ms`;
+      $("releaseVal").textContent = `${Math.round(releaseSec * 1000)} ms`;
+      $("bedBaseVal").textContent = `${baseDb.toFixed(1)} dB`;
+
+      const hop = Math.max(256, Math.floor(sampleRate * STEP_SEC));
+      const frames = Math.max(1, Math.floor(voiceMono.length / hop));
+      const rmsArr = new Float32Array(frames);
+      const gainDbArr = new Float32Array(frames);
+
+      let currentReduction = 0;
+      const attackAlpha = 1 - Math.exp(-STEP_SEC / Math.max(0.01, attackSec));
+      const releaseAlpha = 1 - Math.exp(-STEP_SEC / Math.max(0.02, releaseSec));
+
+      let activeCount = 0;
+      let sumGainDb = 0;
+      let minGainDb = 0;
+      regions = [];
+      let inReg = false;
+      let regStart = 0;
+
+      for (let f = 0; f < frames; f++) {
+        let sumSq = 0;
+        const start = f * hop;
+        for (let i = 0; i < hop && start + i < voiceMono.length; i++) {
+          const v = voiceMono[start + i];
+          sumSq += v * v;
+        }
+        const rms = Math.sqrt(sumSq / hop);
+        rmsArr[f] = rms;
+        const db = rms > 1e-6 ? 20 * Math.log10(rms) : -96;
+        const voiceActive = db >= threshDb;
+        if (voiceActive) activeCount++;
+
+        const targetRed = voiceActive ? depthDb : 0;
+        const alpha = targetRed < currentReduction ? attackAlpha : releaseAlpha;
+        currentReduction += (targetRed - currentReduction) * alpha;
+        const totalDb = baseDb + currentReduction;
+        gainDbArr[f] = totalDb;
+        sumGainDb += totalDb;
+        if (currentReduction < minGainDb) minGainDb = currentReduction;
+
+        const isDucked = currentReduction < depthDb * 0.35;
+        const t = f * STEP_SEC;
+        if (isDucked && !inReg) { inReg = true; regStart = t; }
+        else if (!isDucked && inReg) {
+          inReg = false;
+          if (t - regStart >= 0.15) regions.push({ start: regStart, end: t, gainDb: baseDb + depthDb });
+        }
+      }
+      if (inReg) {
+        const endT = frames * STEP_SEC;
+        if (endT - regStart >= 0.15) regions.push({ start: regStart, end: endT, gainDb: baseDb + depthDb });
+      }
+
+      keyframes = [];
+      for (let f = 0; f < frames; f++) {
+        const gDb = gainDbArr[f];
+        keyframes.push({ t: Number((f * STEP_SEC).toFixed(3)), gainDb: Number(gDb.toFixed(2)), gainLinear: Number(dbToLin(gDb).toFixed(4)) });
+      }
+
+      const activePct = Math.round((activeCount / frames) * 100);
+      const avgDb = sumGainDb / frames;
+      $("stActive").textContent = `${activePct}%`;
+      $("stAvgDuck").textContent = `${avgDb.toFixed(1)} dB`;
+      $("stPeak").textContent = `${minGainDb.toFixed(1)} dB`;
+      $("stSegs").textContent = String(regions.length);
+      $("curveMeta").textContent = `${duration.toFixed(1)}s · ${keyframes.length} keyframes`;
+
+      drawPlot(rmsArr, gainDbArr, baseDb, depthDb);
+      renderRegions();
+
+      $("csvBtn").disabled = false;
+      $("jsonBtn").disabled = false;
+      $("wavBtn").disabled = false;
+    }
+
+    function drawPlot(rmsArr, gainDbArr, baseDb, depthDb) {
+      const c = $("gainCanvas");
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.fillStyle = "#0c0b0a";
+      ctx.fillRect(0, 0, w, h);
+
+      // Grid lines
+      ctx.strokeStyle = "rgba(236,226,204,0.09)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        const y = Math.round((h * i) / 4);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // Active duck region fills
+      ctx.fillStyle = "rgba(214,170,92,0.12)";
+      for (const r of regions) {
+        const x0 = (r.start / Math.max(0.1, duration)) * w;
+        const x1 = (r.end / Math.max(0.1, duration)) * w;
+        ctx.fillRect(x0, 0, Math.max(2, x1 - x0), h);
+      }
+
+      // Voice RMS bars
+      const n = rmsArr.length;
+      ctx.fillStyle = "rgba(239,233,221,0.34)";
+      const barW = Math.max(1, w / n);
+      for (let i = 0; i < n; i++) {
+        const x = (i / n) * w;
+        const amp = Math.min(1, rmsArr[i] * 3.4);
+        const bh = amp * (h * 0.72);
+        ctx.fillRect(x, h - bh, Math.ceil(barW), bh);
+      }
+
+      // Gain curve line (map 0 dB -> top 18px, -36 dB -> bottom h-14px)
+      ctx.strokeStyle = "#d6aa5c";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = (i / Math.max(1, n - 1)) * w;
+        const norm = Math.max(0, Math.min(1, -gainDbArr[i] / 36));
+        const y = 16 + norm * (h - 32);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = "rgba(239,233,221,0.55)";
+      ctx.font = "11px monospace";
+      ctx.fillText(`0 dB (base ${baseDb.toFixed(0)} dB)`, 8, 14);
+      ctx.fillText(`Ducked ${(baseDb + depthDb).toFixed(0)} dB`, 8, h - 8);
+    }
+
+    function renderRegions() {
+      const tbody = $("segBody");
+      tbody.textContent = "";
+      if (!regions.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 5;
+        td.style.color = "var(--dim)";
+        td.textContent = "No sustained voice segments crossed the threshold. Lower the threshold slider.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      regions.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        const vals = [String(idx + 1), fmtTime(r.start), fmtTime(r.end), `${(r.end - r.start).toFixed(2)}s`, `${r.gainDb.toFixed(1)} dB`];
+        for (const v of vals) {
+          const td = document.createElement("td");
+          td.textContent = v;
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      });
+    }
+
+    function loadSyntheticDemo() {
+      sampleRate = 44100;
+      duration = 12.0;
+      const len = Math.floor(sampleRate * duration);
+      voiceMono = new Float32Array(len);
+      musicMono = new Float32Array(len);
+
+      // 3 spoken cadence phrases: 1.0-3.8s, 5.2-8.0s, 9.2-11.2s
+      const phrases = [[1.0, 3.8], [5.2, 8.0], [9.2, 11.2]];
+      for (let i = 0; i < len; i++) {
+        const t = i / sampleRate;
+        // Soft warm music chord bed
+        musicMono[i] = 0.22 * (Math.sin(2 * Math.PI * 220 * t) + 0.6 * Math.sin(2 * Math.PI * 277.18 * t) + 0.5 * Math.sin(2 * Math.PI * 329.63 * t)) / 2.1;
+        let speaking = false;
+        for (const [a, b] of phrases) if (t >= a && t <= b) speaking = true;
+        if (speaking) {
+          const syl = 0.5 + 0.5 * Math.sin(2 * Math.PI * 4.2 * t);
+          voiceMono[i] = (0.35 + 0.35 * syl) * (0.6 * Math.sin(2 * Math.PI * 165 * t) + 0.4 * Math.sin(2 * Math.PI * 330 * t));
+        }
+      }
+      $("trackMeta").textContent = "Demo Voice + Synth Bed · 12.0s";
+      $("statusLine").textContent = "Loaded local synthetic demo (voice + music bed). 0 bytes uploaded.";
+      computeDucking();
+    }
+
+    function encodeWav(samples, sr) {
+      const buf = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buf);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sr, true);
+      view.setUint32(28, sr * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, samples.length * 2, true);
+      let off = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        off += 2;
+      }
+      return new Blob([buf], { type: "audio/wav" });
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    async function handleVoiceFile(file) {
+      try {
+        const d = await decodeMono(file);
+        voiceMono = d.mono;
+        sampleRate = d.sr;
+        duration = d.duration;
+        $("trackMeta").textContent = `${file.name} · ${duration.toFixed(1)}s`;
+        $("statusLine").textContent = `Decoded ${file.name} locally (${sampleRate} Hz). 0 bytes uploaded.`;
+        computeDucking();
+      } catch (err) {
+        $("statusLine").textContent = `Could not decode voice file: ${err.message}`;
+      }
+    }
+
+    async function handleMusicFile(file) {
+      try {
+        const d = await decodeMono(file);
+        musicMono = d.mono;
+        $("statusLine").textContent = `Loaded music bed ${file.name} (${d.duration.toFixed(1)}s) locally.`;
+        if (voiceMono) computeDucking();
+      } catch (err) {
+        $("statusLine").textContent = `Could not decode music file: ${err.message}`;
+      }
+    }
+
+    $("pickVoiceBtn").addEventListener("click", (e) => { e.stopPropagation(); $("voiceInput").click(); });
+    $("pickMusicBtn").addEventListener("click", (e) => { e.stopPropagation(); $("musicInput").click(); });
+    $("demoBtn").addEventListener("click", (e) => { e.stopPropagation(); loadSyntheticDemo(); });
+    $("voiceDrop").addEventListener("click", () => $("voiceInput").click());
+    $("voiceDrop").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("voiceInput").click(); } });
+    $("voiceDrop").addEventListener("dragover", (e) => { e.preventDefault(); $("voiceDrop").classList.add("is-drag"); });
+    $("voiceDrop").addEventListener("dragleave", () => $("voiceDrop").classList.remove("is-drag"));
+    $("voiceDrop").addEventListener("drop", (e) => { e.preventDefault(); $("voiceDrop").classList.remove("is-drag"); const f = e.dataTransfer.files?.[0]; if (f) handleVoiceFile(f); });
+    $("voiceInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) handleVoiceFile(f); });
+    $("musicInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) handleMusicFile(f); });
+
+    ["depth", "thresh", "attack", "release", "bedBase"].forEach((id) => $(id).addEventListener("input", computeDucking));
+
+    $("csvBtn").addEventListener("click", () => {
+      const lines = ["Seconds,Timecode,MusicGainDB,MusicGainLinear", ...keyframes.map((k) => `${k.t},${fmtTime(k.t)},${k.gainDb},${k.gainLinear}`)];
+      downloadBlob(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" }), "audio-ducking-keyframes.csv");
+      $("statusLine").textContent = `Exported ${keyframes.length} gain keyframes as CSV.`;
+    });
+
+    $("jsonBtn").addEventListener("click", () => {
+      const payload = { sampleRate, duration: Number(duration.toFixed(3)), regions, keyframes };
+      downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), "audio-ducking-plan.json");
+      $("statusLine").textContent = "Exported ducking plan as JSON.";
+    });
+
+    $("wavBtn").addEventListener("click", () => {
+      if (!voiceMono || !keyframes.length) return;
+      const len = voiceMono.length;
+      const mix = new Float32Array(len);
+      const hop = Math.max(256, Math.floor(sampleRate * STEP_SEC));
+      for (let i = 0; i < len; i++) {
+        const fi = Math.min(keyframes.length - 1, Math.floor(i / hop));
+        const g = keyframes[fi].gainLinear;
+        const mSample = musicMono ? musicMono[i % musicMono.length] : 0.16 * Math.sin(2 * Math.PI * 220 * (i / sampleRate));
+        mix[i] = Math.max(-0.98, Math.min(0.98, voiceMono[i] + mSample * g));
+      }
+      downloadBlob(encodeWav(mix, sampleRate), "belvoid-ducked-mix.wav");
+      $("statusLine").textContent = `Rendered ${(len / sampleRate).toFixed(1)}s ducked WAV locally.`;
+    });
+  </script>
+</body>
+</html>
