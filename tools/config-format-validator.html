@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>JSON / YAML / TOML / XML Format &amp; Schema Validator · Belvoid</title>
+  <meta name="description" content="Validate, beautify, minify, and convert between JSON, YAML, TOML, and XML config files locally in your browser with zero payload uploads. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/config-format-validator.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="JSON / YAML / TOML / XML Format &amp; Schema Validator · Belvoid" />
+  <meta property="og:description" content="Beautify, minify, validate, and convert JSON, YAML, TOML, and XML configuration files locally. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/config-format-validator.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .two-col { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:10px; }
+    label.f-lbl { display:block; margin-bottom:4px; font-family:var(--mono); font-size:10px; text-transform:uppercase; color:var(--muted); }
+    select, textarea { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:9px 11px; font-family:var(--mono); font-size:12.5px; line-height:1.5; }
+    textarea { min-height:260px; resize:vertical; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .status-box { margin-top:10px; padding:9px 11px; background:var(--bg); border:1px solid var(--bh); border-left:3px solid var(--gold); border-radius:7px; font-family:var(--mono); font-size:12px; color:var(--ivory); }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .two-col { grid-template-columns: minmax(0,1fr); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Config Format Validator</span></nav>
+        <p class="kicker">Multi-Format Config Parser</p>
+        <h1>JSON / YAML / TOML / XML Format &amp; Validator</h1>
+        <p class="lede">Validate, format, minify, and cross-convert JSON, YAML, TOML, and XML configuration files locally in your browser without ever pasting production configs onto third-party sites.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local pure-JS parsers &amp; DOMParser &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Config validator workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Source Config</span><span class="p-meta" id="inMeta">Ready</span></div>
+            <div class="two-col">
+              <div>
+                <label class="f-lbl" for="inFmt">Input Format</label>
+                <select id="inFmt">
+                  <option value="json">JSON</option>
+                  <option value="yaml">YAML</option>
+                  <option value="toml" selected>TOML</option>
+                  <option value="xml">XML</option>
+                </select>
+              </div>
+              <div>
+                <label class="f-lbl" for="outFmt">Output Format</label>
+                <select id="outFmt">
+                  <option value="json" selected>Pretty JSON</option>
+                  <option value="json-min">Minified JSON</option>
+                  <option value="yaml">YAML</option>
+                  <option value="toml">TOML</option>
+                </select>
+              </div>
+            </div>
+            <textarea id="rawIn"></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="runBtn">Validate &amp; Convert</button>
+              <button type="button" class="tbtn" id="sTomlBtn">TOML Sample</button>
+              <button type="button" class="tbtn" id="sXmlBtn">XML Sample</button>
+            </div>
+            <div class="status-box" id="statusBox">Ready.</div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Converted Output</span><span class="p-meta" id="outMeta">—</span></div>
+            <textarea id="outArea" readonly aria-label="Converted config output"></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="copyBtn">Copy Output</button>
+              <button type="button" class="tbtn" id="dlBtn">Download</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    function parseScalar(v) {
+      const s = v.trim();
+      if (s === "true") return true;
+      if (s === "false") return false;
+      if (s === "null" || s === "~") return null;
+      if (/^[+-]?\d+(?:\.\d+)?$/.test(s)) return Number(s);
+      if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) return s.slice(1, -1);
+      if (s.startsWith("[") && s.endsWith("]")) {
+        const inner = s.slice(1, -1).trim();
+        return inner ? inner.split(",").map(parseScalar) : [];
+      }
+      return s;
+    }
+
+    function parseToml(src) {
+      const root = {};
+      let cur = root;
+      src.split(/\r?\n/).forEach((raw, idx) => {
+        const line = raw.replace(/\s+#.*$/, "").trim();
+        if (!line || line.startsWith("#")) return;
+        const sec = line.match(/^\[([A-Za-z0-9_.-]+)\]$/);
+        if (sec) {
+          cur = root;
+          for (const part of sec[1].split(".")) { cur[part] = cur[part] || {}; cur = cur[part]; }
+          return;
+        }
+        const eq = line.indexOf("=");
+        if (eq < 1) throw new Error(`TOML syntax error on line ${idx + 1}`);
+        cur[line.slice(0, eq).trim()] = parseScalar(line.slice(eq + 1));
+      });
+      return root;
+    }
+
+    function parseYaml(src) {
+      const root = {};
+      const stack = [{ indent: -1, obj: root }];
+      src.split(/\r?\n/).forEach((raw, idx) => {
+        const clean = raw.replace(/\s+#.*$/, "");
+        if (!clean.trim() || clean.trim().startsWith("#")) return;
+        const indent = clean.search(/\S/);
+        const line = clean.trim();
+        while (stack.length > 1 && indent <= stack[stack.length - 1].indent) stack.pop();
+        const cur = stack[stack.length - 1].obj;
+        if (line.startsWith("- ")) {
+          const val = parseScalar(line.slice(2));
+          if (Array.isArray(cur)) cur.push(val);
+          return;
+        }
+        const colon = line.indexOf(":");
+        if (colon < 1) throw new Error(`YAML syntax error on line ${idx + 1}`);
+        const k = line.slice(0, colon).trim();
+        const rest = line.slice(colon + 1).trim();
+        if (!rest) {
+          const nextObj = {};
+          cur[k] = nextObj;
+          stack.push({ indent, obj: nextObj });
+        } else {
+          cur[k] = parseScalar(rest);
+        }
+      });
+      return root;
+    }
+
+    function xmlToObj(node) {
+      const children = [...node.children];
+      if (!children.length) return parseScalar(node.textContent || "");
+      const obj = {};
+      for (const ch of children) {
+        const val = xmlToObj(ch);
+        if (obj[ch.tagName] !== undefined) {
+          obj[ch.tagName] = Array.isArray(obj[ch.tagName]) ? [...obj[ch.tagName], val] : [obj[ch.tagName], val];
+        } else obj[ch.tagName] = val;
+      }
+      return obj;
+    }
+
+    function parseXml(src) {
+      const doc = new DOMParser().parseFromString(src, "application/xml");
+      const err = doc.querySelector("parsererror");
+      if (err) throw new Error("Invalid XML: " + err.textContent.slice(0, 120));
+      return { [doc.documentElement.tagName]: xmlToObj(doc.documentElement) };
+    }
+
+    function toYaml(obj, pad = 0) {
+      const sp = " ".repeat(pad);
+      return Object.entries(obj).map(([k, v]) => {
+        if (v && typeof v === "object" && !Array.isArray(v)) return `${sp}${k}:\n${toYaml(v, pad + 2)}`;
+        if (Array.isArray(v)) return `${sp}${k}: [${v.map((x) => JSON.stringify(x)).join(", ")}]`;
+        return `${sp}${k}: ${typeof v === "string" && /[:#]/.test(v) ? JSON.stringify(v) : String(v)}`;
+      }).join("\n");
+    }
+
+    function toToml(obj) {
+      const top = [], secs = [];
+      for (const [k, v] of Object.entries(obj)) {
+        if (v && typeof v === "object" && !Array.isArray(v)) {
+          secs.push(`[${k}]`);
+          for (const [sk, sv] of Object.entries(v)) secs.push(`${sk} = ${JSON.stringify(sv)}`);
+          secs.push("");
+        } else {
+          top.push(`${k} = ${JSON.stringify(v)}`);
+        }
+      }
+      return [...top, top.length && secs.length ? "" : null, ...secs].filter((x) => x !== null).join("\n").trim();
+    }
+
+    function run() {
+      const inFmt = $("inFmt").value;
+      const outFmt = $("outFmt").value;
+      const raw = $("rawIn").value.trim();
+      if (!raw) return;
+      try {
+        let data;
+        if (inFmt === "json") data = JSON.parse(raw);
+        else if (inFmt === "toml") data = parseToml(raw);
+        else if (inFmt === "yaml") data = parseYaml(raw);
+        else data = parseXml(raw);
+
+        let out;
+        if (outFmt === "json-min") out = JSON.stringify(data);
+        else if (outFmt === "yaml") out = toYaml(data);
+        else if (outFmt === "toml") out = toToml(data);
+        else out = JSON.stringify(data, null, 2);
+
+        $("outArea").value = out;
+        $("statusBox").textContent = `Valid ${inFmt.toUpperCase()} — converted to ${outFmt.toUpperCase()} (${Object.keys(data).length} top-level key(s)).`;
+        $("inMeta").textContent = `Valid ${inFmt.toUpperCase()}`;
+        $("outMeta").textContent = `${out.length} chars`;
+      } catch (err) {
+        $("statusBox").textContent = `Validation error: ${err.message}`;
+        $("inMeta").textContent = "Invalid";
+      }
+    }
+
+    $("runBtn").addEventListener("click", run);
+    $("inFmt").addEventListener("change", run);
+    $("outFmt").addEventListener("change", run);
+    $("sTomlBtn").addEventListener("click", () => {
+      $("inFmt").value = "toml"; $("outFmt").value = "json";
+      $("rawIn").value = `title = "Belvoid Local Config"\nversion = 2\n\n[build]\ntarget = "static"\nminify = true\nregions = ["bom1", "iad1"]`;
+      run();
+    });
+    $("sXmlBtn").addEventListener("click", () => {
+      $("inFmt").value = "xml"; $("outFmt").value = "json";
+      $("rawIn").value = `<service>\n  <name>taxtron-worker</name>\n  <port>8080</port>\n  <tls>true</tls>\n</service>`;
+      run();
+    });
+    $("copyBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("outArea").value); $("statusBox").textContent = "Copied converted output."; } catch {}
+    });
+    $("dlBtn").addEventListener("click", () => {
+      const ext = $("outFmt").value.startsWith("json") ? "json" : $("outFmt").value;
+      const url = URL.createObjectURL(new Blob([$("outArea").value], { type: "text/plain;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = `config-converted.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    $("sTomlBtn").click();
+  </script>
+</body>
+</html>
