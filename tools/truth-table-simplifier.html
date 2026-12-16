@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Truth-Table, Logic-Gate &amp; Boolean Expression Simplifier · Belvoid</title>
+  <meta name="description" content="Evaluate boolean logic expressions with AND, OR, NOT, XOR, and implication, build full truth tables, derive SOP/POS forms, simplify prime implicants, and test logical equivalence offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/truth-table-simplifier.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Truth-Table, Logic-Gate &amp; Boolean Expression Simplifier · Belvoid" />
+  <meta property="og:description" content="Generate truth tables, simplify boolean expressions, and verify equivalence between two logic formulas offline. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/truth-table-simplifier.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,390px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    label.f-lbl { display:block; margin-top:10px; margin-bottom:4px; font-family:var(--mono); font-size:10.5px; text-transform:uppercase; color:var(--muted); }
+    .tinp { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:9px 11px; font-family:var(--mono); font-size:14.5px; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .res-box { margin-top:12px; padding:11px 13px; background:var(--bg); border:1px solid var(--bh); border-left:3px solid var(--gold); border-radius:8px; font-family:var(--mono); font-size:12px; color:var(--ivory); line-height:1.6; }
+    .tbl-wrap { overflow:auto; max-height:420px; border:1px solid var(--bh); border-radius:8px; background:var(--bg); }
+    table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12.5px; }
+    th, td { padding:8px 10px; border-bottom:1px solid var(--bh); text-align:center; }
+    th { background:var(--s2); color:var(--gold); font-size:11px; position:sticky; top:0; }
+    td.is-1 { color:var(--gold); font-weight:600; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Truth-Table &amp; Boolean Simplifier</span></nav>
+        <p class="kicker">Digital Logic Engine</p>
+        <h1>Truth-Table, Logic-Gate &amp; Boolean Expression Simplifier</h1>
+        <p class="lede">Parse boolean expressions safely without eval, generate full truth tables (up to 6 variables), compute canonical minterms and simplified SOP expressions, and test equivalence against a second formula offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Safe recursive-descent boolean parser &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Boolean simplifier workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Boolean Expressions</span><span class="p-meta" id="varMeta">—</span></div>
+            <label class="f-lbl" for="exprA">Primary Expression (AND/&amp;, OR/|, NOT/!, XOR/^, -&gt;)</label>
+            <input type="text" id="exprA" class="tinp" value="(A & B) | (A & !B) | (!A & B)" />
+            <label class="f-lbl" for="exprB">Optional Compare Expression (Equivalence Check)</label>
+            <input type="text" id="exprB" class="tinp" value="A | B" />
+
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="evalBtn">Build Truth Table</button>
+              <button type="button" class="tbtn" id="demorganBtn">De Morgan</button>
+              <button type="button" class="tbtn" id="muxBtn">2:1 MUX</button>
+              <button type="button" class="tbtn" id="xorBtn">XOR Check</button>
+            </div>
+            <div class="res-box" id="summaryBox">Ready.</div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Truth Table</span><span class="p-meta" id="eqMeta">—</span></div>
+            <div class="tbl-wrap">
+              <table><thead id="ttHead"></thead><tbody id="ttBody"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    function tokenize(src) {
+      const s = src.replace(/\bAND\b/gi, "&").replace(/\bOR\b/gi, "|").replace(/\bNOT\b/gi, "!").replace(/\bXOR\b/gi, "^").replace(/~/g, "!").replace(/&&/g, "&").replace(/\|\|/g, "|");
+      const toks = [];
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (/\s/.test(ch)) continue;
+        if (ch === "-" && s[i + 1] === ">") { toks.push({ t: "IMP" }); i++; continue; }
+        if ("&|!^()".includes(ch)) { toks.push({ t: ch }); continue; }
+        if (ch === "0" || ch === "1") { toks.push({ t: "CONST", v: ch === "1" }); continue; }
+        if (/[A-Za-z]/.test(ch)) { toks.push({ t: "VAR", v: ch.toUpperCase() }); continue; }
+        throw new Error(`Unexpected token "${ch}"`);
+      }
+      return toks;
+    }
+
+    function compile(src) {
+      const toks = tokenize(src);
+      let pos = 0;
+      const peek = () => toks[pos];
+      const next = () => toks[pos++];
+      function parseImp() {
+        let left = parseOr();
+        while (peek()?.t === "IMP") { next(); const r = parseOr(); const l = left; left = (env) => !l(env) || r(env); }
+        return left;
+      }
+      function parseOr() {
+        let left = parseXor();
+        while (peek()?.t === "|") { next(); const r = parseXor(); const l = left; left = (env) => l(env) || r(env); }
+        return left;
+      }
+      function parseXor() {
+        let left = parseAnd();
+        while (peek()?.t === "^") { next(); const r = parseAnd(); const l = left; left = (env) => Boolean(l(env) ^ r(env)); }
+        return left;
+      }
+      function parseAnd() {
+        let left = parseNot();
+        while (peek()?.t === "&") { next(); const r = parseNot(); const l = left; left = (env) => l(env) && r(env); }
+        return left;
+      }
+      function parseNot() {
+        if (peek()?.t === "!") { next(); const inner = parseNot(); return (env) => !inner(env); }
+        if (peek()?.t === "(") {
+          next();
+          const e = parseImp();
+          if (peek()?.t !== ")") throw new Error("Missing closing ')'");
+          next();
+          return e;
+        }
+        const tok = next();
+        if (!tok) throw new Error("Unexpected end of expression");
+        if (tok.t === "CONST") return () => tok.v;
+        if (tok.t === "VAR") return (env) => Boolean(env[tok.v]);
+        throw new Error(`Unexpected token ${tok.t}`);
+      }
+      const fn = parseImp();
+      if (pos < toks.length) throw new Error("Trailing tokens in expression");
+      const vars = [...new Set(toks.filter((t) => t.t === "VAR").map((t) => t.v))].sort();
+      return { fn, vars };
+    }
+
+    function simplifyMinterms(vars, minterms) {
+      if (!minterms.length) return "0 (Contradiction)";
+      if (minterms.length === (1 << vars.length)) return "1 (Tautology)";
+      const n = vars.length;
+      let terms = minterms.map((m) => m.toString(2).padStart(n, "0"));
+      const primes = new Set();
+
+      while (terms.length) {
+        const used = new Set();
+        const nextSet = new Set();
+        for (let i = 0; i < terms.length; i++) {
+          for (let j = i + 1; j < terms.length; j++) {
+            let diffs = 0, diffPos = -1;
+            for (let k = 0; k < n; k++) {
+              if (terms[i][k] !== terms[j][k]) { diffs++; diffPos = k; }
+            }
+            if (diffs === 1) {
+              used.add(terms[i]); used.add(terms[j]);
+              nextSet.add(terms[i].slice(0, diffPos) + "-" + terms[i].slice(diffPos + 1));
+            }
+          }
+        }
+        for (const t of terms) if (!used.has(t)) primes.add(t);
+        terms = [...nextSet];
+      }
+
+      // Greedy cover of minterms by prime implicants
+      const uncovered = new Set(minterms);
+      const chosen = [];
+      const covers = (pat, m) => {
+        const b = m.toString(2).padStart(n, "0");
+        for (let i = 0; i < n; i++) if (pat[i] !== "-" && pat[i] !== b[i]) return false;
+        return true;
+      };
+      const primeArr = [...primes];
+      while (uncovered.size) {
+        let best = null, bestCov = [];
+        for (const p of primeArr) {
+          const cov = [...uncovered].filter((m) => covers(p, m));
+          if (cov.length > bestCov.length) { best = p; bestCov = cov; }
+        }
+        if (!best || !bestCov.length) break;
+        chosen.push(best);
+        bestCov.forEach((m) => uncovered.delete(m));
+      }
+
+      return chosen.map((p) => {
+        const lits = [];
+        for (let i = 0; i < n; i++) if (p[i] !== "-") lits.push(p[i] === "1" ? vars[i] : `!${vars[i]}`);
+        return lits.length > 1 ? `(${lits.join(" & ")})` : (lits[0] || "1");
+      }).join(" | ");
+    }
+
+    function run() {
+      try {
+        const a = compile($("exprA").value.trim());
+        const bRaw = $("exprB").value.trim();
+        const b = bRaw ? compile(bRaw) : null;
+        const vars = [...new Set([...a.vars, ...(b ? b.vars : [])])].sort();
+        if (vars.length > 6) throw new Error("Maximum 6 distinct variables supported (64 rows).");
+        $("varMeta").textContent = `${vars.length} variable(s): ${vars.join(", ") || "none"}`;
+
+        const rows = 1 << vars.length;
+        const thead = $("ttHead"); thead.textContent = "";
+        const htr = document.createElement("tr");
+        [...vars, "Out A", ...(b ? ["Out B"] : [])].forEach((h) => { const th = document.createElement("th"); th.textContent = h; htr.appendChild(th); });
+        thead.appendChild(htr);
+
+        const tbody = $("ttBody"); tbody.textContent = "";
+        const minterms = [];
+        let allEq = true;
+
+        for (let m = 0; m < rows; m++) {
+          const env = {};
+          const tr = document.createElement("tr");
+          vars.forEach((v, idx) => {
+            const bit = (m >> (vars.length - 1 - idx)) & 1;
+            env[v] = bit === 1;
+            const td = document.createElement("td"); td.textContent = String(bit); tr.appendChild(td);
+          });
+          const resA = a.fn(env) ? 1 : 0;
+          if (resA) minterms.push(m);
+          const tdA = document.createElement("td"); tdA.className = resA ? "is-1" : ""; tdA.textContent = String(resA); tr.appendChild(tdA);
+          if (b) {
+            const resB = b.fn(env) ? 1 : 0;
+            if (resA !== resB) allEq = false;
+            const tdB = document.createElement("td"); tdB.className = resB ? "is-1" : ""; tdB.textContent = String(resB); tr.appendChild(tdB);
+          }
+          tbody.appendChild(tr);
+        }
+
+        const simp = simplifyMinterms(vars, minterms);
+        $("eqMeta").textContent = b ? (allEq ? "Equivalent (100% match)" : "Not equivalent") : `${rows} rows`;
+        $("summaryBox").textContent = `Simplified SOP: ${simp}\nMinterms Σm(${minterms.join(", ") || "none"})${b ? `\nEquivalence A ≡ B: ${allEq ? "YES — logically identical" : "NO — truth tables differ"}` : ""}`;
+      } catch (err) {
+        $("summaryBox").textContent = `Parse error: ${err.message}`;
+      }
+    }
+
+    $("evalBtn").addEventListener("click", run);
+    $("demorganBtn").addEventListener("click", () => { $("exprA").value = "!(A & B)"; $("exprB").value = "!A | !B"; run(); });
+    $("muxBtn").addEventListener("click", () => { $("exprA").value = "(!S & A) | (S & B)"; $("exprB").value = ""; run(); });
+    $("xorBtn").addEventListener("click", () => { $("exprA").value = "(A & !B) | (!A & B)"; $("exprB").value = "A ^ B"; run(); });
+
+    run();
+  </script>
+</body>
+</html>
