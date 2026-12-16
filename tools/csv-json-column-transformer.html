@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>CSV-to-JSON &amp; JSON-to-CSV Column Picker &amp; Transformer · Belvoid</title>
+  <meta name="description" content="Convert between CSV and JSON offline with interactive column selection, column renaming, row filtering, automatic numeric and boolean type casting, and file export. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/csv-json-column-transformer.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="CSV-to-JSON &amp; JSON-to-CSV Column Picker &amp; Transformer · Belvoid" />
+  <meta property="og:description" content="Pick and rename columns, filter rows, cast types, and convert CSV to JSON or JSON to CSV offline. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/csv-json-column-transformer.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    textarea, .tinp, select { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:8px 10px; font-family:var(--mono); font-size:12.5px; }
+    textarea { min-height:200px; line-height:1.5; resize:vertical; }
+    .cols-box { display:grid; gap:7px; margin:12px 0; max-height:170px; overflow-y:auto; }
+    .col-row { display:grid; grid-template-columns: auto minmax(0,1fr) minmax(0,1fr); gap:8px; align-items:center; padding:6px 8px; background:var(--bg); border:1px solid var(--bh); border-radius:7px; font-family:var(--mono); font-size:12px; }
+    .col-row input[type="checkbox"] { accent-color:var(--gold); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .two-col { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:10px; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .two-col { grid-template-columns: minmax(0,1fr); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>CSV ↔ JSON Transformer</span></nav>
+        <p class="kicker">Bidirectional Dataset Shaper</p>
+        <h1>CSV-to-JSON &amp; JSON-to-CSV Column Transformer</h1>
+        <p class="lede">Load local CSV or JSON arrays, pick and rename columns interactively, filter rows by text, automatically cast numbers and booleans, and export clean transformed datasets offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local schema projection &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="CSV JSON transformer workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Source CSV or JSON Array</span><span class="p-meta" id="inMeta">Auto-detect</span></div>
+            <textarea id="rawIn" placeholder="Paste CSV rows or a JSON array of objects..."></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="parseBtn">Load Columns</button>
+              <button type="button" class="tbtn" id="pickBtn">Load .CSV / .JSON</button>
+              <button type="button" class="tbtn" id="sampleBtn">Load Sample</button>
+            </div>
+            <input type="file" id="fileInput" accept=".csv,.json,.txt" class="sr-only" />
+            <div class="cols-box" id="colBox"></div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Projected Output</span><span class="p-meta" id="outMeta">0 rows</span></div>
+            <div class="two-col">
+              <select id="outFmt" aria-label="Output format"><option value="json">Output: Pretty JSON</option><option value="csv">Output: Clean CSV</option></select>
+              <input type="search" id="filterIn" class="tinp" placeholder="Filter rows containing..." />
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-bottom:10px;cursor:pointer;">
+              <input type="checkbox" id="castChk" checked style="accent-color:var(--gold);" />Auto-cast numbers &amp; booleans in JSON
+            </label>
+            <textarea id="outArea" readonly aria-label="Transformed output"></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="dlBtn">Download Output</button>
+              <button type="button" class="tbtn" id="copyBtn">Copy Output</button>
+              <span class="p-meta" id="statusMsg"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let records = [];
+    let colSpecs = []; // { orig, alias, keep }
+
+    function parseCsvLine(line) {
+      const out = []; let cur = "", q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+        else if (ch === "," && !q) { out.push(cur.trim()); cur = ""; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function castVal(v) {
+      if (typeof v !== "string") return v;
+      if (v === "true") return true;
+      if (v === "false") return false;
+      if (/^[+-]?\d+(?:\.\d+)?$/.test(v)) return Number(v);
+      return v;
+    }
+
+    function parseInput() {
+      const raw = $("rawIn").value.trim();
+      if (!raw) return;
+      try {
+        if (raw.startsWith("[")) {
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr)) throw new Error("Expected JSON array");
+          records = arr.filter((x) => x && typeof x === "object");
+          const keys = [...new Set(records.flatMap((o) => Object.keys(o)))];
+          colSpecs = keys.map((k) => ({ orig: k, alias: k, keep: true }));
+          $("inMeta").textContent = `JSON (${records.length} rows)`;
+        } else {
+          const lines = raw.split(/\r?\n/).filter((l) => l.trim());
+          const hdrs = parseCsvLine(lines[0]);
+          records = lines.slice(1).map((l) => {
+            const vals = parseCsvLine(l);
+            return Object.fromEntries(hdrs.map((h, i) => [h, vals[i] ?? ""]));
+          });
+          colSpecs = hdrs.map((h) => ({ orig: h, alias: h, keep: true }));
+          $("inMeta").textContent = `CSV (${records.length} rows)`;
+        }
+        renderCols();
+        renderOut();
+      } catch (err) {
+        $("inMeta").textContent = `Error: ${err.message}`;
+      }
+    }
+
+    function renderCols() {
+      const box = $("colBox"); box.textContent = "";
+      colSpecs.forEach((c) => {
+        const row = document.createElement("div"); row.className = "col-row";
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = c.keep;
+        cb.onchange = () => { c.keep = cb.checked; renderOut(); };
+        const orig = document.createElement("span"); orig.textContent = c.orig; orig.style.color = "var(--muted)";
+        const inp = document.createElement("input"); inp.type = "text"; inp.className = "tinp"; inp.style.padding = "4px 7px"; inp.value = c.alias;
+        inp.oninput = () => { c.alias = inp.value || c.orig; renderOut(); };
+        row.append(cb, orig, inp);
+        box.appendChild(row);
+      });
+    }
+
+    function renderOut() {
+      const q = $("filterIn").value.trim().toLowerCase();
+      const castOn = $("castChk").checked;
+      const kept = colSpecs.filter((c) => c.keep);
+      const filtered = records.filter((r) => !q || Object.values(r).some((v) => String(v).toLowerCase().includes(q)));
+      const projected = filtered.map((r) => Object.fromEntries(kept.map((c) => [c.alias, castOn ? castVal(r[c.orig]) : r[c.orig]])));
+
+      $("outMeta").textContent = `${projected.length} rows · ${kept.length} cols`;
+      if ($("outFmt").value === "csv") {
+        const esc = (v) => /[",\r\n]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? "");
+        const lines = [kept.map((c) => esc(c.alias)).join(","), ...projected.map((o) => kept.map((c) => esc(o[c.alias])).join(","))];
+        $("outArea").value = lines.join("\n");
+      } else {
+        $("outArea").value = JSON.stringify(projected, null, 2);
+      }
+    }
+
+    $("parseBtn").addEventListener("click", parseInput);
+    ["outFmt", "filterIn", "castChk"].forEach((id) => { $(id).addEventListener("input", renderOut); $(id).addEventListener("change", renderOut); });
+    $("pickBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      $("rawIn").value = await f.text();
+      $("statusMsg").textContent = `Loaded ${f.name} locally.`;
+      parseInput();
+    });
+    $("sampleBtn").addEventListener("click", () => {
+      $("rawIn").value = "id,tool_name,uploads_bytes,offline_ready\n1,PDF Organizer,0,true\n2,Beat Marker,0,true\n3,CSV Cleaner,0,true";
+      parseInput();
+    });
+    $("dlBtn").addEventListener("click", () => {
+      const ext = $("outFmt").value;
+      const url = URL.createObjectURL(new Blob([$("outArea").value], { type: "text/plain;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = `transformed.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+    $("copyBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("outArea").value); $("statusMsg").textContent = "Copied transformed output."; } catch {}
+    });
+
+    $("sampleBtn").click();
+  </script>
+</body>
+</html>
