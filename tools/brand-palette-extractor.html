@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Brand Palette &amp; Theme Token Extractor · Belvoid</title>
+  <meta name="description" content="Extract dominant hex and RGB color swatches from any local screenshot or reference image via Canvas k-means clustering, audit WCAG contrast pairings, and export CSS or JSON theme tokens offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/brand-palette-extractor.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Brand Palette &amp; Theme Token Extractor · Belvoid" />
+  <meta property="og:description" content="Pull dominant brand swatches, WCAG contrast pairings, and CSS custom property tokens from local images offline. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/brand-palette-extractor.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,370px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .preview-box { background:var(--bg); border:1px solid var(--bh); border-radius:9px; padding:10px; margin-bottom:12px; }
+    .preview-box canvas { display:block; width:100%; height:auto; max-height:230px; object-fit:contain; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .swatches { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:10px; margin-bottom:14px; }
+    .sw { background:var(--bg); border:1px solid var(--bh); border-radius:8px; overflow:hidden; }
+    .sw-bar { height:56px; width:100%; border-bottom:1px solid var(--bh); }
+    .sw-info { padding:8px 10px; font-family:var(--mono); font-size:11.5px; }
+    .sw-hex { color:var(--ivory); font-weight:600; }
+    .sw-sub { color:var(--dim); font-size:10.5px; margin-top:2px; }
+    .code-box { background:var(--bg); border:1px solid var(--bh); border-radius:8px; padding:12px; overflow:auto; }
+    .code-box pre { margin:0; font-family:var(--mono); font-size:12px; color:var(--ivory); white-space:pre-wrap; line-height:1.5; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Brand Palette Extractor</span></nav>
+        <p class="kicker">Canvas Color Quantizer</p>
+        <h1>Brand Palette &amp; Theme Token Extractor</h1>
+        <p class="lede">Drop any local reference frame, logo, or screenshot to extract 6 dominant color clusters via Canvas k-means quantization, verify WCAG contrast ratios, and copy ready-to-use CSS variables.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local pixel clustering on HTML5 Canvas &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Palette extractor workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Reference Image</span><span class="p-meta" id="imgMeta">Demo palette</span></div>
+            <div class="preview-box"><canvas id="srcCanvas" width="320" height="200"></canvas></div>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="pickBtn">Choose Image</button>
+              <button type="button" class="tbtn" id="demoBtn">Reset Demo</button>
+            </div>
+            <input type="file" id="imgInput" accept="image/*" class="sr-only" />
+            <p class="p-meta" id="statusMsg" style="margin-top:10px;">0 bytes uploaded.</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Extracted Swatches &amp; CSS Tokens</span><span class="p-meta" id="swMeta">6 colors</span></div>
+            <div class="swatches" id="swatchGrid"></div>
+            <div class="code-box"><pre id="tokenOut"></pre></div>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="copyCssBtn">Copy CSS Variables</button>
+              <button type="button" class="tbtn" id="dlJsonBtn">Export JSON Tokens</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let palette = [];
+
+    const toHex = (r, g, b) => "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+    function relLum(r, g, b) {
+      const f = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    }
+    const contrast = (l1, l2) => (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+
+    function extractFromCanvas(canvas) {
+      const tmp = document.createElement("canvas");
+      tmp.width = 72; tmp.height = 48;
+      const tctx = tmp.getContext("2d", { willReadFrequently: true });
+      tctx.drawImage(canvas, 0, 0, 72, 48);
+      const data = tctx.getImageData(0, 0, 72, 48).data;
+
+      const pts = [];
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 120) continue;
+        pts.push([data[i], data[i + 1], data[i + 2]]);
+      }
+      if (!pts.length) return;
+
+      const K = 6;
+      const step = Math.max(1, Math.floor(pts.length / K));
+      let cents = Array.from({ length: K }, (_, k) => [...pts[Math.min(pts.length - 1, k * step)]]);
+
+      for (let iter = 0; iter < 8; iter++) {
+        const sums = Array.from({ length: K }, () => [0, 0, 0, 0]);
+        for (const p of pts) {
+          let best = 0, bestD = Infinity;
+          for (let k = 0; k < K; k++) {
+            const dr = p[0] - cents[k][0], dg = p[1] - cents[k][1], db = p[2] - cents[k][2];
+            const d = dr * dr + dg * dg + db * db;
+            if (d < bestD) { bestD = d; best = k; }
+          }
+          sums[best][0] += p[0]; sums[best][1] += p[1]; sums[best][2] += p[2]; sums[best][3]++;
+        }
+        cents = sums.map((s, k) => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : cents[k]);
+      }
+
+      const dedup = [];
+      for (const c of cents) {
+        const hex = toHex(c[0], c[1], c[2]);
+        if (!dedup.some((x) => x.hex === hex)) {
+          const l = relLum(c[0], c[1], c[2]);
+          dedup.push({ r: Math.round(c[0]), g: Math.round(c[1]), b: Math.round(c[2]), hex, lum: l });
+        }
+      }
+      dedup.sort((a, b) => a.lum - b.lum);
+      palette = dedup;
+      renderPalette();
+    }
+
+    function renderPalette() {
+      const grid = $("swatchGrid"); grid.textContent = "";
+      const roles = ["surface-deep", "surface-mid", "muted-tone", "accent-primary", "accent-warm", "ink-light"];
+      const darkL = palette[0]?.lum ?? 0;
+
+      palette.forEach((p, idx) => {
+        const crDark = contrast(p.lum, darkL).toFixed(1);
+        const role = roles[Math.min(roles.length - 1, idx)];
+        const card = document.createElement("div"); card.className = "sw";
+        const bar = document.createElement("div"); bar.className = "sw-bar"; bar.style.backgroundColor = p.hex;
+        const info = document.createElement("div"); info.className = "sw-info";
+        const h = document.createElement("div"); h.className = "sw-hex"; h.textContent = p.hex.toUpperCase();
+        const s = document.createElement("div"); s.className = "sw-sub"; s.textContent = `--${role} · ${crDark}:1 vs dark`;
+        info.append(h, s);
+        card.append(bar, info);
+        grid.appendChild(card);
+      });
+
+      const cssLines = [":root {", ...palette.map((p, i) => `  --brand-${roles[Math.min(roles.length - 1, i)]}: ${p.hex}; /* rgb(${p.r}, ${p.g}, ${p.b}) */`), "}"];
+      $("tokenOut").textContent = cssLines.join("\n");
+      $("swMeta").textContent = `${palette.length} unique swatches`;
+    }
+
+    function buildDemo() {
+      const c = $("srcCanvas"); const ctx = c.getContext("2d");
+      const cols = ["#0f1419", "#243447", "#48687a", "#d6aa5c", "#c4623f", "#f0e8d8"];
+      cols.forEach((hex, i) => { ctx.fillStyle = hex; ctx.fillRect(i * 54, 0, 54, 200); });
+      $("imgMeta").textContent = "Demo editorial reference";
+      extractFromCanvas(c);
+    }
+
+    $("pickBtn").addEventListener("click", () => $("imgInput").click());
+    $("demoBtn").addEventListener("click", buildDemo);
+    $("imgInput").addEventListener("change", (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const c = $("srcCanvas");
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        $("imgMeta").textContent = `${f.name} (${img.naturalWidth}×${img.naturalHeight})`;
+        $("statusMsg").textContent = `Extracted palette from ${f.name} locally. 0 bytes uploaded.`;
+        extractFromCanvas(c);
+      };
+      img.src = url;
+    });
+    $("copyCssBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("tokenOut").textContent); $("statusMsg").textContent = "Copied CSS custom properties."; }
+      catch { $("statusMsg").textContent = "Clipboard unavailable."; }
+    });
+    $("dlJsonBtn").addEventListener("click", () => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(palette, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = "belvoid-brand-tokens.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    buildDemo();
+  </script>
+</body>
+</html>
