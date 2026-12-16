@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>LocalStorage, SessionStorage &amp; IndexedDB Inspector · Belvoid</title>
+  <meta name="description" content="Inspect, filter, add, delete, and export localStorage, sessionStorage, and IndexedDB database metadata for this browser origin offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/browser-storage-inspector.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="LocalStorage, SessionStorage &amp; IndexedDB Inspector · Belvoid" />
+  <meta property="og:description" content="Browse, search, edit, clear, and export current-origin localStorage, sessionStorage, and IndexedDB databases offline. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/browser-storage-inspector.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; margin-bottom:22px; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .stat strong { display:block; font-family:var(--serif); font-size:26px; color:var(--ivory); line-height:1.1; }
+    .stat span { font-family:var(--mono); font-size:10px; color:var(--dim); text-transform:uppercase; }
+    .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+    .tab { appearance:none; padding:6px 12px; border-radius:7px; border:1px solid var(--bm); background:var(--bg); color:var(--muted); font-family:var(--mono); font-size:11.5px; cursor:pointer; }
+    .tab.is-on { border-color:var(--gold); background:var(--gold); color:#0c0b0a; font-weight:600; }
+    .add-row { display:grid; grid-template-columns: minmax(0,0.8fr) minmax(0,1.4fr) auto; gap:8px; margin-bottom:12px; }
+    .tinp { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:8px 10px; font-family:var(--mono); font-size:13px; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .tbl-wrap { overflow:auto; max-height:330px; border:1px solid var(--bh); border-radius:8px; background:var(--bg); }
+    table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; }
+    th, td { padding:8px 10px; border-bottom:1px solid var(--bh); text-align:left; vertical-align:top; }
+    th { background:var(--s2); color:var(--gold); text-transform:uppercase; font-size:10.5px; position:sticky; top:0; }
+    td { color:var(--ivory); word-break:break-word; }
+    @media (max-width:720px) { .add-row, .stats { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Browser Storage Inspector</span></nav>
+        <p class="kicker">Origin Storage Explorer</p>
+        <h1>LocalStorage, SessionStorage &amp; IndexedDB Inspector</h1>
+        <p class="lede">View, filter, add, remove, and export localStorage keys, sessionStorage entries, and IndexedDB database metadata for this browser origin without opening DevTools.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Operates strictly on your local browser storage &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Browser storage inspector workspace">
+      <div class="wrap">
+        <div class="panel">
+          <div class="p-head"><span class="p-lbl">1. Current Origin Storage</span><span class="p-meta" id="originMeta">—</span></div>
+          <div class="stats">
+            <div class="stat"><strong id="stLs">0</strong><span>localStorage Keys</span></div>
+            <div class="stat"><strong id="stSs">0</strong><span>sessionStorage Keys</span></div>
+            <div class="stat"><strong id="stIdb">0</strong><span>IndexedDB Databases</span></div>
+          </div>
+
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab is-on" data-store="local">localStorage</button>
+            <button type="button" class="tab" data-store="session">sessionStorage</button>
+            <button type="button" class="tab" data-store="idb">IndexedDB</button>
+          </div>
+
+          <div class="add-row" id="addRow">
+            <input type="text" id="keyIn" class="tinp" placeholder="Key name (e.g. demo_note)" />
+            <input type="text" id="valIn" class="tinp" placeholder="Value (string or JSON)" />
+            <button type="button" class="tbtn tbtn-gold" id="setBtn">Set Key</button>
+          </div>
+
+          <input type="search" id="filterIn" class="tinp" placeholder="Filter keys or values..." style="margin-bottom:12px;" />
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Key / Database</th><th>Value / Version</th><th>Size</th><th>Action</th></tr></thead>
+              <tbody id="storeBody"></tbody>
+            </table>
+          </div>
+
+          <div class="row-btns">
+            <button type="button" class="tbtn tbtn-gold" id="exportBtn">Export Active Store JSON</button>
+            <button type="button" class="tbtn" id="refreshBtn">Refresh</button>
+            <span class="p-meta" id="statusMsg"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let activeStore = "local";
+
+    function fmtBytes(b) { return b >= 1024 ? `${(b / 1024).toFixed(1)} KB` : `${b} B`; }
+
+    function readWebStore(st) {
+      const out = [];
+      try {
+        for (let i = 0; i < st.length; i++) {
+          const k = st.key(i);
+          const v = st.getItem(k) || "";
+          out.push({ k, v, bytes: (k.length + v.length) * 2 });
+        }
+      } catch {}
+      return out.sort((a, b) => a.k.localeCompare(b.k));
+    }
+
+    async function readIdb() {
+      if (!window.indexedDB?.databases) return [];
+      try { return (await indexedDB.databases()) || []; } catch { return []; }
+    }
+
+    async function render() {
+      $("originMeta").textContent = location.origin;
+      const ls = readWebStore(localStorage);
+      const ss = readWebStore(sessionStorage);
+      $("stLs").textContent = String(ls.length);
+      $("stSs").textContent = String(ss.length);
+      $("addRow").style.display = activeStore === "idb" ? "none" : "grid";
+      const q = $("filterIn").value.trim().toLowerCase();
+      const tbody = $("storeBody");
+
+      if (activeStore === "idb") {
+        const dbs = await readIdb();
+        $("stIdb").textContent = String(dbs.length);
+        tbody.textContent = "";
+        const list = dbs.filter((d) => !q || String(d.name || "").toLowerCase().includes(q));
+        if (!list.length) {
+          const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 4; td.style.color = "var(--dim)"; td.textContent = "No IndexedDB databases listed (or browser restricts indexedDB.databases())."; tr.appendChild(td); tbody.appendChild(tr);
+          return;
+        }
+        list.forEach((d) => {
+          const tr = document.createElement("tr");
+          [d.name || "(unnamed)", `version ${d.version ?? 1}`, "—", "Managed by browser"].forEach((v) => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+          tbody.appendChild(tr);
+        });
+        return;
+      }
+
+      tbody.textContent = "";
+      const st = activeStore === "local" ? localStorage : sessionStorage;
+      const rows = (activeStore === "local" ? ls : ss).filter((r) => !q || r.k.toLowerCase().includes(q) || r.v.toLowerCase().includes(q));
+      if (!rows.length) {
+        const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 4; td.style.color = "var(--dim)"; td.textContent = "No keys stored in this storage area yet."; tr.appendChild(td); tbody.appendChild(tr);
+      } else {
+        for (const r of rows) {
+          const tr = document.createElement("tr");
+          const td1 = document.createElement("td"); td1.textContent = r.k;
+          const td2 = document.createElement("td"); td2.textContent = r.v.slice(0, 140) + (r.v.length > 140 ? "…" : "");
+          const td3 = document.createElement("td"); td3.textContent = fmtBytes(r.bytes);
+          const td4 = document.createElement("td");
+          const del = document.createElement("button"); del.type = "button"; del.className = "tbtn"; del.style.minHeight = "26px"; del.style.padding = "2px 8px"; del.textContent = "Delete";
+          del.onclick = () => { try { st.removeItem(r.k); } catch {} render(); };
+          td4.appendChild(del);
+          tr.append(td1, td2, td3, td4);
+          tbody.appendChild(tr);
+        }
+      }
+      const dbs = await readIdb();
+      $("stIdb").textContent = String(dbs.length);
+    }
+
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((x) => x.classList.remove("is-on"));
+        t.classList.add("is-on");
+        activeStore = t.dataset.store;
+        render();
+      });
+    });
+
+    $("setBtn").addEventListener("click", () => {
+      const k = $("keyIn").value.trim();
+      if (!k) return;
+      const st = activeStore === "local" ? localStorage : sessionStorage;
+      try { st.setItem(k, $("valIn").value); $("keyIn").value = ""; $("valIn").value = ""; $("statusMsg").textContent = `Saved "${k}" to ${activeStore}Storage.`; }
+      catch (err) { $("statusMsg").textContent = `Storage error: ${err.message}`; }
+      render();
+    });
+    $("filterIn").addEventListener("input", render);
+    $("refreshBtn").addEventListener("click", render);
+    $("exportBtn").addEventListener("click", () => {
+      const st = activeStore === "session" ? sessionStorage : localStorage;
+      const obj = Object.fromEntries(readWebStore(st).map((r) => [r.k, r.v]));
+      const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = `belvoid-${activeStore}-storage.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    render();
+  </script>
+</body>
+</html>
