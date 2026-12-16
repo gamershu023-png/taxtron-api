@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Lab Viva &amp; Concept-Check Prompt Deck · Belvoid</title>
+  <meta name="description" content="Generate conceptual why, what-if, failure-mode, and boundary viva questions from pasted lab notes or code snippets locally with interactive flashcard review and printable export. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/lab-viva-prompt-deck.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Lab Viva &amp; Concept-Check Prompt Deck · Belvoid" />
+  <meta property="og:description" content="Build viva oral-exam concept-check cards from your lab notes or code offline. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/lab-viva-prompt-deck.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,390px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    textarea { width:100%; min-height:240px; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:10px 12px; font-family:var(--mono); font-size:12.5px; line-height:1.5; resize:vertical; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .deck { display:grid; gap:10px; max-height:460px; overflow-y:auto; }
+    .card { padding:13px 14px; background:var(--bg); border:1px solid var(--bh); border-left:3px solid var(--gold); border-radius:8px; }
+    .c-type { font-family:var(--mono); font-size:10.5px; color:var(--gold); text-transform:uppercase; margin-bottom:5px; }
+    .c-q { font-size:15px; color:var(--ivory); line-height:1.45; }
+    .c-hint { margin-top:8px; padding-top:7px; border-top:1px solid var(--bh); font-family:var(--mono); font-size:11.5px; color:var(--muted); display:none; }
+    .c-hint.is-open { display:block; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Lab Viva Prompt Deck</span></nav>
+        <p class="kicker">Oral Exam Readiness</p>
+        <h1>Lab Viva &amp; Concept-Check Prompt Deck</h1>
+        <p class="lede">Paste lab experiment notes, equations, or code snippets to generate conceptual "why", "what-if", error-source, and boundary follow-up questions that examiners ask during lab vivas.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Rule-based local prompt synthesizer &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Viva prompt deck workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Lab Notes or Code</span><span class="p-meta" id="inMeta">Ready</span></div>
+            <textarea id="srcIn" placeholder="Paste your lab procedure, key concepts, formulas, or function code..."></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="genBtn">Generate Viva Deck</button>
+              <button type="button" class="tbtn" id="sampLabBtn">Electronics Lab Sample</button>
+              <button type="button" class="tbtn" id="sampCodeBtn">DSA Code Sample</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Examiner Follow-Up Prompts</span><span class="p-meta" id="outMeta">0 prompts</span></div>
+            <div class="deck" id="deckList"></div>
+            <div class="row-btns">
+              <button type="button" class="tbtn" id="toggleHintsBtn">Show All Examiner Hints</button>
+              <button type="button" class="tbtn tbtn-gold" id="exportBtn">Export Markdown Sheet</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let prompts = [];
+    let hintsShown = false;
+
+    function buildDeck() {
+      const text = $("srcIn").value.trim();
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      $("inMeta").textContent = `${lines.length} line(s)`;
+      prompts = [];
+
+      const isCode = /\b(function|def |int |void |for\s*\(|while\s*\(|return )\b/.test(text);
+      if (isCode) {
+        prompts.push({ cat: "Complexity Trade-Off", q: "What is the worst-case time and auxiliary space complexity of your implementation, and what input triggers it?", hint: "Explain loop bounds, recursion stack depth, and whether an extra buffer can be eliminated." });
+        prompts.push({ cat: "Boundary Failure Mode", q: "What happens if the input is empty, contains a single element, or has all duplicate values?", hint: "Trace index initialization, loop exit conditions, and potential out-of-bounds reads." });
+        if (/for|while/.test(text)) prompts.push({ cat: "Loop Invariant", q: "State the invariant that stays true after every iteration of your main loop.", hint: "Examiners love concise invariants: e.g., 'all elements left of i are already partitioned'." });
+        if (/return/.test(text)) prompts.push({ cat: "Alternative Approach", q: "How would you modify this code if memory were strictly O(1) or input arrived as a stream?", hint: "Discuss in-place swaps, sliding windows, or hashing trade-offs." });
+      }
+
+      for (const ln of lines) {
+        const eq = ln.match(/([A-Za-z][A-Za-z0-9_]*)\s*=\s*([^#;]+)/);
+        if (eq) {
+          prompts.push({ cat: "Parameter Sensitivity", q: `In "${eq[0].trim()}", what physically happens to ${eq[1]} if you double the dominant input term on the right-hand side?`, hint: "Check linear vs quadratic vs inverse dependence and verify units." });
+        }
+        const colon = ln.match(/^([A-Za-z0-9\s-]{3,38}):\s*(.{10,})$/);
+        if (colon) {
+          prompts.push({ cat: "Conceptual Why", q: `Why is ${colon[1].trim()} critical in this setup, and what breaks if it is omitted or miscalibrated?`, hint: `Anchor explanation on: ${colon[2].trim()}` });
+        }
+      }
+
+      prompts.push({ cat: "Error Analysis", q: "Distinguish one systematic error from one random error in this experiment and how to minimize each.", hint: "Systematic: zero-offset or calibration bias. Random: measurement jitter reduced by averaging repeated trials." });
+      prompts = prompts.slice(0, 10);
+      hintsShown = false;
+      render();
+    }
+
+    function render() {
+      $("outMeta").textContent = `${prompts.length} viva prompt(s)`;
+      const list = $("deckList"); list.textContent = "";
+      prompts.forEach((p, idx) => {
+        const c = document.createElement("div"); c.className = "card";
+        const t = document.createElement("div"); t.className = "c-type"; t.textContent = `#${idx + 1} · ${p.cat}`;
+        const q = document.createElement("div"); q.className = "c-q"; q.textContent = p.q;
+        const h = document.createElement("div"); h.className = `c-hint${hintsShown ? " is-open" : ""}`; h.textContent = `Examiner focus: ${p.hint}`;
+        c.style.cursor = "pointer";
+        c.onclick = () => h.classList.toggle("is-open");
+        c.append(t, q, h);
+        list.appendChild(c);
+      });
+    }
+
+    $("genBtn").addEventListener("click", buildDeck);
+    $("toggleHintsBtn").addEventListener("click", () => {
+      hintsShown = !hintsShown;
+      $("toggleHintsBtn").textContent = hintsShown ? "Hide Examiner Hints" : "Show All Examiner Hints";
+      render();
+    });
+    $("sampLabBtn").addEventListener("click", () => {
+      $("srcIn").value = [
+        "RC Low-Pass Filter Cutoff: fc = 1 / (2 * pi * R * C)",
+        "Capacitor Impedance: Drops as frequency rises, shunting high-frequency noise to ground.",
+        "Oscilloscope Probe Attenuation: Use 10x probe to reduce capacitive loading on the circuit."
+      ].join("\n");
+      buildDeck();
+    });
+    $("sampCodeBtn").addEventListener("click", () => {
+      $("srcIn").value = "function binarySearch(arr, target) {\n  let lo = 0, hi = arr.length - 1;\n  while (lo <= hi) {\n    const mid = lo + Math.floor((hi - lo) / 2);\n    if (arr[mid] === target) return mid;\n    if (arr[mid] < target) lo = mid + 1; else hi = mid - 1;\n  }\n  return -1;\n}";
+      buildDeck();
+    });
+    $("exportBtn").addEventListener("click", () => {
+      const md = ["# Lab Viva Prompt Deck", ...prompts.map((p, i) => `### ${i + 1}. [${p.cat}] ${p.q}\n- *Focus:* ${p.hint}`)].join("\n\n");
+      const url = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = "lab-viva-prompts.md";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    $("sampLabBtn").click();
+  </script>
+</body>
+</html>
