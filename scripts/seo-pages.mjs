@@ -957,6 +957,487 @@ export const PAGES = [
     llms: "Free tools"
   },
   {
+    path: "/tools/jump-cut-pace-meter.html",
+    file: "tools/jump-cut-pace-meter.html",
+    title: "Jump-Cut Pace Meter · Cuts per minute from captions or audio",
+    description:
+      "Estimate cuts per minute, average shot length and pause room from .srt/.vtt captions or an audio track, and flag drags or hyper-cut stretches. Runs in your browser.",
+    name: "Jump-Cut Pace Meter",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Jump-Cut Pace Meter",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/thumbnail-squint-tester.html",
+    file: "tools/thumbnail-squint-tester.html",
+    title: "Thumbnail Squint Tester · Check readability at phone size",
+    description:
+      "See your thumbnail at feed size, blurred and in grayscale, with an optional bold headline overlay, to check it still reads on a phone. The image stays on your device.",
+    name: "Thumbnail Squint Tester",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Thumbnail Squint Tester",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/loop-seamlessness-checker.html",
+    file: "tools/loop-seamlessness-checker.html",
+    title: "Loop Seamlessness Checker · Find clicks at the loop point",
+    description:
+      "Check where an audio loop's tail meets its head for clicks and level jumps, and compare first and last frames of a video loop. Nothing is uploaded.",
+    name: "Loop Seamlessness Checker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Loop Seamlessness Checker",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/color-space-gamma-diagnoser.html",
+    file: "tools/color-space-gamma-diagnoser.html",
+    title: "Color & Gamma Diagnoser · Why exports look washed out",
+    description:
+      "Preview how Rec.709, sRGB, QuickTime and Display P3 gamma mismatches shift your image, and get FFmpeg commands that tag the export correctly. Runs locally.",
+    name: "Color Space & Gamma Diagnoser",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Color Space & Gamma Diagnoser",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/sfx-cue-planner.html",
+    file: "tools/sfx-cue-planner.html",
+    title: "SFX Cue Planner · Map script beats to sound effects",
+    description:
+      "Scan a script or .srt file for transitions, numbers and twists, map them to riser, whoosh, impact and UI-pop cues, and export CSV or Audacity labels.",
+    name: "SFX Cue Planner",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid SFX Cue Planner",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/voice-echo-sibilance-spotter.html",
+    file: "tools/voice-echo-sibilance-spotter.html",
+    title: "Voice Echo & Sibilance Spotter · Check a voice recording",
+    description:
+      "Spot harsh S sounds, long room tails and a high noise floor in a voice recording, with plain advice on de-essing and room fixes. The audio stays on your device.",
+    name: "Voice Echo & Sibilance Spotter",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Voice Echo & Sibilance Spotter",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/subtitle-wrap-fixer.html",
+    file: "tools/subtitle-wrap-fixer.html",
+    title: "Subtitle Wrap Fixer · Balanced two-line .srt and .vtt captions",
+    description:
+      "Re-break long subtitle lines into balanced two-line captions under a character limit, for Latin, Devanagari and CJK text, keeping every timecode as it was.",
+    name: "Subtitle Wrap Fixer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Subtitle Wrap Fixer",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/brand-palette-extractor.html",
+    file: "tools/brand-palette-extractor.html",
+    title: "Brand Palette Extractor · Colours from any image to CSS",
+    description:
+      "Pull six dominant colours from a logo, frame or screenshot, check their contrast, and copy them as CSS variables or JSON. The image never leaves your browser.",
+    name: "Brand Palette Extractor",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Brand Palette Extractor",
+    category: "DesignApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/storyboard-shot-builder.html",
+    file: "tools/storyboard-shot-builder.html",
+    title: "Storyboard Shot Builder · Script to editable shot list",
+    description:
+      "Turn a script or outline into a shot list with suggested framing, camera moves and timing, edit it in place, and export CSV or print it. Free, no account.",
+    name: "Storyboard Shot Builder",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Storyboard Shot Builder",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/screen-zoom-click-planner.html",
+    file: "tools/screen-zoom-click-planner.html",
+    title: "Screen Zoom Planner · Plan zooms on a screen recording",
+    description:
+      "Click points on a screenshot to plan timed zoom keyframes for a screen recording, preview the crop box, and export JSON or an FFmpeg crop command.",
+    name: "Screen Zoom & Click Planner",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Screen Zoom & Click Planner",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/bitrate-motion-budgeter.html",
+    file: "tools/bitrate-motion-budgeter.html",
+    title: "Bitrate & Motion Budgeter · Size and upload time by scene type",
+    description:
+      "Compare bitrate, file size and upload time for screen demos, talking heads, vlogs and gaming footage at your resolution, frame rate and codec.",
+    name: "Bitrate & Motion Budgeter",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Bitrate & Motion Budgeter",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/audio-stem-renamer.html",
+    file: "tools/audio-stem-renamer.html",
+    title: "Audio Stem Renamer · Clean names for VO, music and SFX files",
+    description:
+      "Turn messy stem file names into a clean, versioned naming scheme by role and download a PowerShell or Bash script to rename them. Names only, no audio is read.",
+    name: "Audio Stem Renamer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Audio Stem Renamer",
+    category: "MultimediaApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/content-repurposing-matrix.html",
+    file: "tools/content-repurposing-matrix.html",
+    title: "Content Repurposing Matrix · One video into a 7-day plan",
+    description:
+      "Turn one long video or article and its key points into a 7-day plan of Shorts, carousels, threads and a newsletter. Saved in your browser, export CSV or JSON.",
+    name: "Content Repurposing Matrix",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Content Repurposing Matrix",
+    category: "BusinessApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/syllabus-weakspot-tracker.html",
+    file: "tools/syllabus-weakspot-tracker.html",
+    title: "Syllabus Weak-Spot Tracker · Rank topics by exam risk",
+    description:
+      "Enter chapters with exam weightage and mock-test accuracy to rank the topics that cost you the most marks. Saved in your browser with CSV and JSON export.",
+    name: "Syllabus Weak-Spot Tracker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Syllabus Weak-Spot Tracker",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/pointer-recursion-tracer.html",
+    file: "tools/pointer-recursion-tracer.html",
+    title: "Pointer & Recursion Tracer · Step through stacks and memory",
+    description:
+      "Step forward and back through factorial recursion, a C pointer swap, array reversal and binary search to watch stack frames and memory change.",
+    name: "Pointer & Recursion Tracer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Pointer & Recursion Tracer",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/truth-table-simplifier.html",
+    file: "tools/truth-table-simplifier.html",
+    title: "Truth Table Simplifier · Boolean tables, SOP and equivalence",
+    description:
+      "Type a boolean expression to get its full truth table, minterms and a simplified sum of products, and check whether two expressions are equivalent.",
+    name: "Truth Table Simplifier",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Truth Table Simplifier",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/number-base-ieee754-inspector.html",
+    file: "tools/number-base-ieee754-inspector.html",
+    title: "Number Base & IEEE-754 Inspector · Bits, hex and floats",
+    description:
+      "Convert 32-bit integers between binary, octal, decimal and hex, try bitwise masks, and flip single bits of an IEEE-754 float to see the value change.",
+    name: "Number Base & IEEE-754 Inspector",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Number Base & IEEE-754 Inspector",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/algorithm-complexity-estimator.html",
+    file: "tools/algorithm-complexity-estimator.html",
+    title: "Algorithm Complexity Estimator · Big-O from your loops",
+    description:
+      "Paste a function to get a rough Big-O estimate from its loops and recursion, and see whether it fits a one-second judge limit at common input sizes.",
+    name: "Algorithm Complexity Estimator",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Algorithm Complexity Estimator",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/flashcard-csv-formatter.html",
+    file: "tools/flashcard-csv-formatter.html",
+    title: "Flashcard Formatter · Notes to Anki TSV, CSV or JSON",
+    description:
+      "Turn Q and A notes or delimited lists into a clean, de-duplicated flashcard deck with tags, ready to import into Anki as TSV, or saved as CSV or JSON.",
+    name: "Flashcard CSV Formatter",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Flashcard CSV Formatter",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/paper-skim-checklist.html",
+    file: "tools/paper-skim-checklist.html",
+    title: "Paper Skim Checklist · Three-pass reading notes for papers",
+    description:
+      "Sort an abstract into problem, method, results and limitations, track a three-pass reading checklist, and export Markdown notes. Runs in your browser.",
+    name: "Paper Skim Checklist",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Paper Skim Checklist",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/lab-viva-prompt-deck.html",
+    file: "tools/lab-viva-prompt-deck.html",
+    title: "Lab Viva Prompt Deck · Practice questions from lab notes",
+    description:
+      "Paste lab notes, formulas or code to get the why, what-if and error-analysis questions examiners ask in a viva, with hints you can reveal one by one.",
+    name: "Lab Viva Prompt Deck",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Lab Viva Prompt Deck",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/formula-unit-verifier.html",
+    file: "tools/formula-unit-verifier.html",
+    title: "Formula Unit Verifier · Check dimensions on both sides",
+    description:
+      "Check that both sides of a physics or engineering formula have the same base dimensions (mass, length, time, current, temperature) before you solve it.",
+    name: "Formula Unit Verifier",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Formula Unit Verifier",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/study-commute-planner.html",
+    file: "tools/study-commute-planner.html",
+    title: "Study & Commute Planner · Fit study blocks around your day",
+    description:
+      "Enter your day, fixed classes and commute to get focused study blocks with breaks and recall slots for travel time, then export the timetable as Markdown.",
+    name: "Study & Commute Planner",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Study & Commute Planner",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/code-edge-case-checklist.html",
+    file: "tools/code-edge-case-checklist.html",
+    title: "Code Edge-Case Checklist · Test cases to try before submit",
+    description:
+      "Paste a function to get a checklist of edge cases to test, such as empty input, division by zero, overflow and bad numbers, based on what the code does.",
+    name: "Code Edge-Case Checklist",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Code Edge-Case Checklist",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/markdown-table-formatter.html",
+    file: "tools/markdown-table-formatter.html",
+    title: "Markdown Table Formatter · Align tables, CSV to Markdown",
+    description:
+      "Align ragged Markdown tables, turn CSV or TSV into a Markdown table, wrap text in a GitHub callout, or make a Mermaid flowchart from a list of steps.",
+    name: "Markdown Table Formatter",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Markdown Table Formatter",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/assignment-rubric-tracker.html",
+    file: "tools/assignment-rubric-tracker.html",
+    title: "Assignment Rubric Tracker · Word count, pages and rubric",
+    description:
+      "Track your draft's word count and page estimate against a target and tick off weighted rubric items. Saved only in your browser, never uploaded.",
+    name: "Assignment Rubric Tracker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Assignment Rubric Tracker",
+    category: "EducationalApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/config-format-validator.html",
+    file: "tools/config-format-validator.html",
+    title: "Config Format Checker · JSON, YAML, TOML and XML converter",
+    description:
+      "Check, format and minify JSON, YAML, TOML or XML configs and convert them to JSON, YAML or TOML in your browser, so production configs stay off other sites.",
+    name: "Config Format Checker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Config Format Checker",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/url-query-builder.html",
+    file: "tools/url-query-builder.html",
+    title: "URL Query Builder · Edit and decode query parameters",
+    description:
+      "Split a URL into its parts, edit, add or remove query parameters, decode double-encoded values, and copy the rebuilt link. Runs in your browser.",
+    name: "URL Query Builder",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid URL Query Builder",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/http-cache-csp-explainer.html",
+    file: "tools/http-cache-csp-explainer.html",
+    title: "HTTP Cache & CSP Explainer · Headers in plain English",
+    description:
+      "Explain HTTP status codes and Cache-Control in plain English and flag risky Content-Security-Policy rules like unsafe-inline, unsafe-eval and wildcards.",
+    name: "HTTP Cache & CSP Explainer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid HTTP Cache & CSP Explainer",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/offline-id-hash-generator.html",
+    file: "tools/offline-id-hash-generator.html",
+    title: "ID & Hash Generator · UUIDs, NanoIDs, passphrases, SHA-256",
+    description:
+      "Make random UUIDs, NanoIDs, passphrases and 256-bit keys with your browser's secure random generator, and hash text or files with SHA-256 or SHA-512.",
+    name: "ID & Hash Generator",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid ID & Hash Generator",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/epoch-timezone-matrix.html",
+    file: "tools/epoch-timezone-matrix.html",
+    title: "Epoch & Time Zone Matrix · Unix time across world zones",
+    description:
+      "Convert a Unix timestamp in seconds or milliseconds, or an ISO date, and see it at once in UTC, India, US, UK, Europe, Singapore and Tokyo time.",
+    name: "Epoch & Time Zone Matrix",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Epoch & Time Zone Matrix",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/csv-json-column-transformer.html",
+    file: "tools/csv-json-column-transformer.html",
+    title: "CSV & JSON Column Transformer · Pick, rename and convert",
+    description:
+      "Load CSV or a JSON array, choose and rename columns, filter rows, turn numbers and true/false into real types, and export CSV or JSON. Nothing is uploaded.",
+    name: "CSV & JSON Column Transformer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid CSV & JSON Column Transformer",
+    category: "BusinessApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/text-pii-masker.html",
+    file: "tools/text-pii-masker.html",
+    title: "Text PII Masker · Hide emails, phones, IDs and tokens",
+    description:
+      "Mask emails, phone numbers, IPs, PAN, Aadhaar, SSN, card numbers and API tokens in logs or notes before you share them or paste them into an AI chat.",
+    name: "Text PII Masker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Text PII Masker",
+    category: "SecurityApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/batch-filename-renamer.html",
+    file: "tools/batch-filename-renamer.html",
+    title: "Batch Filename Renamer · Preview renames, get a script",
+    description:
+      "Preview find and replace, prefixes, case changes and numbering on a list of file names, catch clashes, and download a PowerShell or Bash rename script.",
+    name: "Batch Filename Renamer",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Batch Filename Renamer",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/hotkey-conflict-checker.html",
+    file: "tools/hotkey-conflict-checker.html",
+    title: "Hotkey Conflict Checker · Find clashing shortcuts",
+    description:
+      "Record or type shortcuts from your OS, browser, code editor and video editor, see which ones clash, and export a Markdown cheat sheet. Runs in your browser.",
+    name: "Hotkey Conflict Checker",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Hotkey Conflict Checker",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/offline-html-css-playground.html",
+    file: "tools/offline-html-css-playground.html",
+    title: "HTML & CSS Playground · Live preview in a safe sandbox",
+    description:
+      "Write HTML and CSS and see it live in a sandboxed preview with scripts turned off, switch to phone width, and download the snippet as one HTML file.",
+    name: "HTML & CSS Playground",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid HTML & CSS Playground",
+    category: "DeveloperApplication",
+    llms: "Free tools"
+  },
+  {
+    path: "/tools/workspace-snapshot-bundler.html",
+    file: "tools/workspace-snapshot-bundler.html",
+    title: "Workspace Snapshot Bundler · Back up your Belvoid tool data",
+    description:
+      "Save the data Belvoid tools keep in this browser, such as decks, trackers and planners, to one JSON backup, and restore it here or in another browser.",
+    name: "Workspace Snapshot Bundler",
+    parent: "/tools",
+    kind: "tool",
+    appName: "Belvoid Workspace Snapshot Bundler",
+    category: "UtilitiesApplication",
+    llms: "Free tools"
+  },
+  {
     path: "/convert",
     file: "convert/index.html",
     title: "Taxtron Convert · Free online PDF and image tools",
