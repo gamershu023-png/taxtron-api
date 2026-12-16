@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Offline UUID, NanoID, Hash &amp; Passphrase Generator · Belvoid</title>
+  <meta name="description" content="Generate cryptographic v4 UUIDs, URL-safe NanoIDs, memorable word passphrases, and WebCrypto SHA-256 or SHA-512 checksums for text or local files offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/offline-id-hash-generator.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Offline UUID, NanoID, Hash &amp; Passphrase Generator · Belvoid" />
+  <meta property="og:description" content="Create UUIDs, NanoIDs, passphrases, and SHA-256/SHA-512 file or text digests locally using WebCrypto. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/offline-id-hash-generator.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:24px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .id-list { display:grid; gap:9px; }
+    .id-card { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .id-top { display:flex; justify-content:space-between; align-items:center; font-family:var(--mono); font-size:10.5px; color:var(--gold); text-transform:uppercase; margin-bottom:4px; }
+    .id-val { font-family:var(--mono); font-size:13px; color:var(--ivory); word-break:break-all; }
+    textarea { width:100%; min-height:110px; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:9px 11px; font-family:var(--mono); font-size:12.5px; line-height:1.5; resize:vertical; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .tbtn-sm { min-height:26px; padding:2px 8px; font-size:11px; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Offline ID &amp; Hash Generator</span></nav>
+        <p class="kicker">WebCrypto CSPRNG Utilities</p>
+        <h1>Offline UUID, NanoID, Hash &amp; Passphrase Generator</h1>
+        <p class="lede">Generate cryptographically random v4 UUIDs, URL-safe NanoIDs, memorable passphrases, and SHA-256/SHA-512 digests for text or local files directly via the browser WebCrypto API.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Powered by window.crypto CSPRNG &amp; SubtleCrypto &middot; Zero network calls.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="ID and hash generator workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Cryptographic IDs &amp; Passphrases</span><span class="p-meta">CSPRNG</span></div>
+            <div class="id-list" id="idList"></div>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="regenBtn">Regenerate All</button>
+              <span class="p-meta" id="idStatus"></span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Local SHA-256 &amp; SHA-512 Checksum</span><span class="p-meta" id="hashMeta">Text input</span></div>
+            <textarea id="hashIn" placeholder="Type text to hash, or pick a local file to compute its SHA-256 and SHA-512 digest...">belvoid-local-first-checksum</textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="hashBtn">Compute Digests</button>
+              <button type="button" class="tbtn" id="pickFileBtn">Hash Local File</button>
+              <input type="file" id="fileInput" class="sr-only" />
+            </div>
+            <div class="id-list" style="margin-top:14px;" id="hashList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const NANO_ALPHA = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-";
+    const WORDS = ["amber","cedar","harbor","quartz","lumen","orbit","velvet","cinder","summit","ridge","cobalt","maple","prism","signal","anchor","breeze","copper","flint","garnet","horizon","ivory","juniper","kelp","lantern","mesa","nimbus","ochre","pebble","quill","raven","slate","timber","umbra","vertex","willow","zenith"];
+
+    function randBytes(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+    function genUuid() {
+      if (crypto.randomUUID) return crypto.randomUUID();
+      const b = randBytes(16); b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+      const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+      return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+    }
+    function genNano(len = 21) { return [...randBytes(len)].map((b) => NANO_ALPHA[b & 63]).join(""); }
+    function genPassphrase() {
+      const b = randBytes(5);
+      return `${WORDS[b[0] % WORDS.length]}-${WORDS[b[1] % WORDS.length]}-${WORDS[b[2] % WORDS.length]}-${WORDS[b[3] % WORDS.length]}-${(b[4] % 90) + 10}`;
+    }
+    function genHexKey(bytes = 32) { return [...randBytes(bytes)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+
+    function renderCards(container, items) {
+      container.textContent = "";
+      for (const [lbl, val] of items) {
+        const c = document.createElement("div"); c.className = "id-card";
+        const top = document.createElement("div"); top.className = "id-top";
+        const sp = document.createElement("span"); sp.textContent = lbl;
+        const cp = document.createElement("button"); cp.type = "button"; cp.className = "tbtn tbtn-sm"; cp.textContent = "Copy";
+        cp.onclick = async () => { try { await navigator.clipboard.writeText(val); $("idStatus").textContent = `Copied ${lbl}.`; } catch {} };
+        top.append(sp, cp);
+        const v = document.createElement("div"); v.className = "id-val"; v.textContent = val;
+        c.append(top, v);
+        container.appendChild(c);
+      }
+    }
+
+    function regenIds() {
+      renderCards($("idList"), [
+        ["UUID v4", genUuid()],
+        ["NanoID (21 chars)", genNano(21)],
+        ["Passphrase (4 words + pin)", genPassphrase()],
+        ["256-bit Hex Secret", genHexKey(32)]
+      ]);
+    }
+
+    async function hashBuffer(buf, label) {
+      $("hashMeta").textContent = label;
+      if (!window.crypto?.subtle) {
+        renderCards($("hashList"), [["Notice", "SubtleCrypto requires a secure context (HTTPS or localhost)."]]);
+        return;
+      }
+      const toHex = (ab) => [...new Uint8Array(ab)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const [h256, h512] = await Promise.all([crypto.subtle.digest("SHA-256", buf), crypto.subtle.digest("SHA-512", buf)]);
+      renderCards($("hashList"), [["SHA-256", toHex(h256)], ["SHA-512", toHex(h512)]]);
+    }
+
+    $("regenBtn").addEventListener("click", regenIds);
+    $("hashBtn").addEventListener("click", () => hashBuffer(new TextEncoder().encode($("hashIn").value), `Text (${$("hashIn").value.length} chars)`));
+    $("pickFileBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      await hashBuffer(await f.arrayBuffer(), `File: ${f.name} (${f.size} B)`);
+    });
+
+    regenIds();
+    hashBuffer(new TextEncoder().encode($("hashIn").value), "Text input");
+  </script>
+</body>
+</html>
