@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Thumbnail Font-Legibility &amp; Mobile-Squint Tester · Belvoid</title>
+  <meta name="description" content="Simulate tiny mobile YouTube feed sizes, blur-squint perception, grayscale value separation, and text-contrast readability on local thumbnails offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/thumbnail-squint-tester.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Thumbnail Font-Legibility &amp; Mobile-Squint Tester · Belvoid" />
+  <meta property="og:description" content="Test YouTube thumbnail text legibility at phone scale, squint blur, and grayscale value contrast locally. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/thumbnail-squint-tester.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,360px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .drop { border:1px dashed var(--bm); border-radius:10px; background:var(--s2); padding:16px 14px; text-align:center; cursor:pointer; }
+    .drop:hover { border-color:var(--gold); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; justify-content:center; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .field { margin-top:12px; }
+    .f-top { display:flex; justify-content:space-between; margin-bottom:4px; font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; }
+    .f-top b { color:var(--gold); font-weight:500; }
+    .tinp { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:8px 10px; font-size:15px; }
+    input[type="range"] { width:100%; accent-color:var(--gold); }
+    .stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .stat strong { display:block; font-family:var(--serif); font-size:26px; color:var(--ivory); line-height:1.1; }
+    .stat span { font-family:var(--mono); font-size:10px; color:var(--dim); text-transform:uppercase; }
+    .previews { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:14px; }
+    .pv-card { padding:12px; background:var(--bg); border:1px solid var(--bh); border-radius:9px; }
+    .pv-lbl { font-family:var(--mono); font-size:10.5px; color:var(--gold); text-transform:uppercase; margin-bottom:8px; }
+    .pv-card canvas { display:block; max-width:100%; height:auto; border-radius:5px; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .previews, .stats { grid-template-columns: minmax(0,1fr); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Thumbnail Squint Tester</span></nav>
+        <p class="kicker">Mobile CTR Legibility Audit</p>
+        <h1>Thumbnail Font-Legibility &amp; Mobile-Squint Tester</h1>
+        <p class="lede">Stress-test your local thumbnail at tiny phone-feed widths, apply optical squint blur and grayscale value checks, and test optional bold headline overlays with stroke contrast locally.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local HTML5 Canvas optics &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Thumbnail squint tester workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Image &amp; Test Overlay</span><span class="p-meta" id="imgMeta">Demo frame</span></div>
+            <div class="drop" id="dropzone" tabindex="0" role="button" aria-label="Choose thumbnail image">
+              <div style="font-weight:550;color:var(--ivory);">Drop 16:9 Thumbnail (PNG / JPG / WebP)</div>
+              <div class="row-btns">
+                <button type="button" class="tbtn tbtn-gold" id="pickBtn">Choose Image</button>
+                <button type="button" class="tbtn" id="demoBtn">Reset Demo</button>
+              </div>
+              <input type="file" id="imgInput" accept="image/*" class="sr-only" />
+            </div>
+
+            <div class="field">
+              <div class="f-top"><label for="overlayTxt">Optional Test Overlay Text</label><b id="wordCnt">3 words</b></div>
+              <input type="text" id="overlayTxt" class="tinp" value="STOP DOING THIS" placeholder="Leave blank to test image as-is" />
+            </div>
+            <div class="field">
+              <div class="f-top"><label for="blurPx">Squint Blur Radius</label><b id="blurVal">3.0 px</b></div>
+              <input type="range" id="blurPx" min="1" max="8" step="0.5" value="3" />
+            </div>
+            <div class="field">
+              <div class="f-top"><label for="strokeW">Outline Stroke Weight</label><b id="strokeVal">6 px</b></div>
+              <input type="range" id="strokeW" min="0" max="14" step="1" value="6" />
+            </div>
+            <p class="p-meta" id="statusMsg" style="margin-top:12px;">0 bytes uploaded.</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Squint &amp; Mobile Scale Matrix</span><span class="p-meta" id="gradeMeta">—</span></div>
+            <div class="stats">
+              <div class="stat"><strong id="stContrast">—</strong><span>Luma Spread</span></div>
+              <div class="stat"><strong id="stClutter">—</strong><span>Edge Clutter</span></div>
+              <div class="stat"><strong id="stWords">—</strong><span>Overlay Words</span></div>
+            </div>
+            <div class="previews">
+              <div class="pv-card"><div class="pv-lbl">Desktop Feed (360×202)</div><canvas id="cvFull" width="360" height="202"></canvas></div>
+              <div class="pv-card"><div class="pv-lbl">Squint Blur Check</div><canvas id="cvSquint" width="360" height="202"></canvas></div>
+              <div class="pv-card"><div class="pv-lbl">Grayscale Value Separation</div><canvas id="cvGray" width="360" height="202"></canvas></div>
+              <div class="pv-card"><div class="pv-lbl">Compact Mobile Rail (168×94)</div><canvas id="cvMobile" width="168" height="94" style="width:168px;"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let srcCanvas = document.createElement("canvas");
+    srcCanvas.width = 640; srcCanvas.height = 360;
+
+    function buildDemo() {
+      const ctx = srcCanvas.getContext("2d");
+      ctx.fillStyle = "#1b1814"; ctx.fillRect(0, 0, 640, 360);
+      ctx.fillStyle = "#2b251d"; ctx.fillRect(360, 0, 280, 360);
+      ctx.fillStyle = "#d6aa5c"; ctx.beginPath(); ctx.arc(495, 165, 86, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#0c0b0a"; ctx.fillRect(455, 140, 80, 50);
+      $("imgMeta").textContent = "Demo 640×360";
+      renderAll();
+    }
+
+    function drawWithOverlay(targetCanvas, filterStr) {
+      const ctx = targetCanvas.getContext("2d");
+      const w = targetCanvas.width, h = targetCanvas.height;
+      ctx.save();
+      ctx.filter = filterStr || "none";
+      ctx.drawImage(srcCanvas, 0, 0, w, h);
+
+      const txt = $("overlayTxt").value.trim();
+      if (txt) {
+        const fontPx = Math.round(h * 0.19);
+        ctx.font = `800 ${fontPx}px system-ui, sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const sw = Number($("strokeW").value) * (w / 360);
+        if (sw > 0) { ctx.lineWidth = sw; ctx.strokeStyle = "#0c0b0a"; ctx.strokeText(txt, w * 0.06, h * 0.52, w * 0.86); }
+        ctx.fillStyle = "#f7f3eb";
+        ctx.fillText(txt, w * 0.06, h * 0.52, w * 0.86);
+      }
+      // Timestamp badge in lower-right (simulating YouTube duration pill)
+      ctx.filter = "none";
+      const bw = Math.round(w * 0.14), bh = Math.round(h * 0.13);
+      ctx.fillStyle = "rgba(12,11,10,0.88)";
+      ctx.fillRect(w - bw - 6, h - bh - 6, bw, bh);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `600 ${Math.max(8, Math.round(bh * 0.55))}px monospace`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("12:08", w - bw / 2 - 6, h - bh / 2 - 6);
+      ctx.restore();
+    }
+
+    function renderAll() {
+      const blur = Number($("blurPx").value);
+      $("blurVal").textContent = `${blur.toFixed(1)} px`;
+      $("strokeVal").textContent = `${$("strokeW").value} px`;
+      const words = $("overlayTxt").value.trim() ? $("overlayTxt").value.trim().split(/\s+/).length : 0;
+      $("wordCnt").textContent = `${words} word(s)`;
+      $("stWords").textContent = words === 0 ? "Image Only" : `${words} words`;
+
+      drawWithOverlay($("cvFull"), "none");
+      drawWithOverlay($("cvSquint"), `blur(${blur}px)`);
+      drawWithOverlay($("cvGray"), "grayscale(100%)");
+      drawWithOverlay($("cvMobile"), "none");
+
+      // Compute luma spread & edge clutter from full preview
+      const ctx = $("cvFull").getContext("2d", { willReadFrequently: true });
+      const { data, width, height } = ctx.getImageData(0, 0, $("cvFull").width, $("cvFull").height);
+      let minL = 255, maxL = 0, edgeSum = 0, cnt = 0;
+      for (let y = 0; y < height; y += 2) {
+        for (let x = 0; x < width - 2; x += 2) {
+          const i = (y * width + x) * 4;
+          const j = i + 8;
+          const l1 = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          const l2 = 0.299 * data[j] + 0.587 * data[j + 1] + 0.114 * data[j + 2];
+          if (l1 < minL) minL = l1;
+          if (l1 > maxL) maxL = l1;
+          edgeSum += Math.abs(l1 - l2);
+          cnt++;
+        }
+      }
+      const spread = Math.round(((maxL - minL) / 255) * 100);
+      const clutter = Math.round((edgeSum / Math.max(1, cnt)) * 2.2);
+      $("stContrast").textContent = `${spread}%`;
+      $("stClutter").textContent = clutter > 38 ? "High" : clutter > 18 ? "Balanced" : "Clean";
+      $("gradeMeta").textContent = words > 5 ? "Too many words for 168px mobile" : spread >= 65 ? "Readable at phone scale" : "Boost light/dark separation";
+    }
+
+    function handleFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const ctx = srcCanvas.getContext("2d");
+        ctx.clearRect(0, 0, 640, 360);
+        ctx.drawImage(img, 0, 0, 640, 360);
+        $("imgMeta").textContent = `${file.name} (${img.naturalWidth}×${img.naturalHeight})`;
+        $("statusMsg").textContent = `Loaded ${file.name} locally. 0 bytes uploaded.`;
+        renderAll();
+      };
+      img.src = url;
+    }
+
+    $("pickBtn").addEventListener("click", (e) => { e.stopPropagation(); $("imgInput").click(); });
+    $("demoBtn").addEventListener("click", (e) => { e.stopPropagation(); buildDemo(); });
+    $("dropzone").addEventListener("click", () => $("imgInput").click());
+    $("imgInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) handleFile(f); });
+    ["overlayTxt", "blurPx", "strokeW"].forEach((id) => $(id).addEventListener("input", renderAll));
+
+    buildDemo();
+  </script>
+</body>
+</html>
