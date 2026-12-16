@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Formula Unit-Dimensionality Verifier · Belvoid</title>
+  <meta name="description" content="Verify SI dimensional homogeneity ([M L T I K]) across the left and right sides of physics and engineering formulas locally before plugging in numbers. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/formula-unit-verifier.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Formula Unit-Dimensionality Verifier · Belvoid" />
+  <meta property="og:description" content="Check physical units and SI base dimension exponents across equation sides offline to catch formula errors early. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/formula-unit-verifier.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,410px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    label.f-lbl { display:block; margin-top:10px; margin-bottom:4px; font-family:var(--mono); font-size:10px; text-transform:uppercase; color:var(--muted); }
+    .tinp { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:9px 11px; font-family:var(--mono); font-size:14.5px; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .verdict { padding:14px; background:var(--bg); border:1px solid var(--bh); border-left:3px solid var(--gold); border-radius:9px; margin-bottom:14px; }
+    .verdict strong { display:block; font-family:var(--serif); font-size:28px; color:var(--ivory); line-height:1.1; }
+    .verdict span { display:block; margin-top:5px; font-family:var(--mono); font-size:12px; color:var(--muted); }
+    .tbl-wrap { overflow:auto; border:1px solid var(--bh); border-radius:8px; background:var(--bg); }
+    table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; }
+    th, td { padding:8px 10px; border-bottom:1px solid var(--bh); text-align:center; }
+    th { background:var(--s2); color:var(--gold); text-transform:uppercase; font-size:10.5px; }
+    td { color:var(--ivory); }
+    .ref-txt { margin-top:12px; font-family:var(--mono); font-size:11px; color:var(--dim); line-height:1.6; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Formula Unit Verifier</span></nav>
+        <p class="kicker">SI Dimensional Analysis</p>
+        <h1>Formula Unit-Dimensionality Verifier</h1>
+        <p class="lede">Compare physical unit expressions on the left and right sides of any physics or engineering equation to verify [M, L, T, I, K] base dimension exponents before solving numbers.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local SI dimensional exponent parser &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Unit dimensionality workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Equation Unit Sides</span><span class="p-meta">SI Base + Derived</span></div>
+            <label class="f-lbl" for="lhsIn">Left-Hand Side Units (e.g. J or N*m)</label>
+            <input type="text" id="lhsIn" class="tinp" value="J" />
+            <label class="f-lbl" for="rhsIn">Right-Hand Side Units (e.g. kg * (m/s)^2)</label>
+            <input type="text" id="rhsIn" class="tinp" value="kg * (m / s)^2" />
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="checkBtn">Verify Dimensions</button>
+              <button type="button" class="tbtn" id="pPowerBtn">Power (W = V*A)</button>
+              <button type="button" class="tbtn" id="pPressBtn">Pressure (Pa)</button>
+              <button type="button" class="tbtn" id="pBadBtn">Broken Formula</button>
+            </div>
+            <p class="ref-txt">Supported units: kg, m, s, A, K, N (Force), J (Energy), W (Power), Pa (Pressure), Hz (Freq), C (Charge), V (Volt), Ohm (Resistance), F (Farad), T (Tesla), L (Liter).</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Dimensional Exponent Audit</span><span class="p-meta" id="dimMeta">—</span></div>
+            <div class="verdict">
+              <strong id="stVerdict">—</strong>
+              <span id="stDetail">—</span>
+            </div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Side</th><th>M (kg)</th><th>L (m)</th><th>T (s)</th><th>I (A)</th><th>K (Temp)</th><th>Canonical</th></tr></thead>
+                <tbody id="dimBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    // [M, L, T, I, K]
+    const UNITS = {
+      "1": [0, 0, 0, 0, 0],
+      kg: [1, 0, 0, 0, 0], g: [1, 0, 0, 0, 0],
+      m: [0, 1, 0, 0, 0], cm: [0, 1, 0, 0, 0], mm: [0, 1, 0, 0, 0], km: [0, 1, 0, 0, 0],
+      s: [0, 0, 1, 0, 0], ms: [0, 0, 1, 0, 0], min: [0, 0, 1, 0, 0], hr: [0, 0, 1, 0, 0],
+      A: [0, 0, 0, 1, 0], mA: [0, 0, 0, 1, 0],
+      K: [0, 0, 0, 0, 1],
+      N: [1, 1, -2, 0, 0],
+      J: [1, 2, -2, 0, 0],
+      W: [1, 2, -3, 0, 0],
+      Pa: [1, -1, -2, 0, 0],
+      Hz: [0, 0, -1, 0, 0],
+      C: [0, 0, 1, 1, 0],
+      V: [1, 2, -3, -1, 0],
+      Ohm: [1, 2, -3, -2, 0],
+      F: [-1, -2, 4, 2, 0],
+      T: [1, 0, -2, -1, 0],
+      L: [0, 3, 0, 0, 0]
+    };
+
+    const addV = (a, b, s = 1) => a.map((v, i) => v + b[i] * s);
+    const scaleV = (a, k) => a.map((v) => v * k);
+
+    function parseUnitExpr(src) {
+      const toks = src.match(/[A-Za-z]+|[+-]?\d+|\*|\/|\^|\(|\)/g) || [];
+      let p = 0;
+      const peek = () => toks[p];
+      const next = () => toks[p++];
+
+      function parseMul() {
+        let left = parsePow();
+        while (peek() === "*" || peek() === "/") {
+          const op = next();
+          const right = parsePow();
+          left = addV(left, right, op === "*" ? 1 : -1);
+        }
+        return left;
+      }
+      function parsePow() {
+        let base = parseAtom();
+        if (peek() === "^") {
+          next();
+          const exp = Number(next());
+          if (Number.isNaN(exp)) throw new Error("Expected numeric exponent after ^");
+          base = scaleV(base, exp);
+        }
+        return base;
+      }
+      function parseAtom() {
+        if (peek() === "(") {
+          next();
+          const v = parseMul();
+          if (next() !== ")") throw new Error("Missing ')'");
+          return v;
+        }
+        const tok = next();
+        if (!tok) throw new Error("Unexpected end");
+        if (/^\d+$/.test(tok)) return [0, 0, 0, 0, 0];
+        if (!UNITS[tok]) throw new Error(`Unknown unit "${tok}"`);
+        return [...UNITS[tok]];
+      }
+      const res = parseMul();
+      if (p < toks.length) throw new Error(`Unexpected token "${toks[p]}"`);
+      return res;
+    }
+
+    function fmtCanon(v) {
+      const syms = ["M", "L", "T", "I", "K"];
+      const parts = v.map((e, i) => e === 0 ? "" : e === 1 ? syms[i] : `${syms[i]}^${e}`).filter(Boolean);
+      return parts.length ? parts.join("·") : "Dimensionless (1)";
+    }
+
+    function verify() {
+      try {
+        const l = parseUnitExpr($("lhsIn").value.trim());
+        const r = parseUnitExpr($("rhsIn").value.trim());
+        const diff = addV(l, r, -1);
+        const ok = diff.every((d) => d === 0);
+
+        $("stVerdict").textContent = ok ? "Dimensionally Consistent" : "Dimension Mismatch";
+        $("stDetail").textContent = ok ? `Both sides reduce to ${fmtCanon(l)}.` : `LHS = ${fmtCanon(l)} vs RHS = ${fmtCanon(r)} (delta: ${fmtCanon(diff)}).`;
+        $("dimMeta").textContent = ok ? "Match" : "Mismatch";
+
+        const tbody = $("dimBody"); tbody.textContent = "";
+        [["LHS", l], ["RHS", r], ["Delta (LHS-RHS)", diff]].forEach(([lbl, vec]) => {
+          const tr = document.createElement("tr");
+          [lbl, ...vec.map(String), fmtCanon(vec)].forEach((c) => { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); });
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        $("stVerdict").textContent = "Parse Error";
+        $("stDetail").textContent = err.message;
+      }
+    }
+
+    $("checkBtn").addEventListener("click", verify);
+    $("pPowerBtn").addEventListener("click", () => { $("lhsIn").value = "W"; $("rhsIn").value = "V * A"; verify(); });
+    $("pPressBtn").addEventListener("click", () => { $("lhsIn").value = "Pa"; $("rhsIn").value = "N / m^2"; verify(); });
+    $("pBadBtn").addEventListener("click", () => { $("lhsIn").value = "J"; $("rhsIn").value = "kg * m / s"; verify(); });
+
+    verify();
+  </script>
+</body>
+</html>
