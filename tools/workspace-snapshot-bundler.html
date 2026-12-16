@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Local Workspace Backup &amp; Settings Snapshot Bundler · Belvoid</title>
+  <meta name="description" content="Bundle all browser-stored Belvoid tool states, flashcards, syllabus trackers, snippets, and localStorage preferences into one portable JSON snapshot with selective restore offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/workspace-snapshot-bundler.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Local Workspace Backup &amp; Settings Snapshot Bundler · Belvoid" />
+  <meta property="og:description" content="Export and restore all local browser tool preferences, decks, and notes in one portable JSON snapshot offline. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/workspace-snapshot-bundler.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,1.15fr) minmax(0,0.9fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .key-list { display:grid; gap:7px; max-height:330px; overflow-y:auto; margin-bottom:14px; }
+    .k-row { padding:9px 11px; background:var(--bg); border:1px solid var(--bh); border-radius:7px; display:flex; justify-content:space-between; align-items:center; gap:10px; font-family:var(--mono); font-size:12px; color:var(--ivory); cursor:pointer; }
+    .k-row input { accent-color:var(--gold); margin-right:8px; }
+    .k-sz { color:var(--dim); white-space:nowrap; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .note-box { padding:12px 13px; background:var(--bg); border:1px solid var(--bh); border-left:3px solid var(--gold); border-radius:8px; font-family:var(--mono); font-size:12px; color:var(--muted); line-height:1.55; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Workspace Snapshot Bundler</span></nav>
+        <p class="kicker">Portable Local Backup</p>
+        <h1>Local Workspace Backup &amp; Settings Snapshot Bundler</h1>
+        <p class="lede">Select your browser-stored tool preferences, flashcards, focus logs, syllabus trackers, and custom notes to package into one portable JSON backup file you own—and restore it onto any browser offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local backup &amp; restore of origin storage &middot; Zero cloud sync.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Workspace snapshot bundler">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Origin Storage Keys</span><span class="p-meta" id="keyMeta">0 keys</span></div>
+            <div class="key-list" id="keyList"></div>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="exportBtn">Download Snapshot (.JSON)</button>
+              <button type="button" class="tbtn" id="seedBtn">Add Demo Workspace Keys</button>
+              <button type="button" class="tbtn" id="refreshBtn">Refresh Keys</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Restore Snapshot</span><span class="p-meta" id="resMeta">Waiting for file</span></div>
+            <div class="note-box" id="statusBox">Drop or choose a Belvoid workspace snapshot JSON file to restore selected localStorage keys back into this browser. No keys are overwritten until you choose a valid snapshot.</div>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="restoreBtn">Load Snapshot .JSON</button>
+              <input type="file" id="snapInput" accept=".json" class="sr-only" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let entries = [];
+
+    function scan() {
+      entries = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          const v = localStorage.getItem(k) || "";
+          entries.push({ key: k, value: v, bytes: (k.length + v.length) * 2, selected: true });
+        }
+      } catch {}
+      entries.sort((a, b) => a.key.localeCompare(b.key));
+      render();
+    }
+
+    function render() {
+      const selCount = entries.filter((e) => e.selected).length;
+      const totBytes = entries.filter((e) => e.selected).reduce((s, e) => s + e.bytes, 0);
+      $("keyMeta").textContent = `${selCount}/${entries.length} selected · ${(totBytes / 1024).toFixed(1)} KB`;
+
+      const list = $("keyList"); list.textContent = "";
+      if (!entries.length) {
+        const p = document.createElement("p"); p.className = "p-meta"; p.textContent = "No localStorage keys found yet on this origin. Click Add Demo Workspace Keys to test snapshotting.";
+        list.appendChild(p);
+        return;
+      }
+      entries.forEach((e) => {
+        const row = document.createElement("label"); row.className = "k-row";
+        const left = document.createElement("span");
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = e.selected;
+        cb.onchange = () => { e.selected = cb.checked; render(); };
+        left.append(cb, document.createTextNode(e.key));
+        const sz = document.createElement("span"); sz.className = "k-sz"; sz.textContent = `${e.bytes} B`;
+        row.append(left, sz);
+        list.appendChild(row);
+      });
+    }
+
+    async function sha256Hex(str) {
+      if (!window.crypto?.subtle) return "unavailable";
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    $("exportBtn").addEventListener("click", async () => {
+      const picked = entries.filter((e) => e.selected);
+      const data = Object.fromEntries(picked.map((e) => [e.key, e.value]));
+      const checksum = await sha256Hex(JSON.stringify(data));
+      const bundle = { schema: "belvoid-workspace-snapshot-v1", exportedAt: new Date().toISOString(), origin: location.origin, keyCount: picked.length, sha256: checksum, localStorage: data };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = `belvoid-workspace-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      $("statusBox").textContent = `Bundled ${picked.length} key(s) into JSON snapshot (SHA-256: ${checksum.slice(0, 16)}…).`;
+    });
+
+    $("seedBtn").addEventListener("click", () => {
+      try {
+        localStorage.setItem("belvoid_workspace_profile", JSON.stringify({ theme: "warm-dark", updated: "2026-12-16" }));
+        localStorage.setItem("belvoid_quick_notes", "Remember to verify mobile overflow and zero uploads.");
+      } catch {}
+      scan();
+      $("statusBox").textContent = "Added 2 demo workspace keys to localStorage.";
+    });
+    $("refreshBtn").addEventListener("click", scan);
+    $("restoreBtn").addEventListener("click", () => $("snapInput").click());
+    $("snapInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        const map = parsed && typeof parsed.localStorage === "object" ? parsed.localStorage : parsed;
+        if (!map || typeof map !== "object" || Array.isArray(map)) throw new Error("Expected snapshot object");
+        let restored = 0;
+        for (const [k, v] of Object.entries(map)) {
+          if (typeof k === "string" && typeof v === "string") { localStorage.setItem(k, v); restored++; }
+        }
+        $("resMeta").textContent = `Restored ${restored} key(s)`;
+        $("statusBox").textContent = `Restored ${restored} localStorage key(s) from ${f.name}. 0 bytes uploaded.`;
+        scan();
+      } catch (err) {
+        $("statusBox").textContent = `Restore failed: ${err.message}`;
+      }
+    });
+
+    scan();
+  </script>
+</body>
+</html>
