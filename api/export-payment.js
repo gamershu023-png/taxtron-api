@@ -984,6 +984,10 @@ async function handleWebhook(req, res) {
 
 /* ------------------------------------------------------------------ router */
 
+function paymentsPaused(env = process.env) {
+  return ["1", "true", "yes", "on"].includes(String(env.BELVOID_PAYMENTS_PAUSED || "").trim().toLowerCase());
+}
+
 function resolveAction(req, body) {
   const queryAction = typeof req.query?.action === "string" ? req.query.action.trim().toLowerCase() : "";
   if (queryAction) return queryAction;
@@ -1028,6 +1032,13 @@ export default async function handler(req, res) {
         { name: "pay-day", limit: 200, windowSec: 86400 }
       ])
     ) return;
+
+    // Pause switch: BELVOID_PAYMENTS_PAUSED=1 (Vercel env) stops every new Razorpay order and auto-pay
+    // sign-up. Verify (for payments already made), refunds, webhook and auto-pay turn-off keep working.
+    if (paymentsPaused() && !["verify-payment", "verify-export-payment", "verify", "autopay"].includes(action)) {
+      res.setHeader("Retry-After", "86400");
+      return res.status(503).json({ error: "Payments are paused while Belvoid is being rebuilt. Nothing was charged.", code: "PAYMENTS_PAUSED" });
+    }
 
     switch (action) {
       case "create-order":
