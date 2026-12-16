@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Number-Base, IEEE-754 Float &amp; Bitwise Mask Inspector · Belvoid</title>
+  <meta name="description" content="Convert integers across Binary, Octal, Decimal, Hex, and 32-bit two's complement, inspect IEEE-754 single-precision float sign/exponent/mantissa bits, and test bitwise masks offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/number-base-ieee754-inspector.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Number-Base, IEEE-754 Float &amp; Bitwise Mask Inspector · Belvoid" />
+  <meta property="og:description" content="Inspect binary/octal/dec/hex bases, IEEE-754 float bit layouts, and bitwise masks locally. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/number-base-ieee754-inspector.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:24px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    label.f-lbl { display:block; margin-top:10px; margin-bottom:4px; font-family:var(--mono); font-size:10.5px; text-transform:uppercase; color:var(--muted); }
+    .tinp { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:9px 11px; font-family:var(--mono); font-size:14px; }
+    .kv-list { display:grid; gap:7px; margin-top:12px; }
+    .kv { padding:9px 11px; background:var(--bg); border:1px solid var(--bh); border-radius:7px; display:flex; justify-content:space-between; gap:10px; font-family:var(--mono); font-size:12px; }
+    .kv span { color:var(--dim); }
+    .kv b { color:var(--ivory); font-weight:500; word-break:break-all; text-align:right; }
+    .bits-wrap { display:flex; flex-wrap:wrap; gap:3px; margin-top:12px; }
+    .bit { width:26px; height:30px; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; border:1px solid var(--bm); background:var(--bg); color:var(--ivory); font-family:var(--mono); font-size:12px; cursor:pointer; }
+    .bit.b-sign { border-color:var(--gold); color:var(--gold); }
+    .bit.b-exp { background:var(--s2); }
+    .bit.is-1 { background:var(--gold); color:#0c0b0a; font-weight:700; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Number-Base &amp; IEEE-754 Inspector</span></nav>
+        <p class="kicker">Systems &amp; Computer Architecture</p>
+        <h1>Number-Base, IEEE-754 Float &amp; Bitwise Mask Inspector</h1>
+        <p class="lede">Inspect 32-bit integers across Binary, Octal, Decimal, Hex, and two's complement, run live bitwise mask ops, and toggle individual IEEE-754 float sign, exponent, and mantissa bits offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local TypedArray &amp; DataView bit math &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Number base and IEEE-754 workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Integer Bases &amp; Bitwise Sandbox</span><span class="p-meta">32-bit Int</span></div>
+            <label class="f-lbl" for="intIn">Integer Value (dec, 0x hex, 0b bin, 0o oct)</label>
+            <input type="text" id="intIn" class="tinp" value="-42" />
+            <label class="f-lbl" for="maskIn">Bitwise Mask (Operand B)</label>
+            <input type="text" id="maskIn" class="tinp" value="0xFF" />
+            <div class="kv-list" id="intKv"></div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. IEEE-754 Float32 Bit Inspector</span><span class="p-meta" id="fHex">0x00000000</span></div>
+            <label class="f-lbl" for="floatIn">Floating-Point Number (click any bit below to flip)</label>
+            <input type="text" id="floatIn" class="tinp" value="3.1415927" />
+            <div class="bits-wrap" id="bitGrid" aria-label="32-bit IEEE-754 toggle bits"></div>
+            <div class="kv-list" id="floatKv"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const dv = new DataView(new ArrayBuffer(4));
+
+    function parseIntSmart(str) {
+      const s = str.trim();
+      if (!s) return 0;
+      if (/^[+-]?0b[01_]+$/i.test(s)) return parseInt(s.replace(/_/g, "").replace(/0b/i, ""), 2) | 0;
+      if (/^[+-]?0o[0-7_]+$/i.test(s)) return parseInt(s.replace(/_/g, "").replace(/0o/i, ""), 8) | 0;
+      return Number(s.replace(/_/g, "")) | 0;
+    }
+
+    function renderKv(el, rows) {
+      el.textContent = "";
+      for (const [k, v] of rows) {
+        const d = document.createElement("div"); d.className = "kv";
+        const sp = document.createElement("span"); sp.textContent = k;
+        const b = document.createElement("b"); b.textContent = v;
+        d.append(sp, b); el.appendChild(d);
+      }
+    }
+
+    function updateInt() {
+      const a = parseIntSmart($("intIn").value);
+      const b = parseIntSmart($("maskIn").value);
+      const u = a >>> 0;
+      renderKv($("intKv"), [
+        ["Signed 32-bit Decimal", String(a)],
+        ["Unsigned 32-bit Decimal", String(u)],
+        ["Hexadecimal", "0x" + u.toString(16).toUpperCase().padStart(8, "0")],
+        ["Octal", "0o" + u.toString(8)],
+        ["Two's Complement Binary", u.toString(2).padStart(32, "0").replace(/(.{8})/g, "$1 ").trim()],
+        ["A & Mask (AND)", `0x${((a & b) >>> 0).toString(16).toUpperCase()} (${a & b})`],
+        ["A | Mask (OR)", `0x${((a | b) >>> 0).toString(16).toUpperCase()} (${a | b})`],
+        ["A ^ Mask (XOR)", `0x${((a ^ b) >>> 0).toString(16).toUpperCase()} (${a ^ b})`],
+        ["~A (Bitwise NOT)", `0x${((~a) >>> 0).toString(16).toUpperCase()} (${~a})`],
+        ["A << 1 / A >>> 1", `${a << 1} / ${a >>> 1}`]
+      ]);
+    }
+
+    function renderFloatFromUint(u32) {
+      dv.setUint32(0, u32 >>> 0, false);
+      const fVal = dv.getFloat32(0, false);
+      const bin = (u32 >>> 0).toString(2).padStart(32, "0");
+      const sign = Number(bin[0]);
+      const expBits = bin.slice(1, 9);
+      const mantBits = bin.slice(9);
+      const expRaw = parseInt(expBits, 2);
+      const expUnbiased = expRaw === 0 ? -126 : expRaw === 255 ? "Inf/NaN" : expRaw - 127;
+
+      $("fHex").textContent = "0x" + (u32 >>> 0).toString(16).toUpperCase().padStart(8, "0");
+
+      const grid = $("bitGrid"); grid.textContent = "";
+      for (let i = 0; i < 32; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const cls = i === 0 ? "b-sign" : i < 9 ? "b-exp" : "";
+        btn.className = `bit ${cls}${bin[i] === "1" ? " is-1" : ""}`;
+        btn.textContent = bin[i];
+        btn.title = i === 0 ? "Sign bit" : i < 9 ? `Exponent bit ${8 - i}` : `Mantissa bit ${31 - i}`;
+        btn.onclick = () => {
+          const flipped = (u32 ^ (1 << (31 - i))) >>> 0;
+          dv.setUint32(0, flipped, false);
+          $("floatIn").value = String(dv.getFloat32(0, false));
+          renderFloatFromUint(flipped);
+        };
+        grid.appendChild(btn);
+      }
+
+      renderKv($("floatKv"), [
+        ["Exact Stored Float32", Number.isNaN(fVal) ? "NaN" : String(fVal)],
+        ["Sign Bit (1 bit)", `${sign} (${sign ? "Negative -" : "Positive +"})`],
+        ["Exponent (8 bits)", `${expBits} (raw ${expRaw}, unbiased ${expUnbiased})`],
+        ["Mantissa / Fraction (23 bits)", mantBits]
+      ]);
+    }
+
+    function updateFloat() {
+      const val = Number($("floatIn").value);
+      dv.setFloat32(0, val, false);
+      renderFloatFromUint(dv.getUint32(0, false));
+    }
+
+    $("intIn").addEventListener("input", updateInt);
+    $("maskIn").addEventListener("input", updateInt);
+    $("floatIn").addEventListener("input", updateFloat);
+
+    updateInt();
+    updateFloat();
+  </script>
+</body>
+</html>
