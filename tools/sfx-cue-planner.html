@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>SFX Layering &amp; Rise/Impact Cue Planner · Belvoid</title>
+  <meta name="description" content="Map script transitions, stats reveals, and punchlines to timed riser, whoosh, hit, and UI click sound-effect cues offline, then export CSV or Audacity label tracks. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/sfx-cue-planner.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="SFX Layering &amp; Rise/Impact Cue Planner · Belvoid" />
+  <meta property="og:description" content="Plan risers, impacts, whooshes, and UI pop sound-effect layers from your script or .srt captions locally. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/sfx-cue-planner.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,400px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    textarea { width:100%; min-height:240px; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:10px 12px; font-family:var(--mono); font-size:12.5px; line-height:1.5; resize:vertical; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .tbl-wrap { overflow:auto; max-height:390px; border:1px solid var(--bh); border-radius:8px; background:var(--bg); }
+    table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; }
+    th, td { padding:8px 10px; border-bottom:1px solid var(--bh); text-align:left; }
+    th { background:var(--s2); color:var(--gold); text-transform:uppercase; font-size:10.5px; position:sticky; top:0; }
+    td { color:var(--ivory); }
+    .tag { display:inline-block; padding:2px 7px; border-radius:5px; background:var(--s2); border:1px solid var(--bm); color:var(--gold); font-size:10.5px; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>SFX Cue Planner</span></nav>
+        <p class="kicker">Sound Design Layer Sheet</p>
+        <h1>SFX Layering &amp; Rise/Impact Cue Planner</h1>
+        <p class="lede">Scan scripts or .srt captions locally to map chapter transitions, number callouts, dramatic pauses, and visual reveals to layered riser, whoosh, impact, and UI-pop cues with NLE marker export.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local cue-sheet generator &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="SFX cue planner workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Script or Captions</span><span class="p-meta" id="inMeta">Ready</span></div>
+            <textarea id="scriptIn" placeholder="Paste script lines (use [ZOOM], [CUT], numbers, or .srt timestamps)..."></textarea>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="planBtn">Build SFX Cue Sheet</button>
+              <button type="button" class="tbtn" id="pickBtn">Load .TXT / .SRT</button>
+              <button type="button" class="tbtn" id="sampleBtn">Load Sample</button>
+            </div>
+            <input type="file" id="fileInput" accept=".txt,.srt,.vtt,.md" class="sr-only" />
+            <p class="p-meta" id="statusMsg" style="margin-top:10px;">0 bytes uploaded.</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Timed SFX Layers</span><span class="p-meta" id="cueMeta">0 cues</span></div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>SFX Layer</th><th>Gain</th><th>Trigger Context</th></tr></thead>
+                <tbody id="cueBody"></tbody>
+              </table>
+            </div>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="csvBtn">Export Cue Sheet CSV</button>
+              <button type="button" class="tbtn" id="lblBtn">Export Audacity Labels</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let cues = [];
+
+    function fmtTc(sec) {
+      const m = Math.floor(sec / 60);
+      const s = (sec % 60).toFixed(1).padStart(4, "0");
+      return `${String(m).padStart(2, "0")}:${s}`;
+    }
+
+    function buildCues() {
+      const lines = $("scriptIn").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      cues = [];
+      let estSec = 0;
+
+      for (const line of lines) {
+        if (/^\d+$/.test(line) || /-->/.test(line)) {
+          const m = line.match(/(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})/);
+          if (m) estSec = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / 1000;
+          continue;
+        }
+        const words = line.split(/\s+/).length;
+        if (/^##|\[CHAPTER\]|\[TRANSITION\]|\[CUT\]/i.test(line)) {
+          cues.push({ t: Math.max(0, estSec - 0.8), layer: "Riser (0.8s) + Whoosh", gain: "-14 dB", ctx: line.slice(0, 64) });
+        } else if (/\[ZOOM\]|\[POP\]|\[UI\]|click|button|screen/i.test(line)) {
+          cues.push({ t: estSec, layer: "Soft UI Pop / Click", gain: "-18 dB", ctx: line.slice(0, 64) });
+        } else if (/\b(but here'?s the catch|turns out|suddenly|boom|actually|mistake|crash)\b/i.test(line)) {
+          cues.push({ t: estSec, layer: "Sub-Drop Impact + Silence", gain: "-10 dB", ctx: line.slice(0, 64) });
+        } else if (/\b\d+(?:%|x|\+|k|m|ms|hours|days)\b/i.test(line)) {
+          cues.push({ t: estSec, layer: "Text-Counter Tick / Chime", gain: "-19 dB", ctx: line.slice(0, 64) });
+        }
+        estSec += Math.max(1.2, (words / 150) * 60);
+      }
+
+      $("inMeta").textContent = `Est. runtime ${fmtTc(estSec)}`;
+      $("cueMeta").textContent = `${cues.length} SFX cue(s)`;
+      const tbody = $("cueBody"); tbody.textContent = "";
+      if (!cues.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td"); td.colSpan = 4; td.style.color = "var(--dim)"; td.textContent = "Add [CUT], [ZOOM], numbers, or twist lines to map SFX layers.";
+        tr.appendChild(td); tbody.appendChild(tr);
+        return;
+      }
+      for (const c of cues) {
+        const tr = document.createElement("tr");
+        const td1 = document.createElement("td"); td1.textContent = fmtTc(c.t);
+        const td2 = document.createElement("td"); const sp = document.createElement("span"); sp.className = "tag"; sp.textContent = c.layer; td2.appendChild(sp);
+        const td3 = document.createElement("td"); td3.textContent = c.gain;
+        const td4 = document.createElement("td"); td4.textContent = c.ctx;
+        tr.append(td1, td2, td3, td4);
+        tbody.appendChild(tr);
+      }
+    }
+
+    function downloadText(text, name, mime) {
+      const url = URL.createObjectURL(new Blob([text], { type: mime }));
+      const a = document.createElement("a"); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    $("planBtn").addEventListener("click", buildCues);
+    $("pickBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f) return;
+      $("scriptIn").value = await f.text();
+      $("statusMsg").textContent = `Loaded ${f.name} locally. 0 bytes uploaded.`;
+      buildCues();
+    });
+    $("sampleBtn").addEventListener("click", () => {
+      $("scriptIn").value = [
+        "## Intro Hook [CUT]",
+        "We tested 14 local audio workflows over 30 days.",
+        "Turns out, the biggest mistake was over-compressing music beds.",
+        "[ZOOM] Watch what happens on screen when we click the sidechain button.",
+        "## Chapter 2: Layering Risers [TRANSITION]",
+        "Adding a quiet -14 dB riser lifts retention by 19% across shorts."
+      ].join("\n");
+      buildCues();
+    });
+    $("csvBtn").addEventListener("click", () => {
+      const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      const rows = ["Seconds,Timecode,Layer,TargetGain,Context", ...cues.map((c) => [c.t.toFixed(2), fmtTc(c.t), c.layer, c.gain, c.ctx].map(esc).join(","))];
+      downloadText(rows.join("\n"), "sfx-cue-sheet.csv", "text/csv;charset=utf-8");
+    });
+    $("lblBtn").addEventListener("click", () => {
+      const txt = cues.map((c) => `${c.t.toFixed(3)}\t${c.t.toFixed(3)}\t${c.layer} (${c.gain})`).join("\n");
+      downloadText(txt, "sfx-audacity-labels.txt", "text/plain;charset=utf-8");
+    });
+
+    $("sampleBtn").click();
+  </script>
+</body>
+</html>
