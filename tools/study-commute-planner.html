@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Study Timetable &amp; Commute-Block Slot Planner · Belvoid</title>
+  <meta name="description" content="Carve realistic deep-focus and light commute-review study slots around fixed class, work, and transit hours offline with Markdown and calendar export. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/study-commute-planner.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Study Timetable &amp; Commute-Block Slot Planner · Belvoid" />
+  <meta property="og:description" content="Schedule deep study blocks and commute flashcard slots around fixed daily commitments locally. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/study-commute-planner.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,390px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .two-col { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; }
+    label.f-lbl { display:block; margin-top:10px; margin-bottom:4px; font-family:var(--mono); font-size:10px; text-transform:uppercase; color:var(--muted); }
+    .tinp, textarea { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:8px 10px; font-family:var(--mono); font-size:13px; }
+    textarea { min-height:110px; line-height:1.5; resize:vertical; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .stat strong { display:block; font-family:var(--serif); font-size:26px; color:var(--ivory); line-height:1.1; }
+    .stat span { font-family:var(--mono); font-size:10px; color:var(--dim); text-transform:uppercase; }
+    .slots { display:grid; gap:7px; }
+    .slot { padding:9px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; }
+    .slot.is-deep { border-left:3px solid var(--gold); color:var(--ivory); }
+    .slot.is-commute { border-left:3px solid var(--bm); color:var(--muted); }
+    .slot-win { color:var(--gold); }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .two-col, .stats { grid-template-columns: minmax(0,1fr); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Study &amp; Commute Planner</span></nav>
+        <p class="kicker">Realistic Daily Slot Packing</p>
+        <h1>Study Timetable &amp; Commute-Block Slot Planner</h1>
+        <p class="lede">Enter your waking window, fixed lectures/work and commute blocks, and priority subjects to pack realistic deep-work and light transit-review study slots offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Instant local schedule builder &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Study commute planner workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Day Bounds &amp; Fixed Commitments</span><span class="p-meta">24h HH:MM</span></div>
+            <div class="two-col">
+              <div><label class="f-lbl" for="wakeIn">Day Start</label><input type="time" id="wakeIn" class="tinp" value="06:30" /></div>
+              <div><label class="f-lbl" for="sleepIn">Day End</label><input type="time" id="sleepIn" class="tinp" value="22:30" /></div>
+            </div>
+            <label class="f-lbl" for="fixedIn">Fixed Blocks (HH:MM-HH:MM Label, add [commute] for light audio/flashcards)</label>
+            <textarea id="fixedIn">08:00-08:45 Morning Transit [commute]
+09:00-15:00 College Lectures &amp; Labs
+15:00-15:45 Evening Transit [commute]
+19:00-19:45 Dinner &amp; Walk</textarea>
+            <label class="f-lbl" for="subjIn">Study Subjects (comma-separated)</label>
+            <input type="text" id="subjIn" class="tinp" value="Algorithms, Operating Systems, Calculus" />
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="buildBtn">Build Daily Plan</button>
+              <button type="button" class="tbtn" id="mdBtn">Export Markdown</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Packed Daily Study Timetable</span><span class="p-meta" id="slotMeta">—</span></div>
+            <div class="stats">
+              <div class="stat"><strong id="stDeep">0h</strong><span>Deep Study</span></div>
+              <div class="stat"><strong id="stComm">0m</strong><span>Commute Review</span></div>
+              <div class="stat"><strong id="stFree">0</strong><span>Focus Blocks</span></div>
+            </div>
+            <div class="slots" id="slotList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let plan = [];
+
+    const toMin = (hhmm) => { const [h, m] = (hhmm || "00:00").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+    const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+    function build() {
+      const start = toMin($("wakeIn").value);
+      const end = Math.max(start + 60, toMin($("sleepIn").value));
+      const subjects = $("subjIn").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const subjList = subjects.length ? subjects : ["Core Revision"];
+
+      const fixed = [];
+      for (const ln of $("fixedIn").value.split(/\r?\n/)) {
+        const m = ln.trim().match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s+(.+)$/);
+        if (!m) continue;
+        const a = Math.max(start, toMin(m[1])), b = Math.min(end, toMin(m[2]));
+        if (b > a) fixed.push({ a, b, label: m[3].trim(), isCommute: /\[commute\]/i.test(m[3]) });
+      }
+      fixed.sort((x, y) => x.a - y.a);
+
+      plan = [];
+      let cur = start, si = 0, deepMin = 0, commMin = 0, deepBlocks = 0;
+
+      const fillGap = (gStart, gEnd) => {
+        let t = gStart;
+        while (gEnd - t >= 45) {
+          const blk = Math.min(75, gEnd - t >= 90 ? 60 : gEnd - t);
+          plan.push({ a: t, b: t + blk, kind: "deep", label: `Deep Focus: ${subjList[si++ % subjList.length]}` });
+          deepMin += blk; deepBlocks++;
+          t += blk;
+          if (gEnd - t >= 15) { plan.push({ a: t, b: t + 15, kind: "break", label: "Break / Reset" }); t += 15; }
+        }
+      };
+
+      for (const f of fixed) {
+        if (f.a > cur) fillGap(cur, f.a);
+        if (f.isCommute) {
+          commMin += (f.b - f.a);
+          plan.push({ a: f.a, b: f.b, kind: "commute", label: `${f.label.replace(/\[commute\]/i, "").trim()} → Flashcards / Audio Recall` });
+        } else {
+          plan.push({ a: f.a, b: f.b, kind: "fixed", label: f.label });
+        }
+        cur = Math.max(cur, f.b);
+      }
+      if (end > cur) fillGap(cur, end);
+
+      $("stDeep").textContent = `${(deepMin / 60).toFixed(1)}h`;
+      $("stComm").textContent = `${commMin}m`;
+      $("stFree").textContent = String(deepBlocks);
+      $("slotMeta").textContent = `${plan.length} scheduled blocks`;
+
+      const list = $("slotList"); list.textContent = "";
+      for (const s of plan) {
+        const div = document.createElement("div");
+        div.className = `slot${s.kind === "deep" ? " is-deep" : s.kind === "commute" ? " is-commute" : ""}`;
+        const win = document.createElement("span"); win.className = "slot-win"; win.textContent = `${fmt(s.a)}–${fmt(s.b)}`;
+        const lbl = document.createElement("span"); lbl.textContent = s.label;
+        const dur = document.createElement("span"); dur.style.color = "var(--dim)"; dur.textContent = `${s.b - s.a}m`;
+        div.append(win, lbl, dur);
+        list.appendChild(div);
+      }
+    }
+
+    $("buildBtn").addEventListener("click", build);
+    $("mdBtn").addEventListener("click", () => {
+      const md = ["# Daily Study Timetable", ...plan.map((s) => `- **${fmt(s.a)}–${fmt(s.b)}** (${s.b - s.a}m): ${s.label}`)].join("\n");
+      const url = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = "study-timetable.md";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+
+    build();
+  </script>
+</body>
+</html>
