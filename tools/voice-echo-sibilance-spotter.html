@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>Podcast &amp; Voiceover Room-Echo &amp; Sibilance Spotter · Belvoid</title>
+  <meta name="description" content="Analyze local voiceover and podcast recordings in WebAudio to flag harsh high-frequency sibilance spikes and hollow room-reverb decay tails before EQ or de-essing offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/voice-echo-sibilance-spotter.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="Podcast &amp; Voiceover Room-Echo &amp; Sibilance Spotter · Belvoid" />
+  <meta property="og:description" content="Detect harsh 'S' sibilance peaks and untreated room-echo tails in local voice tracks via WebAudio. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/voice-echo-sibilance-spotter.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .grid { display:grid; grid-template-columns: minmax(0,360px) minmax(0,1fr); gap:26px; align-items:start; }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; }
+    .stat strong { display:block; font-family:var(--serif); font-size:26px; color:var(--ivory); line-height:1.1; }
+    .stat span { font-family:var(--mono); font-size:10px; color:var(--dim); text-transform:uppercase; }
+    .plot-box { background:var(--bg); border:1px solid var(--bh); border-radius:9px; padding:10px; margin-bottom:12px; }
+    .plot-box canvas { display:block; width:100%; height:170px; }
+    .flags { display:grid; gap:8px; }
+    .flag { padding:10px 12px; background:var(--bg); border:1px solid var(--bh); border-left:3px solid var(--gold); border-radius:7px; font-size:13.5px; color:var(--muted); }
+    .flag strong { display:block; font-family:var(--mono); font-size:11px; color:var(--ivory); text-transform:uppercase; margin-bottom:2px; }
+    @media (max-width:960px) { .grid { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } .stats { grid-template-columns: minmax(0,1fr); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Voice Echo &amp; Sibilance Spotter</span></nav>
+        <p class="kicker">WebAudio Vocal Diagnostics</p>
+        <h1>Podcast &amp; Voiceover Room-Echo &amp; Sibilance Spotter</h1>
+        <p class="lede">Detect harsh high-frequency "S" sibilance bursts (via zero-crossing rate and high-band energy) and lingering untreated room tails in local recordings before dialing in de-essers or noise gates.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Decoded locally via WebAudio API &middot; Zero uploads.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="Voice diagnostics workspace">
+      <div class="wrap">
+        <div class="grid">
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">1. Voiceover Track</span><span class="p-meta" id="audMeta">Ready</span></div>
+            <p style="font-size:13.5px;color:var(--muted);margin-top:0;">Measures frame-by-frame zero-crossing sibilance density and post-phrase decay tails to estimate room dryness.</p>
+            <div class="row-btns">
+              <button type="button" class="tbtn tbtn-gold" id="pickBtn">Choose Audio File</button>
+              <button type="button" class="tbtn" id="demoHarshBtn">Load Harsh &amp; Echo Demo</button>
+            </div>
+            <input type="file" id="audInput" accept="audio/*" class="sr-only" />
+            <p class="p-meta" id="statusMsg" style="margin-top:12px;">0 bytes uploaded.</p>
+          </div>
+
+          <div class="panel">
+            <div class="p-head"><span class="p-lbl">2. Sibilance &amp; Room Tail Plot</span><span class="p-meta" id="verdictMeta">—</span></div>
+            <div class="stats">
+              <div class="stat"><strong id="stSib">—</strong><span>Sibilance Spikes</span></div>
+              <div class="stat"><strong id="stEcho">—</strong><span>Est. Tail Decay</span></div>
+              <div class="stat"><strong id="stFloor">—</strong><span>Noise Floor</span></div>
+            </div>
+            <div class="plot-box">
+              <canvas id="vocCanvas" width="720" height="170" aria-label="Vocal energy and sibilance plot"></canvas>
+            </div>
+            <div class="flags" id="flagList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    function analyzeVocal(mono, sr, name) {
+      const hop = Math.max(256, Math.floor(sr * 0.03));
+      const frames = Math.max(1, Math.floor(mono.length / hop));
+      const rmsArr = new Float32Array(frames);
+      const sibFlags = new Uint8Array(frames);
+      let sibEvents = 0, inSib = false;
+
+      for (let f = 0; f < frames; f++) {
+        const base = f * hop;
+        let sq = 0, zc = 0;
+        for (let i = 1; i < hop && base + i < mono.length; i++) {
+          const a = mono[base + i - 1], b = mono[base + i];
+          sq += b * b;
+          if ((a >= 0 && b < 0) || (a < 0 && b >= 0)) zc++;
+        }
+        const r = Math.sqrt(sq / hop);
+        rmsArr[f] = r;
+        const zcrHz = (zc / (hop / sr)) / 2;
+        const isSib = r > 0.04 && zcrHz >= 4200;
+        sibFlags[f] = isSib ? 1 : 0;
+        if (isSib && !inSib) { inSib = true; sibEvents++; }
+        else if (!isSib) inSib = false;
+      }
+
+      // Estimate noise floor (15th percentile RMS) and tail decay after loud peaks
+      const sorted = [...rmsArr].sort((a, b) => a - b);
+      const floor = sorted[Math.floor(sorted.length * 0.15)] || 1e-5;
+      const floorDb = 20 * Math.log10(Math.max(1e-5, floor));
+
+      let decaySum = 0, decayCnt = 0;
+      for (let f = 1; f < frames - 8; f++) {
+        if (rmsArr[f] > 0.14 && rmsArr[f + 1] < rmsArr[f] * 0.75) {
+          let steps = 1;
+          while (f + steps < frames && rmsArr[f + steps] > Math.max(floor * 2.2, 0.015) && steps < 25) steps++;
+          decaySum += steps * 0.03; decayCnt++;
+        }
+      }
+      const avgDecayMs = decayCnt ? Math.round((decaySum / decayCnt) * 1000) : 90;
+
+      $("audMeta").textContent = `${name} · ${(mono.length / sr).toFixed(2)}s`;
+      $("stSib").textContent = String(sibEvents);
+      $("stEcho").textContent = `${avgDecayMs} ms`;
+      $("stFloor").textContent = `${floorDb.toFixed(0)} dB`;
+      $("verdictMeta").textContent = sibEvents > 2 || avgDecayMs > 240 ? "Treatment recommended" : "Clean vocal capture";
+
+      drawPlot(rmsArr, sibFlags);
+
+      const notes = [];
+      if (sibEvents > 0) notes.push(["Harsh Sibilance Detected", `Found ${sibEvents} high-frequency burst(s) above 4.2 kHz. Start with a gentle dynamic EQ or de-esser centered around 6–7.5 kHz (-3 to -5 dB max).`]);
+      else notes.push(["Controlled Sibilance", "No sharp high-frequency sibilance spikes exceeded the threshold."]);
+
+      if (avgDecayMs > 220) notes.push(["Hollow Room Tail", `Post-phrase decay averages ~${avgDecayMs} ms. Move 15–20 cm closer to the mic and place a soft blanket/panel behind the mic axis before reaching for heavy de-reverb.`]);
+      else notes.push(["Dry Room Response", `Phrase tails settle in ~${avgDecayMs} ms — minimal echo bleed.`]);
+
+      if (floorDb > -48) notes.push(["Elevated Noise Floor", `Idle floor sits near ${floorDb.toFixed(0)} dB. High-pass below 80 Hz and apply light downward expansion (-6 dB).`]);
+
+      const list = $("flagList"); list.textContent = "";
+      for (const [t, b] of notes) {
+        const d = document.createElement("div"); d.className = "flag";
+        const st = document.createElement("strong"); st.textContent = t;
+        d.append(st, document.createTextNode(b));
+        list.appendChild(d);
+      }
+    }
+
+    function drawPlot(rmsArr, sibFlags) {
+      const c = $("vocCanvas");
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.fillStyle = "#0c0b0a"; ctx.fillRect(0, 0, w, h);
+
+      const n = rmsArr.length;
+      const bw = Math.max(1, w / n);
+      for (let i = 0; i < n; i++) {
+        const x = (i / n) * w;
+        const bh = Math.min(1, rmsArr[i] * 3.2) * (h - 32);
+        ctx.fillStyle = sibFlags[i] ? "#d6aa5c" : "rgba(239,233,221,0.38)";
+        ctx.fillRect(x, h - 14 - bh, Math.ceil(bw), bh);
+      }
+      ctx.fillStyle = "rgba(239,233,221,0.65)";
+      ctx.font = "11px monospace";
+      ctx.fillText("Ivory = Vocal body RMS · Gold = High-frequency sibilance bursts", 10, 15);
+    }
+
+    async function handleFile(file) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      try {
+        const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+        analyzeVocal(buf.getChannelData(0), buf.sampleRate, file.name);
+        $("statusMsg").textContent = `Analyzed ${file.name} locally. 0 bytes uploaded.`;
+      } finally { ctx.close(); }
+    }
+
+    $("pickBtn").addEventListener("click", () => $("audInput").click());
+    $("audInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) handleFile(f); });
+    $("demoHarshBtn").addEventListener("click", () => {
+      const sr = 44100, dur = 6, len = sr * dur;
+      const arr = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        let v = (Math.random() * 2 - 1) * 0.004;
+        // 3 vocal phrases with slow room tail + 2 sibilance bursts
+        if (t > 0.5 && t < 1.6) v += 0.28 * Math.sin(2 * Math.PI * 190 * t);
+        if (t >= 1.6 && t < 2.05) v += 0.14 * Math.exp(-(t - 1.6) * 4.5) * Math.sin(2 * Math.PI * 380 * t);
+        if (t > 1.2 && t < 1.42) v += 0.24 * Math.sin(2 * Math.PI * 6800 * t);
+        if (t > 3.1 && t < 4.2) v += 0.30 * Math.sin(2 * Math.PI * 175 * t);
+        if (t > 3.6 && t < 3.85) v += 0.26 * Math.sin(2 * Math.PI * 7200 * t);
+        if (t >= 4.2 && t < 4.7) v += 0.15 * Math.exp(-(t - 4.2) * 4.0) * Math.sin(2 * Math.PI * 340 * t);
+        arr[i] = v;
+      }
+      analyzeVocal(arr, sr, "Synthetic Harsh/Echo Voice");
+    });
+
+    $("demoHarshBtn").click();
+  </script>
+</body>
+</html>
