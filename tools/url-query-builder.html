@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script src="/assets/site/consent.js" defer></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', 'G-RYE7JTKQTB');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="color-scheme" content="dark" />
+  <title>URL Query-String Builder, Parser &amp; Encoder/Decoder · Belvoid</title>
+  <meta name="description" content="Dissect URLs into protocol, host, path, and editable query parameters, recursively decode nested percent-encoded URLs, and rebuild clean encoded links offline. Your file stays on your device." />
+  <link rel="canonical" href="https://belvoid.com/tools/url-query-builder.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Belvoid" />
+  <meta property="og:title" content="URL Query-String Builder, Parser &amp; Encoder/Decoder · Belvoid" />
+  <meta property="og:description" content="Parse, edit, encode, and decode URL query strings and nested redirect URLs locally in your browser. Your file stays on your device." />
+  <meta property="og:image" content="https://belvoid.com/assets/home/og-belvoid-studio.jpg" />
+  <meta property="og:url" content="https://belvoid.com/tools/url-query-builder.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/∫.png" />
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/site/site.css" />
+  <style>
+    :root { --s1:#131210; --s2:#191714; --s3:#211e1a; --bh:rgba(236,226,204,0.11); --bm:rgba(236,226,204,0.22); }
+    .tool-hero { padding: clamp(32px,5vw,56px) 0 clamp(24px,3vw,36px); border-bottom:1px solid var(--line); }
+    .crumb { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--dim); margin-bottom:16px; }
+    .crumb a { color:var(--muted); text-decoration:none; } .crumb a:hover { color:var(--gold); }
+    .tool-hero h1 { font-size: clamp(34px,5vw,60px); line-height:1.05; max-width:20ch; }
+    .tool-hero .lede { margin-top:16px; max-width:670px; color:var(--muted); font-size:clamp(16px,1.4vw,18px); }
+    .privacy-bar { margin-top:22px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 14px; background:var(--s1); border:1px solid var(--bm); border-radius:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+    .privacy-bar strong { color:var(--gold); font-weight:500; }
+    .ws { padding: clamp(28px,4vw,48px) 0 clamp(56px,7vw,88px); }
+    .panel { background:var(--s1); border:1px solid var(--bh); border-radius:var(--radius); padding:20px; min-width:0; margin-bottom:22px; }
+    .p-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--bh); }
+    .p-lbl { font-family:var(--mono); font-size:11.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); }
+    .p-meta { font-family:var(--mono); font-size:11.5px; color:var(--dim); }
+    .tinp, textarea { width:100%; background:var(--bg); border:1px solid var(--bm); border-radius:8px; color:var(--ivory); padding:9px 11px; font-family:var(--mono); font-size:13px; }
+    .row-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .tbtn { appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:7px 13px; border-radius:8px; border:1px solid var(--bm); background:var(--s2); color:var(--text); font-family:var(--sans); font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .tbtn:hover { border-color:var(--gold); color:var(--ivory); }
+    .tbtn-gold { background:var(--gold); border-color:var(--gold); color:#0c0b0a; font-weight:600; }
+    .parts { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:10px; margin:14px 0; }
+    .part { padding:9px 11px; background:var(--bg); border:1px solid var(--bh); border-radius:8px; font-family:var(--mono); font-size:11.5px; }
+    .part span { display:block; color:var(--dim); font-size:10px; text-transform:uppercase; }
+    .part b { color:var(--ivory); word-break:break-all; }
+    .param-list { display:grid; gap:8px; }
+    .p-row { display:grid; grid-template-columns: minmax(0,0.8fr) minmax(0,1.4fr) auto; gap:8px; align-items:center; }
+    @media (max-width:760px) { .parts { grid-template-columns: repeat(2, minmax(0,1fr)); } .p-row { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width:560px) { .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a>
+      <nav class="nav" id="siteNav" aria-label="Main">
+        <a href="/studio">Studio</a><a href="/edit">Web editor</a><a href="/docs">Docs</a><a href="/updates">Updates</a><a href="/books">Books</a><a href="/tools" aria-current="page">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-solid btn-sm js-download" href="https://github.com/gamershu023-png/taxtron-api/releases/latest">Download</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="siteNav"><span class="sr-only">Menu</span><span class="menu-bars" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tool-hero">
+      <div class="wrap">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>URL Query Builder &amp; Parser</span></nav>
+        <p class="kicker">Interactive URL Dissector</p>
+        <h1>URL Query-String Builder, Parser &amp; Encoder</h1>
+        <p class="lede">Paste any messy URL to inspect its origin, path, hash, and query parameters side-by-side, edit or add keys interactively, recursively decode nested percent-encodings, and copy the rebuilt URL offline.</p>
+        <p class="privacy-bar"><strong>Private by design:</strong> Your file stays on your device. Local URL &amp; URLSearchParams API &middot; Zero network fetches.</p>
+      </div>
+    </section>
+
+    <section class="ws" aria-label="URL query builder workspace">
+      <div class="wrap">
+        <div class="panel">
+          <div class="p-head"><span class="p-lbl">1. Source URL</span><span class="p-meta" id="urlMeta">Valid URL</span></div>
+          <textarea id="urlIn" rows="3">https://api.belvoid.com/v2/search?q=local+first+tools&amp;redirect=https%3A%2F%2Fbelvoid.com%2Ftools%3Fref%3Ddocs&amp;limit=25#results</textarea>
+          <div class="parts" id="partsGrid"></div>
+          <div class="row-btns">
+            <button type="button" class="tbtn tbtn-gold" id="addParamBtn">+ Add Query Param</button>
+            <button type="button" class="tbtn" id="decodeAllBtn">Decode Nested Values</button>
+            <button type="button" class="tbtn" id="copyUrlBtn">Copy Rebuilt URL</button>
+            <span class="p-meta" id="statusMsg"></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="p-head"><span class="p-lbl">2. Interactive Query Parameters</span><span class="p-meta" id="paramCount">0 params</span></div>
+          <div class="param-list" id="paramList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand"><a href="/" class="brand" aria-label="Belvoid home"><img src="/∫.png" alt="" width="28" height="28" /><span class="brand-name">Belvoid</span></a><p>Creative software and publishing from India. Belvoid Studio runs on the Taxtron engine.</p><p><a href="mailto:support@belvoid.com">support@belvoid.com</a></p></div>
+      <nav class="footer-col" aria-label="Product"><h4>Product</h4><a href="/studio">Belvoid Studio</a><a href="/edit">Web editor</a><a href="/docs">Documentation</a><a href="/updates">Updates</a><a href="https://github.com/gamershu023-png/taxtron-api/releases" rel="noopener">Releases</a></nav>
+      <nav class="footer-col" aria-label="Belvoid"><h4>Belvoid</h4><a href="/books">Books</a><a href="/tools">Tools</a><a href="/create">Creator suite</a><a href="/explore/">Study hub</a><a href="/aboutus">About</a><a href="/contact">Contact</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h4>Legal</h4><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refund">Refunds and cancellation</a><a href="/shipping">Pricing and delivery</a><a href="/brand-identity-disclaimer">Brand disclaimer</a></nav>
+    </div>
+    <div class="wrap"><div class="footer-bottom"><span>© 2026 Belvoid · Operated by Raghav Shukla (sole proprietorship), India. Taxtron is a Belvoid brand.</span><span>Payments by Razorpay</span></div></div>
+  </footer>
+
+  <script type="module" src="/assets/site/site.js"></script>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let baseObj = null;
+    let pairs = [];
+
+    function parseUrl() {
+      const raw = $("urlIn").value.trim();
+      try {
+        baseObj = new URL(raw);
+        $("urlMeta").textContent = "Valid URL";
+        pairs = [...baseObj.searchParams.entries()].map(([k, v]) => ({ k, v }));
+        renderParts();
+        renderParams();
+      } catch {
+        $("urlMeta").textContent = "Invalid URL — include https://";
+      }
+    }
+
+    function rebuildUrl() {
+      if (!baseObj) return;
+      const u = new URL(baseObj.origin + baseObj.pathname + baseObj.hash);
+      for (const p of pairs) if (p.k !== "") u.searchParams.append(p.k, p.v);
+      $("urlIn").value = u.toString();
+      baseObj = u;
+      renderParts();
+    }
+
+    function renderParts() {
+      const grid = $("partsGrid"); grid.textContent = "";
+      if (!baseObj) return;
+      [["Protocol", baseObj.protocol], ["Host", baseObj.host], ["Pathname", baseObj.pathname], ["Hash", baseObj.hash || "(none)"]].forEach(([l, v]) => {
+        const d = document.createElement("div"); d.className = "part";
+        const sp = document.createElement("span"); sp.textContent = l;
+        const b = document.createElement("b"); b.textContent = v;
+        d.append(sp, b); grid.appendChild(d);
+      });
+    }
+
+    function renderParams() {
+      $("paramCount").textContent = `${pairs.length} param(s)`;
+      const list = $("paramList"); list.textContent = "";
+      pairs.forEach((p, idx) => {
+        const row = document.createElement("div"); row.className = "p-row";
+        const kIn = document.createElement("input"); kIn.type = "text"; kIn.className = "tinp"; kIn.value = p.k; kIn.placeholder = "key";
+        const vIn = document.createElement("input"); vIn.type = "text"; vIn.className = "tinp"; vIn.value = p.v; vIn.placeholder = "value";
+        kIn.oninput = () => { p.k = kIn.value; rebuildUrl(); };
+        vIn.oninput = () => { p.v = vIn.value; rebuildUrl(); };
+        const rm = document.createElement("button"); rm.type = "button"; rm.className = "tbtn"; rm.textContent = "Remove";
+        rm.onclick = () => { pairs.splice(idx, 1); rebuildUrl(); renderParams(); };
+        row.append(kIn, vIn, rm);
+        list.appendChild(row);
+      });
+    }
+
+    $("urlIn").addEventListener("input", parseUrl);
+    $("addParamBtn").addEventListener("click", () => { pairs.push({ k: "param", v: "value" }); rebuildUrl(); renderParams(); });
+    $("decodeAllBtn").addEventListener("click", () => {
+      pairs.forEach((p) => { try { p.v = decodeURIComponent(p.v); } catch {} });
+      renderParams();
+      $("statusMsg").textContent = "Decoded nested percent-encoded parameter values.";
+    });
+    $("copyUrlBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("urlIn").value); $("statusMsg").textContent = "Copied rebuilt URL."; } catch {}
+    });
+
+    parseUrl();
+  </script>
+</body>
+</html>
