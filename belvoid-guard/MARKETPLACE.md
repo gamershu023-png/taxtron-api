@@ -68,9 +68,9 @@ certificates and audit log "help you produce evidence for" those audits.
 | Does the app store data outside Atlassian? | No |
 | Does the app send End-User Data outside Atlassian (egress)? | No. The manifest has no `permissions.external`, no remotes, no Connect modules. |
 | Where is data stored? | Forge storage (KVS and secret storage) in the customer's Atlassian data residency region |
-| What app data is stored? | Settings, per-issue redaction token list, audit log (no original values), and for Advanced, AES-256-GCM encrypted originals |
+| What app data is stored? | Settings, per-issue redaction token list, audit log (no original values), and for Advanced, AES-256-GCM encrypted originals. Atlassian account ids (audit-log actors and the reveal list) are the only personal data about users; no names or emails. |
 | Encryption | Forge storage encryption at rest, plus app-level AES-256-GCM for vaulted originals; key in Forge secret storage. Audit entries are signed with HMAC-SHA256 using a second secret key. |
-| Data retention | Audit log 30 days (Standard) or until uninstall (Advanced); vaulted originals until a retention policy purges the issue or the app is uninstalled |
+| Data retention | Audit log 30 days (Standard) or until uninstall (Advanced); vaulted originals until a retention policy purges the issue, the issue or comment is deleted in Jira, or the app is uninstalled. Account ids are reported to Atlassian's user privacy API every 7 days and erased when an account is closed. |
 | Subprocessors | None besides Atlassian |
 | Logging of personal data | App logs never include issue text; errors log status codes only |
 | Security contact | bliss@belvoid.com |
@@ -84,6 +84,7 @@ certificates and audit log "help you produce evidence for" those audits.
 | `read:jira-work` | Read issue summary, description, comments and text attachments; run JQL search for retention; check JQL and count matches; check whether the current user is a Jira admin before a reveal or admin change. |
 | `write:jira-work` | Write the redacted summary, description and comments back; add the `belvoid-purged` label; delete attachments when a retention policy asks for it. |
 | `storage:app` | Keep settings, audit log, per-issue status, and the encrypted vault in Forge storage. |
+| `report:personal-data` | Report the Atlassian account ids the app stores (audit-log actors, reveal list) to Atlassian's user privacy API weekly, and erase accounts that were closed. |
 
 ## 7. Site pages the reviewer will open
 

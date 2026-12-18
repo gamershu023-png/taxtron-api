@@ -22,7 +22,7 @@ test('no egress, remotes, Connect, providers or web triggers', () => {
 });
 
 test('least-privilege scopes', () => {
-  expect(manifest.permissions.scopes.sort()).toEqual(['read:jira-work', 'storage:app', 'write:jira-work']);
+  expect(manifest.permissions.scopes.sort()).toEqual(['read:jira-work', 'report:personal-data', 'storage:app', 'write:jira-work']);
 });
 
 test('one trigger with ignoreSelf, one licensed daily job within Forge limits', () => {

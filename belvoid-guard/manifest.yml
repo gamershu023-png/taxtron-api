@@ -24,6 +24,8 @@ modules:
         - avi:jira:updated:issue
         - avi:jira:commented:issue
         - avi:jira:created:attachment
+        - avi:jira:deleted:comment
+        - avi:jira:deleted:issue
       filter:
         ignoreSelf: true
   scheduledTrigger:
@@ -47,12 +49,14 @@ resources:
     path: src/frontend/issuePanel.jsx
 # Least privilege (audited in phase 5): read:jira-work = read issues, comments, attachments,
 # JQL search/parse, mypermissions; write:jira-work = edit issues/comments, delete attachments;
-# storage:app = Forge KVS + secrets. manage:jira-configuration from the blueprint is not needed.
+# storage:app = Forge KVS + secrets; report:personal-data = Atlassian user privacy API
+# (weekly report of stored account ids, erase closed accounts). manage:jira-configuration from the blueprint is not needed.
 permissions:
   scopes:
     - read:jira-work
     - write:jira-work
     - storage:app
+    - report:personal-data
 app:
   runtime:
     name: nodejs22.x

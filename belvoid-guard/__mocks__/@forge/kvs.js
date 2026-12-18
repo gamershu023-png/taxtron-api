@@ -16,7 +16,7 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 const kvs = {
   async get(key) { return clone(store.get(key)); },
   async set(key, value, options) { policyCheck(store, key, options); store.set(key, clone(value)); if (options && options.ttl) ttls.set(key, options.ttl); },
-  async delete(key) { store.delete(key); },
+  async delete(key) { store.delete(key); ttls.delete(key); },
   async batchSet(items) {
     if (items.length > 25) throw new Error('batchSet accepts at most 25 items');
     for (const it of items) { store.set(it.key, clone(it.value)); if (it.options && it.options.ttl) ttls.set(it.key, it.options.ttl); }

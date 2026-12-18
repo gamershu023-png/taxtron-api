@@ -11,7 +11,7 @@ security model and how to report a vulnerability.
 ## Layout
 
 ```
-manifest.yml                  modules, one trigger (ignoreSelf), daily job, 3 scopes, licensing
+manifest.yml                  modules, one trigger (ignoreSelf), daily job, 4 scopes, licensing
 src/index.js                  entry points: resolverHandler, eventDispatcher, retentionJob
 src/handlers/eventDispatcher  issue created/updated, comment, attachment events
 src/handlers/retentionJob     daily JQL purge, 50 per batch, idempotent
@@ -71,10 +71,10 @@ real app id into manifest.yml (already committed for belvoid-dev: 79a584de-...).
 |---|---|---|
 | `storage.setSecret` from `@forge/api` | `kvs.setSecret` from `@forge/kvs` | `@forge/kvs` is the current storage package; same secret storage. |
 | No licensing block in manifest | `app.licensing: { enabled: true, editionsEnabled: true }` | Needed for license data, the `appIsLicensed` filter to mean anything, and Standard/Advanced editions. |
-| `manage:jira-configuration` scope | removed | Nothing calls a configuration API. Scopes are `read:jira-work`, `write:jira-work`, `storage:app`. |
+| `manage:jira-configuration` scope | removed | Nothing calls a configuration API. Scopes are `read:jira-work`, `write:jira-work`, `storage:app`, plus `report:personal-data` for Atlassian's user privacy API. |
 | Entropy >= 4.2 for every secret | 4.2 for long strings, 80% of the maximum for short ones | A string of n characters cannot exceed log2(n) bits, so a fixed 4.2 can never match a 16-character AWS key body. |
 | SHA-256 of redacted values | certificate hashes counts, token ids and the redacted content, never the originals | A plain hash of a card number or SSN can be brute-forced. |
-| "Immutable" audit log | append-only (FAIL_IF_EXISTS, no edit or delete path) plus an HMAC-SHA256 per entry, keyed with a secret in Forge secret storage; edits show as MODIFIED in the CSV | The app's storage cannot be made truly immutable; a keyed signature makes edits detectable (a plain hash could simply be recomputed). |
+| "Immutable" audit log | append-only (FAIL_IF_EXISTS, no edit or delete path except erasing a closed Atlassian account, which replaces the actor and re-signs) plus an HMAC-SHA256 per entry, keyed with a secret in Forge secret storage; edits show as MODIFIED in the CSV | The app's storage cannot be made truly immutable; a keyed signature makes edits detectable (a plain hash could simply be recomputed). |
 | CSV download | CSV shown in a read-only box to copy | UI Kit 2 has no file-download component. |
 | Attachment redaction | text attachments up to 1 MB are scanned and flagged (audit + panel); not edited. New attachments are found through the issue-updated changelog | Jira's API cannot edit an attachment (retention can delete them). Forge's attachment-created payload documents no issue id, so that event alone cannot say which issue to flag. |
 | Free tier in code | Free (up to 10 users) is set in Marketplace pricing; those sites get Standard | The app only sees the license, not the price. |
