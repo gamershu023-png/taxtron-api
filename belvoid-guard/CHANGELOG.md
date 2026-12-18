@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-18 (final pass before Marketplace)
+- **User privacy reporting.** The app stores Atlassian account ids (audit-log actors and the
+  reveal list). The daily job now reports them to Atlassian's user privacy API every 7 days
+  and, for a closed account, replaces it with `erased-account` in the audit log (re-signed),
+  removes it from the reveal list and forgets it. New scope `report:personal-data`, so the
+  install must be upgraded once to consent.
+- **Deleted issues.** Deleting an issue in Jira now destroys its vaulted originals, token list
+  and retry entries, and writes an `issue-deleted` audit entry. Runs without a license too.
+  (Deleting a comment already did the same for that comment's tokens.)
+- **Settings:** a people picker for who else can reveal originals (Jira administrators always
+  can). The secrets toggle now says "45+ formats", which matches the rule count.
+
 ## 2026-12-18 (night)
 - **Fixed duplicate tokens.** When Jira fired the "created" and "updated" events for an issue at
   the same moment, both runs scanned the original text. The panel could then list a token whose

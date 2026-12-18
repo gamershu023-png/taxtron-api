@@ -8,6 +8,7 @@ import { getConfig, saveConfig, sanitizePolicy, detectorConfigFor, LIMITS, Valid
 import { appendAudit, listAudit, exportAuditCsv } from '../storage/auditLog';
 import { revealOriginal } from '../storage/vault';
 import { getIssueState, getStats, bumpStats } from '../storage/issueState';
+import { rememberAccount } from '../storage/personalData';
 import { validateCustomPattern, createDetector } from '../engine/detector';
 import { redactText, createTokenFactory } from '../engine/adfRedactor';
 
@@ -81,6 +82,7 @@ export const resolvers = {
     const patch = (req.payload && req.payload.config) || {};
     if (patch.retentionPolicies && patch.retentionPolicies.length) requireFeature(tier, 'retention');
     const saved = await saveConfig(patch);
+    for (const id of [accountOf(req), ...(saved.revealAccountIds || [])]) await rememberAccount(id);
     await appendAudit({ type: 'config-change', actor: accountOf(req), detail: `Changed: ${Object.keys(patch).join(', ').slice(0, 200)}` }, { tier });
     return { config: saved };
   }),
@@ -134,6 +136,7 @@ export const resolvers = {
     const days = featuresFor(tier).auditDays; // Standard: last 30 days; Advanced: everything
     const out = await exportAuditCsv({ sinceDays: days });
     await appendAudit({ type: 'config-change', actor: accountOf(req), detail: `Exported audit log CSV (${out.rows} rows)` }, { tier });
+    await rememberAccount(accountOf(req));
     return out;
   }),
 
@@ -167,6 +170,7 @@ export const resolvers = {
     if (!/^BV-[0-9A-Z]{4}$/.test(tokenId)) throw new ValidationError('Unknown token.');
     const original = await revealOriginal(issue.id, tokenId);
     // The reveal is audited before the value is returned; if logging fails, nothing is shown.
+    await rememberAccount(accountOf(req));
     await appendAudit({ type: 'reveal', actor: accountOf(req), issueKey: issue.key, issueId: issue.id, tokenId, detail: original ? null : 'No vaulted original (purged or never stored)' }, { tier });
     if (!original) return { found: false };
     await bumpStats(1, 'reveals');

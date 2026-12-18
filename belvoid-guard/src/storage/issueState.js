@@ -66,6 +66,13 @@ export async function forgetField(issueId, field) {
   return gone;
 }
 
+// The issue was deleted in Jira: forget its panel state. Returns what it held.
+export async function deleteIssueState(issueId) {
+  const state = await kvs.get(key(issueId));
+  if (state) await kvs.delete(key(issueId));
+  return state || null;
+}
+
 export function usedTokenIds(state) {
   return new Set((state.tokens || []).map((t) => t.tokenId));
 }

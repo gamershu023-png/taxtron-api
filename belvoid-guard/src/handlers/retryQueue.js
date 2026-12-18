@@ -44,3 +44,11 @@ export async function processRetries(run, { timeLeft = () => Infinity, safetyMs 
   }
   return summary;
 }
+
+// Drops queued work for an issue that no longer exists.
+export async function dropRetries(issueId) {
+  const prefix = `${PREFIX}${String(issueId).replace(/\D/g, '')}:`;
+  const page = await kvs.query().where('key', WhereConditions.beginsWith(prefix)).limit(100).getMany();
+  for (const r of page.results) await kvs.delete(r.key);
+  return page.results.length;
+}

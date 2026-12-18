@@ -4,7 +4,6 @@
 // vaulted originals, add the belvoid-purged label, and log a SHA-256 certificate.
 // Idempotent: purged issues are excluded by label in JQL and by a storage marker (for
 // projects whose screens refuse the label), so re-runs never touch an issue twice.
-import { withIssueLock } from '../storage/issueLock';
 import { kvs } from '@forge/kvs';
 import { getAppContext } from '@forge/api';
 import { jira, editIssueQuietly, JiraError } from '../utils/jira';
@@ -18,6 +17,8 @@ import { buildCertificate } from '../engine/certificate';
 import { makeContext, redactIssueFields } from './redaction';
 import { processRetries } from './retryQueue';
 import { retryItem } from './eventDispatcher';
+import { withIssueLock } from '../storage/issueLock';
+import { reportPersonalData } from '../storage/personalData';
 
 export const BATCH_SIZE = 50;
 const SAFETY_MS = 60000; // stop starting new issues with < 60 s left of the 600 s budget
@@ -153,11 +154,20 @@ export async function retentionJob(_event, options = {}) {
   if (!featuresFor(tier).realtimeRedaction) return { skipped: 'unlicensed' };
   const config = await getConfig();
   const timeLeft = options.timeLeft || remainingMs;
+  // Atlassian user privacy: report stored account ids weekly, erase closed accounts.
+  let privacyReport;
+  try {
+    privacyReport = await reportPersonalData(options.privacy || {});
+    if (privacyReport.closed) await appendAudit({ type: 'privacy', detail: `Erased ${privacyReport.closed} closed Atlassian account(s) from the audit log and settings` }, { tier });
+  } catch (e) {
+    privacyReport = { error: e.message || String(e.status || 'failed') };
+    await appendAudit({ type: 'error', detail: `privacy report: ${privacyReport.error}` }, { tier }).catch(() => {});
+  }
   const retries = await processRetries((item) => retryItem(item, config, tier), { timeLeft, safetyMs: SAFETY_MS });
   if (retries.retried) {
     await appendAudit({ type: 'redact', actor: 'retry-queue', counts: retries, detail: 'Daily re-scan of items whose real-time redaction failed' }, { tier }).catch(() => {});
   }
-  if (!featuresFor(tier).retention) return { retries, skipped: 'edition' };
+  if (!featuresFor(tier).retention) return { retries, privacy: privacyReport, skipped: 'edition' };
   const results = [];
   for (const policy of config.retentionPolicies.filter((p) => p.enabled)) {
     try {
@@ -167,5 +177,5 @@ export async function retentionJob(_event, options = {}) {
       await appendAudit({ type: 'error', actor: `policy:${policy.id}`, detail: `retention search: ${e.status || ''} ${e.message}` }, { tier }).catch(() => {});
     }
   }
-  return { retries, results };
+  return { retries, privacy: privacyReport, results };
 }
