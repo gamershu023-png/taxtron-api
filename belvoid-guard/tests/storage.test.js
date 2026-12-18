@@ -34,7 +34,8 @@ describe('audit log', () => {
     await appendAudit({ type: 'reveal', issueKey: 'A-2' }, { tier: 'advanced', now: 2000 });
     const { entries } = await listAudit();
     expect(entries.map((e) => e.issueKey)).toEqual(['A-2', 'A-1']);
-    expect(entries.every(verifyEntry)).toBe(true);
+    for (const e of entries) expect(await verifyEntry(e)).toBe(true);
+    expect(entries[0].entryMac).toMatch(/^[0-9a-f]{64}$/);
     const ttlValues = [...kvs.__ttls.values()];
     expect(ttlValues).toEqual([{ value: 30, unit: 'DAYS' }]);
   });
@@ -53,7 +54,7 @@ describe('audit log', () => {
     expect(csvCell('=HYPERLINK("http://x")')).toBe('"\'=HYPERLINK(""http://x"")"');
     expect(csvCell('+1')).toBe("'+1");
     expect(csvCell(null)).toBe('');
-    expect(toCsv([])).toBe('at,type,actor,issueKey,issueId,tokenId,counts,certificateSha256,detail,entrySha256,integrity\r\n');
+    expect(toCsv([])).toBe('at,type,actor,issueKey,issueId,tokenId,counts,certificateSha256,detail,entryMac,integrity\r\n');
   });
 
   test('export respects the day window', async () => {

@@ -15,6 +15,8 @@ import { recordPurge, bumpStats, getIssueState } from '../storage/issueState';
 import { redactAdf } from '../engine/adfRedactor';
 import { buildCertificate } from '../engine/certificate';
 import { makeContext, redactIssueFields } from './redaction';
+import { processRetries } from './retryQueue';
+import { retryItem } from './eventDispatcher';
 
 export const BATCH_SIZE = 50;
 const SAFETY_MS = 60000; // stop starting new issues with < 60 s left of the 600 s budget
@@ -65,16 +67,10 @@ export async function purgeIssue(issue, policy, config, tier) {
 
   const { update, findings, redacted } = redactIssueFields(issue, ctx, { summary: policy.scrubSummary, description: policy.scrubDescription });
   const all = [...findings];
-  const fieldUpdate = Object.keys(update).length ? { fields: update } : {};
-  let labelled = true;
-  try {
-    await editIssueQuietly(issue.id, { ...fieldUpdate, update: { labels: [{ add: PURGE_LABEL }] } });
-  } catch (e) {
-    // Some JSM screens hide Labels; retry without the label so the redaction still lands.
-    if (!(e instanceof JiraError) || e.status !== 400) throw e;
-    labelled = false;
-    if (fieldUpdate.fields) await editIssueQuietly(issue.id, fieldUpdate);
-  }
+  // Order matters: scrub everything first and add the belvoid-purged label LAST. The label
+  // takes the issue out of the policy's JQL, so if it were added first and a later step
+  // failed, the issue would never be picked up again and would stay half-purged.
+  if (Object.keys(update).length) await editIssueQuietly(issue.id, { fields: update });
 
   if (policy.scrubComments) {
     const c = await scrubComments(issue, ctx);
@@ -85,12 +81,25 @@ export async function purgeIssue(issue, policy, config, tier) {
   let attachmentsDeleted = 0;
   if (policy.deleteAttachments) {
     for (const a of (issue.fields && issue.fields.attachment) || []) {
-      await jira.deleteAttachment(a.id);
+      try {
+        await jira.deleteAttachment(a.id);
+      } catch (e) {
+        if (!(e instanceof JiraError) || e.status !== 404) throw e; // already gone is fine
+      }
       attachmentsDeleted += 1;
     }
   }
 
   const vaultDestroyed = await destroyIssueVault(issue.id);
+
+  let labelled = true;
+  try {
+    await editIssueQuietly(issue.id, { update: { labels: [{ add: PURGE_LABEL }] } });
+  } catch (e) {
+    // Some JSM screens hide Labels; the storage marker below still makes re-runs skip it.
+    if (!(e instanceof JiraError) || e.status !== 400) throw e;
+    labelled = false;
+  }
   const cert = buildCertificate({ issueKey: issue.key, issueId: issue.id, action: 'retention-purge', findings: all, redacted, actor: `policy:${policy.id}` });
   await kvs.set(purgedKey(issue.id), { at: cert.at, policyId: policy.id, certificateSha256: cert.certificateSha256 });
   await recordPurge(issue.id, issue.key, cert);
@@ -136,10 +145,18 @@ export async function runPolicy(policy, config, tier, { maxIssues = 2000, timeLe
   return summary;
 }
 
+// Daily job: first re-scan anything a failed event left unmasked (all paid editions),
+// then run retention policies (Advanced).
 export async function retentionJob(_event, options = {}) {
   const tier = currentTier();
-  if (!featuresFor(tier).retention) return { skipped: 'edition' };
+  if (!featuresFor(tier).realtimeRedaction) return { skipped: 'unlicensed' };
   const config = await getConfig();
+  const timeLeft = options.timeLeft || remainingMs;
+  const retries = await processRetries((item) => retryItem(item, config, tier), { timeLeft, safetyMs: SAFETY_MS });
+  if (retries.retried) {
+    await appendAudit({ type: 'redact', actor: 'retry-queue', counts: retries, detail: 'Daily re-scan of items whose real-time redaction failed' }, { tier }).catch(() => {});
+  }
+  if (!featuresFor(tier).retention) return { retries, skipped: 'edition' };
   const results = [];
   for (const policy of config.retentionPolicies.filter((p) => p.enabled)) {
     try {
@@ -149,5 +166,5 @@ export async function retentionJob(_event, options = {}) {
       await appendAudit({ type: 'error', actor: `policy:${policy.id}`, detail: `retention search: ${e.status || ''} ${e.message}` }, { tier }).catch(() => {});
     }
   }
-  return { results };
+  return { retries, results };
 }

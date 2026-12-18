@@ -37,11 +37,33 @@ function cleanCategories(input, base) {
   return out;
 }
 
+// The policy is wrapped as "(<jql>) AND (not purged)". Unbalanced brackets or quotes could
+// break out of the wrapper and drop the not-purged guard, so they are refused.
+export function balancedJql(jql) {
+  let depth = 0;
+  let quote = null;
+  for (let i = 0; i < jql.length; i += 1) {
+    const c = jql[i];
+    if (quote) {
+      if (c === '\\') { i += 1; continue; }
+      if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === '(') depth += 1;
+    else if (c === ')') { depth -= 1; if (depth < 0) return false; }
+  }
+  return depth === 0 && !quote;
+}
+
+export const MAX_CONFIG_BYTES = 100 * 1024; // Forge KVS values are capped at 128 KiB
+
 export function sanitizePolicy(p, i = 0) {
   const jql = str(p && p.jql, LIMITS.jqlLength + 1);
   if (!jql) throw new ValidationError(`Retention policy ${i + 1} needs a JQL query.`);
   if (jql.length > LIMITS.jqlLength) throw new ValidationError(`Retention policy ${i + 1}: JQL is longer than ${LIMITS.jqlLength} characters.`);
   if (/\border\s+by\b/i.test(jql)) throw new ValidationError(`Retention policy ${i + 1}: remove ORDER BY, Belvoid Guard adds its own.`);
+  if (!balancedJql(jql)) throw new ValidationError(`Retention policy ${i + 1}: brackets or quotes are not balanced.`);
   return {
     id: /^[a-z0-9-]{1,40}$/.test(p.id || '') ? p.id : `pol-${Date.now().toString(36)}-${i}`,
     name: str(p.name, 80) || `Policy ${i + 1}`,
@@ -113,6 +135,9 @@ export async function getConfig() {
 export async function saveConfig(partial) {
   const current = await getConfig();
   const next = sanitizeConfig(partial, current);
+  if (Buffer.byteLength(JSON.stringify(next)) > MAX_CONFIG_BYTES) {
+    throw new ValidationError('Settings are too large to save. Shorten the allowlist or project overrides.');
+  }
   await kvs.set(CONFIG_KEY, next);
   return next;
 }

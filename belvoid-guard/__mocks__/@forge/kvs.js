@@ -17,6 +17,13 @@ const kvs = {
   async get(key) { return clone(store.get(key)); },
   async set(key, value, options) { policyCheck(store, key, options); store.set(key, clone(value)); if (options && options.ttl) ttls.set(key, options.ttl); },
   async delete(key) { store.delete(key); },
+  async batchSet(items) {
+    if (items.length > 25) throw new Error('batchSet accepts at most 25 items');
+    for (const it of items) { store.set(it.key, clone(it.value)); if (it.options && it.options.ttl) ttls.set(it.key, it.options.ttl); }
+    kvs.__batchCalls += 1;
+    return { successfulKeys: items.map((i) => ({ key: i.key })), failedKeys: [] };
+  },
+  __batchCalls: 0,
   async getSecret(key) { return clone(secrets.get(key)); },
   async setSecret(key, value, options) { policyCheck(secrets, key, options); secrets.set(key, clone(value)); },
   async deleteSecret(key) { secrets.delete(key); },
@@ -35,7 +42,7 @@ const kvs = {
     };
     return b;
   },
-  __reset() { store.clear(); secrets.clear(); ttls.clear(); },
+  __reset() { store.clear(); secrets.clear(); ttls.clear(); kvs.__batchCalls = 0; },
   __store: store,
   __secrets: secrets,
   __ttls: ttls,

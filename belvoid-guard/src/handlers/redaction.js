@@ -3,7 +3,7 @@ import { createDetector } from '../engine/detector';
 import { redactAdf, redactText, createTokenFactory, collectTokens } from '../engine/adfRedactor';
 import { buildCertificate } from '../engine/certificate';
 import { detectorConfigFor } from '../storage/configStore';
-import { storeOriginal } from '../storage/vault';
+import { storeOriginals, discardOriginals } from '../storage/vault';
 import { appendAudit } from '../storage/auditLog';
 import { getIssueState, recordRedaction, usedTokenIds, bumpStats } from '../storage/issueState';
 
@@ -29,12 +29,15 @@ export function redactIssueFields(issue, ctx, { summary = true, description = tr
       findings.push(...r.findings);
     }
   }
-  if (description && fields.description && typeof fields.description === 'object') {
-    const r = redactAdf(fields.description, ctx.detect, ctx.nextTokenId, 'description');
-    if (r.changed) {
-      update.description = r.doc;
-      redacted.description = r.doc;
-      findings.push(...r.findings);
+  // "description" covers the rich-text system fields: Description and Environment.
+  for (const name of ['description', 'environment']) {
+    if (description && fields[name] && typeof fields[name] === 'object') {
+      const r = redactAdf(fields[name], ctx.detect, ctx.nextTokenId, name);
+      if (r.changed) {
+        update[name] = r.doc;
+        redacted[name] = r.doc;
+        findings.push(...r.findings);
+      }
     }
   }
   return { update, findings, redacted };
@@ -45,8 +48,22 @@ export function redactIssueFields(issue, ctx, { summary = true, description = tr
 // failure never destroys data silently.
 export async function vaultFindings(issueId, findings, { vault }) {
   if (!vault) return false;
-  for (const f of findings) await storeOriginal(issueId, f);
+  await storeOriginals(issueId, findings);
   return true;
+}
+
+export async function discardVaulted(issueId, findings, vaulted) {
+  if (vaulted) await discardOriginals(issueId, findings.map((f) => f.tokenId));
+}
+
+// True if the given fields still hold exactly what we scanned. Jira has no conditional
+// update, so this re-read right before writing keeps the window for overwriting a
+// person's concurrent edit as small as possible; if it changed, their edit's own event
+// will be scanned instead.
+export function sameFields(before, after, names) {
+  const a = (before && before.fields) || {};
+  const b = (after && after.fields) || {};
+  return names.every((n) => JSON.stringify(a[n] === undefined ? null : a[n]) === JSON.stringify(b[n] === undefined ? null : b[n]));
 }
 
 export async function finishRedaction({ issue, findings, redacted, action, vaulted, tier, actor = 'app' }) {
