@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Security and trust center | Belvoid Guard</title>
-<meta name="description" content="How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, three scopes, honest limits and vulnerability disclosure.">
+<meta name="description" content="How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, four scopes, honest limits and vulnerability disclosure.">
 <link rel="canonical" href="https://belvoid.com/security">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Belvoid Guard">
 <meta property="og:title" content="Security and trust center | Belvoid Guard">
-<meta property="og:description" content="How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, three scopes, honest limits and vulnerability disclosure.">
+<meta property="og:description" content="How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, four scopes, honest limits and vulnerability disclosure.">
 <meta property="og:url" content="https://belvoid.com/security">
 <meta property="og:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
 <meta property="og:image:alt" content="Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian.">
@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
 <meta name="twitter:title" content="Security and trust center | Belvoid Guard">
-<meta name="twitter:description" content="How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, three scopes, honest limits and vulnerability disclosure.">
+<meta name="twitter:description" content="How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, four scopes, honest limits and vulnerability disclosure.">
 <meta name="theme-color" content="#0b1018">
 <link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
@@ -97,11 +97,12 @@
 <p>Guard stores data only in Forge hosted storage, which Atlassian keeps in the region of your Jira site where <a href="https://developer.atlassian.com/platform/forge/data-residency">Forge data residency</a> applies. Because nothing is sent elsewhere, Guard adds no new data location to your setup.</p>
 
 <h2 id="scopes">Jira permissions</h2>
-<p>Guard asks for three scopes, the fewest that let it do its job. It does not ask for Jira configuration or admin scopes. Each one is explained in the <a href="/docs#scopes">documentation</a>:</p>
+<p>Guard asks for four scopes, the fewest that let it do its job. It does not ask for Jira configuration or admin scopes. Each one is explained in the <a href="/docs#scopes">documentation</a>:</p>
 <ul>
   <li><code>read:jira-work</code> to read issues, comments and attachments, run JQL searches, and check whether the person asking to reveal a value is a Jira administrator</li>
   <li><code>write:jira-work</code> to write masked text back, add the <code>belvoid-purged</code> label and remove expired attachments</li>
   <li><code>storage:app</code> to keep the vault, audit log and settings in Forge storage</li>
+  <li><code>report:personal-data</code> to report the Atlassian account ids Guard stores (audit-log actors and the reveal list) to Atlassian's user privacy API every 7 days, and to erase accounts that were closed</li>
 </ul>
 
 <h2 id="practices">Engineering practices</h2>

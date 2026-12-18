@@ -58,7 +58,7 @@
 <ul>
   <li><strong>What it reads:</strong> issue descriptions, comments and attachment metadata in the projects your administrators enable, plus the issues matched by your retention policies.</li>
   <li><strong>Where it runs:</strong> only in Atlassian's Forge runtime. End-user data never leaves Atlassian's infrastructure and is never sent to Belvoid or anyone else.</li>
-  <li><strong>What it keeps:</strong> encrypted copies of masked values, an audit log (with the Atlassian account IDs of people who revealed values) and your settings, all in Forge storage for your site. See the <a href="/security#data">security page</a> for how long.</li>
+  <li><strong>What it keeps:</strong> encrypted copies of masked values, an audit log (with the Atlassian account IDs of people who revealed values, and no names or emails) and your settings, all in Forge storage for your site. Account IDs are reported to Atlassian every 7 days and erased when an account is closed. Originals are destroyed when their issue or comment is deleted. See the <a href="/security#data">security page</a> for how long.</li>
   <li><strong>What Belvoid can see:</strong> none of that content. We have no backend that receives it, and the app does not log issue content or detected values.</li>
   <li><strong>On uninstall:</strong> Atlassian deletes the app's Forge storage for your site according to its platform data retention rules.</li>
 </ul>

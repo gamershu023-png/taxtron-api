@@ -53,7 +53,7 @@
 <div class="callout"><strong>Pre-release.</strong> Belvoid Guard is in development and is not yet listed on the Atlassian Marketplace. This page describes how the app is built and how it will behave at launch. Early-access installs are available on request at <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>.</div>
 <h2 id="setup">Five-minute setup</h2>
 <ol>
-  <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace (or from the early-access link we send you) and approve the three scopes listed below.</li>
+  <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace (or from the early-access link we send you) and approve the four scopes listed below.</li>
   <li><strong>Open the admin page.</strong> Go to <em>Jira settings → Apps → Belvoid Guard</em>. The Overview tab shows your edition, how many values have been masked and the latest audit entries.</li>
   <li><strong>Choose projects.</strong> On the <em>Detection rules and allowlist</em> tab, protect all projects, only some, or all but some. Cards, secrets, government IDs and email addresses are on by default. Phone numbers are off by default because many service desks need them. Any category can be switched per project.</li>
   <li><strong>Try it.</strong> In a protected project, add a comment containing the test card number <code>4111 1111 1111 1111</code>. A few seconds later it becomes <code>[REDACTED:CARD:BV-xxxx]</code> and the issue panel shows the redaction. You can also paste text into <em>Preview redaction</em> on the admin page to see what would be masked, without saving anything.</li>
@@ -67,6 +67,7 @@
     <tr><td><code>read:jira-work</code></td><td>Read issue summaries, descriptions and comments when they change, read small text attachments to check them, run the JQL searches in your retention policies, and check whether the person asking to reveal a value holds the Administer Jira permission.</td></tr>
     <tr><td><code>write:jira-work</code></td><td>Write the masked text back to the issue or comment, add the <code>belvoid-purged</code> label, and delete attachments when a policy says so.</td></tr>
     <tr><td><code>storage:app</code></td><td>Keep the encrypted vault, audit log, rules and policies in Forge storage for your site.</td></tr>
+    <tr><td><code>report:personal-data</code></td><td>Report the Atlassian account ids Guard stores (audit-log actors and the reveal list) to Atlassian's user privacy API weekly, and erase accounts that were closed.</td></tr>
   </tbody>
 </table></div>
 <p>That's all. The app asks for no Jira configuration or admin scopes and no external network access, so it cannot send data outside Atlassian. See <a href="/security">Security</a>.</p>

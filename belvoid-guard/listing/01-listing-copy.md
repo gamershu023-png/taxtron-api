@@ -31,7 +31,7 @@ Why the name ends in "for Jira": Atlassian's naming rule allows "X for Jira" and
 
 **Advanced adds**
 - AES-256-GCM vault of originals, key in Forge secret storage, issue and token bound as AAD.
-- Reveal original, only for Jira admins or account IDs the admin names; each reveal logged.
+- Reveal original, only for Jira admins or people the admin picks in a people picker in Settings; each reveal logged. Originals are destroyed when the issue or comment is deleted.
 - Daily JQL retention policies: redact everything, destroy vaulted originals, optionally delete attachments, add `belvoid-purged`, record a SHA-256 certificate. JQL checked and counted before saving.
 - Audit log kept until uninstall, every entry signed with HMAC-SHA256.
 

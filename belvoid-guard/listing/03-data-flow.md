@@ -57,8 +57,8 @@ ELIGIBLE for the development environment on 18 Dec 2026.
 |---|---|---|---|
 | Settings (categories, allowlist, custom rules, projects, retention policies) | Allowlist may hold values the admin typed | Forge KVS | Changed by admin or uninstall |
 | Per-issue state (token ids, categories, counts, attachment flags, last certificate) | No originals; token ids only | Forge KVS | Uninstall |
-| Audit log (action, actor account id, issue key, token id, counts, HMAC) | Atlassian account ids of admins who revealed or changed settings | Forge KVS | Standard 30 days (storage TTL); Advanced until uninstall |
-| Vault (encrypted originals) | Yes, encrypted with AES-256-GCM | Forge KVS; key in Forge secret storage | Purged by retention policy, or uninstall |
+| Audit log (action, actor account id, issue key, token id, counts, HMAC) | The only personal data the app stores: Atlassian account ids (audit-log actors and the reveal list), no names or emails. Reported to Atlassian every 7 days; ids of closed accounts are erased | Forge KVS | Standard 30 days (storage TTL); Advanced until uninstall |
+| Vault (encrypted originals) | Yes, encrypted with AES-256-GCM | Forge KVS; key in Forge secret storage | Purged by retention policy, when the issue or comment is deleted, or uninstall |
 | Retry queue (issue id and what to re-scan) | No content | Forge KVS | Done, or 5 failed tries |
 | Logs | No issue text or values (event type, status, message) | Forge logs (Atlassian) | Atlassian's log retention |
 
