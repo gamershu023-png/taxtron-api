@@ -94,6 +94,16 @@ test('an auto-linked email (same value in text and mailto href) gives one token'
   expect(JSON.stringify(out)).not.toContain('"link"');
 });
 
+test('the same value twice in one document gets one token', () => {
+  const email = FIXTURES.email;
+  const input = doc(p(t(`mail ${email} or ${email}`)), p({ type: 'inlineCard', attrs: { url: `mailto:${email}` } }));
+  const { doc: out, findings } = redactAdf(input, detect, seqTokens());
+  expect(findings).toHaveLength(1);
+  const s = JSON.stringify(out);
+  expect(s).not.toContain(email);
+  expect(s.split(`[REDACTED:EMAIL:${findings[0].tokenId}]`).length - 1).toBe(3);
+});
+
 test('keeps a safe link untouched', () => {
   const input = doc(p(t('docs', [{ type: 'link', attrs: { href: 'https://belvoid.com/docs' } }])));
   const { doc: out, changed } = redactAdf(input, detect, seqTokens());

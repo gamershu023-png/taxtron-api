@@ -33,16 +33,22 @@ export function createTokenFactory(usedIds = new Set(), gen = randomTokenId) {
 }
 
 // Redacts one plain string. Returns { text, findings }.
-export function redactText(text, detect, nextTokenId, field = 'text') {
+// `memo` (optional Map) makes a value that repeats within one document reuse its token:
+// one value, one token, one vaulted original.
+export function redactText(text, detect, nextTokenId, field = 'text', memo = null) {
   const matches = detect(text);
   if (!matches.length) return { text, findings: [] };
   let out = '';
   let cursor = 0;
   const findings = [];
   for (const m of matches) {
-    const tokenId = nextTokenId();
+    const memoKey = memo ? `${m.category}\u0000${sameValueKey(m.value)}` : null;
+    const known = memo && memo.get(memoKey);
+    const tokenId = known || nextTokenId();
     out += text.slice(cursor, m.start) + formatToken(m.category, tokenId);
     cursor = m.end;
+    if (known) continue;
+    if (memo) memo.set(memoKey, tokenId);
     findings.push({ tokenId, category: m.category, ruleId: m.ruleId, original: m.value, field });
   }
   out += text.slice(cursor);
@@ -57,10 +63,9 @@ function sameValueKey(value) {
   return v.trim().toLowerCase();
 }
 
-function redactUrl(url, detect, nextTokenId, field, findings) {
+function redactUrl(url, detect, nextTokenId, field, findings, memo) {
   if (typeof url !== 'string') return url;
-  const r = redactText(url, detect, nextTokenId, field);
-  if (!r.findings.length) return url;
+  const r = redactText(url, detect, nextTokenId, field, memo);
   findings.push(...r.findings);
   return r.text;
 }
@@ -86,6 +91,7 @@ export function redactAdf(doc, detect, nextTokenId, field = 'description') {
   const findings = [];
   const MAX_DEPTH = 1000; // Jira never nests this deep; refuse rather than skip (skipping would leak)
   const pem = { active: false, nodes: 0 };
+  const memo = new Map(); // value -> token within this document
 
   function redactWhole(text) {
     const tokenId = nextTokenId();
@@ -105,7 +111,7 @@ export function redactAdf(doc, detect, nextTokenId, field = 'description') {
       const cut = end.index + end[0].length;
       return redactWhole(text.slice(0, cut)) + redactLeafText(text.slice(cut));
     }
-    const r = redactText(text, detect, nextTokenId, field);
+    const r = redactText(text, detect, nextTokenId, field, memo);
     findings.push(...r.findings);
     if (opensPemBlock(text)) { pem.active = true; pem.nodes = 0; }
     return r.text;
@@ -122,20 +128,16 @@ export function redactAdf(doc, detect, nextTokenId, field = 'description') {
     }
 
     if (node.type === 'text' && typeof node.text === 'string') {
-      const textStart = findings.length;
+      // Jira auto-links typed emails and URLs, so the same value usually sits in the
+      // href too; the memo gives it the token already used in the visible text.
       const text = redactLeafText(node.text);
-      // Values already redacted in the visible text of this node. Jira auto-links emails
-      // and URLs, so the same value usually sits in the href too: one value, one token.
-      const shown = new Set(findings.slice(textStart).map((f) => sameValueKey(f.original)));
       let marks = node.marks;
       if (Array.isArray(marks)) {
         marks = marks.flatMap((mark) => {
           if (mark && mark.type === 'link' && mark.attrs && typeof mark.attrs.href === 'string') {
-            const inHref = [];
-            const href = redactUrl(mark.attrs.href, detect, nextTokenId, field, inHref);
-            findings.push(...inHref.filter((f) => !shown.has(sameValueKey(f.original))));
+            const href = redactUrl(mark.attrs.href, detect, nextTokenId, field, findings, memo);
             // A redacted href is no longer a valid link (e.g. mailto:), so drop the link mark.
-            if (inHref.length || href !== mark.attrs.href) return [];
+            if (href !== mark.attrs.href) return [];
           }
           return [mark];
         });
@@ -149,9 +151,8 @@ export function redactAdf(doc, detect, nextTokenId, field = 'description') {
 
     // Smart links carry a URL in attrs; turn a sensitive one into plain redacted text.
     if ((node.type === 'inlineCard' || node.type === 'blockCard' || node.type === 'embedCard') && node.attrs && typeof node.attrs.url === 'string') {
-      const before = findings.length;
-      const url = redactUrl(node.attrs.url, detect, nextTokenId, field, findings);
-      if (findings.length !== before) {
+      const url = redactUrl(node.attrs.url, detect, nextTokenId, field, findings, memo);
+      if (url !== node.attrs.url) {
         const textNode = { type: 'text', text: url };
         return node.type === 'inlineCard' ? textNode : { type: 'paragraph', content: [textNode] };
       }
@@ -164,7 +165,7 @@ export function redactAdf(doc, detect, nextTokenId, field = 'description') {
       const attrs = { ...node.attrs };
       for (const a of attrNames) {
         if (typeof attrs[a] === 'string') {
-          const r = redactText(attrs[a], detect, nextTokenId, field);
+          const r = redactText(attrs[a], detect, nextTokenId, field, memo);
           findings.push(...r.findings);
           attrs[a] = r.text;
         }
