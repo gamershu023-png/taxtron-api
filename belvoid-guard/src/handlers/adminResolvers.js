@@ -4,7 +4,7 @@
 // The issue id always comes from the Forge-signed context, never from the payload.
 import { jira } from '../utils/jira';
 import { currentTier, featuresFor, requireFeature } from '../utils/license';
-import { getConfig, saveConfig, sanitizePolicy, LIMITS, ValidationError } from '../storage/configStore';
+import { getConfig, saveConfig, sanitizePolicy, detectorConfigFor, LIMITS, ValidationError } from '../storage/configStore';
 import { appendAudit, listAudit, exportAuditCsv } from '../storage/auditLog';
 import { revealOriginal } from '../storage/vault';
 import { getIssueState, getStats, bumpStats } from '../storage/issueState';
@@ -96,11 +96,13 @@ export const resolvers = {
     return { valid: true, preview: r.text, matches: r.findings.length };
   }),
 
-  // Runs the full saved detector over pasted text (nothing is stored).
+  // Runs the full saved detector over pasted text (nothing is stored). With a project key,
+  // uses that project's category overrides and allowlist too.
   previewText: safe(async (req) => {
     await requireAdmin(req);
     const config = await getConfig();
-    const detect = createDetector(config);
+    const projectKey = String((req.payload && req.payload.projectKey) || '').trim().toUpperCase();
+    const detect = createDetector(/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey) ? detectorConfigFor(config, projectKey) : config);
     const r = redactText(String((req.payload && req.payload.text) || '').slice(0, 20000), detect, createTokenFactory(), 'preview');
     return { preview: r.text, found: r.findings.map((f) => ({ category: f.category, ruleId: f.ruleId })) };
   }),
@@ -149,6 +151,8 @@ export const resolvers = {
       flags: state.flags || [],
       purgedAt: state.purgedAt,
       certificate: cert || null,
+      mode: config.mode || 'redact',
+      monitor: state.monitor || null,
       canReveal: await canReveal(req, config, tier, { quiet: true }),
     };
   }),

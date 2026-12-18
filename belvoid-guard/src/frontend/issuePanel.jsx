@@ -51,6 +51,12 @@ function App() {
         {status.tier === 'unlicensed' && <Lozenge appearance="moved">Not licensed</Lozenge>}
       </Inline>
 
+      {status.monitor && (
+        <SectionMessage appearance="information" title="Monitor mode">
+          <Text>{`Belvoid Guard found ${Object.entries(status.monitor.counts).map(([c, n]) => `${n} ${c}`).join(', ')} here but did not change anything${status.mode === 'monitor' ? ', because monitor mode is on' : ' while monitor mode was on'}.`}</Text>
+        </SectionMessage>
+      )}
+
       {status.flags.length > 0 && (
         <SectionMessage appearance="warning" title="Attachment with sensitive data">
           {status.flags.map((f) => <Text key={f.attachmentId}>{`${f.fileName}: ${Object.entries(f.counts).map(([c, n]) => `${n} ${c}`).join(', ')}. Review and remove it if needed.`}</Text>)}

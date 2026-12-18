@@ -1,16 +1,17 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import ForgeReconciler, {
-  Box, Button, ButtonGroup, DynamicTable, Heading, Inline, Label, Lozenge, SectionMessage, Spinner, Stack,
+  Box, Button, ButtonGroup, DynamicTable, Heading, Inline, Label, Lozenge, RadioGroup, SectionMessage, Spinner, Stack,
   Tab, TabList, TabPanel, Tabs, Text, TextArea, Textfield, Toggle, Code,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { parseProjectAllowlists, formatProjectAllowlists } from './projectAllowlist';
 
 const CATEGORY_LABELS = {
   CARD: 'Payment cards (Luhn + issuer check)',
-  SECRET: 'Cloud and API secrets (AWS, Stripe, GitHub, Slack, JWT, private keys)',
-  GOVID: 'Government and bank IDs (US SSN, UK NI, IBAN, India PAN, Aadhaar)',
+  SECRET: 'Cloud and API secrets (60+ formats: AWS, Azure, GCP, Stripe, GitHub, GitLab, Slack, OpenAI, Anthropic, JWT, private keys, webhook URLs, passwords in URLs)',
+  GOVID: 'Government and bank IDs with check digits (US SSN/ITIN, UK NI, Canada SIN, Brazil CPF, Spain DNI/NIE, Singapore NRIC, Australia TFN, IBAN, India PAN, Aadhaar)',
   EMAIL: 'Email addresses',
-  PHONE: 'Phone numbers in +country format',
+  PHONE: 'Phone numbers (+country format, or labelled "Phone:", "Mobile:", "Tel")',
   CUSTOM: 'Your custom rules',
 };
 const TIER_LABEL = { advanced: 'Advanced', standard: 'Standard', unlicensed: 'No active license' };
@@ -34,16 +35,38 @@ function SavedBox({ saved }) {
 }
 
 // ---------------- Overview ----------------
-function Overview({ overview }) {
+function GettingStarted({ mode }) {
+  return (
+    <SectionMessage appearance="discovery" title="Getting started (about 5 minutes)">
+      <Text>1. Open "Detection rules and allowlist" and paste a sample ticket into "Try it" to see what would be redacted.</Text>
+      <Text>2. Add your own company email domain and any internal IDs that must stay readable to the allowlist.</Text>
+      <Text>{`3. Optional: turn on Monitor mode for a few days. Belvoid Guard then logs what it would redact without changing any issue.${mode === 'monitor' ? ' (Monitor mode is on now.)' : ''}`}</Text>
+      <Text>4. Choose which projects to protect, then save. New and edited issues and comments are redacted within seconds.</Text>
+      <Text>5. Advanced: add a retention policy so old tickets are cleaned up every day.</Text>
+    </SectionMessage>
+  );
+}
+
+function Overview({ overview, mode }) {
   if (!overview) return <Spinner />;
   const { tier, stats, recent, policies, customRules } = overview;
   const redacted = Object.entries(stats.redacted || {});
+  const monitored = Object.entries(stats.monitored || {});
+  const fresh = !redacted.length && !monitored.length && !(recent || []).some((e) => e.type !== 'config-change');
   return (
     <Stack space="space.200">
       <Inline space="space.100" alignBlock="center">
         <Text>Edition:</Text>
         <Lozenge appearance={tier === 'advanced' ? 'success' : tier === 'standard' ? 'inprogress' : 'removed'}>{TIER_LABEL[tier]}</Lozenge>
+        <Text>Mode:</Text>
+        {mode === 'monitor' ? <Lozenge appearance="moved">Monitor only</Lozenge> : <Lozenge appearance="success">Redacting</Lozenge>}
       </Inline>
+      {fresh && <GettingStarted mode={mode} />}
+      {mode === 'monitor' && (
+        <SectionMessage appearance="warning" title="Monitor mode is on">
+          <Text>Sensitive data is detected and logged but NOT removed from issues. Switch to redact mode on the Detection rules tab when you are happy with the results.</Text>
+        </SectionMessage>
+      )}
       {tier === 'unlicensed' && (
         <SectionMessage appearance="warning" title="Belvoid Guard is paused">
           <Text>This site has no active license, so new issues and comments are not being scanned.</Text>
@@ -57,6 +80,7 @@ function Overview({ overview }) {
         head={{ cells: [{ key: 'what', content: 'What' }, { key: 'n', content: 'Count' }] }}
         rows={[
           ...redacted.map(([c, n]) => ({ key: c, cells: [{ key: 'what', content: `Redacted: ${c}` }, { key: 'n', content: String(n) }] })),
+          ...monitored.map(([c, n]) => ({ key: `m-${c}`, cells: [{ key: 'what', content: `Found in monitor mode: ${c}` }, { key: 'n', content: String(n) }] })),
           { key: 'flag', cells: [{ key: 'what', content: 'Attachments flagged' }, { key: 'n', content: String(stats.flaggedAttachments || 0) }] },
           { key: 'purged', cells: [{ key: 'what', content: 'Issues purged by retention' }, { key: 'n', content: String(stats.purgedIssues || 0) }] },
           { key: 'reveals', cells: [{ key: 'what', content: 'Audited reveals' }, { key: 'n', content: String(stats.reveals || 0) }] },
@@ -76,10 +100,14 @@ function DetectionRules({ config, onSave }) {
   const [vaultEnabled, setVaultEnabled] = useState(config.vaultEnabled);
   const [allowValues, setAllowValues] = useState(config.allowlist.values.join('\n'));
   const [allowDomains, setAllowDomains] = useState(config.allowlist.emailDomains.join('\n'));
+  const [mode, setMode] = useState(config.mode || 'redact');
+  const [scope, setScope] = useState((config.projects && config.projects.mode) || 'all');
+  const [scopeKeys, setScopeKeys] = useState(((config.projects && config.projects.keys) || []).join(', '));
+  const [projectAllow, setProjectAllow] = useState(formatProjectAllowlists(config.projectAllowlists));
   const [rules, setRules] = useState(config.customRules);
   const [draft, setDraft] = useState({ name: '', pattern: '', flags: '', sample: '' });
   const [test, setTest] = useState(null);
-  const [preview, setPreview] = useState({ text: '', result: null });
+  const [preview, setPreview] = useState({ text: '', projectKey: '', result: null });
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(null);
 
@@ -96,17 +124,50 @@ function DetectionRules({ config, onSave }) {
   const save = async () => {
     setError(null); setSaved(null);
     try {
-      await onSave({ categories, fields, vaultEnabled, allowlist: { values: lines(allowValues), emailDomains: lines(allowDomains) }, customRules: rules });
+      await onSave({
+        mode,
+        categories,
+        fields,
+        vaultEnabled,
+        projects: { mode: scope, keys: scopeKeys.split(/[\s,]+/).filter(Boolean) },
+        allowlist: { values: lines(allowValues), emailDomains: lines(allowDomains) },
+        projectAllowlists: parseProjectAllowlists(projectAllow),
+        customRules: rules,
+      });
       setSaved('Detection settings saved.');
     } catch (e) { setError(e.message); }
   };
   const runPreview = async () => {
     setError(null);
-    try { setPreview({ ...preview, result: await call('previewText', { text: preview.text }) }); } catch (e) { setError(e.message); }
+    try { setPreview({ ...preview, result: await call('previewText', { text: preview.text, projectKey: preview.projectKey }) }); } catch (e) { setError(e.message); }
   };
 
   return (
     <Stack space="space.200">
+      <Heading size="small">Mode</Heading>
+      <Inline space="space.100" alignBlock="center">
+        <Toggle id="mode-monitor" isChecked={mode === 'monitor'} onChange={() => setMode(mode === 'monitor' ? 'redact' : 'monitor')} />
+        <Label labelFor="mode-monitor">Monitor mode: detect and log only, never change issues (good for the first days)</Label>
+      </Inline>
+
+      <Heading size="small">Projects</Heading>
+      <RadioGroup
+        name="scope"
+        value={scope}
+        onChange={(e) => setScope(e.target.value)}
+        options={[
+          { label: 'All projects', value: 'all' },
+          { label: 'Only these projects', value: 'include' },
+          { label: 'All projects except these', value: 'exclude' },
+        ]}
+      />
+      {scope !== 'all' && (
+        <Stack space="space.050">
+          <Label labelFor="scope-keys">Project keys, separated by commas (e.g. SUP, HR)</Label>
+          <Textfield id="scope-keys" value={scopeKeys} onChange={(e) => setScopeKeys(e.target.value)} />
+        </Stack>
+      )}
+
       <Heading size="small">What to detect</Heading>
       {Object.keys(CATEGORY_LABELS).map((c) => (
         <Inline key={c} space="space.100" alignBlock="center">
@@ -131,6 +192,8 @@ function DetectionRules({ config, onSave }) {
       <TextArea id="allow-values" value={allowValues} onChange={(e) => setAllowValues(e.target.value)} />
       <Label labelFor="allow-domains">Email domains never to redact, e.g. yourcompany.com (one per line)</Label>
       <TextArea id="allow-domains" value={allowDomains} onChange={(e) => setAllowDomains(e.target.value)} />
+      <Label labelFor="allow-projects">Per-project allowlist, one per line as PROJECT: value or PROJECT: @domain.com (e.g. SUP: @partner.org)</Label>
+      <TextArea id="allow-projects" isMonospaced value={projectAllow} onChange={(e) => setProjectAllow(e.target.value)} />
 
       <Heading size="small">Custom rules</Heading>
       <DynamicTable
@@ -171,7 +234,9 @@ function DetectionRules({ config, onSave }) {
 
       <Heading size="small">Try it</Heading>
       <Text>Paste text to see what the saved settings would redact. Nothing is stored.</Text>
-      <TextArea value={preview.text} onChange={(e) => setPreview({ text: e.target.value, result: null })} />
+      <TextArea value={preview.text} onChange={(e) => setPreview({ ...preview, text: e.target.value, result: null })} />
+      <Label labelFor="preview-project">Project key (optional, applies that project's allowlist)</Label>
+      <Textfield id="preview-project" value={preview.projectKey} onChange={(e) => setPreview({ ...preview, projectKey: e.target.value, result: null })} />
       <Button onClick={runPreview}>Preview redaction</Button>
       {preview.result && <SectionMessage appearance="information" title={`${preview.result.found.length} finding(s)`}><Text>{preview.result.preview}</Text></SectionMessage>}
     </Stack>
@@ -353,7 +418,7 @@ function App() {
           <Tab>Retention policies</Tab>
           <Tab>Audit log</Tab>
         </TabList>
-        <TabPanel><Box padding="space.200"><Overview overview={overview} /></Box></TabPanel>
+        <TabPanel><Box padding="space.200"><Overview overview={overview} mode={config.mode} /></Box></TabPanel>
         <TabPanel><Box padding="space.200"><DetectionRules config={config} onSave={save} /></Box></TabPanel>
         <TabPanel><Box padding="space.200"><Retention config={config} tier={tier} onSave={save} /></Box></TabPanel>
         <TabPanel><Box padding="space.200"><AuditLog tier={tier} /></Box></TabPanel>
