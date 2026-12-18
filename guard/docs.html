@@ -218,6 +218,15 @@ project = SUP AND resolved &lt;= -180d AND (labels IS EMPTY OR labels != legal-h
   <li>The issue may already carry the <code>belvoid-purged</code> label.</li>
   <li>If a project's screens don't allow labels, Guard keeps its own record of purged issues instead, so the issue is still skipped next time.</li>
 </ul>
+<h3 id="panel-loading">The Belvoid Guard panel stays on grey loading bars</h3>
+<p>Masking keeps working, because it runs on Atlassian's servers. Only the part that shows in your browser didn't load. Jira loads app screens from <code>*.cdn.prod.atlassian-dev.net</code> and doesn't retry if that load fails, a known Atlassian issue (<a href="https://jira.atlassian.com/browse/ECO-1823">ECO-1823</a>). Try these in order:</p>
+<ol>
+  <li><strong>DNS.</strong> Run <code>nslookup x.cdn.prod.atlassian-dev.net</code>. If it says <em>Query refused</em>, your router or internet provider's DNS is blocking it (we've seen this on some Jio home routers). Switch your DNS to <code>8.8.8.8</code> or <code>1.1.1.1</code> and reload.</li>
+  <li><strong>Blockers.</strong> Ad blockers, Brave Shields, Pi-hole and company web filters can block it. Allow <code>atlassian-dev.net</code>.</li>
+  <li><strong>VPN or proxy.</strong> Try once without it.</li>
+  <li><strong>Microsoft Edge.</strong> If it loads only sometimes, turn off <em>Preload pages</em> under Settings, System and performance.</li>
+  <li><strong>Still grey?</strong> Press F12, open the Console tab, reload the issue, and send the red lines to <a href="mailto:bliss@belvoid.com?subject=Panel%20stays%20on%20loading%20bars">bliss@belvoid.com</a>.</li>
+</ol>
 <h3>The admin page says I'm not allowed</h3>
 <p>Settings and the audit log need the global <em>Administer Jira</em> permission. Project admin rights aren't enough.</p>
 

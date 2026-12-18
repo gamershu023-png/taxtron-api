@@ -666,6 +666,15 @@ project = SUP AND resolved &lt;= -180d AND (labels IS EMPTY OR labels != legal-h
   <li>The issue may already carry the <code>belvoid-purged</code> label.</li>
   <li>If a project's screens don't allow labels, Guard keeps its own record of purged issues instead, so the issue is still skipped next time.</li>
 </ul>
+<h3 id="panel-loading">The Belvoid Guard panel stays on grey loading bars</h3>
+<p>Masking keeps working, because it runs on Atlassian's servers. Only the part that shows in your browser didn't load. Jira loads app screens from <code>*.cdn.prod.atlassian-dev.net</code> and doesn't retry if that load fails, a known Atlassian issue (<a href="https://jira.atlassian.com/browse/ECO-1823">ECO-1823</a>). Try these in order:</p>
+<ol>
+  <li><strong>DNS.</strong> Run <code>nslookup x.cdn.prod.atlassian-dev.net</code>. If it says <em>Query refused</em>, your router or internet provider's DNS is blocking it (we've seen this on some Jio home routers). Switch your DNS to <code>8.8.8.8</code> or <code>1.1.1.1</code> and reload.</li>
+  <li><strong>Blockers.</strong> Ad blockers, Brave Shields, Pi-hole and company web filters can block it. Allow <code>atlassian-dev.net</code>.</li>
+  <li><strong>VPN or proxy.</strong> Try once without it.</li>
+  <li><strong>Microsoft Edge.</strong> If it loads only sometimes, turn off <em>Preload pages</em> under Settings, System and performance.</li>
+  <li><strong>Still grey?</strong> Press F12, open the Console tab, reload the issue, and send the red lines to <a href="mailto:${SUPPORT}?subject=Panel%20stays%20on%20loading%20bars">${SUPPORT}</a>.</li>
+</ol>
 <h3>The admin page says I'm not allowed</h3>
 <p>Settings and the audit log need the global <em>Administer Jira</em> permission. Project admin rights aren't enough.</p>
 
@@ -678,7 +687,7 @@ const support = docPage(P.support, {
   eyebrow: "Support",
   heading: "Email us. A person replies within 24 to 48 hours.",
   intro: `Write to <a href="mailto:${SUPPORT}">${SUPPORT}</a> for setup help, questions about a detection, billing, or anything else about Belvoid Guard.`,
-  toc: [["contact", "Contact"], ["sla", "Response times"], ["include", "What to include"], ["security", "Security reports"], ["status", "Status"], ["changelog", "Changelog"]],
+  toc: [["contact", "Contact"], ["sla", "Response times"], ["include", "What to include"], ["common", "Common problems"], ["security", "Security reports"], ["status", "Status"], ["changelog", "Changelog"]],
   content: `
 <h2 id="contact">Contact</h2>
 <p><a class="btn btn-solid" href="mailto:${SUPPORT}?subject=Belvoid%20Guard%20support" style="color:#0b1018;text-decoration:none">Email ${SUPPORT}</a></p>
@@ -702,6 +711,9 @@ const support = docPage(P.support, {
   <li>The token shown, for example <code>[REDACTED:CARD:BV-7Q2F]</code>, rather than the original value</li>
 </ul>
 <p><strong>Please don't send real card numbers, secrets or customer data.</strong> We don't need them, and we can't see your Jira data from our side.</p>
+
+<h2 id="common">Common problems</h2>
+<p>If the Belvoid Guard panel or admin page stays on grey loading bars, masking is still working. See <a href="/docs#panel-loading">the steps to fix it</a>. More fixes are in <a href="/docs#troubleshooting">troubleshooting</a>.</p>
 
 <h2 id="security">Security reports</h2>
 <p>Email <a href="mailto:${SUPPORT}?subject=%5BSecurity%5D%20Vulnerability%20report">${SUPPORT}</a> with <strong>[Security]</strong> in the subject. Our disclosure policy is on the <a href="/security#disclosure">security page</a>.</p>
@@ -881,6 +893,7 @@ const changelog = docPage(P.changelog, {
 <h2 id="2026-12-18">18 December 2026</h2>
 <h3>Website</h3>
 <ul>
+  <li>Docs: added steps for when the Belvoid Guard panel stays on grey loading bars.</li>
   <li>belvoid.com relaunched as the home of Belvoid Guard, with security, privacy, terms, documentation and support pages.</li>
   <li>Added pricing, comparison, roadmap and changelog pages, deeper documentation with examples and troubleshooting, and a known-limits section.</li>
   <li>Belvoid Studio and the earlier consumer tools were retired from belvoid.com. Studio customers' terms, privacy and refund policies stay available.</li>
