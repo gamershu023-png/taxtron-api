@@ -1,0 +1,7 @@
+# belvoid.com: Belvoid Guard vendor site
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /legacy/
+
+Sitemap: https://belvoid.com/sitemap.xml

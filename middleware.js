@@ -1,16 +1,79 @@
-/* Belvoid offline switch (Vercel Routing Middleware, runs before every page and API).
+/* belvoid.com routing (Vercel Routing Middleware, runs before every page and API).
  *
- * While the site is being redesigned (Dec 2026) every visitor gets a "not available right now" page
- * (HTTP 503, so search engines treat it as temporary) and every API call gets a 503 JSON answer, so
- * no payment, AI call or Studio feature can run.
+ * Since 2026-12-18 belvoid.com is the vendor site for Belvoid Guard (Jira Cloud PII redaction, Atlassian Forge).
+ * Nothing from the old consumer site was deleted; it is gated here:
+ *   - /, /security, /privacy, /terms, /docs, /support (+ robots.txt, sitemap.xml, llms.txt) are rewritten to
+ *     the static files in /guard/ (built by scripts/build-guard.mjs).
+ *   - /legacy/studio-{terms,privacy,refunds} keep the old Studio policies reachable for existing customers
+ *     (noindex), with the assets those pages need.
+ *   - Every other page (Studio, edit, create, explore, tools, books, proof, ...) answers 410 Gone with
+ *     X-Robots-Tag: noindex, nofollow, so search engines drop the consumer pages.
+ *   - Every /api/* call answers 503 JSON, except the Razorpay webhook, which must keep working so refunds
+ *     and auto-pay stop/cancel events from earlier Studio customers are still recorded.
  *
- * Still allowed: the Razorpay webhook (so refunds and auto-pay stop/cancel events are recorded),
- * favicon and robots.txt.
- *
- * To bring the site back: set BELVOID_SITE_OFFLINE=0 in Vercel and redeploy, or delete this file.
+ * ENABLE_LEGACY_SITE=1 (Vercel env) switches back to the old behaviour: the consumer site, still paused by
+ * the offline switch below unless BELVOID_SITE_OFFLINE=0 as well.
  */
 
 const ALLOW = new Set(["/api/razorpay-webhook", "/favicon.ico", "/robots.txt"]);
+
+const NEXT = () => new Response(null, { headers: { "x-middleware-next": "1" } });
+
+const VENDOR = {
+  "/": "/guard/index.html",
+  "/index.html": "/guard/index.html",
+  "/security": "/guard/security.html",
+  "/privacy": "/guard/privacy.html",
+  "/terms": "/guard/terms.html",
+  "/docs": "/guard/docs.html",
+  "/support": "/guard/support.html",
+  "/robots.txt": "/guard/robots.txt",
+  "/sitemap.xml": "/guard/sitemap.xml",
+  "/llms.txt": "/guard/llms.txt"
+};
+const LEGACY_LEGAL = {
+  "/legacy/studio-terms": "/terms/index.html",
+  "/legacy/studio-privacy": "/privacy/index.html",
+  "/legacy/studio-refunds": "/refund/index.html"
+};
+// Static files the vendor pages and the kept Studio policy pages load.
+const PASS_PREFIXES = ["/guard/", "/assets/site/", "/assets/fonts/"];
+const PASS_FILES = new Set(["/favicon.ico", "/legal.css", "/maintenance-notice.js"]);
+const NOINDEX = "noindex, nofollow";
+
+const GONE = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>This page has been retired | Belvoid</title>
+<link rel="icon" href="/guard/favicon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; place-items: center; padding: 24px; background: #0b1018; color: #f4f6f9;
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 520px; }
+  p.code { font: 500 12px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; color: #6b778a; margin: 0 0 18px; }
+  h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 14px; font-weight: 600; }
+  p { margin: 0 0 12px; color: #9aa6b8; }
+  a { color: #f4f6f9; text-underline-offset: 3px; }
+  .btn { display: inline-block; margin-top: 14px; background: #f4f6f9; color: #0b1018; text-decoration: none;
+    font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="code">410 GONE</p>
+  <h1>This page has been retired.</h1>
+  <p>belvoid.com is now the home of Belvoid Guard, PII redaction and data retention for Jira Cloud. Belvoid Studio and the earlier consumer tools are no longer offered here.</p>
+  <p>Bought a Studio plan? Your <a href="/legacy/studio-terms">terms</a>, <a href="/legacy/studio-privacy">privacy policy</a> and <a href="/legacy/studio-refunds">refund policy</a> are still available. Questions: <a href="mailto:support@belvoid.com">support@belvoid.com</a>.</p>
+  <a class="btn" href="/">Go to Belvoid Guard</a>
+</main>
+</body>
+</html>`;
 
 const PAGE = `<!DOCTYPE html>
 <html lang="en">
@@ -52,22 +115,51 @@ const PAGE = `<!DOCTYPE html>
 </body>
 </html>`;
 
-function offline() {
-  const v = String(process.env.BELVOID_SITE_OFFLINE ?? "1").trim().toLowerCase();
-  return !["0", "false", "no", "off"].includes(v);
+function flag(name, fallback) {
+  const v = String(process.env[name] ?? fallback).trim().toLowerCase();
+  return !["0", "false", "no", "off", ""].includes(v);
+}
+const offline = () => flag("BELVOID_SITE_OFFLINE", "1");
+const legacyEnabled = () => flag("ENABLE_LEGACY_SITE", "0");
+
+function isWebhook(path, url) {
+  if (path === "/api/razorpay-webhook") return true;
+  return path === "/api/export-payment" && (url.searchParams.get("action") || "").toLowerCase() === "webhook";
 }
 
-export default function middleware(request) {
-  if (!offline()) return new Response(null, { headers: { "x-middleware-next": "1" } });
+function apiPaused(request) {
+  const common = { "Retry-After": "86400", "Cache-Control": "no-store", "X-Robots-Tag": NOINDEX };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: common });
+  return new Response(
+    JSON.stringify({ error: "This service is no longer available on belvoid.com.", code: "SITE_OFFLINE" }),
+    { status: 503, headers: { ...common, "Content-Type": "application/json; charset=utf-8" } }
+  );
+}
 
+const rewrite = (request, dest, extra = {}) =>
+  new Response(null, { headers: { "x-middleware-rewrite": new URL(dest, request.url).toString(), ...extra } });
+
+function vendorSite(request) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
-  const isWebhook =
-    path === "/api/export-payment" && (url.searchParams.get("action") || "").toLowerCase() === "webhook";
-  if (ALLOW.has(path) || isWebhook) return new Response(null, { headers: { "x-middleware-next": "1" } });
+  if (isWebhook(path, url)) return NEXT();
+  if (path === "/api" || path.startsWith("/api/")) return apiPaused(request);
+  if (VENDOR[path]) return rewrite(request, VENDOR[path]);
+  if (LEGACY_LEGAL[path]) return rewrite(request, LEGACY_LEGAL[path], { "X-Robots-Tag": NOINDEX });
+  if (PASS_FILES.has(path) || PASS_PREFIXES.some((p) => url.pathname.startsWith(p))) return NEXT();
+  return new Response(request.method === "HEAD" ? null : GONE, {
+    status: 410,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600", "X-Robots-Tag": NOINDEX }
+  });
+}
 
-  const common = { "Retry-After": "86400", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
+function legacySite(request) {
+  if (!offline()) return NEXT();
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  if (ALLOW.has(path) || isWebhook(path, url)) return NEXT();
   if (path.startsWith("/api/") || path === "/api") {
+    const common = { "Retry-After": "86400", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: common });
     return new Response(
       JSON.stringify({ error: "Belvoid is paused while it is being rebuilt. Please try again later.", code: "SITE_OFFLINE" }),
@@ -76,6 +168,10 @@ export default function middleware(request) {
   }
   return new Response(request.method === "HEAD" ? null : PAGE, {
     status: 503,
-    headers: { ...common, "Content-Type": "text/html; charset=utf-8" }
+    headers: { "Retry-After": "86400", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Type": "text/html; charset=utf-8" }
   });
+}
+
+export default function middleware(request) {
+  return legacyEnabled() ? legacySite(request) : vendorSite(request);
 }

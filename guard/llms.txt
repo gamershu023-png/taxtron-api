@@ -1,0 +1,12 @@
+# Belvoid Guard
+
+> Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Management that masks PII, payment cards and secrets in issues and comments, keeps encrypted originals in Forge storage, and purges stale tickets with JQL retention policies. It makes no external network calls. Status: in development, coming to the Atlassian Marketplace.
+
+- [Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud](https://belvoid.com/): Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian.
+- [Security and trust center | Belvoid Guard](https://belvoid.com/security): How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, scopes, and vulnerability disclosure.
+- [Privacy policy | Belvoid Guard](https://belvoid.com/privacy): Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies.
+- [End user license agreement and terms | Belvoid Guard](https://belvoid.com/terms): Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use.
+- [Documentation | Belvoid Guard](https://belvoid.com/docs): Five-minute setup, every Jira scope explained, detection rules and custom regex syntax, retention policies with JQL examples, and the audit log.
+- [Support | Belvoid Guard](https://belvoid.com/support): Email support@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard.
+
+Contact: support@belvoid.com
