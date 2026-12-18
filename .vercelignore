@@ -24,3 +24,4 @@
 *.bak
 .env
 .env.*
+/belvoid-guard

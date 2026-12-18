@@ -1,0 +1,136 @@
+// ADF-safe redactor. Jira stores descriptions and comments as Atlassian Document Format
+// JSON. We only rewrite `text` leaves (plus URLs in link marks and smart links), so
+// tables, panels, mentions, code blocks and formatting keep their structure.
+import { randomBytes } from 'crypto';
+
+const ID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32, no I L O U
+
+export function randomTokenId() {
+  const bytes = randomBytes(4);
+  let id = '';
+  for (let i = 0; i < 4; i += 1) id += ID_ALPHABET[bytes[i] % 32];
+  return `BV-${id}`;
+}
+
+export function formatToken(category, tokenId) {
+  return `[REDACTED:${category}:${tokenId}]`;
+}
+
+export const TOKEN_RE = /\[REDACTED:(CARD|SECRET|GOVID|EMAIL|PHONE|CUSTOM):(BV-[0-9A-Z]{4})\]/g;
+
+// Makes token ids unique within one issue (4 chars = ~1M ids; collisions are retried).
+export function createTokenFactory(usedIds = new Set(), gen = randomTokenId) {
+  return () => {
+    for (let i = 0; i < 50; i += 1) {
+      const id = gen();
+      if (!usedIds.has(id)) {
+        usedIds.add(id);
+        return id;
+      }
+    }
+    throw new Error('Could not allocate a unique redaction token id');
+  };
+}
+
+// Redacts one plain string. Returns { text, findings }.
+export function redactText(text, detect, nextTokenId, field = 'text') {
+  const matches = detect(text);
+  if (!matches.length) return { text, findings: [] };
+  let out = '';
+  let cursor = 0;
+  const findings = [];
+  for (const m of matches) {
+    const tokenId = nextTokenId();
+    out += text.slice(cursor, m.start) + formatToken(m.category, tokenId);
+    cursor = m.end;
+    findings.push({ tokenId, category: m.category, ruleId: m.ruleId, original: m.value, field });
+  }
+  out += text.slice(cursor);
+  return { text: out, findings };
+}
+
+function redactUrl(url, detect, nextTokenId, field, findings) {
+  if (typeof url !== 'string') return url;
+  const r = redactText(url, detect, nextTokenId, field);
+  if (!r.findings.length) return url;
+  findings.push(...r.findings);
+  return r.text;
+}
+
+// Walks an ADF document and returns { doc, findings, changed }. The input is not mutated.
+export function redactAdf(doc, detect, nextTokenId, field = 'description') {
+  const findings = [];
+  const MAX_DEPTH = 1000; // Jira never nests this deep; refuse rather than skip (skipping would leak)
+
+  function walk(node, depth) {
+    if (depth > MAX_DEPTH) throw new Error('ADF document is nested too deeply to scan safely');
+    if (!node || typeof node !== 'object') return node;
+    if (Array.isArray(node)) return node.map((n) => walk(n, depth + 1));
+
+    // Leave user mentions, emoji, dates and media untouched.
+    if (node.type === 'mention' || node.type === 'emoji' || node.type === 'date' || node.type === 'media' || node.type === 'mediaInline') {
+      return node;
+    }
+
+    if (node.type === 'text' && typeof node.text === 'string') {
+      const r = redactText(node.text, detect, nextTokenId, field);
+      findings.push(...r.findings);
+      let marks = node.marks;
+      if (Array.isArray(marks)) {
+        marks = marks.flatMap((mark) => {
+          if (mark && mark.type === 'link' && mark.attrs && typeof mark.attrs.href === 'string') {
+            const before = findings.length;
+            const href = redactUrl(mark.attrs.href, detect, nextTokenId, field, findings);
+            // A redacted href is no longer a valid link (e.g. mailto:), so drop the link mark.
+            if (findings.length !== before || href !== mark.attrs.href) return [];
+          }
+          return [mark];
+        });
+      }
+      const next = { ...node, text: r.text };
+      if (marks !== undefined) {
+        if (marks.length) next.marks = marks; else delete next.marks;
+      }
+      return next;
+    }
+
+    // Smart links carry a URL in attrs; turn a sensitive one into plain redacted text.
+    if ((node.type === 'inlineCard' || node.type === 'blockCard' || node.type === 'embedCard') && node.attrs && typeof node.attrs.url === 'string') {
+      const before = findings.length;
+      const url = redactUrl(node.attrs.url, detect, nextTokenId, field, findings);
+      if (findings.length !== before) {
+        const textNode = { type: 'text', text: url };
+        return node.type === 'inlineCard' ? textNode : { type: 'paragraph', content: [textNode] };
+      }
+      return node;
+    }
+
+    const next = { ...node };
+    if (Array.isArray(node.content)) next.content = node.content.map((c) => walk(c, depth + 1));
+    return next;
+  }
+
+  const out = walk(doc, 0);
+  return { doc: out, findings, changed: findings.length > 0 };
+}
+
+// Lists redaction tokens already present in an ADF doc or string.
+export function collectTokens(value) {
+  const json = typeof value === 'string' ? value : JSON.stringify(value || '');
+  const out = [];
+  for (const m of json.matchAll(TOKEN_RE)) out.push({ category: m[1], tokenId: m[2] });
+  return out;
+}
+
+// Plain-text view of an ADF document (used for attachment-free previews and tests).
+export function adfToText(doc) {
+  const parts = [];
+  (function walk(n) {
+    if (!n) return;
+    if (Array.isArray(n)) { n.forEach(walk); return; }
+    if (n.type === 'text') parts.push(n.text);
+    if (n.type === 'mention') parts.push(n.attrs && n.attrs.text ? n.attrs.text : '@mention');
+    if (n.content) walk(n.content);
+  }(doc));
+  return parts.join(' ');
+}
