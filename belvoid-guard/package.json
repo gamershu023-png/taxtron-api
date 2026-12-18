@@ -6,7 +6,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "test": "jest",
-    "lint": "eslint src tests",
+    "lint": "eslint .",
     "lint:forge": "forge lint",
     "check": "npm run lint && npm test"
   },
