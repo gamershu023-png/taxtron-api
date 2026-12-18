@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 (evening)
+- The grey issue panel on belvoid-dev was caused by the ISP router's DNS refusing
+  `*.cdn.prod.atlassian-dev.net` (Jio), not by the app. It works after a switch to another DNS
+  resolver. Added a Troubleshooting section to the README.
+- Removed the temporary "Belvoid UI test" diagnostic panel.
+
 Dates are UTC. Forge assigns the deployed app version (for example 2.1.0 on development).
 
 ## 2026-12-18 (afternoon): detection, monitor mode, diagnostics
