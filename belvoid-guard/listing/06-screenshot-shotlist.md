@@ -1,0 +1,47 @@
+# 6. Screenshot shot list (dev site: belvoid-dev.atlassian.net, project KAN)
+
+## Specs (Atlassian "Build your presence on Marketplace")
+
+- Highlight screenshots: **1840 x 900 PNG** (high-res) or 920 x 450. Also a **580 x 330 cropped** version of each.
+- Up to 5 extra screenshots per highlight, each with a caption of up to 220 characters.
+- Banner: **1120 x 548** PNG with app name, "Belvoid" and one line of what it does. No Atlassian logos.
+- Logo: 144 x 144 PNG, `listing/logo-144.png` (done). Must not include any Atlassian logo.
+- Show the app **inside Jira**, not marketing art. Light theme. No real personal data.
+
+## Set up once (15 minutes)
+
+1. Install as Advanced: `forge install -e development --site belvoid-dev.atlassian.net --product jira --upgrade --license advanced`.
+2. Browser at 1920 x 1080, zoom 100%, light theme, close the left sidebar. Hide bookmarks bar.
+   Easiest capture: Chrome DevTools > Ctrl+Shift+P > "Capture screenshot" with the window set to
+   1840 px wide, or capture at 1920 and crop to 1840 x 900.
+3. Create a second project **SUP** (Jira Service Management, or a Jira project named "Customer Support" if JSM is not on the site).
+4. Fake data only. Copy these values exactly:
+   - Card: `4111 1111 1111 1111` and `5555 5555 5555 4444`
+   - AWS key: build it in the comment as `AKIA` + `IOSFODNN7EXAMPLE` (Amazon's own documentation example)
+   - IBAN: `GB82 WEST 1234 5698 7654 32`
+   - SSN: `536-22-1234`
+   - Email: `jane.doe@example.org`
+   - PAN: `ABCPE1234F`
+5. Admin page > Detection rules: add custom rule name `Employee ID`, pattern `EMP-\d{6}`.
+
+## Shots
+
+| # | Used for | Steps | Frame must show | Caption (≤220) |
+|---|---|---|---|---|
+| 1 | Highlight 1 | Create SUP issue "Refund for order 8841", description: "Hi, my card 4111 1111 1111 1111 was charged twice. Reach me at jane.doe@example.org." Wait 10 s, reload. Open the Belvoid Privacy Status panel. | Description with `[REDACTED:CARD:BV-....]` and `[REDACTED:EMAIL:BV-....]`, panel with counts and token list | from `listing.json` highlight 1 |
+| 2 | Highlight 2 | Same issue, as admin click **Reveal original** on the CARD token. | Revealed value, the "Every reveal is recorded..." note | highlight 2 |
+| 3 | Highlight 3 | Admin page > Retention policies. New policy name "Closed support tickets 90 days", JQL `project = SUP AND statusCategory = Done AND resolved <= -90d`, click check. | "JQL is valid. About N issue(s) match today." | highlight 3 |
+| 4 | Extra (H1) | Comment on a KAN issue: "Deploy failed, using key AKIA… and IBAN GB82 WEST 1234 5698 7654 32". | Comment redacted with SECRET and GOVID tokens | Secrets and bank details in comments are masked too, so build logs pasted into tickets stop leaking cloud keys. |
+| 5 | Extra (H1) | Admin page > Detection rules and allowlist; type `Employee EMP-123456` in the test box. | Category toggles + custom rule preview | Turn categories on per project, allow known values, and add your own patterns. The rule tester shows exactly what would be masked before you save. |
+| 6 | Extra (H3) | Admin page > Audit log, open the CSV export box. | Rows of redact, reveal, config-change; CSV text | Every redaction, reveal and purge is logged with who and when, and signed so edits are detectable. Copy the CSV for your auditor. |
+| 7 | Extra (H2) | Overview tab | Totals + "Zero egress" message | Overview of what was masked across the site. Everything runs on Atlassian Forge: no data leaves your Jira site. |
+| 8 | Extra (H1) | Upload a `.csv` containing the test card to a SUP issue, wait, reload, open panel. | Attachment flag line | Text attachments with sensitive data are flagged in the panel so an agent can review or remove them. |
+
+After a retention run (next daily run, or wait a day) add:
+| 9 | Extra (H3) | Open an issue the policy purged. | `belvoid-purged` label, panel "Retention purge on ..." certificate | Purged tickets get a label and a SHA-256 certificate you can show an auditor. |
+
+## Checks before upload
+
+- Nothing in the frame shows a real person, real email, or your own account email (rename your Jira display name to "Admin" for the shoot).
+- Sizes: `python -c "from PIL import Image;print(Image.open('1.png').size)"` or right-click > Properties > Details.
+- Save originals to `belvoid-guard/listing/screenshots/` so they live with the copy.
