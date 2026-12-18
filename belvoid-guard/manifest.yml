@@ -16,12 +16,6 @@ modules:
       render: native
       title: Belvoid Privacy Status
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
-    # Temporary diagnostic panel (no resolver): remove once the main panel renders.
-    - key: belvoid-guard-hello
-      resource: hello-ui
-      render: native
-      title: Belvoid UI test
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   trigger:
     - key: belvoid-unified-trigger
       function: event-dispatcher-fn
@@ -51,8 +45,6 @@ resources:
     path: src/frontend/adminPage.jsx
   - key: panel-ui
     path: src/frontend/issuePanel.jsx
-  - key: hello-ui
-    path: src/frontend/hello.jsx
 # Least privilege (audited in phase 5): read:jira-work = read issues, comments, attachments,
 # JQL search/parse, mypermissions; write:jira-work = edit issues/comments, delete attachments;
 # storage:app = Forge KVS + secrets. manage:jira-configuration from the blueprint is not needed.

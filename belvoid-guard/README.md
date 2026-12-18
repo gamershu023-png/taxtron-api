@@ -106,7 +106,23 @@ UI Kit `render: native`) matches the current docs and passes the Forge CLI's man
 - **Monitor mode is not a dry run of retention.** It only stops real-time redaction; retention
   policies still run as configured.
 - **Tested on one dev site so far.** Deployed to belvoid-dev.atlassian.net (eligible for Runs on
-  Atlassian). Real-time redaction works there. The issue panel was still on Jira's loading
-  skeleton on 2026-12-18; the "Belvoid UI test" panel exists to diagnose that and should be
-  removed once the main panel renders. Both UI Kit pages render without errors in a local
-  reconciler harness. All logic is covered by unit tests against a fake Jira and an in-memory KVS.
+  Atlassian): real-time redaction and the issue panel work there. All logic is
+  also covered by unit tests against a fake Jira and an in-memory KVS.
+
+## Troubleshooting
+
+**The issue panel or admin page stays on grey loading bars.** Redaction keeps working (it runs
+on Atlassian's servers); only the browser part did not load. Jira loads app screens from
+`*.cdn.prod.atlassian-dev.net`, and if that one request fails Jira never retries it
+([ECO-1823](https://jira.atlassian.com/browse/ECO-1823)). Check, in this order:
+
+1. **DNS.** Run `nslookup <anything>.cdn.prod.atlassian-dev.net`. "Query refused" or no answer
+   means your router or ISP DNS blocks it (seen on Jio home routers in India). Switch the PC or
+   router to another resolver such as 8.8.8.8 / 1.1.1.1, then reload the issue.
+2. **Ad blockers and browser shields** (Brave Shields, uBlock, Pi-hole, corporate filters): allow
+   `atlassian-dev.net`.
+3. **VPN or proxy:** try without it, or allow `*.cdn.prod.atlassian-dev.net`.
+4. **Edge "Preload pages"** (Settings > System and performance): turn it off if the panel loads
+   only sometimes, then reload.
+5. Still grey: open the browser console (F12), reload, and send the red lines to
+   bliss@belvoid.com.
