@@ -53,6 +53,19 @@ export async function recordMonitor(issueId, issueKey, counts) {
   return state;
 }
 
+// A comment was deleted in Jira: its tokens no longer point at any text, so drop them from
+// the panel and return their ids (the caller destroys the vaulted originals).
+export async function forgetField(issueId, field) {
+  const state = await getIssueState(issueId);
+  const gone = (state.tokens || []).filter((t) => t.field === field);
+  if (!gone.length) return [];
+  state.tokens = state.tokens.filter((t) => t.field !== field);
+  for (const t of gone) state.counts[t.category] = Math.max(0, (state.counts[t.category] || 0) - 1);
+  for (const c of Object.keys(state.counts)) if (!state.counts[c]) delete state.counts[c];
+  await kvs.set(key(issueId), state);
+  return gone;
+}
+
 export function usedTokenIds(state) {
   return new Set((state.tokens || []).map((t) => t.tokenId));
 }

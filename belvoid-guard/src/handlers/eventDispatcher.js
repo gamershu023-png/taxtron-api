@@ -6,7 +6,8 @@ import { getConfig, projectInScope, isMonitorMode } from '../storage/configStore
 import { appendAudit } from '../storage/auditLog';
 import { enqueueRetry } from './retryQueue';
 import { withIssueLock } from '../storage/issueLock';
-import { recordAttachmentFlag, bumpStats, recordMonitor } from '../storage/issueState';
+import { recordAttachmentFlag, bumpStats, recordMonitor, forgetField } from '../storage/issueState';
+import { discardOriginals } from '../storage/vault';
 import { createDetector } from '../engine/detector';
 import { redactAdf } from '../engine/adfRedactor';
 import { detectorConfigFor } from '../storage/configStore';
@@ -160,18 +161,35 @@ async function handleAttachment(event, config, tier) {
   return scanAttachment(issue, meta, config, tier);
 }
 
+// A deleted comment takes its text with it, so its tokens and vaulted originals go too.
+// Runs on every edition: removing stored originals only ever reduces what is kept.
+async function handleCommentDeleted(event, config, tier) {
+  const issueId = event.issue && event.issue.id;
+  const commentId = event.comment && event.comment.id;
+  if (!issueId || !commentId) return { skipped: 'no-comment' };
+  const gone = await forgetField(issueId, `comment:${commentId}`);
+  if (!gone.length) return { removed: 0 };
+  await discardOriginals(issueId, gone.map((t) => t.tokenId));
+  const counts = {};
+  for (const t of gone) counts[t.category] = (counts[t.category] || 0) + 1;
+  await appendAudit({ type: 'comment-deleted', issueKey: event.issue.key, issueId, counts, detail: `Comment ${commentId} deleted in Jira: ${gone.length} token(s) and their vaulted originals removed` }, { tier });
+  return { removed: gone.length };
+}
+
 const ROUTES = {
   'avi:jira:created:issue': handleIssue,
   'avi:jira:updated:issue': handleIssue,
   'avi:jira:commented:issue': handleComment,
   'avi:jira:created:attachment': handleAttachment,
+  'avi:jira:deleted:comment': handleCommentDeleted,
 };
+const ALWAYS_ALLOWED = new Set(['avi:jira:deleted:comment']);
 
 export async function eventDispatcher(event) {
   const route = ROUTES[event && event.eventType];
   if (!route) return { skipped: 'unknown-event' };
   const tier = currentTier();
-  if (!featuresFor(tier).realtimeRedaction) return { skipped: 'unlicensed' };
+  if (!featuresFor(tier).realtimeRedaction && !ALWAYS_ALLOWED.has(event.eventType)) return { skipped: 'unlicensed' };
   const config = await getConfig();
   try {
     const issueId = (event.issue && event.issue.id) || (event.attachment && event.attachment.issueId);
