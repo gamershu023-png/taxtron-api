@@ -1,0 +1,18 @@
+Belvoid Guard requests three scopes, the smallest set its features need. It has no egress permissions, no remotes and no web triggers, so no data leaves Atlassian.
+
+read:jira-work
+- Read the summary, description, environment and comments of an issue when Jira tells the app it was created, updated or commented on, so the detector can look for card numbers, secrets, IDs and emails.
+- Read text attachments (up to 1 MB) to flag ones that contain sensitive data.
+- Run the admin's retention JQL (search/jql, jql/parse, search/approximate-count) to find old issues to redact and to show how many issues a policy matches before it is saved.
+- Call mypermissions as the signed-in user to confirm they hold Administer Jira before any settings change or reveal.
+
+write:jira-work
+- Write the redacted summary, description, environment and comment text back to the issue (with notifyUsers=false where the site allows it, so redaction does not email everyone again).
+- Add the belvoid-purged label to issues a retention policy has redacted.
+- Delete attachments only when an admin's retention policy is set to remove them.
+
+storage:app
+- Keep the admin's settings, the per-issue list of tokens shown in the issue panel, and the audit log in Forge storage.
+- Keep the AES-256-GCM encrypted originals (Advanced edition) and the two app keys (vault key and audit signing key) in Forge secret storage.
+
+The app does not request manage:jira-configuration, read:jira-user or any other scope. The only call made as the signed-in user is the mypermissions admin check above.

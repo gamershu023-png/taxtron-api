@@ -1,0 +1,35 @@
+{
+  "_note": "Paste-ready Marketplace listing fields. Limits come from Atlassian's 'Build your presence on Marketplace' guide; run `node listing/check-listing.mjs` after any edit. Every claim must stay true of the current build (see 01-listing-copy.md).",
+  "appName": "Belvoid Guard: PII and Secret Redaction for Jira",
+  "tagline": "Mask card numbers, API keys, IDs and emails in Jira and JSM tickets automatically. Runs on Atlassian, nothing leaves your site.",
+  "summary": "Finds payment cards, secrets, government IDs and emails in Jira and JSM issues and comments and replaces them with tokens seconds after save. Encrypted vault, audited reveal and JQL retention.",
+  "moreDetails": "Support tickets collect things that should never sit in plain text: card numbers pasted by customers, API keys in bug reports, passport and tax IDs in HR requests.\n\nBelvoid Guard scans the summary, description, environment and comments of every new or edited issue and replaces what it finds with a token such as [REDACTED:CARD:BV-7K2M], usually within seconds.\n\n- Checksums cut false alarms: Luhn for cards, mod-97 for IBANs, Verhoeff for Aadhaar, entropy for secrets\n- Advanced keeps the original in an AES-256-GCM vault; only Jira admins or people you name can reveal it, and every reveal is logged\n- Advanced runs daily JQL retention policies that permanently redact old tickets and record a SHA-256 certificate\n- Audit log with CSV export\n\nEverything runs inside Atlassian Forge. No external servers, no egress.\n\nLimits: Jira's issue History still shows the pre-redaction text, and notifications sent at save time may contain the original.",
+  "highlights": [
+    {
+      "title": "Sensitive data masked seconds after save",
+      "summary": "Cards, cloud and API keys, private keys, IBANs, SSNs, PAN, Aadhaar and emails are replaced with tokens in issues and comments. Checksums and entropy checks keep false alarms low.",
+      "caption": "A JSM ticket after Belvoid Guard ran: the card number and email are now tokens, and the Privacy Status panel lists what was masked."
+    },
+    {
+      "title": "Encrypted vault with audited reveal",
+      "summary": "Advanced keeps each original in an AES-256-GCM vault inside Forge storage. Only Jira admins or people you name can reveal it, and each reveal is written to a signed audit log.",
+      "caption": "A Jira admin reveals one token. The panel notes that every reveal is recorded with the person's name and the time."
+    },
+    {
+      "title": "Retention policies you can prove",
+      "summary": "Advanced runs daily JQL policies that permanently redact old tickets, destroy vaulted originals, add a belvoid-purged label and record a SHA-256 certificate you can export as CSV.",
+      "caption": "A retention policy for resolved SUP tickets older than 90 days, with Jira confirming the JQL and how many issues match today."
+    }
+  ],
+  "keywords": ["PII", "redaction", "data masking", "DLP", "GDPR", "secrets", "credit card", "data retention", "compliance", "Jira Service Management"],
+  "categories_suggested": ["Security", "Admin tools", "IT & helpdesk"],
+  "supportEmail": "bliss@belvoid.com",
+  "urls": {
+    "documentation": "https://belvoid.com/docs",
+    "privacyPolicy": "https://belvoid.com/privacy",
+    "security": "https://belvoid.com/security",
+    "support": "https://belvoid.com/support",
+    "eula": "https://belvoid.com/terms"
+  },
+  "pricingUsdPerUserPerMonth": { "tier1to10": 0, "standard": 1.25, "advanced": 1.75 }
+}
