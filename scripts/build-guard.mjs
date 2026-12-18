@@ -165,11 +165,12 @@ const home = `
       <div class="card">
         <span class="tag">Real-time redaction and vault</span>
         <h3>Catch it the moment it's posted</h3>
-        <p class="muted">When an issue is created or updated, or a comment is added, Guard scans the text and replaces sensitive values with tokens. The original value is encrypted and kept in your site's Forge storage so an authorized admin can reveal it if there's a real need.</p>
+        <p class="muted">Seconds after an issue is created or updated, or a comment is added or edited, Guard scans the text and replaces sensitive values with tokens. The original value is encrypted and kept in your site's Forge storage so an authorized admin can reveal it if there's a real need.</p>
         <ul>
-          <li>Works on descriptions and comments in Jira and JSM</li>
+          <li>Works on summaries, descriptions and comments in Jira and JSM</li>
           <li>Keeps tables, mentions, links and formatting intact</li>
           <li>AES-256-GCM encrypted originals, reveal limited to admins</li>
+          <li>Small text attachments are checked and flagged for review</li>
           <li>Every reveal is written to an audit log</li>
         </ul>
       </div>
@@ -226,8 +227,8 @@ const home = `
       <tbody>
         <tr><td>Payment cards</td><td>13 to 19 digits that pass the Luhn checksum</td><td><code>[REDACTED:CARD:BV-xxxx]</code></td></tr>
         <tr><td>Cloud and API secrets</td><td>Known prefixes (AWS <code>AKIA</code>, Stripe <code>sk_live_</code>, GitHub <code>ghp_</code>, JWTs) plus high-entropy check</td><td><code>[REDACTED:SECRET:BV-xxxx]</code></td></tr>
-        <tr><td>Government IDs</td><td>US SSN with valid ranges, UK National Insurance, IBAN with mod-97 check, India PAN</td><td><code>[REDACTED:GOVID:BV-xxxx]</code></td></tr>
-        <tr><td>Contact details</td><td>Email addresses and phone numbers, switchable per project</td><td><code>[REDACTED:EMAIL:BV-xxxx]</code></td></tr>
+        <tr><td>Government IDs</td><td>US SSN with valid ranges, UK National Insurance, IBAN with mod-97 check, India PAN and Aadhaar</td><td><code>[REDACTED:GOVID:BV-xxxx]</code></td></tr>
+        <tr><td>Contact details</td><td>Email addresses and international phone numbers, switchable per project</td><td><code>[REDACTED:EMAIL:BV-xxxx]</code></td></tr>
         <tr><td>Your own rules</td><td>Admin-defined patterns with length and time limits</td><td><code>[REDACTED:CUSTOM:BV-xxxx]</code></td></tr>
       </tbody>
     </table></div>
@@ -261,7 +262,7 @@ const home = `
         <div class="amount">$1.75</div><div class="per">per user per month</div>
         <ul>
           <li>Everything in Standard</li>
-          <li>Encrypted vault with role-based reveal</li>
+          <li>Encrypted vault with admin-only, audited reveal</li>
           <li>Scheduled JQL retention and attachment purge</li>
           <li>Unlimited CSV compliance exports</li>
         </ul>
@@ -276,7 +277,7 @@ const home = `
     <div class="sec-head"><p class="eyebrow">Questions</p><h2>Before you install</h2></div>
     <details><summary>Does any Jira data leave Atlassian?</summary><p>No. Guard is a Forge app with no external domains in its manifest, no remote backend and no Connect modules. It reads and writes your Jira data only through Atlassian's own APIs and stores what it keeps in Forge storage on Atlassian's infrastructure. Belvoid has no server that receives your data.</p></details>
     <details><summary>Is it on the Atlassian Marketplace yet?</summary><p>Not yet. Belvoid Guard is in development and will be submitted to the Atlassian Marketplace for review. If you'd like to try it early on a Jira Cloud site, email <a href="${EARLY}">${SUPPORT}</a>.</p></details>
-    <details><summary>Can a redacted value be recovered?</summary><p>On the Advanced plan, yes, by an authorized admin. The original is encrypted with AES-256-GCM and kept in your site's Forge storage. Revealing it requires the right Jira role and is always written to the audit log. Values removed by a retention policy are scrubbed for good.</p></details>
+    <details><summary>Can a redacted value be recovered?</summary><p>On the Advanced plan, yes, by an authorized admin. The original is encrypted with AES-256-GCM and kept in your site's Forge storage. Revealing it requires Jira admin rights (or being named by an admin) and is always written to the audit log, before the value is shown. Values removed by a retention policy are scrubbed for good.</p></details>
     <details><summary>Will it break my tickets' formatting?</summary><p>No. Jira stores text in Atlassian Document Format. Guard only changes the text pieces that contain a match, so tables, panels, mentions and links stay as they were.</p></details>
     <details><summary>Does Belvoid hold SOC 2 or ISO 27001 certification?</summary><p>Not today, and we won't claim it until it's true. Guard is designed to help you meet your own SOC 2, ISO 27001, HIPAA and GDPR obligations by keeping sensitive data out of tickets and giving you an exportable audit trail.</p></details>
   </div>
@@ -330,7 +331,7 @@ ${PRE_RELEASE}
 
 <h2 id="access">Access and audit</h2>
 <ul>
-  <li>Only Jira administrators, or the roles an administrator chooses in Guard's settings, can reveal an original value.</li>
+  <li>Only people with the Administer Jira permission, or specific people an administrator adds in Guard's settings, can reveal an original value. The check runs on the server for every request.</li>
   <li>Every reveal writes an audit entry with the person's Atlassian account ID, the issue key, the token and the time. Entries are append-only and can't be edited from the app.</li>
   <li>Belvoid staff have no access to your Jira site, your Forge storage or your vault key. We don't build support tools that read customer data.</li>
 </ul>
@@ -339,11 +340,10 @@ ${PRE_RELEASE}
 <p>Guard stores data only in Forge hosted storage, which Atlassian keeps in the region of your Jira site where <a href="https://developer.atlassian.com/platform/forge/data-residency">Forge data residency</a> applies. Because nothing is sent elsewhere, Guard adds no new data location to your setup.</p>
 
 <h2 id="scopes">Jira permissions</h2>
-<p>Guard asks for the fewest scopes that let it do its job. Each one is explained in the <a href="/docs#scopes">documentation</a>:</p>
+<p>Guard asks for three scopes, the fewest that let it do its job. It does not ask for Jira configuration or admin scopes. Each one is explained in the <a href="/docs#scopes">documentation</a>:</p>
 <ul>
-  <li><code>read:jira-work</code> to read issues, comments and attachments and run JQL searches</li>
+  <li><code>read:jira-work</code> to read issues, comments and attachments, run JQL searches, and check whether the person asking to reveal a value is a Jira administrator</li>
   <li><code>write:jira-work</code> to write masked text back, add the <code>belvoid-purged</code> label and remove expired attachments</li>
-  <li><code>manage:jira-configuration</code> to show the admin page and check admin roles for reveal</li>
   <li><code>storage:app</code> to keep the vault, audit log and settings in Forge storage</li>
 </ul>
 
@@ -470,7 +470,7 @@ ${PRE_RELEASE}
 <ol>
   <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace (or from the early-access link we send you) and approve the scopes listed below.</li>
   <li><strong>Open the admin page.</strong> Go to <em>Jira settings → Apps → Belvoid Guard</em>. The Overview tab shows whether the app is active and how many values it has masked.</li>
-  <li><strong>Choose projects.</strong> Under <em>Detection rules</em>, pick the projects to protect. Cards, secrets and government IDs are on by default. Email and phone detection are off by default because many service desks need them. Turn them on per project.</li>
+  <li><strong>Choose projects.</strong> Under <em>Detection rules</em>, pick the projects to protect. Cards, secrets, government IDs and email addresses are on by default. Phone numbers are off by default because many service desks need them. Any category can be switched on or off per project.</li>
   <li><strong>Try it.</strong> In a protected project, add a comment containing the test card number <code>4111 1111 1111 1111</code>. Within a few seconds it becomes <code>[REDACTED:CARD:BV-xxxx]</code> and the issue panel shows the redaction.</li>
   <li><strong>Add a retention policy</strong> (Advanced). Under <em>Retention policies</em>, add a JQL query and choose what to scrub. Use <em>Preview</em> to see how many issues match before you turn it on.</li>
 </ol>
@@ -479,13 +479,12 @@ ${PRE_RELEASE}
 <div class="table-wrap"><table>
   <thead><tr><th>Scope</th><th>What Guard uses it for</th></tr></thead>
   <tbody>
-    <tr><td><code>read:jira-work</code></td><td>Read issue descriptions and comments when they change, read attachment details, and run the JQL searches in your retention policies.</td></tr>
+    <tr><td><code>read:jira-work</code></td><td>Read issue summaries, descriptions and comments when they change, read small text attachments to check them, run the JQL searches in your retention policies, and check whether the person asking to reveal a value holds the Administer Jira permission.</td></tr>
     <tr><td><code>write:jira-work</code></td><td>Write the masked text back to the issue or comment, add the <code>belvoid-purged</code> label, and delete attachments when a policy says so.</td></tr>
-    <tr><td><code>manage:jira-configuration</code></td><td>Show the admin page under Jira settings and check whether a person holds an admin role before allowing a reveal.</td></tr>
     <tr><td><code>storage:app</code></td><td>Keep the encrypted vault, audit log, rules and policies in Forge storage for your site.</td></tr>
   </tbody>
 </table></div>
-<p>The app requests no external network access, so it cannot send data outside Atlassian. See <a href="/security">Security</a>.</p>
+<p>That's all. The app asks for no Jira configuration or admin scopes and no external network access, so it cannot send data outside Atlassian. See <a href="/security">Security</a>.</p>
 
 <h2 id="detection">Detection rules</h2>
 <div class="table-wrap"><table>
@@ -493,11 +492,13 @@ ${PRE_RELEASE}
   <tbody>
     <tr><td>CARD</td><td>13 to 19 digit card numbers, with spaces or dashes, that pass the Luhn check</td><td>On</td></tr>
     <tr><td>SECRET</td><td>AWS access keys, Stripe live keys, GitHub tokens, JWTs, and other long high-entropy strings next to words like <em>key</em> or <em>token</em></td><td>On</td></tr>
-    <tr><td>GOVID</td><td>US SSN, UK National Insurance numbers, IBANs (mod-97 checked), India PAN</td><td>On</td></tr>
-    <tr><td>EMAIL</td><td>Email addresses and phone numbers</td><td>Off</td></tr>
+    <tr><td>GOVID</td><td>US SSN, UK National Insurance numbers, IBANs (mod-97 checked), India PAN and Aadhaar (Verhoeff checked)</td><td>On</td></tr>
+    <tr><td>EMAIL</td><td>Email addresses</td><td>On</td></tr>
+    <tr><td>PHONE</td><td>International phone numbers (+ country code)</td><td>Off</td></tr>
     <tr><td>CUSTOM</td><td>Your own patterns</td><td>None</td></tr>
   </tbody>
 </table></div>
+<p>Jira's API can't edit attachments, so Guard reads small text attachments (up to 1 MB), flags any that contain sensitive data in the issue panel and audit log, and leaves the decision to an admin. File contents are never stored.</p>
 <p>Use the <em>Allowlist</em> to skip known safe values, such as your company's own support email or a public test card number.</p>
 
 <h2 id="custom">Custom rule syntax</h2>
@@ -538,7 +539,7 @@ project = SUP AND resolved &lt;= -180d AND (labels IS EMPTY OR labels != legal-h
 <p>You don't need to exclude issues that were already purged: the app skips anything labelled <code>belvoid-purged</code>.</p>
 
 <h2 id="reveal">Reveal and audit log</h2>
-<p>On the Advanced plan, people with a Jira admin role, or a role chosen in settings, see a <em>Reveal original</em> button in the issue panel. Each reveal is logged with the person, issue, token and time. Export the full audit log as CSV from the admin page's <em>Audit log</em> tab.</p>
+<p>On the Advanced plan, Jira administrators, and people an administrator names in settings, see a <em>Reveal original</em> button in the issue panel. Each reveal is logged with the person, issue, token and time. Export the full audit log as CSV from the admin page's <em>Audit log</em> tab.</p>
 
 <h2 id="uninstall">Uninstalling</h2>
 <p>Uninstalling stops all scanning and retention runs. Masked text stays masked in your issues. Atlassian removes the app's Forge storage, including the vault, according to its platform rules, after which masked values can no longer be revealed. Export your audit log first if you need to keep it.</p>`

@@ -75,11 +75,12 @@
       <div class="card">
         <span class="tag">Real-time redaction and vault</span>
         <h3>Catch it the moment it's posted</h3>
-        <p class="muted">When an issue is created or updated, or a comment is added, Guard scans the text and replaces sensitive values with tokens. The original value is encrypted and kept in your site's Forge storage so an authorized admin can reveal it if there's a real need.</p>
+        <p class="muted">Seconds after an issue is created or updated, or a comment is added or edited, Guard scans the text and replaces sensitive values with tokens. The original value is encrypted and kept in your site's Forge storage so an authorized admin can reveal it if there's a real need.</p>
         <ul>
-          <li>Works on descriptions and comments in Jira and JSM</li>
+          <li>Works on summaries, descriptions and comments in Jira and JSM</li>
           <li>Keeps tables, mentions, links and formatting intact</li>
           <li>AES-256-GCM encrypted originals, reveal limited to admins</li>
+          <li>Small text attachments are checked and flagged for review</li>
           <li>Every reveal is written to an audit log</li>
         </ul>
       </div>
@@ -136,8 +137,8 @@
       <tbody>
         <tr><td>Payment cards</td><td>13 to 19 digits that pass the Luhn checksum</td><td><code>[REDACTED:CARD:BV-xxxx]</code></td></tr>
         <tr><td>Cloud and API secrets</td><td>Known prefixes (AWS <code>AKIA</code>, Stripe <code>sk_live_</code>, GitHub <code>ghp_</code>, JWTs) plus high-entropy check</td><td><code>[REDACTED:SECRET:BV-xxxx]</code></td></tr>
-        <tr><td>Government IDs</td><td>US SSN with valid ranges, UK National Insurance, IBAN with mod-97 check, India PAN</td><td><code>[REDACTED:GOVID:BV-xxxx]</code></td></tr>
-        <tr><td>Contact details</td><td>Email addresses and phone numbers, switchable per project</td><td><code>[REDACTED:EMAIL:BV-xxxx]</code></td></tr>
+        <tr><td>Government IDs</td><td>US SSN with valid ranges, UK National Insurance, IBAN with mod-97 check, India PAN and Aadhaar</td><td><code>[REDACTED:GOVID:BV-xxxx]</code></td></tr>
+        <tr><td>Contact details</td><td>Email addresses and international phone numbers, switchable per project</td><td><code>[REDACTED:EMAIL:BV-xxxx]</code></td></tr>
         <tr><td>Your own rules</td><td>Admin-defined patterns with length and time limits</td><td><code>[REDACTED:CUSTOM:BV-xxxx]</code></td></tr>
       </tbody>
     </table></div>
@@ -171,7 +172,7 @@
         <div class="amount">$1.75</div><div class="per">per user per month</div>
         <ul>
           <li>Everything in Standard</li>
-          <li>Encrypted vault with role-based reveal</li>
+          <li>Encrypted vault with admin-only, audited reveal</li>
           <li>Scheduled JQL retention and attachment purge</li>
           <li>Unlimited CSV compliance exports</li>
         </ul>
@@ -186,7 +187,7 @@
     <div class="sec-head"><p class="eyebrow">Questions</p><h2>Before you install</h2></div>
     <details><summary>Does any Jira data leave Atlassian?</summary><p>No. Guard is a Forge app with no external domains in its manifest, no remote backend and no Connect modules. It reads and writes your Jira data only through Atlassian's own APIs and stores what it keeps in Forge storage on Atlassian's infrastructure. Belvoid has no server that receives your data.</p></details>
     <details><summary>Is it on the Atlassian Marketplace yet?</summary><p>Not yet. Belvoid Guard is in development and will be submitted to the Atlassian Marketplace for review. If you'd like to try it early on a Jira Cloud site, email <a href="mailto:bliss@belvoid.com?subject=Belvoid%20Guard%20early%20access">bliss@belvoid.com</a>.</p></details>
-    <details><summary>Can a redacted value be recovered?</summary><p>On the Advanced plan, yes, by an authorized admin. The original is encrypted with AES-256-GCM and kept in your site's Forge storage. Revealing it requires the right Jira role and is always written to the audit log. Values removed by a retention policy are scrubbed for good.</p></details>
+    <details><summary>Can a redacted value be recovered?</summary><p>On the Advanced plan, yes, by an authorized admin. The original is encrypted with AES-256-GCM and kept in your site's Forge storage. Revealing it requires Jira admin rights (or being named by an admin) and is always written to the audit log, before the value is shown. Values removed by a retention policy are scrubbed for good.</p></details>
     <details><summary>Will it break my tickets' formatting?</summary><p>No. Jira stores text in Atlassian Document Format. Guard only changes the text pieces that contain a match, so tables, panels, mentions and links stay as they were.</p></details>
     <details><summary>Does Belvoid hold SOC 2 or ISO 27001 certification?</summary><p>Not today, and we won't claim it until it's true. Guard is designed to help you meet your own SOC 2, ISO 27001, HIPAA and GDPR obligations by keeping sensitive data out of tickets and giving you an exportable audit trail.</p></details>
   </div>

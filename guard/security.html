@@ -80,7 +80,7 @@
 
 <h2 id="access">Access and audit</h2>
 <ul>
-  <li>Only Jira administrators, or the roles an administrator chooses in Guard's settings, can reveal an original value.</li>
+  <li>Only people with the Administer Jira permission, or specific people an administrator adds in Guard's settings, can reveal an original value. The check runs on the server for every request.</li>
   <li>Every reveal writes an audit entry with the person's Atlassian account ID, the issue key, the token and the time. Entries are append-only and can't be edited from the app.</li>
   <li>Belvoid staff have no access to your Jira site, your Forge storage or your vault key. We don't build support tools that read customer data.</li>
 </ul>
@@ -89,11 +89,10 @@
 <p>Guard stores data only in Forge hosted storage, which Atlassian keeps in the region of your Jira site where <a href="https://developer.atlassian.com/platform/forge/data-residency">Forge data residency</a> applies. Because nothing is sent elsewhere, Guard adds no new data location to your setup.</p>
 
 <h2 id="scopes">Jira permissions</h2>
-<p>Guard asks for the fewest scopes that let it do its job. Each one is explained in the <a href="/docs#scopes">documentation</a>:</p>
+<p>Guard asks for three scopes, the fewest that let it do its job. It does not ask for Jira configuration or admin scopes. Each one is explained in the <a href="/docs#scopes">documentation</a>:</p>
 <ul>
-  <li><code>read:jira-work</code> to read issues, comments and attachments and run JQL searches</li>
+  <li><code>read:jira-work</code> to read issues, comments and attachments, run JQL searches, and check whether the person asking to reveal a value is a Jira administrator</li>
   <li><code>write:jira-work</code> to write masked text back, add the <code>belvoid-purged</code> label and remove expired attachments</li>
-  <li><code>manage:jira-configuration</code> to show the admin page and check admin roles for reveal</li>
   <li><code>storage:app</code> to keep the vault, audit log and settings in Forge storage</li>
 </ul>
 

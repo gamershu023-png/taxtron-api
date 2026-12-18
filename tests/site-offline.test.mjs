@@ -76,6 +76,12 @@ for (const name of ["index.html", "security.html", "privacy.html", "terms.html",
 }
 assert.match(OUTPUTS["index.html"], /Coming to the Atlassian Marketplace/);
 assert.match(OUTPUTS["support.html"], /24 to 48/);
+// Site must describe the scopes the Forge app really asks for (belvoid-guard/manifest.yml).
+const manifest = readFileSync(join(ROOT, "belvoid-guard/manifest.yml"), "utf8");
+for (const scope of ["read:jira-work", "write:jira-work", "manage:jira-configuration", "storage:app"]) {
+  const inApp = new RegExp("^\\s+- " + scope + "\\s*$", "m").test(manifest);
+  assert.equal(OUTPUTS["docs.html"].includes("<code>" + scope + "</code></td>"), inApp, scope + " in docs matches manifest");
+}
 
 function fakeRes() {
   return { code: 0, body: null, headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; } };
