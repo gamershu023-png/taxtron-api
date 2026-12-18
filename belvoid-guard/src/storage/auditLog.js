@@ -32,7 +32,7 @@ function nowMicros(nowMs) {
   return us;
 }
 
-export const AUDIT_TYPES = ['redact', 'reveal', 'retention-purge', 'attachment-flag', 'config-change', 'error'];
+export const AUDIT_TYPES = ['redact', 'reveal', 'retention-purge', 'attachment-flag', 'config-change', 'error', 'monitor', 'comment-deleted', 'issue-deleted', 'privacy'];
 
 export async function appendAudit(entry, { tier = 'advanced', now = Date.now() } = {}) {
   const body = {
@@ -59,6 +59,28 @@ export async function listAudit({ cursor, limit = 50 } = {}) {
   if (cursor) q = q.cursor(cursor);
   const page = await q.getMany();
   return { entries: page.results.map((r) => r.value), nextCursor: page.nextCursor || null };
+}
+
+// Privacy erasure: replaces an account id in every entry that names it and re-signs those
+// entries with the audit key (the only sanctioned rewrite; it is itself logged by the caller).
+export async function rewriteAuditActor(fromActor, toActor) {
+  const key = await getAuditKey();
+  let cursor;
+  let changed = 0;
+  do {
+    let q = kvs.query().where('key', WhereConditions.beginsWith(PREFIX)).limit(100);
+    if (cursor) q = q.cursor(cursor);
+    const page = await q.getMany();
+    for (const r of page.results) {
+      if (!r.value || r.value.actor !== fromActor) continue;
+      const next = { ...r.value, actor: toActor };
+      delete next.entryMac;
+      await kvs.set(r.key, { ...next, entryMac: mac(key, next) });
+      changed += 1;
+    }
+    cursor = page.nextCursor;
+  } while (cursor);
+  return changed;
 }
 
 export function verifyEntryWithKey(key, record) {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import ForgeReconciler, {
   Box, Button, ButtonGroup, DynamicTable, Heading, Inline, Label, Lozenge, RadioGroup, SectionMessage, Spinner, Stack,
-  Tab, TabList, TabPanel, Tabs, Text, TextArea, Textfield, Toggle, Code, User,
+  Tab, TabList, TabPanel, Tabs, Text, TextArea, Textfield, Toggle, Code, User, UserPicker,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { parseProjectAllowlists, formatProjectAllowlists } from './projectAllowlist';
@@ -16,7 +16,7 @@ function Actor({ actor }) {
 
 const CATEGORY_LABELS = {
   CARD: 'Payment cards (Luhn + issuer check)',
-  SECRET: 'Cloud and API secrets (60+ formats: AWS, Azure, GCP, Stripe, GitHub, GitLab, Slack, OpenAI, Anthropic, JWT, private keys, webhook URLs, passwords in URLs)',
+  SECRET: 'Cloud and API secrets (45+ formats: AWS, Azure, GCP, Stripe, GitHub, GitLab, Slack, OpenAI, Anthropic, JWT, private keys, webhook URLs, passwords in URLs)',
   GOVID: 'Government and bank IDs with check digits (US SSN/ITIN, UK NI, Canada SIN, Brazil CPF, Spain DNI/NIE, Singapore NRIC, Australia TFN, IBAN, India PAN, Aadhaar)',
   EMAIL: 'Email addresses',
   PHONE: 'Phone numbers (+country format, or labelled "Phone:", "Mobile:", "Tel")',
@@ -106,6 +106,7 @@ function DetectionRules({ config, onSave }) {
   const [categories, setCategories] = useState(config.categories);
   const [fields, setFields] = useState(config.fields);
   const [vaultEnabled, setVaultEnabled] = useState(config.vaultEnabled);
+  const [revealers, setRevealers] = useState(config.revealAccountIds || []);
   const [allowValues, setAllowValues] = useState(config.allowlist.values.join('\n'));
   const [allowDomains, setAllowDomains] = useState(config.allowlist.emailDomains.join('\n'));
   const [mode, setMode] = useState(config.mode || 'redact');
@@ -137,6 +138,7 @@ function DetectionRules({ config, onSave }) {
         categories,
         fields,
         vaultEnabled,
+        revealAccountIds: revealers,
         projects: { mode: scope, keys: scopeKeys.split(/[\s,]+/).filter(Boolean) },
         allowlist: { values: lines(allowValues), emailDomains: lines(allowDomains) },
         projectAllowlists: parseProjectAllowlists(projectAllow),
@@ -194,6 +196,14 @@ function DetectionRules({ config, onSave }) {
         <Toggle id="vault" isChecked={vaultEnabled} onChange={() => setVaultEnabled(!vaultEnabled)} />
         <Label labelFor="vault">Keep encrypted originals for audited reveal (Advanced)</Label>
       </Inline>
+      <UserPicker
+        isMulti
+        name="revealers"
+        label="Who else can reveal originals (Jira administrators always can)"
+        description="Only the Atlassian account id is stored. Every reveal is written to the audit log."
+        defaultValue={revealers}
+        onChange={(v) => setRevealers((Array.isArray(v) ? v : v ? [v] : []).map((u) => u.id).filter(Boolean))}
+      />
 
       <Heading size="small">Allowlist</Heading>
       <Label labelFor="allow-values">Exact values never to redact (one per line)</Label>

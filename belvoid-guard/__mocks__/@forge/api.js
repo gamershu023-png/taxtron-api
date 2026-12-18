@@ -4,6 +4,7 @@ let handler = async () => ({ status: 404, json: async () => ({}), text: async ()
 let userHandler = async () => ({ status: 404, json: async () => ({}), text: async () => '' });
 let appContext = { environmentType: 'DEVELOPMENT', license: undefined };
 const calls = [];
+let privacyHandler = async () => [];
 
 function route(strings, ...values) {
   return strings.reduce((acc, s, i) => acc + s + (i < values.length ? encodeURIComponent(String(values[i])) : ''), '');
@@ -27,6 +28,8 @@ module.exports = {
   __esModule: true,
   default: api,
   route,
+  privacy: { reportPersonalData: async (accounts) => { calls.push({ as: 'privacy', accounts }); return privacyHandler(accounts); } },
+  __setPrivacyHandler: (fn) => { privacyHandler = fn; },
   getAppContext: () => ({ ...appContext, invocationRemainingTimeInMillis: () => appContext.remainingMs ?? 600000 }),
   __setJiraHandler: (fn) => { handler = fn; },
   __setUserHandler: (fn) => { userHandler = fn; },

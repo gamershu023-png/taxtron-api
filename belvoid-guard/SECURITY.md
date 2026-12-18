@@ -14,22 +14,25 @@ days and to fix confirmed high-severity issues within 30 days.
     triggers.
   - A test fails the build if source code adds a network call or a URL.
 - **Least privilege.**
-  - Scopes are `read:jira-work`, `write:jira-work` and `storage:app`. There is no admin or user
-    scope.
+  - Scopes are `read:jira-work`, `write:jira-work`, `storage:app` and `report:personal-data`.
+    There is no admin or user scope. `report:personal-data` only lets the app tell Atlassian
+    which account ids it stores (see Personal data below).
   - A test pins this list.
 - **Vault.**
   - Originals are kept only on Advanced, only when the vault is on, and never in monitor mode.
   - They are encrypted with AES-256-GCM. The key is in Forge secret storage, there is a random
     12-byte IV per value, and the issue id and token id are bound as AAD, so a value cannot be
     replayed onto another issue.
-  - Retention destroys an issue's originals.
+  - Retention destroys an issue's originals. Deleting an issue or a comment in Jira also
+    destroys its tokens and vaulted originals.
 - **Reveal.**
   - Only Jira administrators and people named in the settings can reveal.
   - The resolver re-checks permission on the server, and the issue comes from the
     Forge-signed context, not from the request.
   - Every reveal is written to the audit log before the value is returned.
 - **Audit log.**
-  - Entries are append-only. Each one is signed with HMAC-SHA256 using a key in Forge secret
+  - Entries are append-only; the one exception is erasing a closed account (see Personal
+    data). Each one is signed with HMAC-SHA256 using a key in Forge secret
     storage, so an edited entry shows as MODIFIED in the CSV export.
   - The log never contains the sensitive values themselves. It records only categories,
     counts, token ids and certificate hashes.
@@ -45,6 +48,18 @@ days and to fix confirmed high-severity issues within 30 days.
 - **CSV export** neutralises spreadsheet formulas (`=`, `+`, `-`, `@` and tab or carriage-return
   prefixes).
 
+
+## Personal data (Atlassian user privacy)
+
+- The app stores Atlassian account ids in two places: the audit log (who revealed, exported or
+  changed settings) and the settings list of people allowed to reveal. It stores no names or
+  email addresses; the admin page shows people through Jira's own user component.
+- The daily job reports those account ids to Atlassian's user privacy API at most once every
+  7 days (`report:personal-data`).
+- For an account Atlassian reports as closed, the app replaces it with `erased-account` in every
+  audit entry (and re-signs the entry), removes it from the reveal list, and forgets it.
+- A failure of the privacy API never stops the daily retention run; it is logged in the audit
+  log and retried the next day.
 ## Known limits
 
 - Jira's issue History keeps the text as it was before redaction. Apps cannot delete it.

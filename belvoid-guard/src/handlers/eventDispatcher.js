@@ -4,10 +4,10 @@ import { jira, editIssueQuietly } from '../utils/jira';
 import { currentTier, featuresFor } from '../utils/license';
 import { getConfig, projectInScope, isMonitorMode } from '../storage/configStore';
 import { appendAudit } from '../storage/auditLog';
-import { enqueueRetry } from './retryQueue';
+import { enqueueRetry, dropRetries } from './retryQueue';
 import { withIssueLock } from '../storage/issueLock';
-import { recordAttachmentFlag, bumpStats, recordMonitor, forgetField } from '../storage/issueState';
-import { discardOriginals } from '../storage/vault';
+import { recordAttachmentFlag, bumpStats, recordMonitor, forgetField, deleteIssueState } from '../storage/issueState';
+import { discardOriginals, destroyIssueVault } from '../storage/vault';
 import { createDetector } from '../engine/detector';
 import { redactAdf } from '../engine/adfRedactor';
 import { detectorConfigFor } from '../storage/configStore';
@@ -176,14 +176,28 @@ async function handleCommentDeleted(event, config, tier) {
   return { removed: gone.length };
 }
 
+// A deleted issue takes its text with it: destroy its vaulted originals, panel state and
+// queued retries. The audit log keeps the entries already written (counts only, no values).
+async function handleIssueDeleted(event, config, tier) {
+  const issueId = event.issue && event.issue.id;
+  if (!issueId) return { skipped: 'no-issue' };
+  const removed = await destroyIssueVault(issueId);
+  const state = await deleteIssueState(issueId);
+  await dropRetries(issueId);
+  if (!removed && !state) return { removed: 0 };
+  await appendAudit({ type: 'issue-deleted', issueKey: (event.issue && event.issue.key) || (state && state.issueKey), issueId, detail: `Issue deleted in Jira: ${removed} vaulted original(s) and the panel state removed` }, { tier });
+  return { removed };
+}
+
 const ROUTES = {
   'avi:jira:created:issue': handleIssue,
   'avi:jira:updated:issue': handleIssue,
   'avi:jira:commented:issue': handleComment,
   'avi:jira:created:attachment': handleAttachment,
   'avi:jira:deleted:comment': handleCommentDeleted,
+  'avi:jira:deleted:issue': handleIssueDeleted,
 };
-const ALWAYS_ALLOWED = new Set(['avi:jira:deleted:comment']);
+const ALWAYS_ALLOWED = new Set(['avi:jira:deleted:comment', 'avi:jira:deleted:issue']);
 
 export async function eventDispatcher(event) {
   const route = ROUTES[event && event.eventType];
