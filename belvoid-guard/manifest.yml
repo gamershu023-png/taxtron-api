@@ -1,0 +1,62 @@
+# Belvoid Guard - Forge manifest (blueprint section 3.2).
+# Runs on Atlassian: no permissions.external, no remotes, no Connect modules, no web triggers.
+modules:
+  jira:adminPage:
+    - key: belvoid-guard-admin
+      resource: admin-ui
+      resolver:
+        function: resolver-fn
+      render: native
+      title: Belvoid Guard
+  jira:issuePanel:
+    - key: belvoid-guard-panel
+      resource: panel-ui
+      resolver:
+        function: resolver-fn
+      render: native
+      title: Belvoid Privacy Status
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  trigger:
+    - key: belvoid-unified-trigger
+      function: event-dispatcher-fn
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+        - avi:jira:commented:issue
+        - avi:jira:created:attachment
+      filter:
+        ignoreSelf: true
+  scheduledTrigger:
+    - key: belvoid-retention-daily
+      function: retention-job-fn
+      interval: day
+      filter:
+        appIsLicensed: true
+  function:
+    - key: resolver-fn
+      handler: index.resolverHandler
+    - key: event-dispatcher-fn
+      handler: index.eventDispatcher
+    - key: retention-job-fn
+      handler: index.retentionJob
+      timeoutSeconds: 600
+resources:
+  - key: admin-ui
+    path: src/frontend/adminPage.jsx
+  - key: panel-ui
+    path: src/frontend/issuePanel.jsx
+# Least privilege (audited in phase 5): read:jira-work = read issues, comments, attachments,
+# JQL search/parse, mypermissions; write:jira-work = edit issues/comments, delete attachments;
+# storage:app = Forge KVS + secrets. manage:jira-configuration from the blueprint is not needed.
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+app:
+  runtime:
+    name: nodejs22.x
+  licensing:
+    enabled: true
+    editionsEnabled: true
+  id: ari:cloud:ecosystem::app/REPLACE_WITH_FORGE_REGISTER_ID
