@@ -30,10 +30,13 @@ export async function recordPurge(issueId, issueKey, certificate) {
   await kvs.set(key(issueId), state);
 }
 
-export async function recordAttachmentFlag(issueId, issueKey, flag) {
+// Remembers that an attachment was scanned (so the issue and attachment events never
+// double-report it) and, when it held sensitive data, adds a flag for the panel.
+export async function recordAttachmentFlag(issueId, issueKey, flag, attachmentId) {
   const state = await getIssueState(issueId);
   state.issueKey = issueKey;
-  state.flags = [...(state.flags || []), flag].slice(-50);
+  if (flag) state.flags = [...(state.flags || []), flag].slice(-50);
+  if (attachmentId) state.scannedAttachments = [...(state.scannedAttachments || []), String(attachmentId)].slice(-300);
   await kvs.set(key(issueId), state);
 }
 

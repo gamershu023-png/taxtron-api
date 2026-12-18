@@ -93,16 +93,37 @@ describe('real-time redaction', () => {
     expect(c.visibility).toEqual({ type: 'role', value: 'Service Desk Team' });
   });
 
-  test('text attachment is scanned and flagged; binary is skipped', async () => {
-    addIssue(jira, { id: 10001, key: 'SUP-1' });
+  test('attachment added (issue-updated changelog) is scanned once and flagged; binary skipped', async () => {
+    const issue = addIssue(jira, { id: 10001, key: 'SUP-1' });
+    issue.fields.attachment = [
+      { id: '77', filename: 'export.csv', mimeType: 'text/csv', size: 40 },
+      { id: '78', filename: 'photo.png', mimeType: 'image/png', size: 4000 },
+    ];
     jira.attachments.set('77', `name,card\nPriya,${FIXTURES.visaPlain}\n`);
-    const r = await eventDispatcher({ eventType: 'avi:jira:created:attachment', issue: { id: '10001' }, attachment: { id: '77', fileName: 'export.csv', mimeType: 'text/csv', size: 40 } });
-    expect(r).toEqual({ flagged: true, counts: { CARD: 1 } });
+    const ev = { eventType: 'avi:jira:updated:issue', issue: { id: '10001' }, changelog: { items: [{ fieldId: 'attachment', field: 'Attachment', to: '77' }, { fieldId: 'attachment', to: '78' }] } };
+    const r = await eventDispatcher(ev);
+    expect(r).toEqual({ redacted: 0, flaggedAttachments: ['77'] });
     const status = await resolvers.getIssueStatus(panelReq());
     expect(status.data.flags[0]).toMatchObject({ fileName: 'export.csv', counts: { CARD: 1 } });
     expect(JSON.stringify([...kvs.__store.values()])).not.toContain(FIXTURES.visaPlain);
-    const bin = await eventDispatcher({ eventType: 'avi:jira:created:attachment', issue: { id: '10001' }, attachment: { id: '78', mimeType: 'image/png', size: 4000 } });
-    expect(bin).toEqual({ skipped: 'not-scannable' });
+    // The attachment-created event for the same file (if it ever carries an issue id) is not double-counted.
+    const again = await eventDispatcher({ eventType: 'avi:jira:created:attachment', attachment: { id: '77', issueId: '10001' } });
+    expect(again).toEqual({ skipped: 'already-scanned' });
+    const audits = (await listAudit()).entries.filter((e) => e.type === 'attachment-flag');
+    expect(audits).toHaveLength(1);
+  });
+
+  test('attachment-created event without an issue id is left to the issue event', async () => {
+    const r = await eventDispatcher({ eventType: 'avi:jira:created:attachment', attachment: { id: '90', mimeType: 'text/plain', size: 10 } });
+    expect(r).toEqual({ skipped: 'no-issue-id' });
+  });
+
+  test('attachments present at issue creation are scanned', async () => {
+    const issue = addIssue(jira, { id: 10003, key: 'SUP-3', description: doc('hello') });
+    issue.fields.attachment = [{ id: '91', filename: 'keys.env', mimeType: 'text/plain', size: 60 }];
+    jira.attachments.set('91', `AWS_KEY=${FIXTURES.aws}`);
+    const r = await eventDispatcher({ eventType: 'avi:jira:created:issue', issue: { id: '10003' } });
+    expect(r).toEqual({ redacted: 0, flaggedAttachments: ['91'] });
   });
 
   test('Jira errors are logged without content and do not throw', async () => {

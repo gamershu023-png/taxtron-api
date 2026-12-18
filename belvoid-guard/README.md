@@ -26,7 +26,7 @@ src/storage/issueState        per-issue panel state and totals
 src/utils/license             Free/Standard/Advanced gating
 src/utils/jira                requestJira wrapper with 429/503 retry
 src/frontend/*.jsx            UI Kit 2 admin page and issue panel
-tests/                        Jest (133 tests), in-memory Forge KVS and a fake Jira
+tests/                        Jest (135 tests), in-memory Forge KVS and a fake Jira
 ```
 
 ## Run the checks
@@ -72,7 +72,7 @@ real app id into manifest.yml (commit that change). To test the Standard edition
 | SHA-256 of redacted values | certificate hashes counts, token ids and the redacted content, never the originals | A plain hash of a card number or SSN can be brute-forced. |
 | "Immutable" audit log | append-only (FAIL_IF_EXISTS, no edit or delete path) plus a SHA-256 per entry; edits show as MODIFIED in the CSV | The app owner's storage cannot be made truly immutable; this makes tampering detectable. |
 | CSV download | CSV shown in a read-only box to copy | UI Kit 2 has no file-download component. |
-| Attachment redaction | text attachments up to 1 MB are scanned and flagged (audit + panel); not edited | Jira's API cannot edit an attachment. Retention can delete them. |
+| Attachment redaction | text attachments up to 1 MB are scanned and flagged (audit + panel); not edited. New attachments are found through the issue-updated changelog | Jira's API cannot edit an attachment (retention can delete them). Forge's attachment-created payload documents no issue id, so that event alone cannot say which issue to flag. |
 | Free tier in code | Free (up to 10 users) is set in Marketplace pricing; those sites get Standard | The app only sees the license, not the price. |
 | Node.js 22 | kept `nodejs22.x` | Still supported; `nodejs24.x` and `nodejs26.x` are also available if you want to move later. |
 
