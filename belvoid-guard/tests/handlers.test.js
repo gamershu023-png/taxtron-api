@@ -257,3 +257,26 @@ describe('resolvers and access control', () => {
     expect(r.data.csv).not.toContain(FIXTURES.email);
   });
 });
+
+describe('Jira rate limits', () => {
+  test('429 is retried with Retry-After, then succeeds', async () => {
+    const jiraMod = await import('../src/utils/jira');
+    jiraMod.RETRY.baseMs = 1;
+    let n = 0;
+    forgeApi.__setJiraHandler(async () => {
+      n += 1;
+      if (n < 3) return { status: 429, headers: { get: (h) => (h === 'retry-after' ? '0' : null) }, text: async () => '' };
+      return forgeApi.__respond(200, { id: '1', key: 'SUP-1', fields: {} });
+    });
+    const issue = await jiraMod.jira.getIssue('1', ['summary']);
+    expect(issue.key).toBe('SUP-1');
+    expect(n).toBe(3);
+  });
+
+  test('gives up after the retry limit', async () => {
+    const jiraMod = await import('../src/utils/jira');
+    jiraMod.RETRY.baseMs = 1;
+    forgeApi.__setJiraHandler(async () => ({ status: 429, headers: { get: () => null }, text: async () => '' }));
+    await expect(jiraMod.jira.getIssue('1', ['summary'])).rejects.toMatchObject({ status: 429 });
+  });
+});

@@ -28,6 +28,10 @@
     "babel-jest": "^30.5.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
-    "jest": "^30.5.2"
+    "jest": "^30.5.2",
+    "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "prosemirror-view": "^1.42.3"
   }
 }

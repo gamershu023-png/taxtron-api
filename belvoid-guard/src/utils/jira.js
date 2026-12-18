@@ -10,8 +10,22 @@ export class JiraError extends Error {
   }
 }
 
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+export const RETRY = { attempts: 4, baseMs: 1000, maxMs: 20000 };
+
+// Retries 429 and 503 with Retry-After (or exponential backoff), as Jira asks apps to do.
+async function requestWithRetry(as, path, init) {
+  for (let attempt = 1; ; attempt += 1) {
+    const res = await as.requestJira(path, init);
+    if ((res.status !== 429 && res.status !== 503) || attempt >= RETRY.attempts) return res;
+    const header = res.headers && res.headers.get ? Number(res.headers.get('retry-after')) : NaN;
+    const wait = Number.isFinite(header) && header > 0 ? header * 1000 : RETRY.baseMs * 2 ** (attempt - 1);
+    await sleep(Math.min(wait, RETRY.maxMs));
+  }
+}
+
 async function call(as, path, { method = 'GET', body, okStatuses = [200, 201, 204] } = {}) {
-  const res = await as.requestJira(path, {
+  const res = await requestWithRetry(as, path, {
     method,
     headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -36,7 +50,7 @@ export const jira = {
   listComments: (issueIdOrKey, startAt) => call(app(), route`/rest/api/3/issue/${issueIdOrKey}/comment?startAt=${startAt}&maxResults=100`),
   updateComment: (issueIdOrKey, commentId, body) => call(app(), route`/rest/api/3/issue/${issueIdOrKey}/comment/${commentId}?notifyUsers=false`, { method: 'PUT', body }),
   getAttachmentText: async (attachmentId) => {
-    const res = await app().requestJira(route`/rest/api/3/attachment/content/${attachmentId}?redirect=false`, { headers: { Accept: '*/*' } });
+    const res = await requestWithRetry(app(), route`/rest/api/3/attachment/content/${attachmentId}?redirect=false`, { headers: { Accept: '*/*' } });
     if (res.status !== 200) throw new JiraError(res.status, `Attachment download failed with ${res.status}`);
     return res.text();
   },
