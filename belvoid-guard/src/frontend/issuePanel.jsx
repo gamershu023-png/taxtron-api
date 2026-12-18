@@ -6,6 +6,7 @@ import { invoke } from '@forge/bridge';
 
 // Never sit on a spinner forever: a resolver that does not answer becomes a visible error.
 const CALL_TIMEOUT_MS = 20000;
+const REVEAL_VISIBLE_MS = 60000;
 
 async function call(name, payload) {
   let timer;
@@ -27,11 +28,19 @@ function App() {
     call('getIssueStatus').then(setStatus).catch((e) => setError(e.message));
   }, []);
 
+  const hide = (tokenId) => setRevealed((prev) => {
+    const next = { ...prev };
+    delete next[tokenId];
+    return next;
+  });
+
   const reveal = async (tokenId) => {
     setBusy(tokenId); setError(null);
     try {
       const r = await call('reveal', { tokenId });
-      setRevealed({ ...revealed, [tokenId]: r.found ? r.value : '(original no longer stored)' });
+      setRevealed((prev) => ({ ...prev, [tokenId]: r.found ? r.value : '(original no longer stored)' }));
+      // Revealed values only live in this browser tab and hide themselves after a minute.
+      setTimeout(() => hide(tokenId), REVEAL_VISIBLE_MS);
     } catch (e) { setError(e.message); }
     setBusy(null);
   };
@@ -83,7 +92,12 @@ function App() {
               {
                 key: 'r',
                 content: revealed[t.tokenId] !== undefined
-                  ? <Code>{revealed[t.tokenId]}</Code>
+                  ? (
+                    <Inline space="space.050" alignBlock="center">
+                      <Code>{revealed[t.tokenId]}</Code>
+                      <Button spacing="compact" appearance="subtle" onClick={() => hide(t.tokenId)}>Hide</Button>
+                    </Inline>
+                  )
                   : status.canReveal && t.vaulted
                     ? <Button spacing="compact" isDisabled={busy === t.tokenId} onClick={() => reveal(t.tokenId)}>Reveal original</Button>
                     : '',
@@ -92,7 +106,7 @@ function App() {
           }))}
         />
       )}
-      {status.canReveal && <Text>Every reveal is recorded in the audit log with your name and the time.</Text>}
+      {status.canReveal && <Text>Every reveal is recorded in the audit log with your name and the time. A revealed value is shown only to you, in this tab, and hides itself after one minute.</Text>}
       {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
     </Stack>
   );

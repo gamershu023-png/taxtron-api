@@ -5,6 +5,7 @@ import { currentTier, featuresFor } from '../utils/license';
 import { getConfig, projectInScope, isMonitorMode } from '../storage/configStore';
 import { appendAudit } from '../storage/auditLog';
 import { enqueueRetry } from './retryQueue';
+import { withIssueLock } from '../storage/issueLock';
 import { recordAttachmentFlag, bumpStats, recordMonitor } from '../storage/issueState';
 import { createDetector } from '../engine/detector';
 import { redactAdf } from '../engine/adfRedactor';
@@ -173,7 +174,9 @@ export async function eventDispatcher(event) {
   if (!featuresFor(tier).realtimeRedaction) return { skipped: 'unlicensed' };
   const config = await getConfig();
   try {
-    return await route(event, config, tier);
+    const issueId = (event.issue && event.issue.id) || (event.attachment && event.attachment.issueId);
+    // One run per issue at a time; a second event waits, then scans the already redacted text.
+    return issueId ? await withIssueLock(issueId, () => route(event, config, tier)) : await route(event, config, tier);
   } catch (e) {
     // Log the failure without any content (the message never includes issue text), and
     // queue the issue so the daily job scans it again.
@@ -190,9 +193,9 @@ export async function eventDispatcher(event) {
 // Re-runs a queued item with the full scan of a newly created issue (all text fields and
 // attachments) or of the one comment. Throws on failure so the queue keeps it.
 export async function retryItem(item, config, tier) {
-  const r = item.commentId
-    ? await handleComment({ eventType: 'avi:jira:commented:issue', issue: { id: item.issueId, key: item.issueKey }, comment: { id: item.commentId } }, config, tier)
-    : await handleIssue({ eventType: 'avi:jira:created:issue', issue: { id: item.issueId, key: item.issueKey } }, config, tier);
+  const r = await withIssueLock(item.issueId, () => (item.commentId
+    ? handleComment({ eventType: 'avi:jira:commented:issue', issue: { id: item.issueId, key: item.issueKey }, comment: { id: item.commentId } }, config, tier)
+    : handleIssue({ eventType: 'avi:jira:created:issue', issue: { id: item.issueId, key: item.issueKey } }, config, tier)));
   if (r && r.skipped === 'changed-during-scan') throw new Error('Issue changed during scan');
   return r;
 }

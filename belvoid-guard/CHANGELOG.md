@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-18 (night)
+- **Fixed duplicate tokens.** When Jira fired the "created" and "updated" events for an issue at
+  the same moment, both runs scanned the original text. The panel could then list a token whose
+  placeholder had been overwritten (seen on belvoid-dev as two EMAIL tokens for one address). A
+  per-issue lock in Forge storage now runs one scan at a time per issue. It expires after
+  60 s, and a run that waits more than 20 s is queued for the daily retry. Retention and retries
+  use the same lock.
+- **Issue panel:** a revealed original now has a Hide button and hides itself after one minute.
+  It is only ever shown in the tab of the person who clicked Reveal. A test checks that the
+  panel status never contains an original value.
+
 ## 2026-12-18 (evening)
 - The grey issue panel on belvoid-dev was caused by the ISP router's DNS refusing
   `*.cdn.prod.atlassian-dev.net` (Jio), not by the app. It works after a switch to another DNS

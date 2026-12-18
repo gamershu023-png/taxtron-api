@@ -4,6 +4,7 @@
 // vaulted originals, add the belvoid-purged label, and log a SHA-256 certificate.
 // Idempotent: purged issues are excluded by label in JQL and by a storage marker (for
 // projects whose screens refuse the label), so re-runs never touch an issue twice.
+import { withIssueLock } from '../storage/issueLock';
 import { kvs } from '@forge/kvs';
 import { getAppContext } from '@forge/api';
 import { jira, editIssueQuietly, JiraError } from '../utils/jira';
@@ -132,7 +133,7 @@ export async function runPolicy(policy, config, tier, { maxIssues = 2000, timeLe
       if (timeLeft() < SAFETY_MS) { summary.stoppedEarly = true; break; }
       summary.processed += 1;
       try {
-        const r = await purgeIssue(issue, policy, config, tier);
+        const r = await withIssueLock(issue.id, () => purgeIssue(issue, policy, config, tier));
         if (r.purged) summary.purged += 1; else summary.skipped += 1;
       } catch (e) {
         summary.errors += 1;
