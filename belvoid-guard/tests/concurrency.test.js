@@ -89,3 +89,31 @@ test('the panel status never contains an original value (only an explicit Reveal
   expect(status).not.toContain(FIXTURES.visa);
   expect(status).not.toContain(FIXTURES.visa.replace(/ /g, ''));
 });
+
+test('deleting a comment removes its tokens and vaulted originals; other tokens stay', async () => {
+  addIssue(jira, { id: 10001, key: 'SUP-1', summary: `Card ${FIXTURES.visa}`, description: doc('x') });
+  await eventDispatcher({ eventType: 'avi:jira:created:issue', issue: { id: '10001', key: 'SUP-1' } });
+  jira.comments.set('10001/700', { id: '700', body: doc(`mail ${FIXTURES.email} and ${FIXTURES.ssn}`) });
+  await eventDispatcher({ eventType: 'avi:jira:commented:issue', issue: { id: '10001', key: 'SUP-1' }, comment: { id: '700' } });
+  let state = await getIssueState('10001');
+  expect(state.tokens).toHaveLength(3);
+  const commentTokens = state.tokens.filter((t) => t.field === 'comment:700').map((t) => t.tokenId);
+
+  const r = await eventDispatcher({ eventType: 'avi:jira:deleted:comment', issue: { id: '10001', key: 'SUP-1' }, comment: { id: '700' } });
+  expect(r).toEqual({ removed: 2 });
+  state = await getIssueState('10001');
+  expect(state.tokens.map((t) => t.field)).toEqual(['summary']);
+  expect(state.counts).toEqual({ CARD: 1 });
+  for (const t of commentTokens) expect(kvs.__store.has(`vault:10001:${t}`)).toBe(false);
+  expect([...kvs.__store.keys()].filter((k) => k.startsWith('vault:10001:'))).toHaveLength(1);
+  const { listAudit } = require('../src/storage/auditLog');
+  expect((await listAudit()).entries[0]).toMatchObject({ type: 'comment-deleted', counts: { EMAIL: 1, GOVID: 1 } });
+
+  // A second delivery of the same event is harmless.
+  expect(await eventDispatcher({ eventType: 'avi:jira:deleted:comment', issue: { id: '10001', key: 'SUP-1' }, comment: { id: '700' } })).toEqual({ removed: 0 });
+});
+
+test('comment deletion cleanup also runs without a license', async () => {
+  forgeApi.__setAppContext({ environmentType: 'PRODUCTION', license: { isActive: false } });
+  expect(await eventDispatcher({ eventType: 'avi:jira:deleted:comment', issue: { id: '10001' }, comment: { id: '1' } })).toEqual({ removed: 0 });
+});

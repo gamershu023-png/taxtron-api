@@ -24,6 +24,7 @@ modules:
         - avi:jira:updated:issue
         - avi:jira:commented:issue
         - avi:jira:created:attachment
+        - avi:jira:deleted:comment
       filter:
         ignoreSelf: true
   scheduledTrigger:
