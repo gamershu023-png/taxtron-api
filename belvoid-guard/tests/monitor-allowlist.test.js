@@ -102,3 +102,17 @@ describe('per-project allowlist text format (admin page)', () => {
     expect(parseProjectAllowlists(formatProjectAllowlists(map))).toEqual(map);
   });
 });
+
+describe('audit actor display (admin page)', () => {
+  const { actorKind } = require('../src/frontend/actor');
+  test('account ids render as a Jira user, the app as Belvoid Guard', () => {
+    expect(actorKind('631cb0a1d2e3f4a5b6c7d8e9')).toBe('user');
+    expect(actorKind('557058:f58131cb-b67d-43c7-b30d-6b58d40bd077')).toBe('user');
+    expect(actorKind('app')).toBe('app');
+    expect(actorKind(undefined)).toBe('app');
+    expect(actorKind('daily job')).toBe('text');
+    expect(actorKind('policy:pol-mj2k1x-0')).toBe('text');
+    expect(actorKind('retry-queue')).toBe('text');
+    expect(actorKind('qm:a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d')).toBe('user');
+  });
+});

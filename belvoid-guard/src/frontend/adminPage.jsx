@@ -1,10 +1,18 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import ForgeReconciler, {
   Box, Button, ButtonGroup, DynamicTable, Heading, Inline, Label, Lozenge, RadioGroup, SectionMessage, Spinner, Stack,
-  Tab, TabList, TabPanel, Tabs, Text, TextArea, Textfield, Toggle, Code,
+  Tab, TabList, TabPanel, Tabs, Text, TextArea, Textfield, Toggle, Code, User,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { parseProjectAllowlists, formatProjectAllowlists } from './projectAllowlist';
+import { actorKind } from './actor';
+
+function Actor({ actor }) {
+  const kind = actorKind(actor);
+  if (kind === 'app') return 'Belvoid Guard';
+  if (kind === 'user') return <User accountId={actor} />;
+  return actor;
+}
 
 const CATEGORY_LABELS = {
   CARD: 'Payment cards (Luhn + issuer check)',
@@ -328,7 +336,7 @@ function AuditTable({ entries }) {
         cells: [
           { key: 'When (UTC)', content: e.at.replace('T', ' ').slice(0, 19) },
           { key: 'Type', content: e.type },
-          { key: 'Actor', content: e.actor },
+          { key: 'Actor', content: <Actor actor={e.actor} /> },
           { key: 'Issue', content: e.issueKey || '' },
           { key: 'Details', content: [e.tokenId, e.counts ? JSON.stringify(e.counts) : null, e.detail, e.certificateSha256 ? `cert ${e.certificateSha256.slice(0, 12)}...` : null].filter(Boolean).join(' · ') },
         ],
