@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 (late night)
+- **Fixed a double token for auto-linked emails.** Jira turns a typed email address into a
+  `mailto:` link, so the same value sat in the visible text and in the link. Both were
+  counted, which gave two EMAIL tokens for one address (seen on belvoid-dev SUP-5). A value
+  in a link that is also in the link's visible text now gets one token.
+
 ## 2026-12-18 (final pass before Marketplace)
 - **User privacy reporting.** The app stores Atlassian account ids (audit-log actors and the
   reveal list). The daily job now reports them to Atlassian's user privacy API every 7 days
