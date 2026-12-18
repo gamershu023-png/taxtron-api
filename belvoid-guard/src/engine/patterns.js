@@ -48,25 +48,24 @@ export function cardValid(raw) {
 // "Ref 77 4111..."), so the regex candidate can be longer than the card itself. Try every
 // sub-span that starts and ends on a digit-group boundary and keep the longest valid card.
 export function bestCardSpan(raw) {
-  const isSep = (c) => c === ' ' || c === '-' || c === '.';
-  const starts = [];
-  const ends = [];
-  for (let i = 0; i < raw.length; i += 1) {
-    if (isSep(raw[i])) continue;
-    if (i === 0 || isSep(raw[i - 1])) starts.push(i);
-    if (i === raw.length - 1 || isSep(raw[i + 1])) ends.push(i + 1);
-  }
+  // Split into digit groups once, then grow each span group by group. A span stops growing
+  // as soon as it passes 19 digits or a non-final group is not 4-6 digits long, so the work
+  // per candidate is a few dozen checks even for "1 1 1 1 ..." input.
+  const groups = [];
+  const re = /\d+/g;
+  let m;
+  while ((m = re.exec(raw)) !== null) groups.push({ start: m.index, end: m.index + m[0].length, len: m[0].length });
   let best = null;
-  for (const a of starts) {
-    for (const b of ends) {
-      if (b <= a) continue;
-      const span = raw.slice(a, b);
-      const n = span.replace(/[ .-]/g, '').length;
-      if (n < 13 || n > 19) continue;
+  for (let a = 0; a < groups.length; a += 1) {
+    let digits = 0;
+    for (let b = a; b < groups.length; b += 1) {
+      digits += groups[b].len;
+      if (digits > 19) break;
       // Real cards are printed in groups of 4-6 (4-4-4-4, 4-6-5, 4-4-4-4-3), never 1.2.3...
-      const groups = span.split(/[ .-]/);
-      if (groups.length > 1 && groups.slice(0, -1).some((g) => g.length < 4 || g.length > 6)) continue;
-      if ((!best || span.length > best.length) && cardValid(span)) best = { offset: a, length: span.length };
+      if (b > a && (groups[b - 1].len < 4 || groups[b - 1].len > 6)) break;
+      if (digits < 13) continue;
+      const len = groups[b].end - groups[a].start;
+      if ((!best || len > best.length) && cardValid(raw.slice(groups[a].start, groups[b].end))) best = { offset: groups[a].start, length: len };
     }
   }
   return best;
@@ -185,6 +184,86 @@ function assignedSecretValid(raw, match) {
   return /\d/.test(value) && /[A-Za-z]/.test(value) && highEntropy(value);
 }
 
+// Hex strings top out at 4 bits/char, below the general threshold, so hex-bodied keys get
+// their own test: varied digits AND letters, and at least 3 bits/char.
+export function looksRandom(body) {
+  if (!body) return false;
+  if (/^[0-9a-f]+$/i.test(body)) {
+    return body.length >= 16 && shannonEntropy(body) >= 3.0 && (body.match(/[a-f]/gi) || []).length >= 3 && (body.match(/\d/g) || []).length >= 3;
+  }
+  return highEntropy(body);
+}
+
+// US ITIN: 9XX-[50-65|70-88|90-92|94-99]-XXXX (SSNs never start with 9).
+export function itinValid(raw) {
+  const m = /^9\d{2}[- ](\d{2})[- ](\d{4})$/.exec(raw);
+  if (!m) return false;
+  const g = Number(m[1]);
+  return ((g >= 50 && g <= 65) || (g >= 70 && g <= 88) || (g >= 90 && g <= 92) || (g >= 94 && g <= 99)) && m[2] !== '0000';
+}
+
+// Canada SIN: 9 digits, Luhn; 0 and 8 are never issued as the first digit.
+export function sinValid(raw) {
+  const d = raw.replace(/[ -]/g, '');
+  return d.length === 9 && !/^[08]/.test(d) && !/^(\d)\1+$/.test(d) && luhnValid(d);
+}
+
+// Brazil CPF: two mod-11 check digits; repeated digits (111.111.111-11) are invalid.
+export function cpfValid(raw) {
+  const d = raw.replace(/\D/g, '');
+  if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+  for (const n of [9, 10]) {
+    let sum = 0;
+    for (let i = 0; i < n; i += 1) sum += Number(d[i]) * (n + 1 - i);
+    const check = ((sum * 10) % 11) % 10;
+    if (check !== Number(d[n])) return false;
+  }
+  return true;
+}
+
+// Australia TFN: weighted sum of 9 digits divisible by 11.
+const TFN_WEIGHTS = [1, 4, 3, 7, 5, 8, 6, 9, 10];
+export function tfnValid(raw) {
+  const d = raw.replace(/\D/g, '');
+  if (d.length !== 9 || /^(\d)\1+$/.test(d)) return false;
+  return TFN_WEIGHTS.reduce((a, w, i) => a + w * Number(d[i]), 0) % 11 === 0;
+}
+
+// Spain DNI (8 digits + letter) and NIE (X/Y/Z + 7 digits + letter): mod-23 check letter.
+const DNI_LETTERS = 'TRWAGMYFPDXBNJZSQVHLCKE';
+export function spainIdValid(raw) {
+  const s = raw.replace(/-/g, '').toUpperCase();
+  const m = /^([XYZ]\d{7}|\d{8})([A-Z])$/.exec(s);
+  if (!m) return false;
+  const num = Number(m[1].replace(/^[XYZ]/, (c) => String('XYZ'.indexOf(c))));
+  if (num === 0) return false;
+  return DNI_LETTERS[num % 23] === m[2];
+}
+
+// Singapore NRIC/FIN (S, T, F, G series): weighted mod-11 check letter.
+const NRIC_WEIGHTS = [2, 7, 6, 5, 4, 3, 2];
+export function nricValid(raw) {
+  const s = raw.toUpperCase();
+  const m = /^([STFG])(\d{7})([A-Z])$/.exec(s);
+  if (!m) return false;
+  let sum = NRIC_WEIGHTS.reduce((a, w, i) => a + w * Number(m[2][i]), 0);
+  if (m[1] === 'T' || m[1] === 'G') sum += 4;
+  const table = m[1] === 'S' || m[1] === 'T' ? 'JZIHGFEDCBA' : 'XWUTRQPNMLK';
+  return table[sum % 11] === m[3];
+}
+
+// Phone numbers found by a "phone:/mobile:/tel:" label: 8 to 15 digits.
+function labelledPhoneValid(raw, match) {
+  const n = ((match.groups && match.groups.v) || raw).replace(/\D/g, '').length;
+  return n >= 8 && n <= 15;
+}
+
+// Password inside a URL (scheme://user:password@host). Placeholders are left alone.
+function urlPasswordValid(raw, match) {
+  const v = (match.groups && match.groups.v) || raw;
+  return !PLACEHOLDER.test(v) && !/^(pass|pwd|\$[A-Z_]+|%[A-Z_]+%)$/i.test(v);
+}
+
 // ---------- rules ----------
 // `group` names a capture group whose text is what gets redacted (default: whole match).
 
@@ -208,6 +287,42 @@ export const BUILTIN_RULES = [
   // Whole PEM block (any headers such as Proc-Type inside), or a pasted block with no END line.
   { id: 'private-key', category: 'SECRET', re: /-----BEGIN (?:[A-Z0-9]{1,20} ){0,3}PRIVATE KEY(?: BLOCK)?-----[\s\S]{20,10000}?-----END (?:[A-Z0-9]{1,20} ){0,3}PRIVATE KEY(?: BLOCK)?-----/g },
   { id: 'private-key-open', category: 'SECRET', re: /-----BEGIN (?:[A-Z0-9]{1,20} ){0,3}PRIVATE KEY(?: BLOCK)?-----(?:\s{1,4}(?:[A-Za-z0-9+/=]{16,100}|[A-Za-z-]{3,20}: [^\r\n]{1,100})){0,200}/g },
+  // More provider keys (prefix + random body). Formats from each provider's published docs.
+  { id: 'gitlab-token', category: 'SECRET', re: /\bgl(?:pat|rt|dt|ft|ptt|soat)-[A-Za-z0-9_-]{20,64}\b/g, validate: (s) => looksRandom(s.slice(s.indexOf('-') + 1)) },
+  { id: 'sendgrid-key', category: 'SECRET', re: /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}\b/g, validate: (s) => looksRandom(s.slice(26)) },
+  { id: 'twilio-key', category: 'SECRET', re: /\bSK[0-9a-f]{32}\b/g, validate: (s) => looksRandom(s.slice(2)) },
+  { id: 'npm-token', category: 'SECRET', re: /\bnpm_[A-Za-z0-9]{36}\b/g, validate: (s) => looksRandom(s.slice(4)) },
+  { id: 'pypi-token', category: 'SECRET', re: /\bpypi-AgEIcHlwaS5vcmc[A-Za-z0-9_-]{50,1000}/g },
+  { id: 'digitalocean-token', category: 'SECRET', re: /\bdo[opr]_v1_[a-f0-9]{64}\b/g, validate: (s) => looksRandom(s.slice(7)) },
+  { id: 'shopify-token', category: 'SECRET', re: /\bshp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}\b/g, validate: (s) => looksRandom(s.slice(6)) },
+  { id: 'huggingface-token', category: 'SECRET', re: /\bhf_[A-Za-z0-9]{34,40}\b/g, validate: (s) => looksRandom(s.slice(3)) },
+  { id: 'razorpay-key', category: 'SECRET', re: /\brzp_live_[A-Za-z0-9]{14,40}\b/g, validate: (s) => looksRandom(s.slice(9)) },
+  { id: 'google-oauth-secret', category: 'SECRET', re: /\bGOCSPX-[A-Za-z0-9_-]{28}\b/g, validate: (s) => looksRandom(s.slice(7)) },
+  { id: 'telegram-bot-token', category: 'SECRET', re: /\b\d{8,10}:AA[A-Za-z0-9_-]{33}\b/g, validate: (s) => looksRandom(s.slice(s.indexOf(':') + 3)) },
+  { id: 'mailgun-key', category: 'SECRET', re: /\bkey-[0-9a-f]{32}\b/g, validate: (s) => looksRandom(s.slice(4)) },
+  { id: 'hashicorp-vault-token', category: 'SECRET', re: /\bhvs\.[A-Za-z0-9_-]{90,200}\b/g, validate: (s) => looksRandom(s.slice(4)) },
+  { id: 'doppler-token', category: 'SECRET', re: /\bdp\.(?:pt|st|sa|ct|scim|audit)\.[A-Za-z0-9]{40,44}\b/g, validate: (s) => looksRandom(s.slice(s.lastIndexOf('.') + 1)) },
+  { id: 'linear-key', category: 'SECRET', re: /\blin_api_[A-Za-z0-9]{40}\b/g, validate: (s) => looksRandom(s.slice(8)) },
+  { id: 'notion-token', category: 'SECRET', re: /\b(?:ntn_[A-Za-z0-9]{40,50}|secret_[A-Za-z0-9]{43})\b/g, validate: (s) => looksRandom(s.slice(s.indexOf('_') + 1)) },
+  { id: 'databricks-token', category: 'SECRET', re: /\bdapi[a-f0-9]{32}(?:-\d)?\b/g, validate: (s) => looksRandom(s.slice(4, 36)) },
+  { id: 'grafana-token', category: 'SECRET', re: /\b(?:glc_[A-Za-z0-9+/]{32,400}={0,2}|glsa_[A-Za-z0-9]{32}_[a-f0-9]{8})/g, validate: (s) => looksRandom(s.slice(s.indexOf('_') + 1)) },
+  { id: 'postman-key', category: 'SECRET', re: /\bPMAK-[a-f0-9]{24}-[a-f0-9]{34}\b/g, validate: (s) => looksRandom(s.slice(5).replace('-', '')) },
+  { id: 'sentry-token', category: 'SECRET', re: /\b(?:sntrys_[A-Za-z0-9+/=_]{50,400}|sntryu_[a-f0-9]{64})/g, validate: (s) => looksRandom(s.slice(7)) },
+  { id: 'square-token', category: 'SECRET', re: /\b(?:EAAA[A-Za-z0-9_-]{60}|sq0(?:atp|csp)-[A-Za-z0-9_-]{22,43})\b/g, validate: (s) => looksRandom(s.slice(s.startsWith('EAAA') ? 4 : 7)) },
+  { id: 'mapbox-secret', category: 'SECRET', re: /\bsk\.eyJ[A-Za-z0-9_-]{20,200}\.[A-Za-z0-9_-]{20,100}/g },
+  { id: 'heroku-key', category: 'SECRET', re: /\bHRKU-[A-Za-z0-9_-]{60}\b/g, validate: (s) => looksRandom(s.slice(5)) },
+  { id: 'supabase-token', category: 'SECRET', re: /\bsbp_[a-f0-9]{40}\b/g, validate: (s) => looksRandom(s.slice(4)) },
+  { id: 'openrouter-key', category: 'SECRET', re: /\bsk-or-v1-[a-f0-9]{64}\b/g, validate: (s) => looksRandom(s.slice(9)) },
+  { id: 'groq-key', category: 'SECRET', re: /\bgsk_[A-Za-z0-9]{52}\b/g, validate: (s) => looksRandom(s.slice(4)) },
+  { id: 'xai-key', category: 'SECRET', re: /\bxai-[A-Za-z0-9]{80}\b/g, validate: (s) => looksRandom(s.slice(4)) },
+  { id: 'azure-storage-key', category: 'SECRET', re: /\bAccountKey=(?<v>[A-Za-z0-9+/]{86}==)/g, group: 'v', validate: (s, m) => looksRandom(m.groups.v) },
+  { id: 'azure-sas-signature', category: 'SECRET', re: /[?&]sig=(?<v>[A-Za-z0-9%+/]{40,120}={0,2})/g, group: 'v', validate: (s, m) => /%2B|%2F|%3D/i.test(m.groups.v) || looksRandom(m.groups.v) },
+  { id: 'gcp-private-key-id', category: 'SECRET', re: /"private_key_id"\s{0,3}:\s{0,3}"(?<v>[a-f0-9]{40})"/g, group: 'v', validate: (s, m) => looksRandom(m.groups.v) },
+  // Webhook URLs are credentials: anyone holding one can post as the integration.
+  { id: 'slack-webhook', category: 'SECRET', re: /hooks\.slack\.com\/(?:services|workflows|triggers)\/(?<v>[A-Za-z0-9_/-]{20,200})/g, group: 'v' },
+  { id: 'discord-webhook', category: 'SECRET', re: /discord(?:app)?\.com\/api\/webhooks\/(?<v>\d{5,30}\/[A-Za-z0-9_-]{50,100})/g, group: 'v' },
+  // Password inside any URL or connection string: postgres://app:pa55w0rd@db.internal/x
+  { id: 'url-password', category: 'SECRET', re: /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s:@/]{1,100}:(?<v>[^\s@/]{4,200})@/gi, group: 'v', validate: urlPasswordValid },
   // HTTP auth headers: "Authorization: Bearer <token>" / "Basic <base64>".
   { id: 'bearer-token', category: 'SECRET', re: /\b(?:Bearer|Basic|Token)\s{1,3}(?<v>[A-Za-z0-9._~+/=-]{16,4000})/g, group: 'v', validate: (s, m) => highEntropy(m.groups.v) && /\d/.test(m.groups.v) },
   { id: 'assigned-secret', category: 'SECRET', re: /\b(?:password|passwd|pwd|secret|api[_-]?key|apikey|access[_-]?token|auth[_-]?token|client[_-]?secret)["']?\s{0,3}[:=]\s{0,3}["']?(?<v>[^\s"'`,;]{12,200})/gi, group: 'v', validate: assignedSecretValid },
@@ -219,9 +334,20 @@ export const BUILTIN_RULES = [
   { id: 'india-pan', category: 'GOVID', re: /\b[A-Z]{3}[PCHFATBLJG][A-Z]\d{4}[A-Z]\b/g },
   { id: 'india-aadhaar', category: 'GOVID', re: /(?<![\d-])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?![\d-])/g, validate: aadhaarValid },
 
+  { id: 'us-itin', category: 'GOVID', re: /(?<![\d-])9\d{2}[- ]\d{2}[- ]\d{4}(?![\d-])/g, validate: itinValid },
+  { id: 'canada-sin', category: 'GOVID', re: /(?<![\d-])\d{3}[- ]\d{3}[- ]\d{3}(?![\d-])/g, validate: sinValid },
+  { id: 'brazil-cpf', category: 'GOVID', re: /(?<![\d.-])\d{3}\.\d{3}\.\d{3}-\d{2}(?![\d-])/g, validate: cpfValid },
+  // A TFN is only taken when labelled; 9-digit groups are too common otherwise.
+  { id: 'australia-tfn', category: 'GOVID', re: /\b(?:TFN|tax file(?: number| no\.?)?)[\s:#-]{0,5}(?<v>\d{3} ?\d{3} ?\d{3})(?!\d)/gi, group: 'v', validate: (s, m) => tfnValid(m.groups.v) },
+  { id: 'spain-dni-nie', category: 'GOVID', re: /\b(?:[XYZ]\d{7}|\d{8})-?[A-Z]\b/g, validate: spainIdValid },
+  { id: 'singapore-nric', category: 'GOVID', re: /\b[STFG]\d{7}[A-Z]\b/g, validate: nricValid },
+
   // Contact PII.
-  { id: 'email', category: 'EMAIL', re: /\b[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}\b/g },
+  // Not the password of a URL (scheme://user:pass@host): url-password takes that.
+  { id: 'email', category: 'EMAIL', re: /(?<!:\/\/[^\s/@:]{1,100}:)\b[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}\b/g },
   { id: 'phone-e164', category: 'PHONE', re: /(?<![\w+])\+[1-9](?:[ .-]?\d){7,14}(?!\d)/g },
+  // National-format numbers only when labelled ("Mobile: 98765 43210", "tel 020 7946 0958").
+  { id: 'phone-labelled', category: 'PHONE', re: /\b(?:phone|mobile|mob|tel|telephone|cell|whatsapp|contact (?:no|number))\b\.?[\s:#-]{0,4}(?<v>\(?\d[\d ().-]{6,18}\d)/gi, group: 'v', validate: labelledPhoneValid },
 ];
 
 export const DEFAULT_CATEGORIES = { CARD: true, SECRET: true, GOVID: true, EMAIL: true, PHONE: false, CUSTOM: true };
