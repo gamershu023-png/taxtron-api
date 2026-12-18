@@ -4,17 +4,20 @@ import { DEFAULT_CATEGORIES, CATEGORIES } from '../engine/patterns';
 import { validateCustomPattern } from '../engine/detector';
 
 const CONFIG_KEY = 'config:v1';
-export const LIMITS = { customRules: 50, allowValues: 500, emailDomains: 100, policies: 20, revealers: 50, jqlLength: 1000 };
+export const LIMITS = { customRules: 50, allowValues: 500, emailDomains: 100, policies: 20, revealers: 50, jqlLength: 1000, projectAllowlists: 100, projectAllowValues: 200 };
+export const MODES = ['redact', 'monitor']; // monitor = detect and log only, never edit issues
 export const PURGE_LABEL = 'belvoid-purged';
 
 export const DEFAULT_CONFIG = Object.freeze({
   version: 1,
+  mode: 'redact',
   categories: { ...DEFAULT_CATEGORIES },
   allowlist: { values: [], emailDomains: [] },
   customRules: [],
   fields: { summary: true, description: true, comments: true, attachments: true },
   projects: { mode: 'all', keys: [] }, // mode: all | include | exclude
   projectOverrides: {}, // { SUP: { EMAIL: false, PHONE: true } }
+  projectAllowlists: {}, // { SUP: { values: [...], emailDomains: [...] } }, added to the global allowlist
   vaultEnabled: true,
   revealAccountIds: [],
   retentionPolicies: [],
@@ -35,6 +38,15 @@ function cleanCategories(input, base) {
     for (const c of CATEGORIES) if (typeof input[c] === 'boolean') out[c] = input[c];
   }
   return out;
+}
+
+function cleanAllowlist(input, base, maxValues) {
+  const values = Array.isArray(input.values) ? input.values : base.values;
+  const domains = Array.isArray(input.emailDomains) ? input.emailDomains : base.emailDomains;
+  return {
+    values: [...new Set(values.map((v) => str(v, 200)).filter(Boolean))].slice(0, maxValues),
+    emailDomains: [...new Set(domains.map((d) => str(d, 253).toLowerCase().replace(/^@/, '')).filter((d) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)))].slice(0, LIMITS.emailDomains),
+  };
 }
 
 // The policy is wrapped as "(<jql>) AND (not purged)". Unbalanced brackets or quotes could
@@ -81,13 +93,16 @@ export function sanitizeConfig(input, base = DEFAULT_CONFIG) {
   const src = input && typeof input === 'object' ? input : {};
   const out = JSON.parse(JSON.stringify(base));
   if (src.categories) out.categories = cleanCategories(src.categories, base.categories);
-  if (src.allowlist) {
-    const values = Array.isArray(src.allowlist.values) ? src.allowlist.values : base.allowlist.values;
-    const domains = Array.isArray(src.allowlist.emailDomains) ? src.allowlist.emailDomains : base.allowlist.emailDomains;
-    out.allowlist = {
-      values: [...new Set(values.map((v) => str(v, 200)).filter(Boolean))].slice(0, LIMITS.allowValues),
-      emailDomains: [...new Set(domains.map((d) => str(d, 253).toLowerCase().replace(/^@/, '')).filter((d) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)))].slice(0, LIMITS.emailDomains),
-    };
+  if (MODES.includes(src.mode)) out.mode = src.mode;
+  if (src.allowlist) out.allowlist = cleanAllowlist(src.allowlist, base.allowlist, LIMITS.allowValues);
+  if (src.projectAllowlists && typeof src.projectAllowlists === 'object') {
+    out.projectAllowlists = {};
+    for (const [k, v] of Object.entries(src.projectAllowlists).slice(0, LIMITS.projectAllowlists)) {
+      const key = String(k).toUpperCase();
+      if (!PROJECT_KEY.test(key)) continue;
+      const list = cleanAllowlist(v || {}, { values: [], emailDomains: [] }, LIMITS.projectAllowValues);
+      if (list.values.length || list.emailDomains.length) out.projectAllowlists[key] = list;
+    }
   }
   if (Array.isArray(src.customRules)) {
     if (src.customRules.length > LIMITS.customRules) throw new ValidationError(`At most ${LIMITS.customRules} custom rules.`);
@@ -149,11 +164,18 @@ export function projectInScope(config, projectKey) {
   return true;
 }
 
-// Detector config for one project (global categories + that project's overrides).
+// Detector config for one project: global categories + that project's overrides, and the
+// global allowlist + that project's own allowlist.
 export function detectorConfigFor(config, projectKey) {
+  const own = (config.projectAllowlists || {})[projectKey];
+  const allow = config.allowlist || { values: [], emailDomains: [] };
   return {
     categories: { ...config.categories, ...((config.projectOverrides || {})[projectKey] || {}) },
-    allowlist: config.allowlist,
+    allowlist: own
+      ? { values: [...allow.values, ...own.values], emailDomains: [...allow.emailDomains, ...own.emailDomains] }
+      : allow,
     customRules: config.customRules,
   };
 }
+
+export const isMonitorMode = (config) => config.mode === 'monitor';

@@ -4,8 +4,15 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
+// Never sit on a spinner forever: a resolver that does not answer becomes a visible error.
+const CALL_TIMEOUT_MS = 20000;
+
 async function call(name, payload) {
-  const r = await invoke(name, payload);
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Belvoid Guard did not answer (${name}). Reload the page; if it repeats, contact bliss@belvoid.com.`)), CALL_TIMEOUT_MS);
+  });
+  const r = await Promise.race([invoke(name, payload), timeout]).finally(() => clearTimeout(timer));
   if (!r || !r.ok) throw new Error((r && r.error) || 'Request failed');
   return r.data;
 }
@@ -43,6 +50,12 @@ function App() {
           : total > 0 ? <Lozenge appearance="success">{`${total} item(s) redacted`}</Lozenge> : <Lozenge>Nothing redacted</Lozenge>}
         {status.tier === 'unlicensed' && <Lozenge appearance="moved">Not licensed</Lozenge>}
       </Inline>
+
+      {status.monitor && (
+        <SectionMessage appearance="information" title="Monitor mode">
+          <Text>{`Belvoid Guard found ${Object.entries(status.monitor.counts).map(([c, n]) => `${n} ${c}`).join(', ')} here but did not change anything${status.mode === 'monitor' ? ', because monitor mode is on' : ' while monitor mode was on'}.`}</Text>
+        </SectionMessage>
+      )}
 
       {status.flags.length > 0 && (
         <SectionMessage appearance="warning" title="Attachment with sensitive data">

@@ -40,6 +40,19 @@ export async function recordAttachmentFlag(issueId, issueKey, flag, attachmentId
   await kvs.set(key(issueId), state);
 }
 
+// Monitor mode: remembers what WOULD have been redacted (categories and counts only,
+// never the values) so the issue panel and admin can judge the rules before going live.
+export async function recordMonitor(issueId, issueKey, counts) {
+  const state = await getIssueState(issueId);
+  state.issueKey = issueKey;
+  const prev = state.monitor || { counts: {} };
+  const merged = { ...prev.counts };
+  for (const [c, n] of Object.entries(counts)) merged[c] = (merged[c] || 0) + n;
+  state.monitor = { counts: merged, at: new Date().toISOString() };
+  await kvs.set(key(issueId), state);
+  return state;
+}
+
 export function usedTokenIds(state) {
   return new Set((state.tokens || []).map((t) => t.tokenId));
 }
@@ -47,8 +60,9 @@ export function usedTokenIds(state) {
 // Tenant-wide totals for the admin Overview tab (best effort, not used for billing).
 export async function bumpStats(counts, field = 'redacted') {
   const stats = (await kvs.get('stats:v1')) || { redacted: {}, purgedIssues: 0, reveals: 0, flaggedAttachments: 0, since: new Date().toISOString() };
-  if (field === 'redacted') {
-    for (const [c, n] of Object.entries(counts || {})) stats.redacted[c] = (stats.redacted[c] || 0) + n;
+  if (counts && typeof counts === 'object') {
+    stats[field] = stats[field] && typeof stats[field] === 'object' ? stats[field] : {};
+    for (const [c, n] of Object.entries(counts)) stats[field][c] = (stats[field][c] || 0) + n;
   } else {
     stats[field] = (stats[field] || 0) + (typeof counts === 'number' ? counts : 1);
   }

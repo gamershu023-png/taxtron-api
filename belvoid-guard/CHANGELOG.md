@@ -1,0 +1,64 @@
+# Changelog
+
+Dates are UTC. Forge assigns the deployed app version (for example 2.1.0 on development).
+
+## 2026-12-18 (afternoon): detection, monitor mode, diagnostics
+
+### Added
+- **37 more detectors.**
+  - Secrets: GitLab, SendGrid, Twilio, npm, PyPI, DigitalOcean, Shopify, Hugging Face,
+    Razorpay, Google OAuth client secrets, Telegram bots, Mailgun, HashiCorp Vault, Doppler,
+    Linear, Notion, Databricks, Grafana, Postman, Sentry, Square, Mapbox, Heroku, Supabase,
+    OpenRouter, Groq, xAI, Azure storage keys and SAS signatures, and GCP `private_key_id`.
+    Also Slack and Discord webhook URLs, and passwords inside URLs or connection strings.
+  - Government IDs with check digits: US ITIN, Canada SIN, Brazil CPF, Australia TFN (only
+    when labelled), Spain DNI/NIE and Singapore NRIC/FIN.
+  - Labelled national phone numbers ("Mobile: 98765 43210"). PHONE stays off by default.
+- **Detection corpus test.** 41 realistic true positives and 23 realistic false positives (build
+  numbers, commit SHAs, UUIDs, Docker digests, order and tracking numbers, version strings,
+  placeholders). Test keys are generated at test time, so none are committed.
+- **Monitor mode.** Detects and logs only. Issues are never changed and nothing is vaulted. The
+  audit log, Overview totals and issue panel show counts per category, never values.
+- **Per-project allowlists** (`SUP: @partner.org`, `SUP: EMP-0001`), applied on top of the
+  global list. The "Try it" preview can apply a project's list.
+- **Admin page:**
+  - Project scope (all, only these, all except these)
+  - Mode badge
+  - A 5-step getting-started guide on a fresh install
+- **Issue panel:** shows monitor-mode findings. If the backend does not answer within 20 s, the
+  panel shows an error instead of a spinner.
+- **Diagnostic "Belvoid UI test" issue panel.** It is the smallest possible UI Kit module, and it
+  helps find out why the main panel stayed on Jira's loading skeleton. Remove it once the main
+  panel renders.
+
+### Changed
+- Card search grows candidates group by group. A 1 MB `1 1 1 ...` attachment went from 6.5 s to
+  under 0.1 s. A test keeps worst-case inputs under 3 s.
+- An email address is no longer matched inside `scheme://user:password@host`; the password is
+  redacted as a SECRET instead.
+- The registered app id is committed in manifest.yml, so deploy clones can `git pull` cleanly.
+
+## 2026-12-18 (morning): security review (PR #4)
+- Fixed 5 high, 6 medium and 4 low findings:
+  - card spans
+  - PEM blocks split across nodes
+  - stricter custom-regex rules with a time budget
+  - consent handling
+  - retention label written last
+  - re-read before write
+  - batched vault writes
+  - retry queue
+  - HMAC-signed audit entries
+- Contact is now bliss@belvoid.com, and the listing logo is the Belvoid diya.
+
+## 2026-12-18: first build (PR #3)
+- Forge app from the blueprint, phases 2 to 5:
+  - detector
+  - ADF redactor
+  - AES-256-GCM vault
+  - certificates
+  - retention job
+  - UI Kit admin page and issue panel
+  - licensing
+  - least-privilege scopes
+  - Marketplace checklist

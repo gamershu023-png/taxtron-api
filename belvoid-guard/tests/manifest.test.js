@@ -59,3 +59,17 @@ test('no eval-like code in the app', () => {
     expect(/\beval\s*\(|new Function\s*\(/.test(fs.readFileSync(file, 'utf8'))).toBe(false);
   }
 });
+
+test('every UI module points at a resource whose file exists', () => {
+  const keys = new Map(manifest.resources.map((r) => [r.key, r.path]));
+  const ui = [...manifest.modules['jira:adminPage'], ...manifest.modules['jira:issuePanel']];
+  for (const m of ui) {
+    expect(m.render).toBe('native');
+    expect(keys.has(m.resource)).toBe(true);
+    expect(fs.existsSync(path.join(root, keys.get(m.resource)))).toBe(true);
+  }
+});
+
+test('app id is the registered Forge app', () => {
+  expect(manifest.app.id).toMatch(/^ari:cloud:ecosystem::app\/[0-9a-f-]{36}$/);
+});

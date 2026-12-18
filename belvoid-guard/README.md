@@ -4,7 +4,9 @@ Zero-egress PII and secret redaction, an AES-256-GCM vault for audited reveal, a
 JQL data-retention "voiding" with SHA-256 certificates. Everything runs inside Atlassian
 Forge: no external servers, no `permissions.external`, no remotes, no Connect modules.
 
-Built from the "Belvoid Guard: Master Blueprint" (Dec 2026), phases 2 to 5.
+Built from the "Belvoid Guard: Master Blueprint" (Dec 2026), phases 2 to 5. See
+[CHANGELOG.md](CHANGELOG.md) for what changed since, and [SECURITY.md](SECURITY.md) for the
+security model and how to report a vulnerability.
 
 ## Layout
 
@@ -50,7 +52,7 @@ cd /d C:\taxtron\taxtron-api\belvoid-guard
 npm install -g @forge/cli
 npm install
 forge login
-forge register
+forge register        (first time only; the registered id is already in manifest.yml)
 forge lint
 forge deploy -e development
 forge install -e development --site YOURSITE.atlassian.net --product jira --license advanced
@@ -59,7 +61,7 @@ forge eligibility -e development
 
 `forge login` asks for your Atlassian email and an API token from
 https://id.atlassian.com/manage-profile/security/api-tokens. `forge register` writes the
-real app id into manifest.yml (commit that change). To test the Standard edition, run
+real app id into manifest.yml (already committed for belvoid-dev: 79a584de-...). To test the Standard edition, run
 `forge install -e development --site YOURSITE.atlassian.net --product jira --upgrade --license standard`.
 `--license` only works in development and staging.
 
@@ -94,11 +96,17 @@ UI Kit `render: native`) matches the current docs and passes the Forge CLI's man
 - **Standard has no vault.** Without Advanced, redaction cannot be undone.
 - **Detector limits:** a secret split across differently formatted text (half bold) is not
   joined (private keys split over lines or paragraphs are handled); text beyond 2,000,000
-  characters is not scanned; phone detection only covers numbers written with a + country code.
+  characters is not scanned; phone numbers are found only with a + country code or a label
+  such as "Phone:", "Mobile:" or "Tel" (PHONE is off by default); an Australian TFN is found
+  only when labelled "TFN" or "tax file number".
 - **Fields covered:** summary, description, environment, comments, text attachments (flagged).
   Custom fields and worklog comments are not scanned yet.
 - **Failed scans** are retried by the daily job, so in the worst case data stays visible until
   the next daily run.
-- **Not yet run on a real Jira site.** All logic is covered by unit tests against a fake Jira
-  and an in-memory KVS. UI Kit component props were checked by hand against the `@forge/react` 12.6 type definitions,
-  but have not been rendered. The first `forge deploy` + manual test pass is still needed.
+- **Monitor mode is not a dry run of retention.** It only stops real-time redaction; retention
+  policies still run as configured.
+- **Tested on one dev site so far.** Deployed to belvoid-dev.atlassian.net (eligible for Runs on
+  Atlassian). Real-time redaction works there. The issue panel was still on Jira's loading
+  skeleton on 2026-12-18; the "Belvoid UI test" panel exists to diagnose that and should be
+  removed once the main panel renders. Both UI Kit pages render without errors in a local
+  reconciler harness. All logic is covered by unit tests against a fake Jira and an in-memory KVS.

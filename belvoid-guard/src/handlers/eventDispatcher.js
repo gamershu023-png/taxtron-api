@@ -2,10 +2,10 @@
 // The manifest sets ignoreSelf: true, so our own redaction edits never re-trigger this.
 import { jira, editIssueQuietly } from '../utils/jira';
 import { currentTier, featuresFor } from '../utils/license';
-import { getConfig, projectInScope } from '../storage/configStore';
+import { getConfig, projectInScope, isMonitorMode } from '../storage/configStore';
 import { appendAudit } from '../storage/auditLog';
 import { enqueueRetry } from './retryQueue';
-import { recordAttachmentFlag, bumpStats } from '../storage/issueState';
+import { recordAttachmentFlag, bumpStats, recordMonitor } from '../storage/issueState';
 import { createDetector } from '../engine/detector';
 import { redactAdf } from '../engine/adfRedactor';
 import { detectorConfigFor } from '../storage/configStore';
@@ -60,12 +60,28 @@ async function scanAttachment(issue, att, config, tier) {
   return { flagged: true, counts };
 }
 
+function countByCategory(findings) {
+  const counts = {};
+  for (const f of findings) counts[f.category] = (counts[f.category] || 0) + 1;
+  return counts;
+}
+
+// Monitor mode: log what would have been redacted, change nothing in Jira, vault nothing.
+async function monitorOnly(issue, findings, where, tier) {
+  const counts = countByCategory(findings);
+  await recordMonitor(issue.id, issue.key, counts);
+  await appendAudit({ type: 'monitor', issueKey: issue.key, issueId: issue.id, counts, detail: `Monitor mode: would redact in ${where}` }, { tier });
+  await bumpStats(counts, 'monitored');
+  return { monitored: findings.length };
+}
+
 async function redactTextFields(issue, config, tier) {
   if (!config.fields.summary && !config.fields.description) return { redacted: 0 };
   const state = await getIssueState(issue.id);
   const ctx = makeContext(config, projectKeyOf(issue), state, issue.fields);
   const { update, findings, redacted } = redactIssueFields(issue, ctx, config.fields);
   if (!findings.length) return { redacted: 0 };
+  if (isMonitorMode(config)) return monitorOnly(issue, findings, Object.keys(update).join(', '), tier);
   const vault = featuresFor(tier).vault && config.vaultEnabled;
   const vaulted = await vaultFindings(issue.id, findings, { vault });
   const fresh = await jira.getIssue(issue.id, TEXT_FIELDS);
@@ -115,6 +131,7 @@ async function handleComment(event, config, tier) {
   const field = `comment:${comment.id}`;
   const r = redactAdf(comment.body, ctx.detect, ctx.nextTokenId, field);
   if (!r.changed) return { redacted: 0 };
+  if (isMonitorMode(config)) return monitorOnly(issue, r.findings, 'a comment', tier);
   const vault = featuresFor(tier).vault && config.vaultEnabled;
   const vaulted = await vaultFindings(issue.id, r.findings, { vault });
   const fresh = await jira.getComment(issue.id, comment.id);
