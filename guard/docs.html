@@ -4,34 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Documentation | Belvoid Guard</title>
-<meta name="description" content="Five-minute setup, every Jira scope explained, detection rules and custom regex syntax, retention policies with JQL examples, and the audit log.">
+<meta name="description" content="Setup guide, every Jira scope explained, every detection rule with examples, custom regex rules, retention policies with JQL examples, audit log, limits and troubleshooting.">
 <link rel="canonical" href="https://belvoid.com/docs">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Belvoid Guard">
 <meta property="og:title" content="Documentation | Belvoid Guard">
-<meta property="og:description" content="Five-minute setup, every Jira scope explained, detection rules and custom regex syntax, retention policies with JQL examples, and the audit log.">
+<meta property="og:description" content="Setup guide, every Jira scope explained, every detection rule with examples, custom regex rules, retention policies with JQL examples, audit log, limits and troubleshooting.">
 <meta property="og:url" content="https://belvoid.com/docs">
 <meta property="og:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
+<meta property="og:image:alt" content="Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian.">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
+<meta name="twitter:title" content="Documentation | Belvoid Guard">
+<meta name="twitter:description" content="Setup guide, every Jira scope explained, every detection rule with examples, custom regex rules, retention policies with JQL examples, audit log, limits and troubleshooting.">
 <meta name="theme-color" content="#0b1018">
 <link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/guard/guard.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://belvoid.com/#org","name":"Belvoid","url":"https://belvoid.com/","email":"bliss@belvoid.com","logo":"https://belvoid.com/guard/belvoid-logo-512.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Belvoid Guard","item":"https://belvoid.com/"},{"@type":"ListItem","position":2,"name":"Documentation","item":"https://belvoid.com/docs"}]}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Belvoid Guard home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid Guard <small>FOR JIRA CLOUD</small></a>
+    <a class="brand" href="/" aria-label="Belvoid Guard home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28"><span>Belvoid Guard</span> <small>FOR JIRA CLOUD</small></a>
     <nav class="nav" aria-label="Main">
+      <a href="/pricing">Pricing</a>
       <a href="/security">Security</a>
       <a href="/docs" aria-current="page">Docs</a>
-      <a href="/#pricing" class="hide-sm">Pricing</a>
-      <a href="/support">Support</a>
+      <a href="/support" class="hide-sm">Support</a>
       <a class="btn btn-solid hide-sm" href="mailto:bliss@belvoid.com?subject=Belvoid%20Guard%20early%20access">Early access</a>
     </nav>
   </div>
@@ -40,20 +44,20 @@
 <div class="doc-head"><div class="wrap">
   <p class="eyebrow">Documentation</p>
   <h1>Set up Belvoid Guard in five minutes.</h1>
-  <p class="lead">Install the app, turn on detection for your projects, and add your first retention policy. Every permission the app asks for is explained below.</p>
+  <p class="lead">Install the app, turn on detection for your projects, and add your first retention policy. Every permission, rule and limit is explained below.</p>
   <p class="meta">Last updated 18 December 2026</p>
 </div></div>
 <div class="wrap doc">
-  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#setup">Five-minute setup</a><a href="#scopes">Jira scopes explained</a><a href="#detection">Detection rules</a><a href="#custom">Custom rule syntax</a><a href="#retention">Retention policies</a><a href="#jql">JQL examples</a><a href="#reveal">Reveal and audit log</a><a href="#uninstall">Uninstalling</a></nav>
+  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#setup">Five-minute setup</a><a href="#scopes">Jira scopes</a><a href="#fields">What gets scanned</a><a href="#detection">Detection rules</a><a href="#examples">Rule examples</a><a href="#custom">Custom rules</a><a href="#allowlist">Allowlist and projects</a><a href="#retention">Retention policies</a><a href="#jql">JQL examples</a><a href="#reveal">Reveal and audit log</a><a href="#editions">Free, Standard, Advanced</a><a href="#limits">Known limits</a><a href="#troubleshooting">Troubleshooting</a><a href="#uninstall">Uninstalling</a></nav>
   <article class="prose">
 <div class="callout"><strong>Pre-release.</strong> Belvoid Guard is in development and is not yet listed on the Atlassian Marketplace. This page describes how the app is built and how it will behave at launch. Early-access installs are available on request at <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>.</div>
 <h2 id="setup">Five-minute setup</h2>
 <ol>
-  <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace (or from the early-access link we send you) and approve the scopes listed below.</li>
-  <li><strong>Open the admin page.</strong> Go to <em>Jira settings → Apps → Belvoid Guard</em>. The Overview tab shows whether the app is active and how many values it has masked.</li>
-  <li><strong>Choose projects.</strong> Under <em>Detection rules</em>, pick the projects to protect. Cards, secrets, government IDs and email addresses are on by default. Phone numbers are off by default because many service desks need them. Any category can be switched on or off per project.</li>
-  <li><strong>Try it.</strong> In a protected project, add a comment containing the test card number <code>4111 1111 1111 1111</code>. Within a few seconds it becomes <code>[REDACTED:CARD:BV-xxxx]</code> and the issue panel shows the redaction.</li>
-  <li><strong>Add a retention policy</strong> (Advanced). Under <em>Retention policies</em>, add a JQL query and choose what to scrub. Use <em>Preview</em> to see how many issues match before you turn it on.</li>
+  <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace (or from the early-access link we send you) and approve the three scopes listed below.</li>
+  <li><strong>Open the admin page.</strong> Go to <em>Jira settings → Apps → Belvoid Guard</em>. The Overview tab shows your edition, how many values have been masked and the latest audit entries.</li>
+  <li><strong>Choose projects.</strong> On the <em>Detection rules and allowlist</em> tab, protect all projects, only some, or all but some. Cards, secrets, government IDs and email addresses are on by default. Phone numbers are off by default because many service desks need them. Any category can be switched per project.</li>
+  <li><strong>Try it.</strong> In a protected project, add a comment containing the test card number <code>4111 1111 1111 1111</code>. A few seconds later it becomes <code>[REDACTED:CARD:BV-xxxx]</code> and the issue panel shows the redaction. You can also paste text into <em>Preview redaction</em> on the admin page to see what would be masked, without saving anything.</li>
+  <li><strong>Add a retention policy</strong> (Advanced). On the <em>Retention policies</em> tab, add a JQL query and choose what to scrub. <em>Check JQL</em> validates the query and shows roughly how many issues match before you turn it on.</li>
 </ol>
 
 <h2 id="scopes">Jira scopes explained</h2>
@@ -67,23 +71,55 @@
 </table></div>
 <p>That's all. The app asks for no Jira configuration or admin scopes and no external network access, so it cannot send data outside Atlassian. See <a href="/security">Security</a>.</p>
 
+<h2 id="fields">What gets scanned</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Where</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>Summary</td><td>Masked in place when an issue is created or the summary changes</td></tr>
+    <tr><td>Description, Environment</td><td>Masked in place. Tables, panels, mentions, links and formatting are kept</td></tr>
+    <tr><td>Comments</td><td>Masked in place when a comment is added or edited. Comment visibility (for example internal notes in JSM) is kept</td></tr>
+    <tr><td>Text attachments up to 1 MB</td><td>Read and flagged in the issue panel and audit log. Jira's API can't edit attachments, so the file stays as it is until an admin acts or a retention policy deletes it. File contents are never stored</td></tr>
+    <tr><td>Custom fields, worklogs</td><td>Not scanned yet. See the <a href="/roadmap">roadmap</a></td></tr>
+  </tbody>
+</table></div>
+<p>Guard's own edits are made with notifications turned off where Jira allows it, and they never trigger another scan.</p>
+
 <h2 id="detection">Detection rules</h2>
 <div class="table-wrap"><table>
   <thead><tr><th>Rule</th><th>Matches</th><th>Default</th></tr></thead>
   <tbody>
-    <tr><td>CARD</td><td>13 to 19 digit card numbers, with spaces or dashes, that pass the Luhn check</td><td>On</td></tr>
-    <tr><td>SECRET</td><td>AWS access keys, Stripe live keys, GitHub tokens, JWTs, and other long high-entropy strings next to words like <em>key</em> or <em>token</em></td><td>On</td></tr>
-    <tr><td>GOVID</td><td>US SSN, UK National Insurance numbers, IBANs (mod-97 checked), India PAN and Aadhaar (Verhoeff checked)</td><td>On</td></tr>
+    <tr><td>CARD</td><td>13 to 19 digit card numbers, with spaces or dashes, that pass the Luhn check and match a real card network's prefix and length</td><td>On</td></tr>
+    <tr><td>SECRET</td><td>AWS, Stripe, GitHub, Slack, Google, Atlassian, OpenAI and Anthropic keys, JWTs, private key blocks, and values assigned to words like <em>password</em> or <em>api_key</em>. Each must also look random enough (entropy check)</td><td>On</td></tr>
+    <tr><td>GOVID</td><td>US SSN (valid ranges only), UK National Insurance numbers, IBANs (mod-97 checked), India PAN and Aadhaar (Verhoeff checked)</td><td>On</td></tr>
     <tr><td>EMAIL</td><td>Email addresses</td><td>On</td></tr>
-    <tr><td>PHONE</td><td>International phone numbers (+ country code)</td><td>Off</td></tr>
-    <tr><td>CUSTOM</td><td>Your own patterns</td><td>None</td></tr>
+    <tr><td>PHONE</td><td>Phone numbers written with a + country code</td><td>Off</td></tr>
+    <tr><td>CUSTOM</td><td>Your own patterns</td><td>On (once you add one)</td></tr>
   </tbody>
 </table></div>
-<p>Jira's API can't edit attachments, so Guard reads small text attachments (up to 1 MB), flags any that contain sensitive data in the issue panel and audit log, and leaves the decision to an admin. File contents are never stored.</p>
-<p>Use the <em>Allowlist</em> to skip known safe values, such as your company's own support email or a public test card number.</p>
 
-<h2 id="custom">Custom rule syntax</h2>
-<p>Custom rules are JavaScript regular expressions. To keep scans fast and safe, a pattern can be at most 120 characters and each scan has a time limit. Patterns that could take too long, such as nested repeats like <code>(a+)+</code>, are rejected when you save them.</p>
+<h2 id="examples">Rule examples</h2>
+<p>What gets masked, and look-alikes that are deliberately left alone:</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Rule</th><th>Masked</th><th>Left alone</th></tr></thead>
+  <tbody>
+    <tr><td>CARD</td><td><code>4111 1111 1111 1111</code></td><td><code>4111 1111 1111 1112</code> (fails Luhn), order <code>1234567890123</code></td></tr>
+    <tr><td>SECRET</td><td><code>AKIA</code> followed by 16 random characters, <code>password = "k9#Vq2!xLp7z"</code></td><td><code>password = "changeme"</code> (too short and not random), the word <code>token</code> on its own</td></tr>
+    <tr><td>GOVID</td><td>IBAN <code>GB82 WEST 1234 5698 7654 32</code></td><td>The same IBAN with one digit changed (fails mod-97)</td></tr>
+    <tr><td>EMAIL</td><td><code>priya@example.com</code></td><td>Addresses on an allowlisted domain, such as your own company's</td></tr>
+    <tr><td>PHONE</td><td><code>+91 98765 43210</code></td><td><code>98765 43210</code> (no country code)</td></tr>
+  </tbody>
+</table></div>
+<p>Each masked value becomes a token like <code>[REDACTED:CARD:BV-7Q2F]</code>. The category tells readers what was there, and the ID links the token to its audit entry and, on Advanced, to its encrypted original.</p>
+
+<h2 id="custom">Custom rules</h2>
+<p>Custom rules are JavaScript regular expressions, up to 50 per site. Allowed flags are <code>i</code>, <code>m</code>, <code>s</code> and <code>u</code>. To keep scans fast and safe, a pattern is checked when you save it:</p>
+<ul>
+  <li>at most 120 characters,</li>
+  <li>no nested repeats such as <code>(a+)+</code> or <code>(a|b)*</code>,</li>
+  <li>no backreferences or lookbehind,</li>
+  <li>at most one open-ended repeat (<code>*</code>, <code>+</code> or <code>{n,}</code>), and it must not match empty text.</li>
+</ul>
+<p>Custom rules run over 2 KB slices of text with a shared time budget, so a single match can be at most about 256 characters. Prefer fixed lengths like <code>\d{6}</code> over <code>\d+</code>.</p>
 <pre><code># Employee ID such as EMP-004512
 EMP-\d{6}
 
@@ -92,18 +128,27 @@ ORD[-_ ]?[A-Za-z0-9]{8}
 
 # A specific customer account number format
 \bACCT\d{10}\b</code></pre>
-<p>Each match is replaced with <code>[REDACTED:CUSTOM:BV-xxxx]</code>. Use <em>Test rule</em> to try a pattern on sample text before saving.</p>
+<p>Each match becomes <code>[REDACTED:CUSTOM:BV-xxxx]</code>. Use <em>Test rule</em> to try a pattern on sample text before saving.</p>
+
+<h2 id="allowlist">Allowlist and projects</h2>
+<ul>
+  <li><strong>Allowlist values</strong> (up to 500): exact values that are never masked, such as a public test card number or your support phone line.</li>
+  <li><strong>Allowlist email domains</strong> (up to 100): addresses on these domains and their subdomains are never masked, for example your own company's.</li>
+  <li><strong>Project scope:</strong> all projects, only listed projects, or all except listed ones.</li>
+  <li><strong>Per-project overrides:</strong> turn any category on or off for one project, such as phone numbers on for an HR project only.</li>
+</ul>
 
 <h2 id="retention">Retention policies</h2>
-<p>A retention policy is a JQL query plus what to do with the matching issues. Each day the app:</p>
+<p>A retention policy (Advanced, up to 20 per site) is a JQL query plus what to do with the matching issues. Each day the app:</p>
 <ol>
-  <li>runs each active policy's JQL in batches of 50 issues,</li>
-  <li>scrubs the fields you chose (description, comments, or both) with the same detection rules,</li>
+  <li>runs each active policy's JQL, 50 issues at a time, oldest first,</li>
+  <li>permanently scrubs the fields you chose (summary, description, comments) with the same detection rules, keeping no vault copy,</li>
   <li>deletes attachments if the policy says so,</li>
-  <li>adds the <code>belvoid-purged</code> label so the issue is skipped next time,</li>
+  <li>destroys any encrypted originals already in the vault for that issue,</li>
+  <li>adds the <code>belvoid-purged</code> label last, so the issue is skipped next time,</li>
   <li>records a SHA-256 certificate of the run in the audit log.</li>
 </ol>
-<p>Runs are safe to repeat. If a run stops part-way, the next run carries on where it left off.</p>
+<p>Runs are safe to repeat. A run stops starting new issues before its 10-minute limit, and the next day carries on where it left off. JQL can be up to 1,000 characters and must not include <code>ORDER BY</code>, which Guard adds itself.</p>
 
 <h2 id="jql">JQL examples</h2>
 <pre><code># Resolved support tickets older than 90 days
@@ -115,15 +160,69 @@ project in (HR, PEOPLE) AND statusCategory = Done AND updated &lt;= -365d
 # Customer requests closed more than 30 days ago that still have attachments
 project = HELP AND status = Closed AND resolved &lt;= -30d AND attachments IS NOT EMPTY
 
+# Bug reports from customers, 2 years after creation
+project = SUP AND issuetype = Bug AND created &lt;= -730d
+
 # Skip anything on legal hold
 project = SUP AND resolved &lt;= -180d AND (labels IS EMPTY OR labels != legal-hold)</code></pre>
-<p>You don't need to exclude issues that were already purged: the app skips anything labelled <code>belvoid-purged</code>.</p>
+<p>You don't need to exclude issues that were already purged: the app skips anything labelled <code>belvoid-purged</code>. Test a new policy on a small project first, because a purge can't be undone.</p>
 
 <h2 id="reveal">Reveal and audit log</h2>
-<p>On the Advanced plan, Jira administrators, and people an administrator names in settings, see a <em>Reveal original</em> button in the issue panel. Each reveal is logged with the person, issue, token and time. Export the full audit log as CSV from the admin page's <em>Audit log</em> tab.</p>
+<p>On the Advanced plan, Jira administrators, and up to 50 people an administrator names in settings, see a <em>Reveal original</em> button in the issue panel. The check runs on the server for every request. Each reveal is logged with the person, issue, token and time before the value is shown.</p>
+<p>The <em>Audit log</em> tab lists redactions, reveals, retention runs, flagged attachments, settings changes and errors. Press <em>Export CSV</em> on the same tab and copy the result (Forge's UI can't download files, so the CSV opens in a box to copy). Each row has an <code>integrity</code> column that reads <code>ok</code>, or <code>MODIFIED</code> if the entry was changed after it was written.</p>
+
+<h2 id="editions">Free, Standard, Advanced</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Feature</th><th>Free (up to 10 users)</th><th>Standard</th><th>Advanced</th></tr></thead>
+  <tbody>
+    <tr><td>Real-time masking</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Attachment flagging</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Audit log</td><td>30 days</td><td>30 days</td><td>Kept while installed</td></tr>
+    <tr><td>CSV export</td><td>Last 30 days</td><td>Last 30 days</td><td>Everything</td></tr>
+    <tr><td>Encrypted vault and reveal</td><td>No</td><td>No</td><td>Yes</td></tr>
+    <tr><td>Retention policies</td><td>No</td><td>No</td><td>Yes</td></tr>
+  </tbody>
+</table></div>
+<p>Prices are on the <a href="/pricing">pricing page</a>.</p>
+
+<h2 id="limits">Known limits</h2>
+<ul>
+  <li><strong>Jira history keeps old values.</strong> Redaction is an edit, so the issue's History tab still shows the earlier text. Apps can't delete Jira history.</li>
+  <li><strong>After save, not before.</strong> Guard runs a few seconds after Jira saves the change, so the original may already be in a notification email or webhook that Jira sent.</li>
+  <li><strong>Standard has no vault.</strong> Without Advanced, a redaction can't be undone.</li>
+  <li><strong>Split values.</strong> A secret split across differently formatted text (half of it bold, for example) isn't joined back together. Private keys split over lines are handled.</li>
+  <li><strong>Very long text.</strong> Text beyond 2,000,000 characters in one field isn't scanned (Jira fields hold about 32,000).</li>
+  <li><strong>Phones</strong> are only detected with a + country code.</li>
+  <li><strong>Fields:</strong> custom fields and worklog comments aren't scanned yet. Attachments are flagged, not edited.</li>
+  <li><strong>Failures</strong> are retried by the daily job up to five times, so in the worst case data stays visible until the next daily run.</li>
+</ul>
+
+<h2 id="troubleshooting">Troubleshooting</h2>
+<h3>A value wasn't masked</h3>
+<ul>
+  <li>Check the project is in scope and the category is on for that project, on the <em>Detection rules and allowlist</em> tab.</li>
+  <li>Check the value isn't on the allowlist.</li>
+  <li>Paste the text into <em>Preview redaction</em> on the admin page. If Preview masks it, look for an <em>error</em> entry in the audit log: the issue will be retried by the daily job.</li>
+  <li>Card numbers must pass the Luhn check, and secrets must look random. Test values like <code>1234 5678 9012 3456</code> are ignored on purpose.</li>
+</ul>
+<h3>Something was masked that shouldn't be</h3>
+<ul>
+  <li>Add the exact value, or its email domain, to the allowlist. On Advanced, an admin can reveal the original from the issue panel and put it back by hand.</li>
+  <li>Turn the category off for that project if it's routinely needed there, for example email in a customer support project.</li>
+</ul>
+<h3>Watchers got an email about Guard's edit</h3>
+<p>Guard asks Jira not to notify anyone about its edits. Some sites don't allow that for apps, and then Jira sends its normal update email. The email shows the masked text, not the original.</p>
+<h3>A retention policy didn't touch an issue</h3>
+<ul>
+  <li>Use <em>Check JQL</em> to confirm the query is valid and matches it. JQL runs as the app, which can see issues in every project the app has access to.</li>
+  <li>The issue may already carry the <code>belvoid-purged</code> label.</li>
+  <li>If a project's screens don't allow labels, Guard keeps its own record of purged issues instead, so the issue is still skipped next time.</li>
+</ul>
+<h3>The admin page says I'm not allowed</h3>
+<p>Settings and the audit log need the global <em>Administer Jira</em> permission. Project admin rights aren't enough.</p>
 
 <h2 id="uninstall">Uninstalling</h2>
-<p>Uninstalling stops all scanning and retention runs. Masked text stays masked in your issues. Atlassian removes the app's Forge storage, including the vault, according to its platform rules, after which masked values can no longer be revealed. Export your audit log first if you need to keep it.</p>
+<p>Uninstalling stops all scanning and retention runs. Masked text stays masked in your issues. Atlassian removes the app's Forge storage, including the vault, according to its platform rules, after which masked values can no longer be revealed. Copy your audit log first if you need to keep it.</p>
   </article>
 </div>
 </main>
@@ -134,9 +233,9 @@ project = SUP AND resolved &lt;= -180d AND (labels IS EMPTY OR labels != legal-h
         <a class="brand" href="/"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid Guard</a>
         <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge. Coming to the Atlassian Marketplace.</p>
       </div>
-      <div><h4>Product</h4><a href="/#how">How it works</a><a href="/#pricing">Pricing</a><a href="/docs">Documentation</a></div>
-      <div><h4>Trust</h4><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
-      <div><h4>Contact</h4><a href="/support">Support</a><a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a></div>
+      <div><p class="foot-h">Product</p><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/compare">Compare</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a></div>
+      <div><p class="foot-h">Trust</p><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/docs#limits">Known limits</a></div>
+      <div><p class="foot-h">Help</p><a href="/docs">Documentation</a><a href="/docs#troubleshooting">Troubleshooting</a><a href="/support">Support</a><a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a></div>
     </div>
     <div class="fine">
       <span>© 2026 Belvoid. Atlassian, Jira, Jira Service Management and Forge are trademarks of Atlassian. Belvoid is an independent vendor and is not affiliated with or endorsed by Atlassian.</span>

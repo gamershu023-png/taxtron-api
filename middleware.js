@@ -15,6 +15,8 @@
  * the offline switch below unless BELVOID_SITE_OFFLINE=0 as well.
  */
 
+import { NOT_FOUND_HTML } from "./guard/not-found.js";
+
 const ALLOW = new Set(["/api/razorpay-webhook", "/favicon.ico", "/robots.txt"]);
 
 const NEXT = () => new Response(null, { headers: { "x-middleware-next": "1" } });
@@ -27,6 +29,10 @@ const VENDOR = {
   "/terms": "/guard/terms.html",
   "/docs": "/guard/docs.html",
   "/support": "/guard/support.html",
+  "/pricing": "/guard/pricing.html",
+  "/compare": "/guard/compare.html",
+  "/roadmap": "/guard/roadmap.html",
+  "/changelog": "/guard/changelog.html",
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
   "/llms.txt": "/guard/llms.txt"
@@ -40,6 +46,10 @@ const LEGACY_LEGAL = {
 const PASS_PREFIXES = ["/guard/", "/assets/site/", "/assets/fonts/"];
 const PASS_FILES = new Set(["/favicon.ico", "/legal.css", "/maintenance-notice.js"]);
 const NOINDEX = "noindex, nofollow";
+// First path segments of the old consumer site (and old repo files). These answer 410 Gone;
+// any other unknown path is a plain 404. tests/site-offline.test.mjs checks this list covers
+// every top-level entry in the repo, so a new folder can't slip through unnoticed.
+export const LEGACY_SEGMENTS = new Set([ "ARCHITECTURE.md", "AUTOMATION_LOG.md", "ROADMAP_QUEUE.md", "SECURITY.md", "SELF_HEAL_LOG.md", "TREND_FEATURE_IDEAS.md", "aboutus", "acceptable-use", "admin.html", "ai", "ai-content", "ai1", "ai3", "belvoid-guard", "bhilai", "books", "brand-identity-disclaimer", "card-ssrtx93", "cardshiva", "cli", "cloud-worker", "contact", "control", "convert", "convert.css", "convert.js", "cookies", "counter", "create", "desktop", "docs", "edit", "engine", "explore", "firestore.rules", "gh∫.png", "grievance", "gtaraipur", "index.html", "legal", "lib", "library-admin", "login.html", "login2.html", "logo.gif", "logo1526tx.gif", "logo20526tx3.gif", "notifications", "package-lock.json", "package.json", "pricing", "privacy", "profile.html", "proof", "qr-room.jpeg", "qr-room.png", "refund", "room", "scripts", "search", "security", "shipping", "skills", "src-tauri", "sri-yantra-engine.js", "status", "storage.rules", "studio", "supabase", "taxtron-app", "templates", "terms", "tests", "tools", "tools-admin", "trail2", "trial", "universe", "updates", "vercel.json", "why-Taxtron", "your-data", "∫ (1).png", "∫ (oldd).png", "∫.png", "∫old.png", "∫old2.png", "∫old3.png" ]);
 
 const GONE = `<!DOCTYPE html>
 <html lang="en">
@@ -56,7 +66,7 @@ const GONE = `<!DOCTYPE html>
   body { display: grid; place-items: center; padding: 24px; background: #0b1018; color: #f4f6f9;
     font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width: 520px; }
-  p.code { font: 500 12px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; color: #6b778a; margin: 0 0 18px; }
+  p.code { font: 500 12px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; color: #8590a2; margin: 0 0 18px; }
   h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 14px; font-weight: 600; }
   p { margin: 0 0 12px; color: #9aa6b8; }
   a { color: #f4f6f9; text-underline-offset: 3px; }
@@ -147,9 +157,17 @@ function vendorSite(request) {
   if (VENDOR[path]) return rewrite(request, VENDOR[path]);
   if (LEGACY_LEGAL[path]) return rewrite(request, LEGACY_LEGAL[path], { "X-Robots-Tag": NOINDEX });
   if (PASS_FILES.has(path) || PASS_PREFIXES.some((p) => url.pathname.startsWith(p))) return NEXT();
-  return new Response(request.method === "HEAD" ? null : GONE, {
-    status: 410,
-    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600", "X-Robots-Tag": NOINDEX }
+  let first = "";
+  try { first = decodeURIComponent(url.pathname.split("/")[1] || ""); } catch { first = ""; }
+  if (LEGACY_SEGMENTS.has(first)) {
+    return new Response(request.method === "HEAD" ? null : GONE, {
+      status: 410,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600", "X-Robots-Tag": NOINDEX }
+    });
+  }
+  return new Response(request.method === "HEAD" ? null : NOT_FOUND_HTML, {
+    status: 404,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600", "X-Robots-Tag": NOINDEX }
   });
 }
 

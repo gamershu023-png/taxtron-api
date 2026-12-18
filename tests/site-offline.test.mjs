@@ -1,8 +1,10 @@
 // Vendor site routing + legacy offline switch (middleware.js) + payments pause (BELVOID_PAYMENTS_PAUSED). Run: node tests/site-offline.test.mjs
 import assert from "node:assert/strict";
-import mw from "../middleware.js";
+import mw, { LEGACY_SEGMENTS } from "../middleware.js";
 import handler from "../api/export-payment.js";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, mkdtempSync, cpSync, writeFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -17,7 +19,8 @@ delete process.env.ENABLE_LEGACY_SITE;
 for (const [path, file] of Object.entries({
   "/": "/guard/index.html", "/security": "/guard/security.html", "/security/": "/guard/security.html",
   "/privacy": "/guard/privacy.html", "/terms": "/guard/terms.html", "/docs": "/guard/docs.html",
-  "/support": "/guard/support.html", "/robots.txt": "/guard/robots.txt", "/sitemap.xml": "/guard/sitemap.xml"
+  "/support": "/guard/support.html", "/robots.txt": "/guard/robots.txt", "/sitemap.xml": "/guard/sitemap.xml",
+  "/pricing": "/guard/pricing.html", "/compare": "/guard/compare.html", "/roadmap": "/guard/roadmap.html", "/changelog": "/guard/changelog.html"
 })) {
   const r = req(path);
   assert.equal(target(r), file, path);
@@ -31,12 +34,22 @@ assert.equal(target(legal), "/refund/index.html");
 assert.match(legal.headers.get("x-robots-tag"), /noindex/);
 assert.ok(pass(req("/assets/site/site.css")));
 // Legacy consumer pages: 410 Gone + noindex, nofollow. Files are still in the repo.
-for (const path of ["/studio/", "/edit", "/create", "/explore/", "/tools/pdf-merge", "/books", "/proof", "/pricing", "/updates", "/download-old"]) {
+for (const path of ["/studio/", "/edit", "/create", "/explore/", "/tools/pdf-merge", "/books", "/proof", "/updates", "/admin.html", "/belvoid-guard/README.md", "/SECURITY.md"]) {
   const r = req(path);
   assert.equal(r.status, 410, path);
   assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow", path);
 }
 assert.match(await req("/studio").text(), /has been retired/);
+// Unknown paths (typos) get a real 404 with the vendor-styled page, not the "retired" page.
+const nf = req("/securty");
+assert.equal(nf.status, 404);
+assert.match(nf.headers.get("x-robots-tag"), /noindex/);
+assert.match(await nf.text(), /can't find that page/);
+assert.equal(req("/%E0%A4%A").status, 404, "bad percent-encoding does not throw");
+// Every top-level entry in the repo is either part of the vendor site or listed as legacy (410).
+const VENDOR_TOP = new Set(["guard", "api", "assets", "favicon.ico", "robots.txt", "sitemap.xml", "llms.txt", "middleware.js", "legal.css", "maintenance-notice.js", ".github", ".gitignore", ".vercelignore"]);
+const tops = new Set(execFileSync("git", ["ls-files", "-z"], { cwd: ROOT }).toString().split("\0").filter(Boolean).map((f) => f.split("/")[0]));
+for (const t of tops) assert.ok(VENDOR_TOP.has(t) || LEGACY_SEGMENTS.has(t), `top-level "${t}" must be in LEGACY_SEGMENTS (middleware.js) or VENDOR_TOP`);
 assert.ok(existsSync(join(ROOT, "studio/index.html")) && existsSync(join(ROOT, "edit/index.html")), "legacy files kept");
 // APIs stay paused; the Razorpay webhook keeps working.
 const api = req("/api/ai-assist", { method: "POST" });
@@ -66,7 +79,8 @@ delete process.env.ENABLE_LEGACY_SITE;
 // Vendor pages are generated and up to date, honest and self-contained.
 const { OUTPUTS } = await import("../scripts/build-guard.mjs");
 for (const [name, text] of Object.entries(OUTPUTS)) assert.equal(readFileSync(join(ROOT, "guard", name), "utf8"), text, "guard/" + name + " out of date: node scripts/build-guard.mjs");
-for (const name of ["index.html", "security.html", "privacy.html", "terms.html", "docs.html", "support.html"]) {
+const { PAGES } = await import("../scripts/build-guard.mjs");
+for (const name of [...PAGES.map((p) => p.file), "404.html"]) {
   const html = OUTPUTS[name];
   assert.match(html, /bliss@belvoid\.com/, name);
   assert.doesNotMatch(html, /support@belvoid/, name + " uses bliss@, not support@");
@@ -76,6 +90,45 @@ for (const name of ["index.html", "security.html", "privacy.html", "terms.html",
 }
 assert.match(OUTPUTS["index.html"], /Coming to the Atlassian Marketplace/);
 assert.match(OUTPUTS["support.html"], /24 to 48/);
+// Sitemap lists every page; every internal link points at a real page or anchor.
+for (const p of PAGES) assert.match(OUTPUTS["sitemap.xml"], new RegExp(`<loc>https://belvoid.com${p.path}</loc>`), p.path);
+const ids = Object.fromEntries(PAGES.map((p) => [p.path, new Set([...OUTPUTS[p.file].matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))]));
+for (const p of PAGES) {
+  for (const [, href] of OUTPUTS[p.file].matchAll(/href="(\/[^"]*)"/g)) {
+    if (href.startsWith("/guard/") || href.startsWith("/legacy/")) continue;
+    const [path, hash] = href.split("#");
+    assert.ok(ids[path || "/"], `${p.file}: link ${href} goes to a page that exists`);
+    if (hash) assert.ok(ids[path || "/"].has(hash), `${p.file}: anchor ${href} exists`);
+  }
+}
+// Prices are always labelled as planned wherever they appear.
+for (const p of PAGES) if (/\$1\.25|\$1\.75/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /[Pp]lanned/, p.file + " labels prices as planned");
+// Rule examples in the docs match what the app's detector really does.
+const eng = mkdtempSync(join(tmpdir(), "guard-engine-"));
+for (const f of readdirSync(join(ROOT, "belvoid-guard/src/engine"))) {
+  const src = readFileSync(join(ROOT, "belvoid-guard/src/engine", f), "utf8").replace(/from '(\.\/[A-Za-z]+)'/g, "from '$1.js'");
+  writeFileSync(join(eng, f), src);
+}
+writeFileSync(join(eng, "package.json"), '{"type":"module"}');
+const { createDetector } = await import(join(eng, "detector.js"));
+const detect = createDetector({ categories: { PHONE: true } });
+const unesc = (h) => h.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+const ex = OUTPUTS["docs.html"].slice(OUTPUTS["docs.html"].indexOf('id="examples"'), OUTPUTS["docs.html"].indexOf('id="custom"'));
+let checked = 0;
+for (const row of ex.matchAll(/<tr><td>([A-Z]+)<\/td><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g)) {
+  const [, rule, masked, left] = row;
+  for (const [, code] of masked.matchAll(/<code>(.*?)<\/code>/g)) {
+    const v = unesc(code);
+    if (v === "AKIA") continue; // described in words ("AKIA followed by 16 random characters")
+    assert.ok(detect(v).some((m) => m.category === rule), `docs say ${rule} masks ${v}`);
+    checked++;
+  }
+  for (const [, code] of left.matchAll(/<code>(.*?)<\/code>/g)) {
+    assert.equal(detect(unesc(code)).length, 0, `docs say ${unesc(code)} is left alone`);
+    checked++;
+  }
+}
+assert.ok(checked >= 10, "rule examples were checked");
 // Site must describe the scopes the Forge app really asks for (belvoid-guard/manifest.yml).
 const manifest = readFileSync(join(ROOT, "belvoid-guard/manifest.yml"), "utf8");
 for (const scope of ["read:jira-work", "write:jira-work", "manage:jira-configuration", "storage:app"]) {

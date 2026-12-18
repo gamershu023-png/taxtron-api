@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap | Belvoid Guard</title>
+<meta name="description" content="What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels.">
+<link rel="canonical" href="https://belvoid.com/roadmap">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Belvoid Guard">
+<meta property="og:title" content="Roadmap | Belvoid Guard">
+<meta property="og:description" content="What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels.">
+<meta property="og:url" content="https://belvoid.com/roadmap">
+<meta property="og:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
+<meta property="og:image:alt" content="Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
+<meta name="twitter:title" content="Roadmap | Belvoid Guard">
+<meta name="twitter:description" content="What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels.">
+<meta name="theme-color" content="#0b1018">
+<link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
+<link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
+<link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/guard/guard.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://belvoid.com/#org","name":"Belvoid","url":"https://belvoid.com/","email":"bliss@belvoid.com","logo":"https://belvoid.com/guard/belvoid-logo-512.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Belvoid Guard","item":"https://belvoid.com/"},{"@type":"ListItem","position":2,"name":"Roadmap","item":"https://belvoid.com/roadmap"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Belvoid Guard home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28"><span>Belvoid Guard</span> <small>FOR JIRA CLOUD</small></a>
+    <nav class="nav" aria-label="Main">
+      <a href="/pricing">Pricing</a>
+      <a href="/security">Security</a>
+      <a href="/docs">Docs</a>
+      <a href="/support" class="hide-sm">Support</a>
+      <a class="btn btn-solid hide-sm" href="mailto:bliss@belvoid.com?subject=Belvoid%20Guard%20early%20access">Early access</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="doc-head"><div class="wrap">
+  <p class="eyebrow">Roadmap</p>
+  <h1>What's built, what's next.</h1>
+  <p class="lead">Where Belvoid Guard is today and what we plan to build. Plans can change. Nothing below is promised until it ships and appears in the changelog.</p>
+  <p class="meta">Last updated 18 December 2026</p>
+</div></div>
+<div class="wrap doc">
+  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#built">Built</a><a href="#next">Next</a><a href="#planned">Planned</a><a href="#ideas">Suggest something</a></nav>
+  <article class="prose">
+<h2 id="built">Built (in testing, not yet released)</h2>
+<ul>
+  <li>Real-time masking of summaries, descriptions, environment and comments in Jira and Jira Service Management</li>
+  <li>Detection for cards, cloud and API secrets, government and bank IDs, email, phone, and custom rules</li>
+  <li>AES-256-GCM vault with admin-only, audited reveal</li>
+  <li>Daily JQL retention with attachment deletion and SHA-256 certificates</li>
+  <li>Signed, append-only audit log with CSV export</li>
+  <li>Retry queue so a failed scan is picked up by the daily job</li>
+</ul>
+
+<h2 id="next">Next</h2>
+<ul>
+  <li>First test pass on a live Jira Cloud site, then early-access installs</li>
+  <li>Atlassian's <code>forge eligibility</code> check for Runs on Atlassian</li>
+  <li>Submission to the Atlassian Marketplace</li>
+</ul>
+
+<h2 id="planned">Planned</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Item</th><th>What it means</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>Custom fields</td><td>Scan text custom fields as well as the built-in ones</td><td>Planned</td></tr>
+    <tr><td>Worklog comments</td><td>Mask sensitive values in time-tracking comments</td><td>Planned</td></tr>
+    <tr><td>Confluence Cloud</td><td>The same masking and retention for pages and comments</td><td>Planned</td></tr>
+    <tr><td>Rovo-safe labels</td><td>Label content that contained sensitive data so AI features can treat it with care</td><td>Planned</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="ideas">Suggest something</h2>
+<p>Tell us what your auditors or customers ask for: <a href="mailto:bliss@belvoid.com?subject=Roadmap%20idea">bliss@belvoid.com</a>.</p>
+  </article>
+</div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid Guard</a>
+        <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge. Coming to the Atlassian Marketplace.</p>
+      </div>
+      <div><p class="foot-h">Product</p><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/compare">Compare</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a></div>
+      <div><p class="foot-h">Trust</p><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/docs#limits">Known limits</a></div>
+      <div><p class="foot-h">Help</p><a href="/docs">Documentation</a><a href="/docs#troubleshooting">Troubleshooting</a><a href="/support">Support</a><a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a></div>
+    </div>
+    <div class="fine">
+      <span>© 2026 Belvoid. Atlassian, Jira, Jira Service Management and Forge are trademarks of Atlassian. Belvoid is an independent vendor and is not affiliated with or endorsed by Atlassian.</span>
+      <span>Belvoid Studio has been retired from belvoid.com. Existing Studio customers: <a href="/legacy/studio-terms">Studio terms</a> · <a href="/legacy/studio-privacy">Studio privacy</a> · <a href="/legacy/studio-refunds">Studio refunds</a></span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
