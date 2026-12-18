@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "guard");
 const SITE = "https://belvoid.com";
-const SUPPORT = "support@belvoid.com";
+const SUPPORT = "bliss@belvoid.com";
 const UPDATED = "18 December 2026";
 const EARLY = `mailto:${SUPPORT}?subject=Belvoid%20Guard%20early%20access`;
 
@@ -19,10 +19,10 @@ export const PAGES = [
   { file: "privacy.html", path: "/privacy", title: "Privacy policy | Belvoid Guard", description: "Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies." },
   { file: "terms.html", path: "/terms", title: "End user license agreement and terms | Belvoid Guard", description: "Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use." },
   { file: "docs.html", path: "/docs", title: "Documentation | Belvoid Guard", description: "Five-minute setup, every Jira scope explained, detection rules and custom regex syntax, retention policies with JQL examples, and the audit log." },
-  { file: "support.html", path: "/support", title: "Support | Belvoid Guard", description: "Email support@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard." }
+  { file: "support.html", path: "/support", title: "Support | Belvoid Guard", description: "Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard." }
 ];
 
-const MARK = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><rect x="1.5" y="1.5" width="21" height="21" rx="5.5" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="7" width="12" height="2" rx="1" fill="currentColor" opacity=".45"/><rect x="6" y="11" width="12" height="3" rx="1" fill="currentColor"/><rect x="6" y="16" width="7" height="2" rx="1" fill="currentColor" opacity=".45"/></svg>`;
+const MARK = `<img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">`;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -44,7 +44,7 @@ function layout(page, body) {
         operatingSystem: "Jira Cloud (Atlassian Forge)",
         description: page.description,
         url: SITE + "/",
-        publisher: { "@type": "Organization", name: "Belvoid", url: SITE, email: SUPPORT }
+        publisher: { "@type": "Organization", name: "Belvoid", url: SITE, email: SUPPORT, logo: SITE + "/assets/site/belvoid-logo-512.png" }
       })}</script>`
     : "";
   return `<!DOCTYPE html>
@@ -60,8 +60,14 @@ function layout(page, body) {
 <meta property="og:title" content="${esc(page.title)}">
 <meta property="og:description" content="${esc(page.description)}">
 <meta property="og:url" content="${SITE}${page.path}">
+<meta property="og:image" content="${SITE}/guard/og-belvoid-guard.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${SITE}/guard/og-belvoid-guard.png">
 <meta name="theme-color" content="#0b1018">
-<link rel="icon" href="/guard/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
+<link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/guard/guard.css">${ld}
 </head>
@@ -607,8 +613,6 @@ ${PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\
 Contact: ${SUPPORT}
 `;
 
-const FAVICON = MARK.replace('aria-hidden="true"', 'xmlns="http://www.w3.org/2000/svg"').replace(/currentColor/g, "#f4f6f9");
-
 export const OUTPUTS = {
   "index.html": layout(PAGES[0], home),
   "security.html": security,
@@ -618,8 +622,7 @@ export const OUTPUTS = {
   "support.html": support,
   "robots.txt": ROBOTS,
   "sitemap.xml": SITEMAP,
-  "llms.txt": LLMS,
-  "favicon.svg": FAVICON + "\n"
+  "llms.txt": LLMS
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

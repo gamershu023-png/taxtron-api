@@ -11,8 +11,14 @@
 <meta property="og:title" content="Documentation | Belvoid Guard">
 <meta property="og:description" content="Five-minute setup, every Jira scope explained, detection rules and custom regex syntax, retention policies with JQL examples, and the audit log.">
 <meta property="og:url" content="https://belvoid.com/docs">
+<meta property="og:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
 <meta name="theme-color" content="#0b1018">
-<link rel="icon" href="/guard/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
+<link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/guard/guard.css">
 </head>
@@ -20,13 +26,13 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Belvoid Guard home"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><rect x="1.5" y="1.5" width="21" height="21" rx="5.5" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="7" width="12" height="2" rx="1" fill="currentColor" opacity=".45"/><rect x="6" y="11" width="12" height="3" rx="1" fill="currentColor"/><rect x="6" y="16" width="7" height="2" rx="1" fill="currentColor" opacity=".45"/></svg>Belvoid Guard <small>FOR JIRA CLOUD</small></a>
+    <a class="brand" href="/" aria-label="Belvoid Guard home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid Guard <small>FOR JIRA CLOUD</small></a>
     <nav class="nav" aria-label="Main">
       <a href="/security">Security</a>
       <a href="/docs" aria-current="page">Docs</a>
       <a href="/#pricing" class="hide-sm">Pricing</a>
       <a href="/support">Support</a>
-      <a class="btn btn-solid hide-sm" href="mailto:support@belvoid.com?subject=Belvoid%20Guard%20early%20access">Early access</a>
+      <a class="btn btn-solid hide-sm" href="mailto:bliss@belvoid.com?subject=Belvoid%20Guard%20early%20access">Early access</a>
     </nav>
   </div>
 </header>
@@ -40,7 +46,7 @@
 <div class="wrap doc">
   <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#setup">Five-minute setup</a><a href="#scopes">Jira scopes explained</a><a href="#detection">Detection rules</a><a href="#custom">Custom rule syntax</a><a href="#retention">Retention policies</a><a href="#jql">JQL examples</a><a href="#reveal">Reveal and audit log</a><a href="#uninstall">Uninstalling</a></nav>
   <article class="prose">
-<div class="callout"><strong>Pre-release.</strong> Belvoid Guard is in development and is not yet listed on the Atlassian Marketplace. This page describes how the app is built and how it will behave at launch. Early-access installs are available on request at <a href="mailto:support@belvoid.com">support@belvoid.com</a>.</div>
+<div class="callout"><strong>Pre-release.</strong> Belvoid Guard is in development and is not yet listed on the Atlassian Marketplace. This page describes how the app is built and how it will behave at launch. Early-access installs are available on request at <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>.</div>
 <h2 id="setup">Five-minute setup</h2>
 <ol>
   <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace (or from the early-access link we send you) and approve the scopes listed below.</li>
@@ -124,12 +130,12 @@ project = SUP AND resolved &lt;= -180d AND (labels IS EMPTY OR labels != legal-h
   <div class="wrap">
     <div class="foot">
       <div>
-        <a class="brand" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><rect x="1.5" y="1.5" width="21" height="21" rx="5.5" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="7" width="12" height="2" rx="1" fill="currentColor" opacity=".45"/><rect x="6" y="11" width="12" height="3" rx="1" fill="currentColor"/><rect x="6" y="16" width="7" height="2" rx="1" fill="currentColor" opacity=".45"/></svg>Belvoid Guard</a>
+        <a class="brand" href="/"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid Guard</a>
         <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge. Coming to the Atlassian Marketplace.</p>
       </div>
       <div><h4>Product</h4><a href="/#how">How it works</a><a href="/#pricing">Pricing</a><a href="/docs">Documentation</a></div>
       <div><h4>Trust</h4><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
-      <div><h4>Contact</h4><a href="/support">Support</a><a href="mailto:support@belvoid.com">support@belvoid.com</a></div>
+      <div><h4>Contact</h4><a href="/support">Support</a><a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a></div>
     </div>
     <div class="fine">
       <span>© 2026 Belvoid. Atlassian, Jira, Jira Service Management and Forge are trademarks of Atlassian. Belvoid is an independent vendor and is not affiliated with or endorsed by Atlassian.</span>

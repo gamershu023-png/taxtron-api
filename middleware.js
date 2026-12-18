@@ -48,7 +48,7 @@ const GONE = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>This page has been retired | Belvoid</title>
-<link rel="icon" href="/guard/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" href="/guard/favicon-192.png">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -69,7 +69,7 @@ const GONE = `<!DOCTYPE html>
   <p class="code">410 GONE</p>
   <h1>This page has been retired.</h1>
   <p>belvoid.com is now the home of Belvoid Guard, PII redaction and data retention for Jira Cloud. Belvoid Studio and the earlier consumer tools are no longer offered here.</p>
-  <p>Bought a Studio plan? Your <a href="/legacy/studio-terms">terms</a>, <a href="/legacy/studio-privacy">privacy policy</a> and <a href="/legacy/studio-refunds">refund policy</a> are still available. Questions: <a href="mailto:support@belvoid.com">support@belvoid.com</a>.</p>
+  <p>Bought a Studio plan? Your <a href="/legacy/studio-terms">terms</a>, <a href="/legacy/studio-privacy">privacy policy</a> and <a href="/legacy/studio-refunds">refund policy</a> are still available. Questions: <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>.</p>
   <a class="btn" href="/">Go to Belvoid Guard</a>
 </main>
 </body>

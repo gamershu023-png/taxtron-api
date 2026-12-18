@@ -32,7 +32,7 @@ img, svg { display: block; max-width: 100%; }
 .top { position: sticky; top: 0; z-index: 5; background: rgba(11,16,24,.86); backdrop-filter: saturate(140%) blur(10px); border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
-.brand svg { width: 24px; height: 24px; }
+.brand img { width: 28px; height: 28px; flex: none; }
 .brand small { font: 500 11px/1 var(--mono); color: var(--dim); border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 5px; letter-spacing: .04em; }
 .nav { display: flex; gap: 22px; margin-left: auto; align-items: center; }
 .nav a { text-decoration: none; color: var(--muted); font-size: 14px; }

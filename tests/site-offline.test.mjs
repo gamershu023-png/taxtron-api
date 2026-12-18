@@ -68,7 +68,9 @@ const { OUTPUTS } = await import("../scripts/build-guard.mjs");
 for (const [name, text] of Object.entries(OUTPUTS)) assert.equal(readFileSync(join(ROOT, "guard", name), "utf8"), text, "guard/" + name + " out of date: node scripts/build-guard.mjs");
 for (const name of ["index.html", "security.html", "privacy.html", "terms.html", "docs.html", "support.html"]) {
   const html = OUTPUTS[name];
-  assert.match(html, /support@belvoid\.com/, name);
+  assert.match(html, /bliss@belvoid\.com/, name);
+  assert.doesNotMatch(html, /support@belvoid/, name + " uses bliss@, not support@");
+  assert.match(html, /\/guard\/belvoid-logo-96\.png/, name + " shows the Belvoid logo");
   assert.doesNotMatch(html, /<script[^>]+src=|https:\/\/fonts\.|googletagmanager|gtag\(/, name + " loads no third-party scripts");
   assert.doesNotMatch(html, /available on the Atlassian Marketplace|SOC 2 certified|ISO 27001 certified/i, name + " makes no claims that aren't true yet");
 }

@@ -7,6 +7,6 @@
 - [Privacy policy | Belvoid Guard](https://belvoid.com/privacy): Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies.
 - [End user license agreement and terms | Belvoid Guard](https://belvoid.com/terms): Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use.
 - [Documentation | Belvoid Guard](https://belvoid.com/docs): Five-minute setup, every Jira scope explained, detection rules and custom regex syntax, retention policies with JQL examples, and the audit log.
-- [Support | Belvoid Guard](https://belvoid.com/support): Email support@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard.
+- [Support | Belvoid Guard](https://belvoid.com/support): Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard.
 
-Contact: support@belvoid.com
+Contact: bliss@belvoid.com
