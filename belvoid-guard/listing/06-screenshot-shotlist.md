@@ -10,11 +10,11 @@
 
 ## Set up once (15 minutes)
 
-1. Install as Advanced: `forge install -e development --site belvoid-dev.atlassian.net --product jira --upgrade --license advanced`.
+1. Install as Advanced (single line, development only; a licensed app cannot be installed from production until the listing is approved): `forge install -e development -s belvoid-dev.atlassian.net -p jira --license advanced`.
 2. Browser at 1920 x 1080, zoom 100%, light theme, close the left sidebar. Hide bookmarks bar.
    Easiest capture: Chrome DevTools > Ctrl+Shift+P > "Capture screenshot" with the window set to
    1840 px wide, or capture at 1920 and crop to 1840 x 900.
-3. Create a second project **SUP** (Jira Service Management, or a Jira project named "Customer Support" if JSM is not on the site).
+3. Create a second space **SUP** (Jira calls projects "Spaces" now): a team-managed software space named "Customer Support", key SUP. Create a fresh issue per shot, because the panel lists tokens of an issue's earlier content.
 4. Fake data only. Copy these values exactly:
    - Card: `4111 1111 1111 1111` and `5555 5555 5555 4444`
    - AWS key: build it in the comment as `AKIA` + `IOSFODNN7EXAMPLE` (Amazon's own documentation example)
@@ -45,3 +45,12 @@ After a retention run (next daily run, or wait a day) add:
 - Nothing in the frame shows a real person, real email, or your own account email (rename your Jira display name to "Admin" for the shoot).
 - Sizes: `python -c "from PIL import Image;print(Image.open('1.png').size)"` or right-click > Properties > Details.
 - Save originals to `belvoid-guard/listing/screenshots/` so they live with the copy.
+
+
+## Lessons from the 2026-12-18 shoot
+
+- If the panel is missing on an issue, use the apps icon (grid with plus) next to the issue title.
+- Revealed values stay on screen until Hide, a full reload (Ctrl+Shift+R) or one minute. Hide them before shot 1.
+- Issues made through an API connector show "Claude" as the comment author. Type comments yourself.
+- Values must match real patterns: use exactly the fake values above (`AKIAIOSFODNN7EXAMPLE`, `GB82 WEST 1234 5698 7654 32`).
+- Windows Snipping Tool (Win+Shift+S) plus Ctrl+minus zoom to 80 percent works; crop to 920 x 450 afterwards.
