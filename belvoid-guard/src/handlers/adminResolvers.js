@@ -29,12 +29,17 @@ function issueFromContext(req) {
   return { id: String(issue.id), key: issue.key };
 }
 
+export const isConsentError = (e) => !!e && (e.name === 'NEEDS_AUTHENTICATION_ERR' || e.constructor?.name === 'NeedsAuthenticationError');
+
 // Wraps a resolver so errors come back as { ok:false, error } instead of an opaque failure.
+// Forge's "Allow access" error is re-thrown: the platform turns it into the consent prompt
+// the user needs before asUser() calls (the admin check) can work.
 function safe(fn) {
   return async (req) => {
     try {
       return { ok: true, data: await fn(req) };
     } catch (e) {
+      if (isConsentError(e)) throw e;
       const code = e.code || (e.status ? `JIRA_${e.status}` : 'ERROR');
       if (code === 'ERROR') console.error('Belvoid Guard resolver failed', e.message);
       return { ok: false, code, error: code === 'ERROR' ? 'Something went wrong. Please try again.' : e.message };
@@ -42,12 +47,18 @@ function safe(fn) {
   };
 }
 
-async function canReveal(req, config, tier) {
+async function canReveal(req, config, tier, { quiet = false } = {}) {
   if (!featuresFor(tier).reveal) return false;
   const accountId = accountOf(req);
   if (!accountId) return false;
   if (config.revealAccountIds.includes(accountId)) return true;
-  return jira.isJiraAdmin();
+  try {
+    return await jira.isJiraAdmin();
+  } catch (e) {
+    // The panel is opened by every agent; one who has not granted access yet must still see it.
+    if (quiet && isConsentError(e)) return false;
+    throw e;
+  }
 }
 
 export const resolvers = {
@@ -138,7 +149,7 @@ export const resolvers = {
       flags: state.flags || [],
       purgedAt: state.purgedAt,
       certificate: cert || null,
-      canReveal: await canReveal(req, config, tier),
+      canReveal: await canReveal(req, config, tier, { quiet: true }),
     };
   }),
 

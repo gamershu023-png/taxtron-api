@@ -37,11 +37,39 @@ const CARD_ISSUERS = [
 ];
 
 export function cardValid(raw) {
-  const digits = raw.replace(/[ -]/g, '');
+  const digits = raw.replace(/[ .-]/g, '');
   if (digits.length < 13 || digits.length > 19) return false;
   if (/^(\d)\1+$/.test(digits)) return false; // 0000..., 1111...
   if (!luhnValid(digits)) return false;
   return CARD_ISSUERS.some((i) => i.re.test(digits) && i.lengths.includes(digits.length));
+}
+
+// A card is often written next to other numbers ("4111 1111 1111 1111 12/27 123", or
+// "Ref 77 4111..."), so the regex candidate can be longer than the card itself. Try every
+// sub-span that starts and ends on a digit-group boundary and keep the longest valid card.
+export function bestCardSpan(raw) {
+  const isSep = (c) => c === ' ' || c === '-' || c === '.';
+  const starts = [];
+  const ends = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    if (isSep(raw[i])) continue;
+    if (i === 0 || isSep(raw[i - 1])) starts.push(i);
+    if (i === raw.length - 1 || isSep(raw[i + 1])) ends.push(i + 1);
+  }
+  let best = null;
+  for (const a of starts) {
+    for (const b of ends) {
+      if (b <= a) continue;
+      const span = raw.slice(a, b);
+      const n = span.replace(/[ .-]/g, '').length;
+      if (n < 13 || n > 19) continue;
+      // Real cards are printed in groups of 4-6 (4-4-4-4, 4-6-5, 4-4-4-4-3), never 1.2.3...
+      const groups = span.split(/[ .-]/);
+      if (groups.length > 1 && groups.slice(0, -1).some((g) => g.length < 4 || g.length > 6)) continue;
+      if ((!best || span.length > best.length) && cardValid(span)) best = { offset: a, length: span.length };
+    }
+  }
+  return best;
 }
 
 export function shannonEntropy(str) {
@@ -162,7 +190,8 @@ function assignedSecretValid(raw, match) {
 
 export const BUILTIN_RULES = [
   // Payment cards: 13-19 digits, optional single space/dash separators.
-  { id: 'card', category: 'CARD', re: /(?<![\d-])(?:\d[ -]?){12,18}\d(?![\d-])/g, validate: cardValid },
+  // Candidate runs of up to 32 digits; bestCardSpan picks the card inside (see above).
+  { id: 'card', category: 'CARD', re: /(?<![\d.-])(?:\d[ .-]?){12,31}\d(?![\d-])/g, refine: bestCardSpan },
 
   // Cloud and API secrets (prefix + entropy on the random part).
   { id: 'aws-access-key', category: 'SECRET', re: /\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b/g, validate: (s) => highEntropy(s.slice(4)) },
@@ -176,7 +205,11 @@ export const BUILTIN_RULES = [
   { id: 'anthropic-key', category: 'SECRET', re: /\bsk-ant-[A-Za-z0-9_-]{32,200}\b/g, validate: (s) => highEntropy(s.slice(7)) },
   { id: 'openai-key', category: 'SECRET', re: /\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{32,200}\b/g, validate: (s) => !s.startsWith('sk-ant-') && highEntropy(s.slice(3)) },
   { id: 'jwt', category: 'SECRET', re: /\beyJ[A-Za-z0-9_-]{8,2000}\.eyJ[A-Za-z0-9_-]{2,4000}\.[A-Za-z0-9_-]{8,2000}/g, validate: jwtValid },
-  { id: 'private-key', category: 'SECRET', re: /-----BEGIN (?:[A-Z]{1,20} ){0,3}PRIVATE KEY-----[A-Za-z0-9+/=\s]{20,8000}?-----END (?:[A-Z]{1,20} ){0,3}PRIVATE KEY-----/g },
+  // Whole PEM block (any headers such as Proc-Type inside), or a pasted block with no END line.
+  { id: 'private-key', category: 'SECRET', re: /-----BEGIN (?:[A-Z0-9]{1,20} ){0,3}PRIVATE KEY(?: BLOCK)?-----[\s\S]{20,10000}?-----END (?:[A-Z0-9]{1,20} ){0,3}PRIVATE KEY(?: BLOCK)?-----/g },
+  { id: 'private-key-open', category: 'SECRET', re: /-----BEGIN (?:[A-Z0-9]{1,20} ){0,3}PRIVATE KEY(?: BLOCK)?-----(?:\s{1,4}(?:[A-Za-z0-9+/=]{16,100}|[A-Za-z-]{3,20}: [^\r\n]{1,100})){0,200}/g },
+  // HTTP auth headers: "Authorization: Bearer <token>" / "Basic <base64>".
+  { id: 'bearer-token', category: 'SECRET', re: /\b(?:Bearer|Basic|Token)\s{1,3}(?<v>[A-Za-z0-9._~+/=-]{16,4000})/g, group: 'v', validate: (s, m) => highEntropy(m.groups.v) && /\d/.test(m.groups.v) },
   { id: 'assigned-secret', category: 'SECRET', re: /\b(?:password|passwd|pwd|secret|api[_-]?key|apikey|access[_-]?token|auth[_-]?token|client[_-]?secret)["']?\s{0,3}[:=]\s{0,3}["']?(?<v>[^\s"'`,;]{12,200})/gi, group: 'v', validate: assignedSecretValid },
 
   // Government IDs.

@@ -62,7 +62,7 @@ describe('real-time redaction', () => {
     addIssue(jira, { id: 10001, key: 'SUP-1', description: doc(FIXTURES.aws) });
     await eventDispatcher({ eventType: 'avi:jira:created:issue', issue: { id: '10001' } });
     expect([...kvs.__store.keys()].some((k) => k.startsWith('vault:'))).toBe(false);
-    expect(kvs.__secrets.size).toBe(0); // master key never created
+    expect(kvs.__secrets.has('belvoid_master_key')).toBe(false); // vault key never created
     expect([...kvs.__ttls.keys()].every((k) => k.startsWith('audit:'))).toBe(true);
   });
 
@@ -192,7 +192,7 @@ describe('retention job', () => {
 
   test('Standard edition never runs retention', async () => {
     forgeApi.__setAppContext({ environmentType: 'PRODUCTION', license: { isActive: true } });
-    expect(await retentionJob({})).toEqual({ skipped: 'edition' });
+    expect(await retentionJob({})).toMatchObject({ skipped: 'edition' });
   });
 });
 
@@ -273,7 +273,7 @@ describe('resolvers and access control', () => {
     await eventDispatcher({ eventType: 'avi:jira:created:issue', issue: { id: '10001' } });
     const r = await resolvers.exportAuditCsv(adminReq({}));
     expect(r.data.rows).toBe(1);
-    expect(r.data.csv.split('\r\n')[0]).toBe('at,type,actor,issueKey,issueId,tokenId,counts,certificateSha256,detail,entrySha256,integrity');
+    expect(r.data.csv.split('\r\n')[0]).toBe('at,type,actor,issueKey,issueId,tokenId,counts,certificateSha256,detail,entryMac,integrity');
     expect(r.data.csv).toContain(',ok\r\n');
     expect(r.data.csv).not.toContain(FIXTURES.email);
   });

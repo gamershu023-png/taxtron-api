@@ -4,15 +4,17 @@ import { jira, editIssueQuietly } from '../utils/jira';
 import { currentTier, featuresFor } from '../utils/license';
 import { getConfig, projectInScope } from '../storage/configStore';
 import { appendAudit } from '../storage/auditLog';
+import { enqueueRetry } from './retryQueue';
 import { recordAttachmentFlag, bumpStats } from '../storage/issueState';
 import { createDetector } from '../engine/detector';
 import { redactAdf } from '../engine/adfRedactor';
 import { detectorConfigFor } from '../storage/configStore';
 import {
-  makeContext, redactIssueFields, vaultFindings, finishRedaction, getIssueState,
+  makeContext, redactIssueFields, vaultFindings, finishRedaction, getIssueState, discardVaulted, sameFields,
 } from './redaction';
 
-const ISSUE_FIELDS = ['summary', 'description', 'project', 'attachment'];
+const ISSUE_FIELDS = ['summary', 'description', 'environment', 'project', 'attachment'];
+const TEXT_FIELDS = ['summary', 'description', 'environment'];
 const TEXT_ATTACHMENT = /^(text\/|application\/(json|xml|csv|x-yaml|yaml|x-sh|javascript|x-ndjson))/i;
 export const MAX_ATTACHMENT_BYTES = 1024 * 1024;
 
@@ -24,7 +26,7 @@ function touchesTextFields(event) {
   if (event.eventType !== 'avi:jira:updated:issue') return true;
   const items = changelogItems(event);
   if (!items) return true; // no changelog: be safe and scan
-  return items.some((i) => ['summary', 'description'].includes(i.fieldId || i.field));
+  return items.some((i) => TEXT_FIELDS.includes(i.fieldId || String(i.field || '').toLowerCase()));
 }
 
 // Attachment ids added in this event. Jira's attachment-created event carries no issue, so
@@ -66,6 +68,11 @@ async function redactTextFields(issue, config, tier) {
   if (!findings.length) return { redacted: 0 };
   const vault = featuresFor(tier).vault && config.vaultEnabled;
   const vaulted = await vaultFindings(issue.id, findings, { vault });
+  const fresh = await jira.getIssue(issue.id, TEXT_FIELDS);
+  if (!sameFields(issue, fresh, Object.keys(update))) {
+    await discardVaulted(issue.id, findings, vaulted);
+    return { skipped: 'changed-during-scan' };
+  }
   await editIssueQuietly(issue.id, { fields: update });
   const cert = await finishRedaction({ issue, findings, redacted, action: 'redact', vaulted, tier });
   return { redacted: findings.length, certificate: cert.certificateSha256 };
@@ -110,6 +117,11 @@ async function handleComment(event, config, tier) {
   if (!r.changed) return { redacted: 0 };
   const vault = featuresFor(tier).vault && config.vaultEnabled;
   const vaulted = await vaultFindings(issue.id, r.findings, { vault });
+  const fresh = await jira.getComment(issue.id, comment.id);
+  if (!fresh || JSON.stringify(fresh.body) !== JSON.stringify(comment.body)) {
+    await discardVaulted(issue.id, r.findings, vaulted);
+    return { skipped: 'changed-during-scan' };
+  }
   const body = { body: r.doc };
   if (comment.visibility) body.visibility = comment.visibility;
   await jira.updateComment(issue.id, comment.id, body);
@@ -146,10 +158,24 @@ export async function eventDispatcher(event) {
   try {
     return await route(event, config, tier);
   } catch (e) {
-    // Log the failure without any content (the message never includes issue text).
+    // Log the failure without any content (the message never includes issue text), and
+    // queue the issue so the daily job scans it again.
     const issue = event.issue || {};
-    await appendAudit({ type: 'error', issueKey: issue.key, issueId: issue.id, detail: `${event.eventType}: ${e.status || ''} ${e.message}` }, { tier }).catch(() => {});
+    const issueId = issue.id || (event.attachment && event.attachment.issueId);
+    const commentId = event.eventType === 'avi:jira:commented:issue' && event.comment ? event.comment.id : null;
+    await enqueueRetry({ issueId, issueKey: issue.key, commentId, reason: `${e.status || ''} ${e.message}` }).catch(() => {});
+    await appendAudit({ type: 'error', issueKey: issue.key, issueId, detail: `${event.eventType}: ${e.status || ''} ${e.message} (queued for retry)` }, { tier }).catch(() => {});
     console.error('Belvoid Guard event failed', event.eventType, e.status || '', e.message);
-    return { error: e.message };
+    return { error: e.message, queued: !!issueId };
   }
+}
+
+// Re-runs a queued item with the full scan of a newly created issue (all text fields and
+// attachments) or of the one comment. Throws on failure so the queue keeps it.
+export async function retryItem(item, config, tier) {
+  const r = item.commentId
+    ? await handleComment({ eventType: 'avi:jira:commented:issue', issue: { id: item.issueId, key: item.issueKey }, comment: { id: item.commentId } }, config, tier)
+    : await handleIssue({ eventType: 'avi:jira:created:issue', issue: { id: item.issueId, key: item.issueKey } }, config, tier);
+  if (r && r.skipped === 'changed-during-scan') throw new Error('Issue changed during scan');
+  return r;
 }

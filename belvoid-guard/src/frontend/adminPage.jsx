@@ -150,7 +150,7 @@ function DetectionRules({ config, onSave }) {
         <Stack space="space.100">
           <Label labelFor="rule-name">Rule name</Label>
           <Textfield id="rule-name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-          <Label labelFor="rule-pattern">Regular expression (max 120 characters, no nested repeats)</Label>
+          <Label labelFor="rule-pattern">Regular expression (max 120 characters, no nested repeats, at most one * or +)</Label>
           <Textfield id="rule-pattern" isMonospaced value={draft.pattern} placeholder="EMP-\d{6}" onChange={(e) => { setDraft({ ...draft, pattern: e.target.value }); setTest(null); }} />
           <Label labelFor="rule-flags">Flags (i, m, s, u)</Label>
           <Textfield id="rule-flags" value={draft.flags} onChange={(e) => { setDraft({ ...draft, flags: e.target.value }); setTest(null); }} />
@@ -298,7 +298,7 @@ function AuditLog({ tier }) {
 
   return (
     <Stack space="space.200">
-      <Text>{tier === 'advanced' ? 'Entries are kept until the app is uninstalled.' : 'Standard keeps 30 days of audit history.'} Every entry carries its own SHA-256 so later edits show up as MODIFIED in the export.</Text>
+      <Text>{tier === 'advanced' ? 'Entries are kept until the app is uninstalled.' : 'Standard keeps 30 days of audit history.'} Every entry is signed with a key kept in Forge secret storage, so an edited entry shows up as MODIFIED in the export.</Text>
       <ButtonGroup>
         <Button onClick={() => load(null)}>Refresh</Button>
         <Button appearance="primary" onClick={exportCsv}>Export CSV</Button>

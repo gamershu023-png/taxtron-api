@@ -1,13 +1,36 @@
 // Append-only audit log in Forge storage. Entries are written with FAIL_IF_EXISTS and
-// the app exposes no edit or delete path; each entry carries a SHA-256 of its own content
-// so later changes are detectable. Keys sort newest-first. Standard edition keeps 30 days
+// the app exposes no edit or delete path; each entry carries an HMAC-SHA256 of its content,
+// keyed with a secret that only lives in Forge secret storage, so an edited entry cannot be
+// re-signed without that key and shows up as MODIFIED. Keys sort newest-first. Standard edition keeps 30 days
 // (storage TTL); Advanced keeps entries until the app is uninstalled.
 import { kvs, WhereConditions } from '@forge/kvs';
 import { randomBytes } from 'crypto';
-import { sha256Hex } from '../engine/certificate';
+import { createHmac } from 'crypto';
+import { canonicalJson } from '../engine/certificate';
+import { getOrCreateSecretKey } from './vault';
 
-const PREFIX = 'audit:';
-const MAX_TS = 9999999999999;
+export const AUDIT_KEY_NAME = 'belvoid_audit_key';
+let auditKey = null;
+export function _resetAuditKey() { auditKey = null; }
+async function getAuditKey() {
+  if (!auditKey) auditKey = await getOrCreateSecretKey(AUDIT_KEY_NAME);
+  return auditKey;
+}
+const mac = (key, body) => createHmac('sha256', key).update(canonicalJson(body)).digest('hex');
+
+const PREFIX = 'audit:v2:'; // v2 = microsecond keys (v1 entries from the first dev install are not listed)
+const MAX_US = 9000000000000000; // microseconds; below 2^53 so the subtraction is exact
+
+// Microsecond key order so two entries written in the same millisecond still sort
+// newest-first (e.g. a redaction immediately followed by a reveal).
+let lastUs = 0;
+function nowMicros(nowMs) {
+  const frac = Math.floor((performance.now() % 1) * 1000);
+  let us = nowMs * 1000 + frac;
+  if (us <= lastUs) us = lastUs + 1;
+  lastUs = us;
+  return us;
+}
 
 export const AUDIT_TYPES = ['redact', 'reveal', 'retention-purge', 'attachment-flag', 'config-change', 'error'];
 
@@ -23,8 +46,8 @@ export async function appendAudit(entry, { tier = 'advanced', now = Date.now() }
     certificateSha256: entry.certificateSha256 || null,
     detail: entry.detail ? String(entry.detail).slice(0, 500) : null,
   };
-  const record = { ...body, entrySha256: sha256Hex(body) };
-  const key = `${PREFIX}${String(MAX_TS - now).padStart(13, '0')}:${randomBytes(4).toString('hex')}`;
+  const record = { ...body, entryMac: mac(await getAuditKey(), body) };
+  const key = `${PREFIX}${String(MAX_US - nowMicros(now)).padStart(16, '0')}:${randomBytes(4).toString('hex')}`;
   const options = { keyPolicy: 'FAIL_IF_EXISTS' };
   if (tier !== 'advanced') options.ttl = { value: 30, unit: 'DAYS' };
   await kvs.set(key, record, options);
@@ -38,9 +61,13 @@ export async function listAudit({ cursor, limit = 50 } = {}) {
   return { entries: page.results.map((r) => r.value), nextCursor: page.nextCursor || null };
 }
 
-export function verifyEntry(record) {
-  const { entrySha256, ...body } = record;
-  return sha256Hex(body) === entrySha256;
+export function verifyEntryWithKey(key, record) {
+  const { entryMac, ...body } = record || {};
+  return typeof entryMac === 'string' && mac(key, body) === entryMac;
+}
+
+export async function verifyEntry(record) {
+  return verifyEntryWithKey(await getAuditKey(), record);
 }
 
 // CSV with spreadsheet formula injection neutralised (=, +, -, @, tab, CR at cell start).
@@ -50,12 +77,12 @@ export function csvCell(v) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-const COLUMNS = ['at', 'type', 'actor', 'issueKey', 'issueId', 'tokenId', 'counts', 'certificateSha256', 'detail', 'entrySha256', 'integrity'];
+const COLUMNS = ['at', 'type', 'actor', 'issueKey', 'issueId', 'tokenId', 'counts', 'certificateSha256', 'detail', 'entryMac', 'integrity'];
 
-export function toCsv(entries) {
+export function toCsv(entries, key) {
   const rows = [COLUMNS.join(',')];
   for (const e of entries) {
-    rows.push(COLUMNS.map((c) => csvCell(c === 'integrity' ? (verifyEntry(e) ? 'ok' : 'MODIFIED') : e[c])).join(','));
+    rows.push(COLUMNS.map((c) => csvCell(c === 'integrity' ? (key && verifyEntryWithKey(key, e) ? 'ok' : 'MODIFIED') : e[c])).join(','));
   }
   return `${rows.join('\r\n')}\r\n`;
 }
@@ -75,5 +102,5 @@ export async function exportAuditCsv({ sinceDays = null, maxRows = 5000, now = D
     }
     if (cursor !== null) cursor = page.nextCursor;
   } while (cursor);
-  return { csv: toCsv(entries), rows: entries.length, truncated };
+  return { csv: toCsv(entries, await getAuditKey()), rows: entries.length, truncated };
 }

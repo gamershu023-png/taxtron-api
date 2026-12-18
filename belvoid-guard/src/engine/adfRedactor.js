@@ -57,10 +57,51 @@ function redactUrl(url, detect, nextTokenId, field, findings) {
   return r.text;
 }
 
+const PEM_BEGIN = /-----BEGIN (?:[A-Z0-9]{1,20} ){0,3}PRIVATE KEY(?: BLOCK)?-----/g;
+const PEM_END = /-----END (?:[A-Z0-9]{1,20} ){0,3}PRIVATE KEY(?: BLOCK)?-----/;
+const MAX_PEM_NODES = 400;
+
+// True when text opens a private key block that is not closed in the same text.
+function opensPemBlock(text) {
+  let last = -1;
+  for (const m of text.matchAll(PEM_BEGIN)) last = m.index;
+  return last >= 0 && !PEM_END.test(text.slice(last));
+}
+
+// String attributes that Jira renders as visible text.
+const TEXT_ATTRS = { expand: ['title'], nestedExpand: ['title'], status: ['text'], placeholder: ['text'] };
+
 // Walks an ADF document and returns { doc, findings, changed }. The input is not mutated.
+// A private key pasted as several paragraphs or lines (one text node each) is tracked
+// across nodes: everything from BEGIN to END is redacted, not only the header line.
 export function redactAdf(doc, detect, nextTokenId, field = 'description') {
   const findings = [];
   const MAX_DEPTH = 1000; // Jira never nests this deep; refuse rather than skip (skipping would leak)
+  const pem = { active: false, nodes: 0 };
+
+  function redactWhole(text) {
+    const tokenId = nextTokenId();
+    findings.push({ tokenId, category: 'SECRET', ruleId: 'private-key-split', original: text, field });
+    return formatToken('SECRET', tokenId);
+  }
+
+  function redactLeafText(text) {
+    if (pem.active) {
+      const end = PEM_END.exec(text);
+      if (!end) {
+        pem.nodes += 1;
+        if (pem.nodes > MAX_PEM_NODES) pem.active = false;
+        return text.trim() ? redactWhole(text) : text;
+      }
+      pem.active = false;
+      const cut = end.index + end[0].length;
+      return redactWhole(text.slice(0, cut)) + redactLeafText(text.slice(cut));
+    }
+    const r = redactText(text, detect, nextTokenId, field);
+    findings.push(...r.findings);
+    if (opensPemBlock(text)) { pem.active = true; pem.nodes = 0; }
+    return r.text;
+  }
 
   function walk(node, depth) {
     if (depth > MAX_DEPTH) throw new Error('ADF document is nested too deeply to scan safely');
@@ -73,8 +114,7 @@ export function redactAdf(doc, detect, nextTokenId, field = 'description') {
     }
 
     if (node.type === 'text' && typeof node.text === 'string') {
-      const r = redactText(node.text, detect, nextTokenId, field);
-      findings.push(...r.findings);
+      const text = redactLeafText(node.text);
       let marks = node.marks;
       if (Array.isArray(marks)) {
         marks = marks.flatMap((mark) => {
@@ -87,7 +127,7 @@ export function redactAdf(doc, detect, nextTokenId, field = 'description') {
           return [mark];
         });
       }
-      const next = { ...node, text: r.text };
+      const next = { ...node, text };
       if (marks !== undefined) {
         if (marks.length) next.marks = marks; else delete next.marks;
       }
@@ -106,6 +146,18 @@ export function redactAdf(doc, detect, nextTokenId, field = 'description') {
     }
 
     const next = { ...node };
+    const attrNames = TEXT_ATTRS[node.type];
+    if (attrNames && node.attrs) {
+      const attrs = { ...node.attrs };
+      for (const a of attrNames) {
+        if (typeof attrs[a] === 'string') {
+          const r = redactText(attrs[a], detect, nextTokenId, field);
+          findings.push(...r.findings);
+          attrs[a] = r.text;
+        }
+      }
+      next.attrs = attrs;
+    }
     if (Array.isArray(node.content)) next.content = node.content.map((c) => walk(c, depth + 1));
     return next;
   }

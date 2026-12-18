@@ -11,6 +11,8 @@ function createFakeJira() {
     let m;
     if ((m = /^\/rest\/api\/3\/issue\/([^/?]+)\?fields=/.exec(path)) && method === 'GET') {
       const issue = state.issues.get(decodeURIComponent(m[1]));
+      if (issue && state.onIssueGet) state.onIssueGet(issue);
+      if (state.issueStatus) return respond(state.issueStatus, {});
       return issue ? respond(200, JSON.parse(JSON.stringify(issue))) : respond(404, {});
     }
     if ((m = /^\/rest\/api\/3\/issue\/([^/?]+)(\?notifyUsers=false)?$/.exec(path)) && method === 'PUT') {
@@ -25,7 +27,11 @@ function createFakeJira() {
     if ((m = /^\/rest\/api\/3\/issue\/([^/]+)\/comment\/([^/?]+)(\?notifyUsers=false)?$/.exec(path))) {
       const key = `${m[1]}/${m[2]}`;
       if (method === 'GET') return state.comments.has(key) ? respond(200, state.comments.get(key)) : respond(404, {});
-      if (method === 'PUT') { state.comments.set(key, { ...state.comments.get(key), ...body }); return respond(200, state.comments.get(key)); }
+      if (method === 'PUT') {
+        if (state.failCommentPut) return respond(500, {});
+        state.comments.set(key, { ...state.comments.get(key), ...body });
+        return respond(200, state.comments.get(key));
+      }
     }
     if ((m = /^\/rest\/api\/3\/issue\/([^/]+)\/comment\?startAt=(\d+)/.exec(path))) {
       const list = [...state.comments.entries()].filter(([k]) => k.startsWith(`${m[1]}/`)).map(([, v]) => v);

@@ -19,7 +19,7 @@ Tick each box before you submit. Items marked (you) need your Atlassian or partn
 6. [ ] (optional) Overview tab with totals and the Zero egress message
 
 Also needed:
-- [ ] App logo 144 x 144 PNG (transparent background)
+- [x] App logo 144 x 144 PNG: `listing/logo-144.png` (the existing Belvoid diya logo, resized from `assets/site/belvoid-logo-512.png`). Use the same logo for the app icon in the developer console.
 - [ ] Banner/hero image 1120 x 548 PNG
 - [ ] 60 second demo video (Loom or YouTube, unlisted is fine): create issue with a fake card -> redacted in seconds -> reveal (audited) -> retention policy -> audit CSV
 
@@ -42,12 +42,13 @@ Everything runs inside Atlassian Forge. No data leaves Atlassian.
 2. Encrypted vault and audited reveal (Advanced): only Jira admins, or people you name, can reveal an original, and every reveal is logged.
 3. Retention you can prove (Advanced): daily JQL policies, batch purge, `belvoid-purged` label, SHA-256 certificates and CSV export for audits.
 
-**What it detects:** Visa, Mastercard, Amex, Discover, JCB, Diners, UnionPay, Maestro, RuPay; AWS keys, Stripe live keys, GitHub tokens, Slack tokens, Google API keys, Atlassian API tokens, OpenAI and Anthropic keys, JWTs, private keys, `password=` style secrets; US SSN, UK National Insurance, IBAN, India PAN and Aadhaar; email; phone numbers with a + country code (off by default); your own regular expressions.
+**What it detects:** Visa, Mastercard, Amex, Discover, JCB, Diners, UnionPay, Maestro, RuPay; AWS keys, Stripe live keys, GitHub tokens, Slack tokens, Google API keys, Atlassian API tokens, OpenAI and Anthropic keys, JWTs, private keys (also when pasted line by line), `Authorization: Bearer` tokens, `password=` style secrets; US SSN, UK National Insurance, IBAN, India PAN and Aadhaar; email; phone numbers with a + country code (off by default); your own regular expressions.
 
 **Must-say limits** (put in the listing's documentation section and the docs page):
 - Jira's issue History still shows the text from before redaction. Apps cannot delete Jira history.
 - Redaction happens seconds after save, so Jira notifications sent at save time may contain the original.
 - Attachments are scanned (text files up to 1 MB) and flagged, not edited. Retention can delete them.
+- Scanned fields: summary, description, environment, comments. Custom fields are not scanned yet.
 - Standard has no vault, so Standard redaction cannot be undone.
 
 **Do not claim** SOC 2, ISO 27001, HIPAA or GDPR *certification* for Belvoid. Say the
@@ -68,11 +69,11 @@ certificates and audit log "help you produce evidence for" those audits.
 | Does the app send End-User Data outside Atlassian (egress)? | No. The manifest has no `permissions.external`, no remotes, no Connect modules. |
 | Where is data stored? | Forge storage (KVS and secret storage) in the customer's Atlassian data residency region |
 | What app data is stored? | Settings, per-issue redaction token list, audit log (no original values), and for Advanced, AES-256-GCM encrypted originals |
-| Encryption | Forge storage encryption at rest, plus app-level AES-256-GCM for vaulted originals; key in Forge secret storage |
+| Encryption | Forge storage encryption at rest, plus app-level AES-256-GCM for vaulted originals; key in Forge secret storage. Audit entries are signed with HMAC-SHA256 using a second secret key. |
 | Data retention | Audit log 30 days (Standard) or until uninstall (Advanced); vaulted originals until a retention policy purges the issue or the app is uninstalled |
 | Subprocessors | None besides Atlassian |
 | Logging of personal data | App logs never include issue text; errors log status codes only |
-| Security contact | security@belvoid.com (create this mailbox) |
+| Security contact | bliss@belvoid.com |
 | Privacy policy URL | https://belvoid.com/privacy (must exist and mention Belvoid Guard) |
 | Security / trust page | https://belvoid.com/security |
 
@@ -91,7 +92,7 @@ certificates and audit log "help you produce evidence for" those audits.
 - [ ] /privacy (states End-User Data never leaves Atlassian)
 - [ ] /terms (EULA, refers to Atlassian Marketplace terms)
 - [ ] /docs (5-minute setup, scope table above, custom rule syntax, retention JQL examples, the limits above)
-- [ ] /support (support@belvoid.com, 24 to 48 hour response in business days)
+- [ ] /support (bliss@belvoid.com, 24 to 48 hour response in business days)
 
 Note: belvoid.com is currently offline for the redesign (503 page). These pages are blueprint
 phase 1 and are not part of this build.

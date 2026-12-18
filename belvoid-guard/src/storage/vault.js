@@ -12,21 +12,27 @@ let cachedKey = null;
 
 export function _resetKeyCache() { cachedKey = null; }
 
-export async function getMasterKey() {
-  if (cachedKey) return cachedKey;
-  let hex = await kvs.getSecret(MASTER_KEY_NAME);
+// Reads a 32-byte key from Forge secret storage, creating it on first use. FAIL_IF_EXISTS
+// means two concurrent first uses can never end up with different keys.
+export async function getOrCreateSecretKey(name) {
+  let hex = await kvs.getSecret(name);
   if (!hex) {
     const fresh = randomBytes(32).toString('hex');
     try {
-      await kvs.setSecret(MASTER_KEY_NAME, fresh, { keyPolicy: 'FAIL_IF_EXISTS' });
+      await kvs.setSecret(name, fresh, { keyPolicy: 'FAIL_IF_EXISTS' });
       hex = fresh;
     } catch (e) {
-      hex = await kvs.getSecret(MASTER_KEY_NAME); // another invocation won the race
+      hex = await kvs.getSecret(name); // another invocation won the race
       if (!hex) throw e;
     }
   }
-  if (!/^[0-9a-f]{64}$/.test(hex)) throw new Error('Vault master key is malformed');
-  cachedKey = Buffer.from(hex, 'hex');
+  if (!/^[0-9a-f]{64}$/.test(hex)) throw new Error(`Secret ${name} is malformed`);
+  return Buffer.from(hex, 'hex');
+}
+
+export async function getMasterKey() {
+  if (cachedKey) return cachedKey;
+  cachedKey = await getOrCreateSecretKey(MASTER_KEY_NAME);
   return cachedKey;
 }
 
@@ -57,6 +63,27 @@ export async function storeOriginal(issueId, finding) {
   const k = vaultKey(issueId, finding.tokenId);
   const box = encryptValue(key, finding.original, `${issueId}:${finding.tokenId}`);
   await kvs.set(k, { ...box, category: finding.category, field: finding.field, createdAt: new Date().toISOString() }, { keyPolicy: 'FAIL_IF_EXISTS' });
+}
+
+// Stores many originals in batches (one storage round trip per 20 values) so an issue with
+// hundreds of findings does not run out of function time before Jira is updated.
+export async function storeOriginals(issueId, findings) {
+  if (!findings.length) return;
+  const key = await getMasterKey();
+  const createdAt = new Date().toISOString();
+  const items = findings.map((f) => ({
+    key: vaultKey(issueId, f.tokenId),
+    value: { ...encryptValue(key, f.original, `${issueId}:${f.tokenId}`), category: f.category, field: f.field, createdAt },
+  }));
+  for (let i = 0; i < items.length; i += 20) {
+    const res = await kvs.batchSet(items.slice(i, i + 20));
+    if (res && res.failedKeys && res.failedKeys.length) throw new Error(`Vault write failed for ${res.failedKeys.length} value(s)`);
+  }
+}
+
+// Removes vault entries that were written for a redaction that was then abandoned.
+export async function discardOriginals(issueId, tokenIds) {
+  for (const t of tokenIds) await kvs.delete(vaultKey(issueId, t));
 }
 
 export async function revealOriginal(issueId, tokenId) {
