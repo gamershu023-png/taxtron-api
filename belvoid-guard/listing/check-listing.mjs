@@ -42,7 +42,7 @@ if (!/History/i.test(L.moreDetails)) fail('moreDetails must keep the Jira Histor
 // Must match the app: scopes, no egress, contact email
 const manifest = readFileSync(join(root, 'manifest.yml'), 'utf8');
 const scopes = [...manifest.matchAll(/^\s+-\s+([a-z]+:[a-z-]+)\s*$/gm)].map((m) => m[1]).sort();
-const expected = ['read:jira-work', 'storage:app', 'write:jira-work'];
+const expected = ['read:jira-work', 'report:personal-data', 'storage:app', 'write:jira-work'];
 if (JSON.stringify(scopes) !== JSON.stringify(expected)) fail(`manifest scopes changed (${scopes.join(', ')}): update 02-privacy-security.md and scope-justification.txt`);
 if (/^\s*external\s*:/m.test(manifest) || /^\s*remotes\s*:/m.test(manifest)) fail('manifest now has egress (external/remotes): the zero-egress statement in 03-data-flow.md is no longer true');
 if (!/editionsEnabled:\s*true/.test(manifest)) fail('manifest no longer enables editions: update 05-pricing-editions.md');

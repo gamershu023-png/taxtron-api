@@ -118,3 +118,11 @@ desk (https://ecosystem.atlassian.net). The app security questionnaire asks abou
 6. Review usually starts in 5 to 10 business days and takes 10 to 15 business days overall.
    Answer reviewer comments within a day. After approval: install the app from the public
    listing on a clean site to confirm it works, then check your payout details again.
+
+
+## What actually happened (18 Dec 2026)
+
+- Partner profile form (marketplace.atlassian.com > create vendor): name, description, logo, address (match the Udyam certificate), email, homepage, phone with country code (+91...), 24/7 emergency contact. SLA URL, support hours, support contacts are optional (Top Partner program).
+- After creation the top menu is Apps, Details, Team, Payment, Promotions, Security, Reports. Add the second account under **Team**.
+- **Payment** asks: bank name/address/postal code, SWIFT code (8-11 chars), optional intermediary bank, special handling, and **Tax ID** (PAN). Do it once a current account exists.
+- `forge install -e production` fails with "Installing a licensed app is not permitted" until the Marketplace listing is approved (expected). `forge deploy -e production` and `forge eligibility -e production` work and are what the reviewer needs.

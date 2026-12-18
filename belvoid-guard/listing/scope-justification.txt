@@ -1,4 +1,4 @@
-Belvoid Guard requests three scopes, the smallest set its features need. It has no egress permissions, no remotes and no web triggers, so no data leaves Atlassian.
+Belvoid Guard requests four scopes, the smallest set its features need. It has no egress permissions, no remotes and no web triggers, so no data leaves Atlassian.
 
 read:jira-work
 - Read the summary, description, environment and comments of an issue when Jira tells the app it was created, updated or commented on, so the detector can look for card numbers, secrets, IDs and emails.
@@ -14,5 +14,8 @@ write:jira-work
 storage:app
 - Keep the admin's settings, the per-issue list of tokens shown in the issue panel, and the audit log in Forge storage.
 - Keep the AES-256-GCM encrypted originals (Advanced edition) and the two app keys (vault key and audit signing key) in Forge secret storage.
+
+report:personal-data
+- Report the Atlassian account ids the app stores (audit-log actors, reveal list) to Atlassian's user privacy API weekly, and erase accounts that were closed.
 
 The app does not request manage:jira-configuration, read:jira-user or any other scope. The only call made as the signed-in user is the mypermissions admin check above.

@@ -78,7 +78,7 @@ reports the permission justification (250 to 5,000 chars) is now required. Fill 
 | 4 | Web triggers? | No | | |
 | 5 | Display conditions? | No; permission checks are in code | | |
 | 6 | Egress to external hosts? | **No** | | `manifest.yml` |
-| 7 | Scopes least privilege? | Yes: `read:jira-work`, `write:jira-work`, `storage:app` only; `manage:jira-configuration` from the original design was dropped | warning | `manifest.yml` |
+| 7 | Scopes least privilege? | Yes: `read:jira-work`, `write:jira-work`, `storage:app` and `report:personal-data` (weekly report of stored account ids to Atlassian's user privacy API) only; `manage:jira-configuration` from the original design was dropped | warning | `manifest.yml` |
 | 8 | Logs sensitive info? | No | warning | see A.3 |
 | 9 | Inputs validated and sanitized? | Yes | warning | |
 | 9a | Explain | Settings go through `sanitizeConfig` (types, lengths, project key pattern, 500-item caps, total size). Custom regex: max 120 chars, no nested quantifiers, at most one open-ended repeat, run on 2 KB chunks within a 250 ms budget. JQL is length-checked, then validated by Jira's own `jql/parse?validation=strict`. Token ids must match `^BV-[0-9A-Z]{4}$`. Issue ids must be numeric and come from context. URLs built with Forge's `route` tag (auto-encoding). | | `src/storage/configStore.js`, `src/engine/detector.js`, `src/handlers/adminResolvers.js` |

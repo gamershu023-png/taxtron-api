@@ -16,7 +16,7 @@ const EARLY = `mailto:${SUPPORT}?subject=Belvoid%20Guard%20early%20access`;
 export const PAGES = [
   { key: "home", file: "index.html", path: "/", name: "Home", title: "Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud", description: "Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian." },
   { key: "pricing", file: "pricing.html", path: "/pricing", name: "Pricing", title: "Pricing | Belvoid Guard", description: "Planned Belvoid Guard pricing: free for up to 10 users, Standard at $1.25 and Advanced at $1.75 per user per month, billed through the Atlassian Marketplace." },
-  { key: "security", file: "security.html", path: "/security", name: "Security", title: "Security and trust center | Belvoid Guard", description: "How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, three scopes, honest limits and vulnerability disclosure." },
+  { key: "security", file: "security.html", path: "/security", name: "Security", title: "Security and trust center | Belvoid Guard", description: "How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, four scopes, honest limits and vulnerability disclosure." },
   { key: "docs", file: "docs.html", path: "/docs", name: "Documentation", title: "Documentation | Belvoid Guard", description: "Setup guide, every Jira scope explained, every detection rule with examples, custom regex rules, retention policies with JQL examples, audit log, limits and troubleshooting." },
   { key: "compare", file: "compare.html", path: "/compare", name: "Compare", title: "Belvoid Guard compared with Atlassian Guard Premium and manual cleanup", description: "A fair, sourced comparison of Belvoid Guard, Atlassian Guard Premium content scanning, and cleaning up sensitive Jira data by hand, plus a checklist for judging any Marketplace app." },
   { key: "roadmap", file: "roadmap.html", path: "/roadmap", name: "Roadmap", title: "Roadmap | Belvoid Guard", description: "What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels." },
@@ -363,11 +363,12 @@ ${PRE_RELEASE}
 <p>Guard stores data only in Forge hosted storage, which Atlassian keeps in the region of your Jira site where <a href="https://developer.atlassian.com/platform/forge/data-residency">Forge data residency</a> applies. Because nothing is sent elsewhere, Guard adds no new data location to your setup.</p>
 
 <h2 id="scopes">Jira permissions</h2>
-<p>Guard asks for three scopes, the fewest that let it do its job. It does not ask for Jira configuration or admin scopes. Each one is explained in the <a href="/docs#scopes">documentation</a>:</p>
+<p>Guard asks for four scopes, the fewest that let it do its job. It does not ask for Jira configuration or admin scopes. Each one is explained in the <a href="/docs#scopes">documentation</a>:</p>
 <ul>
   <li><code>read:jira-work</code> to read issues, comments and attachments, run JQL searches, and check whether the person asking to reveal a value is a Jira administrator</li>
   <li><code>write:jira-work</code> to write masked text back, add the <code>belvoid-purged</code> label and remove expired attachments</li>
   <li><code>storage:app</code> to keep the vault, audit log and settings in Forge storage</li>
+  <li><code>report:personal-data</code> to report the Atlassian account ids Guard stores (audit-log actors and the reveal list) to Atlassian's user privacy API every 7 days, and to erase accounts that were closed</li>
 </ul>
 
 <h2 id="practices">Engineering practices</h2>
@@ -416,7 +417,7 @@ const privacy = docPage(P.privacy, {
 <ul>
   <li><strong>What it reads:</strong> issue descriptions, comments and attachment metadata in the projects your administrators enable, plus the issues matched by your retention policies.</li>
   <li><strong>Where it runs:</strong> only in Atlassian's Forge runtime. End-user data never leaves Atlassian's infrastructure and is never sent to Belvoid or anyone else.</li>
-  <li><strong>What it keeps:</strong> encrypted copies of masked values, an audit log (with the Atlassian account IDs of people who revealed values) and your settings, all in Forge storage for your site. See the <a href="/security#data">security page</a> for how long.</li>
+  <li><strong>What it keeps:</strong> encrypted copies of masked values, an audit log (with the Atlassian account IDs of people who revealed values, and no names or emails) and your settings, all in Forge storage for your site. Account IDs are reported to Atlassian every 7 days and erased when an account is closed. Originals are destroyed when their issue or comment is deleted. See the <a href="/security#data">security page</a> for how long.</li>
   <li><strong>What Belvoid can see:</strong> none of that content. We have no backend that receives it, and the app does not log issue content or detected values.</li>
   <li><strong>On uninstall:</strong> Atlassian deletes the app's Forge storage for your site according to its platform data retention rules.</li>
 </ul>
@@ -501,7 +502,7 @@ const docs = docPage(P.docs, {
 ${PRE_RELEASE}
 <h2 id="setup">Five-minute setup</h2>
 <ol>
-  <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace (or from the early-access link we send you) and approve the three scopes listed below.</li>
+  <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace (or from the early-access link we send you) and approve the four scopes listed below.</li>
   <li><strong>Open the admin page.</strong> Go to <em>Jira settings → Apps → Belvoid Guard</em>. The Overview tab shows your edition, how many values have been masked and the latest audit entries.</li>
   <li><strong>Choose projects.</strong> On the <em>Detection rules and allowlist</em> tab, protect all projects, only some, or all but some. Cards, secrets, government IDs and email addresses are on by default. Phone numbers are off by default because many service desks need them. Any category can be switched per project.</li>
   <li><strong>Try it.</strong> In a protected project, add a comment containing the test card number <code>4111 1111 1111 1111</code>. A few seconds later it becomes <code>[REDACTED:CARD:BV-xxxx]</code> and the issue panel shows the redaction. You can also paste text into <em>Preview redaction</em> on the admin page to see what would be masked, without saving anything.</li>
@@ -515,6 +516,7 @@ ${PRE_RELEASE}
     <tr><td><code>read:jira-work</code></td><td>Read issue summaries, descriptions and comments when they change, read small text attachments to check them, run the JQL searches in your retention policies, and check whether the person asking to reveal a value holds the Administer Jira permission.</td></tr>
     <tr><td><code>write:jira-work</code></td><td>Write the masked text back to the issue or comment, add the <code>belvoid-purged</code> label, and delete attachments when a policy says so.</td></tr>
     <tr><td><code>storage:app</code></td><td>Keep the encrypted vault, audit log, rules and policies in Forge storage for your site.</td></tr>
+    <tr><td><code>report:personal-data</code></td><td>Report the Atlassian account ids Guard stores (audit-log actors and the reveal list) to Atlassian's user privacy API weekly, and erase accounts that were closed.</td></tr>
   </tbody>
 </table></div>
 <p>That's all. The app asks for no Jira configuration or admin scopes and no external network access, so it cannot send data outside Atlassian. See <a href="/security">Security</a>.</p>
