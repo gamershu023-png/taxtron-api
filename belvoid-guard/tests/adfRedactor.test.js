@@ -82,6 +82,18 @@ test('drops a link mark whose href carries PII but keeps the text', () => {
   expect(findings).toHaveLength(1);
 });
 
+test('an auto-linked email (same value in text and mailto href) gives one token', () => {
+  const email = FIXTURES.email;
+  const input = doc(p(t('email '), t(email, [{ type: 'link', attrs: { href: `mailto:${email}` } }]), t('.')));
+  const { doc: out, findings } = redactAdf(input, detect, seqTokens());
+  expect(findings).toHaveLength(1);
+  expect(findings[0].category).toBe('EMAIL');
+  const text = out.content[0].content.map((n) => n.text).join('');
+  expect(text).toContain(`[REDACTED:EMAIL:${findings[0].tokenId}]`);
+  expect(JSON.stringify(out)).not.toContain(email);
+  expect(JSON.stringify(out)).not.toContain('"link"');
+});
+
 test('keeps a safe link untouched', () => {
   const input = doc(p(t('docs', [{ type: 'link', attrs: { href: 'https://belvoid.com/docs' } }])));
   const { doc: out, changed } = redactAdf(input, detect, seqTokens());

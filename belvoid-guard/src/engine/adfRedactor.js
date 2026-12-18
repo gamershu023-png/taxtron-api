@@ -49,6 +49,14 @@ export function redactText(text, detect, nextTokenId, field = 'text') {
   return { text: out, findings };
 }
 
+// Compares a value found in a link's href with one found in its visible text
+// (hrefs may be percent-encoded, e.g. mailto:jane%40example.org).
+function sameValueKey(value) {
+  let v = String(value || '');
+  try { v = decodeURIComponent(v); } catch { /* keep as is */ }
+  return v.trim().toLowerCase();
+}
+
 function redactUrl(url, detect, nextTokenId, field, findings) {
   if (typeof url !== 'string') return url;
   const r = redactText(url, detect, nextTokenId, field);
@@ -114,15 +122,20 @@ export function redactAdf(doc, detect, nextTokenId, field = 'description') {
     }
 
     if (node.type === 'text' && typeof node.text === 'string') {
+      const textStart = findings.length;
       const text = redactLeafText(node.text);
+      // Values already redacted in the visible text of this node. Jira auto-links emails
+      // and URLs, so the same value usually sits in the href too: one value, one token.
+      const shown = new Set(findings.slice(textStart).map((f) => sameValueKey(f.original)));
       let marks = node.marks;
       if (Array.isArray(marks)) {
         marks = marks.flatMap((mark) => {
           if (mark && mark.type === 'link' && mark.attrs && typeof mark.attrs.href === 'string') {
-            const before = findings.length;
-            const href = redactUrl(mark.attrs.href, detect, nextTokenId, field, findings);
+            const inHref = [];
+            const href = redactUrl(mark.attrs.href, detect, nextTokenId, field, inHref);
+            findings.push(...inHref.filter((f) => !shown.has(sameValueKey(f.original))));
             // A redacted href is no longer a valid link (e.g. mailto:), so drop the link mark.
-            if (findings.length !== before || href !== mark.attrs.href) return [];
+            if (inHref.length || href !== mark.attrs.href) return [];
           }
           return [mark];
         });
