@@ -31,7 +31,7 @@
 | 1 | Highlight 1 | Create SUP issue "Refund for order 8841", description: "Hi, my card 4111 1111 1111 1111 was charged twice. Reach me at jane.doe@example.org." Wait 10 s, reload. Open the Belvoid Privacy Status panel. | Description with `[REDACTED:CARD:BV-....]` and `[REDACTED:EMAIL:BV-....]`, panel with counts and token list | from `listing.json` highlight 1 |
 | 2 | Highlight 2 | Same issue, as admin click **Reveal original** on the CARD token. | Revealed value, the "Every reveal is recorded..." note | highlight 2 |
 | 3 | Highlight 3 | Admin page > Retention policies. New policy name "Closed support tickets 90 days", JQL `project = SUP AND statusCategory = Done AND resolved <= -90d`, click check. | "JQL is valid. About N issue(s) match today." | highlight 3 |
-| 4 | Extra (H1) | Comment on a KAN issue: "Deploy failed, using key AKIA… and IBAN GB82 WEST 1234 5698 7654 32". | Comment redacted with SECRET and GOVID tokens | Secrets and bank details in comments are masked too, so build logs pasted into tickets stop leaking cloud keys. |
+| 4 | Extra (H1) | Comment on a fresh SUP issue: "Customer called back. Card 5555 5555 5555 4444, SSN 536-22-1234, PAN ABCPE1234F, email jane.doe@example.org." | Comment redacted with CARD, GOVID and EMAIL tokens | Comments are covered too: cards, government IDs and emails typed or pasted into a comment are masked seconds after posting. |
 | 5 | Extra (H1) | Admin page > Detection rules and allowlist; type `Employee EMP-123456` in the test box. | Category toggles + custom rule preview | Turn categories on per project, allow known values, and add your own patterns. The rule tester shows exactly what would be masked before you save. |
 | 6 | Extra (H3) | Admin page > Audit log, open the CSV export box. | Rows of redact, reveal, config-change; CSV text | Every redaction, reveal and purge is logged with who and when, and signed so edits are detectable. Copy the CSV for your auditor. |
 | 7 | Extra (H2) | Overview tab | Totals + "Zero egress" message | Overview of what was masked across the site. Everything runs on Atlassian Forge: no data leaves your Jira site. |
@@ -54,3 +54,4 @@ After a retention run (next daily run, or wait a day) add:
 - Issues made through an API connector show "Claude" as the comment author. Type comments yourself.
 - Values must match real patterns: use exactly the fake values above (`AKIAIOSFODNN7EXAMPLE`, `GB82 WEST 1234 5698 7654 32`).
 - Windows Snipping Tool (Win+Shift+S) plus Ctrl+minus zoom to 80 percent works; crop to 920 x 450 afterwards.
+- Jira masks secrets (AWS, GitHub tokens) typed in its own editor with dots before the app sees them, so do not use secrets in UI-typed shots. Posting through the API still reaches Belvoid as SECRET tokens.
