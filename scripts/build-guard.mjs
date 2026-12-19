@@ -2,7 +2,8 @@
 // by middleware.js). One shared header/footer, no external requests, no cookies, no analytics.
 //   node scripts/build-guard.mjs          write the pages
 //   node scripts/build-guard.mjs --check  fail if a page is out of date (CI / tests)
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { sriYantraSvg, guardYantraSvg, GUARD_LAYERS } from "./guard-yantra.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,12 +11,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "guard");
 const SITE = "https://belvoid.com";
 const SUPPORT = "bliss@belvoid.com";
-const UPDATED = "18 December 2026";
-const EARLY = `mailto:${SUPPORT}?subject=Belvoid%20Guard%20early%20access`;
+const UPDATED = "19 December 2026";
+const SUBMITTED = "19 December 2026";
+const EARLY = `mailto:${SUPPORT}?subject=Belvoid%20Guard%20launch%20access`;
 
 export const PAGES = [
   { key: "home", file: "index.html", path: "/", name: "Home", title: "Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud", description: "Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian." },
-  { key: "pricing", file: "pricing.html", path: "/pricing", name: "Pricing", title: "Pricing | Belvoid Guard", description: "Planned Belvoid Guard pricing: free for up to 10 users, Standard at $1.25 and Advanced at $1.75 per user per month, billed through the Atlassian Marketplace." },
+  { key: "pricing", file: "pricing.html", path: "/pricing", name: "Pricing", title: "Pricing | Belvoid Guard", description: "Belvoid Guard pricing: free for up to 10 users, Standard at $1.25 per user per month (pending Marketplace approval) and a planned Advanced edition at $1.75, billed through the Atlassian Marketplace." },
   { key: "security", file: "security.html", path: "/security", name: "Security", title: "Security and trust center | Belvoid Guard", description: "How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, four scopes, honest limits and vulnerability disclosure." },
   { key: "docs", file: "docs.html", path: "/docs", name: "Documentation", title: "Documentation | Belvoid Guard", description: "Setup guide, every Jira scope explained, every detection rule with examples, custom regex rules, retention policies with JQL examples, audit log, limits and troubleshooting." },
   { key: "compare", file: "compare.html", path: "/compare", name: "Compare", title: "Belvoid Guard compared with Atlassian Guard Premium and manual cleanup", description: "A fair, sourced comparison of Belvoid Guard, Atlassian Guard Premium content scanning, and cleaning up sensitive Jira data by hand, plus a checklist for judging any Marketplace app." },
@@ -36,6 +38,7 @@ const ORG = { "@type": "Organization", "@id": SITE + "/#org", name: "Belvoid", u
 
 function layout(page, body, { faq } = {}) {
   const nav = [
+    ["/#try", "Try it", "hide-sm"],
     ["/pricing", "Pricing"],
     ["/security", "Security"],
     ["/docs", "Docs"],
@@ -76,11 +79,11 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonica
 <meta name="twitter:image" content="${SITE}/guard/og-belvoid-guard.png">
 <meta name="twitter:title" content="${esc(page.title)}">
 <meta name="twitter:description" content="${esc(page.description)}">
-<meta name="theme-color" content="#0b1018">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/guard/guard.css">${ld}
+<link rel="stylesheet" href="/guard/guard.css">${page.key === "home" ? '\n<link rel="modulepreload" href="/guard/engine/detector.js">\n<script type="module" src="/guard/home.js"></script>' : ""}${ld}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -89,7 +92,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonica
     <a class="brand" href="/" aria-label="Belvoid Guard home">${MARK}<span>Belvoid Guard</span> <small>FOR JIRA CLOUD</small></a>
     <nav class="nav" aria-label="Main">
       ${nav}
-      <a class="btn btn-solid hide-sm" href="${EARLY}">Early access</a>
+      <a class="btn btn-solid hide-sm" href="/support">Contact</a>
     </nav>
   </div>
 </header>
@@ -101,7 +104,7 @@ ${body.trim()}
     <div class="foot">
       <div>
         <a class="brand" href="/">${MARK}Belvoid Guard</a>
-        <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge. Coming to the Atlassian Marketplace.</p>
+        <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge by Belvoid, an independent vendor. Submitted to the Atlassian Marketplace, pending review.</p>
       </div>
       <div><p class="foot-h">Product</p><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/compare">Compare</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a></div>
       <div><p class="foot-h">Trust</p><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/docs#limits">Known limits</a></div>
@@ -135,13 +138,14 @@ ${content.trim()}
 </div>`);
 }
 
-const PRE_RELEASE = `<div class="callout"><strong>Pre-release.</strong> Belvoid Guard is in development and is not yet listed on the Atlassian Marketplace. This page describes how the app is built and how it will behave at launch. Early-access installs are available on request at <a href="mailto:${SUPPORT}">${SUPPORT}</a>.</div>`;
+const PRE_RELEASE = `<div class="callout"><strong>Pending Marketplace approval.</strong> Belvoid Guard was submitted to the Atlassian Marketplace on ${SUBMITTED} and is waiting for Atlassian's review. This page describes the submitted version. To hear the day it's listed, email <a href="${EARLY}">${SUPPORT}</a>.</div>`;
 
 const faqHtml = (items) => items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("\n    ");
 
 const HOME_FAQ = [
   ["Does any Jira data leave Atlassian?", "No. Guard is a Forge app with no external domains in its manifest, no remote backend and no Connect modules. It reads and writes your Jira data only through Atlassian's own APIs and stores what it keeps in Forge storage on Atlassian's infrastructure. Belvoid has no server that receives your data."],
-  ["Is it on the Atlassian Marketplace yet?", `Not yet. Belvoid Guard is in development and will be submitted to the Atlassian Marketplace for review. If you'd like to try it early on a Jira Cloud site, email <a href="${EARLY}">${SUPPORT}</a>.`],
+  ["Is it on the Atlassian Marketplace yet?", `It has been submitted and is waiting for Atlassian's review, which usually takes two to three weeks. Until it's listed it can't be installed. Email <a href="${EARLY}">${SUPPORT}</a> and we'll tell you the day it goes live.`],
+  ["Is Belvoid part of Atlassian?", "No. Belvoid is an independent software vendor. Belvoid Guard is built on Atlassian's Forge platform and sold through the Atlassian Marketplace, but Belvoid is not affiliated with or endorsed by Atlassian."],
   ["Can a redacted value be recovered?", "On the Advanced plan, yes, by a Jira administrator or someone an administrator names. The original is encrypted with AES-256-GCM in your site's Forge storage, and every reveal is written to the audit log before the value is shown. On Standard there is no vault, so redaction can't be undone. Values removed by a retention policy are gone for good."],
   ["Does it remove the value from the issue history?", "No, and no app can. Redaction is an edit, so Jira's History tab still shows the earlier text to people who can see the issue. Guard also runs a few seconds after a save, so Jira may already have sent the original in a notification email. See <a href=\"/docs#limits\">known limits</a>."],
   ["Will it break my tickets' formatting?", "No. Jira stores text in Atlassian Document Format. Guard only changes the text pieces that contain a match, so tables, panels, mentions and links stay as they were."],
@@ -149,60 +153,148 @@ const HOME_FAQ = [
   ["Does Belvoid hold SOC 2 or ISO 27001 certification?", "Not today, and we won't claim it until it's true. Guard is designed to help you meet your own SOC 2, ISO 27001, HIPAA and GDPR obligations by keeping sensitive data out of tickets and giving you an exportable audit trail."]
 ];
 
+
+const PRICE_CARDS = `<div class="grid-3">
+      <div class="card price">
+        <span class="tag">Free</span>
+        <div class="amount">$0</div><div class="per">up to 10 users</div>
+        <p class="muted">Everything in Standard, for small teams. Atlassian applies it automatically.</p>
+      </div>
+      <div class="card price featured">
+        <span class="tag">Standard <span class="badge live">In submitted listing</span></span>
+        <div class="amount">$1.25</div><div class="per">per user per month, pending approval</div>
+        <ul>
+          <li>Real-time masking of summaries, descriptions, environment and comments</li>
+          <li>Jira and Jira Service Management</li>
+          <li>Allowlists, per-project settings, custom rules</li>
+          <li>30-day audit log and CSV export</li>
+        </ul>
+      </div>
+      <div class="card price">
+        <span class="tag">Advanced <span class="badge plan">Planned</span></span>
+        <div class="amount">$1.75</div><div class="per">per user per month, planned</div>
+        <ul>
+          <li>Everything in Standard</li>
+          <li>AES-256-GCM vault with admin-only, audited reveal</li>
+          <li>Daily JQL retention, with attachment deletion</li>
+          <li>Audit log kept while installed</li>
+        </ul>
+      </div>
+    </div>`;
+
+const STATUS_TABLE = `<div class="table-wrap"><table>
+      <thead><tr><th>Step</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>App built and tested on Jira Cloud</td><td>Done</td></tr>
+        <tr><td>Atlassian "Runs on Atlassian" eligibility check</td><td>Passed</td></tr>
+        <tr><td>Submitted to the Atlassian Marketplace</td><td>Done, ${SUBMITTED}</td></tr>
+        <tr><td>Atlassian review and approval</td><td>Pending (usually 10 to 15 business days)</td></tr>
+        <tr><td>Public listing and installs</td><td>After approval</td></tr>
+        <tr><td>Advanced edition</td><td>Planned, needs Atlassian to enable editions</td></tr>
+      </tbody>
+    </table></div>`;
+
 /* ---------------------------------------------------------------- Home */
+const CHECK = `<svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const SAMPLE = `Customer: I was charged twice on 4111 1111 1111 1111.
+Please refund to the same card. Email me at priya.k@example.com
+or call +91 98765 43210.
+
+Agent: Verified PAN ABCPE1234F and IBAN GB82 WEST 1234 5698 7654 32.
+US contractor SSN on file: 512-46-8823.
+
+Dev: retried with aws_access_key_id = AKIAZ7QW3RTX9KLM2PVB
+Order 4111 1111 1111 1112 is left alone: it fails the Luhn check.`;
+const CATS = [["CARD", "Cards", true], ["SECRET", "Secrets", true], ["GOVID", "Government IDs", true], ["EMAIL", "Email", true], ["PHONE", "Phone", false]];
+
 const home = `
-<section class="hero first">
+<section class="hero">
   <div class="wrap">
-    <div>
-      <p class="eyebrow">For Jira Cloud and Jira Service Management</p>
-      <h1>Redact PII and secrets in Jira. Your data never leaves Atlassian.</h1>
-      <p class="lead">Belvoid Guard finds card numbers, API keys, government IDs and personal data in issues and comments, masks them in place, and purges stale tickets on a schedule you set. It runs entirely on Atlassian Forge, with no external servers and no outbound network calls.</p>
-      <div class="cta">
-        <a class="btn btn-solid" href="${EARLY}">Request early access</a>
-        <a class="btn btn-line" href="/security">Read the security model</a>
-      </div>
-      <p class="status"><span class="dot" aria-hidden="true"></span>In development. Coming to the Atlassian Marketplace.</p>
+    <div class="hero-yantra">${sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" })}</div>
+    <a class="pill" href="#status"><span class="dot" aria-hidden="true"></span>Submitted to the Atlassian Marketplace. Pending review.</a>
+    <h1>Sensitive data out of Jira. Nothing out of Atlassian.</h1>
+    <p class="lead">Belvoid Guard masks card numbers, API keys, government IDs and personal data in Jira issues and comments, and clears old tickets on a schedule. It runs entirely on Atlassian Forge, with no servers of ours and no outbound calls.</p>
+    <div class="cta">
+      <a class="btn btn-solid" href="#try">Try the detector</a>
+      <a class="btn btn-line" href="/security">How we keep data safe</a>
     </div>
-    <figure style="margin:0">
-      <div class="issue" role="img" aria-label="Illustration: a Jira Service Management ticket where a card number, an API key and an email address have been replaced with redaction tokens">
-        <div class="issue-bar"><b>SUP-4821</b> Refund not received · Jira Service Management</div>
-        <div class="issue-body">
-          <div class="comment"><div class="avatar">PK</div><div><div class="who"><b>Priya K.</b> · customer</div>I was charged twice on card <span class="tok">[REDACTED:CARD:BV-7Q2F]</span>. Please refund to the same card. My email is <span class="tok">[REDACTED:EMAIL:BV-K91D]</span>.</div></div>
-          <div class="comment"><div class="avatar">DM</div><div><div class="who"><b>Dev M.</b> · agent</div>Tried the payments API with <span class="tok">[REDACTED:SECRET:BV-3XA8]</span>, refund is queued.</div></div>
-        </div>
-        <div class="issue-foot"><span class="ok">3 values masked · originals in encrypted vault</span><span>SHA-256 a41f…9c0e</span></div>
-      </div>
-      <figcaption class="caption">Illustration of the issue view after Belvoid Guard has scanned a ticket.</figcaption>
-    </figure>
+    <div class="trust">
+      <div><b>${CHECK}Zero egress</b><span>No external domains in the app manifest. Nothing to send data to.</span></div>
+      <div><b>${CHECK}Four scopes</b><span>Read and write Jira work, app storage, personal-data reporting. <a href="/docs#scopes">See why</a>.</span></div>
+      <div><b>${CHECK}Encrypted originals</b><span>AES-256-GCM vault inside your site's Forge storage (Advanced).</span></div>
+      <div><b>${CHECK}No tracking here</b><span>This website sets no cookies and loads no third-party scripts.</span></div>
+    </div>
   </div>
 </section>
 
-<section id="how">
+<section id="try" class="tint">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Try it in your browser</p>
+      <h2>Paste a ticket. See what Guard would mask.</h2>
+      <p class="lead">This box runs the same detector code as the app, right here on this page. What you type is never sent anywhere. The sample uses test values only.</p>
+    </div>
+    <fieldset class="cats" id="pg-cats">
+      <legend>Detect</legend>
+      ${CATS.map(([v, l, on]) => `<label><input type="checkbox" value="${v}"${on ? " checked" : ""}> ${l}</label>`).join("\n      ")}
+    </fieldset>
+    <div class="play">
+      <div class="play-pane">
+        <div class="play-head"><label for="pg-in">Ticket text</label><span><button type="button" id="pg-reset">Sample</button> <button type="button" id="pg-clear">Clear</button></span></div>
+        <textarea id="pg-in" spellcheck="false" autocomplete="off">${esc(SAMPLE)}</textarea>
+      </div>
+      <div class="play-pane">
+        <div class="play-head"><span>After Belvoid Guard</span></div>
+        <pre class="play-out" id="pg-out" aria-live="polite">${esc(SAMPLE)}</pre>
+        <div class="play-foot"><span id="pg-stats">Load the page with JavaScript on to run the detector.</span><span class="safe">${CHECK}Runs locally. Nothing is uploaded.</span></div>
+      </div>
+    </div>
+    <p class="play-note">Phone numbers are off by default in the app too, because order and ticket numbers often look like phone numbers. In Jira, Guard also keeps the original in an encrypted vault on Advanced, and writes every change to the audit log.</p>
+  </div>
+</section>
+
+<section id="yantra">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">The Guard yantra</p>
+      <h2>Protection in layers, around the thing that matters.</h2>
+      <p class="lead">A yantra is a diagram of concentric layers around a single point. Ours maps exactly how Belvoid Guard is built. Point at a layer to see where it sits.</p>
+    </div>
+    <div class="gy">
+      ${guardYantraSvg()}
+      <ol class="gy-list">
+        ${GUARD_LAYERS.map(([k, t, d], i) => `<li data-l="${k}" tabindex="0"><span class="n" aria-hidden="true">${i === 0 ? "•" : i + 1}</span><div><b>${t}</b><span>${d}</span></div></li>`).join("\n        ")}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="tint">
   <div class="wrap">
     <div class="sec-head">
       <p class="eyebrow">Two compliance jobs, one app</p>
-      <h2>Mask sensitive data as it arrives. Void it when it's no longer needed.</h2>
+      <h2>Mask it when it arrives. Clear it when it's no longer needed.</h2>
       <p class="lead">Most teams handle redaction and retention with separate tools, or by hand. Belvoid Guard does both inside your Jira site.</p>
     </div>
     <div class="grid-2">
       <div class="card">
-        <span class="tag">Real-time redaction and vault</span>
-        <h3>Catch it the moment it's posted</h3>
-        <p class="muted">Seconds after an issue is created or updated, or a comment is added or edited, Guard scans the text and replaces sensitive values with tokens. The original value is encrypted and kept in your site's Forge storage so an authorized admin can reveal it if there's a real need.</p>
+        <span class="tag">Real-time redaction</span>
+        <h3>Caught seconds after it's posted</h3>
+        <p class="muted">When an issue is created or edited, or a comment is added, Guard scans the text and replaces sensitive values with tokens. On Advanced, the original is encrypted and kept in your site's Forge storage for an authorized reveal.</p>
         <ul>
-          <li>Works on summaries, descriptions and comments in Jira and JSM</li>
+          <li>Summary, description, environment and comments, in Jira and JSM</li>
           <li>Keeps tables, mentions, links and formatting intact</li>
-          <li>AES-256-GCM encrypted originals, reveal limited to admins</li>
+          <li>Reveal limited to Jira admins and people you name</li>
           <li>Small text attachments are checked and flagged for review</li>
-          <li>Every reveal is written to an audit log</li>
+          <li>Every mask and reveal is written to the audit log</li>
         </ul>
       </div>
       <div class="card">
-        <span class="tag">Scheduled data retention</span>
-        <h3>Purge what you no longer need</h3>
-        <p class="muted">Write a retention policy in JQL, such as resolved support tickets older than 90 days. Each day Guard finds the matching issues, scrubs the fields you chose, can delete expired attachments, and records a SHA-256 certificate of what it did.</p>
+        <span class="tag">Scheduled retention</span>
+        <h3>Old tickets cleared on your schedule</h3>
+        <p class="muted">Write a retention policy in JQL, such as resolved support tickets older than 90 days. Each day Guard finds the matching issues, scrubs the fields you chose, can delete expired attachments, and records a SHA-256 certificate.</p>
         <ul>
-          <li>Policies written in plain JQL</li>
+          <li>Policies in plain JQL</li>
           <li>Runs daily in batches, safe to re-run</li>
           <li>Labels purged issues <code>belvoid-purged</code></li>
           <li>CSV export of the audit log for your auditors</li>
@@ -217,7 +309,7 @@ const home = `
     <div class="sec-head">
       <p class="eyebrow">Zero-egress architecture</p>
       <h2>Everything runs inside Atlassian's Forge platform.</h2>
-      <p class="lead">Detection, encryption, audit logging and scheduled purging all run as Forge functions on Atlassian's infrastructure. The app declares no external domains, no remote backends and no Connect modules, so there is nowhere for your data to go.</p>
+      <p class="lead">Detection, encryption, audit logging and scheduled purging all run as Forge functions on Atlassian's infrastructure. The app declares no external domains, no remote backend and no Connect modules, so there is nowhere for your data to go.</p>
     </div>
     <div class="boundary">
       <span class="boundary-label">Atlassian Cloud boundary</span>
@@ -238,6 +330,23 @@ const home = `
   </div>
 </section>
 
+<section id="never" class="tint">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Our promises</p>
+      <h2>What Belvoid will never do.</h2>
+    </div>
+    <div class="never">
+      <div><b>Never see your tickets</b><span>We run no server that receives Jira data. Support works from the token, not the value.</span></div>
+      <div><b>Never send text to AI</b><span>Detection is deterministic code. No model, ours or anyone's, reads your issues.</span></div>
+      <div><b>Never sell or share data</b><span>There's nothing to sell: the app keeps what it stores inside your own Jira site.</span></div>
+      <div><b>Never claim what isn't true</b><span>No certification badges we haven't earned. Known limits are <a href="/docs#limits">written down</a>.</span></div>
+      <div><b>Never handle your payment</b><span>Atlassian bills you through the Marketplace, on your usual invoice.</span></div>
+      <div><b>Never keep data after you leave</b><span>Uninstall, and Atlassian deletes the app's Forge storage, vault included.</span></div>
+    </div>
+  </div>
+</section>
+
 <section id="detection">
   <div class="wrap">
     <div class="sec-head">
@@ -249,63 +358,49 @@ const home = `
       <thead><tr><th>Category</th><th>How it's confirmed</th><th>Replaced with</th></tr></thead>
       <tbody>
         <tr><td>Payment cards</td><td>13 to 19 digits that pass the Luhn checksum</td><td><code>[REDACTED:CARD:BV-xxxx]</code></td></tr>
-        <tr><td>Cloud and API secrets</td><td>Known prefixes (AWS <code>AKIA</code>, Stripe <code>sk_live_</code>, GitHub <code>ghp_</code>, JWTs) plus high-entropy check</td><td><code>[REDACTED:SECRET:BV-xxxx]</code></td></tr>
-        <tr><td>Government IDs</td><td>US SSN with valid ranges, UK National Insurance, IBAN with mod-97 check, India PAN and Aadhaar</td><td><code>[REDACTED:GOVID:BV-xxxx]</code></td></tr>
-        <tr><td>Contact details</td><td>Email addresses and international phone numbers, switchable per project</td><td><code>[REDACTED:EMAIL:BV-xxxx]</code></td></tr>
+        <tr><td>Cloud and API secrets</td><td>Known prefixes (AWS <code>AKIA</code>, Stripe <code>sk_live_</code>, GitHub <code>ghp_</code>, JWTs and dozens more) plus an entropy check</td><td><code>[REDACTED:SECRET:BV-xxxx]</code></td></tr>
+        <tr><td>Government and bank IDs</td><td>US SSN with valid ranges, UK National Insurance, IBAN with mod-97, India PAN and Aadhaar (Verhoeff), and more</td><td><code>[REDACTED:GOVID:BV-xxxx]</code></td></tr>
+        <tr><td>Contact details</td><td>Email addresses on by default; phone numbers off by default, switchable</td><td><code>[REDACTED:EMAIL:BV-xxxx]</code></td></tr>
         <tr><td>Your own rules</td><td>Admin-defined patterns with length and time limits</td><td><code>[REDACTED:CUSTOM:BV-xxxx]</code></td></tr>
       </tbody>
     </table></div>
+    <p class="note">The full list, with examples, is in the <a href="/docs#detection">documentation</a>.</p>
   </div>
 </section>
 
-<section id="pricing">
+<section id="pricing" class="tint">
   <div class="wrap">
     <div class="sec-head">
       <p class="eyebrow">Pricing</p>
       <h2>Free for small teams. Simple per-user pricing after that.</h2>
-      <p class="lead">Billing will run through the Atlassian Marketplace, on your existing Atlassian invoice.</p>
+      <p class="lead">Billed by Atlassian through the Marketplace, on your existing Atlassian invoice.</p>
     </div>
-    <div class="grid-3">
-      <div class="card price">
-        <span class="tag">Free</span>
-        <div class="amount">$0</div><div class="per">up to 10 users, forever</div>
-        <p class="muted">Everything in Standard for small teams.</p>
-      </div>
-      <div class="card price">
-        <span class="tag">Standard</span>
-        <div class="amount">$1.25</div><div class="per">per user per month</div>
-        <ul>
-          <li>Real-time redaction of issues and comments</li>
-          <li>Jira and Jira Service Management</li>
-          <li>30-day audit log</li>
-        </ul>
-      </div>
-      <div class="card price featured">
-        <span class="tag">Advanced</span>
-        <div class="amount">$1.75</div><div class="per">per user per month</div>
-        <ul>
-          <li>Everything in Standard</li>
-          <li>Encrypted vault with admin-only, audited reveal</li>
-          <li>Scheduled JQL retention and attachment purge</li>
-          <li>Unlimited CSV compliance exports</li>
-        </ul>
-      </div>
-    </div>
-    <p class="note">Planned launch pricing in US dollars. Final prices will be the ones shown on the Atlassian Marketplace listing. <a href="/pricing">See the full plan comparison</a>.</p>
+    ${PRICE_CARDS}
+    <p class="note">US dollars per user per month. Prices are pending: they take effect when Atlassian approves the listing. Advanced is planned and needs Atlassian to enable editions for the app. <a href="/pricing">Full plan comparison</a>.</p>
   </div>
 </section>
 
-<section id="faq">
-  <div class="wrap" style="max-width:820px">
+<section id="status">
+  <div class="wrap narrow">
+    <div class="sec-head">
+      <p class="eyebrow">Where we are</p>
+      <h2>Launch status</h2>
+    </div>
+    ${STATUS_TABLE}
+  </div>
+</section>
+
+<section id="faq" class="tint">
+  <div class="wrap narrow">
     <div class="sec-head"><p class="eyebrow">Questions</p><h2>Before you install</h2></div>
     ${faqHtml(HOME_FAQ)}
   </div>
 </section>
 
 <section>
-  <div class="wrap" style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
-    <div><h2 style="margin:0 0 6px">Want Guard on your Jira site first?</h2><p class="muted" style="margin:0">Tell us your Jira Cloud site and team size. We reply within 24 to 48 business hours.</p></div>
-    <a class="btn btn-solid" href="${EARLY}">Request early access</a>
+  <div class="wrap band">
+    <div><h2>Want to know the day it's live?</h2><p class="muted">Tell us your Jira Cloud site and team size. A person replies within 24 to 48 business hours.</p></div>
+    <a class="btn btn-solid" href="${EARLY}">Get launch access</a>
   </div>
 </section>`;
 
@@ -502,7 +597,7 @@ const docs = docPage(P.docs, {
 ${PRE_RELEASE}
 <h2 id="setup">Five-minute setup</h2>
 <ol>
-  <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace (or from the early-access link we send you) and approve the four scopes listed below.</li>
+  <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace once the listing is approved, and approve the four scopes listed below.</li>
   <li><strong>Open the admin page.</strong> Go to <em>Jira settings → Apps → Belvoid Guard</em>. The Overview tab shows your edition, how many values have been masked and the latest audit entries.</li>
   <li><strong>Choose projects.</strong> On the <em>Detection rules and allowlist</em> tab, protect all projects, only some, or all but some. Cards, secrets, government IDs and email addresses are on by default. Phone numbers are off by default because many service desks need them. Any category can be switched per project.</li>
   <li><strong>Try it.</strong> In a protected project, add a comment containing the test card number <code>4111 1111 1111 1111</code>. A few seconds later it becomes <code>[REDACTED:CARD:BV-xxxx]</code> and the issue panel shows the redaction. You can also paste text into <em>Preview redaction</em> on the admin page to see what would be masked, without saving anything.</li>
@@ -692,8 +787,8 @@ const support = docPage(P.support, {
   toc: [["contact", "Contact"], ["sla", "Response times"], ["include", "What to include"], ["common", "Common problems"], ["security", "Security reports"], ["status", "Status"], ["changelog", "Changelog"]],
   content: `
 <h2 id="contact">Contact</h2>
-<p><a class="btn btn-solid" href="mailto:${SUPPORT}?subject=Belvoid%20Guard%20support" style="color:#0b1018;text-decoration:none">Email ${SUPPORT}</a></p>
-<p>Early access: email us with <strong>Early access</strong> in the subject and tell us your Jira Cloud site and team size.</p>
+<p><a class="btn btn-solid" href="mailto:${SUPPORT}?subject=Belvoid%20Guard%20support">Email ${SUPPORT}</a></p>
+<p>Launch access: Belvoid Guard is waiting for Atlassian Marketplace approval. Email us with <strong>Launch access</strong> in the subject, tell us your Jira Cloud site and team size, and we'll tell you the day it's listed.</p>
 
 <h2 id="sla">Response times</h2>
 <div class="table-wrap"><table>
@@ -729,48 +824,21 @@ const support = docPage(P.support, {
 
 /* ---------------------------------------------------------------- Pricing */
 const PRICING_FAQ = [
-  ["Are these the final prices?", "They're our planned launch prices. The Atlassian Marketplace listing will show the final ones, and Atlassian will bill you for them."],
+  ["Are these the final prices?", "Standard and the free tier are the prices in the listing we submitted, pending Atlassian's approval. Advanced is planned. The Atlassian Marketplace listing always shows the final prices, and Atlassian bills you for them."],
   ["How does the free tier work?", "Sites with up to 10 Jira users pay nothing and get everything in Standard. Atlassian sets this up as part of the Marketplace pricing, so there's nothing to claim."],
   ["Who bills me?", "Atlassian, through the Marketplace, on the same invoice as your other Atlassian apps. Belvoid never handles your payment details."],
   ["Can I switch between Standard and Advanced?", "Yes. Editions are changed in your Atlassian admin. Moving down from Advanced turns off the vault and retention, and values already masked can no longer be revealed through the app."],
-  ["Is there a trial?", "Atlassian Marketplace apps normally come with a free trial. Before launch, early access is arranged by email."]
+  ["Is there a trial?", "Atlassian Marketplace apps come with a free trial, started from the listing once it's approved. Sites with up to 10 users don't need one: they pay nothing."]
 ];
 const pricing = layout(P.pricing, `
 <div class="doc-head"><div class="wrap">
   <p class="eyebrow">Pricing</p>
   <h1>Free for small teams. Per user after that.</h1>
-  <p class="lead">Planned launch pricing for Belvoid Guard, billed by Atlassian through the Marketplace. Prices are in US dollars per user per month.</p>
+  <p class="lead">Belvoid Guard is billed by Atlassian through the Marketplace. Prices are in US dollars per user per month, and take effect when Atlassian approves the listing.</p>
 </div></div>
-<section class="first"><div class="wrap">
-  <div class="grid-3">
-    <div class="card price">
-      <span class="tag">Free</span>
-      <div class="amount">$0</div><div class="per">up to 10 users</div>
-      <p class="muted">Everything in Standard, for small teams.</p>
-      <a class="btn btn-line" href="${EARLY}">Request early access</a>
-    </div>
-    <div class="card price">
-      <span class="tag">Standard</span>
-      <div class="amount">$1.25</div><div class="per">per user per month, planned</div>
-      <ul>
-        <li>Real-time masking of summaries, descriptions and comments</li>
-        <li>Attachment flagging</li>
-        <li>Allowlists, per-project settings, custom rules</li>
-        <li>30-day audit log and CSV export</li>
-      </ul>
-    </div>
-    <div class="card price featured">
-      <span class="tag">Advanced</span>
-      <div class="amount">$1.75</div><div class="per">per user per month, planned</div>
-      <ul>
-        <li>Everything in Standard</li>
-        <li>AES-256-GCM vault with admin-only, audited reveal</li>
-        <li>Daily JQL retention, with attachment deletion</li>
-        <li>Audit log kept while installed, full CSV export</li>
-      </ul>
-    </div>
-  </div>
-  <p class="note">Planned prices, not yet live. The Atlassian Marketplace listing will show the final prices and any volume tiers.</p>
+<section><div class="wrap">
+  ${PRICE_CARDS}
+  <p class="note">Standard is the price in the listing we submitted on ${SUBMITTED}, pending Atlassian's approval. Advanced is planned: it needs Atlassian to enable editions for the app. The Marketplace listing always shows the final prices and any volume tiers.</p>
 </div></section>
 <section><div class="wrap">
   <div class="sec-head"><p class="eyebrow">Compare plans</p><h2>What each edition includes</h2></div>
@@ -812,8 +880,8 @@ const compare = docPage(P.compare, {
     <tr><td>Removes it from Jira history</td><td>No</td><td>Yes, per Atlassian's article</td><td>No</td></tr>
     <tr><td>Scheduled retention by JQL</td><td>Yes, on Advanced</td><td>Not described in the sources below</td><td>No</td></tr>
     <tr><td>Covers Confluence</td><td>Not yet (<a href="/roadmap">planned</a>)</td><td>Yes</td><td>-</td></tr>
-    <tr><td>How you buy it</td><td>Marketplace app, per user (planned)</td><td>Atlassian Guard subscription</td><td>Staff time</td></tr>
-    <tr><td>Status</td><td>Pre-release</td><td>Generally available</td><td>-</td></tr>
+    <tr><td>How you buy it</td><td>Marketplace app, per user (pending approval)</td><td>Atlassian Guard subscription</td><td>Staff time</td></tr>
+    <tr><td>Status</td><td>Submitted, pending Marketplace approval</td><td>Generally available</td><td>-</td></tr>
   </tbody>
 </table></div>
 <p class="meta">Checked 18 December 2026 against the public sources listed below. Products change: check the current docs before you decide.</p>
@@ -853,21 +921,22 @@ const roadmap = docPage(P.roadmap, {
   intro: "Where Belvoid Guard is today and what we plan to build. Plans can change. Nothing below is promised until it ships and appears in the changelog.",
   toc: [["built", "Built"], ["next", "Next"], ["planned", "Planned"], ["ideas", "Suggest something"]],
   content: `
-<h2 id="built">Built (in testing, not yet released)</h2>
+<h2 id="built">Built and submitted</h2>
 <ul>
   <li>Real-time masking of summaries, descriptions, environment and comments in Jira and Jira Service Management</li>
   <li>Detection for cards, cloud and API secrets, government and bank IDs, email, phone, and custom rules</li>
-  <li>AES-256-GCM vault with admin-only, audited reveal</li>
+  <li>AES-256-GCM vault with audited reveal for Jira admins and people you name</li>
   <li>Daily JQL retention with attachment deletion and SHA-256 certificates</li>
   <li>Signed, append-only audit log with CSV export</li>
   <li>Retry queue so a failed scan is picked up by the daily job</li>
+  <li>Passed Atlassian's Runs on Atlassian eligibility check; submitted to the Atlassian Marketplace on ${SUBMITTED}</li>
 </ul>
 
 <h2 id="next">Next</h2>
 <ul>
-  <li>First test pass on a live Jira Cloud site, then early-access installs</li>
-  <li>Atlassian's <code>forge eligibility</code> check for Runs on Atlassian</li>
-  <li>Submission to the Atlassian Marketplace</li>
+  <li>Atlassian Marketplace review and approval</li>
+  <li>Public listing, free trials and the free tier for sites up to 10 users</li>
+  <li>Advanced edition, once Atlassian enables editions for the app</li>
 </ul>
 
 <h2 id="planned">Planned</h2>
@@ -889,9 +958,22 @@ const roadmap = docPage(P.roadmap, {
 const changelog = docPage(P.changelog, {
   eyebrow: "Changelog",
   heading: "What changed, newest first.",
-  intro: "Notable changes to Belvoid Guard and to this website. App releases will be listed here once Belvoid Guard is on the Atlassian Marketplace.",
-  toc: [["2026-12-18", "18 December 2026"]],
+  intro: "Notable changes to Belvoid Guard and to this website. App release notes will also appear on the Atlassian Marketplace listing once it is approved.",
+  toc: [["2026-12-19", "19 December 2026"], ["2026-12-18", "18 December 2026"]],
   content: `
+<h2 id="2026-12-19">19 December 2026</h2>
+<h3>App</h3>
+<ul>
+  <li>Submitted to the Atlassian Marketplace for review. Scopes are now four, adding <code>report:personal-data</code> so the app can honour Atlassian's personal data reporting.</li>
+  <li>A value repeated in one field or comment, including an email that Jira also turns into a mailto link, now gets one token.</li>
+</ul>
+<h3>Website</h3>
+<ul>
+  <li>New, lighter design for belvoid.com.</li>
+  <li>Added an in-browser redaction playground on the home page. It runs the app's own detector locally and sends nothing anywhere.</li>
+  <li>Added the Guard yantra, a diagram of the app's protection layers and its four scopes, and a launch status table.</li>
+</ul>
+
 <h2 id="2026-12-18">18 December 2026</h2>
 <h3>Website</h3>
 <ul>
@@ -900,7 +982,7 @@ const changelog = docPage(P.changelog, {
   <li>Added pricing, comparison, roadmap and changelog pages, deeper documentation with examples and troubleshooting, and a known-limits section.</li>
   <li>Belvoid Studio and the earlier consumer tools were retired from belvoid.com. Studio customers' terms, privacy and refund policies stay available.</li>
 </ul>
-<h3>App (pre-release)</h3>
+<h3>App</h3>
 <ul>
   <li>Forge app built: real-time masking, encrypted vault and audited reveal, daily JQL retention, signed audit log, retry queue for failed scans.</li>
   <li>Scopes reduced to three: <code>read:jira-work</code>, <code>write:jira-work</code> and <code>storage:app</code>.</li>
@@ -932,20 +1014,33 @@ Sitemap: ${SITE}/sitemap.xml
 
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>2026-12-18</lastmod></url>`).join("\n")}
+${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>2026-12-19</lastmod></url>`).join("\n")}
 </urlset>
 `;
 
 const LLMS = `# Belvoid Guard
 
-> Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Management that masks PII, payment cards and secrets in issues and comments, keeps encrypted originals in Forge storage, and purges stale tickets with JQL retention policies. It makes no external network calls. Status: in development, coming to the Atlassian Marketplace.
+> Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Management that masks PII, payment cards and secrets in issues and comments, keeps encrypted originals in Forge storage, and purges stale tickets with JQL retention policies. It makes no external network calls. Status: submitted to the Atlassian Marketplace on ${SUBMITTED}, pending Atlassian review. Belvoid is an independent vendor, not affiliated with Atlassian.
 
 ${PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
 Contact: ${SUPPORT}
 `;
 
+// The home page playground runs the app's own detector in the browser. These are copies of
+// belvoid-guard/src/engine/{detector,patterns}.js with ESM-browser fixes: explicit .js import and
+// a tiny Buffer stand-in for JWT header decoding (atob + TextDecoder).
+const ENGINE_SRC = join(ROOT, "belvoid-guard", "src", "engine");
+const BROWSER_BUFFER = `// Generated by scripts/build-guard.mjs from belvoid-guard/src/engine/patterns.js. Do not edit.
+const Buffer = { from: (s) => ({ toString: () => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0))) }) };
+`;
+const engineDetector = "// Generated by scripts/build-guard.mjs from belvoid-guard/src/engine/detector.js. Do not edit.\n" +
+  readFileSync(join(ENGINE_SRC, "detector.js"), "utf8").replace("from './patterns';", "from './patterns.js';");
+const enginePatterns = BROWSER_BUFFER + readFileSync(join(ENGINE_SRC, "patterns.js"), "utf8");
+
 export const OUTPUTS = {
+  "engine/detector.js": engineDetector,
+  "engine/patterns.js": enginePatterns,
   "index.html": layout(P.home, home, { faq: HOME_FAQ }),
   "pricing.html": pricing,
   "compare.html": compare,
@@ -971,7 +1066,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const now = existsSync(file) ? readFileSync(file, "utf8") : null;
     if (now === text) continue;
     if (check) { console.error(`out of date: guard/${name} (run node scripts/build-guard.mjs)`); stale++; }
-    else { writeFileSync(file, text); console.log(`wrote guard/${name}`); }
+    else { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, text); console.log(`wrote guard/${name}`); }
   }
   if (stale) process.exit(1);
   if (check) console.log("guard site: up to date");

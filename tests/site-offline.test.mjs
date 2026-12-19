@@ -6,7 +6,7 @@ import { existsSync, readFileSync, mkdtempSync, cpSync, writeFileSync, readdirSy
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const pass = (r) => r.headers.get("x-middleware-next") === "1";
@@ -85,10 +85,10 @@ for (const name of [...PAGES.map((p) => p.file), "404.html"]) {
   assert.match(html, /bliss@belvoid\.com/, name);
   assert.doesNotMatch(html, /support@belvoid/, name + " uses bliss@, not support@");
   assert.match(html, /\/guard\/belvoid-logo-96\.png/, name + " shows the Belvoid logo");
-  assert.doesNotMatch(html, /<script[^>]+src=|https:\/\/fonts\.|googletagmanager|gtag\(/, name + " loads no third-party scripts");
+  assert.doesNotMatch(html, /<script[^>]+src="(?!\/guard\/)|https:\/\/fonts\.|googletagmanager|gtag\(/, name + " loads no third-party scripts");
   assert.doesNotMatch(html, /available on the Atlassian Marketplace|SOC 2 certified|ISO 27001 certified/i, name + " makes no claims that aren't true yet");
 }
-assert.match(OUTPUTS["index.html"], /Coming to the Atlassian Marketplace/);
+assert.match(OUTPUTS["index.html"], /Submitted to the Atlassian Marketplace\. Pending review\./);
 assert.match(OUTPUTS["support.html"], /24 to 48/);
 // Sitemap lists every page; every internal link points at a real page or anchor.
 for (const p of PAGES) assert.match(OUTPUTS["sitemap.xml"], new RegExp(`<loc>https://belvoid.com${p.path}</loc>`), p.path);
@@ -103,6 +103,18 @@ for (const p of PAGES) {
 }
 // Prices are always labelled as planned wherever they appear.
 for (const p of PAGES) if (/\$1\.25|\$1\.75/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /[Pp]lanned/, p.file + " labels prices as planned");
+for (const p of PAGES) if (/\$1\.25/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /pending/i, p.file + " says Standard pricing is pending approval");
+// The home page playground's browser copy of the detector masks the sample like the app does.
+{
+  const dir = mkdtempSync(join(tmpdir(), "guard-browser-engine-"));
+  writeFileSync(join(dir, "package.json"), '{"type":"module"}');
+  for (const f of ["detector.js", "patterns.js"]) writeFileSync(join(dir, f), readFileSync(join(ROOT, "guard/engine", f), "utf8"));
+  const { createDetector } = await import(pathToFileURL(join(dir, "detector.js")).href);
+  const found = createDetector({})("card 4111 1111 1111 1111, order 4111 1111 1111 1112, AKIAZ7QW3RTX9KLM2PVB, eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlc2lnbmF0dXJl").map((m) => m.ruleId);
+  assert.deepEqual(found, ["card", "aws-access-key", "jwt"], "browser detector copy works, including JWT decoding without Buffer");
+  assert.match(OUTPUTS["index.html"], /<script type="module" src="\/guard\/home\.js"><\/script>/);
+  assert.ok(existsSync(join(ROOT, "guard/home.js")));
+}
 // Rule examples in the docs match what the app's detector really does.
 const eng = mkdtempSync(join(tmpdir(), "guard-engine-"));
 for (const f of readdirSync(join(ROOT, "belvoid-guard/src/engine"))) {

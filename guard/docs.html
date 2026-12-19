@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
 <meta name="twitter:title" content="Documentation | Belvoid Guard">
 <meta name="twitter:description" content="Setup guide, every Jira scope explained, every detection rule with examples, custom regex rules, retention policies with JQL examples, audit log, limits and troubleshooting.">
-<meta name="theme-color" content="#0b1018">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -32,11 +32,12 @@
   <div class="wrap">
     <a class="brand" href="/" aria-label="Belvoid Guard home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28"><span>Belvoid Guard</span> <small>FOR JIRA CLOUD</small></a>
     <nav class="nav" aria-label="Main">
+      <a href="/#try" class="hide-sm">Try it</a>
       <a href="/pricing">Pricing</a>
       <a href="/security">Security</a>
       <a href="/docs" aria-current="page">Docs</a>
       <a href="/support" class="hide-sm">Support</a>
-      <a class="btn btn-solid hide-sm" href="mailto:bliss@belvoid.com?subject=Belvoid%20Guard%20early%20access">Early access</a>
+      <a class="btn btn-solid hide-sm" href="/support">Contact</a>
     </nav>
   </div>
 </header>
@@ -45,15 +46,15 @@
   <p class="eyebrow">Documentation</p>
   <h1>Set up Belvoid Guard in five minutes.</h1>
   <p class="lead">Install the app, turn on detection for your projects, and add your first retention policy. Every permission, rule and limit is explained below.</p>
-  <p class="meta">Last updated 18 December 2026</p>
+  <p class="meta">Last updated 19 December 2026</p>
 </div></div>
 <div class="wrap doc">
   <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#setup">Five-minute setup</a><a href="#scopes">Jira scopes</a><a href="#fields">What gets scanned</a><a href="#detection">Detection rules</a><a href="#examples">Rule examples</a><a href="#custom">Custom rules</a><a href="#allowlist">Allowlist and projects</a><a href="#retention">Retention policies</a><a href="#jql">JQL examples</a><a href="#reveal">Reveal and audit log</a><a href="#editions">Free, Standard, Advanced</a><a href="#limits">Known limits</a><a href="#troubleshooting">Troubleshooting</a><a href="#uninstall">Uninstalling</a></nav>
   <article class="prose">
-<div class="callout"><strong>Pre-release.</strong> Belvoid Guard is in development and is not yet listed on the Atlassian Marketplace. This page describes how the app is built and how it will behave at launch. Early-access installs are available on request at <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>.</div>
+<div class="callout"><strong>Pending Marketplace approval.</strong> Belvoid Guard was submitted to the Atlassian Marketplace on 19 December 2026 and is waiting for Atlassian's review. This page describes the submitted version. To hear the day it's listed, email <a href="mailto:bliss@belvoid.com?subject=Belvoid%20Guard%20launch%20access">bliss@belvoid.com</a>.</div>
 <h2 id="setup">Five-minute setup</h2>
 <ol>
-  <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace (or from the early-access link we send you) and approve the four scopes listed below.</li>
+  <li><strong>Install.</strong> As a Jira administrator, install Belvoid Guard from the Atlassian Marketplace once the listing is approved, and approve the four scopes listed below.</li>
   <li><strong>Open the admin page.</strong> Go to <em>Jira settings → Apps → Belvoid Guard</em>. The Overview tab shows your edition, how many values have been masked and the latest audit entries.</li>
   <li><strong>Choose projects.</strong> On the <em>Detection rules and allowlist</em> tab, protect all projects, only some, or all but some. Cards, secrets, government IDs and email addresses are on by default. Phone numbers are off by default because many service desks need them. Any category can be switched per project.</li>
   <li><strong>Try it.</strong> In a protected project, add a comment containing the test card number <code>4111 1111 1111 1111</code>. A few seconds later it becomes <code>[REDACTED:CARD:BV-xxxx]</code> and the issue panel shows the redaction. You can also paste text into <em>Preview redaction</em> on the admin page to see what would be masked, without saving anything.</li>
@@ -241,7 +242,7 @@ project = SUP AND resolved &lt;= -180d AND (labels IS EMPTY OR labels != legal-h
     <div class="foot">
       <div>
         <a class="brand" href="/"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid Guard</a>
-        <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge. Coming to the Atlassian Marketplace.</p>
+        <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge by Belvoid, an independent vendor. Submitted to the Atlassian Marketplace, pending review.</p>
       </div>
       <div><p class="foot-h">Product</p><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/compare">Compare</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a></div>
       <div><p class="foot-h">Trust</p><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/docs#limits">Known limits</a></div>

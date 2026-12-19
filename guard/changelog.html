@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
 <meta name="twitter:title" content="Changelog | Belvoid Guard">
 <meta name="twitter:description" content="Every notable change to Belvoid Guard and belvoid.com, newest first.">
-<meta name="theme-color" content="#0b1018">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -32,11 +32,12 @@
   <div class="wrap">
     <a class="brand" href="/" aria-label="Belvoid Guard home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28"><span>Belvoid Guard</span> <small>FOR JIRA CLOUD</small></a>
     <nav class="nav" aria-label="Main">
+      <a href="/#try" class="hide-sm">Try it</a>
       <a href="/pricing">Pricing</a>
       <a href="/security">Security</a>
       <a href="/docs">Docs</a>
       <a href="/support" class="hide-sm">Support</a>
-      <a class="btn btn-solid hide-sm" href="mailto:bliss@belvoid.com?subject=Belvoid%20Guard%20early%20access">Early access</a>
+      <a class="btn btn-solid hide-sm" href="/support">Contact</a>
     </nav>
   </div>
 </header>
@@ -44,12 +45,25 @@
 <div class="doc-head"><div class="wrap">
   <p class="eyebrow">Changelog</p>
   <h1>What changed, newest first.</h1>
-  <p class="lead">Notable changes to Belvoid Guard and to this website. App releases will be listed here once Belvoid Guard is on the Atlassian Marketplace.</p>
-  <p class="meta">Last updated 18 December 2026</p>
+  <p class="lead">Notable changes to Belvoid Guard and to this website. App release notes will also appear on the Atlassian Marketplace listing once it is approved.</p>
+  <p class="meta">Last updated 19 December 2026</p>
 </div></div>
 <div class="wrap doc">
-  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#2026-12-18">18 December 2026</a></nav>
+  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#2026-12-19">19 December 2026</a><a href="#2026-12-18">18 December 2026</a></nav>
   <article class="prose">
+<h2 id="2026-12-19">19 December 2026</h2>
+<h3>App</h3>
+<ul>
+  <li>Submitted to the Atlassian Marketplace for review. Scopes are now four, adding <code>report:personal-data</code> so the app can honour Atlassian's personal data reporting.</li>
+  <li>A value repeated in one field or comment, including an email that Jira also turns into a mailto link, now gets one token.</li>
+</ul>
+<h3>Website</h3>
+<ul>
+  <li>New, lighter design for belvoid.com.</li>
+  <li>Added an in-browser redaction playground on the home page. It runs the app's own detector locally and sends nothing anywhere.</li>
+  <li>Added the Guard yantra, a diagram of the app's protection layers and its four scopes, and a launch status table.</li>
+</ul>
+
 <h2 id="2026-12-18">18 December 2026</h2>
 <h3>Website</h3>
 <ul>
@@ -58,7 +72,7 @@
   <li>Added pricing, comparison, roadmap and changelog pages, deeper documentation with examples and troubleshooting, and a known-limits section.</li>
   <li>Belvoid Studio and the earlier consumer tools were retired from belvoid.com. Studio customers' terms, privacy and refund policies stay available.</li>
 </ul>
-<h3>App (pre-release)</h3>
+<h3>App</h3>
 <ul>
   <li>Forge app built: real-time masking, encrypted vault and audited reveal, daily JQL retention, signed audit log, retry queue for failed scans.</li>
   <li>Scopes reduced to three: <code>read:jira-work</code>, <code>write:jira-work</code> and <code>storage:app</code>.</li>
@@ -72,7 +86,7 @@
     <div class="foot">
       <div>
         <a class="brand" href="/"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid Guard</a>
-        <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge. Coming to the Atlassian Marketplace.</p>
+        <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge by Belvoid, an independent vendor. Submitted to the Atlassian Marketplace, pending review.</p>
       </div>
       <div><p class="foot-h">Product</p><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/compare">Compare</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a></div>
       <div><p class="foot-h">Trust</p><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/docs#limits">Known limits</a></div>
