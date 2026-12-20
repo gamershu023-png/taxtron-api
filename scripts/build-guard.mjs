@@ -17,11 +17,11 @@ const EARLY = `mailto:${SUPPORT}?subject=Belvoid%20Guard%20launch%20access`;
 
 export const PAGES = [
   { key: "home", file: "index.html", path: "/", name: "Home", title: "Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud", description: "Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian." },
-  { key: "pricing", file: "pricing.html", path: "/pricing", name: "Pricing", title: "Pricing | Belvoid Guard", description: "Belvoid Guard pricing: free for up to 10 users, Standard at $1.25 per user per month (pending Marketplace approval) and a planned Advanced edition at $1.75, billed through the Atlassian Marketplace." },
+  { key: "pricing", file: "pricing.html", path: "/pricing", name: "Pricing", title: "Pricing | Belvoid Guard", description: "Belvoid Guard pricing: free for up to 10 users. Standard $49 a month flat for 11 to 50 users, then $1.25 per user. Advanced $99 a month flat for 11 to 50 users, then $1.75 per user. Planned, billed through the Atlassian Marketplace." },
   { key: "security", file: "security.html", path: "/security", name: "Security", title: "Security and trust center | Belvoid Guard", description: "How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, four scopes, honest limits and vulnerability disclosure." },
   { key: "docs", file: "docs.html", path: "/docs", name: "Documentation", title: "Documentation | Belvoid Guard", description: "Setup guide, every Jira scope explained, every detection rule with examples, custom regex rules, retention policies with JQL examples, audit log, limits and troubleshooting." },
   { key: "compare", file: "compare.html", path: "/compare", name: "Compare", title: "Belvoid Guard compared with Atlassian Guard Premium and manual cleanup", description: "A fair, sourced comparison of Belvoid Guard, Atlassian Guard Premium content scanning, and cleaning up sensitive Jira data by hand, plus a checklist for judging any Marketplace app." },
-  { key: "roadmap", file: "roadmap.html", path: "/roadmap", name: "Roadmap", title: "Roadmap | Belvoid Guard", description: "What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels." },
+  { key: "roadmap", file: "roadmap.html", path: "/roadmap", name: "Roadmap", title: "Roadmap | Belvoid Guard", description: "What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, a one-click GDPR and DSAR anonymizer for Jira Service Management (v1.1), then Confluence Cloud and Rovo pre-indexing hygiene (v1.2)." },
   { key: "changelog", file: "changelog.html", path: "/changelog", name: "Changelog", title: "Changelog | Belvoid Guard", description: "Every notable change to Belvoid Guard and belvoid.com, newest first." },
   { key: "support", file: "support.html", path: "/support", name: "Support", title: "Support | Belvoid Guard", description: "Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard." },
   { key: "privacy", file: "privacy.html", path: "/privacy", name: "Privacy", title: "Privacy policy | Belvoid Guard", description: "Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies." },
@@ -157,30 +157,40 @@ const HOME_FAQ = [
 const PRICE_CARDS = `<div class="grid-3">
       <div class="card price">
         <span class="tag">Free</span>
-        <div class="amount">$0</div><div class="per">up to 10 users</div>
-        <p class="muted">Everything in Standard, for small teams. Atlassian applies it automatically.</p>
+        <div class="amount">$0</div><div class="per">per month, up to 10 users, forever</div>
+        <p class="muted">Full Standard features for small teams. Atlassian applies it automatically.</p>
       </div>
       <div class="card price featured">
-        <span class="tag">Standard <span class="badge live">In submitted listing</span></span>
-        <div class="amount">$1.25</div><div class="per">per user per month, pending approval</div>
+        <span class="tag">Standard <span class="badge plan">Planned pricing</span></span>
+        <div class="amount">$49</div><div class="per">per month flat for 11 to 50 users, then $1.25 per user per month above 50</div>
         <ul>
-          <li>Real-time masking of summaries, descriptions, environment and comments</li>
-          <li>Jira and Jira Service Management</li>
+          <li>Real-time PII and secret redaction for Jira and Jira Service Management</li>
+          <li>Summaries, descriptions, environment and comments</li>
           <li>Allowlists, per-project settings, custom rules</li>
           <li>30-day audit log and CSV export</li>
         </ul>
       </div>
       <div class="card price">
-        <span class="tag">Advanced <span class="badge plan">Planned</span></span>
-        <div class="amount">$1.75</div><div class="per">per user per month, planned</div>
+        <span class="tag">Advanced <span class="badge plan">Planned pricing</span></span>
+        <div class="amount">$99</div><div class="per">per month flat for 11 to 50 users, then $1.75 per user per month above 50</div>
         <ul>
           <li>Everything in Standard</li>
-          <li>AES-256-GCM vault with admin-only, audited reveal</li>
-          <li>Daily JQL retention, with attachment deletion</li>
-          <li>Audit log kept while installed</li>
+          <li>AES-256-GCM encrypted vault with audited admin reveal</li>
+          <li>Scheduled JQL retention with attachment purge</li>
+          <li>Unlimited CSV compliance exports, audit log kept while installed</li>
         </ul>
       </div>
     </div>`;
+
+const PRICE_EXAMPLES = `<div class="table-wrap"><table>
+      <thead><tr><th>Jira users</th><th>Standard per month</th><th>Advanced per month</th></tr></thead>
+      <tbody>
+        <tr><td>1 to 10</td><td>$0</td><td>$0</td></tr>
+        <tr><td>11 to 50</td><td>$49</td><td>$99</td></tr>
+        <tr><td>100</td><td>$111.50 ($49 + 50 &times; $1.25)</td><td>$186.50 ($99 + 50 &times; $1.75)</td></tr>
+        <tr><td>250</td><td>$299 ($49 + 200 &times; $1.25)</td><td>$449 ($99 + 200 &times; $1.75)</td></tr>
+      </tbody>
+    </table></div>`;
 
 const STATUS_TABLE = `<div class="table-wrap"><table>
       <thead><tr><th>Step</th><th>Status</th></tr></thead>
@@ -372,11 +382,11 @@ const home = `
   <div class="wrap">
     <div class="sec-head">
       <p class="eyebrow">Pricing</p>
-      <h2>Free for small teams. Simple per-user pricing after that.</h2>
+      <h2>Free for small teams. One flat price up to 50 users.</h2>
       <p class="lead">Billed by Atlassian through the Marketplace, on your existing Atlassian invoice.</p>
     </div>
     ${PRICE_CARDS}
-    <p class="note">US dollars per user per month. Prices are pending: they take effect when Atlassian approves the listing. Advanced is planned and needs Atlassian to enable editions for the app. <a href="/pricing">Full plan comparison</a>.</p>
+    <p class="note">US dollars. Planned pricing: it takes effect when Atlassian approves it on the Marketplace listing, which always shows the final price. Advanced also needs Atlassian to enable editions for the app. <a href="/pricing">Full plan comparison and examples</a>.</p>
   </div>
 </section>
 
@@ -718,7 +728,7 @@ project = SUP AND resolved &lt;= -180d AND (labels IS EMPTY OR labels != legal-h
 
 <h2 id="editions">Free, Standard, Advanced</h2>
 <div class="table-wrap"><table>
-  <thead><tr><th>Feature</th><th>Free (up to 10 users)</th><th>Standard</th><th>Advanced</th></tr></thead>
+  <thead><tr><th>Feature</th><th>Free (up to 10 users)</th><th>Standard ($49/month to 50 users)</th><th>Advanced ($99/month to 50 users)</th></tr></thead>
   <tbody>
     <tr><td>Real-time masking</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
     <tr><td>Attachment flagging</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
@@ -728,7 +738,7 @@ project = SUP AND resolved &lt;= -180d AND (labels IS EMPTY OR labels != legal-h
     <tr><td>Retention policies</td><td>No</td><td>No</td><td>Yes</td></tr>
   </tbody>
 </table></div>
-<p>Prices are on the <a href="/pricing">pricing page</a>.</p>
+<p>Above 50 users, Standard adds $1.25 and Advanced $1.75 per user per month. These are planned prices, pending Atlassian approval; details on the <a href="/pricing">pricing page</a>.</p>
 
 <h2 id="limits">Known limits</h2>
 <ul>
@@ -824,7 +834,8 @@ const support = docPage(P.support, {
 
 /* ---------------------------------------------------------------- Pricing */
 const PRICING_FAQ = [
-  ["Are these the final prices?", "Standard and the free tier are the prices in the listing we submitted, pending Atlassian's approval. Advanced is planned. The Atlassian Marketplace listing always shows the final prices, and Atlassian bills you for them."],
+  ["Are these the final prices?", "These are our planned prices. They take effect when Atlassian approves them on the Marketplace listing. The listing always shows the final prices, and Atlassian bills you for them."],
+  ["How does the flat price work?", "From 11 to 50 Jira users you pay one flat monthly price: $49 for Standard or $99 for Advanced. Above 50 users, each extra user adds $1.25 (Standard) or $1.75 (Advanced) per month. Atlassian counts users the same way it does for your Jira subscription."],
   ["How does the free tier work?", "Sites with up to 10 Jira users pay nothing and get everything in Standard. Atlassian sets this up as part of the Marketplace pricing, so there's nothing to claim."],
   ["Who bills me?", "Atlassian, through the Marketplace, on the same invoice as your other Atlassian apps. Belvoid never handles your payment details."],
   ["Can I switch between Standard and Advanced?", "Yes. Editions are changed in your Atlassian admin. Moving down from Advanced turns off the vault and retention, and values already masked can no longer be revealed through the app."],
@@ -833,24 +844,29 @@ const PRICING_FAQ = [
 const pricing = layout(P.pricing, `
 <div class="doc-head"><div class="wrap">
   <p class="eyebrow">Pricing</p>
-  <h1>Free for small teams. Per user after that.</h1>
-  <p class="lead">Belvoid Guard is billed by Atlassian through the Marketplace. Prices are in US dollars per user per month, and take effect when Atlassian approves the listing.</p>
+  <h1>Free for small teams. One flat price up to 50 users.</h1>
+  <p class="lead">Belvoid Guard is billed by Atlassian through the Marketplace. Prices are in US dollars per month, and take effect when Atlassian approves them on the listing.</p>
 </div></div>
 <section><div class="wrap">
   ${PRICE_CARDS}
-  <p class="note">Standard is the price in the listing we submitted on ${SUBMITTED}, pending Atlassian's approval. Advanced is planned: it needs Atlassian to enable editions for the app. The Marketplace listing always shows the final prices and any volume tiers.</p>
+  <p class="note">Planned pricing, pending Atlassian's approval of the listing submitted on ${SUBMITTED}. Advanced also needs Atlassian to enable editions for the app. The Marketplace listing always shows the final prices.</p>
+</div></section>
+<section><div class="wrap">
+  <div class="sec-head"><p class="eyebrow">Examples</p><h2>What a site pays</h2></div>
+  ${PRICE_EXAMPLES}
 </div></section>
 <section><div class="wrap">
   <div class="sec-head"><p class="eyebrow">Compare plans</p><h2>What each edition includes</h2></div>
   <div class="table-wrap"><table>
     <thead><tr><th>Feature</th><th>Free</th><th>Standard</th><th>Advanced</th></tr></thead>
     <tbody>
-      <tr><td>Users</td><td>Up to 10</td><td>Any</td><td>Any</td></tr>
+      <tr><td>Users</td><td>Up to 10</td><td>Any ($49 flat to 50)</td><td>Any ($99 flat to 50)</td></tr>
       <tr><td>Cards, secrets, government IDs, email, phone</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
       <tr><td>Custom rules (up to 50)</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
       <tr><td>Jira and Jira Service Management</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
       <tr><td>Attachment flagging</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
       <tr><td>Audit log</td><td>30 days</td><td>30 days</td><td>Kept while installed</td></tr>
+      <tr><td>CSV compliance export</td><td>Last 30 days</td><td>Last 30 days</td><td>Unlimited</td></tr>
       <tr><td>Encrypted vault and reveal</td><td>No</td><td>No</td><td>Yes</td></tr>
       <tr><td>Scheduled retention policies (up to 20)</td><td>No</td><td>No</td><td>Yes</td></tr>
       <tr><td>Data leaves Atlassian</td><td>Never</td><td>Never</td><td>Never</td></tr>
@@ -879,8 +895,8 @@ const compare = docPage(P.compare, {
     <tr><td>Can recover the original</td><td>Yes, on Advanced (encrypted vault, audited)</td><td>No, redaction is permanent</td><td>No</td></tr>
     <tr><td>Removes it from Jira history</td><td>No</td><td>Yes, per Atlassian's article</td><td>No</td></tr>
     <tr><td>Scheduled retention by JQL</td><td>Yes, on Advanced</td><td>Not described in the sources below</td><td>No</td></tr>
-    <tr><td>Covers Confluence</td><td>Not yet (<a href="/roadmap">planned</a>)</td><td>Yes</td><td>-</td></tr>
-    <tr><td>How you buy it</td><td>Marketplace app, per user (pending approval)</td><td>Atlassian Guard subscription</td><td>Staff time</td></tr>
+    <tr><td>Covers Confluence</td><td>Not yet (<a href="/roadmap">planned for v1.2</a>)</td><td>Yes</td><td>-</td></tr>
+    <tr><td>How you buy it</td><td>Marketplace app: free to 10 users, then from $49 a month (planned, pending approval)</td><td>Atlassian Guard subscription</td><td>Staff time</td></tr>
     <tr><td>Status</td><td>Submitted, pending Marketplace approval</td><td>Generally available</td><td>-</td></tr>
   </tbody>
 </table></div>
@@ -919,7 +935,7 @@ const roadmap = docPage(P.roadmap, {
   eyebrow: "Roadmap",
   heading: "What's built, what's next.",
   intro: "Where Belvoid Guard is today and what we plan to build. Plans can change. Nothing below is promised until it ships and appears in the changelog.",
-  toc: [["built", "Built"], ["next", "Next"], ["planned", "Planned"], ["ideas", "Suggest something"]],
+  toc: [["built", "Built"], ["next", "Next"], ["v11", "v1.1 DSAR anonymizer"], ["planned", "v1.2 Confluence and Rovo"], ["later", "Later"], ["ideas", "Suggest something"]],
   content: `
 <h2 id="built">Built and submitted</h2>
 <ul>
@@ -932,21 +948,34 @@ const roadmap = docPage(P.roadmap, {
   <li>Passed Atlassian's Runs on Atlassian eligibility check; submitted to the Atlassian Marketplace on ${SUBMITTED}</li>
 </ul>
 
-<h2 id="next">Next</h2>
+<h2 id="next">Next: v1.0 Marketplace approval</h2>
 <ul>
   <li>Atlassian Marketplace review and approval</li>
   <li>Public listing, free trials and the free tier for sites up to 10 users</li>
   <li>Advanced edition, once Atlassian enables editions for the app</li>
 </ul>
 
-<h2 id="planned">Planned</h2>
+<h2 id="v11">v1.1 (next): one-click GDPR and DSAR anonymizer</h2>
+<p>Right-to-be-forgotten for Jira Service Management Cloud, started from the admin page:</p>
+<ul>
+  <li>Find every ticket, comment and attachment linked to a customer's email address</li>
+  <li>Scrub that person's data from comments and fields, and delete their attachments</li>
+  <li>Export a signed SHA-256 deletion certificate for your records</li>
+</ul>
+<p>Work starts as soon as v1.0 enters Atlassian's review. Like the rest of the app, it runs entirely on Atlassian.</p>
+
+<h2 id="planned">v1.2 (planned): Confluence Cloud and Rovo hygiene</h2>
+<ul>
+  <li>Confluence Cloud support: the same masking and retention for pages and comments</li>
+  <li>Atlassian Rovo pre-indexing hygiene: scrub legacy tickets and pages before Rovo indexes sensitive data</li>
+</ul>
+
+<h2 id="later">Later</h2>
 <div class="table-wrap"><table>
   <thead><tr><th>Item</th><th>What it means</th><th>Status</th></tr></thead>
   <tbody>
     <tr><td>Custom fields</td><td>Scan text custom fields as well as the built-in ones</td><td>Planned</td></tr>
     <tr><td>Worklog comments</td><td>Mask sensitive values in time-tracking comments</td><td>Planned</td></tr>
-    <tr><td>Confluence Cloud</td><td>The same masking and retention for pages and comments</td><td>Planned</td></tr>
-    <tr><td>Rovo-safe labels</td><td>Label content that contained sensitive data so AI features can treat it with care</td><td>Planned</td></tr>
   </tbody>
 </table></div>
 
@@ -1014,7 +1043,7 @@ Sitemap: ${SITE}/sitemap.xml
 
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>2026-12-19</lastmod></url>`).join("\n")}
+${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>2026-12-20</lastmod></url>`).join("\n")}
 </urlset>
 `;
 

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roadmap | Belvoid Guard</title>
-<meta name="description" content="What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels.">
+<meta name="description" content="What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, a one-click GDPR and DSAR anonymizer for Jira Service Management (v1.1), then Confluence Cloud and Rovo pre-indexing hygiene (v1.2).">
 <link rel="canonical" href="https://belvoid.com/roadmap">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Belvoid Guard">
 <meta property="og:title" content="Roadmap | Belvoid Guard">
-<meta property="og:description" content="What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels.">
+<meta property="og:description" content="What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, a one-click GDPR and DSAR anonymizer for Jira Service Management (v1.1), then Confluence Cloud and Rovo pre-indexing hygiene (v1.2).">
 <meta property="og:url" content="https://belvoid.com/roadmap">
 <meta property="og:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
 <meta property="og:image:alt" content="Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian.">
@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
 <meta name="twitter:title" content="Roadmap | Belvoid Guard">
-<meta name="twitter:description" content="What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels.">
+<meta name="twitter:description" content="What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, a one-click GDPR and DSAR anonymizer for Jira Service Management (v1.1), then Confluence Cloud and Rovo pre-indexing hygiene (v1.2).">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
@@ -49,7 +49,7 @@
   <p class="meta">Last updated 19 December 2026</p>
 </div></div>
 <div class="wrap doc">
-  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#built">Built</a><a href="#next">Next</a><a href="#planned">Planned</a><a href="#ideas">Suggest something</a></nav>
+  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#built">Built</a><a href="#next">Next</a><a href="#v11">v1.1 DSAR anonymizer</a><a href="#planned">v1.2 Confluence and Rovo</a><a href="#later">Later</a><a href="#ideas">Suggest something</a></nav>
   <article class="prose">
 <h2 id="built">Built and submitted</h2>
 <ul>
@@ -62,21 +62,34 @@
   <li>Passed Atlassian's Runs on Atlassian eligibility check; submitted to the Atlassian Marketplace on 19 December 2026</li>
 </ul>
 
-<h2 id="next">Next</h2>
+<h2 id="next">Next: v1.0 Marketplace approval</h2>
 <ul>
   <li>Atlassian Marketplace review and approval</li>
   <li>Public listing, free trials and the free tier for sites up to 10 users</li>
   <li>Advanced edition, once Atlassian enables editions for the app</li>
 </ul>
 
-<h2 id="planned">Planned</h2>
+<h2 id="v11">v1.1 (next): one-click GDPR and DSAR anonymizer</h2>
+<p>Right-to-be-forgotten for Jira Service Management Cloud, started from the admin page:</p>
+<ul>
+  <li>Find every ticket, comment and attachment linked to a customer's email address</li>
+  <li>Scrub that person's data from comments and fields, and delete their attachments</li>
+  <li>Export a signed SHA-256 deletion certificate for your records</li>
+</ul>
+<p>Work starts as soon as v1.0 enters Atlassian's review. Like the rest of the app, it runs entirely on Atlassian.</p>
+
+<h2 id="planned">v1.2 (planned): Confluence Cloud and Rovo hygiene</h2>
+<ul>
+  <li>Confluence Cloud support: the same masking and retention for pages and comments</li>
+  <li>Atlassian Rovo pre-indexing hygiene: scrub legacy tickets and pages before Rovo indexes sensitive data</li>
+</ul>
+
+<h2 id="later">Later</h2>
 <div class="table-wrap"><table>
   <thead><tr><th>Item</th><th>What it means</th><th>Status</th></tr></thead>
   <tbody>
     <tr><td>Custom fields</td><td>Scan text custom fields as well as the built-in ones</td><td>Planned</td></tr>
     <tr><td>Worklog comments</td><td>Mask sensitive values in time-tracking comments</td><td>Planned</td></tr>
-    <tr><td>Confluence Cloud</td><td>The same masking and retention for pages and comments</td><td>Planned</td></tr>
-    <tr><td>Rovo-safe labels</td><td>Label content that contained sensitive data so AI features can treat it with care</td><td>Planned</td></tr>
   </tbody>
 </table></div>
 
