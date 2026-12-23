@@ -26,5 +26,10 @@ jobs:
             belvoid-gantt/static/frontend/package-lock.json
       - run: npm run setup
       - run: npm run check
+      - name: Browser tests
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npm run e2e
       - run: npm audit --omit=dev --audit-level=high
       - run: npm --prefix static/frontend audit --omit=dev --audit-level=high

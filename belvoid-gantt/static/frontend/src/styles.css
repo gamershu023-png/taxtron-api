@@ -235,6 +235,7 @@ button.issue-key:hover { text-decoration: underline; }
 .workload-empty { padding: 12px; }
 
 /* Staged changes */
+.has-workload .sandbox { bottom: 188px; }
 .sandbox {
   position: absolute;
   bottom: 28px;
@@ -254,6 +255,7 @@ button.issue-key:hover { text-decoration: underline; }
 .diff { width: 100%; border-collapse: collapse; }
 .diff th { text-align: left; color: var(--subtle); font-size: 12px; }
 .diff th, .diff td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.diff del, .diff ins, .diff strong { white-space: nowrap; }
 .diff del { color: var(--subtle); }
 .diff ins { font-weight: 600; text-decoration: none; }
 

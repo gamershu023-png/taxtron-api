@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "npm --prefix static/frontend run build",
+    "e2e": "vitest run --config vitest.e2e.config.mts",
     "check": "npm run typecheck && npm test && npm --prefix static/frontend test && npm run build && node scripts/check-platform.mjs"
   },
   "engines": {

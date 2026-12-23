@@ -169,7 +169,7 @@ export function AppShell({ host }: { host: Exclude<HostModule, { kind: 'issue' }
         </p>
       )}
       <ReviewBanner hasSucceeded={state.hasSucceeded} />
-      <main ref={mainRef}>
+      <main ref={mainRef} className={state.showWorkload ? 'has-workload' : undefined}>
         <SplitPaneGantt state={state} height={mainHeight} onOpen={openDetails} onLink={requestLink} chartRef={chartRef} />
         {detailsKey && state.tasks.length > 0 && (
           <DetailsPanel key={detailsKey} state={state} taskKey={detailsKey} onClose={() => setDetailsKey(null)} onLink={requestLink} />

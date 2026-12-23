@@ -87,7 +87,8 @@ export function buildScale(tasks: readonly GanttTask[], today: EpochDay, zoom: Z
     const days = last - first + 1;
     const pad = Math.max(2, Math.ceil(days * 0.04));
     const total = days + 2 * pad;
-    const pxPerDay = Math.min(40, Math.max(0.25, viewportWidth / total));
+    // Leave room for the label of the last bar.
+    const pxPerDay = Math.min(40, Math.max(0.25, (viewportWidth - Math.min(130, viewportWidth * 0.15)) / total));
     return { firstDay: first - pad, days: Math.max(total, Math.ceil(viewportWidth / pxPerDay)), pxPerDay };
   }
   const pxPerDay = PX_PER_DAY[zoom];
