@@ -20,7 +20,10 @@ for (const [path, file] of Object.entries({
   "/": "/guard/index.html", "/security": "/guard/security.html", "/security/": "/guard/security.html",
   "/privacy": "/guard/privacy.html", "/terms": "/guard/terms.html", "/docs": "/guard/docs.html",
   "/support": "/guard/support.html", "/robots.txt": "/guard/robots.txt", "/sitemap.xml": "/guard/sitemap.xml",
-  "/pricing": "/guard/pricing.html", "/compare": "/guard/compare.html", "/roadmap": "/guard/roadmap.html", "/changelog": "/guard/changelog.html"
+  "/pricing": "/guard/pricing.html", "/compare": "/guard/compare.html", "/roadmap": "/guard/roadmap.html", "/changelog": "/guard/changelog.html",
+  "/pdf-repair": "/guard/pdf-repair/index.html", "/pdf-repair/": "/guard/pdf-repair/index.html", "/pdf-repair/terms": "/guard/pdf-repair/terms.html",
+  "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html", "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
+  "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html", "/pdf-repair/contact": "/guard/pdf-repair/contact.html"
 })) {
   const r = req(path);
   assert.equal(target(r), file, path);
@@ -101,6 +104,15 @@ for (const p of PAGES) {
     if (hash) assert.ok(ids[path || "/"].has(hash), `${p.file}: anchor ${href} exists`);
   }
 }
+// PDF repair: every page links all the policies a payment provider looks for, and the prices match the offer we send.
+for (const p of PAGES.filter((x) => x.brand === "pdf")) {
+  for (const x of ["terms", "privacy", "refunds", "delivery", "contact"]) assert.ok(OUTPUTS[p.file].includes(`href="/pdf-repair/${x}"`), `${p.file} links ${x}`);
+  assert.match(OUTPUTS[p.file], /<nav class="nav" aria-label="Main">\s*<a href="\/pdf-repair#prices"/, p.file + " has a working menu");
+  assert.doesNotMatch(OUTPUTS[p.file], /ADA compliant|guarantee/i, p.file + " promises no legal compliance");
+}
+const offer = readFileSync(join(ROOT, "belvoid-access/sales/build_offer.mjs"), "utf8");
+for (const price of ["$99", "$3 a page", "$6 a page"]) assert.ok(offer.includes(price) && OUTPUTS["pdf-repair/index.html"].includes(price), price + " matches the offer");
+for (const f of ["sample-before.pdf", "sample-after.pdf"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)));
 // Prices are always labelled as planned wherever they appear.
 for (const p of PAGES) if (/\$1\.25|\$1\.75/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /[Pp]lanned/, p.file + " labels prices as planned");
 for (const p of PAGES) if (/\$1\.25/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /pending/i, p.file + " says Standard pricing is pending approval");

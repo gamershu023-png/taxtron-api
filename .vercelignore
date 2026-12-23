@@ -26,3 +26,4 @@
 .env.*
 /belvoid-guard
 /belvoid-gantt
+/belvoid-access
