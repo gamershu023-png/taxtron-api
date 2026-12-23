@@ -28,6 +28,7 @@ import {
   describeAutopay
 } from "./_lib/byok-pass.js";
 import { handleDpdp } from "./_lib/dpdp-shop.js";
+import { handleCount } from "./_lib/site-counts.js";
 import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, reverseAiTopUp } from "./_lib/ai-balance.js";
 
 /**
@@ -40,6 +41,7 @@ import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, rever
  *   GET  /api/credit-packs          -> ?action=packs          (public price list)
  *   POST /api/autopay               -> ?action=autopay        (signed-in user: {op:"status"|"cancel"})
  *   POST /api/dpdp                  -> ?action=dpdp           (DPDP Pack shop, no account: api/_lib/dpdp-shop.js)
+ *   GET, POST /api/count            -> ?action=count          (belvoid.com daily visit totals: api/_lib/site-counts.js)
  *
  * Trust rules:
  *   - Prices, credits and the buyer's uid are fixed server-side when the order is created
@@ -997,6 +999,7 @@ function resolveAction(req, body) {
   const urlStr = String(req.url || "").toLowerCase();
   if (urlStr.includes("razorpay-webhook")) return "webhook";
   if (urlStr.includes("/api/dpdp")) return "dpdp";
+  if (urlStr.includes("/api/count")) return "count";
   if (urlStr.includes("/api/autopay")) return "autopay";
   if (urlStr.includes("credit-packs")) return "packs";
   if (urlStr.includes("verify-export-payment")) return "verify-payment";
@@ -1024,6 +1027,8 @@ export default async function handler(req, res) {
       res.setHeader("Cache-Control", "private, max-age=300");
       return res.status(200).json(packsPayload(req));
     }
+
+    if (preAction === "count") return await handleCount(req, res);
 
     if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
     const body = req.body && typeof req.body === "object" ? req.body : {};

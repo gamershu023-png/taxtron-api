@@ -3,6 +3,7 @@
 // /pricing addresses are fixed: Atlassian's listing links to them. No external requests, cookies or analytics.
 //   node scripts/build-guard.mjs          write the pages
 //   node scripts/build-guard.mjs --check  fail if a page is out of date (CI / tests)
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { sriYantraSvg, guardYantraSvg, GUARD_LAYERS } from "./guard-yantra.mjs";
 import { PDF_PAGES, pdfRepairPages } from "./pdf-repair-pages.mjs";
@@ -27,15 +28,15 @@ const EARLY = `mailto:${SUPPORT}?subject=Belvoid%20Guard%20launch%20access`;
 export const PAGES = [
   HOME_PAGE,
   ABOUT_PAGE,
-  { key: "guard", file: "guard.html", path: "/guard", name: "Belvoid Guard", lastmod: "2026-12-23", title: "Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud", description: "Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian." },
-  { key: "pricing", file: "pricing.html", path: "/pricing", name: "Pricing", title: "Pricing | Belvoid Guard", description: "Belvoid Guard pricing: free for up to 10 users, Standard at $1.25 per user per month (pending Marketplace approval) and a planned Advanced edition at $1.75, billed through the Atlassian Marketplace." },
-  { key: "security", file: "security.html", path: "/security", name: "Security", title: "Security and trust center | Belvoid Guard", description: "How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, four scopes, honest limits and vulnerability disclosure." },
-  { key: "docs", file: "docs.html", path: "/docs", name: "Documentation", title: "Documentation | Belvoid Guard", description: "Setup guide, every Jira scope explained, every detection rule with examples, custom regex rules, retention policies with JQL examples, audit log, limits and troubleshooting." },
-  { key: "compare", file: "compare.html", path: "/compare", name: "Compare", title: "Belvoid Guard compared with Atlassian Guard Premium and manual cleanup", description: "A fair, sourced comparison of Belvoid Guard, Atlassian Guard Premium content scanning, and cleaning up sensitive Jira data by hand, plus a checklist for judging any Marketplace app." },
+  { key: "guard", file: "guard.html", path: "/guard", name: "Belvoid Guard", lastmod: "2026-12-23", title: "Belvoid Guard: PII redaction and retention for Jira Cloud", description: "Masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets. Your data never leaves Atlassian." },
+  { key: "pricing", file: "pricing.html", path: "/pricing", name: "Pricing", title: "Pricing | Belvoid Guard", description: "Free for up to 10 users. Standard at $1.25 per user per month (pending Marketplace approval) and a planned Advanced edition at $1.75." },
+  { key: "security", file: "security.html", path: "/security", name: "Security", title: "Security and trust center | Belvoid Guard", description: "How Belvoid Guard keeps Jira data inside Atlassian: no external egress, an AES-256-GCM vault, audited reveal, four scopes and known limits." },
+  { key: "docs", file: "docs.html", path: "/docs", name: "Documentation", title: "Documentation | Belvoid Guard", description: "Setup, every Jira scope and detection rule explained, custom rules, retention policies with JQL examples, audit log, limits and troubleshooting." },
+  { key: "compare", file: "compare.html", path: "/compare", name: "Compare", title: "Belvoid Guard vs Atlassian Guard Premium | Compared", description: "A sourced comparison of Belvoid Guard, Atlassian Guard Premium and cleaning up Jira data by hand, with a checklist for judging any Marketplace app." },
   { key: "roadmap", file: "roadmap.html", path: "/roadmap", name: "Roadmap", title: "Roadmap | Belvoid Guard", description: "What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels." },
-  { key: "changelog", file: "changelog.html", path: "/changelog", name: "Changelog", title: "Changelog | Belvoid Guard", description: "Every notable change to Belvoid Guard and belvoid.com, newest first.", updated: "23 December 2026", lastmod: "2026-12-23" },
+  { key: "changelog", file: "changelog.html", path: "/changelog", name: "Changelog", title: "Changelog | Belvoid Guard", description: "Every notable change to the Belvoid Guard app for Jira Cloud and to belvoid.com, newest first, with dates.", updated: "23 December 2026", lastmod: "2026-12-23" },
   { key: "support", file: "support.html", path: "/support", name: "Support", title: "Support | Belvoid Guard", description: "Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard." },
-  { key: "privacy", file: "privacy.html", path: "/privacy", name: "Privacy", title: "Privacy policy | Belvoid Guard", description: "Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies." },
+  { key: "privacy", file: "privacy.html", path: "/privacy", name: "Privacy", updated: "23 December 2026", lastmod: "2026-12-23", title: "Privacy policy | Belvoid Guard", description: "Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies." },
   { key: "terms", file: "terms.html", path: "/terms", name: "Terms", title: "End user license agreement and terms | Belvoid Guard", description: "Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use." },
   ...PDF_PAGES,
   ...GANTT_PAGES,
@@ -370,7 +371,7 @@ const guardHome = `${productHero("guard", {
       <div><b>${CHECK}Zero egress</b><span>No external domains in the app manifest. Nothing to send data to.</span></div>
       <div><b>${CHECK}Four scopes</b><span>Read and write Jira work, app storage, personal-data reporting. <a href="/docs#scopes">See why</a>.</span></div>
       <div><b>${CHECK}Encrypted originals</b><span>AES-256-GCM vault inside your site's Forge storage (Advanced).</span></div>
-      <div><b>${CHECK}No tracking here</b><span>This website sets no cookies and loads no third-party scripts.</span></div>
+      <div><b>${CHECK}No cookies here</b><span>This website loads no third-party scripts and counts visits as daily totals only.</span></div>
     </div>
   </div>
 </section>
@@ -680,7 +681,8 @@ const privacy = docPage(P.privacy, {
 <p>Once Guard is on the Atlassian Marketplace, Atlassian handles purchases and billing. Atlassian shares licensing details with vendors, such as your site address, license tier and the technical and billing contacts on the license. We use them only to provide the app, support and licensing, and to send essential notices about the app. We don't sell them or use them for advertising.</p>
 
 <h2 id="website">This website</h2>
-<p>belvoid.com sets no cookies and loads no analytics, advertising or tracking scripts. Fonts and styles are served from belvoid.com itself. Our host keeps standard server logs for security and reliability for a limited time.</p>
+<p>belvoid.com sets no cookies and loads no advertising or outside analytics scripts. Fonts and styles are served from belvoid.com itself. Our host keeps standard server logs for security and reliability for a limited time.</p>
+<p>We count what happens on this site with our own small counter, to learn which pages are useful. For each day and page it stores totals: visits, pages opened, clicks on buy, email and phone links, videos played, and that a free tool was used. For a visit from another site it adds one to that site's name, such as Google, or to "other". It stores no IP address, device ID, browser details, file or typed text, so the totals can't be linked to you. To stop abuse, a scrambled form of your IP address is held briefly in memory and is not saved. The totals are kept in a Google Firebase database. If your browser sends a Do Not Track or Global Privacy Control signal, we don't count you at all.</p>
 
 <h2 id="support">Support emails</h2>
 <p>If you email us, we use what you send only to answer you and to improve the app. Please don't send us customer data from your tickets. If you do by mistake, tell us and we'll delete it. We keep support threads for up to 24 months unless you ask us to delete them sooner.</p>
@@ -1113,6 +1115,7 @@ const changelog = docPage(P.changelog, {
 <h3>Website</h3>
 <ul>
   <li>belvoid.com now opens with every Belvoid product. Belvoid Guard has its own page at <a href="/guard">belvoid.com/guard</a>. The documentation, support, security, privacy and terms pages keep their addresses.</li>
+  <li>The website now counts visits and clicks on buy, email and phone links as daily totals, with no cookies and nothing that identifies a visitor. The <a href="/privacy#website">privacy policy</a> explains it. The Belvoid Guard app is not affected.</li>
 </ul>
 
 <h2 id="2026-12-19">19 December 2026</h2>
@@ -1156,6 +1159,22 @@ const notFound = layout(NOT_FOUND, `
     <a class="btn btn-line" href="/about">Contact</a>
   </div>
 </div></div>`);
+
+// Raghav's private page with the visit totals. Not in the menus, sitemap or PAGES; it shows nothing without its key.
+const numbers = layout({ key: "numbers", path: "/numbers", name: "Numbers", brand: "home", title: "Numbers | Belvoid", description: "Daily visit totals for belvoid.com.", noindex: true, module: "/guard/numbers.js" }, `
+<div class="doc-head"><div class="wrap">
+  <p class="eyebrow">Private</p>
+  <h1>Numbers</h1>
+  <p class="lead" id="n-status" role="status">Loading…</p>
+</div></div>
+<div class="wrap" style="padding-block:36px 72px">
+  <div id="n-controls" hidden>
+    <p><label>Show <select id="n-range"><option value="1">today</option><option value="7" selected>the last 7 days</option><option value="30">the last 30 days</option><option value="90">the last 90 days</option></select></label></p>
+    <p><label><input type="checkbox" id="n-skip"> Don't count my own visits from this device</label></p>
+  </div>
+  <div class="prose" id="n-out" style="max-width:none"></div>
+  <p class="note">A visit is someone arriving from another site, an email or a typed address. Days follow India time. Browsers that ask not to be tracked aren't counted, so the real numbers are a little higher.</p>
+</div>`);
 
 const ROBOTS = `# belvoid.com: Belvoid and its products
 User-agent: *
@@ -1215,7 +1234,7 @@ const engineDetector = "// Generated by scripts/build-guard.mjs from belvoid-gua
 const enginePatterns = BROWSER_BUFFER + readFileSync(join(ENGINE_SRC, "patterns.js"), "utf8");
 
 export { DPDP_PAGES };
-export const OUTPUTS = {
+const RAW = {
   "engine/detector.js": engineDetector,
   "engine/patterns.js": enginePatterns,
   "index.html": homePage({ layout, operator: OPERATOR }),
@@ -1226,6 +1245,7 @@ export const OUTPUTS = {
   "roadmap.html": roadmap,
   "changelog.html": changelog,
   "404.html": notFound,
+  "numbers.html": numbers,
   "not-found.js": `// Generated by scripts/build-guard.mjs: the 404 page, imported by middleware.js.\nexport const NOT_FOUND_HTML = ${JSON.stringify(notFound)};\n`,
   "security.html": security,
   "privacy.html": privacy,
@@ -1240,6 +1260,12 @@ export const OUTPUTS = {
   "sitemap.xml": SITEMAP,
   "llms.txt": LLMS
 };
+// Files a page loads get ?v=<hash of the file>, and vercel.json lets browsers keep those addresses for a year. A changed
+// file gets a new address. The detector is left alone: home.js imports it without a version, so it would load twice.
+const versions = {};
+const version = (path) => (versions[path] ||= createHash("sha256").update(readFileSync(join(ROOT, path))).digest("hex").slice(0, 10));
+const stamp = (html) => html.replace(/((?:src|href|poster)=\\?")(\/guard\/(?!engine\/|fonts\/)[^"?\\]+\.(?:css|js|png|jpg|webp|mp4|vtt))(\\?")/g, (_, a, path, b) => `${a}${path}?v=${version(path)}${b}`);
+export const OUTPUTS = Object.fromEntries(Object.entries(RAW).map(([name, text]) => [name, /\.html$|^not-found\.js$/.test(name) ? stamp(text) : text]));
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const check = process.argv.includes("--check");

@@ -1,13 +1,40 @@
 // Small helpers for every belvoid.com page: the product menu, and on the home page the tips row, the product
-// filter and the silent clips. Everything still works as plain links and lists without this file.
+// filter and the silent clips. It also counts visits and buy, email and phone clicks (see api/_lib/site-counts.js). Everything still works as plain links and lists without this file.
 (() => {
   const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+  // Daily totals only: the page, what happened and, for a visit from another site, that site's name. No cookie or ID.
+  // Browsers that ask not to be tracked are left out, and so is a device where /numbers was opened.
+  const count = (() => {
+    let off = navigator.webdriver || navigator.globalPrivacyControl || navigator.doNotTrack === "1" || !/(^|\.)belvoid\.com$/.test(location.hostname);
+    try { off ||= localStorage.getItem("belvoid_dont_count") === "1"; } catch { /* storage is blocked: count as usual */ }
+    const page = location.pathname.replace(/(.)\/+$/, "$1"), once = new Set();
+    return (e, r) => {
+      if (off || once.has(e)) return;
+      once.add(e);
+      navigator.sendBeacon?.("/api/count", new Blob([JSON.stringify({ p: page, e, r })], { type: "application/json" }));
+    };
+  })();
+  if ((performance.getEntriesByType("navigation")[0]?.type || "navigate") === "navigate") {
+    count("view");
+    let from = "";
+    try { from = new URL(document.referrer).hostname; } catch { /* opened directly */ }
+    if (!/(^|\.)belvoid\.com$/.test(from)) count("visit", from);
+  }
 
   // The Belvoid Guard page used to live at "/". Send old links such as /#pricing to its new address.
   if (location.pathname === "/" && ["#try", "#yantra", "#how", "#architecture", "#never", "#detection", "#pricing", "#status", "#faq"].includes(location.hash)) {
     location.replace("/guard" + location.hash);
     return;
   }
+
+  document.addEventListener("click", (e) => {
+    const x = e.target.closest?.("a[href^='mailto:'], a[href^='tel:'], [data-buy]");
+    if (x) count(x.dataset.buy ? "buy" : x.protocol === "tel:" ? "call" : "email");
+  }, true);
+  // The free tools: only that one was used, never a file, its name or anything typed.
+  for (const type of ["change", "submit", "drop"]) document.addEventListener(type, (e) => { if (e.target.closest?.(type === "submit" ? "#maker" : type === "change" ? "#ck-file" : "#ck-drop")) count("tool"); }, true);
+  document.addEventListener("play", (e) => { if (e.target.controls) count("play"); }, true);
 
   const menu = document.querySelector(".apps");
   if (menu) {

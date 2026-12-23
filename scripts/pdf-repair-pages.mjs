@@ -13,8 +13,8 @@ const mail = (subject, text = MAIL) => `<a href="mailto:${MAIL}?subject=${encode
 
 const page = (key, path, name, title, description) => ({ key: "pdf-" + key, file: `pdf-repair/${key}.html`, path, name, title: `${title} | Belvoid PDF repair`, description, brand: "pdf", updated: UPDATED, lastmod: "2026-12-23" });
 export const PDF_PAGES = [
-  { ...page("index", "/pdf-repair", "PDF repair", "", "Belvoid repairs public PDFs so people who use screen readers can read them. $99 pilot for up to 40 pages, then $3 a text page and $6 a scanned page. A person checks every file."), title: "PDF repair for screen readers, from $3 a page | Belvoid" },
-  { ...page("checker", "/pdf-repair/checker", "Free PDF checker", "", "Check up to 25 PDFs for screen reader problems: missing tags, headings, table headers, descriptions and scanned pages. Free, no sign-up, and your files never leave your browser."), title: "Free PDF accessibility checker, no upload | Belvoid", scripts: ["/guard/pdf-repair/vendor/pdfjs-3.11.174.min.js", "/guard/pdf-repair/vendor/pdf-lib-1.17.1.min.js"], module: "/guard/pdf-repair/checker.js" },
+  { ...page("index", "/pdf-repair", "PDF repair", "", "We repair public PDFs so screen readers can read them. $99 pilot for up to 40 pages, then $3 a text page or $6 a scanned page. A person checks every file."), title: "PDF repair for screen readers, from $3 a page | Belvoid" },
+  { ...page("checker", "/pdf-repair/checker", "Free PDF checker", "", "Check up to 25 PDFs for missing tags, headings, table headers, picture descriptions and scanned pages. Free, no sign-up. Files stay in your browser."), title: "Free PDF accessibility checker, no upload | Belvoid", scripts: ["/guard/pdf-repair/vendor/pdfjs-3.11.174.min.js", "/guard/pdf-repair/vendor/pdf-lib-1.17.1.min.js"], module: "/guard/pdf-repair/checker.js" },
   page("terms", "/pdf-repair/terms", "Terms", "Terms and conditions", "Terms for Belvoid's PDF repair service: what is included, prices, payment, your files, what is not promised and limits of liability."),
   page("privacy", "/pdf-repair/privacy", "Privacy", "Privacy policy", "What Belvoid's PDF repair service collects, who processes your files, how long they are kept and how to have them deleted."),
   page("refunds", "/pdf-repair/refunds", "Refunds", "Refund and cancellation policy", "Full refund on the pilot within 14 days of delivery, free cancellation before work starts, and how refunds are paid."),
@@ -159,7 +159,7 @@ ${productHero("pdf", {
 <h2 id="rights">Your choices</h2>
 <p>You can ask to see, correct or delete the information we hold about you. Write to ${mail("PDF repair privacy")} and we reply within 30 days. ${OPERATOR.name} handles privacy questions and complaints.</p>
 <h2 id="site">This website</h2>
-<p>These pages set no cookies and load no analytics or advertising scripts. The <a href="/pdf-repair/checker">free PDF checker</a> reads files inside your browser and doesn't send them to us. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>`
+<p>These pages set no cookies and load no advertising or outside analytics scripts. We count page visits and clicks on buy, email and phone links as daily totals, without cookies and without keeping anything that identifies you. <a href="/privacy#website">How the count works</a>. The <a href="/pdf-repair/checker">free PDF checker</a> reads files inside your browser and doesn't send them to us. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>`
   });
 
   const refunds = docPage(P.refunds, {
