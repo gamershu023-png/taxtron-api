@@ -2,28 +2,28 @@
 
 > Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack and launch videos.
 
-- [Belvoid: Jira privacy, PDF repair, DPDP papers and launch videos](https://belvoid.com/): Belvoid makes Belvoid Guard for private data in Jira, a PDF repair service for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software.
+- [Belvoid: Jira privacy, PDF repair, DPDP papers and launch videos](https://belvoid.com/): An app that hides private data in Jira, PDF repair for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software.
 - [About and contact | Belvoid](https://belvoid.com/about): Who runs Belvoid, what it makes, how to reach us, and where to find the terms, privacy and refund policy for each product.
 
 ## Belvoid Guard, an app for Jira Cloud
 
 Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Management that masks PII, payment cards and secrets in issues and comments, keeps encrypted originals in Forge storage, and purges stale tickets with JQL retention policies. It makes no external network calls. Status: submitted to the Atlassian Marketplace on 19 December 2026, pending Atlassian review. Belvoid is an independent vendor, not affiliated with Atlassian.
 
-- [Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud](https://belvoid.com/guard): Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian.
-- [Pricing | Belvoid Guard](https://belvoid.com/pricing): Belvoid Guard pricing: free for up to 10 users, Standard at $1.25 per user per month (pending Marketplace approval) and a planned Advanced edition at $1.75, billed through the Atlassian Marketplace.
-- [Security and trust center | Belvoid Guard](https://belvoid.com/security): How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, four scopes, honest limits and vulnerability disclosure.
-- [Documentation | Belvoid Guard](https://belvoid.com/docs): Setup guide, every Jira scope explained, every detection rule with examples, custom regex rules, retention policies with JQL examples, audit log, limits and troubleshooting.
-- [Belvoid Guard compared with Atlassian Guard Premium and manual cleanup](https://belvoid.com/compare): A fair, sourced comparison of Belvoid Guard, Atlassian Guard Premium content scanning, and cleaning up sensitive Jira data by hand, plus a checklist for judging any Marketplace app.
+- [Belvoid Guard: PII redaction and retention for Jira Cloud](https://belvoid.com/guard): Masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets. Your data never leaves Atlassian.
+- [Pricing | Belvoid Guard](https://belvoid.com/pricing): Free for up to 10 users. Standard at $1.25 per user per month (pending Marketplace approval) and a planned Advanced edition at $1.75.
+- [Security and trust center | Belvoid Guard](https://belvoid.com/security): How Belvoid Guard keeps Jira data inside Atlassian: no external egress, an AES-256-GCM vault, audited reveal, four scopes and known limits.
+- [Documentation | Belvoid Guard](https://belvoid.com/docs): Setup, every Jira scope and detection rule explained, custom rules, retention policies with JQL examples, audit log, limits and troubleshooting.
+- [Belvoid Guard vs Atlassian Guard Premium | Compared](https://belvoid.com/compare): A sourced comparison of Belvoid Guard, Atlassian Guard Premium and cleaning up Jira data by hand, with a checklist for judging any Marketplace app.
 - [Roadmap | Belvoid Guard](https://belvoid.com/roadmap): What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels.
-- [Changelog | Belvoid Guard](https://belvoid.com/changelog): Every notable change to Belvoid Guard and belvoid.com, newest first.
+- [Changelog | Belvoid Guard](https://belvoid.com/changelog): Every notable change to the Belvoid Guard app for Jira Cloud and to belvoid.com, newest first, with dates.
 - [Support | Belvoid Guard](https://belvoid.com/support): Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard.
 - [Privacy policy | Belvoid Guard](https://belvoid.com/privacy): Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies.
 - [End user license agreement and terms | Belvoid Guard](https://belvoid.com/terms): Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use.
 
 ## PDF repair, a separate Belvoid service
 
-- [PDF repair for screen readers, from $3 a page | Belvoid](https://belvoid.com/pdf-repair): Belvoid repairs public PDFs so people who use screen readers can read them. $99 pilot for up to 40 pages, then $3 a text page and $6 a scanned page. A person checks every file.
-- [Free PDF accessibility checker, no upload | Belvoid](https://belvoid.com/pdf-repair/checker): Check up to 25 PDFs for screen reader problems: missing tags, headings, table headers, descriptions and scanned pages. Free, no sign-up, and your files never leave your browser.
+- [PDF repair for screen readers, from $3 a page | Belvoid](https://belvoid.com/pdf-repair): We repair public PDFs so screen readers can read them. $99 pilot for up to 40 pages, then $3 a text page or $6 a scanned page. A person checks every file.
+- [Free PDF accessibility checker, no upload | Belvoid](https://belvoid.com/pdf-repair/checker): Check up to 25 PDFs for missing tags, headings, table headers, picture descriptions and scanned pages. Free, no sign-up. Files stay in your browser.
 - [Terms and conditions | Belvoid PDF repair](https://belvoid.com/pdf-repair/terms): Terms for Belvoid's PDF repair service: what is included, prices, payment, your files, what is not promised and limits of liability.
 - [Privacy policy | Belvoid PDF repair](https://belvoid.com/pdf-repair/privacy): What Belvoid's PDF repair service collects, who processes your files, how long they are kept and how to have them deleted.
 - [Refund and cancellation policy | Belvoid PDF repair](https://belvoid.com/pdf-repair/refunds): Full refund on the pilot within 14 days of delivery, free cancellation before work starts, and how refunds are paid.
@@ -32,26 +32,26 @@ Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Manageme
 
 ## Launch videos, a separate Belvoid service
 
-- [30-second launch videos for software, $149 | Belvoid](https://belvoid.com/launch-videos): A finished 30-second launch video for your software in 48 hours: your real screens, a voice-over and music, in wide, square and tall. $149, paid after you approve it.
+- [30-second launch videos for software, $149 | Belvoid](https://belvoid.com/launch-videos): A finished 30-second launch video in 48 hours: your real screens, a voice-over and music, in wide, square and tall. $149, paid after you approve it.
 - [Terms, refunds and privacy | Belvoid launch videos](https://belvoid.com/launch-videos/terms): Terms for Belvoid's launch videos: what is included, payment after approval, refunds, delivery, your files and who owns the finished video.
 
 ## DPDP Pack, privacy papers for small businesses in India
 
-- [DPDP notice and consent forms for small businesses, in English and Hindi | Belvoid](https://belvoid.com/dpdp): Make a DPDP privacy notice for your shop, clinic, coaching centre or gym, free. The full pack of 13 ready-to-print papers in English and Hindi is ₹499, once.
+- [DPDP notice and consent form, English and Hindi | Belvoid](https://belvoid.com/dpdp): Make a DPDP privacy notice for your shop, clinic, coaching centre or gym, free. The full pack of 13 ready-to-print papers in English and Hindi is ₹499, once.
 - [DPDP क़ानून: छोटे व्यवसाय के लिए सूचना और अनुमति पत्र | Belvoid](https://belvoid.com/dpdp/hindi): अपनी दुकान, क्लिनिक, कोचिंग या जिम के लिए DPDP सूचना मुफ़्त बनाएँ। हिन्दी और अंग्रेज़ी में 13 तैयार काग़ज़ ₹499 में, एक बार भुगतान।
-- [DPDP Act for a coaching or tuition centre: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/coaching-classes): What the DPDP Act asks of a coaching or tuition centre, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP Act for a school or play school: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/schools): What the DPDP Act asks of a school or play school, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP Act for a clinic, dentist or lab: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/clinics): What the DPDP Act asks of a clinic, dentist or lab, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP Act for a gym, yoga or sports centre: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/gyms): What the DPDP Act asks of a gym, yoga or sports centre, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP Act for a salon, spa or beauty parlour: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/salons): What the DPDP Act asks of a salon, spa or beauty parlour, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP Act for a shop or showroom: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/shops): What the DPDP Act asks of a shop or showroom, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP Act for an online store or website: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/online-stores): What the DPDP Act asks of an online store or website, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP Act for a housing society or RWA: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/housing-societies): What the DPDP Act asks of a housing society or RWA, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP Act for a hotel, guest house or PG: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/hotels): What the DPDP Act asks of a hotel, guest house or PG, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP Act for a property or travel agent: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/property-and-travel-agents): What the DPDP Act asks of a property or travel agent, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP Act for a CA, lawyer, consultant or office: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/accountants-and-offices): What the DPDP Act asks of a CA, lawyer, consultant or office, what to watch for, and a free notice to print. Full pack ₹499.
-- [DPDP consent form format in English and Hindi, free to copy | Belvoid](https://belvoid.com/dpdp/consent-form-format): A short DPDP consent form you can copy, in English and Hindi, with the parent's part for under 18s and the mistakes that make consent weak.
-- [Can a business message customers on WhatsApp under the DPDP Act? | Belvoid](https://belvoid.com/dpdp/whatsapp-messages): When you can message customers on WhatsApp under the DPDP Act, when you need a yes first, and messages to copy in English and Hindi.
+- [DPDP notice for a coaching or tuition centre | Belvoid](https://belvoid.com/dpdp/coaching-classes): What the DPDP Act asks of a coaching or tuition centre, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP notice for a school or play school | Belvoid](https://belvoid.com/dpdp/schools): What the DPDP Act asks of a school or play school, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP notice for a clinic, dentist or lab | Belvoid](https://belvoid.com/dpdp/clinics): What the DPDP Act asks of a clinic, dentist or lab, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP notice for a gym, yoga or sports centre | Belvoid](https://belvoid.com/dpdp/gyms): What the DPDP Act asks of a gym, yoga or sports centre, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP notice for a salon, spa or beauty parlour | Belvoid](https://belvoid.com/dpdp/salons): What the DPDP Act asks of a salon, spa or beauty parlour, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP notice for a shop or showroom | Belvoid](https://belvoid.com/dpdp/shops): What the DPDP Act asks of a shop or showroom, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP notice for an online store or website | Belvoid](https://belvoid.com/dpdp/online-stores): What the DPDP Act asks of an online store or website, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP notice for a housing society or RWA | Belvoid](https://belvoid.com/dpdp/housing-societies): What the DPDP Act asks of a housing society or RWA, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP notice for a hotel, guest house or PG | Belvoid](https://belvoid.com/dpdp/hotels): What the DPDP Act asks of a hotel, guest house or PG, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP notice for a property or travel agent | Belvoid](https://belvoid.com/dpdp/property-and-travel-agents): What the DPDP Act asks of a property or travel agent, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP notice for a CA, lawyer, consultant or office | Belvoid](https://belvoid.com/dpdp/accountants-and-offices): What the DPDP Act asks of a CA, lawyer, consultant or office, what to watch for, and a free notice to print. Notice, consent form and 11 more papers for ₹499.
+- [DPDP consent form format, English and Hindi | Belvoid](https://belvoid.com/dpdp/consent-form-format): A short DPDP consent form you can copy, in English and Hindi, with the parent's part for under 18s and the mistakes that make consent weak.
+- [WhatsApp messages to customers under the DPDP Act | Belvoid](https://belvoid.com/dpdp/whatsapp-messages): When you can message customers on WhatsApp under the DPDP Act, when you need a yes first, and messages to copy in English and Hindi.
 - [DPDP सूचना का नमूना हिन्दी में, मुफ़्त कॉपी करें | Belvoid](https://belvoid.com/dpdp/hindi-notice-format): दुकान, कोचिंग, क्लिनिक या जिम के लिए DPDP प्राइवेसी नोटिस का हिन्दी नमूना। कॉपी करें, अपनी जानकारी भरें और काउंटर पर लगाएँ।
 - [DPDP Pack terms, refunds and delivery | Belvoid](https://belvoid.com/dpdp/terms): Terms for the DPDP Pack: what you get, instant online delivery, 7-day refund, and what the papers do not promise.
 - [DPDP Pack privacy notice | Belvoid](https://belvoid.com/dpdp/privacy): What the DPDP Pack does with your answers and payment. Your answers are not stored on our server.

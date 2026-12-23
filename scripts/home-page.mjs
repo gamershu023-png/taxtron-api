@@ -9,7 +9,7 @@ const MAIL = "bliss@belvoid.com";
 export const HOME_PAGE = {
   key: "home", brand: "home", file: "index.html", path: "/", name: "Home", lastmod: "2026-12-23",
   title: "Belvoid: Jira privacy, PDF repair, DPDP papers and launch videos",
-  description: "Belvoid makes Belvoid Guard for private data in Jira, a PDF repair service for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software."
+  description: "An app that hides private data in Jira, PDF repair for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software."
 };
 
 const FOUR = Object.fromEntries(PRODUCTS.map((p) => [p.key, p]));
@@ -133,7 +133,7 @@ export const aboutPage = ({ docPage, operator }) => docPage(ABOUT_PAGE, {
     <tr><td>Launch videos</td><td><a href="/launch-videos/terms">Terms</a>, <a href="/launch-videos/terms#privacy">privacy</a>, <a href="/launch-videos/terms#refunds">refunds</a>, <a href="/launch-videos/terms#delivery">delivery</a></td></tr>
   </tbody>
 </table></div>
-<p>This website sets no cookies and loads no analytics. The <a href="/privacy#website">privacy policy</a> has the details.</p>
+<p>This website sets no cookies. It counts visits and clicks on buy, email and phone links as daily totals, and keeps nothing that identifies you. The <a href="/privacy#website">privacy policy</a> has the details.</p>
 <h2 id="yantra">The Sri Yantra</h2>
 <p>The figure on our pages is the Sri Yantra, a traditional Indian diagram of interlocking triangles drawn around a single point. We use it as Belvoid's emblem.</p>
 <h2 id="studio">Belvoid Studio customers</h2>

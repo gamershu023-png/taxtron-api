@@ -62,6 +62,8 @@ assert.equal(api.status, 503);
 assert.equal((await api.json()).code, "SITE_OFFLINE");
 assert.equal(req("/api/create-export-order", { method: "POST" }).status, 503);
 assert.ok(pass(req("/api/dpdp", { method: "POST" })), "the DPDP Pack shop is open");
+assert.ok(pass(req("/api/count", { method: "POST" })), "visit totals are open");
+assert.equal(target(req("/numbers")), "/guard/numbers.html");
 assert.ok(!pass(req("/api/export-payment?action=dpdp", { method: "POST" })));
 for (const p of (await import("../scripts/build-guard.mjs")).DPDP_PAGES) assert.equal(target(req(p.path)), "/guard/" + p.file, p.path + " is routed");
 assert.ok(pass(req("/api/razorpay-webhook", { method: "POST" })));
@@ -107,7 +109,7 @@ for (const p of PRODUCTS) {
 assert.match(OUTPUTS["index.html"], /In review at the Atlassian Marketplace/);
 for (const x of [OUTPUTS["index.html"], ...PRODUCTS.map((p) => OUTPUTS[PAGES.find((y) => y.path === p.path).file])]) assert.match(x, /aria-label="Sri Yantra, the Belvoid emblem"/);
 // Every picture, clip and script a page uses is in the repo.
-for (const p of PAGES) for (const [, f] of OUTPUTS[p.file].matchAll(/(?:src|poster|content)="(?:https:\/\/belvoid\.com)?(\/guard\/[^"]+)"/g)) assert.ok(existsSync(join(ROOT, f)), `${p.file}: ${f} exists`);
+for (const p of PAGES) for (const [, f] of OUTPUTS[p.file].matchAll(/(?:src|poster|content)="(?:https:\/\/belvoid\.com)?(\/guard\/[^"?]+)(?:\?v=\w+)?"/g)) assert.ok(existsSync(join(ROOT, f)), `${p.file}: ${f} exists`);
 // Prices on the home page are the ones on the product pages. Old links to the Guard page's sections still land there.
 for (const [price, file] of [["$99", "pdf-repair/index.html"], ["$3 a page", "pdf-repair/index.html"], ["$149", "launch-videos/index.html"], ["$449", "launch-videos/index.html"]]) assert.ok(OUTPUTS["index.html"].includes(price) && OUTPUTS[file].includes(price), price);
 {
@@ -115,6 +117,10 @@ for (const [price, file] of [["$99", "pdf-repair/index.html"], ["$3 a page", "pd
   for (const [, id] of OUTPUTS["guard.html"].matchAll(/<section[^>]* id="([^"]+)"/g)) assert.ok(site.includes(`"#${id}"`), `site.js sends /#${id} to /guard#${id}`);
 }
 assert.match(OUTPUTS["support.html"], /24 to 48/);
+// The numbers page is private: out of search, the sitemap and every other page. Titles and descriptions fit search results.
+assert.match(OUTPUTS["numbers.html"], /<meta name="robots" content="noindex">/);
+for (const [f, x] of Object.entries(OUTPUTS)) if (f !== "numbers.html") assert.ok(!x.includes("/numbers"), f + " doesn't mention the numbers page");
+for (const p of PAGES) { assert.ok(p.title.length <= 64, p.path + " title is short"); assert.ok(p.description.length <= 160, p.path + " description is short"); }
 // Sitemap lists every page; every internal link points at a real page or anchor.
 for (const p of PAGES) assert.match(OUTPUTS["sitemap.xml"], new RegExp(`<loc>https://belvoid.com${p.path}</loc>`), p.path);
 const ids = Object.fromEntries(PAGES.map((p) => [p.path, new Set([...OUTPUTS[p.file].matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))]));
@@ -178,7 +184,7 @@ for (const p of PAGES) if (/\$1\.25/.test(OUTPUTS[p.file])) assert.match(OUTPUTS
   const { createDetector } = await import(pathToFileURL(join(dir, "detector.js")).href);
   const found = createDetector({})("card 4111 1111 1111 1111, order 4111 1111 1111 1112, AKIAZ7QW3RTX9KLM2PVB, eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlc2lnbmF0dXJl").map((m) => m.ruleId);
   assert.deepEqual(found, ["card", "aws-access-key", "jwt"], "browser detector copy works, including JWT decoding without Buffer");
-  assert.match(OUTPUTS["guard.html"], /<script type="module" src="\/guard\/home\.js"><\/script>/);
+  assert.match(OUTPUTS["guard.html"], /<script type="module" src="\/guard\/home\.js\?v=\w{10}"><\/script>/);
   assert.ok(existsSync(join(ROOT, "guard/home.js")));
 }
 // Rule examples in the docs match what the app's detector really does.

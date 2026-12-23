@@ -8,7 +8,7 @@ const legal = `<p class="note">This page explains the law in general and isn't l
 
 export const GUIDES = [
   {
-    key: "consent-form-format", name: "Consent form format", title: "DPDP consent form format in English and Hindi, free to copy",
+    key: "consent-form-format", name: "Consent form format", title: "DPDP consent form format, English and Hindi",
     description: "A short DPDP consent form you can copy, in English and Hindi, with the parent's part for under 18s and the mistakes that make consent weak.",
     heading: "DPDP consent form format", intro: "Copy this text, fill in the brackets and add it to your admission, registration or booking form.",
     toc: [["english", "English"], ["hindi", "हिन्दी"], ["child", "Under 18"], ["mistakes", "Common mistakes"], ["notice", "The notice comes first"]],
@@ -59,7 +59,7 @@ Office use: how we checked that the parent is an adult: ______`)}
 ${legal}`
   },
   {
-    key: "whatsapp-messages", name: "WhatsApp and the DPDP Act", title: "Can a business message customers on WhatsApp under the DPDP Act?",
+    key: "whatsapp-messages", name: "WhatsApp and the DPDP Act", title: "WhatsApp messages to customers under the DPDP Act",
     description: "When you can message customers on WhatsApp under the DPDP Act, when you need a yes first, and messages to copy in English and Hindi.",
     heading: "WhatsApp messages and the DPDP Act", intro: "You can keep using WhatsApp. What changes is which messages need a yes, and how easily people can say stop.",
     toc: [["when", "When you need a yes"], ["ask", "Ask before offers"], ["old", "Your old list"], ["groups", "Groups and bought lists"]],
