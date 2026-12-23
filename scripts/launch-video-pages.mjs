@@ -10,7 +10,7 @@ const ORDER = `mailto:${MAIL}?subject=${encodeURIComponent("Launch video")}&amp;
 
 const page = (key, path, name, title, description) => ({ key: "video-" + key, file: `launch-videos/${key}.html`, path, name, title, description, brand: "video", updated: UPDATED, lastmod: "2026-12-23" });
 export const VIDEO_PAGES = [
-  page("index", "/launch-videos", "Launch videos", "30-second launch videos for software, $149 | Belvoid", "A finished 30-second launch video for your software in 48 hours: your real screens, a voice-over and music, in wide, square and tall. $149, paid after you approve it."),
+  page("index", "/launch-videos", "Launch videos", "30-second launch videos for software, $149 | Belvoid", "A finished 30-second launch video in 48 hours: your real screens, a voice-over and music, in wide, square and tall. $149, paid after you approve it."),
   page("terms", "/launch-videos/terms", "Terms, refunds and privacy", "Terms, refunds and privacy | Belvoid launch videos", "Terms for Belvoid's launch videos: what is included, payment after approval, refunds, delivery, your files and who owns the finished video.")
 ];
 
@@ -111,7 +111,7 @@ ${productHero("video", {
 <h2 id="privacy">Your files and privacy</h2>
 <p>We collect your name, email, what you write to us, the files you send, and order records. We use them to make and deliver the video, answer you, and keep the records tax law requires. We don't sell them or use them for advertising. Please send only screens with made-up data.</p>
 <p>Razorpay processes payments, and we never see your full card number. Our email, storage, cloud computing and AI providers may process your files in India, the United States or other countries. We delete your files within 30 days after delivery, or sooner if you ask. Emails and order records are kept as long as tax and accounting law requires. To see, correct or delete what we hold about you, write to ${mail("Launch video privacy")}, and we reply within 30 days.</p>
-<p>These pages set no cookies and load no analytics or advertising scripts. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>
+<p>These pages set no cookies and load no advertising or outside analytics scripts. We count page visits and clicks on buy, email and phone links as daily totals, without cookies and without keeping anything that identifies you. <a href="/privacy#website">How the count works</a>. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>
 <h2 id="liability">Limits</h2>
 <p>To the extent the law allows, neither side is liable for indirect or consequential loss, and our total liability for a job is limited to what you paid for it. These terms are governed by the laws of India. The version on this page when you order is the one that applies.</p>
 <h2 id="contact">Contact</h2>

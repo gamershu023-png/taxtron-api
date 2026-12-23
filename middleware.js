@@ -10,7 +10,7 @@
  *     (noindex), with the assets those pages need.
  *   - Every other page (Studio, edit, create, explore, tools, books, proof, ...) answers 410 Gone with
  *     X-Robots-Tag: noindex, nofollow, so search engines drop the consumer pages.
- *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop) and the Razorpay webhook, which must keep working so refunds
+ *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop), /api/count (visit totals) and the Razorpay webhook, which must keep working so refunds
  *     and auto-pay stop/cancel events from earlier Studio customers are still recorded.
  *
  * ENABLE_LEGACY_SITE=1 (Vercel env) switches back to the old behaviour: the consumer site, still paused by
@@ -23,7 +23,7 @@ const ALLOW = new Set(["/api/razorpay-webhook", "/favicon.ico", "/robots.txt"]);
 
 const NEXT = () => new Response(null, { headers: { "x-middleware-next": "1" } });
 
-const VENDOR = {
+export const VENDOR = {
   "/": "/guard/index.html",
   "/index.html": "/guard/index.html",
   "/about": "/guard/about.html",
@@ -48,7 +48,9 @@ const VENDOR = {
   "/launch-videos/terms": "/guard/launch-videos/terms.html",
   "/dpdp": "/guard/dpdp/index.html",
   ...Object.fromEntries(["hindi", "coaching-classes", "schools", "clinics", "gyms", "salons", "shops", "online-stores", "housing-societies", "hotels",
-    "property-and-travel-agents", "accountants-and-offices", "terms", "privacy"].map((p) => [`/dpdp/${p}`, `/guard/dpdp/${p}.html`])),
+    "property-and-travel-agents", "accountants-and-offices", "consent-form-format",
+    "whatsapp-messages", "hindi-notice-format", "terms", "privacy"].map((p) => [`/dpdp/${p}`, `/guard/dpdp/${p}.html`])),
+  "/numbers": "/guard/numbers.html",
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
   "/llms.txt": "/guard/llms.txt"
@@ -171,6 +173,7 @@ function vendorSite(request) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (isWebhook(path, url)) return NEXT();
+  if (path === "/api/count") return NEXT();  // visit totals (api/_lib/site-counts.js)
   if (path === "/api/dpdp") return NEXT();   // DPDP Pack shop (api/_lib/dpdp-shop.js)
   if (path === "/api" || path.startsWith("/api/")) return apiPaused(request);
   if (REDIRECTS[path]) return new Response(null, { status: 308, headers: { Location: REDIRECTS[path] } });
