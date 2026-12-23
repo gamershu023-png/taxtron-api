@@ -13,4 +13,13 @@
 - [Privacy policy | Belvoid Guard](https://belvoid.com/privacy): Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies.
 - [End user license agreement and terms | Belvoid Guard](https://belvoid.com/terms): Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use.
 
+## PDF repair, a separate Belvoid service
+
+- [PDF repair for screen readers, from $3 a page | Belvoid](https://belvoid.com/pdf-repair): Belvoid repairs public PDFs so people who use screen readers can read them. $99 pilot for up to 40 pages, then $3 a text page and $6 a scanned page. A person checks every file.
+- [Terms and conditions | Belvoid PDF repair](https://belvoid.com/pdf-repair/terms): Terms for Belvoid's PDF repair service: what is included, prices, payment, your files, what is not promised and limits of liability.
+- [Privacy policy | Belvoid PDF repair](https://belvoid.com/pdf-repair/privacy): What Belvoid's PDF repair service collects, who processes your files, how long they are kept and how to have them deleted.
+- [Refund and cancellation policy | Belvoid PDF repair](https://belvoid.com/pdf-repair/refunds): Full refund on the pilot within 14 days of delivery, free cancellation before work starts, and how refunds are paid.
+- [Shipping and delivery policy | Belvoid PDF repair](https://belvoid.com/pdf-repair/delivery): Repaired PDFs are delivered by email or download link. Nothing is shipped. Delivery times for the free test, the pilot and larger jobs.
+- [About and contact | Belvoid PDF repair](https://belvoid.com/pdf-repair/contact): Who runs Belvoid's PDF repair service and how to reach us by email or phone.
+
 Contact: bliss@belvoid.com

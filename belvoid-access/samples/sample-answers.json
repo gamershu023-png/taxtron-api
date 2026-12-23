@@ -1,0 +1,5 @@
+{"reviewer": "Sample reviewer",
+ "pictures": {"1": "Bar chart of average home water use by year. 2023: 41. 2024: 38. 2025: 34. 2026: 31."},
+ "promote": [{"page": 1, "text": "Proposed monthly rates", "role": "H2"}, {"page": 1, "text": "Water use is falling", "role": "H2"}],
+ "headings": {"4": "H2"},
+ "confirmed": ["headings", "tables", "scans", "forms"]}

@@ -215,6 +215,7 @@ thead th { border-top: 0; font: 500 11.5px/1.4 var(--mono); letter-spacing: .06e
 td { color: var(--muted); }
 td:first-child { color: var(--ink); font-weight: 550; white-space: nowrap; }
 td code { white-space: nowrap; }
+@media (max-width: 760px) { .fit td:first-child { white-space: normal; } .fit th, .fit td { padding: 12px 10px; } }
 
 /* Pricing */
 .price { display: flex; flex-direction: column; }
