@@ -1,0 +1,31 @@
+{
+  "name": "Belvoid Guard",
+  "logo": "logo.png",
+  "theme": "night",
+  "music": "deep",
+  "cover": { "scene": 1, "at": 5.6 },
+  "scenes": [
+    { "type": "title", "dur": 3, "text": "Customers paste\n*card numbers* into Jira." },
+    { "type": "typed", "dur": 7, "text": "Belvoid Guard *masks them.*", "crumb": "Customer Support / SUP-4", "title": "Refund for order 8841",
+      "body": "Hi, my card {{4111 1111 1111 1111|[REDACTED:CARD:BV-36TE]}} was charged twice. Reach me at {{jane.doe@example.org|[REDACTED:EMAIL:BV-MC7P]}}.",
+      "typeAt": [0.8, 3.3], "swapAt": 4.2 },
+    { "type": "screen", "dur": 5, "text": "Every redaction gets *a certificate.*", "size": [1840, 900], "window": "Jira",
+      "shots": [{ "at": 0, "src": "shots/hidden.png" }],
+      "focus": [
+        { "at": 0, "box": { "wide": [0, 0, 1840, 900], "square": [10, 0, 1100, 900], "tall": [10, 0, 1100, 900] } },
+        { "at": 0.9, "box": { "wide": [10, 430, 1100, 470], "square": [10, 430, 1100, 470], "tall": [10, 0, 1100, 900] } }],
+      "marks": [{ "at": 2, "box": [20, 552, 1078, 138], "label": "Proof of what changed, and when", "side": "corner" }] },
+    { "type": "screen", "dur": 5, "text": "The right people *can still look.*", "size": [1840, 900], "window": "Jira",
+      "shots": [{ "at": 0, "src": "shots/hidden.png" }, { "at": 2.3, "src": "shots/revealed.png" }],
+      "focus": [
+        { "at": 0, "box": { "wide": [10, 430, 1100, 470], "square": [10, 430, 1100, 470], "tall": [10, 0, 1100, 900] } }],
+      "cursor": [{ "at": 0, "x": 960, "y": 560 }, { "at": 1.6, "x": 830, "y": 786, "click": true, "move": 1 }, { "at": 2.2, "x": 830, "y": 844, "click": true, "move": 0.4 }, { "at": 3.2, "x": 1000, "y": 720 }],
+      "marks": [{ "at": 2.9, "box": [566, 760, 284, 106], "label": "Every reveal is logged" }] },
+    { "type": "points", "dur": 5, "text": "Catches what *people miss*",
+      "items": [
+        { "title": "Payment cards", "note": "Checked with the card number checksum." },
+        { "title": "Keys and tokens", "note": "AWS, GitHub, Stripe, Slack and more." },
+        { "title": "Your own rules", "note": "Add patterns for your account numbers." }] },
+    { "type": "end", "dur": 4, "note": "Redaction for Jira and Jira Service Management", "button": "Pending Atlassian review", "small": "belvoid.com" }
+  ]
+}

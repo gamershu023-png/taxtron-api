@@ -1,0 +1,33 @@
+{
+  "name": "Belvoid PDF Repair",
+  "logo": "logo.png",
+  "theme": "paper",
+  "music": "warm",
+  "cover": { "scene": 1, "at": 5.4 },
+  "scenes": [
+    { "type": "title", "dur": 3.5, "text": "This PDF looks fine.\nA screen reader\nfinds *no structure.*" },
+    { "type": "screen", "dur": 7, "text": "We add it *inside the file.*", "size": [510, 660], "ratio": 2.05, "window": "sample-notice.pdf",
+      "shots": [{ "at": 0, "src": "shots/page-1.png" }],
+      "focus": [
+        { "at": 0, "box": { "wide": [0, 20, 510, 240], "square": [40, 20, 420, 240], "tall": [40, 20, 420, 440] } },
+        { "at": 3.6, "box": { "wide": [0, 255, 510, 240], "square": [40, 240, 420, 240], "tall": [40, 100, 420, 440] } }],
+      "marks": [
+        { "at": 1.2, "box": [57, 44, 235, 21], "until": 3.6, "label": "Heading 1", "side": "right" },
+        { "at": 1.8, "box": [57, 103, 98, 16], "until": 3.6, "label": "Heading 2", "side": "right" },
+        { "at": 2.4, "box": [58, 177, 379, 69], "until": 3.6, "label": "Table with named columns", "side": "corner" },
+        { "at": 4.8, "box": [62, 306, 300, 140], "label": "Chart described: 41 falls to 31", "side": "corner" }] },
+    { "type": "stat", "dur": 4.5, "text": "Problems found by *veraPDF*", "from": 66, "to": 0, "note": "Our 2-page sample notice, checked against PDF/UA-1" },
+    { "type": "screen", "dur": 4.5, "text": "Then a person *checks it.*", "size": [1440, 900], "ratio": 2.05, "window": "Review page",
+      "shots": [{ "at": 0, "src": "shots/review.png" }],
+      "focus": [
+        { "at": 0, "box": { "wide": [0, 0, 1440, 700], "square": [0, 60, 800, 540], "tall": [0, 0, 800, 900] } },
+        { "at": 1.2, "box": { "wide": [0, 150, 1050, 510], "square": [0, 150, 790, 510], "tall": [0, 60, 790, 840] } }],
+      "marks": [{ "at": 2.2, "box": [524, 160, 248, 215], "label": "Heading levels, checked by hand", "side": "below" }] },
+    { "type": "points", "dur": 5, "text": "Simple prices for *web teams*",
+      "items": [
+        { "title": "$99 pilot", "note": "Up to 40 pages from one client site." },
+        { "title": "$3 a text page", "note": "After the pilot. Scanned pages are $6." },
+        { "title": "Plain report", "note": "What was fixed in each file, and what was not." }] },
+    { "type": "end", "dur": 4, "note": "For teams that build town, district and school websites", "button": "Free test: one PDF, up to 5 pages", "small": "bliss@belvoid.com" }
+  ]
+}
