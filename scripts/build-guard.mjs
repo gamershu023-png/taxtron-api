@@ -45,7 +45,7 @@ const PDF_FOOTER = `    <div class="foot">
         <a class="brand" href="/pdf-repair">${MARK}Belvoid PDF repair</a>
         <p style="margin-top:14px;max-width:34ch">Repaired PDFs for people who use screen readers. A service by Belvoid, an independent business in India.</p>
       </div>
-      <div><p class="foot-h">Service</p><a href="/pdf-repair#prices">Prices</a><a href="/pdf-repair#sample">Sample files</a><a href="/pdf-repair#how">How a job runs</a></div>
+      <div><p class="foot-h">Service</p><a href="/pdf-repair#prices">Prices</a><a href="/pdf-repair/checker">Free PDF checker</a><a href="/pdf-repair#sample">Sample files</a><a href="/pdf-repair#how">How a job runs</a></div>
       <div><p class="foot-h">Policies</p><a href="/pdf-repair/terms">Terms and conditions</a><a href="/pdf-repair/privacy">Privacy policy</a><a href="/pdf-repair/refunds">Refunds and cancellation</a><a href="/pdf-repair/delivery">Shipping and delivery</a></div>
       <div><p class="foot-h">Help</p><a href="/pdf-repair/contact">About and contact</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>
     </div>
@@ -72,6 +72,7 @@ const GANTT_FOOTER = `    <div class="foot">
 const BRANDS = {
   pdf: { site: "Belvoid PDF repair", root: "/pdf-repair", footer: PDF_FOOTER, button: ["Free test", `mailto:${SUPPORT}?subject=Free%20PDF%20test`], nav: [
     ["/pdf-repair#prices", "Prices"],
+    ["/pdf-repair/checker", "Free checker", "hide-sm"],
     ["/pdf-repair#sample", "Sample", "hide-sm"],
     ["/pdf-repair/delivery", "Delivery", "hide-sm"],
     ["/pdf-repair/refunds", "Refunds", "hide-sm"],
@@ -106,6 +107,7 @@ function layout(page, body, { faq } = {}) {
   } else if (page.path === "/gantt") {
     graph.push({ "@type": "SoftwareApplication", name: "Belvoid Gantt", applicationCategory: "BusinessApplication", operatingSystem: "Jira Cloud (Atlassian Forge)", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" } });
   } else if (!page.noindex) {
+    if (page.key === "pdf-checker") graph.push({ "@type": "WebApplication", name: "Belvoid PDF checker", applicationCategory: "UtilitiesApplication", operatingSystem: "Any modern browser", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } });
     graph.push({ "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: site, item: SITE + root },
       { "@type": "ListItem", position: 2, name: page.name, item: SITE + page.path }
@@ -138,7 +140,7 @@ ${brand ? '<meta name="twitter:card" content="summary">' : `<meta property="og:i
 <link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/guard/guard.css">${page.key === "home" ? '\n<link rel="modulepreload" href="/guard/engine/detector.js">\n<script type="module" src="/guard/home.js"></script>' : ""}${ld}
+<link rel="stylesheet" href="/guard/guard.css">${page.key === "home" ? '\n<link rel="modulepreload" href="/guard/engine/detector.js">\n<script type="module" src="/guard/home.js"></script>' : ""}${(page.scripts || []).map((x) => `\n<script defer src="${x}"></script>`).join("")}${page.module ? `\n<script type="module" src="${page.module}"></script>` : ""}${ld}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
