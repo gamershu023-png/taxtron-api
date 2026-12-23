@@ -86,7 +86,7 @@ export async function handleDpdp(req, body, res, { api, keys }) {
   // restore
   const paymentId = String(body.paymentId || "").trim();
   const notFound = () => fail(404, "We can't find a pack with that payment ID and contact. Use the phone number or email you typed when you paid.", "NOT_FOUND");
-  if (!/^pay_[A-Za-z0-9]{8,30}$/.test(paymentId)) throw fail(400, "The payment ID starts with pay_. It is in the receipt Razorpay sent you.", "BAD_ID");
+  if (!/^pay_[A-Za-z0-9]{8,30}$/.test(paymentId)) throw fail(400, "The payment ID starts with pay_. It was shown on this page after you paid. If you can't find it, email bliss@belvoid.com.", "BAD_ID");
   let payment;
   try { payment = await api("GET", `/payments/${paymentId}`); } catch (e) { throw e.statusCode >= 500 ? e : notFound(); }
   if (!contactMatches(payment, body.contact)) throw notFound();

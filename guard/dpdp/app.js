@@ -105,8 +105,13 @@ const loadCheckout = () => (checkout ||= new Promise((ok, no) => {
   const s = Object.assign(document.createElement("script"), { src: "https://checkout.razorpay.com/v1/checkout.js", onload: ok, onerror: () => { checkout = null; no(new Error("The payment window could not open. Check your internet or turn off your ad blocker, then try again.")); } });
   document.head.append(s);
 }));
+// The payment ID opens the pack on another device, so keep it where the buyer can find it.
+function showPaid() {
+  const id = store.get("dpdp_paid"), el = $("#paid-id");
+  el.hidden = !id; el.textContent = id ? `Your payment ID on this device: ${id}` : "";
+}
 async function unlocked(d) {
-  key = d.key; store.set("dpdp_key", key);
+  key = d.key; store.set("dpdp_key", key); store.set("dpdp_paid", d.paymentId); showPaid();
   if (await make(true)) say(`Paid. Your documents are ready below. Keep your payment ID to open them on another device: ${d.paymentId}`, "ok");
   else say(`Paid. Fill in the form and press Make my papers. Your payment ID: ${d.paymentId}`, "ok");
   $("#make").scrollIntoView();
@@ -151,6 +156,7 @@ $("#again").addEventListener("submit", async (e) => {
   catch (x) { out.className = "msgline err"; out.textContent = x.message; }
 });
 
+showPaid();
 const asked = new URLSearchParams(location.search).get("trade");
 let saved = null;
 try { saved = JSON.parse(store.get("dpdp_answers")); } catch { /* old data */ }

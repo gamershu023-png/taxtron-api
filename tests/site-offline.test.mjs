@@ -23,6 +23,7 @@ for (const [path, file] of Object.entries({
   "/pricing": "/guard/pricing.html", "/compare": "/guard/compare.html", "/roadmap": "/guard/roadmap.html", "/changelog": "/guard/changelog.html",
   "/pdf-repair": "/guard/pdf-repair/index.html", "/pdf-repair/": "/guard/pdf-repair/index.html", "/pdf-repair/terms": "/guard/pdf-repair/terms.html",
   "/pdf-repair/checker": "/guard/pdf-repair/checker.html", "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html", "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
+  "/launch-videos": "/guard/launch-videos/index.html", "/launch-videos/": "/guard/launch-videos/index.html", "/launch-videos/terms": "/guard/launch-videos/terms.html",
   "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html", "/pdf-repair/contact": "/guard/pdf-repair/contact.html",
   "/gantt": "/guard/gantt/index.html", "/gantt/docs": "/guard/gantt/docs.html", "/gantt/privacy": "/guard/gantt/privacy.html", "/gantt/terms": "/guard/gantt/terms.html"
 })) {
@@ -131,6 +132,12 @@ for (const f of ["sample-before.pdf", "sample-after.pdf"]) assert.ok(existsSync(
   assert.deepEqual(GANTT_TIERS.map(([, price]) => (price === "Free" ? 0 : Number(price.slice(1)))), listing.pricingUsdPerUserPerMonth.map((tier) => tier.price), "gantt prices match the listing");
   for (const [, src] of OUTPUTS["gantt/index.html"].matchAll(/<img src="(\/guard\/gantt\/[^"]+)"/g)) assert.ok(existsSync(join(ROOT, src)), src);
 }
+// Launch videos: samples, captions and prices are there, and the page is open about AI.
+for (const key of ["gantt", "guard", "pdf"]) for (const type of ["mp4", "jpg", "vtt"]) {
+  assert.ok(OUTPUTS["launch-videos/index.html"].includes(`/guard/launch-videos/${key}.${type}`) && existsSync(join(ROOT, `guard/launch-videos/${key}.${type}`)), `${key}.${type} is on the page and in the repo`);
+}
+for (const price of ["$149", "$249", "$449"]) assert.ok(OUTPUTS["launch-videos/index.html"].includes(`<td>${price}</td>`), price);
+assert.match(OUTPUTS["launch-videos/index.html"], /the voice is computer made/);
 // PDF checker: runs in the browser with our own copy of pdf.js, sends nothing, and its prices are the ones on the page.
 {
   for (const f of ["checker.js", "checker-core.js", "vendor/pdfjs-3.11.174.min.js", "vendor/pdfjs-3.11.174.worker.min.js", "vendor/pdf-lib-1.17.1.min.js"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)), f);
