@@ -93,6 +93,7 @@ jobs:
           node scripts/build-guard.mjs --check
           node tests/site-offline.test.mjs
           node tests/razorpay-payments.test.mjs
+          node tests/dpdp.test.mjs
           node tests/ai-director-json.test.mjs
           node tests/template-library.test.mjs
           node tests/desktop-templates.test.mjs

@@ -27,6 +27,7 @@ import {
   setAutopay,
   describeAutopay
 } from "./_lib/byok-pass.js";
+import { handleDpdp } from "./_lib/dpdp-shop.js";
 import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, reverseAiTopUp } from "./_lib/ai-balance.js";
 
 /**
@@ -38,6 +39,7 @@ import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, rever
  *   POST /api/razorpay-webhook      -> ?action=webhook        (Razorpay server-to-server events)
  *   GET  /api/credit-packs          -> ?action=packs          (public price list)
  *   POST /api/autopay               -> ?action=autopay        (signed-in user: {op:"status"|"cancel"})
+ *   POST /api/dpdp                  -> ?action=dpdp           (DPDP Pack shop, no account: api/_lib/dpdp-shop.js)
  *
  * Trust rules:
  *   - Prices, credits and the buyer's uid are fixed server-side when the order is created
@@ -994,6 +996,7 @@ function resolveAction(req, body) {
 
   const urlStr = String(req.url || "").toLowerCase();
   if (urlStr.includes("razorpay-webhook")) return "webhook";
+  if (urlStr.includes("/api/dpdp")) return "dpdp";
   if (urlStr.includes("/api/autopay")) return "autopay";
   if (urlStr.includes("credit-packs")) return "packs";
   if (urlStr.includes("verify-export-payment")) return "verify-payment";
@@ -1025,6 +1028,10 @@ export default async function handler(req, res) {
     if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
     const body = req.body && typeof req.body === "object" ? req.body : {};
     const action = resolveAction(req, body);
+
+    if (preAction === "dpdp") {
+      return await handleDpdp(req, body, res, { api: (method, path, data) => razorpayApi(req, method, path, data), keys: razorpayKeys });
+    }
 
     if (
       await enforceRateLimit(req, res, [
@@ -1061,6 +1068,6 @@ export default async function handler(req, res) {
   } catch (err) {
     const status = err.statusCode || err.status || 500;
     if (status >= 500) console.error("[export-payment] Error:", err);
-    return res.status(status).json({ error: err.message || "Payment request failed.", code: err.code });
+    return res.status(status).json({ error: err.message || "Payment request failed.", code: err.code, field: err.field });
   }
 }
