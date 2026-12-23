@@ -33,8 +33,7 @@ resources:
 app:
   runtime:
     name: nodejs22.x
-  # Placeholder: `forge register` replaces this with the real app id.
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/79bf57a5-365f-49a6-8ded-84692fead79f
 permissions:
   scopes:
     - read:jira-work

@@ -32,7 +32,7 @@ npm run check
 ```
 npm run setup
 npm run build
-forge register "Belvoid Gantt"      first time only; writes the app id into manifest.yml (commit it)
+# already registered: the app id is in manifest.yml, do not run forge register again
 forge lint
 forge deploy -e development
 forge install -e development --site belvoid-dev.atlassian.net --product jira
