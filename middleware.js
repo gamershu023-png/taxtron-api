@@ -48,6 +48,8 @@ export const VENDOR = {
   "/gantt/docs": "/guard/gantt/docs.html",
   "/gantt/privacy": "/guard/gantt/privacy.html",
   "/gantt/terms": "/guard/gantt/terms.html",
+  ...Object.fromEntries(["ada-pdf-deadline", "which-pdfs-to-fix", "agenda-packets", "scanned-pdfs", "school-district-pdfs", "web-company-guide"]
+    .map((p) => [`/pdf-repair/${p}`, `/guard/pdf-repair/${p}.html`])),
   "/launch-videos": "/guard/launch-videos/index.html",
   "/launch-videos/terms": "/guard/launch-videos/terms.html",
   "/dpdp": "/guard/dpdp/index.html",

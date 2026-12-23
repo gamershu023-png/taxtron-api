@@ -122,6 +122,7 @@ assert.match(OUTPUTS["support.html"], /24 to 48/);
 assert.match(OUTPUTS["numbers.html"], /<meta name="robots" content="noindex">/);
 for (const [f, x] of Object.entries(OUTPUTS)) if (f !== "numbers.html") assert.ok(!x.includes("/numbers"), f + " doesn't mention the numbers page");
 for (const p of PAGES) { assert.ok(p.title.length <= 64, p.path + " title is short"); assert.ok(p.description.length <= 160, p.path + " description is short"); }
+for (const p of PAGES) assert.equal(target(req(p.path)), "/guard/" + p.file, p.path + " is routed");
 // Sitemap lists every page; every internal link points at a real page or anchor.
 for (const p of PAGES) assert.match(OUTPUTS["sitemap.xml"], new RegExp(`<loc>https://belvoid.com${p.path}</loc>`), p.path);
 const ids = Object.fromEntries(PAGES.map((p) => [p.path, new Set([...OUTPUTS[p.file].matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))]));
@@ -190,6 +191,9 @@ assert.match(OUTPUTS["launch-videos/index.html"], /the voice is computer made/);
   assert.equal(verdict({ ...none, picturePages: [1, 2, 3, 4] }).text, "A screen reader can read nothing in this file.");
   assert.equal(explain({ ...good, tablesNoHeader: 1 }).find((f) => f.name === "Tables").state, "bad");
   const scans = (k) => Array.from({ length: k }, (_, i) => i + 1);
+  // The worked example in the web company guide: 200 text pages and 50 scans.
+  assert.equal(estimate([{ ...none, pages: 250, picturePages: Array.from({ length: 50 }, (_, i) => i + 1) }]).total, 759);
+  assert.ok(OUTPUTS["pdf-repair/web-company-guide.html"].includes("about $759"));
   assert.deepEqual(estimate([good]), { files: 0, pages: 0, scanned: 0, total: 0, free: false, forms: false });
   assert.equal(estimate([none]).free, true);
   assert.equal(estimate([{ ...none, locked: true }]).files, 0, "locked files are never priced");

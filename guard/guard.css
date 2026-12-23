@@ -286,6 +286,11 @@ details p { color: var(--muted); margin: 12px 0 0; max-width: 72ch; }
 .prose pre code { background: none; border: 0; padding: 0; color: inherit; }
 .prose .table-wrap { margin: 0 0 18px; }
 .prose .btn-solid { color: #fff; text-decoration: none; }
+.trades { display: flex; flex-wrap: wrap; gap: 10px; }
+.trades a { border: 1px solid var(--line-2); border-radius: 999px; padding: 8px 15px; text-decoration: none; color: var(--text); font-size: 15px; }
+.trades a:hover { border-color: var(--ink); }
+.copy { margin: 0 0 18px; padding: 18px 20px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--bg-2); }
+.copy p:last-child { margin: 0; }
 .callout { border: 1px solid #f5d9a8; border-radius: 10px; padding: 14px 18px; background: var(--warn-bg); margin: 0 0 28px; font-size: 15px; color: #4a3510; }
 .callout strong { color: #3b2a0c; }
 .callout a { color: #3b2a0c; }

@@ -109,7 +109,7 @@ const BRANDS = {
     cta: [`mailto:${SUPPORT}?subject=Free%20PDF%20test`, "Free test"],
     intro: `Repaired PDFs for people who use screen readers. A service by Belvoid, an independent business in India.`,
     columns: [
-      `<div><p class="foot-h">Service</p><a href="/pdf-repair#prices">Prices</a><a href="/pdf-repair/checker">Free PDF checker</a><a href="/pdf-repair#sample">Sample files</a><a href="/pdf-repair#how">How a job runs</a></div>`,
+      `<div><p class="foot-h">Service</p><a href="/pdf-repair#prices">Prices</a><a href="/pdf-repair/checker">Free PDF checker</a><a href="/pdf-repair#sample">Sample files</a><a href="/pdf-repair#how">How a job runs</a><a href="/pdf-repair#guides">Free guides</a></div>`,
       `<div><p class="foot-h">Policies</p><a href="/pdf-repair/terms">Terms and conditions</a><a href="/pdf-repair/privacy">Privacy policy</a><a href="/pdf-repair/refunds">Refunds and cancellation</a><a href="/pdf-repair/delivery">Shipping and delivery</a></div>`,
       `<div><p class="foot-h">Help</p><a href="/pdf-repair/contact">About and contact</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`
     ],
