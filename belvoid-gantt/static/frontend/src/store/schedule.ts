@@ -1,0 +1,142 @@
+// Pure derivations: live Jira tasks + staged changes -> what the chart shows.
+import type { WorkCalendar } from '../engine/calendar';
+import { cascade, moveDates } from '../engine/cascade';
+import { computeCpm } from '../engine/cpm';
+import { buildGraph, type TaskGraph } from '../engine/graph';
+import { computeRollup, type Rollup } from '../engine/rollup';
+import { spanOf, type CpmResult, type DependencyEdge, type EpochDay, type GanttTask, type PendingChange } from '../engine/types';
+
+export type Pending = ReadonlyMap<string, PendingChange>;
+export type Dates = Pick<GanttTask, 'startDay' | 'endDay'>;
+
+export interface Schedule {
+  /** Tasks with the staged dates applied. */
+  tasks: GanttTask[];
+  graph: TaskGraph;
+  cpm: CpmResult;
+  rollup: Rollup;
+}
+
+export function withPending(tasks: readonly GanttTask[], pending: Pending): GanttTask[] {
+  if (pending.size === 0) return tasks as GanttTask[];
+  return tasks.map((task) => {
+    const change = pending.get(task.key);
+    return change ? { ...task, startDay: change.newStartDay, endDay: change.newEndDay } : task;
+  });
+}
+
+export function computeSchedule(
+  live: readonly GanttTask[],
+  edges: readonly DependencyEdge[],
+  pending: Pending,
+  calendar: WorkCalendar,
+): Schedule {
+  const tasks = withPending(live, pending);
+  const graph = buildGraph(tasks, edges);
+  return {
+    tasks,
+    graph,
+    cpm: computeCpm(tasks, graph, calendar),
+    rollup: computeRollup(tasks, graph.indexOf, calendar),
+  };
+}
+
+export interface StageInput {
+  live: readonly GanttTask[];
+  edges: readonly DependencyEdge[];
+  pending: Pending;
+  calendar: WorkCalendar;
+  autoCascade: boolean;
+  /** Without a Start Date field on the site, only due dates can be staged. */
+  hasStartField: boolean;
+}
+
+/** Stages new dates for some tasks and, with auto-cascade on, for everything they push. */
+export function stageDates(input: StageInput, edits: ReadonlyMap<string, Dates>, source: 'drag' | 'resize'): Pending {
+  const next = new Map(input.pending);
+  const liveByKey = new Map(input.live.map((task) => [task.key, task]));
+  for (const [key, dates] of edits) put(next, liveByKey.get(key), dates, source, input.hasStartField);
+  if (input.autoCascade) pushSuccessors(input, next, liveByKey, new Set(edits.keys()), 'cascade');
+  return next;
+}
+
+/** Repairs every violated link in the plan. */
+export function autoSchedule(input: StageInput): Pending {
+  const next = new Map(input.pending);
+  pushSuccessors(input, next, new Map(input.live.map((task) => [task.key, task])), undefined, 'schedule');
+  return next;
+}
+
+/** Moves only what depends on `key`. */
+export function pushFrom(input: StageInput, key: string): Pending {
+  const next = new Map(input.pending);
+  pushSuccessors(input, next, new Map(input.live.map((task) => [task.key, task])), new Set([key]), 'cascade');
+  return next;
+}
+
+function pushSuccessors(
+  { live, edges, calendar, hasStartField }: StageInput,
+  next: Map<string, PendingChange>,
+  liveByKey: ReadonlyMap<string, GanttTask>,
+  pinned: ReadonlySet<string> | undefined,
+  source: 'cascade' | 'schedule',
+) {
+  const tasks = withPending(live, next);
+  const graph = buildGraph(tasks, edges);
+  for (const [key, span] of cascade(tasks, graph, calendar, { pinned })) {
+    put(next, liveByKey.get(key), moveDates(tasks[graph.indexOf.get(key)!]!, span), source, hasStartField);
+  }
+}
+
+function put(
+  next: Map<string, PendingChange>,
+  live: GanttTask | undefined,
+  dates: Dates,
+  source: PendingChange['source'],
+  hasStartField: boolean,
+) {
+  if (!live) return;
+  const newStartDay = hasStartField ? dates.startDay : live.startDay;
+  if (newStartDay === live.startDay && dates.endDay === live.endDay) {
+    next.delete(live.key);
+    return;
+  }
+  next.set(live.key, {
+    issueKey: live.key,
+    oldStartDay: live.startDay,
+    oldEndDay: live.endDay,
+    newStartDay,
+    newEndDay: dates.endDay,
+    source,
+  });
+}
+
+/** Moves a bar by whole days. It starts on a work day and keeps its length in work days. */
+export function movedBy(task: GanttTask, days: number, calendar: WorkCalendar): Dates | null {
+  const span = spanOf(task);
+  if (!span) return null;
+  const start = calendar.snapForward(span.start + days);
+  return moveDates(task, { start, end: calendar.endFor(start, calendar.duration(span.start, span.end)) });
+}
+
+/** A task and everything below it. */
+export function familyOf(tasks: readonly GanttTask[], key: string): GanttTask[] {
+  const children = new Map<string, GanttTask[]>();
+  for (const task of tasks) {
+    if (task.parentKey === null) continue;
+    const list = children.get(task.parentKey);
+    if (list) list.push(task);
+    else children.set(task.parentKey, [task]);
+  }
+  const root = tasks.find((task) => task.key === key);
+  const family = new Set(root ? [root] : []);
+  for (const task of family) for (const child of children.get(task.key) ?? []) family.add(child);
+  return [...family];
+}
+
+/** First dates for an issue that has none: its sprint, or its estimate starting on `from`. */
+export function firstDates(task: GanttTask, from: EpochDay, calendar: WorkCalendar, hoursPerDay: number): Dates {
+  const start = calendar.snapForward(from);
+  const duration = task.isMilestone ? 1 : Math.max(1, Math.ceil(task.estimateHours / hoursPerDay));
+  return { startDay: start, endDay: calendar.endFor(start, duration) };
+}
