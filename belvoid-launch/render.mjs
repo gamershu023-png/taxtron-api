@@ -9,6 +9,7 @@ import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FORMATS, problemsIn, timeline } from './engine/brief.js';
 import { soundtrack } from './engine/sound.js';
+import { speak, voiceProblems } from './engine/voice.js';
 
 const HOME = dirname(fileURLToPath(import.meta.url));
 const FPS = 30;
@@ -76,6 +77,8 @@ function ffmpeg(list, input) {
 
 let bad = 0;
 try {
+  const voice = speak(brief, join(HOME, 'out', '.voice'));
+  for (const problem of voiceProblems(voice)) { console.log(`! ${problem}`); bad++; }
   // Look at every scene three times in every format before spending time on a full render.
   for (const format of formats) {
     const page = await open(format);
@@ -91,11 +94,11 @@ try {
     bad += seen.size;
     await page.close();
   }
-  console.log(bad ? `${bad} layout problem(s) found.` : `Layout is clean in ${formats.join(', ')}. ${total} s.`);
+  console.log(bad ? `${bad} problem(s) found.` : `Layout is clean in ${formats.join(', ')}. ${total} s.`);
   if (!args.includes('--check')) {
-    if (bad) throw new Error('Fix the layout first, then render.');
+    if (bad) throw new Error('Fix the problems first, then render.');
     const sound = join(out, 'soundtrack.wav');
-    writeFileSync(sound, soundtrack(brief));
+    writeFileSync(sound, soundtrack(brief, voice));
     const count = Math.round(total * FPS);
     for (const format of formats) {
       const began = Date.now();

@@ -11,7 +11,8 @@ const CHORDS = {
   warm: [[48, 55, 60, 64, 71], [45, 52, 60, 64, 67], [41, 53, 57, 64, 69], [43, 55, 60, 62, 67]],
 };
 
-export function soundtrack(brief) {
+/** `voice` is the list from speak(): the music steps back while someone talks. */
+export function soundtrack(brief, voice = []) {
   const { scenes, total } = timeline(brief);
   const length = Math.ceil((total + 0.02) * RATE);
   const left = new Float32Array(length);
@@ -97,6 +98,21 @@ export function soundtrack(brief) {
     }
   }
 
+  // Music at a third while a line is spoken, easing in and out over a quarter of a second.
+  const spoken = new Float32Array(length);
+  const duck = new Float32Array(length).fill(1);
+  const EASE = 0.25;
+  for (const { at, samples, rate, seconds } of voice) {
+    for (let i = Math.max(0, Math.round((at - EASE) * RATE)); i < Math.min(length, (at + seconds + EASE) * RATE); i++) {
+      const t = i / RATE;
+      const near = Math.min(1, (t - at + EASE) / EASE, (at + seconds + EASE - t) / EASE);
+      duck[i] = Math.min(duck[i], 1 - 0.68 * Math.max(0, near));
+      const position = (t - at) * rate;
+      const index = Math.floor(position);
+      if (index >= 0 && index < samples.length - 1) spoken[i] += samples[index] + (samples[index + 1] - samples[index]) * (position - index);
+    }
+  }
+
   // Gentle limit, short fade out, 16-bit WAV.
   const wav = Buffer.alloc(44 + length * 4);
   wav.write('RIFF', 0); wav.writeUInt32LE(36 + length * 4, 4); wav.write('WAVEfmt ', 8);
@@ -104,8 +120,8 @@ export function soundtrack(brief) {
   wav.writeUInt32LE(RATE * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(length * 4, 40);
   for (let i = 0; i < length; i++) {
     const fade = Math.min(1, (length - i) / (RATE * 0.9));
-    wav.writeInt16LE(Math.round(Math.tanh(left[i] * 1.2) * fade * 32000), 44 + i * 4);
-    wav.writeInt16LE(Math.round(Math.tanh(right[i] * 1.2) * fade * 32000), 46 + i * 4);
+    wav.writeInt16LE(Math.round(Math.tanh(left[i] * 1.2 * duck[i] + spoken[i] * 1.5) * fade * 32000), 44 + i * 4);
+    wav.writeInt16LE(Math.round(Math.tanh(right[i] * 1.2 * duck[i] + spoken[i] * 1.5) * fade * 32000), 46 + i * 4);
   }
   return wav;
 }

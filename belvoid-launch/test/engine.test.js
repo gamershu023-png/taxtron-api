@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { focusFor, problemsIn, timeline } from '../engine/brief.js';
 import { soundtrack } from '../engine/sound.js';
+import { voiceProblems } from '../engine/voice.js';
 
 const HOME = join(dirname(fileURLToPath(import.meta.url)), '..');
 const load = (name) => JSON.parse(readFileSync(join(HOME, 'briefs', name, 'brief.json'), 'utf8'));
@@ -53,6 +54,24 @@ test('the soundtrack is as long as the video, repeatable, audible and never clip
     }
     assert.ok(wav.equals(soundtrack(brief)));
   }
+});
+
+test('the voice is mixed in where it belongs and the music steps back under it', () => {
+  const brief = load('gantt');
+  const at = 10;
+  const level = (wav, from, to) => { let sum = 0; for (let i = from * 48000; i < to * 48000; i++) sum += wav.readInt16LE(44 + i * 4) ** 2; return Math.sqrt(sum / ((to - from) * 48000)); };
+  const line = (samples) => [{ at, samples, rate: 24000, seconds: 2 }];
+  const music = soundtrack(brief);
+  const quiet = soundtrack(brief, line(new Float32Array(48000)));
+  const tone = soundtrack(brief, line(Float32Array.from({ length: 48000 }, (_, i) => 0.3 * Math.sin(i / 10))));
+  assert.ok(level(quiet, 10, 12) < level(music, 10, 12) * 0.45);
+  assert.ok(level(tone, 10, 12) > level(quiet, 10, 12) * 2);
+  assert.equal(level(quiet, 5, 9), level(music, 5, 9));
+});
+
+test('a line that is too long for its scene is reported', () => {
+  assert.deepEqual(voiceProblems([{ scene: 1, dur: 3, seconds: 2.5 }]), []);
+  assert.match(voiceProblems([{ scene: 2, dur: 3, seconds: 3 }])[0], /scene 2: the voice needs 3.4 s but the scene lasts 3 s/);
 });
 
 test('the layout check passes a good brief and stops one whose text cannot fit', { timeout: 120000 }, async () => {

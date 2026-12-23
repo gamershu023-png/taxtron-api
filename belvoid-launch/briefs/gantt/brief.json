@@ -5,33 +5,33 @@
   "music": "bright",
   "cover": { "scene": 1, "at": 5 },
   "scenes": [
-    { "type": "title", "dur": 2.5, "text": "One date slips.\n*What else moves?*" },
-    { "type": "screen", "dur": 6.5, "text": "Drag one bar. *The rest follows.*", "size": [1360, 680], "window": "Belvoid Gantt in Jira",
+    { "type": "title", "dur": 2.5, "say": "One date slips. What else moves?", "text": "One date slips.\n*What else moves?*" },
+    { "type": "screen", "dur": 6.5, "say": "Drag one bar in Belvoid Gantt, and every task that depends on it follows.", "text": "Drag one bar. *The rest follows.*", "size": [1360, 680], "window": "Belvoid Gantt in Jira",
       "shots": [{ "at": 0, "src": "shots/base.jpg" }, { "at": 1.5, "dur": 1.6, "frames": "shots/drag" }, { "at": 3.3, "src": "shots/staged.jpg" }],
       "focus": [
         { "at": 0, "box": { "wide": [0, 0, 1360, 680], "square": [420, 80, 900, 560], "tall": [640, 60, 660, 620] } },
         { "at": 0.9, "box": { "wide": [440, 120, 860, 430], "square": [640, 130, 640, 430], "tall": [700, 110, 560, 540] } }],
       "cursor": [{ "at": 0, "x": 760, "y": 520 }, { "at": 1.4, "x": 871, "y": 260, "click": true, "hold": 1.75 }, { "at": 3.1, "x": 983, "y": 260, "move": 1.6 }, { "at": 4.4, "x": 900, "y": 470, "move": 0.8 }],
       "marks": [{ "at": 3.7, "box": [1096, 321, 62, 22], "label": "Moved for you", "side": "below" }] },
-    { "type": "screen", "dur": 6.5, "text": "See every change *before it saves.*", "size": [1360, 680], "window": "Belvoid Gantt in Jira",
+    { "type": "screen", "dur": 6.5, "say": "See exactly what will change, before anything is saved to Jira.", "text": "See every change *before it saves.*", "size": [1360, 680], "window": "Belvoid Gantt in Jira",
       "shots": [{ "at": 0, "src": "shots/staged.jpg" }, { "at": 1.3, "src": "shots/diff.jpg" }, { "at": 4.3, "src": "shots/applied.jpg" }],
       "focus": [
         { "at": 0, "box": { "wide": [240, 300, 860, 380], "square": [380, 300, 600, 380], "tall": [380, 60, 600, 620] } },
         { "at": 1.5, "box": { "wide": [270, 140, 820, 410], "square": [310, 140, 740, 400], "tall": [310, 0, 740, 680] } },
         { "at": 4.4, "box": { "wide": [240, 300, 860, 380], "square": [380, 300, 600, 380], "tall": [380, 60, 600, 620] } }],
       "cursor": [{ "at": 0, "x": 860, "y": 480 }, { "at": 1.2, "x": 712, "y": 578, "click": true }, { "at": 4.2, "x": 990, "y": 480, "click": true, "move": 1 }, { "at": 5.4, "x": 900, "y": 640 }] },
-    { "type": "screen", "dur": 4.5, "text": "Spot who is *overbooked.*", "size": [1360, 680], "window": "Belvoid Gantt in Jira",
+    { "type": "screen", "dur": 4.5, "say": "And spot who is overbooked, before they do.", "text": "Spot who is *overbooked.*", "size": [1360, 680], "window": "Belvoid Gantt in Jira",
       "shots": [{ "at": 0, "src": "shots/applied.jpg" }, { "at": 1.1, "src": "shots/workload.jpg" }],
       "focus": [
         { "at": 0, "box": { "wide": [0, 0, 1360, 680], "square": [420, 0, 900, 560], "tall": [560, 0, 660, 660] } },
         { "at": 1.3, "box": { "wide": [400, 330, 700, 350], "square": [420, 330, 640, 350], "tall": [420, 100, 640, 580] } }],
       "cursor": [{ "at": 0, "x": 960, "y": 200 }, { "at": 1, "x": 868, "y": 26, "click": true }, { "at": 2.6, "x": 960, "y": 610 }],
       "marks": [{ "at": 2.4, "box": [793, 528, 102, 24], "label": "Over 8 hours a day" }] },
-    { "type": "points", "dur": 5, "text": "Built for *real Jira plans*",
+    { "type": "points", "dur": 5, "say": "Critical path, undo, and it all runs inside Atlassian.", "text": "Built for *real Jira plans*",
       "items": [
         { "title": "Critical path", "note": "See which tasks decide your finish date." },
         { "title": "Undo an Apply", "note": "Put the old dates back in one click." },
         { "title": "Runs on Atlassian", "note": "Your plan stays inside Atlassian." }] },
-    { "type": "end", "dur": 4, "note": "Gantt charts and dependency scheduling", "button": "Coming soon for Jira Cloud", "small": "belvoid.com" }
+    { "type": "end", "dur": 4, "say": "Belvoid Gantt. Coming soon for Jira Cloud.", "note": "Gantt charts and dependency scheduling", "button": "Coming soon for Jira Cloud", "small": "belvoid.com" }
   ]
 }

@@ -41,8 +41,21 @@ Top level: `name`, `logo`, `theme` (`day`, `night`, `paper`), `music` (`bright`,
 
 In `screen`, `size` is the size of the page in the screenshot, and every box and cursor position uses those units. A `focus` box can differ for each shape. `{"frames": "folder"}` plays a folder of pictures, which is how the drag in the Gantt video works.
 
+## Voice-over
+
+Add `"say": "..."` to any scene, and `"voice"` at the top level if you want another voice than `af_heart` (`am_michael` and `bm_george` are two male ones). The music gets quieter while the voice talks, and `--check` reports a line that is too long for its scene.
+
+The voice is Kokoro, an open model that runs on your own computer, so there is no fee per video. Set it up once:
+
+    pip install kokoro-onnx
+    # put kokoro-v1.0.onnx and voices-v1.0.bin in one folder, from
+    # https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+    export KOKORO_HOME=/path/to/that/folder
+
+Tell clients that the voice is computer made.
+
 ## Limits
 
-- No voice-over yet.
+- The voice speaks English only here. Listen for names it says wrongly, and spell them by sound in `say`.
 - Fonts are Latin only (Geist).
 - The layout check catches text that is cut off or outside the picture. It can't tell whether a label covers something important, so look at the stills.
