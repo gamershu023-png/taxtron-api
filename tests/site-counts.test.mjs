@@ -61,6 +61,6 @@ assert.equal((await call("DELETE")).code, 405);
 const site = readFileSync(new URL("../guard/site.js", import.meta.url), "utf8");
 assert.doesNotMatch(site, /document\.cookie|setItem|sessionStorage|indexedDB|innerHTML/);
 assert.match(site, /globalPrivacyControl/); assert.match(site, /doNotTrack/);
-for (const f of ["privacy.html", "pdf-repair/privacy.html", "launch-videos/terms.html", "dpdp/privacy.html", "about.html"]) assert.match(OUTPUTS[f], /daily totals|For each day and page it stores totals/, f + " tells visitors about the count");
+for (const f of ["privacy.html", "pdf-repair/privacy.html", "launch-videos/terms.html", "dpdp/privacy.html", "gantt/privacy.html", "about.html"]) assert.match(OUTPUTS[f], /daily totals|For each day and page it stores totals/, f + " tells visitors about the count");
 for (const [f, x] of Object.entries(OUTPUTS)) assert.doesNotMatch(x, /loads? no analytics|No tracking here/i, f);
 console.log("site counts: all passed");

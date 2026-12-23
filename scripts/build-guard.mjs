@@ -12,7 +12,7 @@ import { PLANS as DPDP_PLANS } from "../api/_lib/dpdp-plans.js";
 import { VIDEO_PAGES, launchVideoPages } from "./launch-video-pages.mjs";
 import { DPDP_PAGES, dpdpPages } from "./dpdp-pages.mjs";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
-import { PRODUCTS, productHero, icon } from "./site-products.mjs";
+import { PRODUCTS, GANTT_LISTING, productHero, icon } from "./site-products.mjs";
 import { HOME_PAGE, ABOUT_PAGE, homePage, aboutPage } from "./home-page.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -155,7 +155,7 @@ const BRANDS = {
       `© 2026 Belvoid.`
     ]
   },
-  // Not in PRODUCTS (site-products.mjs) until it is released, so no other page links to it yet.
+  // Other pages link to it only once GANTT_LISTING is set in site-products.mjs.
   gantt: {
     site: "Belvoid Gantt", root: "/gantt",
     nav: [
@@ -165,7 +165,7 @@ const BRANDS = {
       ["/gantt/privacy", "Privacy", "hide-sm"]
     ],
     cta: ["/gantt/docs#support", "Contact"],
-    intro: `Gantt chart and critical path for Jira Cloud, by Belvoid, an independent vendor in India. In final testing, not released yet.`,
+    intro: `Gantt chart and critical path for Jira Cloud, by Belvoid, an independent vendor in India.${GANTT_LISTING ? "" : " In final testing, not released yet."}`,
     columns: [
       `<div><p class="foot-h">Product</p><a href="/gantt#features">Features</a><a href="/gantt#prices">Prices</a><a href="/gantt/docs">Guide</a><a href="/gantt/docs#limits">Known limits</a></div>`,
       `<div><p class="foot-h">Policies</p><a href="/gantt/privacy">Privacy policy</a><a href="/gantt/terms">Terms</a></div>`,
@@ -1203,7 +1203,7 @@ Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Manageme
 
 ${PAGES.filter((p) => !p.brand).map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
-## Belvoid Gantt, a second app for Jira Cloud (in final testing, not released)
+## Belvoid Gantt, a second app for Jira Cloud${GANTT_LISTING ? "" : " (in final testing, not released)"}
 
 ${GANTT_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 

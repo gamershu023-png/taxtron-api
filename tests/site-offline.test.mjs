@@ -154,7 +154,19 @@ for (const f of ["sample-before.pdf", "sample-after.pdf"]) assert.ok(existsSync(
   const listing = JSON.parse(readFileSync(join(ROOT, "belvoid-gantt/listing/listing.json"), "utf8"));
   const { GANTT_TIERS } = await import("../scripts/gantt-pages.mjs");
   assert.deepEqual(GANTT_TIERS.map(([, price]) => (price === "Free" ? 0 : Number(price.slice(1)))), listing.pricingUsdPerUserPerMonth.map((tier) => tier.price), "gantt prices match the listing");
-  for (const [, src] of OUTPUTS["gantt/index.html"].matchAll(/<img src="(\/guard\/gantt\/[^"]+)"/g)) assert.ok(existsSync(join(ROOT, src)), src);
+  for (const [, src] of OUTPUTS["gantt/index.html"].matchAll(/<img src="(\/guard\/gantt\/[^"?]+)/g)) assert.ok(existsSync(join(ROOT, src)), src);
+}
+// The launch switch (GANTT_LISTING in site-products.mjs): with it on, every page links to the app and none says "not released".
+{
+  const url = "https://marketplace.atlassian.com/apps/test";
+  const run = (env) => JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `const { OUTPUTS, PAGES } = await import(${JSON.stringify(new URL("../scripts/build-guard.mjs", import.meta.url).href)}); process.stdout.write(JSON.stringify([OUTPUTS, PAGES.map((p) => p.file)]))`], { env: { ...process.env, ...env }, maxBuffer: 1 << 26 }));
+  const [on, files] = run({ GANTT_LISTING: url });
+  for (const f of files) {
+    assert.ok(on[f].includes('<a href="/gantt">'), f + " links Belvoid Gantt after the launch");
+    assert.doesNotMatch(on[f], /It isn't out yet|In final testing|Not released yet|Planned prices/, f + " is up to date after the launch");
+  }
+  for (const f of ["index.html", "gantt/index.html"]) assert.ok(on[f].includes(`href="${url}"`), f + " links the listing");
+  assert.match(on["index.html"], /id="gantt"/);
 }
 // Launch videos: samples, captions and prices are there, and the page is open about AI.
 for (const key of ["gantt", "guard", "pdf"]) for (const type of ["mp4", "jpg", "vtt"]) {

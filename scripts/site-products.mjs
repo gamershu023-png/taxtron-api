@@ -13,11 +13,17 @@ const GLYPHS = {
 };
 export const icon = (key, size = 32) => `<svg class="picon c-${key}" viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/>${GLYPHS[key]}</svg>`;
 
+// The address of Belvoid Gantt on the Atlassian Marketplace. Empty until Atlassian lists it. Filling it in is the
+// one switch for the launch: the home page, every menu and footer, and the Gantt pages change with it.
+// To look at the result first: GANTT_LISTING=https://marketplace.atlassian.com/ node scripts/build-guard.mjs
+export const GANTT_LISTING = process.env.GANTT_LISTING || "";
+
 export const PRODUCTS = [
   { key: "guard", name: "Belvoid Guard", short: "Guard", path: "/guard", what: "Private data out of Jira" },
   { key: "pdf", name: "PDF repair", short: "PDF repair", path: "/pdf-repair", what: "PDFs a screen reader can read" },
   { key: "dpdp", name: "DPDP Pack", short: "DPDP Pack", path: "/dpdp", what: "Privacy papers for Indian businesses" },
-  { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" }
+  { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" },
+  ...(GANTT_LISTING ? [{ key: "gantt", name: "Belvoid Gantt", short: "Gantt", path: "/gantt", what: "Project timelines for Jira" }] : [])
 ];
 
 const YANTRA = sriYantraSvg({ cls: "yantra", label: "Sri Yantra, the Belvoid emblem" });

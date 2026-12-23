@@ -1,14 +1,12 @@
 // Content of belvoid.com/gantt: what Belvoid Gantt is, its guide and its policies. Built into guard/ by scripts/build-guard.mjs.
 // Prices, scopes and claims must match belvoid-gantt/listing/listing.json and belvoid-gantt/manifest.yml (checked in tests).
-import { productHero } from "./site-products.mjs";
+import { productHero, GANTT_LISTING } from "./site-products.mjs";
 
 const UPDATED = "23 December 2026";
 const MAIL = "bliss@belvoid.com";
 const mail = (subject, text = MAIL) => `<a href="mailto:${MAIL}?subject=${encodeURIComponent(subject)}">${text}</a>`;
 
-/** Set to true on the day Atlassian lists the app, and link the listing. */
-const LISTED = false;
-const STATUS = LISTED ? "" : `<div class="callout"><strong>Not released yet.</strong> Belvoid Gantt is in final testing and is not on the Atlassian Marketplace so far. Prices are planned and can change before release. To hear when it is out, email ${mail("Belvoid Gantt release")}.</div>`;
+const STATUS = GANTT_LISTING ? "" : `<div class="callout"><strong>Not released yet.</strong> Belvoid Gantt is in final testing and is not on the Atlassian Marketplace so far. Prices are planned and can change before release. To hear when it is out, email ${mail("Belvoid Gantt release")}.</div>`;
 
 const page = (key, path, name, title, description) => ({ key: "gantt-" + key, file: `gantt/${key}.html`, path, name, title: `${title} | Belvoid Gantt`, description, brand: "gantt", updated: UPDATED, lastmod: "2026-12-23" });
 export const GANTT_PAGES = [
@@ -42,8 +40,8 @@ export function ganttPages({ layout, docPage }) {
 ${productHero("gantt", {
   heading: "See what a delay does before it reaches Jira.",
   lead: "Belvoid Gantt turns your Jira issues into a plan you can move. Drag one task, watch everything that depends on it follow, check the list of changes, and only then apply it.",
-  cta: `<a class="btn btn-solid" href="mailto:${MAIL}?subject=${encodeURIComponent("Belvoid Gantt release")}">Tell me when it is out</a><a class="btn btn-line" href="/gantt/docs">Read the guide</a>`,
-  note: "In final testing. Not on the Atlassian Marketplace yet."
+  cta: `${GANTT_LISTING ? `<a class="btn btn-solid" href="${GANTT_LISTING}">Get it on the Marketplace</a>` : `<a class="btn btn-solid" href="mailto:${MAIL}?subject=${encodeURIComponent("Belvoid Gantt release")}">Tell me when it is out</a>`}<a class="btn btn-line" href="/gantt/docs">Read the guide</a>`,
+  note: GANTT_LISTING ? "Free for up to 10 users." : "In final testing. Not on the Atlassian Marketplace yet."
 })}
 
 <section class="tint" id="features"><div class="wrap">
@@ -65,14 +63,14 @@ ${productHero("gantt", {
 </div></section>
 
 <section id="prices"><div class="wrap">
-  <div class="sec-head"><h2>Planned prices</h2><p class="lead">Per user and month, in US dollars, billed by Atlassian. As with other Marketplace apps, each price applies to the users within its range.</p></div>
+  <div class="sec-head"><h2>${GANTT_LISTING ? "Prices" : "Planned prices"}</h2><p class="lead">Per user and month, in US dollars, billed by Atlassian. As with other Marketplace apps, each price applies to the users within its range.</p></div>
   <div class="table-wrap fit"><table>
     <thead><tr><th scope="col">Jira users on the site</th><th scope="col">Price per user per month</th></tr></thead>
     <tbody>
 ${GANTT_TIERS.map(([users, price]) => `      <tr><td>${users}</td><td>${price}</td></tr>`).join("\n")}
     </tbody>
   </table></div>
-  <p class="note">Example: 50 users cost $62.50 a month. Every feature is in every size. Prices are pending approval of the Marketplace listing.</p>
+  <p class="note">Example: 50 users cost $62.50 a month. Every feature is in every size.${GANTT_LISTING ? "" : " Prices are pending approval of the Marketplace listing."}</p>
 </div></section>
 
 <section class="tint" id="questions"><div class="wrap narrow">
@@ -190,7 +188,7 @@ ${STATUS}
 <h2 id="rights">Your choices</h2>
 <p>You can ask to see, correct or delete what we hold about you. Write to ${mail("Belvoid Gantt privacy")} and we reply within 30 days.</p>
 <h2 id="site">This website</h2>
-<p>These pages set no cookies and load no analytics or advertising scripts. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>`
+<p>These pages set no cookies and load no advertising or outside analytics scripts. We count page visits and clicks on buy, email and phone links as daily totals, without cookies and without keeping anything that identifies you. <a href="/privacy#website">How the count works</a>. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>`
   });
 
   const terms = docPage(P.terms, {

@@ -20,18 +20,18 @@
 <meta name="twitter:title" content="Belvoid Gantt: Gantt chart and critical path for Jira Cloud">
 <meta name="twitter:description" content="A Gantt chart for Jira Cloud with critical path, baselines, workload and a preview of every date change before it reaches Jira. No external servers.">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
-<link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png?v=83145278d2">
+<link rel="apple-touch-icon" href="/guard/apple-touch-icon.png?v=84677c7069">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/guard/guard.css">
-<script defer src="/guard/site.js"></script>
+<link rel="stylesheet" href="/guard/guard.css?v=ff8fee2c68">
+<script defer src="/guard/site.js?v=230ca14882"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://belvoid.com/#org","name":"Belvoid","url":"https://belvoid.com/","email":"bliss@belvoid.com","logo":"https://belvoid.com/guard/belvoid-logo-512.png"},{"@type":"SoftwareApplication","name":"Belvoid Gantt","applicationCategory":"BusinessApplication","operatingSystem":"Jira Cloud (Atlassian Forge)","description":"A Gantt chart for Jira Cloud with critical path, baselines, workload and a preview of every date change before it reaches Jira. No external servers.","url":"https://belvoid.com/gantt","publisher":{"@id":"https://belvoid.com/#org"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I need to set anything up?","acceptedAnswer":{"@type":"Answer","text":"No. Open the app in a project and the issues appear with the dates they already have. It finds the Start date and Due date fields and the site's Blocks links by itself. A Jira admin can choose other fields in the settings."}},{"@type":"Question","name":"What if our issues have no dates?","acceptedAnswer":{"@type":"Answer","text":"Click Auto-plan. It gives every open issue without dates a first schedule, based on what the issue waits for, its time estimate and who it is assigned to. You can adjust it before anything is saved to Jira."}},{"@type":"Question","name":"Can it change Jira by accident?","acceptedAnswer":{"@type":"Answer","text":"Moving bars changes nothing in Jira. Changes wait in a list until you click Apply to Jira, and the last Apply can be undone. Only dependency links are created or removed right away, after a confirmation."}},{"@type":"Question","name":"Which users are billed?","acceptedAnswer":{"@type":"Answer","text":"Atlassian bills Marketplace apps for every Jira user on the site, not only for the people who open the app. Sites with up to 10 users pay nothing."}},{"@type":"Question","name":"Does our data leave Atlassian?","acceptedAnswer":{"@type":"Answer","text":"No. The app has no external servers and no external network access."}}]}]}</script>
 </head>
 <body class="c-gantt">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><a href="/" aria-label="Belvoid home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28"></a><a class="brand-product" href="/gantt"><span>Belvoid </span>Gantt</a></div>
+    <div class="brand"><a href="/" aria-label="Belvoid home"><img src="/guard/belvoid-logo-96.png?v=0a4a61573a" alt="" width="28" height="28"></a><a class="brand-product" href="/gantt"><span>Belvoid </span>Gantt</a></div>
     <nav class="nav" aria-label="Main">
       <a href="/gantt#features" class="hide-sm">Features</a>
       <a href="/gantt#prices">Prices</a>
@@ -65,19 +65,19 @@
 <section class="tint" id="features"><div class="wrap">
   <div class="sec-head"><h2>The tasks that decide your end date, in red</h2>
   <p class="lead">Belvoid Gantt reads the dates and links that are already in your issues. The summary shows when the plan ends, what is overdue and what still has no dates.</p></div>
-  <img src="/guard/gantt/critical-path.webp" alt="Gantt chart of a customer portal project. Five tasks on the critical path are red, and arrows show what waits for what." width="1840" height="900" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius)">
+  <img src="/guard/gantt/critical-path.webp?v=5e226d68ac" alt="Gantt chart of a customer portal project. Five tasks on the critical path are red, and arrows show what waits for what." width="1840" height="900" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius)">
 </div></section>
 
 <section><div class="wrap">
   <div class="sec-head"><h2>Every change on one list, before you apply it</h2>
   <p class="lead">Here one task moved by three work days, and four others moved with it. If somebody changed an issue in Jira in the meantime, that issue is left alone and you are told. One click undoes the last Apply.</p></div>
-  <img src="/guard/gantt/preview.webp" alt="A dialog lists five date changes with old and new dates. One was moved by hand and four were pushed by a dependency." width="1840" height="900" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius)">
+  <img src="/guard/gantt/preview.webp?v=20f3a797c4" alt="A dialog lists five date changes with old and new dates. One was moved by hand and four were pushed by a dependency." width="1840" height="900" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius)">
 </div></section>
 
 <section class="tint"><div class="wrap">
   <div class="sec-head"><h2>What slipped, and who has too much to do</h2>
   <p class="lead">Save a baseline when the plan is agreed. Later, grey lines show the old dates and labels show the slip in work days. The workload view adds up the remaining hours for each person and day.</p></div>
-  <img src="/guard/gantt/baseline-workload.webp" alt="The chart with a baseline shows two tasks four work days late. Below it, hours per person and day, with three days over capacity." width="1840" height="900" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius)">
+  <img src="/guard/gantt/baseline-workload.webp?v=65b2730316" alt="The chart with a baseline shows two tasks four work days late. Below it, hours per person and day, with three days over capacity." width="1840" height="900" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius)">
 </div></section>
 
 <section id="prices"><div class="wrap">
@@ -111,7 +111,7 @@
     <div class="foot-products" role="navigation" aria-label="All products"><a href="/guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><b>Belvoid Guard</b><span>Private data out of Jira</span></span></a><a href="/pdf-repair"><svg class="picon c-pdf" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>PDF repair</b><span>PDFs a screen reader can read</span></span></a><a href="/dpdp"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>DPDP Pack</b><span>Privacy papers for Indian businesses</span></span></a><a href="/launch-videos"><svg class="picon c-video" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Launch videos</b><span>A finished video for your software</span></span></a></div>
     <div class="foot">
       <div>
-        <a class="brand" href="/gantt"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid Gantt</a>
+        <a class="brand" href="/gantt"><img src="/guard/belvoid-logo-96.png?v=0a4a61573a" alt="" width="28" height="28">Belvoid Gantt</a>
         <p style="margin-top:14px;max-width:34ch">Gantt chart and critical path for Jira Cloud, by Belvoid, an independent vendor in India. In final testing, not released yet.</p>
       </div>
       <div><p class="foot-h">Product</p><a href="/gantt#features">Features</a><a href="/gantt#prices">Prices</a><a href="/gantt/docs">Guide</a><a href="/gantt/docs#limits">Known limits</a></div>
