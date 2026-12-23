@@ -1,6 +1,7 @@
 // Content of belvoid.com/launch-videos. Built into guard/ by scripts/build-guard.mjs.
 // The three videos and their covers come from belvoid-launch/ (see its README); all three show Belvoid's own products.
 import { OPERATOR } from "./pdf-repair-pages.mjs";
+import { productHero } from "./site-products.mjs";
 
 const UPDATED = "23 December 2026";
 const MAIL = "bliss@belvoid.com";
@@ -40,16 +41,12 @@ export function launchVideoPages({ layout, docPage, yantra }) {
     </figure>`;
 
   const index = layout(P.index, `
-<section class="hero"><div class="wrap">
-  <div class="hero-yantra">${yantra}</div>
-  <h1>A launch video for your software, in 48 hours.</h1>
-  <p class="lead">Thirty seconds that show the problem, your real product solving it, and what to do next. We write it, animate it and send you finished files.</p>
-  <div class="cta">
-    <a class="btn btn-solid" href="${ORDER}">Order by email</a>
-    <a class="btn btn-line" href="#prices">See prices</a>
-  </div>
-  <p class="note">From $149. You pay after you approve the video.</p>
-</div></section>
+${productHero("video", {
+  heading: "A launch video for your software, in 48 hours.",
+  lead: "Thirty seconds that show the problem, your real product solving it, and what to do next. We write it, animate it and send you finished files.",
+  cta: `<a class="btn btn-solid" href="${ORDER}">Order by email</a><a class="btn btn-line" href="#prices">See prices</a>`,
+  note: "From $149. You pay after you approve the video."
+})}
 
 <section class="tint" id="samples"><div class="wrap">
   <div class="sec-head"><h2>Three we made</h2><p class="lead">These are for our own products, and each one is about 30 seconds long. Play them with sound.</p></div>

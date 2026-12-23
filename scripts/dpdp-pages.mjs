@@ -4,6 +4,7 @@ import { TRADES, ITEMS, SHARES, START_DATE, LAW_CHECKED } from "../api/_lib/dpdp
 import { DOC_LIST } from "../api/_lib/dpdp-pack.js";
 import { PLANS, REFUND_DAYS, LICENCE_DAYS } from "../api/_lib/dpdp-plans.js";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
+import { productHero } from "./site-products.mjs";
 
 const MAIL = "bliss@belvoid.com";
 const mail = (subject) => `<a href="mailto:${MAIL}?subject=${encodeURIComponent(subject)}">${MAIL}</a>`;
@@ -90,13 +91,12 @@ export function dpdpPages({ layout, docPage, yantra }) {
   const out = {};
 
   out["dpdp/index.html"] = layout(P.index, `
-<section class="hero"><div class="wrap">
-  <div class="hero-yantra">${yantra}</div>
-  <h1>DPDP papers for your business, ready to print.</h1>
-  <p class="lead">India's data protection law asks you to tell customers what you do with their details, and to get their permission. Answer a few questions and get the notice, forms and messages with your name on them, in English and Hindi.</p>
-  <div class="cta"><a class="btn btn-solid" href="#make">Make a free notice</a><a class="btn btn-line" href="#price">See the full pack</a></div>
-  <p class="note">The main duties start on ${START_DATE.en}. No account needed. <a href="/dpdp/hindi" lang="hi">हिन्दी में पढ़ें</a></p>
-</div></section>
+${productHero("dpdp", {
+  heading: "DPDP papers for your business, ready to print.",
+  lead: "India's data protection law asks you to tell customers what you do with their details, and to get their permission. Answer a few questions and get the notice, forms and messages with your name on them, in English and Hindi.",
+  cta: '<a class="btn btn-solid" href="#make">Make a free notice</a><a class="btn btn-line" href="#price">See the full pack</a>',
+  note: `The main duties start on ${START_DATE.en}. No account needed. <a href="/dpdp/hindi" lang="hi">हिन्दी में पढ़ें</a>`
+})}
 ${tool()}
 <section class="tint" id="papers"><div class="wrap">
   <div class="sec-head"><h2>What is in the pack</h2><p class="lead">Each paper is filled in from your answers.</p></div>
