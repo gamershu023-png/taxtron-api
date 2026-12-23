@@ -51,7 +51,7 @@ export function SplitPaneGantt({ state, height, onOpen, onLink, chartRef, goToTo
   // Ctrl + wheel, or a pinch on a touchpad, steps through the zoom levels.
   useEffect(() => {
     const scroll = scrollRef.current!;
-    let last = 0;
+    let last = -Infinity;
     const onWheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();

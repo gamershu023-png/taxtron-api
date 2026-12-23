@@ -395,7 +395,8 @@ describe('plan summary, filters and colours', () => {
     await app.page.keyboard.down('Control');
     await app.page.mouse.wheel(0, -100);
     await app.page.keyboard.up('Control');
-    expect(await app.page.getByRole('button', { name: 'Day', exact: true }).getAttribute('aria-pressed')).toBe('true');
+    // The wheel event is handled after the call returns.
+    await expect.poll(() => app.page.getByRole('button', { name: 'Day', exact: true }).getAttribute('aria-pressed')).toBe('true');
     const left = () => app.page.evaluate(() => document.querySelector('.timeline-scroll')!.scrollLeft);
     await app.page.evaluate(() => (document.querySelector('.timeline-scroll')!.scrollLeft = 0));
     await app.page.getByRole('button', { name: 'Today' }).click();
