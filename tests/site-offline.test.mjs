@@ -15,14 +15,15 @@ const req = (path, init) => mw(new Request("https://belvoid.com" + path, init));
 delete process.env.BELVOID_SITE_OFFLINE;
 delete process.env.ENABLE_LEGACY_SITE;
 
-// Vendor site (default): Belvoid Guard pages are served from /guard/.
+// belvoid.com (default): "/" is the home page for all products; pages are served from /guard/.
 for (const [path, file] of Object.entries({
-  "/": "/guard/index.html", "/security": "/guard/security.html", "/security/": "/guard/security.html",
+  "/": "/guard/index.html", "/about": "/guard/about.html", "/guard": "/guard/guard.html", "/guard/": "/guard/guard.html", "/security": "/guard/security.html", "/security/": "/guard/security.html",
   "/privacy": "/guard/privacy.html", "/terms": "/guard/terms.html", "/docs": "/guard/docs.html",
   "/support": "/guard/support.html", "/robots.txt": "/guard/robots.txt", "/sitemap.xml": "/guard/sitemap.xml",
   "/pricing": "/guard/pricing.html", "/compare": "/guard/compare.html", "/roadmap": "/guard/roadmap.html", "/changelog": "/guard/changelog.html",
   "/pdf-repair": "/guard/pdf-repair/index.html", "/pdf-repair/": "/guard/pdf-repair/index.html", "/pdf-repair/terms": "/guard/pdf-repair/terms.html",
-  "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html", "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
+  "/pdf-repair/checker": "/guard/pdf-repair/checker.html", "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html", "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
+  "/launch-videos": "/guard/launch-videos/index.html", "/launch-videos/": "/guard/launch-videos/index.html", "/launch-videos/terms": "/guard/launch-videos/terms.html",
   "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html", "/pdf-repair/contact": "/guard/pdf-repair/contact.html"
 })) {
   const r = req(path);
@@ -30,6 +31,7 @@ for (const [path, file] of Object.entries({
   assert.ok(existsSync(join(ROOT, file)), file + " exists");
 }
 assert.ok(pass(req("/guard/guard.css")));
+for (const [from, to] of [["/products", "/#products"], ["/contact", "/about#contact"]]) { assert.equal(req(from).status, 308); assert.equal(req(from).headers.get("location"), to); }
 assert.ok(pass(req("/guard/fonts/geist-latin-wght-normal.woff2")));
 // Old Studio policies stay reachable for existing customers, noindex.
 const legal = req("/legacy/studio-refunds");
@@ -59,6 +61,9 @@ const api = req("/api/ai-assist", { method: "POST" });
 assert.equal(api.status, 503);
 assert.equal((await api.json()).code, "SITE_OFFLINE");
 assert.equal(req("/api/create-export-order", { method: "POST" }).status, 503);
+assert.ok(pass(req("/api/dpdp", { method: "POST" })), "the DPDP Pack shop is open");
+assert.ok(!pass(req("/api/export-payment?action=dpdp", { method: "POST" })));
+for (const p of (await import("../scripts/build-guard.mjs")).DPDP_PAGES) assert.equal(target(req(p.path)), "/guard/" + p.file, p.path + " is routed");
 assert.ok(pass(req("/api/razorpay-webhook", { method: "POST" })));
 assert.ok(pass(req("/api/export-payment?action=webhook", { method: "POST" })));
 assert.ok(!pass(req("/api/export-payment?action=create-order", { method: "POST" })));
@@ -91,7 +96,24 @@ for (const name of [...PAGES.map((p) => p.file), "404.html"]) {
   assert.doesNotMatch(html, /<script[^>]+src="(?!\/guard\/)|https:\/\/fonts\.|googletagmanager|gtag\(/, name + " loads no third-party scripts");
   assert.doesNotMatch(html, /available on the Atlassian Marketplace|SOC 2 certified|ISO 27001 certified/i, name + " makes no claims that aren't true yet");
 }
-assert.match(OUTPUTS["index.html"], /Submitted to the Atlassian Marketplace\. Pending review\./);
+assert.match(OUTPUTS["guard.html"], /Submitted to the Atlassian Marketplace\. Pending review\./);
+// The home page shows every product, and every page links to all of them.
+const { PRODUCTS } = await import("../scripts/site-products.mjs");
+assert.deepEqual(PRODUCTS.map((p) => p.path), ["/guard", "/pdf-repair", "/dpdp", "/launch-videos"]);
+for (const p of PRODUCTS) {
+  assert.ok(OUTPUTS["index.html"].includes(`id="${p.key}"`) && OUTPUTS["index.html"].includes(`href="#${p.key}"`), p.name + " has a panel on the home page");
+  for (const x of PAGES) assert.ok(OUTPUTS[x.file].includes(`<a href="${p.path}">`), x.file + " links " + p.name);
+}
+assert.match(OUTPUTS["index.html"], /In review at the Atlassian Marketplace/);
+for (const x of [OUTPUTS["index.html"], ...PRODUCTS.map((p) => OUTPUTS[PAGES.find((y) => y.path === p.path).file])]) assert.match(x, /aria-label="Sri Yantra, the Belvoid emblem"/);
+// Every picture, clip and script a page uses is in the repo.
+for (const p of PAGES) for (const [, f] of OUTPUTS[p.file].matchAll(/(?:src|poster|content)="(?:https:\/\/belvoid\.com)?(\/guard\/[^"]+)"/g)) assert.ok(existsSync(join(ROOT, f)), `${p.file}: ${f} exists`);
+// Prices on the home page are the ones on the product pages. Old links to the Guard page's sections still land there.
+for (const [price, file] of [["$99", "pdf-repair/index.html"], ["$3 a page", "pdf-repair/index.html"], ["$149", "launch-videos/index.html"], ["$449", "launch-videos/index.html"]]) assert.ok(OUTPUTS["index.html"].includes(price) && OUTPUTS[file].includes(price), price);
+{
+  const site = readFileSync(join(ROOT, "guard/site.js"), "utf8");
+  for (const [, id] of OUTPUTS["guard.html"].matchAll(/<section[^>]* id="([^"]+)"/g)) assert.ok(site.includes(`"#${id}"`), `site.js sends /#${id} to /guard#${id}`);
+}
 assert.match(OUTPUTS["support.html"], /24 to 48/);
 // Sitemap lists every page; every internal link points at a real page or anchor.
 for (const p of PAGES) assert.match(OUTPUTS["sitemap.xml"], new RegExp(`<loc>https://belvoid.com${p.path}</loc>`), p.path);
@@ -99,7 +121,7 @@ const ids = Object.fromEntries(PAGES.map((p) => [p.path, new Set([...OUTPUTS[p.f
 for (const p of PAGES) {
   for (const [, href] of OUTPUTS[p.file].matchAll(/href="(\/[^"]*)"/g)) {
     if (href.startsWith("/guard/") || href.startsWith("/legacy/")) continue;
-    const [path, hash] = href.split("#");
+    const [full, hash] = href.split("#"), path = full.split("?")[0];
     assert.ok(ids[path || "/"], `${p.file}: link ${href} goes to a page that exists`);
     if (hash) assert.ok(ids[path || "/"].has(hash), `${p.file}: anchor ${href} exists`);
   }
@@ -110,9 +132,41 @@ for (const p of PAGES.filter((x) => x.brand === "pdf")) {
   assert.match(OUTPUTS[p.file], /<nav class="nav" aria-label="Main">\s*<a href="\/pdf-repair#prices"/, p.file + " has a working menu");
   assert.doesNotMatch(OUTPUTS[p.file], /ADA compliant|guarantee/i, p.file + " promises no legal compliance");
 }
+assert.match(OUTPUTS["pdf-repair/index.html"], /aria-label="Sri Yantra, the Belvoid emblem"/, "PDF repair page shows the Sri Yantra");
+assert.match(OUTPUTS["pdf-repair/contact.html"], /<td>Address<\/td><td>[^<]*492010, India<\/td>/, "contact page shows the postal address");
 const offer = readFileSync(join(ROOT, "belvoid-access/sales/build_offer.mjs"), "utf8");
 for (const price of ["$99", "$3 a page", "$6 a page"]) assert.ok(offer.includes(price) && OUTPUTS["pdf-repair/index.html"].includes(price), price + " matches the offer");
+assert.match(OUTPUTS["pdf-repair/index.html"], /id="web-companies"[\s\S]*does not mention Belvoid/, "PDF repair page speaks to web companies");
+assert.doesNotMatch(readFileSync(join(ROOT, "belvoid-access/engine/deliver.py"), "utf8"), /belvoid/i, "the customer report stays unbranded, as the page promises");
 for (const f of ["sample-before.pdf", "sample-after.pdf"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)));
+// Launch videos: samples, captions and prices are there, and the page is open about AI.
+for (const key of ["gantt", "guard", "pdf"]) for (const type of ["mp4", "jpg", "vtt"]) {
+  assert.ok(OUTPUTS["launch-videos/index.html"].includes(`/guard/launch-videos/${key}.${type}`) && existsSync(join(ROOT, `guard/launch-videos/${key}.${type}`)), `${key}.${type} is on the page and in the repo`);
+}
+for (const price of ["$149", "$249", "$449"]) assert.ok(OUTPUTS["launch-videos/index.html"].includes(`<td>${price}</td>`), price);
+assert.match(OUTPUTS["launch-videos/index.html"], /the voice is computer made/);
+// PDF checker: runs in the browser with our own copy of pdf.js, sends nothing, and its prices are the ones on the page.
+{
+  for (const f of ["checker.js", "checker-core.js", "vendor/pdfjs-3.11.174.min.js", "vendor/pdfjs-3.11.174.worker.min.js", "vendor/pdf-lib-1.17.1.min.js"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)), f);
+  const core = readFileSync(join(ROOT, "guard/pdf-repair/checker-core.js"), "utf8"), ui = readFileSync(join(ROOT, "guard/pdf-repair/checker.js"), "utf8");
+  assert.match(core, /isEvalSupported: false/);
+  assert.doesNotMatch(core + ui.replace('fetch("/guard/pdf-repair/sample-before.pdf")', ""), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|innerHTML/, "the checker sends nothing and never writes file text as HTML");
+  const { explain, verdict, estimate, PRICE } = await import("data:text/javascript;base64," + Buffer.from(core).toString("base64"));
+  for (const x of [`$${PRICE.pilot}`, `$${PRICE.text} a page`, `$${PRICE.scanned} a page`, `${PRICE.pilotPages} pages`]) assert.ok(OUTPUTS["pdf-repair/index.html"].includes(x), x);
+  const good = { pages: 4, picturePages: [], headings: 5, tables: 1, tablesNoHeader: 0, pictures: 1, picturesNoText: 0, fields: 0, fieldsNoLabel: 0, structured: true, tagged: true, language: "en-US", title: "Agenda", showsTitle: true };
+  const none = { ...good, structured: false, tagged: false, headings: 0, tables: 0, pictures: 0, language: null, title: "" };
+  assert.equal(verdict(good).state, "ok");
+  assert.equal(verdict({ ...good, title: "Microsoft Word - agenda.docx" }).state, "check");
+  assert.equal(verdict(none).text, "A screen reader gets no structure to follow.");
+  assert.equal(verdict({ ...none, picturePages: [1, 2, 3, 4] }).text, "A screen reader can read nothing in this file.");
+  assert.equal(explain({ ...good, tablesNoHeader: 1 }).find((f) => f.name === "Tables").state, "bad");
+  const scans = (k) => Array.from({ length: k }, (_, i) => i + 1);
+  assert.deepEqual(estimate([good]), { files: 0, pages: 0, scanned: 0, total: 0, free: false, forms: false });
+  assert.equal(estimate([none]).free, true);
+  assert.equal(estimate([{ ...none, locked: true }]).files, 0, "locked files are never priced");
+  assert.equal(estimate([{ ...none, pages: 40 }]).total, 99);
+  assert.equal(estimate([{ ...none, pages: 100, picturePages: scans(50) }, good]).total, 99 + 10 * 6 + 50 * 3);
+}
 // Prices are always labelled as planned wherever they appear.
 for (const p of PAGES) if (/\$1\.25|\$1\.75/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /[Pp]lanned/, p.file + " labels prices as planned");
 for (const p of PAGES) if (/\$1\.25/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /pending/i, p.file + " says Standard pricing is pending approval");
@@ -124,7 +178,7 @@ for (const p of PAGES) if (/\$1\.25/.test(OUTPUTS[p.file])) assert.match(OUTPUTS
   const { createDetector } = await import(pathToFileURL(join(dir, "detector.js")).href);
   const found = createDetector({})("card 4111 1111 1111 1111, order 4111 1111 1111 1112, AKIAZ7QW3RTX9KLM2PVB, eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlc2lnbmF0dXJl").map((m) => m.ruleId);
   assert.deepEqual(found, ["card", "aws-access-key", "jwt"], "browser detector copy works, including JWT decoding without Buffer");
-  assert.match(OUTPUTS["index.html"], /<script type="module" src="\/guard\/home\.js"><\/script>/);
+  assert.match(OUTPUTS["guard.html"], /<script type="module" src="\/guard\/home\.js"><\/script>/);
   assert.ok(existsSync(join(ROOT, "guard/home.js")));
 }
 // Rule examples in the docs match what the app's detector really does.

@@ -1,14 +1,16 @@
 /* belvoid.com routing (Vercel Routing Middleware, runs before every page and API).
  *
- * Since 2026-12-18 belvoid.com is the vendor site for Belvoid Guard (Jira Cloud PII redaction, Atlassian Forge).
+ * Since 2026-12-23 "/" is the Belvoid home page for all products. Belvoid Guard (Jira Cloud PII redaction,
+ * Atlassian Forge) is at /guard; the other products have their own paths. Guard's /security, /privacy, /terms, /docs,
+ * /support and /pricing must keep working: the Atlassian Marketplace listing links to them.
  * Nothing from the old consumer site was deleted; it is gated here:
- *   - /, /security, /privacy, /terms, /docs, /support (+ robots.txt, sitemap.xml, llms.txt) are rewritten to
+ *   - /, /about, /guard, /security, /privacy, /terms, /docs, /support (+ robots.txt, sitemap.xml, llms.txt) are rewritten to
  *     the static files in /guard/ (built by scripts/build-guard.mjs).
  *   - /legacy/studio-{terms,privacy,refunds} keep the old Studio policies reachable for existing customers
  *     (noindex), with the assets those pages need.
  *   - Every other page (Studio, edit, create, explore, tools, books, proof, ...) answers 410 Gone with
  *     X-Robots-Tag: noindex, nofollow, so search engines drop the consumer pages.
- *   - Every /api/* call answers 503 JSON, except the Razorpay webhook, which must keep working so refunds
+ *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop) and the Razorpay webhook, which must keep working so refunds
  *     and auto-pay stop/cancel events from earlier Studio customers are still recorded.
  *
  * ENABLE_LEGACY_SITE=1 (Vercel env) switches back to the old behaviour: the consumer site, still paused by
@@ -24,6 +26,8 @@ const NEXT = () => new Response(null, { headers: { "x-middleware-next": "1" } })
 const VENDOR = {
   "/": "/guard/index.html",
   "/index.html": "/guard/index.html",
+  "/about": "/guard/about.html",
+  "/guard": "/guard/guard.html",
   "/security": "/guard/security.html",
   "/privacy": "/guard/privacy.html",
   "/terms": "/guard/terms.html",
@@ -34,15 +38,23 @@ const VENDOR = {
   "/roadmap": "/guard/roadmap.html",
   "/changelog": "/guard/changelog.html",
   "/pdf-repair": "/guard/pdf-repair/index.html",
+  "/pdf-repair/checker": "/guard/pdf-repair/checker.html",
   "/pdf-repair/terms": "/guard/pdf-repair/terms.html",
   "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html",
   "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
   "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html",
   "/pdf-repair/contact": "/guard/pdf-repair/contact.html",
+  "/launch-videos": "/guard/launch-videos/index.html",
+  "/launch-videos/terms": "/guard/launch-videos/terms.html",
+  "/dpdp": "/guard/dpdp/index.html",
+  ...Object.fromEntries(["hindi", "coaching-classes", "schools", "clinics", "gyms", "salons", "shops", "online-stores", "housing-societies", "hotels",
+    "property-and-travel-agents", "accountants-and-offices", "terms", "privacy"].map((p) => [`/dpdp/${p}`, `/guard/dpdp/${p}.html`])),
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
   "/llms.txt": "/guard/llms.txt"
 };
+// Short addresses people type.
+const REDIRECTS = { "/products": "/#products", "/contact": "/about#contact" };
 const LEGACY_LEGAL = {
   "/legacy/studio-terms": "/terms/index.html",
   "/legacy/studio-privacy": "/privacy/index.html",
@@ -55,7 +67,7 @@ const NOINDEX = "noindex, nofollow";
 // First path segments of the old consumer site (and old repo files). These answer 410 Gone;
 // any other unknown path is a plain 404. tests/site-offline.test.mjs checks this list covers
 // every top-level entry in the repo, so a new folder can't slip through unnoticed.
-export const LEGACY_SEGMENTS = new Set([ "ARCHITECTURE.md", "AUTOMATION_LOG.md", "ROADMAP_QUEUE.md", "SECURITY.md", "SELF_HEAL_LOG.md", "TREND_FEATURE_IDEAS.md", "aboutus", "acceptable-use", "admin.html", "ai", "ai-content", "ai1", "ai3", "belvoid-access", "belvoid-guard", "bhilai", "books", "brand-identity-disclaimer", "card-ssrtx93", "cardshiva", "cli", "cloud-worker", "contact", "control", "convert", "convert.css", "convert.js", "cookies", "counter", "create", "desktop", "docs", "edit", "engine", "explore", "firestore.rules", "gh∫.png", "grievance", "gtaraipur", "index.html", "legal", "lib", "library-admin", "login.html", "login2.html", "logo.gif", "logo1526tx.gif", "logo20526tx3.gif", "notifications", "package-lock.json", "package.json", "pricing", "privacy", "profile.html", "proof", "qr-room.jpeg", "qr-room.png", "refund", "room", "scripts", "search", "security", "shipping", "skills", "src-tauri", "sri-yantra-engine.js", "status", "storage.rules", "studio", "supabase", "taxtron-app", "templates", "terms", "tests", "tools", "tools-admin", "trail2", "trial", "universe", "updates", "vercel.json", "why-Taxtron", "your-data", "∫ (1).png", "∫ (oldd).png", "∫.png", "∫old.png", "∫old2.png", "∫old3.png" ]);
+export const LEGACY_SEGMENTS = new Set([ "ARCHITECTURE.md", "AUTOMATION_LOG.md", "ROADMAP_QUEUE.md", "SECURITY.md", "SELF_HEAL_LOG.md", "TREND_FEATURE_IDEAS.md", "aboutus", "acceptable-use", "admin.html", "ai", "ai-content", "ai1", "ai3", "belvoid-access", "belvoid-guard", "belvoid-launch", "bhilai", "books", "brand-identity-disclaimer", "card-ssrtx93", "cardshiva", "cli", "cloud-worker", "contact", "control", "convert", "convert.css", "convert.js", "cookies", "counter", "create", "desktop", "docs", "edit", "engine", "explore", "firestore.rules", "gh∫.png", "grievance", "gtaraipur", "index.html", "legal", "lib", "library-admin", "login.html", "login2.html", "logo.gif", "logo1526tx.gif", "logo20526tx3.gif", "notifications", "package-lock.json", "package.json", "pricing", "privacy", "profile.html", "proof", "qr-room.jpeg", "qr-room.png", "refund", "room", "scripts", "search", "security", "shipping", "skills", "src-tauri", "sri-yantra-engine.js", "status", "storage.rules", "studio", "supabase", "taxtron-app", "templates", "terms", "tests", "tools", "tools-admin", "trail2", "trial", "universe", "updates", "vercel.json", "why-Taxtron", "your-data", "∫ (1).png", "∫ (oldd).png", "∫.png", "∫old.png", "∫old2.png", "∫old3.png" ]);
 
 const GONE = `<!DOCTYPE html>
 <html lang="en">
@@ -66,27 +78,27 @@ const GONE = `<!DOCTYPE html>
 <title>This page has been retired | Belvoid</title>
 <link rel="icon" type="image/png" href="/guard/favicon-192.png">
 <style>
-  :root { color-scheme: dark; }
+  :root { color-scheme: light; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
-  body { display: grid; place-items: center; padding: 24px; background: #0b1018; color: #f4f6f9;
+  body { display: grid; place-items: center; padding: 24px; background: #fff; color: #101828;
     font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width: 520px; }
-  p.code { font: 500 12px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; color: #8590a2; margin: 0 0 18px; }
+  p.code { font: 500 12px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; color: #5d6879; margin: 0 0 18px; }
   h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 14px; font-weight: 600; }
-  p { margin: 0 0 12px; color: #9aa6b8; }
-  a { color: #f4f6f9; text-underline-offset: 3px; }
-  .btn { display: inline-block; margin-top: 14px; background: #f4f6f9; color: #0b1018; text-decoration: none;
-    font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 8px; }
+  p { margin: 0 0 12px; color: #475467; }
+  a { color: #1d4ed8; text-underline-offset: 3px; }
+  .btn { display: inline-block; margin-top: 14px; background: #0b1220; color: #fff; text-decoration: none;
+    font-weight: 600; font-size: 14px; padding: 11px 18px; border-radius: 999px; }
 </style>
 </head>
 <body>
 <main>
   <p class="code">410 GONE</p>
   <h1>This page has been retired.</h1>
-  <p>belvoid.com is now the home of Belvoid Guard, PII redaction and data retention for Jira Cloud. Belvoid Studio and the earlier consumer tools are no longer offered here.</p>
+  <p>Belvoid Studio and the earlier free tools are no longer offered here. Belvoid now makes a privacy app for Jira, repairs PDFs for screen readers, sells DPDP papers for businesses in India, and makes launch videos.</p>
   <p>Bought a Studio plan? Your <a href="/legacy/studio-terms">terms</a>, <a href="/legacy/studio-privacy">privacy policy</a> and <a href="/legacy/studio-refunds">refund policy</a> are still available. Questions: <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>.</p>
-  <a class="btn" href="/">Go to Belvoid Guard</a>
+  <a class="btn" href="/">See what Belvoid makes</a>
 </main>
 </body>
 </html>`;
@@ -159,7 +171,9 @@ function vendorSite(request) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (isWebhook(path, url)) return NEXT();
+  if (path === "/api/dpdp") return NEXT();   // DPDP Pack shop (api/_lib/dpdp-shop.js)
   if (path === "/api" || path.startsWith("/api/")) return apiPaused(request);
+  if (REDIRECTS[path]) return new Response(null, { status: 308, headers: { Location: REDIRECTS[path] } });
   if (VENDOR[path]) return rewrite(request, VENDOR[path]);
   if (LEGACY_LEGAL[path]) return rewrite(request, LEGACY_LEGAL[path], { "X-Robots-Tag": NOINDEX });
   if (PASS_FILES.has(path) || PASS_PREFIXES.some((p) => url.pathname.startsWith(p))) return NEXT();

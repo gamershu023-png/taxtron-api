@@ -1,10 +1,17 @@
-// Builds the Belvoid Guard vendor site into guard/*.html (served at /, /security, /privacy, /terms, /docs, /support
-// by middleware.js). One shared header/footer, no external requests, no cookies, no analytics.
+// Builds belvoid.com into guard/*.html; middleware.js maps the addresses. "/" is the Belvoid home page with every
+// product (home-page.mjs). Belvoid Guard lives at /guard, and its /security, /privacy, /terms, /docs, /support and
+// /pricing addresses are fixed: Atlassian's listing links to them. No external requests, cookies or analytics.
 //   node scripts/build-guard.mjs          write the pages
 //   node scripts/build-guard.mjs --check  fail if a page is out of date (CI / tests)
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { sriYantraSvg, guardYantraSvg, GUARD_LAYERS } from "./guard-yantra.mjs";
 import { PDF_PAGES, pdfRepairPages } from "./pdf-repair-pages.mjs";
+import { PLANS as DPDP_PLANS } from "../api/_lib/dpdp-plans.js";
+import { VIDEO_PAGES, launchVideoPages } from "./launch-video-pages.mjs";
+import { DPDP_PAGES, dpdpPages } from "./dpdp-pages.mjs";
+import { OPERATOR } from "./pdf-repair-pages.mjs";
+import { PRODUCTS, productHero, icon } from "./site-products.mjs";
+import { HOME_PAGE, ABOUT_PAGE, homePage, aboutPage } from "./home-page.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,20 +24,24 @@ const SUBMITTED = "19 December 2026";
 const EARLY = `mailto:${SUPPORT}?subject=Belvoid%20Guard%20launch%20access`;
 
 export const PAGES = [
-  { key: "home", file: "index.html", path: "/", name: "Home", title: "Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud", description: "Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian." },
+  HOME_PAGE,
+  ABOUT_PAGE,
+  { key: "guard", file: "guard.html", path: "/guard", name: "Belvoid Guard", lastmod: "2026-12-23", title: "Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud", description: "Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian." },
   { key: "pricing", file: "pricing.html", path: "/pricing", name: "Pricing", title: "Pricing | Belvoid Guard", description: "Belvoid Guard pricing: free for up to 10 users. Standard $49 a month flat for 11 to 50 users, then $1.25 per user. Advanced $99 a month flat for 11 to 50 users, then $1.75 per user. Planned, billed through the Atlassian Marketplace." },
   { key: "security", file: "security.html", path: "/security", name: "Security", title: "Security and trust center | Belvoid Guard", description: "How Belvoid Guard keeps Jira data inside Atlassian: Forge-only architecture with no external egress, AES-256-GCM vault, audited reveal, four scopes, honest limits and vulnerability disclosure." },
   { key: "docs", file: "docs.html", path: "/docs", name: "Documentation", title: "Documentation | Belvoid Guard", description: "Setup guide, every Jira scope explained, every detection rule with examples, custom regex rules, retention policies with JQL examples, audit log, limits and troubleshooting." },
   { key: "compare", file: "compare.html", path: "/compare", name: "Compare", title: "Belvoid Guard compared with Atlassian Guard Premium and manual cleanup", description: "A fair, sourced comparison of Belvoid Guard, Atlassian Guard Premium content scanning, and cleaning up sensitive Jira data by hand, plus a checklist for judging any Marketplace app." },
   { key: "roadmap", file: "roadmap.html", path: "/roadmap", name: "Roadmap", title: "Roadmap | Belvoid Guard", description: "What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, a one-click GDPR and DSAR anonymizer for Jira Service Management (v1.1), then Confluence Cloud and Rovo pre-indexing hygiene (v1.2)." },
-  { key: "changelog", file: "changelog.html", path: "/changelog", name: "Changelog", title: "Changelog | Belvoid Guard", description: "Every notable change to Belvoid Guard and belvoid.com, newest first." },
+  { key: "changelog", file: "changelog.html", path: "/changelog", name: "Changelog", title: "Changelog | Belvoid Guard", description: "Every notable change to Belvoid Guard and belvoid.com, newest first.", updated: "23 December 2026", lastmod: "2026-12-23" },
   { key: "support", file: "support.html", path: "/support", name: "Support", title: "Support | Belvoid Guard", description: "Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard." },
   { key: "privacy", file: "privacy.html", path: "/privacy", name: "Privacy", title: "Privacy policy | Belvoid Guard", description: "Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies." },
   { key: "terms", file: "terms.html", path: "/terms", name: "Terms", title: "End user license agreement and terms | Belvoid Guard", description: "Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use." },
-  ...PDF_PAGES
+  ...PDF_PAGES,
+  ...DPDP_PAGES,
+  ...VIDEO_PAGES
 ];
 const P = Object.fromEntries(PAGES.map((p) => [p.key, p]));
-const NOT_FOUND = { key: "404", path: "/404", name: "Not found", title: "Page not found | Belvoid Guard", description: "This page doesn't exist on belvoid.com.", noindex: true };
+const NOT_FOUND = { key: "404", path: "/404", name: "Not found", brand: "home", title: "Page not found | Belvoid", description: "This page doesn't exist on belvoid.com.", noindex: true };
 
 const MARK = `<img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">`;
 
@@ -38,45 +49,134 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 const ORG = { "@type": "Organization", "@id": SITE + "/#org", name: "Belvoid", url: SITE + "/", email: SUPPORT, logo: SITE + "/guard/belvoid-logo-512.png" };
 
-const PDF_FOOTER = `    <div class="foot">
-      <div>
-        <a class="brand" href="/pdf-repair">${MARK}Belvoid PDF repair</a>
-        <p style="margin-top:14px;max-width:34ch">Repaired PDFs for people who use screen readers. A service by Belvoid, an independent business in India.</p>
-      </div>
-      <div><p class="foot-h">Service</p><a href="/pdf-repair#prices">Prices</a><a href="/pdf-repair#sample">Sample files</a><a href="/pdf-repair#how">How a job runs</a></div>
-      <div><p class="foot-h">Policies</p><a href="/pdf-repair/terms">Terms and conditions</a><a href="/pdf-repair/privacy">Privacy policy</a><a href="/pdf-repair/refunds">Refunds and cancellation</a><a href="/pdf-repair/delivery">Shipping and delivery</a></div>
-      <div><p class="foot-h">Help</p><a href="/pdf-repair/contact">About and contact</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>
-    </div>
-    <div class="fine">
-      <span>© 2026 Belvoid. We do not promise legal compliance, and nothing here is legal advice.</span>
-      <span>Also from Belvoid: <a href="/">Belvoid Guard for Jira Cloud</a></span>
-    </div>`;
+// One entry per product: the name and menu in the header, and its part of the footer.
+// Menu entries are [address, label, class]; "hide-sm" leaves the entry out on phones.
+const BRANDS = {
+  home: {
+    site: "Belvoid", root: "/",
+    nav: [
+      ["/#products", "Products"],
+      ["/#tips", "Tips", "hide-sm"],
+      ["/#everything", "Everything", "hide-sm"],
+      ["/about", "About"]
+    ],
+    cta: null,
+    intro: `Software and services for the jobs that keep getting put off. An independent business in India.`,
+    columns: [
+      `<div><p class="foot-h">Free to use</p><a href="/guard#try">Ticket text tester</a><a href="/pdf-repair/checker">PDF checker</a><a href="/dpdp#make">Privacy notice maker</a></div>`,
+      `<div><p class="foot-h">Company</p><a href="/about">About and contact</a><a href="/about#policies">Policies by product</a><a href="/support">Belvoid Guard support</a></div>`,
+      `<div><p class="foot-h">Write to us</p><a href="mailto:${SUPPORT}">${SUPPORT}</a><a href="/about#contact">Phone and address</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid. Atlassian and Jira are trademarks of Atlassian. Belvoid is an independent business and is not affiliated with Atlassian or any government.`,
+      `Belvoid Studio has been retired. Existing Studio customers: <a href="/legacy/studio-terms">Studio terms</a> · <a href="/legacy/studio-privacy">Studio privacy</a> · <a href="/legacy/studio-refunds">Studio refunds</a>`
+    ]
+  },
+  guard: {
+    site: "Belvoid Guard", root: "/guard",
+    nav: [
+      ["/guard#try", "Try it", "hide-sm"],
+      ["/pricing", "Pricing"],
+      ["/security", "Security"],
+      ["/docs", "Docs"],
+      ["/support", "Support", "hide-sm"]
+    ],
+    cta: ["/support", "Contact"],
+    intro: `PII redaction and data retention for Jira Cloud, built on Atlassian Forge by Belvoid, an independent vendor. Submitted to the Atlassian Marketplace, pending review.`,
+    columns: [
+      `<div><p class="foot-h">Product</p><a href="/guard#how">How it works</a><a href="/pricing">Pricing</a><a href="/compare">Compare</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a></div>`,
+      `<div><p class="foot-h">Trust</p><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/docs#limits">Known limits</a></div>`,
+      `<div><p class="foot-h">Help</p><a href="/docs">Documentation</a><a href="/docs#troubleshooting">Troubleshooting</a><a href="/support">Support</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid. Atlassian, Jira, Jira Service Management and Forge are trademarks of Atlassian. Belvoid is an independent vendor and is not affiliated with or endorsed by Atlassian.`,
+      `Belvoid Studio has been retired from belvoid.com. Existing Studio customers: <a href="/legacy/studio-terms">Studio terms</a> · <a href="/legacy/studio-privacy">Studio privacy</a> · <a href="/legacy/studio-refunds">Studio refunds</a>`
+    ]
+  },
+  pdf: {
+    site: "Belvoid PDF repair", root: "/pdf-repair",
+    nav: [
+      ["/pdf-repair#prices", "Prices"],
+      ["/pdf-repair/checker", "Free checker", "hide-sm"],
+      ["/pdf-repair#sample", "Sample", "hide-sm"],
+      ["/pdf-repair/delivery", "Delivery", "hide-sm"],
+      ["/pdf-repair/refunds", "Refunds", "hide-sm"],
+      ["/pdf-repair/contact", "Contact"]
+    ],
+    cta: [`mailto:${SUPPORT}?subject=Free%20PDF%20test`, "Free test"],
+    intro: `Repaired PDFs for people who use screen readers. A service by Belvoid, an independent business in India.`,
+    columns: [
+      `<div><p class="foot-h">Service</p><a href="/pdf-repair#prices">Prices</a><a href="/pdf-repair/checker">Free PDF checker</a><a href="/pdf-repair#sample">Sample files</a><a href="/pdf-repair#how">How a job runs</a></div>`,
+      `<div><p class="foot-h">Policies</p><a href="/pdf-repair/terms">Terms and conditions</a><a href="/pdf-repair/privacy">Privacy policy</a><a href="/pdf-repair/refunds">Refunds and cancellation</a><a href="/pdf-repair/delivery">Shipping and delivery</a></div>`,
+      `<div><p class="foot-h">Help</p><a href="/pdf-repair/contact">About and contact</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid. We do not promise legal compliance, and nothing here is legal advice.`
+    ]
+  },
+  dpdp: {
+    site: "Belvoid DPDP Pack", root: "/dpdp",
+    nav: [
+      ["/dpdp#papers", "What is in it", "hide-sm"],
+      ["/dpdp#price", "Price"],
+      ["/dpdp#questions", "Questions", "hide-sm"],
+      ["/dpdp/hindi", "हिन्दी"]
+    ],
+    cta: ["/dpdp#make", "Free notice"],
+    intro: `Privacy notices and forms for small businesses in India. Made by Belvoid, an independent business in Raipur.`,
+    columns: [
+      `<div><p class="foot-h">Pack</p><a href="/dpdp#make">Make a free notice</a><a href="/dpdp#papers">What is in it</a><a href="/dpdp#price">Price</a><a href="/dpdp/hindi" lang="hi">हिन्दी</a></div>`,
+      `<div><p class="foot-h">Policies</p><a href="/dpdp/terms">Terms</a><a href="/dpdp/terms#refunds">Refunds</a><a href="/dpdp/terms#delivery">Delivery</a><a href="/dpdp/privacy">Privacy</a></div>`,
+      `<div><p class="foot-h">Help</p><a href="/dpdp/terms#contact">Contact</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid. The pack is not legal advice and does not by itself make a business compliant. Belvoid is not part of the government.`
+    ]
+  },
+  video: {
+    site: "Belvoid Launch videos", root: "/launch-videos",
+    nav: [
+      ["/launch-videos#samples", "Samples"],
+      ["/launch-videos#prices", "Prices"],
+      ["/launch-videos#questions", "Questions", "hide-sm"],
+      ["/launch-videos/terms", "Terms", "hide-sm"]
+    ],
+    cta: [`mailto:${SUPPORT}?subject=Launch%20video`, "Order"],
+    intro: `Short launch videos for software companies. A service by Belvoid, an independent business in India.`,
+    columns: [
+      `<div><p class="foot-h">Service</p><a href="/launch-videos#samples">Samples</a><a href="/launch-videos#prices">Prices</a><a href="/launch-videos#how">How it works</a></div>`,
+      `<div><p class="foot-h">Policies</p><a href="/launch-videos/terms">Terms</a><a href="/launch-videos/terms#refunds">Refunds and cancelling</a><a href="/launch-videos/terms#delivery">Delivery</a><a href="/launch-videos/terms#privacy">Privacy</a></div>`,
+      `<div><p class="foot-h">Help</p><a href="/launch-videos/terms#contact">Contact</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid.`
+    ]
+  }
+};
+
+const productLinks = (size) => PRODUCTS.map((p) => `<a href="${p.path}">${icon(p.key, size)}<span><b>${p.name}</b><span>${p.what}</span></span></a>`).join("");
+const APPS = `<details class="apps"><summary aria-label="All Belvoid products"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => `<circle cx="${x}" cy="${y}" r="2"/>`)).join("")}</svg></summary><div class="apps-menu">${productLinks(36)}<a class="apps-all" href="/">Belvoid home</a></div></details>`;
+const OG = { guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720] };
 
 function layout(page, body, { faq } = {}) {
-  const pdf = page.brand === "pdf";          // belvoid.com/pdf-repair: a separate service with its own menu and policies
-  const site = pdf ? "Belvoid PDF repair" : "Belvoid Guard", root = pdf ? "/pdf-repair" : "/";
-  const nav = (pdf ? [
-    ["/pdf-repair#prices", "Prices"],
-    ["/pdf-repair#sample", "Sample", "hide-sm"],
-    ["/pdf-repair/delivery", "Delivery", "hide-sm"],
-    ["/pdf-repair/refunds", "Refunds", "hide-sm"],
-    ["/pdf-repair/contact", "Contact"]
-  ] : [
-    ["/#try", "Try it", "hide-sm"],
-    ["/pricing", "Pricing"],
-    ["/security", "Security"],
-    ["/docs", "Docs"],
-    ["/support", "Support", "hide-sm"]
-  ])
+  const key = page.brand || "guard", brand = BRANDS[key], { site, root } = brand;
+  const nav = brand.nav
     .map(([href, label, cls]) => `<a href="${href}"${cls ? ` class="${cls}"` : ""}${href === page.path ? ' aria-current="page"' : ""}>${label}</a>`)
     .join("\n      ");
   const graph = [ORG];
   if (page.key === "home") {
-    graph.push({ "@type": "WebSite", "@id": SITE + "/#website", name: "Belvoid Guard", url: SITE + "/", publisher: { "@id": SITE + "/#org" } });
-    graph.push({ "@type": "SoftwareApplication", name: "Belvoid Guard", applicationCategory: "SecurityApplication", operatingSystem: "Jira Cloud (Atlassian Forge)", description: page.description, url: SITE + "/", publisher: { "@id": SITE + "/#org" } });
+    graph.push({ "@type": "WebSite", "@id": SITE + "/#website", name: "Belvoid", url: SITE + "/", publisher: { "@id": SITE + "/#org" } });
+    graph.push({ "@type": "ItemList", name: "Belvoid products", itemListElement: PRODUCTS.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: SITE + p.path })) });
+  } else if (page.key === "guard") {
+    graph.push({ "@type": "SoftwareApplication", name: "Belvoid Guard", applicationCategory: "SecurityApplication", operatingSystem: "Jira Cloud (Atlassian Forge)", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" } });
   } else if (page.path === "/pdf-repair") {
     graph.push({ "@type": "Service", name: "PDF repair", serviceType: "PDF accessibility repair", description: page.description, url: SITE + page.path, provider: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", name: "Pilot, up to 40 pages", price: "99", priceCurrency: "USD" } });
+  } else if (page.path === "/launch-videos") {
+    graph.push({ "@type": "Service", name: "Launch videos", serviceType: "Software launch video production", description: page.description, url: SITE + page.path, provider: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", name: "One 30-second video, first five clients", price: "149", priceCurrency: "USD" } });
+  } else if (page.path === "/dpdp") {
+    graph.push({ "@type": "Product", name: "DPDP Pack", description: page.description, url: SITE + page.path, brand: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: String(DPDP_PLANS.single.paise / 100), priceCurrency: "INR", availability: "https://schema.org/InStock", url: SITE + "/dpdp#price" } });
   } else if (!page.noindex) {
+    if (page.key === "pdf-checker") graph.push({ "@type": "WebApplication", name: "Belvoid PDF checker", applicationCategory: "UtilitiesApplication", operatingSystem: "Any modern browser", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } });
     graph.push({ "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: site, item: SITE + root },
       { "@type": "ListItem", position: 2, name: page.name, item: SITE + page.path }
@@ -85,7 +185,7 @@ function layout(page, body, { faq } = {}) {
   if (faq) graph.push({ "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") } })) });
   const ld = `\n<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph })}</script>`;
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${page.lang || "en"}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -97,29 +197,31 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonica
 <meta property="og:title" content="${esc(page.title)}">
 <meta property="og:description" content="${esc(page.description)}">
 <meta property="og:url" content="${SITE}${page.path}">
-${pdf ? '<meta name="twitter:card" content="summary">' : `<meta property="og:image" content="${SITE}/guard/og-belvoid-guard.png">
-<meta property="og:image:alt" content="Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian.">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="${SITE}/guard/${OG[key][0]}">
+<meta property="og:image:alt" content="${OG[key][1]}">
+<meta property="og:image:width" content="${OG[key][2] || 1200}">
+<meta property="og:image:height" content="${OG[key][3] || 630}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="${SITE}/guard/og-belvoid-guard.png">`}
+<meta name="twitter:image" content="${SITE}/guard/${OG[key][0]}">
 <meta name="twitter:title" content="${esc(page.title)}">
 <meta name="twitter:description" content="${esc(page.description)}">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/guard/guard.css">${page.key === "home" ? '\n<link rel="modulepreload" href="/guard/engine/detector.js">\n<script type="module" src="/guard/home.js"></script>' : ""}${ld}
+<link rel="stylesheet" href="/guard/guard.css">
+<script defer src="/guard/site.js"></script>${page.key === "guard" ? '\n<link rel="modulepreload" href="/guard/engine/detector.js">\n<script type="module" src="/guard/home.js"></script>' : ""}${(page.scripts || []).map((x) => `\n<script defer src="${x}"></script>`).join("")}${page.module ? `\n<script type="module" src="${page.module}"></script>` : ""}${key === "dpdp" ? '\n<link rel="stylesheet" href="/guard/dpdp/dpdp.css">' : ""}${ld}
 </head>
-<body>
+<body class="c-${key}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="${root}" aria-label="${site} home">${MARK}<span>${site}</span>${pdf ? "" : " <small>FOR JIRA CLOUD</small>"}</a>
+    <div class="brand"><a href="/" aria-label="Belvoid home">${MARK}${key === "home" ? "<span>Belvoid</span>" : ""}</a>${key === "home" ? "" : `<a class="brand-product" href="${root}">${site.replace("Belvoid ", "<span>Belvoid </span>")}</a>`}</div>
     <nav class="nav" aria-label="Main">
-      ${nav}
-      ${pdf ? `<a class="btn btn-solid hide-sm" href="mailto:${SUPPORT}?subject=Free%20PDF%20test">Free test</a>` : `<a class="btn btn-solid hide-sm" href="/support">Contact</a>`}
+      ${nav}${brand.cta ? `
+      <a class="btn btn-solid hide-sm" href="${brand.cta[0]}">${brand.cta[1]}</a>` : ""}
     </nav>
+    ${APPS}
   </div>
 </header>
 <main id="main">
@@ -127,20 +229,18 @@ ${body.trim()}
 </main>
 <footer>
   <div class="wrap">
-${pdf ? PDF_FOOTER : `    <div class="foot">
+    <div class="foot-products" role="navigation" aria-label="All products">${productLinks(32)}</div>
+    <div class="foot">
       <div>
-        <a class="brand" href="/">${MARK}Belvoid Guard</a>
-        <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge by Belvoid, an independent vendor. Submitted to the Atlassian Marketplace, pending review.</p>
+        <a class="brand" href="${root}">${MARK}${site}</a>
+        <p style="margin-top:14px;max-width:34ch">${brand.intro}</p>
       </div>
-      <div><p class="foot-h">Product</p><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/compare">Compare</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a></div>
-      <div><p class="foot-h">Trust</p><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/docs#limits">Known limits</a></div>
-      <div><p class="foot-h">Help</p><a href="/docs">Documentation</a><a href="/docs#troubleshooting">Troubleshooting</a><a href="/support">Support</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>
+      ${brand.columns.join("\n      ")}
     </div>
     <div class="fine">
-      <span>© 2026 Belvoid. Atlassian, Jira, Jira Service Management and Forge are trademarks of Atlassian. Belvoid is an independent vendor and is not affiliated with or endorsed by Atlassian.</span>
-      <span>Belvoid Studio has been retired from belvoid.com. Existing Studio customers: <a href="/legacy/studio-terms">Studio terms</a> · <a href="/legacy/studio-privacy">Studio privacy</a> · <a href="/legacy/studio-refunds">Studio refunds</a></span>
-      <span>Also from Belvoid: <a href="/pdf-repair">PDF repair for public websites</a></span>
-    </div>`}
+      ${brand.fine.map((x) => `<span>${x}</span>`).join("\n      ")}
+      ${key === "home" ? "" : '<span><a href="/">Belvoid home</a> · <a href="/about">About and contact</a></span>'}
+    </div>
   </div>
 </footer>
 </body>
@@ -152,7 +252,7 @@ function docPage(page, { eyebrow, heading, intro, toc, content }) {
   const tocHtml = toc.map(([id, label]) => `<a href="#${id}">${label}</a>`).join("");
   return layout(page, `
 <div class="doc-head"><div class="wrap">
-  <p class="eyebrow">${eyebrow}</p>
+  <p class="eyebrow">${page.brand === "home" ? "" : icon(page.brand || "guard", 28)}${eyebrow}</p>
   <h1>${heading}</h1>
   <p class="lead">${intro}</p>
   <p class="meta">Last updated ${page.updated || UPDATED}</p>
@@ -169,7 +269,7 @@ const PRE_RELEASE = `<div class="callout"><strong>Pending Marketplace approval.<
 
 const faqHtml = (items) => items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("\n    ");
 
-const HOME_FAQ = [
+const GUARD_FAQ = [
   ["Does any Jira data leave Atlassian?", "No. Guard is a Forge app with no external domains in its manifest, no remote backend and no Connect modules. It reads and writes your Jira data only through Atlassian's own APIs and stores what it keeps in Forge storage on Atlassian's infrastructure. Belvoid has no server that receives your data."],
   ["Is it on the Atlassian Marketplace yet?", `It has been submitted and is waiting for Atlassian's review, which usually takes two to three weeks. Until it's listed it can't be installed. Email <a href="${EARLY}">${SUPPORT}</a> and we'll tell you the day it goes live.`],
   ["Is Belvoid part of Atlassian?", "No. Belvoid is an independent software vendor. Belvoid Guard is built on Atlassian's Forge platform and sold through the Atlassian Marketplace, but Belvoid is not affiliated with or endorsed by Atlassian."],
@@ -231,7 +331,7 @@ const STATUS_TABLE = `<div class="table-wrap"><table>
       </tbody>
     </table></div>`;
 
-/* ---------------------------------------------------------------- Home */
+/* ---------------------------------------------------------------- Belvoid Guard */
 const CHECK = `<svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SAMPLE = `Customer: I was charged twice on 4111 1111 1111 1111.
 Please refund to the same card. Email me at priya.k@example.com
@@ -244,17 +344,14 @@ Dev: retried with aws_access_key_id = AKIAZ7QW3RTX9KLM2PVB
 Order 4111 1111 1111 1112 is left alone: it fails the Luhn check.`;
 const CATS = [["CARD", "Cards", true], ["SECRET", "Secrets", true], ["GOVID", "Government IDs", true], ["EMAIL", "Email", true], ["PHONE", "Phone", false]];
 
-const home = `
-<section class="hero">
+const guardHome = `${productHero("guard", {
+  pill: '<a class="pill" href="#status"><span class="dot" aria-hidden="true"></span>Submitted to the Atlassian Marketplace. Pending review.</a>',
+  heading: "Sensitive data out of Jira. Nothing out of Atlassian.",
+  lead: "Belvoid Guard masks card numbers, API keys, government IDs and personal data in Jira issues and comments, and clears old tickets on a schedule. It runs entirely on Atlassian Forge, with no servers of ours and no outbound calls.",
+  cta: '<a class="btn btn-solid" href="#try">Try the detector</a><a class="btn btn-line" href="/security">How we keep data safe</a>'
+})}
+<section class="trust-row" aria-label="Key facts">
   <div class="wrap">
-    <div class="hero-yantra">${sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" })}</div>
-    <a class="pill" href="#status"><span class="dot" aria-hidden="true"></span>Submitted to the Atlassian Marketplace. Pending review.</a>
-    <h1>Sensitive data out of Jira. Nothing out of Atlassian.</h1>
-    <p class="lead">Belvoid Guard masks card numbers, API keys, government IDs and personal data in Jira issues and comments, and clears old tickets on a schedule. It runs entirely on Atlassian Forge, with no servers of ours and no outbound calls.</p>
-    <div class="cta">
-      <a class="btn btn-solid" href="#try">Try the detector</a>
-      <a class="btn btn-line" href="/security">How we keep data safe</a>
-    </div>
     <div class="trust">
       <div><b>${CHECK}Zero egress</b><span>No external domains in the app manifest. Nothing to send data to.</span></div>
       <div><b>${CHECK}Four scopes</b><span>Read and write Jira work, app storage, personal-data reporting. <a href="/docs#scopes">See why</a>.</span></div>
@@ -430,7 +527,7 @@ const home = `
 <section id="faq" class="tint">
   <div class="wrap narrow">
     <div class="sec-head"><p class="eyebrow">Questions</p><h2>Before you install</h2></div>
-    ${faqHtml(HOME_FAQ)}
+    ${faqHtml(GUARD_FAQ)}
   </div>
 </section>
 
@@ -1015,8 +1112,14 @@ const changelog = docPage(P.changelog, {
   eyebrow: "Changelog",
   heading: "What changed, newest first.",
   intro: "Notable changes to Belvoid Guard and to this website. App release notes will also appear on the Atlassian Marketplace listing once it is approved.",
-  toc: [["2026-12-19", "19 December 2026"], ["2026-12-18", "18 December 2026"]],
+  toc: [["2026-12-23", "23 December 2026"], ["2026-12-19", "19 December 2026"], ["2026-12-18", "18 December 2026"]],
   content: `
+<h2 id="2026-12-23">23 December 2026</h2>
+<h3>Website</h3>
+<ul>
+  <li>belvoid.com now opens with every Belvoid product. Belvoid Guard has its own page at <a href="/guard">belvoid.com/guard</a>. The documentation, support, security, privacy and terms pages keep their addresses.</li>
+</ul>
+
 <h2 id="2026-12-19">19 December 2026</h2>
 <h3>App</h3>
 <ul>
@@ -1053,13 +1156,13 @@ const notFound = layout(NOT_FOUND, `
   <h1>We can't find that page.</h1>
   <p class="lead">It may have moved, or the link may be mistyped. These are the places most people are looking for:</p>
   <div class="cta">
-    <a class="btn btn-solid" href="/">Belvoid Guard home</a>
-    <a class="btn btn-line" href="/docs">Documentation</a>
-    <a class="btn btn-line" href="/support">Support</a>
+    <a class="btn btn-solid" href="/">Belvoid home</a>
+    <a class="btn btn-line" href="/#everything">Everything we offer</a>
+    <a class="btn btn-line" href="/about">Contact</a>
   </div>
 </div></div>`);
 
-const ROBOTS = `# belvoid.com: Belvoid Guard vendor site
+const ROBOTS = `# belvoid.com: Belvoid and its products
 User-agent: *
 Allow: /
 Disallow: /api/
@@ -1074,9 +1177,15 @@ ${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${p.lastmod || "2
 </urlset>
 `;
 
-const LLMS = `# Belvoid Guard
+const LLMS = `# Belvoid
 
-> Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Management that masks PII, payment cards and secrets in issues and comments, keeps encrypted originals in Forge storage, and purges stale tickets with JQL retention policies. It makes no external network calls. Status: submitted to the Atlassian Marketplace on ${SUBMITTED}, pending Atlassian review. Belvoid is an independent vendor, not affiliated with Atlassian.
+> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack and launch videos.
+
+${[HOME_PAGE, ABOUT_PAGE].map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
+## Belvoid Guard, an app for Jira Cloud
+
+Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Management that masks PII, payment cards and secrets in issues and comments, keeps encrypted originals in Forge storage, and purges stale tickets with JQL retention policies. It makes no external network calls. Status: submitted to the Atlassian Marketplace on ${SUBMITTED}, pending Atlassian review. Belvoid is an independent vendor, not affiliated with Atlassian.
 
 ${PAGES.filter((p) => !p.brand).map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
@@ -1084,10 +1193,18 @@ ${PAGES.filter((p) => !p.brand).map((p) => `- [${p.title}](${SITE}${p.path}): ${
 
 ${PDF_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
+## Launch videos, a separate Belvoid service
+
+${VIDEO_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
+## DPDP Pack, privacy papers for small businesses in India
+
+${DPDP_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
 Contact: ${SUPPORT}
 `;
 
-// The home page playground runs the app's own detector in the browser. These are copies of
+// The playground on /guard runs the app's own detector in the browser. These are copies of
 // belvoid-guard/src/engine/{detector,patterns}.js with ESM-browser fixes: explicit .js import and
 // a tiny Buffer stand-in for JWT header decoding (atob + TextDecoder).
 const ENGINE_SRC = join(ROOT, "belvoid-guard", "src", "engine");
@@ -1098,10 +1215,13 @@ const engineDetector = "// Generated by scripts/build-guard.mjs from belvoid-gua
   readFileSync(join(ENGINE_SRC, "detector.js"), "utf8").replace("from './patterns';", "from './patterns.js';");
 const enginePatterns = BROWSER_BUFFER + readFileSync(join(ENGINE_SRC, "patterns.js"), "utf8");
 
+export { DPDP_PAGES };
 export const OUTPUTS = {
   "engine/detector.js": engineDetector,
   "engine/patterns.js": enginePatterns,
-  "index.html": layout(P.home, home, { faq: HOME_FAQ }),
+  "index.html": homePage({ layout, operator: OPERATOR }),
+  "about.html": aboutPage({ docPage, operator: OPERATOR }),
+  "guard.html": layout(P.guard, guardHome, { faq: GUARD_FAQ }),
   "pricing.html": pricing,
   "compare.html": compare,
   "roadmap.html": roadmap,
@@ -1113,7 +1233,9 @@ export const OUTPUTS = {
   "terms.html": terms,
   "docs.html": docs,
   "support.html": support,
-  ...pdfRepairPages({ layout, docPage }),
+  ...pdfRepairPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
+  ...launchVideoPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
+  ...dpdpPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   "robots.txt": ROBOTS,
   "sitemap.xml": SITEMAP,
   "llms.txt": LLMS

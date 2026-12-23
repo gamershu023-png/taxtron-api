@@ -25,4 +25,5 @@
 .env
 .env.*
 /belvoid-guard
+/belvoid-launch
 /belvoid-access

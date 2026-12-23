@@ -1,9 +1,11 @@
 // Content of belvoid.com/pdf-repair and its policies. Built into guard/ by scripts/build-guard.mjs.
 // Prices must match belvoid-access/sales/build_offer.mjs.
+import { productHero } from "./site-products.mjs";
+
 export const OPERATOR = {
   name: "Raghav Shukla",
   phone: "+91 7587460166",
-  address: "" // full postal address; the contact page shows it once it is filled in
+  address: "B-1/51 Lokmanya Grih Nirman Samiti, Rohinipuram, DD Nagar, Raipur, Chhattisgarh 492010, India" // public, given by Raghav for this page
 };
 const UPDATED = "23 December 2026";
 const MAIL = "bliss@belvoid.com";
@@ -12,11 +14,12 @@ const mail = (subject, text = MAIL) => `<a href="mailto:${MAIL}?subject=${encode
 const page = (key, path, name, title, description) => ({ key: "pdf-" + key, file: `pdf-repair/${key}.html`, path, name, title: `${title} | Belvoid PDF repair`, description, brand: "pdf", updated: UPDATED, lastmod: "2026-12-23" });
 export const PDF_PAGES = [
   { ...page("index", "/pdf-repair", "PDF repair", "", "Belvoid repairs public PDFs so people who use screen readers can read them. $99 pilot for up to 40 pages, then $3 a text page and $6 a scanned page. A person checks every file."), title: "PDF repair for screen readers, from $3 a page | Belvoid" },
+  { ...page("checker", "/pdf-repair/checker", "Free PDF checker", "", "Check up to 25 PDFs for screen reader problems: missing tags, headings, table headers, descriptions and scanned pages. Free, no sign-up, and your files never leave your browser."), title: "Free PDF accessibility checker, no upload | Belvoid", scripts: ["/guard/pdf-repair/vendor/pdfjs-3.11.174.min.js", "/guard/pdf-repair/vendor/pdf-lib-1.17.1.min.js"], module: "/guard/pdf-repair/checker.js" },
   page("terms", "/pdf-repair/terms", "Terms", "Terms and conditions", "Terms for Belvoid's PDF repair service: what is included, prices, payment, your files, what is not promised and limits of liability."),
   page("privacy", "/pdf-repair/privacy", "Privacy", "Privacy policy", "What Belvoid's PDF repair service collects, who processes your files, how long they are kept and how to have them deleted."),
   page("refunds", "/pdf-repair/refunds", "Refunds", "Refund and cancellation policy", "Full refund on the pilot within 14 days of delivery, free cancellation before work starts, and how refunds are paid."),
   page("delivery", "/pdf-repair/delivery", "Delivery", "Shipping and delivery policy", "Repaired PDFs are delivered by email or download link. Nothing is shipped. Delivery times for the free test, the pilot and larger jobs."),
-  page("contact", "/pdf-repair/contact", "About and contact", "About and contact", "Who runs Belvoid's PDF repair service and how to reach us by email or phone.")
+  page("contact", "/pdf-repair/contact", "About and contact", "About and contact", "Who runs Belvoid's PDF repair service and how to reach us by email, phone or post.")
 ];
 
 const FAQ = [
@@ -27,19 +30,23 @@ const FAQ = [
   ["How do I pay?", "We email you a payment link in US dollars, handled by Razorpay. There is no subscription and nothing renews by itself."]
 ];
 
-export function pdfRepairPages({ layout, docPage }) {
+const CHECKER_FAQ = [
+  ["Do you see or keep my files?", "No. The checker runs inside your browser, and the files are never uploaded. We don't see the names, the text or the results unless you email them to us."],
+  ["Is this a full accessibility test?", "No. It is a quick look at the problems that stop people most often. A full test uses the PDF/UA rules, and a person has to judge things like reading order and whether a description makes sense."],
+  ["A file passed. Is our website compliant?", "This tool can't tell you that, and passing it is not legal proof of anything. Use it to find the files that need work first."],
+  ["Which PDFs should we fix first?", "Start with files people need today: current forms, agendas, budgets and notices. Old files kept only as a record may be treated differently under the rules. Ask your own lawyer or accessibility lead."]
+];
+
+export function pdfRepairPages({ layout, docPage, yantra }) {
   const P = Object.fromEntries(PDF_PAGES.map((p) => [p.key.slice(4), p]));
   const faq = FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("\n    ");
   const index = layout(P.index, `
-<section class="hero"><div class="wrap">
-  <h1>PDFs that a screen reader can read.</h1>
-  <p class="lead">We repair agendas, budgets, notices and forms for public websites, and for the web teams that run them. The page looks the same. Underneath, it gets the headings, tables and descriptions it was missing.</p>
-  <div class="cta">
-    <a class="btn btn-solid" href="mailto:${MAIL}?subject=${encodeURIComponent("Free PDF test")}">Email a PDF for a free test</a>
-    <a class="btn btn-line" href="#prices">See prices</a>
-  </div>
-  <p class="note">Send one public PDF of up to 5 pages. No payment details needed.</p>
-</div></section>
+${productHero("pdf", {
+  heading: "PDFs that a screen reader can read.",
+  lead: "We repair agendas, budgets, notices and forms for public websites, and for the web teams that run them. The page looks the same. Underneath, it gets the headings, tables and descriptions it was missing.",
+  cta: `<a class="btn btn-solid" href="mailto:${MAIL}?subject=${encodeURIComponent("Free PDF test")}">Email a PDF for a free test</a><a class="btn btn-line" href="/pdf-repair/checker">Check a PDF now</a>`,
+  note: "The free test is one public PDF of up to 5 pages. No payment details needed. The checker runs in your browser and uploads nothing."
+})}
 
 <section class="tint" id="sample"><div class="wrap">
   <div class="sec-head"><h2>One notice, before and after</h2>
@@ -86,7 +93,17 @@ export function pdfRepairPages({ layout, docPage }) {
   </ol></div>
 </div></section>
 
-<section id="questions"><div class="wrap narrow">
+<section id="web-companies"><div class="wrap">
+  <div class="sec-head"><h2>For web companies</h2><p>You build websites for towns, schools or districts, and their PDFs need work too. We do that part for you.</p></div>
+  <div class="prose"><ul>
+    <li><strong>You keep the client.</strong> We deal only with you, and we do not contact your clients.</li>
+    <li><strong>You set your own price.</strong> You pay us $3 a text page and $6 a scanned page. What you charge is up to you.</li>
+    <li><strong>It goes out under your name.</strong> The report that comes with the files does not mention Belvoid.</li>
+    <li><strong>Start small.</strong> Send one public PDF for a free test, then try a $99 pilot of up to 40 pages.</li>
+  </ul></div>
+</div></section>
+
+<section class="tint" id="questions"><div class="wrap narrow">
   <div class="sec-head"><h2>Questions</h2></div>
   <div>
     ${faq}
@@ -142,7 +159,7 @@ export function pdfRepairPages({ layout, docPage }) {
 <h2 id="rights">Your choices</h2>
 <p>You can ask to see, correct or delete the information we hold about you. Write to ${mail("PDF repair privacy")} and we reply within 30 days. ${OPERATOR.name} handles privacy questions and complaints.</p>
 <h2 id="site">This website</h2>
-<p>These pages set no cookies and load no analytics or advertising scripts. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>`
+<p>These pages set no cookies and load no analytics or advertising scripts. The <a href="/pdf-repair/checker">free PDF checker</a> reads files inside your browser and doesn't send them to us. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>`
   });
 
   const refunds = docPage(P.refunds, {
@@ -201,9 +218,53 @@ export function pdfRepairPages({ layout, docPage }) {
 </table></div>
 <p>We reply to emails within 2 business days. Email is the fastest way to reach us from the United States.</p>
 <h2 id="about">Who we are</h2>
-<p>${OPERATOR.name} runs Belvoid and is responsible for the PDF repair service. Belvoid also makes <a href="/">Belvoid Guard</a>, a privacy app for Jira.</p>
+<p>${OPERATOR.name} runs Belvoid and is responsible for the PDF repair service. <a href="/">See everything Belvoid makes</a>.</p>
 <p>We don't claim any government approval or accessibility certification. You can judge the work from the <a href="/pdf-repair#sample">sample files</a> or a free test on your own PDF.</p>`
   });
 
-  return { "pdf-repair/index.html": index, "pdf-repair/terms.html": terms, "pdf-repair/privacy.html": privacy, "pdf-repair/refunds.html": refunds, "pdf-repair/delivery.html": delivery, "pdf-repair/contact.html": contact };
+  const checker = layout(P.checker, `
+<section class="hero ck-hero"><div class="wrap">
+  <div class="hero-yantra ck-yantra">${yantra}</div>
+  <h1>What does a screen reader miss in your PDF?</h1>
+  <p class="lead">Choose a PDF and see in a few seconds. It is free, there is no sign-up, and your file never leaves your browser.</p>
+  <div class="ck-drop" id="ck-drop">
+    <label class="btn btn-solid" for="ck-file">Choose PDFs</label>
+    <input type="file" id="ck-file" accept="application/pdf,.pdf" multiple aria-describedby="ck-hint">
+    <p id="ck-hint">or drop them here. Up to 25 files at once.</p>
+    <button type="button" class="ck-link" id="ck-sample">No file ready? Check our sample notice</button>
+  </div>
+  <p class="note" id="ck-status" role="status"></p>
+  <p class="note" id="ck-page" aria-hidden="true"></p>
+  <noscript><p class="note">The checker needs JavaScript. You can also <a href="mailto:${MAIL}?subject=${encodeURIComponent("Free PDF test")}">email us a PDF</a>.</p></noscript>
+</div></section>
+
+<div class="wrap narrow ck-results">
+  <div id="ck-out"></div>
+  <div class="ck-next" id="ck-next" hidden></div>
+</div>
+
+<section class="tint" id="checks"><div class="wrap">
+  <div class="sec-head"><h2>What it checks</h2></div>
+  <div class="table-wrap fit"><table>
+    <thead><tr><th scope="col">Check</th><th scope="col">Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td>Readable text</td><td>A scanned page is a photo. Without text behind it, a screen reader is silent.</td></tr>
+      <tr><td>Structure</td><td>Tags say what is a heading, a list or a table, and in which order to read.</td></tr>
+      <tr><td>Headings</td><td>People jump from heading to heading instead of listening to every page.</td></tr>
+      <tr><td>Tables</td><td>With header cells, a number is read together with its row or column name.</td></tr>
+      <tr><td>Pictures</td><td>A chart or a map needs a description in words.</td></tr>
+      <tr><td>Form fields</td><td>Each box needs a label that says what to type.</td></tr>
+      <tr><td>Language and title</td><td>They set the right voice and tell people which file they opened.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="questions"><div class="wrap narrow">
+  <div class="sec-head"><h2>Questions</h2></div>
+  <div>
+    ${CHECKER_FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("\n    ")}
+  </div>
+</div></section>`, { faq: CHECKER_FAQ });
+
+  return { "pdf-repair/checker.html": checker, "pdf-repair/index.html": index, "pdf-repair/terms.html": terms, "pdf-repair/privacy.html": privacy, "pdf-repair/refunds.html": refunds, "pdf-repair/delivery.html": delivery, "pdf-repair/contact.html": contact };
 }

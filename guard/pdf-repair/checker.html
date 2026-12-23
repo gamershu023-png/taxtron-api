@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free PDF accessibility checker, no upload | Belvoid</title>
+<meta name="description" content="Check up to 25 PDFs for screen reader problems: missing tags, headings, table headers, descriptions and scanned pages. Free, no sign-up, and your files never leave your browser.">
+<link rel="canonical" href="https://belvoid.com/pdf-repair/checker">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Belvoid PDF repair">
+<meta property="og:title" content="Free PDF accessibility checker, no upload | Belvoid">
+<meta property="og:description" content="Check up to 25 PDFs for screen reader problems: missing tags, headings, table headers, descriptions and scanned pages. Free, no sign-up, and your files never leave your browser.">
+<meta property="og:url" content="https://belvoid.com/pdf-repair/checker">
+<meta property="og:image" content="https://belvoid.com/guard/home/og-pdf.png">
+<meta property="og:image:alt" content="Belvoid PDF repair: PDFs that a screen reader can read.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://belvoid.com/guard/home/og-pdf.png">
+<meta name="twitter:title" content="Free PDF accessibility checker, no upload | Belvoid">
+<meta name="twitter:description" content="Check up to 25 PDFs for screen reader problems: missing tags, headings, table headers, descriptions and scanned pages. Free, no sign-up, and your files never leave your browser.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
+<link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
+<link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/guard/guard.css">
+<script defer src="/guard/site.js"></script>
+<script defer src="/guard/pdf-repair/vendor/pdfjs-3.11.174.min.js"></script>
+<script defer src="/guard/pdf-repair/vendor/pdf-lib-1.17.1.min.js"></script>
+<script type="module" src="/guard/pdf-repair/checker.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://belvoid.com/#org","name":"Belvoid","url":"https://belvoid.com/","email":"bliss@belvoid.com","logo":"https://belvoid.com/guard/belvoid-logo-512.png"},{"@type":"WebApplication","name":"Belvoid PDF checker","applicationCategory":"UtilitiesApplication","operatingSystem":"Any modern browser","description":"Check up to 25 PDFs for screen reader problems: missing tags, headings, table headers, descriptions and scanned pages. Free, no sign-up, and your files never leave your browser.","url":"https://belvoid.com/pdf-repair/checker","publisher":{"@id":"https://belvoid.com/#org"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Belvoid PDF repair","item":"https://belvoid.com/pdf-repair"},{"@type":"ListItem","position":2,"name":"Free PDF checker","item":"https://belvoid.com/pdf-repair/checker"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do you see or keep my files?","acceptedAnswer":{"@type":"Answer","text":"No. The checker runs inside your browser, and the files are never uploaded. We don't see the names, the text or the results unless you email them to us."}},{"@type":"Question","name":"Is this a full accessibility test?","acceptedAnswer":{"@type":"Answer","text":"No. It is a quick look at the problems that stop people most often. A full test uses the PDF/UA rules, and a person has to judge things like reading order and whether a description makes sense."}},{"@type":"Question","name":"A file passed. Is our website compliant?","acceptedAnswer":{"@type":"Answer","text":"This tool can't tell you that, and passing it is not legal proof of anything. Use it to find the files that need work first."}},{"@type":"Question","name":"Which PDFs should we fix first?","acceptedAnswer":{"@type":"Answer","text":"Start with files people need today: current forms, agendas, budgets and notices. Old files kept only as a record may be treated differently under the rules. Ask your own lawyer or accessibility lead."}}]}]}</script>
+</head>
+<body class="c-pdf">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><a href="/" aria-label="Belvoid home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28"></a><a class="brand-product" href="/pdf-repair"><span>Belvoid </span>PDF repair</a></div>
+    <nav class="nav" aria-label="Main">
+      <a href="/pdf-repair#prices">Prices</a>
+      <a href="/pdf-repair/checker" class="hide-sm" aria-current="page">Free checker</a>
+      <a href="/pdf-repair#sample" class="hide-sm">Sample</a>
+      <a href="/pdf-repair/delivery" class="hide-sm">Delivery</a>
+      <a href="/pdf-repair/refunds" class="hide-sm">Refunds</a>
+      <a href="/pdf-repair/contact">Contact</a>
+      <a class="btn btn-solid hide-sm" href="mailto:bliss@belvoid.com?subject=Free%20PDF%20test">Free test</a>
+    </nav>
+    <details class="apps"><summary aria-label="All Belvoid products"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg></summary><div class="apps-menu"><a href="/guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><b>Belvoid Guard</b><span>Private data out of Jira</span></span></a><a href="/pdf-repair"><svg class="picon c-pdf" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>PDF repair</b><span>PDFs a screen reader can read</span></span></a><a href="/dpdp"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>DPDP Pack</b><span>Privacy papers for Indian businesses</span></span></a><a href="/launch-videos"><svg class="picon c-video" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Launch videos</b><span>A finished video for your software</span></span></a><a class="apps-all" href="/">Belvoid home</a></div></details>
+  </div>
+</header>
+<main id="main">
+<section class="hero ck-hero"><div class="wrap">
+  <div class="hero-yantra ck-yantra"><svg class="yantra draw" viewBox="-232 -232 464 464" role="img" aria-label="Sri Yantra, the Belvoid emblem" focusable="false">
+<g><path class="y-tri" style="--i:0" pathLength="1" d="M0 17.5L20.48 -8.8L-20.48 -8.8Z"/><path class="y-tri" style="--i:1" pathLength="1" d="M0 -40.5L37.52 17.5L-37.52 17.5Z"/><path class="y-tri" style="--i:2" pathLength="1" d="M0 35.5L39.27 -22.5L-39.27 -22.5Z"/><path class="y-tri" style="--i:3" pathLength="1" d="M0 -61.5L46.07 35.5L-46.07 35.5Z"/><path class="y-tri" style="--i:4" pathLength="1" d="M0 57.5L48.11 -40.5L-48.11 -40.5Z"/><path class="y-tri" style="--i:5" pathLength="1" d="M0 -77.5L63.2 77.5L-63.2 77.5Z"/><path class="y-tri" style="--i:6" pathLength="1" d="M0 77.5L63.2 -77.5L-63.2 -77.5Z"/><path class="y-tri" style="--i:7" pathLength="1" d="M0 -100L81.82 57.5L-81.82 57.5Z"/><path class="y-tri" style="--i:8" pathLength="1" d="M0 100L78.85 -61.5L-78.85 -61.5Z"/><circle class="y-bindu" r="3.2"/><circle class="y-ring" style="--i:0" pathLength="1" r="102"/><path class="y-petal" style="--i:0" pathLength="1" d="M-39.8 -96.08Q-47.51 -125.72 0 -136Q47.51 -125.72 39.8 -96.08"/><path class="y-petal" style="--i:1" pathLength="1" d="M39.8 -96.08Q55.31 -122.49 96.17 -96.17Q122.49 -55.31 96.08 -39.8"/><path class="y-petal" style="--i:2" pathLength="1" d="M96.08 -39.8Q125.72 -47.51 136 0Q125.72 47.51 96.08 39.8"/><path class="y-petal" style="--i:3" pathLength="1" d="M96.08 39.8Q122.49 55.31 96.17 96.17Q55.31 122.49 39.8 96.08"/><path class="y-petal" style="--i:4" pathLength="1" d="M39.8 96.08Q47.51 125.72 0 136Q-47.51 125.72 -39.8 96.08"/><path class="y-petal" style="--i:5" pathLength="1" d="M-39.8 96.08Q-55.31 122.49 -96.17 96.17Q-122.49 55.31 -96.08 39.8"/><path class="y-petal" style="--i:6" pathLength="1" d="M-96.08 39.8Q-125.72 47.51 -136 0Q-125.72 -47.51 -96.08 -39.8"/><path class="y-petal" style="--i:7" pathLength="1" d="M-96.08 -39.8Q-122.49 -55.31 -96.17 -96.17Q-55.31 -122.49 -39.8 -96.08"/><circle class="y-ring" style="--i:1" pathLength="1" r="138"/><path class="y-petal" style="--i:0" pathLength="1" d="M0 -140Q2.65 -168.48 33.17 -166.73Q62.03 -156.67 53.58 -129.34"/><path class="y-petal" style="--i:1" pathLength="1" d="M53.58 -129.34Q66.92 -154.64 94.45 -141.35Q117.26 -121 98.99 -98.99"/><path class="y-petal" style="--i:2" pathLength="1" d="M98.99 -98.99Q121 -117.26 141.35 -94.45Q154.64 -66.92 129.34 -53.58"/><path class="y-petal" style="--i:3" pathLength="1" d="M129.34 -53.58Q156.67 -62.03 166.73 -33.17Q168.48 -2.65 140 0"/><path class="y-petal" style="--i:4" pathLength="1" d="M140 0Q168.48 2.65 166.73 33.17Q156.67 62.03 129.34 53.58"/><path class="y-petal" style="--i:5" pathLength="1" d="M129.34 53.58Q154.64 66.92 141.35 94.45Q121 117.26 98.99 98.99"/><path class="y-petal" style="--i:6" pathLength="1" d="M98.99 98.99Q117.26 121 94.45 141.35Q66.92 154.64 53.58 129.34"/><path class="y-petal" style="--i:7" pathLength="1" d="M53.58 129.34Q62.03 156.67 33.17 166.73Q2.65 168.48 0 140"/><path class="y-petal" style="--i:8" pathLength="1" d="M0 140Q-2.65 168.48 -33.17 166.73Q-62.03 156.67 -53.58 129.34"/><path class="y-petal" style="--i:9" pathLength="1" d="M-53.58 129.34Q-66.92 154.64 -94.45 141.35Q-117.26 121 -98.99 98.99"/><path class="y-petal" style="--i:10" pathLength="1" d="M-98.99 98.99Q-121 117.26 -141.35 94.45Q-154.64 66.92 -129.34 53.58"/><path class="y-petal" style="--i:11" pathLength="1" d="M-129.34 53.58Q-156.67 62.03 -166.73 33.17Q-168.48 2.65 -140 0"/><path class="y-petal" style="--i:12" pathLength="1" d="M-140 0Q-168.48 -2.65 -166.73 -33.17Q-156.67 -62.03 -129.34 -53.58"/><path class="y-petal" style="--i:13" pathLength="1" d="M-129.34 -53.58Q-154.64 -66.92 -141.35 -94.45Q-121 -117.26 -98.99 -98.99"/><path class="y-petal" style="--i:14" pathLength="1" d="M-98.99 -98.99Q-117.26 -121 -94.45 -141.35Q-66.92 -154.64 -53.58 -129.34"/><path class="y-petal" style="--i:15" pathLength="1" d="M-53.58 -129.34Q-62.03 -156.67 -33.17 -166.73Q-2.65 -168.48 0 -140"/><circle class="y-ring" style="--i:2" pathLength="1" r="173"/><circle class="y-ring" style="--i:3" pathLength="1" r="178"/><circle class="y-ring" style="--i:4" pathLength="1" r="183"/><path class="y-gate" style="--i:0" pathLength="1" d="M-194 -194L-30 -194L-30 -203L-35.4 -203L-35.4 -212L35.4 -212L35.4 -203L30 -203L30 -194L194 -194L194 -30L203 -30L203 -35.4L212 -35.4L212 35.4L203 35.4L203 30L194 30L194 194L30 194L30 203L35.4 203L35.4 212L-35.4 212L-35.4 203L-30 203L-30 194L-194 194L-194 30L-203 30L-203 35.4L-212 35.4L-212 -35.4L-203 -35.4L-203 -30L-194 -30Z"/><path class="y-gate" style="--i:1" pathLength="1" d="M-201 -201L-30 -201L-30 -210L-35.4 -210L-35.4 -219L35.4 -219L35.4 -210L30 -210L30 -201L201 -201L201 -30L210 -30L210 -35.4L219 -35.4L219 35.4L210 35.4L210 30L201 30L201 201L30 201L30 210L35.4 210L35.4 219L-35.4 219L-35.4 210L-30 210L-30 201L-201 201L-201 30L-210 30L-210 35.4L-219 35.4L-219 -35.4L-210 -35.4L-210 -30L-201 -30Z"/><path class="y-gate" style="--i:2" pathLength="1" d="M-208 -208L-30 -208L-30 -217L-35.4 -217L-35.4 -226L35.4 -226L35.4 -217L30 -217L30 -208L208 -208L208 -30L217 -30L217 -35.4L226 -35.4L226 35.4L217 35.4L217 30L208 30L208 208L30 208L30 217L35.4 217L35.4 226L-35.4 226L-35.4 217L-30 217L-30 208L-208 208L-208 30L-217 30L-217 35.4L-226 35.4L-226 -35.4L-217 -35.4L-217 -30L-208 -30Z"/></g>
+</svg></div>
+  <h1>What does a screen reader miss in your PDF?</h1>
+  <p class="lead">Choose a PDF and see in a few seconds. It is free, there is no sign-up, and your file never leaves your browser.</p>
+  <div class="ck-drop" id="ck-drop">
+    <label class="btn btn-solid" for="ck-file">Choose PDFs</label>
+    <input type="file" id="ck-file" accept="application/pdf,.pdf" multiple aria-describedby="ck-hint">
+    <p id="ck-hint">or drop them here. Up to 25 files at once.</p>
+    <button type="button" class="ck-link" id="ck-sample">No file ready? Check our sample notice</button>
+  </div>
+  <p class="note" id="ck-status" role="status"></p>
+  <p class="note" id="ck-page" aria-hidden="true"></p>
+  <noscript><p class="note">The checker needs JavaScript. You can also <a href="mailto:bliss@belvoid.com?subject=Free%20PDF%20test">email us a PDF</a>.</p></noscript>
+</div></section>
+
+<div class="wrap narrow ck-results">
+  <div id="ck-out"></div>
+  <div class="ck-next" id="ck-next" hidden></div>
+</div>
+
+<section class="tint" id="checks"><div class="wrap">
+  <div class="sec-head"><h2>What it checks</h2></div>
+  <div class="table-wrap fit"><table>
+    <thead><tr><th scope="col">Check</th><th scope="col">Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td>Readable text</td><td>A scanned page is a photo. Without text behind it, a screen reader is silent.</td></tr>
+      <tr><td>Structure</td><td>Tags say what is a heading, a list or a table, and in which order to read.</td></tr>
+      <tr><td>Headings</td><td>People jump from heading to heading instead of listening to every page.</td></tr>
+      <tr><td>Tables</td><td>With header cells, a number is read together with its row or column name.</td></tr>
+      <tr><td>Pictures</td><td>A chart or a map needs a description in words.</td></tr>
+      <tr><td>Form fields</td><td>Each box needs a label that says what to type.</td></tr>
+      <tr><td>Language and title</td><td>They set the right voice and tell people which file they opened.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="questions"><div class="wrap narrow">
+  <div class="sec-head"><h2>Questions</h2></div>
+  <div>
+    <details><summary>Do you see or keep my files?</summary><p>No. The checker runs inside your browser, and the files are never uploaded. We don't see the names, the text or the results unless you email them to us.</p></details>
+    <details><summary>Is this a full accessibility test?</summary><p>No. It is a quick look at the problems that stop people most often. A full test uses the PDF/UA rules, and a person has to judge things like reading order and whether a description makes sense.</p></details>
+    <details><summary>A file passed. Is our website compliant?</summary><p>This tool can't tell you that, and passing it is not legal proof of anything. Use it to find the files that need work first.</p></details>
+    <details><summary>Which PDFs should we fix first?</summary><p>Start with files people need today: current forms, agendas, budgets and notices. Old files kept only as a record may be treated differently under the rules. Ask your own lawyer or accessibility lead.</p></details>
+  </div>
+</div></section>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot-products" role="navigation" aria-label="All products"><a href="/guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><b>Belvoid Guard</b><span>Private data out of Jira</span></span></a><a href="/pdf-repair"><svg class="picon c-pdf" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>PDF repair</b><span>PDFs a screen reader can read</span></span></a><a href="/dpdp"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>DPDP Pack</b><span>Privacy papers for Indian businesses</span></span></a><a href="/launch-videos"><svg class="picon c-video" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Launch videos</b><span>A finished video for your software</span></span></a></div>
+    <div class="foot">
+      <div>
+        <a class="brand" href="/pdf-repair"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid PDF repair</a>
+        <p style="margin-top:14px;max-width:34ch">Repaired PDFs for people who use screen readers. A service by Belvoid, an independent business in India.</p>
+      </div>
+      <div><p class="foot-h">Service</p><a href="/pdf-repair#prices">Prices</a><a href="/pdf-repair/checker">Free PDF checker</a><a href="/pdf-repair#sample">Sample files</a><a href="/pdf-repair#how">How a job runs</a></div>
+      <div><p class="foot-h">Policies</p><a href="/pdf-repair/terms">Terms and conditions</a><a href="/pdf-repair/privacy">Privacy policy</a><a href="/pdf-repair/refunds">Refunds and cancellation</a><a href="/pdf-repair/delivery">Shipping and delivery</a></div>
+      <div><p class="foot-h">Help</p><a href="/pdf-repair/contact">About and contact</a><a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a></div>
+    </div>
+    <div class="fine">
+      <span>© 2026 Belvoid. We do not promise legal compliance, and nothing here is legal advice.</span>
+      <span><a href="/">Belvoid home</a> · <a href="/about">About and contact</a></span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -55,6 +55,10 @@
       "destination": "/api/export-payment?action=autopay"
     },
     {
+      "source": "/api/dpdp",
+      "destination": "/api/export-payment?action=dpdp"
+    },
+    {
       "source": "/api/transcribe",
       "destination": "/api/listen-analyze?action=transcribe"
     },

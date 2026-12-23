@@ -3,344 +3,198 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud</title>
-<meta name="description" content="Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian.">
+<title>Belvoid: Jira privacy, PDF repair, DPDP papers and launch videos</title>
+<meta name="description" content="Belvoid makes Belvoid Guard for private data in Jira, a PDF repair service for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software.">
 <link rel="canonical" href="https://belvoid.com/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Belvoid Guard">
-<meta property="og:title" content="Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud">
-<meta property="og:description" content="Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian.">
+<meta property="og:site_name" content="Belvoid">
+<meta property="og:title" content="Belvoid: Jira privacy, PDF repair, DPDP papers and launch videos">
+<meta property="og:description" content="Belvoid makes Belvoid Guard for private data in Jira, a PDF repair service for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software.">
 <meta property="og:url" content="https://belvoid.com/">
-<meta property="og:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
-<meta property="og:image:alt" content="Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian.">
+<meta property="og:image" content="https://belvoid.com/guard/home/og-belvoid.png">
+<meta property="og:image:alt" content="Belvoid: for the jobs that keep getting put off.">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://belvoid.com/guard/og-belvoid-guard.png">
-<meta name="twitter:title" content="Belvoid Guard: zero-egress PII redaction and data retention for Jira Cloud">
-<meta name="twitter:description" content="Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian.">
+<meta name="twitter:image" content="https://belvoid.com/guard/home/og-belvoid.png">
+<meta name="twitter:title" content="Belvoid: Jira privacy, PDF repair, DPDP papers and launch videos">
+<meta name="twitter:description" content="Belvoid makes Belvoid Guard for private data in Jira, a PDF repair service for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/guard/guard.css">
-<link rel="modulepreload" href="/guard/engine/detector.js">
-<script type="module" src="/guard/home.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://belvoid.com/#org","name":"Belvoid","url":"https://belvoid.com/","email":"bliss@belvoid.com","logo":"https://belvoid.com/guard/belvoid-logo-512.png"},{"@type":"WebSite","@id":"https://belvoid.com/#website","name":"Belvoid Guard","url":"https://belvoid.com/","publisher":{"@id":"https://belvoid.com/#org"}},{"@type":"SoftwareApplication","name":"Belvoid Guard","applicationCategory":"SecurityApplication","operatingSystem":"Jira Cloud (Atlassian Forge)","description":"Belvoid Guard is an Atlassian Forge app that masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets on a schedule. Your data never leaves Atlassian.","url":"https://belvoid.com/","publisher":{"@id":"https://belvoid.com/#org"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does any Jira data leave Atlassian?","acceptedAnswer":{"@type":"Answer","text":"No. Guard is a Forge app with no external domains in its manifest, no remote backend and no Connect modules. It reads and writes your Jira data only through Atlassian's own APIs and stores what it keeps in Forge storage on Atlassian's infrastructure. Belvoid has no server that receives your data."}},{"@type":"Question","name":"Is it on the Atlassian Marketplace yet?","acceptedAnswer":{"@type":"Answer","text":"It has been submitted and is waiting for Atlassian's review, which usually takes two to three weeks. Until it's listed it can't be installed. Email bliss@belvoid.com and we'll tell you the day it goes live."}},{"@type":"Question","name":"Is Belvoid part of Atlassian?","acceptedAnswer":{"@type":"Answer","text":"No. Belvoid is an independent software vendor. Belvoid Guard is built on Atlassian's Forge platform and sold through the Atlassian Marketplace, but Belvoid is not affiliated with or endorsed by Atlassian."}},{"@type":"Question","name":"Can a redacted value be recovered?","acceptedAnswer":{"@type":"Answer","text":"On the Advanced plan, yes, by a Jira administrator or someone an administrator names. The original is encrypted with AES-256-GCM in your site's Forge storage, and every reveal is written to the audit log before the value is shown. On Standard there is no vault, so redaction can't be undone. Values removed by a retention policy are gone for good."}},{"@type":"Question","name":"Does it remove the value from the issue history?","acceptedAnswer":{"@type":"Answer","text":"No, and no app can. Redaction is an edit, so Jira's History tab still shows the earlier text to people who can see the issue. Guard also runs a few seconds after a save, so Jira may already have sent the original in a notification email. See known limits."}},{"@type":"Question","name":"Will it break my tickets' formatting?","acceptedAnswer":{"@type":"Answer","text":"No. Jira stores text in Atlassian Document Format. Guard only changes the text pieces that contain a match, so tables, panels, mentions and links stay as they were."}},{"@type":"Question","name":"How is this different from Atlassian Guard Premium?","acceptedAnswer":{"@type":"Answer","text":"Atlassian Guard Premium is Atlassian's own security subscription. Its content scanning alerts on sensitive data and an admin redacts each finding by hand. Belvoid Guard masks automatically, can keep an encrypted original, and adds scheduled retention. If you already pay for Guard Premium, try it first. See the comparison."}},{"@type":"Question","name":"Does Belvoid hold SOC 2 or ISO 27001 certification?","acceptedAnswer":{"@type":"Answer","text":"Not today, and we won't claim it until it's true. Guard is designed to help you meet your own SOC 2, ISO 27001, HIPAA and GDPR obligations by keeping sensitive data out of tickets and giving you an exportable audit trail."}}]}]}</script>
+<script defer src="/guard/site.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://belvoid.com/#org","name":"Belvoid","url":"https://belvoid.com/","email":"bliss@belvoid.com","logo":"https://belvoid.com/guard/belvoid-logo-512.png"},{"@type":"WebSite","@id":"https://belvoid.com/#website","name":"Belvoid","url":"https://belvoid.com/","publisher":{"@id":"https://belvoid.com/#org"}},{"@type":"ItemList","name":"Belvoid products","itemListElement":[{"@type":"ListItem","position":1,"name":"Belvoid Guard","url":"https://belvoid.com/guard"},{"@type":"ListItem","position":2,"name":"PDF repair","url":"https://belvoid.com/pdf-repair"},{"@type":"ListItem","position":3,"name":"DPDP Pack","url":"https://belvoid.com/dpdp"},{"@type":"ListItem","position":4,"name":"Launch videos","url":"https://belvoid.com/launch-videos"}]}]}</script>
 </head>
-<body>
+<body class="c-home">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Belvoid Guard home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28"><span>Belvoid Guard</span> <small>FOR JIRA CLOUD</small></a>
+    <div class="brand"><a href="/" aria-label="Belvoid home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28"><span>Belvoid</span></a></div>
     <nav class="nav" aria-label="Main">
-      <a href="/#try" class="hide-sm">Try it</a>
-      <a href="/pricing">Pricing</a>
-      <a href="/security">Security</a>
-      <a href="/docs">Docs</a>
-      <a href="/support" class="hide-sm">Support</a>
-      <a class="btn btn-solid hide-sm" href="/support">Contact</a>
+      <a href="/#products">Products</a>
+      <a href="/#tips" class="hide-sm">Tips</a>
+      <a href="/#everything" class="hide-sm">Everything</a>
+      <a href="/about">About</a>
     </nav>
+    <details class="apps"><summary aria-label="All Belvoid products"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg></summary><div class="apps-menu"><a href="/guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><b>Belvoid Guard</b><span>Private data out of Jira</span></span></a><a href="/pdf-repair"><svg class="picon c-pdf" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>PDF repair</b><span>PDFs a screen reader can read</span></span></a><a href="/dpdp"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>DPDP Pack</b><span>Privacy papers for Indian businesses</span></span></a><a href="/launch-videos"><svg class="picon c-video" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Launch videos</b><span>A finished video for your software</span></span></a><a class="apps-all" href="/">Belvoid home</a></div></details>
   </div>
 </header>
 <main id="main">
-<section class="hero">
+<section class="home-hero">
   <div class="wrap">
-    <div class="hero-yantra"><svg class="yantra draw" viewBox="-232 -232 464 464" role="img" aria-label="Sri Yantra, the Belvoid emblem" focusable="false">
+    <div>
+      <h1>For the jobs that keep getting put off.</h1>
+      <p class="lead">Belvoid makes software and services for four of them: private data sitting in Jira, PDFs a screen reader can't read, India's new privacy paperwork, and the video your launch still needs.</p>
+    </div>
+    <div class="gates">
+      <svg class="yantra draw" viewBox="-232 -232 464 464" role="img" aria-label="Sri Yantra, the Belvoid emblem" focusable="false">
 <g><path class="y-tri" style="--i:0" pathLength="1" d="M0 17.5L20.48 -8.8L-20.48 -8.8Z"/><path class="y-tri" style="--i:1" pathLength="1" d="M0 -40.5L37.52 17.5L-37.52 17.5Z"/><path class="y-tri" style="--i:2" pathLength="1" d="M0 35.5L39.27 -22.5L-39.27 -22.5Z"/><path class="y-tri" style="--i:3" pathLength="1" d="M0 -61.5L46.07 35.5L-46.07 35.5Z"/><path class="y-tri" style="--i:4" pathLength="1" d="M0 57.5L48.11 -40.5L-48.11 -40.5Z"/><path class="y-tri" style="--i:5" pathLength="1" d="M0 -77.5L63.2 77.5L-63.2 77.5Z"/><path class="y-tri" style="--i:6" pathLength="1" d="M0 77.5L63.2 -77.5L-63.2 -77.5Z"/><path class="y-tri" style="--i:7" pathLength="1" d="M0 -100L81.82 57.5L-81.82 57.5Z"/><path class="y-tri" style="--i:8" pathLength="1" d="M0 100L78.85 -61.5L-78.85 -61.5Z"/><circle class="y-bindu" r="3.2"/><circle class="y-ring" style="--i:0" pathLength="1" r="102"/><path class="y-petal" style="--i:0" pathLength="1" d="M-39.8 -96.08Q-47.51 -125.72 0 -136Q47.51 -125.72 39.8 -96.08"/><path class="y-petal" style="--i:1" pathLength="1" d="M39.8 -96.08Q55.31 -122.49 96.17 -96.17Q122.49 -55.31 96.08 -39.8"/><path class="y-petal" style="--i:2" pathLength="1" d="M96.08 -39.8Q125.72 -47.51 136 0Q125.72 47.51 96.08 39.8"/><path class="y-petal" style="--i:3" pathLength="1" d="M96.08 39.8Q122.49 55.31 96.17 96.17Q55.31 122.49 39.8 96.08"/><path class="y-petal" style="--i:4" pathLength="1" d="M39.8 96.08Q47.51 125.72 0 136Q-47.51 125.72 -39.8 96.08"/><path class="y-petal" style="--i:5" pathLength="1" d="M-39.8 96.08Q-55.31 122.49 -96.17 96.17Q-122.49 55.31 -96.08 39.8"/><path class="y-petal" style="--i:6" pathLength="1" d="M-96.08 39.8Q-125.72 47.51 -136 0Q-125.72 -47.51 -96.08 -39.8"/><path class="y-petal" style="--i:7" pathLength="1" d="M-96.08 -39.8Q-122.49 -55.31 -96.17 -96.17Q-55.31 -122.49 -39.8 -96.08"/><circle class="y-ring" style="--i:1" pathLength="1" r="138"/><path class="y-petal" style="--i:0" pathLength="1" d="M0 -140Q2.65 -168.48 33.17 -166.73Q62.03 -156.67 53.58 -129.34"/><path class="y-petal" style="--i:1" pathLength="1" d="M53.58 -129.34Q66.92 -154.64 94.45 -141.35Q117.26 -121 98.99 -98.99"/><path class="y-petal" style="--i:2" pathLength="1" d="M98.99 -98.99Q121 -117.26 141.35 -94.45Q154.64 -66.92 129.34 -53.58"/><path class="y-petal" style="--i:3" pathLength="1" d="M129.34 -53.58Q156.67 -62.03 166.73 -33.17Q168.48 -2.65 140 0"/><path class="y-petal" style="--i:4" pathLength="1" d="M140 0Q168.48 2.65 166.73 33.17Q156.67 62.03 129.34 53.58"/><path class="y-petal" style="--i:5" pathLength="1" d="M129.34 53.58Q154.64 66.92 141.35 94.45Q121 117.26 98.99 98.99"/><path class="y-petal" style="--i:6" pathLength="1" d="M98.99 98.99Q117.26 121 94.45 141.35Q66.92 154.64 53.58 129.34"/><path class="y-petal" style="--i:7" pathLength="1" d="M53.58 129.34Q62.03 156.67 33.17 166.73Q2.65 168.48 0 140"/><path class="y-petal" style="--i:8" pathLength="1" d="M0 140Q-2.65 168.48 -33.17 166.73Q-62.03 156.67 -53.58 129.34"/><path class="y-petal" style="--i:9" pathLength="1" d="M-53.58 129.34Q-66.92 154.64 -94.45 141.35Q-117.26 121 -98.99 98.99"/><path class="y-petal" style="--i:10" pathLength="1" d="M-98.99 98.99Q-121 117.26 -141.35 94.45Q-154.64 66.92 -129.34 53.58"/><path class="y-petal" style="--i:11" pathLength="1" d="M-129.34 53.58Q-156.67 62.03 -166.73 33.17Q-168.48 2.65 -140 0"/><path class="y-petal" style="--i:12" pathLength="1" d="M-140 0Q-168.48 -2.65 -166.73 -33.17Q-156.67 -62.03 -129.34 -53.58"/><path class="y-petal" style="--i:13" pathLength="1" d="M-129.34 -53.58Q-154.64 -66.92 -141.35 -94.45Q-121 -117.26 -98.99 -98.99"/><path class="y-petal" style="--i:14" pathLength="1" d="M-98.99 -98.99Q-117.26 -121 -94.45 -141.35Q-66.92 -154.64 -53.58 -129.34"/><path class="y-petal" style="--i:15" pathLength="1" d="M-53.58 -129.34Q-62.03 -156.67 -33.17 -166.73Q-2.65 -168.48 0 -140"/><circle class="y-ring" style="--i:2" pathLength="1" r="173"/><circle class="y-ring" style="--i:3" pathLength="1" r="178"/><circle class="y-ring" style="--i:4" pathLength="1" r="183"/><path class="y-gate" style="--i:0" pathLength="1" d="M-194 -194L-30 -194L-30 -203L-35.4 -203L-35.4 -212L35.4 -212L35.4 -203L30 -203L30 -194L194 -194L194 -30L203 -30L203 -35.4L212 -35.4L212 35.4L203 35.4L203 30L194 30L194 194L30 194L30 203L35.4 203L35.4 212L-35.4 212L-35.4 203L-30 203L-30 194L-194 194L-194 30L-203 30L-203 35.4L-212 35.4L-212 -35.4L-203 -35.4L-203 -30L-194 -30Z"/><path class="y-gate" style="--i:1" pathLength="1" d="M-201 -201L-30 -201L-30 -210L-35.4 -210L-35.4 -219L35.4 -219L35.4 -210L30 -210L30 -201L201 -201L201 -30L210 -30L210 -35.4L219 -35.4L219 35.4L210 35.4L210 30L201 30L201 201L30 201L30 210L35.4 210L35.4 219L-35.4 219L-35.4 210L-30 210L-30 201L-201 201L-201 30L-210 30L-210 35.4L-219 35.4L-219 -35.4L-210 -35.4L-210 -30L-201 -30Z"/><path class="y-gate" style="--i:2" pathLength="1" d="M-208 -208L-30 -208L-30 -217L-35.4 -217L-35.4 -226L35.4 -226L35.4 -217L30 -217L30 -208L208 -208L208 -30L217 -30L217 -35.4L226 -35.4L226 35.4L217 35.4L217 30L208 30L208 208L30 208L30 217L35.4 217L35.4 226L-35.4 226L-35.4 217L-30 217L-30 208L-208 208L-208 30L-217 30L-217 35.4L-226 35.4L-226 -35.4L-217 -35.4L-217 -30L-208 -30Z"/></g>
-</svg></div>
-    <a class="pill" href="#status"><span class="dot" aria-hidden="true"></span>Submitted to the Atlassian Marketplace. Pending review.</a>
-    <h1>Sensitive data out of Jira. Nothing out of Atlassian.</h1>
-    <p class="lead">Belvoid Guard masks card numbers, API keys, government IDs and personal data in Jira issues and comments, and clears old tickets on a schedule. It runs entirely on Atlassian Forge, with no servers of ours and no outbound calls.</p>
-    <div class="cta">
-      <a class="btn btn-solid" href="#try">Try the detector</a>
-      <a class="btn btn-line" href="/security">How we keep data safe</a>
-    </div>
-    <div class="trust">
-      <div><b><svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Zero egress</b><span>No external domains in the app manifest. Nothing to send data to.</span></div>
-      <div><b><svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Four scopes</b><span>Read and write Jira work, app storage, personal-data reporting. <a href="/docs#scopes">See why</a>.</span></div>
-      <div><b><svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Encrypted originals</b><span>AES-256-GCM vault inside your site's Forge storage (Advanced).</span></div>
-      <div><b><svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>No tracking here</b><span>This website sets no cookies and loads no third-party scripts.</span></div>
-    </div>
-  </div>
-</section>
-
-<section id="try" class="tint">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">Try it in your browser</p>
-      <h2>Paste a ticket. See what Guard would mask.</h2>
-      <p class="lead">This box runs the same detector code as the app, right here on this page. What you type is never sent anywhere. The sample uses test values only.</p>
-    </div>
-    <fieldset class="cats" id="pg-cats">
-      <legend>Detect</legend>
-      <label><input type="checkbox" value="CARD" checked> Cards</label>
-      <label><input type="checkbox" value="SECRET" checked> Secrets</label>
-      <label><input type="checkbox" value="GOVID" checked> Government IDs</label>
-      <label><input type="checkbox" value="EMAIL" checked> Email</label>
-      <label><input type="checkbox" value="PHONE"> Phone</label>
-    </fieldset>
-    <div class="play">
-      <div class="play-pane">
-        <div class="play-head"><label for="pg-in">Ticket text</label><span><button type="button" id="pg-reset">Sample</button> <button type="button" id="pg-clear">Clear</button></span></div>
-        <textarea id="pg-in" spellcheck="false" autocomplete="off">Customer: I was charged twice on 4111 1111 1111 1111.
-Please refund to the same card. Email me at priya.k@example.com
-or call +91 98765 43210.
-
-Agent: Verified PAN ABCPE1234F and IBAN GB82 WEST 1234 5698 7654 32.
-US contractor SSN on file: 512-46-8823.
-
-Dev: retried with aws_access_key_id = AKIAZ7QW3RTX9KLM2PVB
-Order 4111 1111 1111 1112 is left alone: it fails the Luhn check.</textarea>
-      </div>
-      <div class="play-pane">
-        <div class="play-head"><span>After Belvoid Guard</span></div>
-        <pre class="play-out" id="pg-out" aria-live="polite">Customer: I was charged twice on 4111 1111 1111 1111.
-Please refund to the same card. Email me at priya.k@example.com
-or call +91 98765 43210.
-
-Agent: Verified PAN ABCPE1234F and IBAN GB82 WEST 1234 5698 7654 32.
-US contractor SSN on file: 512-46-8823.
-
-Dev: retried with aws_access_key_id = AKIAZ7QW3RTX9KLM2PVB
-Order 4111 1111 1111 1112 is left alone: it fails the Luhn check.</pre>
-        <div class="play-foot"><span id="pg-stats">Load the page with JavaScript on to run the detector.</span><span class="safe"><svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Runs locally. Nothing is uploaded.</span></div>
-      </div>
-    </div>
-    <p class="play-note">Phone numbers are off by default in the app too, because order and ticket numbers often look like phone numbers. In Jira, Guard also keeps the original in an encrypted vault on Advanced, and writes every change to the audit log.</p>
-  </div>
-</section>
-
-<section id="yantra">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">The Guard yantra</p>
-      <h2>Protection in layers, around the thing that matters.</h2>
-      <p class="lead">A yantra is a diagram of concentric layers around a single point. Ours maps exactly how Belvoid Guard is built. Point at a layer to see where it sits.</p>
-    </div>
-    <div class="gy">
-      <svg class="gy-svg yantra" viewBox="-240 -240 480 480" role="img" aria-label="The Belvoid Guard yantra: your Jira text at the centre, surrounded by detection, masking, six detection categories, the vault, retention, the audit log, and an enclosure whose four gates are the app's four Jira scopes." focusable="false">
-<g class="gy-l" data-l="gates"><path d="M-196 -196L-26 -196L-26 -206L-32 -206L-32 -216L32 -216L32 -206L26 -206L26 -196L196 -196L196 -26L206 -26L206 -32L216 -32L216 32L206 32L206 26L196 26L196 196L26 196L26 206L32 206L32 216L-32 216L-32 206L-26 206L-26 196L-196 196L-196 26L-206 26L-206 32L-216 32L-216 -32L-206 -32L-206 -26L-196 -26Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M-186 -186L-18 -186L-18 -194L-22.8 -194L-22.8 -202L22.8 -202L22.8 -194L18 -194L18 -186L186 -186L186 -18L194 -18L194 -22.8L202 -22.8L202 22.8L194 22.8L194 18L186 18L186 186L18 186L18 194L22.8 194L22.8 202L-22.8 202L-22.8 194L-18 194L-18 186L-186 186L-186 18L-194 18L-194 22.8L-202 22.8L-202 -22.8L-194 -22.8L-194 -18L-186 -18Z" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/></g>
-<g class="gy-l" data-l="audit"><circle r="168" fill="none" stroke="currentColor" stroke-width="1.6"/></g>
-<g class="gy-l" data-l="retain"><circle r="150" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 5"/></g>
-<g class="gy-l" data-l="rules"><path class="" fill="none" stroke="currentColor" stroke-width="1.6" style="--i:0" pathLength="1" d="M-45 -77.94Q-61.94 -118.49 0 -136Q61.94 -118.49 45 -77.94"/><path class="" fill="none" stroke="currentColor" stroke-width="1.6" style="--i:1" pathLength="1" d="M45 -77.94Q71.64 -112.89 117.78 -68Q133.58 -5.6 90 0"/><path class="" fill="none" stroke="currentColor" stroke-width="1.6" style="--i:2" pathLength="1" d="M90 0Q133.58 5.6 117.78 68Q71.64 112.89 45 77.94"/><path class="" fill="none" stroke="currentColor" stroke-width="1.6" style="--i:3" pathLength="1" d="M45 77.94Q61.94 118.49 0 136Q-61.94 118.49 -45 77.94"/><path class="" fill="none" stroke="currentColor" stroke-width="1.6" style="--i:4" pathLength="1" d="M-45 77.94Q-71.64 112.89 -117.78 68Q-133.58 5.6 -90 0"/><path class="" fill="none" stroke="currentColor" stroke-width="1.6" style="--i:5" pathLength="1" d="M-90 0Q-133.58 -5.6 -117.78 -68Q-71.64 -112.89 -45 -77.94"/></g>
-<g class="gy-l" data-l="vault"><circle r="84" fill="none" stroke="currentColor" stroke-width="1.6"/></g>
-<g class="gy-l" data-l="detect"><path d="M0 -72L62.35 36L-62.35 36Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>
-<g class="gy-l" data-l="mask"><path d="M0 72L62.35 -36L-62.35 -36Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>
-<g class="gy-l" data-l="data"><circle r="7" fill="currentColor"/><circle r="15" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/></g>
-<g class="gy-l" data-l="detect"><circle cx="0" cy="-56" r="10" fill="#fff" stroke="currentColor" stroke-width="1.2"/><text x="0" y="-52.2" text-anchor="middle">2</text></g><g class="gy-l" data-l="mask"><circle cx="0" cy="56" r="10" fill="#fff" stroke="currentColor" stroke-width="1.2"/><text x="0" y="59.8" text-anchor="middle">3</text></g><g class="gy-l" data-l="rules"><circle cx="102.19" cy="-59" r="10" fill="#fff" stroke="currentColor" stroke-width="1.2"/><text x="102.19" y="-55.2" text-anchor="middle">4</text></g><g class="gy-l" data-l="vault"><circle cx="-72.75" cy="-42" r="10" fill="#fff" stroke="currentColor" stroke-width="1.2"/><text x="-72.75" y="-38.2" text-anchor="middle">5</text></g><g class="gy-l" data-l="retain"><circle cx="129.9" cy="75" r="10" fill="#fff" stroke="currentColor" stroke-width="1.2"/><text x="129.9" y="78.8" text-anchor="middle">6</text></g><g class="gy-l" data-l="audit"><circle cx="-145.49" cy="84" r="10" fill="#fff" stroke="currentColor" stroke-width="1.2"/><text x="-145.49" y="87.8" text-anchor="middle">7</text></g><g class="gy-l" data-l="gates"><circle cx="196" cy="120" r="10" fill="#fff" stroke="currentColor" stroke-width="1.2"/><text x="196" y="123.8" text-anchor="middle">8</text></g>
-<text x="0" y="-228" text-anchor="middle" class="gy-gate">read:jira-work</text>
-<text x="0" y="235" text-anchor="middle" class="gy-gate">write:jira-work</text>
-<text x="-228" y="0" text-anchor="middle" transform="rotate(-90 -228 0)" class="gy-gate">storage:app</text>
-<text x="228" y="0" text-anchor="middle" transform="rotate(90 228 0)" class="gy-gate">report:personal-data</text>
 </svg>
-      <ol class="gy-list">
-        <li data-l="data" tabindex="0"><span class="n" aria-hidden="true">•</span><div><b>Your Jira text</b><span>The bindu at the centre: summaries, descriptions, environment and comments. Everything else exists to protect it.</span></div></li>
-        <li data-l="detect" tabindex="0"><span class="n" aria-hidden="true">2</span><div><b>Detect</b><span>The upward triangle. Patterns find candidates, then checksums and entropy confirm them: Luhn for cards, mod-97 for IBANs, Verhoeff for Aadhaar.</span></div></li>
-        <li data-l="mask" tabindex="0"><span class="n" aria-hidden="true">3</span><div><b>Mask</b><span>The downward triangle. Each confirmed value becomes a token such as <code>[REDACTED:CARD:BV-7Q2F]</code>. Tables, links and formatting stay as they were.</span></div></li>
-        <li data-l="rules" tabindex="0"><span class="n" aria-hidden="true">4</span><div><b>Six categories</b><span>The six petals: payment cards, secrets, government and bank IDs, email, phone, and your own rules.</span></div></li>
-        <li data-l="vault" tabindex="0"><span class="n" aria-hidden="true">5</span><div><b>Vault</b><span>On Advanced, originals are sealed with AES-256-GCM in your site's Forge storage. Only Jira admins or people you name can reveal one.</span></div></li>
-        <li data-l="retain" tabindex="0"><span class="n" aria-hidden="true">6</span><div><b>Retention</b><span>On Advanced, daily JQL policies permanently redact old tickets and record a SHA-256 certificate of what was removed.</span></div></li>
-        <li data-l="audit" tabindex="0"><span class="n" aria-hidden="true">7</span><div><b>Audit</b><span>Every mask, reveal and purge is written to a signed, append-only log you can export as CSV.</span></div></li>
-        <li data-l="gates" tabindex="0"><span class="n" aria-hidden="true">8</span><div><b>Four gates, no way out</b><span>The four Jira scopes are the only ways in. No gate leads out: the app declares no external domains, so your data stays inside Atlassian.</span></div></li>
-      </ol>
+      <a class="gate gate-1" href="#guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="56" height="56" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span>Guard</span></a>
+      <a class="gate gate-2" href="#pdf"><svg class="picon c-pdf" viewBox="0 0 32 32" width="56" height="56" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>PDF repair</span></a>
+      <a class="gate gate-3" href="#dpdp"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="56" height="56" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span>DPDP Pack</span></a>
+      <a class="gate gate-4" href="#video"><svg class="picon c-video" viewBox="0 0 32 32" width="56" height="56" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span>Launch videos</span></a>
     </div>
   </div>
 </section>
 
-<section id="how" class="tint">
+<section class="panels" id="products" aria-label="Products">
   <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">Two compliance jobs, one app</p>
-      <h2>Mask it when it arrives. Clear it when it's no longer needed.</h2>
-      <p class="lead">Most teams handle redaction and retention with separate tools, or by hand. Belvoid Guard does both inside your Jira site.</p>
-    </div>
-    <div class="grid-2">
-      <div class="card">
-        <span class="tag">Real-time redaction</span>
-        <h3>Caught seconds after it's posted</h3>
-        <p class="muted">When an issue is created or edited, or a comment is added, Guard scans the text and replaces sensitive values with tokens. On Advanced, the original is encrypted and kept in your site's Forge storage for an authorized reveal.</p>
-        <ul>
-          <li>Summary, description, environment and comments, in Jira and JSM</li>
-          <li>Keeps tables, mentions, links and formatting intact</li>
-          <li>Reveal limited to Jira admins and people you name</li>
-          <li>Small text attachments are checked and flagged for review</li>
-          <li>Every mask and reveal is written to the audit log</li>
-        </ul>
+    <article class="panel c-guard wide" id="guard">
+      <div class="panel-text">
+        <p class="panel-name"><svg class="picon c-guard" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Belvoid Guard</p>
+        <h2>Private data out of Jira tickets.</h2>
+        <p>Customers paste card numbers and developers paste keys. Belvoid Guard masks them seconds after they're posted, and everything stays inside Atlassian.</p>
+        <p class="panel-fact">In review at the Atlassian Marketplace. Free for up to 10 users once it's listed.</p>
+        <div class="cta"><a class="btn btn-solid" href="/guard#try">Try it on your text</a><a class="btn btn-line" href="/guard">About Belvoid Guard</a></div>
       </div>
-      <div class="card">
-        <span class="tag">Scheduled retention</span>
-        <h3>Old tickets cleared on your schedule</h3>
-        <p class="muted">Write a retention policy in JQL, such as resolved support tickets older than 90 days. Each day Guard finds the matching issues, scrubs the fields you chose, can delete expired attachments, and records a SHA-256 certificate.</p>
-        <ul>
-          <li>Policies in plain JQL</li>
-          <li>Runs daily in batches, safe to re-run</li>
-          <li>Labels purged issues <code>belvoid-purged</code></li>
-          <li>CSV export of the audit log for your auditors</li>
-        </ul>
+      <div class="stage"><div class="stage-yantra"><svg class="yantra" viewBox="-232 -232 464 464" aria-hidden="true" focusable="false">
+<g><path class="y-tri" style="--i:0" pathLength="1" d="M0 17.5L20.48 -8.8L-20.48 -8.8Z"/><path class="y-tri" style="--i:1" pathLength="1" d="M0 -40.5L37.52 17.5L-37.52 17.5Z"/><path class="y-tri" style="--i:2" pathLength="1" d="M0 35.5L39.27 -22.5L-39.27 -22.5Z"/><path class="y-tri" style="--i:3" pathLength="1" d="M0 -61.5L46.07 35.5L-46.07 35.5Z"/><path class="y-tri" style="--i:4" pathLength="1" d="M0 57.5L48.11 -40.5L-48.11 -40.5Z"/><path class="y-tri" style="--i:5" pathLength="1" d="M0 -77.5L63.2 77.5L-63.2 77.5Z"/><path class="y-tri" style="--i:6" pathLength="1" d="M0 77.5L63.2 -77.5L-63.2 -77.5Z"/><path class="y-tri" style="--i:7" pathLength="1" d="M0 -100L81.82 57.5L-81.82 57.5Z"/><path class="y-tri" style="--i:8" pathLength="1" d="M0 100L78.85 -61.5L-78.85 -61.5Z"/><circle class="y-bindu" r="3.2"/><circle class="y-ring" style="--i:0" pathLength="1" r="102"/><path class="y-petal" style="--i:0" pathLength="1" d="M-39.8 -96.08Q-47.51 -125.72 0 -136Q47.51 -125.72 39.8 -96.08"/><path class="y-petal" style="--i:1" pathLength="1" d="M39.8 -96.08Q55.31 -122.49 96.17 -96.17Q122.49 -55.31 96.08 -39.8"/><path class="y-petal" style="--i:2" pathLength="1" d="M96.08 -39.8Q125.72 -47.51 136 0Q125.72 47.51 96.08 39.8"/><path class="y-petal" style="--i:3" pathLength="1" d="M96.08 39.8Q122.49 55.31 96.17 96.17Q55.31 122.49 39.8 96.08"/><path class="y-petal" style="--i:4" pathLength="1" d="M39.8 96.08Q47.51 125.72 0 136Q-47.51 125.72 -39.8 96.08"/><path class="y-petal" style="--i:5" pathLength="1" d="M-39.8 96.08Q-55.31 122.49 -96.17 96.17Q-122.49 55.31 -96.08 39.8"/><path class="y-petal" style="--i:6" pathLength="1" d="M-96.08 39.8Q-125.72 47.51 -136 0Q-125.72 -47.51 -96.08 -39.8"/><path class="y-petal" style="--i:7" pathLength="1" d="M-96.08 -39.8Q-122.49 -55.31 -96.17 -96.17Q-55.31 -122.49 -39.8 -96.08"/><circle class="y-ring" style="--i:1" pathLength="1" r="138"/><path class="y-petal" style="--i:0" pathLength="1" d="M0 -140Q2.65 -168.48 33.17 -166.73Q62.03 -156.67 53.58 -129.34"/><path class="y-petal" style="--i:1" pathLength="1" d="M53.58 -129.34Q66.92 -154.64 94.45 -141.35Q117.26 -121 98.99 -98.99"/><path class="y-petal" style="--i:2" pathLength="1" d="M98.99 -98.99Q121 -117.26 141.35 -94.45Q154.64 -66.92 129.34 -53.58"/><path class="y-petal" style="--i:3" pathLength="1" d="M129.34 -53.58Q156.67 -62.03 166.73 -33.17Q168.48 -2.65 140 0"/><path class="y-petal" style="--i:4" pathLength="1" d="M140 0Q168.48 2.65 166.73 33.17Q156.67 62.03 129.34 53.58"/><path class="y-petal" style="--i:5" pathLength="1" d="M129.34 53.58Q154.64 66.92 141.35 94.45Q121 117.26 98.99 98.99"/><path class="y-petal" style="--i:6" pathLength="1" d="M98.99 98.99Q117.26 121 94.45 141.35Q66.92 154.64 53.58 129.34"/><path class="y-petal" style="--i:7" pathLength="1" d="M53.58 129.34Q62.03 156.67 33.17 166.73Q2.65 168.48 0 140"/><path class="y-petal" style="--i:8" pathLength="1" d="M0 140Q-2.65 168.48 -33.17 166.73Q-62.03 156.67 -53.58 129.34"/><path class="y-petal" style="--i:9" pathLength="1" d="M-53.58 129.34Q-66.92 154.64 -94.45 141.35Q-117.26 121 -98.99 98.99"/><path class="y-petal" style="--i:10" pathLength="1" d="M-98.99 98.99Q-121 117.26 -141.35 94.45Q-154.64 66.92 -129.34 53.58"/><path class="y-petal" style="--i:11" pathLength="1" d="M-129.34 53.58Q-156.67 62.03 -166.73 33.17Q-168.48 2.65 -140 0"/><path class="y-petal" style="--i:12" pathLength="1" d="M-140 0Q-168.48 -2.65 -166.73 -33.17Q-156.67 -62.03 -129.34 -53.58"/><path class="y-petal" style="--i:13" pathLength="1" d="M-129.34 -53.58Q-154.64 -66.92 -141.35 -94.45Q-121 -117.26 -98.99 -98.99"/><path class="y-petal" style="--i:14" pathLength="1" d="M-98.99 -98.99Q-117.26 -121 -94.45 -141.35Q-66.92 -154.64 -53.58 -129.34"/><path class="y-petal" style="--i:15" pathLength="1" d="M-53.58 -129.34Q-62.03 -156.67 -33.17 -166.73Q-2.65 -168.48 0 -140"/><circle class="y-ring" style="--i:2" pathLength="1" r="173"/><circle class="y-ring" style="--i:3" pathLength="1" r="178"/><circle class="y-ring" style="--i:4" pathLength="1" r="183"/><path class="y-gate" style="--i:0" pathLength="1" d="M-194 -194L-30 -194L-30 -203L-35.4 -203L-35.4 -212L35.4 -212L35.4 -203L30 -203L30 -194L194 -194L194 -30L203 -30L203 -35.4L212 -35.4L212 35.4L203 35.4L203 30L194 30L194 194L30 194L30 203L35.4 203L35.4 212L-35.4 212L-35.4 203L-30 203L-30 194L-194 194L-194 30L-203 30L-203 35.4L-212 35.4L-212 -35.4L-203 -35.4L-203 -30L-194 -30Z"/><path class="y-gate" style="--i:1" pathLength="1" d="M-201 -201L-30 -201L-30 -210L-35.4 -210L-35.4 -219L35.4 -219L35.4 -210L30 -210L30 -201L201 -201L201 -30L210 -30L210 -35.4L219 -35.4L219 35.4L210 35.4L210 30L201 30L201 201L30 201L30 210L35.4 210L35.4 219L-35.4 219L-35.4 210L-30 210L-30 201L-201 201L-201 30L-210 30L-210 35.4L-219 35.4L-219 -35.4L-210 -35.4L-210 -30L-201 -30Z"/><path class="y-gate" style="--i:2" pathLength="1" d="M-208 -208L-30 -208L-30 -217L-35.4 -217L-35.4 -226L35.4 -226L35.4 -217L30 -217L30 -208L208 -208L208 -30L217 -30L217 -35.4L226 -35.4L226 35.4L217 35.4L217 30L208 30L208 208L30 208L30 217L35.4 217L35.4 226L-35.4 226L-35.4 217L-30 217L-30 208L-208 208L-208 30L-217 30L-217 35.4L-226 35.4L-226 -35.4L-217 -35.4L-217 -30L-208 -30Z"/></g>
+</svg></div><div class="viz">
+      <div class="issue">
+        <div class="issue-bar"><b>SUP-241</b> Charged twice for order 8841</div>
+        <div class="issue-body">
+          <div class="comment"><span class="avatar" aria-hidden="true">P</span><div><div class="who"><b>Priya</b>, customer</div>I was charged twice on <span class="v-off">4111 1111 1111 1111</span><span class="v-on tok">[REDACTED:CARD:BV-7Q2F]</span>. Email me at <span class="v-off">priya.k@example.com</span><span class="v-on tok">[REDACTED:EMAIL:BV-M4XT]</span>.</div></div>
+          <div class="comment"><span class="avatar" aria-hidden="true">D</span><div><div class="who"><b>Dev</b>, engineering</div>Retried with key <span class="v-off">AKIAZ7QW3RTX9KLM2PVB</span><span class="v-on tok">[REDACTED:SECRET:BV-9HRD]</span>. Refund is on its way.</div></div>
+        </div>
       </div>
-    </div>
+      <label class="sw"><input type="checkbox" role="switch" checked><i aria-hidden="true"></i><span>Guard is on</span></label>
+      <p class="viz-note">An example ticket with test values.</p>
+    </div></div>
+    </article>
+    <article class="panel c-pdf " id="pdf">
+      <div class="panel-text">
+        <p class="panel-name"><svg class="picon c-pdf" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>PDF repair</p>
+        <h2>PDFs that a screen reader can read.</h2>
+        <p>Agendas, budgets and forms can look fine on screen and still say nothing out loud. We add the structure they're missing, and a person checks every paid file.</p>
+        <p class="panel-fact">$99 for the first 40 pages, then from $3 a page.</p>
+        <div class="cta"><a class="btn btn-solid" href="/pdf-repair/checker">Check a PDF free</a><a class="btn btn-line" href="/pdf-repair">About PDF repair</a></div>
+      </div>
+      <div class="stage"><div class="stage-yantra"><svg class="yantra" viewBox="-232 -232 464 464" aria-hidden="true" focusable="false">
+<g><path class="y-tri" style="--i:0" pathLength="1" d="M0 17.5L20.48 -8.8L-20.48 -8.8Z"/><path class="y-tri" style="--i:1" pathLength="1" d="M0 -40.5L37.52 17.5L-37.52 17.5Z"/><path class="y-tri" style="--i:2" pathLength="1" d="M0 35.5L39.27 -22.5L-39.27 -22.5Z"/><path class="y-tri" style="--i:3" pathLength="1" d="M0 -61.5L46.07 35.5L-46.07 35.5Z"/><path class="y-tri" style="--i:4" pathLength="1" d="M0 57.5L48.11 -40.5L-48.11 -40.5Z"/><path class="y-tri" style="--i:5" pathLength="1" d="M0 -77.5L63.2 77.5L-63.2 77.5Z"/><path class="y-tri" style="--i:6" pathLength="1" d="M0 77.5L63.2 -77.5L-63.2 -77.5Z"/><path class="y-tri" style="--i:7" pathLength="1" d="M0 -100L81.82 57.5L-81.82 57.5Z"/><path class="y-tri" style="--i:8" pathLength="1" d="M0 100L78.85 -61.5L-78.85 -61.5Z"/><circle class="y-bindu" r="3.2"/><circle class="y-ring" style="--i:0" pathLength="1" r="102"/><path class="y-petal" style="--i:0" pathLength="1" d="M-39.8 -96.08Q-47.51 -125.72 0 -136Q47.51 -125.72 39.8 -96.08"/><path class="y-petal" style="--i:1" pathLength="1" d="M39.8 -96.08Q55.31 -122.49 96.17 -96.17Q122.49 -55.31 96.08 -39.8"/><path class="y-petal" style="--i:2" pathLength="1" d="M96.08 -39.8Q125.72 -47.51 136 0Q125.72 47.51 96.08 39.8"/><path class="y-petal" style="--i:3" pathLength="1" d="M96.08 39.8Q122.49 55.31 96.17 96.17Q55.31 122.49 39.8 96.08"/><path class="y-petal" style="--i:4" pathLength="1" d="M39.8 96.08Q47.51 125.72 0 136Q-47.51 125.72 -39.8 96.08"/><path class="y-petal" style="--i:5" pathLength="1" d="M-39.8 96.08Q-55.31 122.49 -96.17 96.17Q-122.49 55.31 -96.08 39.8"/><path class="y-petal" style="--i:6" pathLength="1" d="M-96.08 39.8Q-125.72 47.51 -136 0Q-125.72 -47.51 -96.08 -39.8"/><path class="y-petal" style="--i:7" pathLength="1" d="M-96.08 -39.8Q-122.49 -55.31 -96.17 -96.17Q-55.31 -122.49 -39.8 -96.08"/><circle class="y-ring" style="--i:1" pathLength="1" r="138"/><path class="y-petal" style="--i:0" pathLength="1" d="M0 -140Q2.65 -168.48 33.17 -166.73Q62.03 -156.67 53.58 -129.34"/><path class="y-petal" style="--i:1" pathLength="1" d="M53.58 -129.34Q66.92 -154.64 94.45 -141.35Q117.26 -121 98.99 -98.99"/><path class="y-petal" style="--i:2" pathLength="1" d="M98.99 -98.99Q121 -117.26 141.35 -94.45Q154.64 -66.92 129.34 -53.58"/><path class="y-petal" style="--i:3" pathLength="1" d="M129.34 -53.58Q156.67 -62.03 166.73 -33.17Q168.48 -2.65 140 0"/><path class="y-petal" style="--i:4" pathLength="1" d="M140 0Q168.48 2.65 166.73 33.17Q156.67 62.03 129.34 53.58"/><path class="y-petal" style="--i:5" pathLength="1" d="M129.34 53.58Q154.64 66.92 141.35 94.45Q121 117.26 98.99 98.99"/><path class="y-petal" style="--i:6" pathLength="1" d="M98.99 98.99Q117.26 121 94.45 141.35Q66.92 154.64 53.58 129.34"/><path class="y-petal" style="--i:7" pathLength="1" d="M53.58 129.34Q62.03 156.67 33.17 166.73Q2.65 168.48 0 140"/><path class="y-petal" style="--i:8" pathLength="1" d="M0 140Q-2.65 168.48 -33.17 166.73Q-62.03 156.67 -53.58 129.34"/><path class="y-petal" style="--i:9" pathLength="1" d="M-53.58 129.34Q-66.92 154.64 -94.45 141.35Q-117.26 121 -98.99 98.99"/><path class="y-petal" style="--i:10" pathLength="1" d="M-98.99 98.99Q-121 117.26 -141.35 94.45Q-154.64 66.92 -129.34 53.58"/><path class="y-petal" style="--i:11" pathLength="1" d="M-129.34 53.58Q-156.67 62.03 -166.73 33.17Q-168.48 2.65 -140 0"/><path class="y-petal" style="--i:12" pathLength="1" d="M-140 0Q-168.48 -2.65 -166.73 -33.17Q-156.67 -62.03 -129.34 -53.58"/><path class="y-petal" style="--i:13" pathLength="1" d="M-129.34 -53.58Q-154.64 -66.92 -141.35 -94.45Q-121 -117.26 -98.99 -98.99"/><path class="y-petal" style="--i:14" pathLength="1" d="M-98.99 -98.99Q-117.26 -121 -94.45 -141.35Q-66.92 -154.64 -53.58 -129.34"/><path class="y-petal" style="--i:15" pathLength="1" d="M-53.58 -129.34Q-62.03 -156.67 -33.17 -166.73Q-2.65 -168.48 0 -140"/><circle class="y-ring" style="--i:2" pathLength="1" r="173"/><circle class="y-ring" style="--i:3" pathLength="1" r="178"/><circle class="y-ring" style="--i:4" pathLength="1" r="183"/><path class="y-gate" style="--i:0" pathLength="1" d="M-194 -194L-30 -194L-30 -203L-35.4 -203L-35.4 -212L35.4 -212L35.4 -203L30 -203L30 -194L194 -194L194 -30L203 -30L203 -35.4L212 -35.4L212 35.4L203 35.4L203 30L194 30L194 194L30 194L30 203L35.4 203L35.4 212L-35.4 212L-35.4 203L-30 203L-30 194L-194 194L-194 30L-203 30L-203 35.4L-212 35.4L-212 -35.4L-203 -35.4L-203 -30L-194 -30Z"/><path class="y-gate" style="--i:1" pathLength="1" d="M-201 -201L-30 -201L-30 -210L-35.4 -210L-35.4 -219L35.4 -219L35.4 -210L30 -210L30 -201L201 -201L201 -30L210 -30L210 -35.4L219 -35.4L219 35.4L210 35.4L210 30L201 30L201 201L30 201L30 210L35.4 210L35.4 219L-35.4 219L-35.4 210L-30 210L-30 201L-201 201L-201 30L-210 30L-210 35.4L-219 35.4L-219 -35.4L-210 -35.4L-210 -30L-201 -30Z"/><path class="y-gate" style="--i:2" pathLength="1" d="M-208 -208L-30 -208L-30 -217L-35.4 -217L-35.4 -226L35.4 -226L35.4 -217L30 -217L30 -208L208 -208L208 -30L217 -30L217 -35.4L226 -35.4L226 35.4L217 35.4L217 30L208 30L208 208L30 208L30 217L35.4 217L35.4 226L-35.4 226L-35.4 217L-30 217L-30 208L-208 208L-208 30L-217 30L-217 35.4L-226 35.4L-226 -35.4L-217 -35.4L-217 -30L-208 -30Z"/></g>
+</svg></div><div class="viz">
+      <div class="sheet"><img src="/guard/home/notice.webp" width="771" height="901" alt="A made-up public notice with headings, a table of water rates and a bar chart.">
+        <div class="tags" aria-hidden="true"><b class="v-on" style="left:62%;top:5%">Heading 1</b><b class="v-on" style="left:33%;top:16.5%">Heading 2</b><b class="v-on" style="left:44%;top:28%">Heading 2</b><b class="v-on" style="left:64%;top:46.5%">Table with headers</b><b class="v-on" style="left:38%;top:48.5%">Heading 2</b><b class="v-on" style="left:66%;top:64%">Picture, described</b><b class="v-on" style="left:33%;top:90%">Heading 2</b></div></div>
+      <label class="sw"><input type="checkbox" role="switch" checked><i aria-hidden="true"></i><span>Show what the repair adds</span></label>
+      <p class="viz-note">A made-up notice. The page looks the same either way.</p>
+    </div></div>
+    </article>
+    <article class="panel c-dpdp " id="dpdp">
+      <div class="panel-text">
+        <p class="panel-name"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg>DPDP Pack</p>
+        <h2>DPDP papers, ready to print.</h2>
+        <p>Answer a few questions and get the notices, forms and messages India's data protection law asks for, with your business's name on them.</p>
+        <p class="panel-fact">The English notice is free. All 13 papers cost ₹499, once.</p>
+        <div class="cta"><a class="btn btn-solid" href="/dpdp#make">Make a free notice</a><a class="btn btn-line" href="/dpdp">About the DPDP Pack</a></div>
+      </div>
+      <div class="stage"><div class="stage-yantra"><svg class="yantra" viewBox="-232 -232 464 464" aria-hidden="true" focusable="false">
+<g><path class="y-tri" style="--i:0" pathLength="1" d="M0 17.5L20.48 -8.8L-20.48 -8.8Z"/><path class="y-tri" style="--i:1" pathLength="1" d="M0 -40.5L37.52 17.5L-37.52 17.5Z"/><path class="y-tri" style="--i:2" pathLength="1" d="M0 35.5L39.27 -22.5L-39.27 -22.5Z"/><path class="y-tri" style="--i:3" pathLength="1" d="M0 -61.5L46.07 35.5L-46.07 35.5Z"/><path class="y-tri" style="--i:4" pathLength="1" d="M0 57.5L48.11 -40.5L-48.11 -40.5Z"/><path class="y-tri" style="--i:5" pathLength="1" d="M0 -77.5L63.2 77.5L-63.2 77.5Z"/><path class="y-tri" style="--i:6" pathLength="1" d="M0 77.5L63.2 -77.5L-63.2 -77.5Z"/><path class="y-tri" style="--i:7" pathLength="1" d="M0 -100L81.82 57.5L-81.82 57.5Z"/><path class="y-tri" style="--i:8" pathLength="1" d="M0 100L78.85 -61.5L-78.85 -61.5Z"/><circle class="y-bindu" r="3.2"/><circle class="y-ring" style="--i:0" pathLength="1" r="102"/><path class="y-petal" style="--i:0" pathLength="1" d="M-39.8 -96.08Q-47.51 -125.72 0 -136Q47.51 -125.72 39.8 -96.08"/><path class="y-petal" style="--i:1" pathLength="1" d="M39.8 -96.08Q55.31 -122.49 96.17 -96.17Q122.49 -55.31 96.08 -39.8"/><path class="y-petal" style="--i:2" pathLength="1" d="M96.08 -39.8Q125.72 -47.51 136 0Q125.72 47.51 96.08 39.8"/><path class="y-petal" style="--i:3" pathLength="1" d="M96.08 39.8Q122.49 55.31 96.17 96.17Q55.31 122.49 39.8 96.08"/><path class="y-petal" style="--i:4" pathLength="1" d="M39.8 96.08Q47.51 125.72 0 136Q-47.51 125.72 -39.8 96.08"/><path class="y-petal" style="--i:5" pathLength="1" d="M-39.8 96.08Q-55.31 122.49 -96.17 96.17Q-122.49 55.31 -96.08 39.8"/><path class="y-petal" style="--i:6" pathLength="1" d="M-96.08 39.8Q-125.72 47.51 -136 0Q-125.72 -47.51 -96.08 -39.8"/><path class="y-petal" style="--i:7" pathLength="1" d="M-96.08 -39.8Q-122.49 -55.31 -96.17 -96.17Q-55.31 -122.49 -39.8 -96.08"/><circle class="y-ring" style="--i:1" pathLength="1" r="138"/><path class="y-petal" style="--i:0" pathLength="1" d="M0 -140Q2.65 -168.48 33.17 -166.73Q62.03 -156.67 53.58 -129.34"/><path class="y-petal" style="--i:1" pathLength="1" d="M53.58 -129.34Q66.92 -154.64 94.45 -141.35Q117.26 -121 98.99 -98.99"/><path class="y-petal" style="--i:2" pathLength="1" d="M98.99 -98.99Q121 -117.26 141.35 -94.45Q154.64 -66.92 129.34 -53.58"/><path class="y-petal" style="--i:3" pathLength="1" d="M129.34 -53.58Q156.67 -62.03 166.73 -33.17Q168.48 -2.65 140 0"/><path class="y-petal" style="--i:4" pathLength="1" d="M140 0Q168.48 2.65 166.73 33.17Q156.67 62.03 129.34 53.58"/><path class="y-petal" style="--i:5" pathLength="1" d="M129.34 53.58Q154.64 66.92 141.35 94.45Q121 117.26 98.99 98.99"/><path class="y-petal" style="--i:6" pathLength="1" d="M98.99 98.99Q117.26 121 94.45 141.35Q66.92 154.64 53.58 129.34"/><path class="y-petal" style="--i:7" pathLength="1" d="M53.58 129.34Q62.03 156.67 33.17 166.73Q2.65 168.48 0 140"/><path class="y-petal" style="--i:8" pathLength="1" d="M0 140Q-2.65 168.48 -33.17 166.73Q-62.03 156.67 -53.58 129.34"/><path class="y-petal" style="--i:9" pathLength="1" d="M-53.58 129.34Q-66.92 154.64 -94.45 141.35Q-117.26 121 -98.99 98.99"/><path class="y-petal" style="--i:10" pathLength="1" d="M-98.99 98.99Q-121 117.26 -141.35 94.45Q-154.64 66.92 -129.34 53.58"/><path class="y-petal" style="--i:11" pathLength="1" d="M-129.34 53.58Q-156.67 62.03 -166.73 33.17Q-168.48 2.65 -140 0"/><path class="y-petal" style="--i:12" pathLength="1" d="M-140 0Q-168.48 -2.65 -166.73 -33.17Q-156.67 -62.03 -129.34 -53.58"/><path class="y-petal" style="--i:13" pathLength="1" d="M-129.34 -53.58Q-154.64 -66.92 -141.35 -94.45Q-121 -117.26 -98.99 -98.99"/><path class="y-petal" style="--i:14" pathLength="1" d="M-98.99 -98.99Q-117.26 -121 -94.45 -141.35Q-66.92 -154.64 -53.58 -129.34"/><path class="y-petal" style="--i:15" pathLength="1" d="M-53.58 -129.34Q-62.03 -156.67 -33.17 -166.73Q-2.65 -168.48 0 -140"/><circle class="y-ring" style="--i:2" pathLength="1" r="173"/><circle class="y-ring" style="--i:3" pathLength="1" r="178"/><circle class="y-ring" style="--i:4" pathLength="1" r="183"/><path class="y-gate" style="--i:0" pathLength="1" d="M-194 -194L-30 -194L-30 -203L-35.4 -203L-35.4 -212L35.4 -212L35.4 -203L30 -203L30 -194L194 -194L194 -30L203 -30L203 -35.4L212 -35.4L212 35.4L203 35.4L203 30L194 30L194 194L30 194L30 203L35.4 203L35.4 212L-35.4 212L-35.4 203L-30 203L-30 194L-194 194L-194 30L-203 30L-203 35.4L-212 35.4L-212 -35.4L-203 -35.4L-203 -30L-194 -30Z"/><path class="y-gate" style="--i:1" pathLength="1" d="M-201 -201L-30 -201L-30 -210L-35.4 -210L-35.4 -219L35.4 -219L35.4 -210L30 -210L30 -201L201 -201L201 -30L210 -30L210 -35.4L219 -35.4L219 35.4L210 35.4L210 30L201 30L201 201L30 201L30 210L35.4 210L35.4 219L-35.4 219L-35.4 210L-30 210L-30 201L-201 201L-201 30L-210 30L-210 35.4L-219 35.4L-219 -35.4L-210 -35.4L-210 -30L-201 -30Z"/><path class="y-gate" style="--i:2" pathLength="1" d="M-208 -208L-30 -208L-30 -217L-35.4 -217L-35.4 -226L35.4 -226L35.4 -217L30 -217L30 -208L208 -208L208 -30L217 -30L217 -35.4L226 -35.4L226 35.4L217 35.4L217 30L208 30L208 208L30 208L30 217L35.4 217L35.4 226L-35.4 226L-35.4 217L-30 217L-30 208L-208 208L-208 30L-217 30L-217 35.4L-226 35.4L-226 -35.4L-217 -35.4L-217 -30L-208 -30Z"/></g>
+</svg></div><div class="viz">
+      <div class="sheet"><img class="v-off" src="/guard/home/dpdp-en.webp" width="950" height="765" alt="The free notice in English for an example coaching class: what it collects, why, and who sees it."><img class="v-on" src="/guard/home/dpdp-hi.webp" width="950" height="765" alt="The same notice in Hindi." lang="hi"></div>
+      <label class="sw"><input type="checkbox" role="switch"><i aria-hidden="true"></i><span><span lang="hi">हिन्दी में देखें</span></span></label>
+      <p class="viz-note">Filled in for a made-up coaching class.</p>
+    </div></div>
+    </article>
+    <article class="panel c-video wide flip" id="video">
+      <div class="panel-text">
+        <p class="panel-name"><svg class="picon c-video" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>Launch videos</p>
+        <h2>A launch video in 48 hours.</h2>
+        <p>Thirty seconds that show your real product solving a real problem. We write it, animate it and send files for your site, LinkedIn and Shorts.</p>
+        <p class="panel-fact">From $149. You pay after you approve it.</p>
+        <div class="cta"><a class="btn btn-solid" href="/launch-videos#samples">Watch three samples</a><a class="btn btn-line" href="/launch-videos">About launch videos</a></div>
+      </div>
+      <div class="stage"><div class="stage-yantra"><svg class="yantra" viewBox="-232 -232 464 464" aria-hidden="true" focusable="false">
+<g><path class="y-tri" style="--i:0" pathLength="1" d="M0 17.5L20.48 -8.8L-20.48 -8.8Z"/><path class="y-tri" style="--i:1" pathLength="1" d="M0 -40.5L37.52 17.5L-37.52 17.5Z"/><path class="y-tri" style="--i:2" pathLength="1" d="M0 35.5L39.27 -22.5L-39.27 -22.5Z"/><path class="y-tri" style="--i:3" pathLength="1" d="M0 -61.5L46.07 35.5L-46.07 35.5Z"/><path class="y-tri" style="--i:4" pathLength="1" d="M0 57.5L48.11 -40.5L-48.11 -40.5Z"/><path class="y-tri" style="--i:5" pathLength="1" d="M0 -77.5L63.2 77.5L-63.2 77.5Z"/><path class="y-tri" style="--i:6" pathLength="1" d="M0 77.5L63.2 -77.5L-63.2 -77.5Z"/><path class="y-tri" style="--i:7" pathLength="1" d="M0 -100L81.82 57.5L-81.82 57.5Z"/><path class="y-tri" style="--i:8" pathLength="1" d="M0 100L78.85 -61.5L-78.85 -61.5Z"/><circle class="y-bindu" r="3.2"/><circle class="y-ring" style="--i:0" pathLength="1" r="102"/><path class="y-petal" style="--i:0" pathLength="1" d="M-39.8 -96.08Q-47.51 -125.72 0 -136Q47.51 -125.72 39.8 -96.08"/><path class="y-petal" style="--i:1" pathLength="1" d="M39.8 -96.08Q55.31 -122.49 96.17 -96.17Q122.49 -55.31 96.08 -39.8"/><path class="y-petal" style="--i:2" pathLength="1" d="M96.08 -39.8Q125.72 -47.51 136 0Q125.72 47.51 96.08 39.8"/><path class="y-petal" style="--i:3" pathLength="1" d="M96.08 39.8Q122.49 55.31 96.17 96.17Q55.31 122.49 39.8 96.08"/><path class="y-petal" style="--i:4" pathLength="1" d="M39.8 96.08Q47.51 125.72 0 136Q-47.51 125.72 -39.8 96.08"/><path class="y-petal" style="--i:5" pathLength="1" d="M-39.8 96.08Q-55.31 122.49 -96.17 96.17Q-122.49 55.31 -96.08 39.8"/><path class="y-petal" style="--i:6" pathLength="1" d="M-96.08 39.8Q-125.72 47.51 -136 0Q-125.72 -47.51 -96.08 -39.8"/><path class="y-petal" style="--i:7" pathLength="1" d="M-96.08 -39.8Q-122.49 -55.31 -96.17 -96.17Q-55.31 -122.49 -39.8 -96.08"/><circle class="y-ring" style="--i:1" pathLength="1" r="138"/><path class="y-petal" style="--i:0" pathLength="1" d="M0 -140Q2.65 -168.48 33.17 -166.73Q62.03 -156.67 53.58 -129.34"/><path class="y-petal" style="--i:1" pathLength="1" d="M53.58 -129.34Q66.92 -154.64 94.45 -141.35Q117.26 -121 98.99 -98.99"/><path class="y-petal" style="--i:2" pathLength="1" d="M98.99 -98.99Q121 -117.26 141.35 -94.45Q154.64 -66.92 129.34 -53.58"/><path class="y-petal" style="--i:3" pathLength="1" d="M129.34 -53.58Q156.67 -62.03 166.73 -33.17Q168.48 -2.65 140 0"/><path class="y-petal" style="--i:4" pathLength="1" d="M140 0Q168.48 2.65 166.73 33.17Q156.67 62.03 129.34 53.58"/><path class="y-petal" style="--i:5" pathLength="1" d="M129.34 53.58Q154.64 66.92 141.35 94.45Q121 117.26 98.99 98.99"/><path class="y-petal" style="--i:6" pathLength="1" d="M98.99 98.99Q117.26 121 94.45 141.35Q66.92 154.64 53.58 129.34"/><path class="y-petal" style="--i:7" pathLength="1" d="M53.58 129.34Q62.03 156.67 33.17 166.73Q2.65 168.48 0 140"/><path class="y-petal" style="--i:8" pathLength="1" d="M0 140Q-2.65 168.48 -33.17 166.73Q-62.03 156.67 -53.58 129.34"/><path class="y-petal" style="--i:9" pathLength="1" d="M-53.58 129.34Q-66.92 154.64 -94.45 141.35Q-117.26 121 -98.99 98.99"/><path class="y-petal" style="--i:10" pathLength="1" d="M-98.99 98.99Q-121 117.26 -141.35 94.45Q-154.64 66.92 -129.34 53.58"/><path class="y-petal" style="--i:11" pathLength="1" d="M-129.34 53.58Q-156.67 62.03 -166.73 33.17Q-168.48 2.65 -140 0"/><path class="y-petal" style="--i:12" pathLength="1" d="M-140 0Q-168.48 -2.65 -166.73 -33.17Q-156.67 -62.03 -129.34 -53.58"/><path class="y-petal" style="--i:13" pathLength="1" d="M-129.34 -53.58Q-154.64 -66.92 -141.35 -94.45Q-121 -117.26 -98.99 -98.99"/><path class="y-petal" style="--i:14" pathLength="1" d="M-98.99 -98.99Q-117.26 -121 -94.45 -141.35Q-66.92 -154.64 -53.58 -129.34"/><path class="y-petal" style="--i:15" pathLength="1" d="M-53.58 -129.34Q-62.03 -156.67 -33.17 -166.73Q-2.65 -168.48 0 -140"/><circle class="y-ring" style="--i:2" pathLength="1" r="173"/><circle class="y-ring" style="--i:3" pathLength="1" r="178"/><circle class="y-ring" style="--i:4" pathLength="1" r="183"/><path class="y-gate" style="--i:0" pathLength="1" d="M-194 -194L-30 -194L-30 -203L-35.4 -203L-35.4 -212L35.4 -212L35.4 -203L30 -203L30 -194L194 -194L194 -30L203 -30L203 -35.4L212 -35.4L212 35.4L203 35.4L203 30L194 30L194 194L30 194L30 203L35.4 203L35.4 212L-35.4 212L-35.4 203L-30 203L-30 194L-194 194L-194 30L-203 30L-203 35.4L-212 35.4L-212 -35.4L-203 -35.4L-203 -30L-194 -30Z"/><path class="y-gate" style="--i:1" pathLength="1" d="M-201 -201L-30 -201L-30 -210L-35.4 -210L-35.4 -219L35.4 -219L35.4 -210L30 -210L30 -201L201 -201L201 -30L210 -30L210 -35.4L219 -35.4L219 35.4L210 35.4L210 30L201 30L201 201L30 201L30 210L35.4 210L35.4 219L-35.4 219L-35.4 210L-30 210L-30 201L-201 201L-201 30L-210 30L-210 35.4L-219 35.4L-219 -35.4L-210 -35.4L-210 -30L-201 -30Z"/><path class="y-gate" style="--i:2" pathLength="1" d="M-208 -208L-30 -208L-30 -217L-35.4 -217L-35.4 -226L35.4 -226L35.4 -217L30 -217L30 -208L208 -208L208 -30L217 -30L217 -35.4L226 -35.4L226 35.4L217 35.4L217 30L208 30L208 208L30 208L30 217L35.4 217L35.4 226L-35.4 226L-35.4 217L-30 217L-30 208L-208 208L-208 30L-217 30L-217 35.4L-226 35.4L-226 -35.4L-217 -35.4L-217 -30L-208 -30Z"/></g>
+</svg></div><div class="viz">
+      <div class="reel"><video class="loop" muted loop playsinline preload="none" width="960" height="540" poster="/guard/home/clips.jpg" aria-label="Short silent clips from three launch videos"><source src="/guard/home/clips.mp4" type="video/mp4"></video>
+        <button type="button" class="loop-btn" hidden>Pause</button></div>
+      <p class="viz-note">Silent clips from the videos for our own products. <a href="/launch-videos#samples">Play them with sound</a>.</p>
+    </div></div>
+    </article>
   </div>
 </section>
 
-<section id="architecture">
+<section class="tips" id="tips">
+  <div class="wrap tips-head">
+    <div><h2>Six things you can do today</h2><p class="lead">No sign-up, and nothing to buy.</p></div>
+    <div class="tips-nav" hidden><button type="button" data-tips="-1" aria-label="Previous tips">←</button><button type="button" data-tips="1" aria-label="More tips">→</button></div>
+  </div>
+  <ul class="tips-row" tabindex="0" aria-label="Tips">
+    <li class="tip c-pdf"><svg class="picon c-pdf" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Is your PDF only a picture?</h3><p>Open it and press Ctrl+A, or Command+A on a Mac. If no words light up, a screen reader has nothing to read.</p><a href="/pdf-repair/checker">Check the whole file</a></li>
+    <li class="tip c-guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><h3>A key was pasted into a ticket?</h3><p>Replace the key first, then edit the ticket. Jira's History tab still shows the old text to people who can see the issue.</p><a href="/docs#limits">What editing can't undo</a></li>
+    <li class="tip c-dpdp"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><h3>Give the notice before you ask</h3><p>From 13 May 2027, India's law asks you to tell people what you collect and why, separately and in plain words, when you ask for permission.</p><a href="/dpdp#make">Make your notice</a></li>
+    <li class="tip c-video"><svg class="picon c-video" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><h3>Make it work with the sound off</h3><p>Many people see a launch video on mute first. Put the main point in words on the screen, and add captions.</p><a href="/launch-videos#samples">See how ours do it</a></li>
+    <li class="tip c-pdf"><svg class="picon c-pdf" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Start in Word</h3><p>Use the built-in heading styles. In Word for Windows, tick “Document structure tags for accessibility” in the options when you save as PDF.</p><a href="/pdf-repair#sample">See what tags change</a></li>
+    <li class="tip c-guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><h3>Not every long number is a card</h3><p>Real card numbers pass a checksum called Luhn. That is how a card and an order number can be told apart.</p><a href="/guard#try">Try it on your own text</a></li>
+  </ul>
+</section>
+
+<section class="tint" id="everything">
   <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">Zero-egress architecture</p>
-      <h2>Everything runs inside Atlassian's Forge platform.</h2>
-      <p class="lead">Detection, encryption, audit logging and scheduled purging all run as Forge functions on Atlassian's infrastructure. The app declares no external domains, no remote backend and no Connect modules, so there is nowhere for your data to go.</p>
-    </div>
-    <div class="boundary">
-      <span class="boundary-label">Atlassian Cloud boundary</span>
-      <div class="flow">
-        <div class="node"><b>Jira and JSM events</b><span>Issue created or updated, comment added, attachment added</span></div>
-        <div class="node"><b>Forge trigger</b><span>Ignores the app's own writes, so no loops</span></div>
-        <div class="node"><b>Detection engine</b><span>Patterns, Luhn and mod-97 checks, entropy scoring</span></div>
-        <div class="node"><b>Forge storage</b><span>AES-256-GCM vault, audit log, rules</span></div>
-      </div>
-      <div class="flow">
-        <div class="node"><b>Daily schedule</b><span>Runs your retention policies</span></div>
-        <div class="node"><b>JQL search</b><span>Batches of 50 issues</span></div>
-        <div class="node"><b>Jira REST API</b><span>Writes masked text back, removes expired attachments</span></div>
-        <div class="node"><b>Admin and issue panels</b><span>Rules, policies, audited reveal, CSV export</span></div>
-      </div>
-      <p class="outside">Outside the boundary: <s>external APIs</s> <s>AI services</s> <s>Belvoid servers</s> none are called.</p>
-    </div>
+    <div class="sec-head"><h2>Everything we offer</h2></div>
+    <div class="filters" role="group" aria-label="Show" hidden><button type="button" data-show="all" aria-pressed="true">Everything</button><button type="button" data-show="free" aria-pressed="false">Free</button><button type="button" data-show="jira" aria-pressed="false">Jira teams</button><button type="button" data-show="web" aria-pressed="false">Public websites</button><button type="button" data-show="india" aria-pressed="false">Businesses in India</button><button type="button" data-show="software" aria-pressed="false">Software companies</button></div>
+    <ul class="every">
+      <li data-in="jira"><a href="/guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><b>Belvoid Guard</b><span>Masks private data in Jira</span></span><em>In review</em></a></li>
+      <li data-in="jira free"><a href="/guard#try"><svg class="picon c-guard" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><b>Ticket text tester</b><span>See what Guard would mask</span></span><em>Free</em></a></li>
+      <li data-in="web"><a href="/pdf-repair"><svg class="picon c-pdf" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>PDF repair</b><span>Headings, tables and descriptions added for you</span></span><em>From $3 a page</em></a></li>
+      <li data-in="web free"><a href="/pdf-repair/checker"><svg class="picon c-pdf" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>PDF checker</b><span>Find what a screen reader misses</span></span><em>Free</em></a></li>
+      <li data-in="web"><a href="/pdf-repair#web-companies"><svg class="picon c-pdf" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>PDF repair for web companies</b><span>We do the work under your name</span></span><em>From $3 a page</em></a></li>
+      <li data-in="india free"><a href="/dpdp#make"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>Privacy notice maker</b><span>One notice in English, ready to print</span></span><em>Free</em></a></li>
+      <li data-in="india"><a href="/dpdp"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>DPDP Pack</b><span>13 papers in your business's name</span></span><em>₹499</em></a></li>
+      <li data-in="india"><a href="/dpdp#price"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>DPDP Pack for CAs</b><span>For up to 15 client businesses</span></span><em>₹2,499</em></a></li>
+      <li data-in="india free"><a href="/dpdp#trades"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>DPDP guides</b><span>What to do in 11 kinds of business</span></span><em>Free</em></a></li>
+      <li data-in="software"><a href="/launch-videos"><svg class="picon c-video" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Launch video</b><span>30 seconds, ready in 48 hours</span></span><em>From $149</em></a></li>
+      <li data-in="software"><a href="/launch-videos#prices"><svg class="picon c-video" viewBox="0 0 32 32" width="40" height="40" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Launch pack</b><span>One main video and three short clips</span></span><em>$449</em></a></li>
+    </ul>
+    <p class="note">Next: Belvoid Gantt, project timelines for Jira. It isn't out yet.</p>
   </div>
 </section>
 
-<section id="never" class="tint">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">Our promises</p>
-      <h2>What Belvoid will never do.</h2>
-    </div>
-    <div class="never">
-      <div><b>Never see your tickets</b><span>We run no server that receives Jira data. Support works from the token, not the value.</span></div>
-      <div><b>Never send text to AI</b><span>Detection is deterministic code. No model, ours or anyone's, reads your issues.</span></div>
-      <div><b>Never sell or share data</b><span>There's nothing to sell: the app keeps what it stores inside your own Jira site.</span></div>
-      <div><b>Never claim what isn't true</b><span>No certification badges we haven't earned. Known limits are <a href="/docs#limits">written down</a>.</span></div>
-      <div><b>Never handle your payment</b><span>Atlassian bills you through the Marketplace, on your usual invoice.</span></div>
-      <div><b>Never keep data after you leave</b><span>Uninstall, and Atlassian deletes the app's Forge storage, vault included.</span></div>
-    </div>
-  </div>
-</section>
-
-<section id="detection">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">What it detects</p>
-      <h2>Deterministic checks, not guesses.</h2>
-      <p class="lead">Because Guard never sends text to an outside AI service, precision comes from validators that rule out look-alikes. A random 16-digit order number fails the Luhn check and is left alone.</p>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Category</th><th>How it's confirmed</th><th>Replaced with</th></tr></thead>
-      <tbody>
-        <tr><td>Payment cards</td><td>13 to 19 digits that pass the Luhn checksum</td><td><code>[REDACTED:CARD:BV-xxxx]</code></td></tr>
-        <tr><td>Cloud and API secrets</td><td>Known prefixes (AWS <code>AKIA</code>, Stripe <code>sk_live_</code>, GitHub <code>ghp_</code>, JWTs and dozens more) plus an entropy check</td><td><code>[REDACTED:SECRET:BV-xxxx]</code></td></tr>
-        <tr><td>Government and bank IDs</td><td>US SSN with valid ranges, UK National Insurance, IBAN with mod-97, India PAN and Aadhaar (Verhoeff), and more</td><td><code>[REDACTED:GOVID:BV-xxxx]</code></td></tr>
-        <tr><td>Contact details</td><td>Email addresses on by default; phone numbers off by default, switchable</td><td><code>[REDACTED:EMAIL:BV-xxxx]</code></td></tr>
-        <tr><td>Your own rules</td><td>Admin-defined patterns with length and time limits</td><td><code>[REDACTED:CUSTOM:BV-xxxx]</code></td></tr>
-      </tbody>
-    </table></div>
-    <p class="note">The full list, with examples, is in the <a href="/docs#detection">documentation</a>.</p>
-  </div>
-</section>
-
-<section id="pricing" class="tint">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">Pricing</p>
-      <h2>Free for small teams. One flat price up to 50 users.</h2>
-      <p class="lead">Billed by Atlassian through the Marketplace, on your existing Atlassian invoice.</p>
-    </div>
-    <div class="grid-3">
-      <div class="card price">
-        <span class="tag">Free</span>
-        <div class="amount">$0</div><div class="per">per month, up to 10 users, forever</div>
-        <p class="muted">Full Standard features for small teams. Atlassian applies it automatically.</p>
-      </div>
-      <div class="card price featured">
-        <span class="tag">Standard <span class="badge plan">Planned pricing</span></span>
-        <div class="amount">$49</div><div class="per">per month flat for 11 to 50 users, then $1.25 per user per month above 50</div>
-        <ul>
-          <li>Real-time PII and secret redaction for Jira and Jira Service Management</li>
-          <li>Summaries, descriptions, environment and comments</li>
-          <li>Allowlists, per-project settings, custom rules</li>
-          <li>30-day audit log and CSV export</li>
-        </ul>
-      </div>
-      <div class="card price">
-        <span class="tag">Advanced <span class="badge plan">Planned pricing</span></span>
-        <div class="amount">$99</div><div class="per">per month flat for 11 to 50 users, then $1.75 per user per month above 50</div>
-        <ul>
-          <li>Everything in Standard</li>
-          <li>AES-256-GCM encrypted vault with audited admin reveal</li>
-          <li>Scheduled JQL retention with attachment purge</li>
-          <li>Unlimited CSV compliance exports, audit log kept while installed</li>
-        </ul>
-      </div>
-    </div>
-    <p class="note">US dollars. Planned pricing: it takes effect when Atlassian approves it on the Marketplace listing, which always shows the final price. Advanced also needs Atlassian to enable editions for the app. <a href="/pricing">Full plan comparison and examples</a>.</p>
-  </div>
-</section>
-
-<section id="status">
-  <div class="wrap narrow">
-    <div class="sec-head">
-      <p class="eyebrow">Where we are</p>
-      <h2>Launch status</h2>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Step</th><th>Status</th></tr></thead>
-      <tbody>
-        <tr><td>App built and tested on Jira Cloud</td><td>Done</td></tr>
-        <tr><td>Atlassian "Runs on Atlassian" eligibility check</td><td>Passed</td></tr>
-        <tr><td>Submitted to the Atlassian Marketplace</td><td>Done, 19 December 2026</td></tr>
-        <tr><td>Atlassian review and approval</td><td>Pending (usually 10 to 15 business days)</td></tr>
-        <tr><td>Public listing and installs</td><td>After approval</td></tr>
-        <tr><td>Advanced edition</td><td>Planned, needs Atlassian to enable editions</td></tr>
-      </tbody>
-    </table></div>
-  </div>
-</section>
-
-<section id="faq" class="tint">
-  <div class="wrap narrow">
-    <div class="sec-head"><p class="eyebrow">Questions</p><h2>Before you install</h2></div>
-    <details><summary>Does any Jira data leave Atlassian?</summary><p>No. Guard is a Forge app with no external domains in its manifest, no remote backend and no Connect modules. It reads and writes your Jira data only through Atlassian's own APIs and stores what it keeps in Forge storage on Atlassian's infrastructure. Belvoid has no server that receives your data.</p></details>
-    <details><summary>Is it on the Atlassian Marketplace yet?</summary><p>It has been submitted and is waiting for Atlassian's review, which usually takes two to three weeks. Until it's listed it can't be installed. Email <a href="mailto:bliss@belvoid.com?subject=Belvoid%20Guard%20launch%20access">bliss@belvoid.com</a> and we'll tell you the day it goes live.</p></details>
-    <details><summary>Is Belvoid part of Atlassian?</summary><p>No. Belvoid is an independent software vendor. Belvoid Guard is built on Atlassian's Forge platform and sold through the Atlassian Marketplace, but Belvoid is not affiliated with or endorsed by Atlassian.</p></details>
-    <details><summary>Can a redacted value be recovered?</summary><p>On the Advanced plan, yes, by a Jira administrator or someone an administrator names. The original is encrypted with AES-256-GCM in your site's Forge storage, and every reveal is written to the audit log before the value is shown. On Standard there is no vault, so redaction can't be undone. Values removed by a retention policy are gone for good.</p></details>
-    <details><summary>Does it remove the value from the issue history?</summary><p>No, and no app can. Redaction is an edit, so Jira's History tab still shows the earlier text to people who can see the issue. Guard also runs a few seconds after a save, so Jira may already have sent the original in a notification email. See <a href="/docs#limits">known limits</a>.</p></details>
-    <details><summary>Will it break my tickets' formatting?</summary><p>No. Jira stores text in Atlassian Document Format. Guard only changes the text pieces that contain a match, so tables, panels, mentions and links stay as they were.</p></details>
-    <details><summary>How is this different from Atlassian Guard Premium?</summary><p>Atlassian Guard Premium is Atlassian's own security subscription. Its content scanning alerts on sensitive data and an admin redacts each finding by hand. Belvoid Guard masks automatically, can keep an encrypted original, and adds scheduled retention. If you already pay for Guard Premium, try it first. See the <a href="/compare">comparison</a>.</p></details>
-    <details><summary>Does Belvoid hold SOC 2 or ISO 27001 certification?</summary><p>Not today, and we won't claim it until it's true. Guard is designed to help you meet your own SOC 2, ISO 27001, HIPAA and GDPR obligations by keeping sensitive data out of tickets and giving you an exportable audit trail.</p></details>
-  </div>
-</section>
-
-<section>
+<section id="company">
   <div class="wrap band">
-    <div><h2>Want to know the day it's live?</h2><p class="muted">Tell us your Jira Cloud site and team size. A person replies within 24 to 48 business hours.</p></div>
-    <a class="btn btn-solid" href="mailto:bliss@belvoid.com?subject=Belvoid%20Guard%20launch%20access">Get launch access</a>
+    <div><h2>A small company you can write to</h2><p class="muted">Belvoid is an independent business in Raipur, India, run by Raghav Shukla. Write to us about any product and a person replies within two business days.</p></div>
+    <div class="cta" style="margin:0"><a class="btn btn-solid" href="mailto:bliss@belvoid.com">Email us</a><a class="btn btn-line" href="/about">About and contact</a></div>
   </div>
 </section>
 </main>
 <footer>
   <div class="wrap">
+    <div class="foot-products" role="navigation" aria-label="All products"><a href="/guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><b>Belvoid Guard</b><span>Private data out of Jira</span></span></a><a href="/pdf-repair"><svg class="picon c-pdf" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>PDF repair</b><span>PDFs a screen reader can read</span></span></a><a href="/dpdp"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>DPDP Pack</b><span>Privacy papers for Indian businesses</span></span></a><a href="/launch-videos"><svg class="picon c-video" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Launch videos</b><span>A finished video for your software</span></span></a></div>
     <div class="foot">
       <div>
-        <a class="brand" href="/"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid Guard</a>
-        <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge by Belvoid, an independent vendor. Submitted to the Atlassian Marketplace, pending review.</p>
+        <a class="brand" href="/"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid</a>
+        <p style="margin-top:14px;max-width:34ch">Software and services for the jobs that keep getting put off. An independent business in India.</p>
       </div>
-      <div><p class="foot-h">Product</p><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/compare">Compare</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a></div>
-      <div><p class="foot-h">Trust</p><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/docs#limits">Known limits</a></div>
-      <div><p class="foot-h">Help</p><a href="/docs">Documentation</a><a href="/docs#troubleshooting">Troubleshooting</a><a href="/support">Support</a><a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a></div>
+      <div><p class="foot-h">Free to use</p><a href="/guard#try">Ticket text tester</a><a href="/pdf-repair/checker">PDF checker</a><a href="/dpdp#make">Privacy notice maker</a></div>
+      <div><p class="foot-h">Company</p><a href="/about">About and contact</a><a href="/about#policies">Policies by product</a><a href="/support">Belvoid Guard support</a></div>
+      <div><p class="foot-h">Write to us</p><a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a><a href="/about#contact">Phone and address</a></div>
     </div>
     <div class="fine">
-      <span>© 2026 Belvoid. Atlassian, Jira, Jira Service Management and Forge are trademarks of Atlassian. Belvoid is an independent vendor and is not affiliated with or endorsed by Atlassian.</span>
-      <span>Belvoid Studio has been retired from belvoid.com. Existing Studio customers: <a href="/legacy/studio-terms">Studio terms</a> · <a href="/legacy/studio-privacy">Studio privacy</a> · <a href="/legacy/studio-refunds">Studio refunds</a></span>
-      <span>Also from Belvoid: <a href="/pdf-repair">PDF repair for public websites</a></span>
+      <span>© 2026 Belvoid. Atlassian and Jira are trademarks of Atlassian. Belvoid is an independent business and is not affiliated with Atlassian or any government.</span>
+      <span>Belvoid Studio has been retired. Existing Studio customers: <a href="/legacy/studio-terms">Studio terms</a> · <a href="/legacy/studio-privacy">Studio privacy</a> · <a href="/legacy/studio-refunds">Studio refunds</a></span>
+      
     </div>
   </div>
 </footer>
