@@ -87,7 +87,17 @@ export function pdfRepairPages({ layout, docPage, yantra }) {
   </ol></div>
 </div></section>
 
-<section id="questions"><div class="wrap narrow">
+<section id="web-companies"><div class="wrap">
+  <div class="sec-head"><h2>For web companies</h2><p>You build websites for towns, schools or districts, and their PDFs need work too. We do that part for you.</p></div>
+  <div class="prose"><ul>
+    <li><strong>You keep the client.</strong> We deal only with you, and we do not contact your clients.</li>
+    <li><strong>You set your own price.</strong> You pay us $3 a text page and $6 a scanned page. What you charge is up to you.</li>
+    <li><strong>It goes out under your name.</strong> The report that comes with the files does not mention Belvoid.</li>
+    <li><strong>Start small.</strong> Send one public PDF for a free test, then try a $99 pilot of up to 40 pages.</li>
+  </ul></div>
+</div></section>
+
+<section class="tint" id="questions"><div class="wrap narrow">
   <div class="sec-head"><h2>Questions</h2></div>
   <div>
     ${faq}

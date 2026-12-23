@@ -114,6 +114,8 @@ assert.match(OUTPUTS["pdf-repair/index.html"], /aria-label="Sri Yantra, the Belv
 assert.match(OUTPUTS["pdf-repair/contact.html"], /<td>Address<\/td><td>[^<]*492010, India<\/td>/, "contact page shows the postal address");
 const offer = readFileSync(join(ROOT, "belvoid-access/sales/build_offer.mjs"), "utf8");
 for (const price of ["$99", "$3 a page", "$6 a page"]) assert.ok(offer.includes(price) && OUTPUTS["pdf-repair/index.html"].includes(price), price + " matches the offer");
+assert.match(OUTPUTS["pdf-repair/index.html"], /id="web-companies"[\s\S]*does not mention Belvoid/, "PDF repair page speaks to web companies");
+assert.doesNotMatch(readFileSync(join(ROOT, "belvoid-access/engine/deliver.py"), "utf8"), /belvoid/i, "the customer report stays unbranded, as the page promises");
 for (const f of ["sample-before.pdf", "sample-after.pdf"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)));
 // Prices are always labelled as planned wherever they appear.
 for (const p of PAGES) if (/\$1\.25|\$1\.75/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /[Pp]lanned/, p.file + " labels prices as planned");
