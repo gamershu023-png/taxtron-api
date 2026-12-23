@@ -34,6 +34,7 @@ const VENDOR = {
   "/roadmap": "/guard/roadmap.html",
   "/changelog": "/guard/changelog.html",
   "/pdf-repair": "/guard/pdf-repair/index.html",
+  "/pdf-repair/checker": "/guard/pdf-repair/checker.html",
   "/pdf-repair/terms": "/guard/pdf-repair/terms.html",
   "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html",
   "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",

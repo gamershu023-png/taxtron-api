@@ -12,7 +12,7 @@ const aTrade = (t) => (/^O/.test(t.en) ? "an " : "a ") + (/^CA/.test(t.en) ? t.e
 const page = (key, path, name, title, description, extra = {}) => ({ key: "dpdp-" + key, file: `dpdp/${key}.html`, path, name, title: `${title} | Belvoid`, description, brand: "dpdp", updated: LAW_CHECKED, lastmod: "2026-12-23", ...extra });
 
 export const DPDP_PAGES = [
-  page("index", "/dpdp", "DPDP Pack", "DPDP notice and consent forms for small businesses, in English and Hindi", `Make a DPDP privacy notice for your shop, clinic, coaching centre or gym, free. The full pack of ${N} ready-to-print papers in English and Hindi is ${ONE}, once.`),
+  page("index", "/dpdp", "DPDP Pack", "DPDP notice and consent forms for small businesses, in English and Hindi", `Make a DPDP privacy notice for your shop, clinic, coaching centre or gym, free. The full pack of ${N} ready-to-print papers in English and Hindi is ${ONE}, once.`, { module: "/guard/dpdp/app.js" }),
   page("hindi", "/dpdp/hindi", "हिन्दी", "DPDP क़ानून: छोटे व्यवसाय के लिए सूचना और अनुमति पत्र", `अपनी दुकान, क्लिनिक, कोचिंग या जिम के लिए DPDP सूचना मुफ़्त बनाएँ। हिन्दी और अंग्रेज़ी में ${N} तैयार काग़ज़ ${ONE} में, एक बार भुगतान।`, { lang: "hi" }),
   ...TRADES.map((t) => page(t.slug, `/dpdp/${t.slug}`, t.en, `DPDP Act for ${aTrade(t)}: notice, consent form and what to do`, `What the DPDP Act asks of ${aTrade(t)}, what to watch for, and a free notice to print. Full pack ${ONE}.`, { trade: t })),
   page("terms", "/dpdp/terms", "Terms, refunds and delivery", "DPDP Pack terms, refunds and delivery", `Terms for the DPDP Pack: what you get, instant online delivery, ${REFUND_DAYS}-day refund, and what the papers do not promise.`),
@@ -126,7 +126,7 @@ ${tool()}
   <div>
     ${faq}
   </div>
-</div></section>`, { faq: FAQ, head: '\n<script type="module" src="/guard/dpdp/app.js"></script>' });
+</div></section>`, { faq: FAQ });
 
   for (const t of TRADES) {
     const low = t.people.en;

@@ -91,7 +91,12 @@ function print(list) {
 }
 async function word() {
   css ||= (await (await fetch("/guard/dpdp/doc.css")).text()).replace(/@font-face\s*{[^}]*}/, "");
-  const url = URL.createObjectURL(new Blob(["\ufeff" + wrap(docs, `<style>${css}</style>`)], { type: "application/msword" }));
+  // Word ignores some web layout: give it real page breaks, table lines and lines to write on.
+  const html = wrap(docs, `<style>${css}.blank{border:0}</style>`)
+    .replaceAll("</article><article", '</article><br clear="all" style="page-break-before:always"><article')
+    .replaceAll("<table", '<table border="1"')
+    .replace(/(<p class="blank"[^>]*><span>[^<]*<\/span>)/g, "$1 ______________________________");
+  const url = URL.createObjectURL(new Blob(["\ufeff" + html], { type: "application/msword" }));
   Object.assign(document.createElement("a"), { href: url, download: "dpdp-pack.doc" }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
