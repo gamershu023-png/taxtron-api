@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { sriYantraSvg, guardYantraSvg, GUARD_LAYERS } from "./guard-yantra.mjs";
 import { PDF_PAGES, pdfRepairPages } from "./pdf-repair-pages.mjs";
 import { PLANS as DPDP_PLANS } from "../api/_lib/dpdp-plans.js";
+import { VIDEO_PAGES, launchVideoPages } from "./launch-video-pages.mjs";
 import { DPDP_PAGES, dpdpPages } from "./dpdp-pages.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,7 +31,8 @@ export const PAGES = [
   { key: "privacy", file: "privacy.html", path: "/privacy", name: "Privacy", title: "Privacy policy | Belvoid Guard", description: "Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies." },
   { key: "terms", file: "terms.html", path: "/terms", name: "Terms", title: "End user license agreement and terms | Belvoid Guard", description: "Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use." },
   ...PDF_PAGES,
-  ...DPDP_PAGES
+  ...DPDP_PAGES,
+  ...VIDEO_PAGES
 ];
 const P = Object.fromEntries(PAGES.map((p) => [p.key, p]));
 const NOT_FOUND = { key: "404", path: "/404", name: "Not found", title: "Page not found | Belvoid Guard", description: "This page doesn't exist on belvoid.com.", noindex: true };
@@ -69,11 +71,31 @@ const DPDP_FOOTER = `    <div class="foot">
       <span>Also from Belvoid: <a href="/">Belvoid Guard for Jira Cloud</a></span>
     </div>`;
 
+const VIDEO_FOOTER = `    <div class="foot">
+      <div>
+        <a class="brand" href="/launch-videos">${MARK}Belvoid launch videos</a>
+        <p style="margin-top:14px;max-width:34ch">Short launch videos for software companies. A service by Belvoid, an independent business in India.</p>
+      </div>
+      <div><p class="foot-h">Service</p><a href="/launch-videos#samples">Samples</a><a href="/launch-videos#prices">Prices</a><a href="/launch-videos#how">How it works</a></div>
+      <div><p class="foot-h">Policies</p><a href="/launch-videos/terms">Terms</a><a href="/launch-videos/terms#refunds">Refunds and cancelling</a><a href="/launch-videos/terms#delivery">Delivery</a><a href="/launch-videos/terms#privacy">Privacy</a></div>
+      <div><p class="foot-h">Help</p><a href="/launch-videos/terms#contact">Contact</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>
+    </div>
+    <div class="fine">
+      <span>© 2026 Belvoid.</span>
+      <span>Also from Belvoid: <a href="/">Belvoid Guard for Jira Cloud</a> · <a href="/pdf-repair">PDF repair for public websites</a></span>
+    </div>`;
+
 function layout(page, body, { faq } = {}) {
   const dpdp = page.brand === "dpdp";        // belvoid.com/dpdp: DPDP Pack for small businesses in India
   const pdf = page.brand === "pdf";          // belvoid.com/pdf-repair: a separate service with its own menu and policies
-  const site = dpdp ? "Belvoid DPDP Pack" : pdf ? "Belvoid PDF repair" : "Belvoid Guard", root = dpdp ? "/dpdp" : pdf ? "/pdf-repair" : "/";
-  const nav = (dpdp ? [
+  const video = page.brand === "video";      // belvoid.com/launch-videos: one page plus its terms
+  const site = video ? "Belvoid launch videos" : dpdp ? "Belvoid DPDP Pack" : pdf ? "Belvoid PDF repair" : "Belvoid Guard", root = video ? "/launch-videos" : dpdp ? "/dpdp" : pdf ? "/pdf-repair" : "/";
+  const nav = (video ? [
+    ["/launch-videos#samples", "Samples"],
+    ["/launch-videos#prices", "Prices"],
+    ["/launch-videos#questions", "Questions", "hide-sm"],
+    ["/launch-videos/terms", "Terms", "hide-sm"]
+  ] : dpdp ? [
     ["/dpdp#papers", "What is in it", "hide-sm"],
     ["/dpdp#price", "Price"],
     ["/dpdp#questions", "Questions", "hide-sm"],
@@ -100,6 +122,8 @@ function layout(page, body, { faq } = {}) {
     graph.push({ "@type": "SoftwareApplication", name: "Belvoid Guard", applicationCategory: "SecurityApplication", operatingSystem: "Jira Cloud (Atlassian Forge)", description: page.description, url: SITE + "/", publisher: { "@id": SITE + "/#org" } });
   } else if (page.path === "/pdf-repair") {
     graph.push({ "@type": "Service", name: "PDF repair", serviceType: "PDF accessibility repair", description: page.description, url: SITE + page.path, provider: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", name: "Pilot, up to 40 pages", price: "99", priceCurrency: "USD" } });
+  } else if (page.path === "/launch-videos") {
+    graph.push({ "@type": "Service", name: "Launch videos", serviceType: "Software launch video production", description: page.description, url: SITE + page.path, provider: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", name: "One 30-second video, first five clients", price: "149", priceCurrency: "USD" } });
   } else if (page.path === "/dpdp") {
     graph.push({ "@type": "Product", name: "DPDP Pack", description: page.description, url: SITE + page.path, brand: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: String(DPDP_PLANS.single.paise / 100), priceCurrency: "INR", availability: "https://schema.org/InStock", url: SITE + "/dpdp#price" } });
   } else if (!page.noindex) {
@@ -124,7 +148,9 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonica
 <meta property="og:title" content="${esc(page.title)}">
 <meta property="og:description" content="${esc(page.description)}">
 <meta property="og:url" content="${SITE}${page.path}">
-${pdf || dpdp ? '<meta name="twitter:card" content="summary">' : `<meta property="og:image" content="${SITE}/guard/og-belvoid-guard.png">
+${video ? `<meta property="og:image" content="${SITE}/guard/launch-videos/gantt.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${SITE}/guard/launch-videos/gantt.jpg">` : pdf || dpdp ? '<meta name="twitter:card" content="summary">' : `<meta property="og:image" content="${SITE}/guard/og-belvoid-guard.png">
 <meta property="og:image:alt" content="Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian.">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -142,10 +168,10 @@ ${pdf || dpdp ? '<meta name="twitter:card" content="summary">' : `<meta property
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="${root}" aria-label="${site} home">${MARK}<span>${site}</span>${pdf || dpdp ? "" : " <small>FOR JIRA CLOUD</small>"}</a>
+    <a class="brand" href="${root}" aria-label="${site} home">${MARK}<span>${site}</span>${pdf || dpdp || video ? "" : " <small>FOR JIRA CLOUD</small>"}</a>
     <nav class="nav" aria-label="Main">
       ${nav}
-      ${dpdp ? `<a class="btn btn-solid hide-sm" href="/dpdp#make">Free notice</a>` : pdf ? `<a class="btn btn-solid hide-sm" href="mailto:${SUPPORT}?subject=Free%20PDF%20test">Free test</a>` : `<a class="btn btn-solid hide-sm" href="/support">Contact</a>`}
+      ${video ? `<a class="btn btn-solid hide-sm" href="mailto:${SUPPORT}?subject=Launch%20video">Order</a>` : dpdp ? `<a class="btn btn-solid hide-sm" href="/dpdp#make">Free notice</a>` : pdf ? `<a class="btn btn-solid hide-sm" href="mailto:${SUPPORT}?subject=Free%20PDF%20test">Free test</a>` : `<a class="btn btn-solid hide-sm" href="/support">Contact</a>`}
     </nav>
   </div>
 </header>
@@ -154,7 +180,7 @@ ${body.trim()}
 </main>
 <footer>
   <div class="wrap">
-${dpdp ? DPDP_FOOTER : pdf ? PDF_FOOTER : `    <div class="foot">
+${video ? VIDEO_FOOTER : dpdp ? DPDP_FOOTER : pdf ? PDF_FOOTER : `    <div class="foot">
       <div>
         <a class="brand" href="/">${MARK}Belvoid Guard</a>
         <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge by Belvoid, an independent vendor. Submitted to the Atlassian Marketplace, pending review.</p>
@@ -166,7 +192,7 @@ ${dpdp ? DPDP_FOOTER : pdf ? PDF_FOOTER : `    <div class="foot">
     <div class="fine">
       <span>© 2026 Belvoid. Atlassian, Jira, Jira Service Management and Forge are trademarks of Atlassian. Belvoid is an independent vendor and is not affiliated with or endorsed by Atlassian.</span>
       <span>Belvoid Studio has been retired from belvoid.com. Existing Studio customers: <a href="/legacy/studio-terms">Studio terms</a> · <a href="/legacy/studio-privacy">Studio privacy</a> · <a href="/legacy/studio-refunds">Studio refunds</a></span>
-      <span>Also from Belvoid: <a href="/pdf-repair">PDF repair for public websites</a> · <a href="/dpdp">DPDP papers for small businesses in India</a></span>
+      <span>Also from Belvoid: <a href="/pdf-repair">PDF repair for public websites</a> · <a href="/dpdp">DPDP papers for small businesses in India</a> · <a href="/launch-videos">Launch videos for software</a></span>
     </div>`}
   </div>
 </footer>
@@ -1082,6 +1108,10 @@ ${PAGES.filter((p) => !p.brand).map((p) => `- [${p.title}](${SITE}${p.path}): ${
 
 ${PDF_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
+## Launch videos, a separate Belvoid service
+
+${VIDEO_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
 ## DPDP Pack, privacy papers for small businesses in India
 
 ${DPDP_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
@@ -1117,6 +1147,7 @@ export const OUTPUTS = {
   "docs.html": docs,
   "support.html": support,
   ...pdfRepairPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
+  ...launchVideoPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   ...dpdpPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   "robots.txt": ROBOTS,
   "sitemap.xml": SITEMAP,
