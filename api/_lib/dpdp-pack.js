@@ -3,7 +3,7 @@
  * Pure functions, no storage: buildPack(answers) -> [{ id, title, use, lang, html }].
  * The notice poster is free; everything else is sent only to buyers (dpdp-shop.js).
  */
-import { ITEMS, SHARES, KEEP, START_DATE, LAW_CHECKED, tradeById, TRADES } from "./dpdp-content.js";
+import { ITEMS, SHARES, SERVICES, BOARD_SITE, KEEP, START_DATE, LAW_CHECKED, tradeById, TRADES } from "./dpdp-content.js";
 
 export const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const line = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -45,6 +45,7 @@ const box = (text) => `<p class="tick"><span class="box">&#9744;</span> ${text}<
 function noticeEn(a) {
   return `${head(a, "How we use your personal information", `For our ${a.trade.people.en}`)}
 <table><thead><tr><th>What we collect</th><th>Why we need it</th></tr></thead><tbody>${itemRows(a, "en")}</tbody></table>
+<p><strong>What it lets us do for you:</strong> ${SERVICES[a.trade.id].en}.</p>
 ${a.cctv ? "<p><strong>CCTV:</strong> cameras record the premises for safety.</p>" : ""}
 <p><strong>Who else sees it:</strong> ${a.shares.length ? `only those who need it for this work: ${shares(a, "en")}. We also give information when the law requires it.` : "no one outside our business, unless the law requires it."} We do not sell your information.</p>
 <p><strong>How long we keep it:</strong> for as long as we need it for the work above or the law asks us to keep it. Then we delete it.</p>
@@ -56,15 +57,16 @@ ${a.children ? "<p><strong>Under 18:</strong> we ask a parent or guardian for pe
 <li>take back your permission at any time, as easily as you gave it</li>
 <li>name someone to use these rights for you if you die or cannot act for yourself</li></ul>
 <p class="call">Speak to <strong>${esc(a.person)}</strong>: ${reach(a, "en")}</p>${a.website ? `<p>Website: ${esc(a.website)}</p>` : ""}
-<p>We answer every request and complaint within 90 days. If you are not satisfied with our answer, you can complain to the Data Protection Board of India.</p></section>
+<p>We answer every request and complaint within 90 days. If you are not satisfied with our answer, you can complain to the Data Protection Board of India, ${BOARD_SITE}. You can ask us for this notice in another Indian language.</p></section>
 ${foot(a)}`;
 }
 
 function noticeHi(a) {
   return `${head(a, "हम आपकी निजी जानकारी का उपयोग कैसे करते हैं", `हमारे ${a.trade.people.hi} के लिए सूचना`)}
 <table><thead><tr><th>हम क्या लेते हैं</th><th>क्यों लेते हैं</th></tr></thead><tbody>${itemRows(a, "hi")}</tbody></table>
+<p><strong>इससे हम आपको क्या सेवा देते हैं:</strong> ${SERVICES[a.trade.id].hi}।</p>
 ${a.cctv ? "<p><strong>CCTV:</strong> सुरक्षा के लिए परिसर में कैमरे रिकॉर्डिंग करते हैं।</p>" : ""}
-<p><strong>यह जानकारी और कौन देखता है:</strong> ${a.shares.length ? `केवल वे जिन्हें इस काम के लिए इसकी ज़रूरत है: ${shares(a, "hi")}। क़ानून के अनुसार ज़रूरी होने पर भी हम जानकारी देते हैं।` : "हमारे व्यवसाय के बाहर कोई नहीं, जब तक क़ानून के अनुसार ज़रूरी न हो।"} हम आपकी जानकारी बेचते नहीं हैं।</p>
+<p><strong>यह जानकारी और कौन देखता है:</strong> ${a.shares.length ? `केवल वे लोग और कंपनियाँ जिन्हें इस काम के लिए इसकी ज़रूरत है: ${shares(a, "hi")}। क़ानून के अनुसार ज़रूरी होने पर भी हम जानकारी देते हैं।` : "हमारे व्यवसाय के बाहर कोई नहीं, जब तक क़ानून के अनुसार ज़रूरी न हो।"} हम आपकी जानकारी बेचते नहीं हैं।</p>
 <p><strong>हम इसे कब तक रखते हैं:</strong> जब तक ऊपर लिखे काम के लिए ज़रूरी हो या क़ानून रखने को कहे। उसके बाद हम इसे मिटा देते हैं।</p>
 ${a.offers ? "<p><strong>ऑफ़र:</strong> हम ऑफ़र तभी भेजते हैं जब आप हाँ कहें। मना करने से हमारी सेवा पर कोई असर नहीं पड़ता।</p>" : ""}
 ${a.children ? "<p><strong>18 साल से कम उम्र:</strong> हम पहले माता-पिता या अभिभावक से अनुमति लेते हैं।</p>" : ""}
@@ -74,14 +76,14 @@ ${a.children ? "<p><strong>18 साल से कम उम्र:</strong> ह
 <li>अपनी अनुमति कभी भी वापस लें, उतनी ही आसानी से जितनी आसानी से दी थी</li>
 <li>किसी व्यक्ति को नामित करें जो आपकी मृत्यु या असमर्थता की स्थिति में इन अधिकारों का उपयोग कर सके</li></ul>
 <p class="call">संपर्क करें: <strong>${esc(a.person)}</strong>, ${reach(a, "hi")}</p>${a.website ? `<p>वेबसाइट: ${esc(a.website)}</p>` : ""}
-<p>हम हर अनुरोध और शिकायत का जवाब 90 दिन के भीतर देते हैं। जवाब से संतुष्ट न होने पर आप भारतीय डेटा संरक्षण बोर्ड (Data Protection Board of India) से शिकायत कर सकते हैं।</p></section>
+<p>हम हर अनुरोध और शिकायत का जवाब 90 दिन के भीतर देते हैं। जवाब से संतुष्ट न होने पर आप भारतीय डेटा संरक्षण बोर्ड (Data Protection Board of India, ${BOARD_SITE}) से शिकायत कर सकते हैं। आप यह सूचना किसी दूसरी भारतीय भाषा में भी माँग सकते हैं।</p></section>
 ${foot(a)}`;
 }
 
 /* ---------------------------------------------------------------- consent form */
 
 function consentEn(a) {
-  const list = join(a.items.map((id) => ITEMS[id].en.toLowerCase().replace(/^pan /, "PAN ")), "en");
+  const list = a.items.map((id) => ITEMS[id].en.toLowerCase().replace(/^pan /, "PAN ")).join("; ");
   return `${head(a, "Permission form", "Attach to your admission, registration or booking form")}
 <p>We have given you our notice, "How we use your personal information". It explains what we collect, why, and your rights. Please read it before you sign.</p>
 <p><strong>What we collect:</strong> ${list}.</p>
@@ -93,12 +95,12 @@ ${a.items.includes("biometric") ? box("You may use my fingerprint or face for at
 <div class="two">${blank("Name")}${blank("Mobile number")}</div><div class="two">${blank("Signature")}${blank("Date")}</div>
 ${a.children ? `<h2>If the person is under 18</h2><p>A parent or lawful guardian must sign here.</p>${box("I am the parent or lawful guardian and I am over 18. I agree to the use of my child's information as described in the notice, and to the choices ticked above.")}
 <div class="two">${blank("Parent or guardian's name")}${blank("Relationship")}</div><div class="two">${blank("Signature")}${blank("Date")}</div>
-<p class="office"><strong>Office use:</strong> how we checked that the parent is an adult: &#9744; ID seen, not copied &nbsp; &#9744; already in our records &nbsp; &#9744; other: ____________ &nbsp; Checked by: ____________</p>` : ""}
+<p class="office"><strong>Office use:</strong> how we checked that the parent is an adult: &#9744; ID seen, not copied. Type of ID: ____________ &nbsp; &#9744; already in our records &nbsp; &#9744; other: ____________ &nbsp; Checked by: ____________</p>` : ""}
 <p class="small">To take back your permission, call or message ${esc(a.person)} on ${reach(a, "en")}. One message is enough.</p>${foot(a)}`;
 }
 
 function consentHi(a) {
-  const list = join(a.items.map((id) => ITEMS[id].hi), "hi");
+  const list = a.items.map((id) => ITEMS[id].hi).join("; ");
   return `${head(a, "अनुमति पत्र", "इसे अपने प्रवेश, पंजीकरण या बुकिंग फ़ॉर्म के साथ लगाएँ")}
 <p>हमने आपको अपनी सूचना "हम आपकी निजी जानकारी का उपयोग कैसे करते हैं" दी है। उसमें लिखा है कि हम क्या लेते हैं, क्यों लेते हैं और आपके अधिकार क्या हैं। कृपया हस्ताक्षर करने से पहले उसे पढ़ें।</p>
 <p><strong>हम क्या लेते हैं:</strong> ${list}।</p>
@@ -108,9 +110,9 @@ ${a.offers ? box("मुझे फ़ोन, SMS या WhatsApp पर ऑफ�
 ${box("आप मेरी फ़ोटो या नाम अपने सोशल मीडिया, वेबसाइट या पोस्टर पर लगा सकते हैं।")}
 ${a.items.includes("biometric") ? box("हाज़िरी या प्रवेश के लिए आप मेरी उँगली की छाप या चेहरे का उपयोग कर सकते हैं। मुझे पता है कि मैं इसकी जगह कार्ड, PIN या रजिस्टर माँग सकता/सकती हूँ।") : ""}
 <div class="two">${blank("नाम")}${blank("मोबाइल नंबर")}</div><div class="two">${blank("हस्ताक्षर")}${blank("तारीख़")}</div>
-${a.children ? `<h2>18 साल से कम उम्र होने पर</h2><p>यहाँ माता-पिता या क़ानूनी अभिभावक हस्ताक्षर करें।</p>${box("मैं माता-पिता या क़ानूनी अभिभावक हूँ और मेरी उम्र 18 साल से अधिक है। सूचना में लिखे अनुसार अपने बच्चे की जानकारी के उपयोग और ऊपर चुने गए विकल्पों की मैं अनुमति देता/देती हूँ।")}
+${a.children ? `<h2>18 साल से कम उम्र होने पर</h2><p>यहाँ माता-पिता या क़ानूनी अभिभावक हस्ताक्षर करें।</p>${box("मैं पिता/माता या क़ानूनी अभिभावक हूँ और मेरी उम्र 18 साल से अधिक है। सूचना में लिखे अनुसार अपने बच्चे की जानकारी के उपयोग और ऊपर चुने गए विकल्पों की मैं अनुमति देता/देती हूँ।")}
 <div class="two">${blank("माता-पिता या अभिभावक का नाम")}${blank("रिश्ता")}</div><div class="two">${blank("हस्ताक्षर")}${blank("तारीख़")}</div>
-<p class="office"><strong>कार्यालय के लिए:</strong> अभिभावक के बालिग़ होने की जाँच: &#9744; पहचान पत्र देखा, कॉपी नहीं ली &nbsp; &#9744; पहले से रिकॉर्ड में है &nbsp; &#9744; अन्य: ____________ &nbsp; जाँचने वाले: ____________</p>` : ""}
+<p class="office"><strong>कार्यालय के लिए:</strong> अभिभावक के बालिग़ होने की जाँच: &#9744; पहचान पत्र देखा, कॉपी नहीं ली। कौन-सा: ____________ &nbsp; &#9744; पहले से रिकॉर्ड में है &nbsp; &#9744; अन्य: ____________ &nbsp; जाँचने वाले: ____________</p>` : ""}
 <p class="small">अनुमति वापस लेने के लिए ${esc(a.person)} को ${reach(a, "hi")} पर फ़ोन या मैसेज करें। एक मैसेज काफ़ी है।</p>${foot(a)}`;
 }
 
@@ -119,10 +121,10 @@ ${a.children ? `<h2>18 साल से कम उम्र होने पर<
 const bubble = (title, text) => `<h2>${title}</h2><p class="msg">${text}</p>`;
 function messages(a) {
   const n = esc(a.name), p = esc(a.person), r = reach(a, "en"), rh = reach(a, "hi");
-  const en = join(a.items.map((id) => ITEMS[id].en.toLowerCase().replace(/^pan /, "PAN ")), "en"), hi = join(a.items.map((id) => ITEMS[id].hi), "hi");
+  const en = a.items.map((id) => ITEMS[id].en.toLowerCase().replace(/^pan /, "PAN ")).join("; "), hi = a.items.map((id) => ITEMS[id].hi).join("; ");
   return `${head(a, "WhatsApp and SMS messages", "Copy, paste and send. Send one message to one person or a broadcast list, not to a group.")}
-${bubble("1. To people already in your records", `Hello from ${n}. We hold some information about you: ${en}. We use it only to serve you, bill you and keep the records the law asks for. You can ask to see, correct or delete it, or take back your permission, at any time. Just message ${p} on ${r}. If our answer does not satisfy you, you can complain to the Data Protection Board of India.`)}
-${bubble("1. पहले से मौजूद ग्राहकों के लिए", `नमस्ते, ${n} की ओर से। हमारे पास आपकी यह जानकारी है: ${hi}। हम इसका उपयोग केवल आपकी सेवा, बिल और क़ानून के अनुसार ज़रूरी रिकॉर्ड के लिए करते हैं। आप इसे कभी भी देखने, ठीक कराने या मिटाने को कह सकते हैं, या अपनी अनुमति वापस ले सकते हैं। ${p} को ${rh} पर मैसेज करें। जवाब से संतुष्ट न होने पर आप भारतीय डेटा संरक्षण बोर्ड से शिकायत कर सकते हैं।`)}
+${bubble("1. To people already in your records", `Hello from ${n}. We hold some information about you: ${en}. We use it only to serve you, bill you and keep the records the law asks for. You can ask to see, correct or delete it, or take back your permission, at any time. Just message ${p} on ${r}. If our answer does not satisfy you, you can complain to the Data Protection Board of India, ${BOARD_SITE}.`)}
+${bubble("1. पहले से मौजूद ग्राहकों के लिए", `नमस्ते, ${n} की ओर से। हमारे पास आपकी यह जानकारी है: ${hi}। हम इसका उपयोग केवल आपकी सेवा, बिल और क़ानून के अनुसार ज़रूरी रिकॉर्ड के लिए करते हैं। आप इसे कभी भी देखने, ठीक कराने या मिटाने को कह सकते हैं, या अपनी अनुमति वापस ले सकते हैं। ${p} को ${rh} पर मैसेज करें। जवाब से संतुष्ट न होने पर आप भारतीय डेटा संरक्षण बोर्ड (${BOARD_SITE}) से शिकायत कर सकते हैं।`)}
 ${a.offers ? bubble("2. To ask before sending offers", `Hello from ${n}. May we send you offers and news on this number, about twice a month? Reply YES to agree. If you don't reply, we won't send them. You can reply STOP at any time.`) + bubble("2. ऑफ़र भेजने से पहले पूछने के लिए", `नमस्ते, ${n} की ओर से। क्या हम आपको इस नंबर पर महीने में लगभग दो बार ऑफ़र और समाचार भेज सकते हैं? सहमत हों तो YES लिखें। जवाब न मिलने पर हम नहीं भेजेंगे। आप कभी भी STOP लिखकर बंद करा सकते हैं।`) : ""}
 ${bubble("3. When someone says stop", `Done. We have taken you off our list and will not send you offers. We may still message you about a service you are using. ${n}`)}
 ${bubble("3. जब कोई बंद करने को कहे", `हो गया। हमने आपका नंबर सूची से हटा दिया है और अब ऑफ़र नहीं भेजेंगे। जो सेवा आप ले रहे हैं, उसके बारे में मैसेज आ सकता है। ${n}`)}
@@ -164,7 +166,7 @@ function breach(a) {
 <ol><li><strong>First hour.</strong> Tell ${p} on ${esc(a.phone)}. Change passwords, sign out other devices and lock or erase the lost phone. Don't delete evidence.</li>
 <li><strong>Write down</strong> what happened, when, whose information it was, how many people and who found out.</li>
 <li><strong>Without delay, tell each affected person</strong> with the message below.</li>
-<li><strong>Without delay, tell the Data Protection Board of India</strong> what happened, when, where, how large it is and the likely effect.</li>
+<li><strong>Without delay, tell the Data Protection Board of India</strong> (${BOARD_SITE}) what happened, when, where, how large it is and the likely effect.</li>
 <li><strong>Within 72 hours of knowing, send the Board the full report:</strong> updated details, the cause, what you did to limit harm, what you found about who caused it, how you will stop it happening again, and a report on the messages you sent to people.</li>
 <li><strong>If money or accounts are at risk,</strong> tell the bank and call the cyber crime helpline, 1930. Ask your adviser whether CERT-In must also be told. Its time limit is much shorter, 6 hours.</li></ol>
 ${bubble("Message to each affected person", `Important message from ${n}. On [date and time], [what happened, for example: a phone with our customer list was stolen]. The information involved is [list]. This may lead to [for example: unwanted calls or fraud messages]. We have [what you did]. Please [what they should do, for example: do not share any OTP and ignore calls that claim to be from us]. Questions: ${p}, ${reach(a, "en")}.`)}
@@ -207,7 +209,7 @@ function web(a) {
 <h2>How long we keep it</h2><p>For as long as we need it for the purposes above or the law asks us to keep it. Then we delete it.</p>
 ${a.children ? "<h2>Children</h2><p>We ask a parent or lawful guardian for permission before we use the information of anyone under 18. We do not aim advertising at children.</p>" : ""}
 <h2>Your rights</h2><p>You can ask for a summary of your information and who received it, have it corrected, updated or deleted, take back your permission, and name someone to act for you if you die or cannot act for yourself. Write to or call ${esc(a.person)}: ${reach(a, "en")}. Tell us the phone number or email you used with us so we can find your record. We answer within 90 days.</p>
-<h2>Complaints</h2><p>Please tell us first. If our answer does not satisfy you, you can complain to the Data Protection Board of India.</p>
+<h2>Complaints</h2><p>Please tell us first. If our answer does not satisfy you, you can complain to the Data Protection Board of India, ${BOARD_SITE}.</p>
 <p>You can ask us for this notice in English or in any language listed in the Eighth Schedule to the Constitution of India.</p>${foot(a)}`;
 }
 
@@ -217,6 +219,7 @@ function start(a) {
     "Put the notice up where people give you their details. Use the language your customers read.",
     "Attach the permission form to your admission, registration or booking form. Keep the signed forms together.",
     a.children ? "For anyone under 18, get a parent's signature and note how you checked that the parent is an adult." : "",
+    "If an adult with a disability has a lawful guardian, ask the guardian to sign, and look at the paper that appoints them.",
     "Send message 1 to the people already in your records.",
     a.offers ? "Before the next offer, send message 2. From then on, send offers only to those who said yes." : "",
     "Fill in the two empty columns of the data register: where each thing is kept and who can open it.",
@@ -228,6 +231,7 @@ function start(a) {
     "Set a reminder to check all of this again in 12 months."
   ].filter(Boolean);
   return `${head(a, "Start here", "What to do, in order. Most of it fits in one afternoon.")}${steps.map((s) => box(s)).join("")}
+${a.trade.id === "clinic" ? "<h2>Patients under 18</h2><p>The Rules let a clinic or health professional use a child's details without a parent's consent, but only as far as needed to protect the child's health. Use the parent's part of the form for everything else, such as photos and offers.</p>" : ""}
 <h2>What this pack does not do</h2><p>These papers are templates filled in with your answers. They are not legal advice, and having them does not by itself make you compliant: you have to do what they say. Large companies, hospitals and anyone with an unusual use of data should have a lawyer read them first.</p>
 <p>If a customer asks for the notice in another Indian language, the law gives them that choice. This pack has English and Hindi. Have the notice translated by someone you trust.</p>
 <p class="small">Based on the Digital Personal Data Protection Act, 2023 and the Digital Personal Data Protection Rules, 2025, as read on ${LAW_CHECKED}. Most duties start on ${START_DATE.en}.</p>${foot(a)}`;

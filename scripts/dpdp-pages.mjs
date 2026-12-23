@@ -41,6 +41,8 @@ const tool = () => {
   <div class="sec-head"><h2>Make your notice</h2><p class="lead">Fill this in once. Every paper uses the same answers.</p></div>
   <div class="maker">
     <form id="maker" novalidate>
+      <div id="clients" hidden><label class="lab" for="client">Your clients, saved on this device</label>
+        <select id="client"></select></div>
       <div><label class="lab" for="f-trade">Your business <span class="hi" lang="hi">आपका व्यवसाय</span></label>
         <select id="f-trade" name="trade">${TRADES.map((t) => `<option value="${t.id}">${t.en}</option>`).join("")}</select></div>
       ${text("name", "Business name", "व्यवसाय का नाम", 'autocomplete="organization" maxlength="90"')}
@@ -111,7 +113,7 @@ ${tool()}
       <ul><li>All ${N} papers, in your business's name</li><li>Change and print again for a year</li><li>An editable copy for Word</li><li>Full refund within ${REFUND_DAYS} days</li></ul>
       <p></p><button class="btn btn-solid" type="button" data-buy="single">Buy for ${ONE}</button></div>
     <div class="card price"><h3>For CAs and advisers</h3><p class="amount">${MANY}</p><p class="per">once, for up to ${PLANS.adviser.businesses} client businesses</p>
-      <ul><li>The same papers for each client</li><li>Set your own price for your clients</li><li>No Belvoid name on the papers</li><li>Full refund within ${REFUND_DAYS} days</li></ul>
+      <ul><li>The same papers for each client</li><li>Your client list stays saved on your device</li><li>Set your own price for your clients</li><li>No Belvoid name on the papers</li><li>Full refund within ${REFUND_DAYS} days</li></ul>
       <p></p><button class="btn btn-line" type="button" data-buy="adviser">Buy for ${MANY}</button></div>
   </div>
   <div class="again"><details><summary>Already paid? Get my pack again</summary>
@@ -150,8 +152,9 @@ ${t.watch.map(([h, p]) => `<h3>${h.replace(/\.$/, "")}</h3><p>${p}</p>`).join("\
 <ol>
 <li>Put up a notice where ${low} give you their details.</li>
 <li>Add a permission form to your admission, registration or booking form. Leave the boxes for offers and photos empty.</li>
-${t.children ? "<li>For anyone under 18, get a parent's or guardian's permission, and note how you checked that they are an adult.</li>\n" : ""}<li>Tell the people already in your records what you hold and how to say stop.</li>
+${t.id === "clinic" ? "<li>For patients under 18, the Rules let a clinic use the details it needs to protect the child's health without this step. For anything else, such as photos or offers, get a parent's permission first.</li>\n" : t.children ? "<li>For anyone under 18, get a parent's or guardian's permission, and note how you checked that they are an adult.</li>\n" : ""}<li>Tell the people already in your records what you hold and how to say stop.</li>
 <li>Decide who answers requests. You must answer complaints within 90 days.</li>
+<li>If an adult with a disability has a lawful guardian, the guardian gives the permission.</li>
 <li>Agree what your staff do if a phone is lost or a file goes to the wrong person. You must tell the affected people and the Board without delay, and send the Board full details within 72 hours.</li>
 </ol>
 <p>The <a href="/dpdp#papers">DPDP Pack</a> has a paper for each of these steps, with your name filled in, in English and Hindi where ${low} will read it. It costs ${ONE}, once.</p>
@@ -193,7 +196,7 @@ ${tradeLinks(t.id)}`
 <h2 id="who">Who you deal with</h2>
 <p>The DPDP Pack is sold by ${OPERATOR.name}, a sole proprietor in India who trades as Belvoid ("we"). You must be 18 or older and allowed to buy for the business.</p>
 <h2 id="get">What you get</h2>
-<p>You get the papers listed on the <a href="/dpdp#papers">DPDP Pack page</a>, filled in with your answers. You can change your answers and make the papers again for ${LICENCE_DAYS} days after you open the pack. Papers you have printed or downloaded are yours to keep using.</p>
+<p>You get the papers listed on the <a href="/dpdp#papers">DPDP Pack page</a>, filled in with your answers. You can change your answers and make the papers again for ${LICENCE_DAYS} days after you pay. Papers you have printed or downloaded are yours to keep using.</p>
 <p>The ${ONE} pack is for one business, including its branches. The ${MANY} pack is for up to ${PLANS.adviser.businesses} client businesses of one adviser. You may edit the papers and charge your own clients. You may not resell the pack itself or publish the paid papers as templates.</p>
 <p>Prices are in Indian rupees and are one-time. No GST is added because we aren't registered for GST.</p>
 <h2 id="delivery">Delivery</h2>

@@ -3,6 +3,7 @@
  *   { op: "notice",  answers }                       free English notice
  *   { op: "order",   plan }                          Razorpay order, INR, no account needed
  *   { op: "verify",  razorpay_order_id, ... }        checkout result -> licence key
+ *   { op: "check",   orderId, check }                licence key if that order was paid after the page lost track of it
  *   { op: "restore", paymentId, contact }            licence key again, on another device
  *   { op: "pack",    key, answers }                  all documents
  *
@@ -38,17 +39,33 @@ async function paidPlan(api, payment) {
   const order = await api("GET", `/orders/${encodeURIComponent(payment.order_id)}`);
   const plan = order.notes?.product === PRODUCT ? PLANS[order.notes.plan] : null;
   if (!plan) throw fail(404, "We can't match that payment to a DPDP Pack.", "NOT_FOUND");
-  if (Number(order.amount) !== plan.paise || Number(payment.amount) !== plan.paise || order.currency !== "INR" || payment.currency !== "INR") throw fail(409, "The amount paid does not match the price.", "AMOUNT");
-  if (Number(payment.amount_refunded) > 0 || payment.refund_status) throw fail(409, "This payment was refunded.", "REFUNDED");
+  // A payment can be larger than its order when the Razorpay account passes its fee on to the buyer.
+  if (Number(order.amount) !== plan.paise || !(Number(payment.amount) >= plan.paise) || order.currency !== "INR" || payment.currency !== "INR") throw fail(409, "The amount paid does not match the price.", "AMOUNT");
+  if (Number(payment.amount_refunded) >= plan.paise || payment.refund_status === "full" || payment.status === "refunded") throw fail(409, "This payment was refunded.", "REFUNDED");
   let status = payment.status;
-  if (status === "authorized") status = (await api("POST", `/payments/${encodeURIComponent(payment.id)}/capture`, { amount: plan.paise, currency: "INR" })).status;
+  if (status === "authorized") {
+    const path = `/payments/${encodeURIComponent(payment.id)}`;
+    // Razorpay refuses a capture when its own automatic capture got there first, so look again before giving up.
+    try { status = (await api("POST", `${path}/capture`, { amount: Number(payment.amount), currency: "INR" })).status; }
+    catch { status = (await api("GET", path)).status; }
+  }
   if (status !== "captured") throw fail(402, "Razorpay has not confirmed this payment yet. Wait a minute, then use Get my pack again.", "PENDING");
   return plan;
 }
 
+/** The licence runs for a year from the payment, however often it is fetched again. */
+async function openPack(api, keySecret, payment) {
+  const plan = await paidPlan(api, payment);
+  const paidAt = Number(payment.created_at) > 0 ? Number(payment.created_at) * 1000 : Date.now();
+  if (paidAt + LICENCE_DAYS * 864e5 <= Date.now()) throw fail(410, "This pack was bought more than a year ago, so it can't be opened again. Papers you printed or downloaded are yours to keep.", "EXPIRED");
+  return { key: signLicence(keySecret, { paymentId: payment.id, plan: plan.id, now: paidAt }), plan: plan.id, paymentId: payment.id };
+}
+const orderCheck = (keySecret, orderId) => hmac(licenceSecret(keySecret), `order:${orderId}`);
+
 const digits = (s) => String(s || "").replace(/\D/g, "").slice(-10);
 export function contactMatches(payment, contact) {
   const c = String(contact || "").trim().toLowerCase();
+  if (c === "void@razorpay.com") return false; // Razorpay's filler when the buyer gave no email
   if (c.includes("@")) return Boolean(payment.email) && String(payment.email).toLowerCase() === c;
   return digits(c).length === 10 && digits(c) === digits(payment.contact);
 }
@@ -56,7 +73,7 @@ export function contactMatches(payment, contact) {
 export async function handleDpdp(req, body, res, { api, keys }) {
   res.setHeader("Cache-Control", "no-store");
   const op = String(body.op || "");
-  const limits = { notice: [40, 600], pack: [60, 600], order: [15, 600], verify: [30, 600], restore: [8, 900] }[op];
+  const limits = { notice: [40, 600], pack: [60, 600], order: [15, 600], verify: [30, 600], check: [60, 600], restore: [8, 900] }[op];
   if (!limits) throw fail(400, "Unknown request.", "BAD_OP");
   if (await enforceRateLimit(req, res, [{ name: "dpdp-" + op, limit: limits[0], windowSec: limits[1] }])) return;
 
@@ -73,15 +90,23 @@ export async function handleDpdp(req, body, res, { api, keys }) {
     const plan = Object.hasOwn(PLANS, String(body.plan)) ? PLANS[body.plan] : null;
     if (!plan) throw fail(400, "Choose a pack to buy.", "BAD_PLAN");
     const order = await api("POST", "/orders", { amount: plan.paise, currency: "INR", receipt: `dpdp_${Date.now()}`, notes: { product: PRODUCT, plan: plan.id } });
-    return res.status(200).json({ orderId: order.id, amount: plan.paise, currency: "INR", keyId, testMode, name: plan.name });
+    return res.status(200).json({ orderId: order.id, check: orderCheck(keySecret, order.id), amount: plan.paise, currency: "INR", keyId, testMode, name: plan.name });
   }
   if (op === "verify") {
     const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = body;
     if (!orderId || !paymentId || !safeEqual(hmac(keySecret, `${orderId}|${paymentId}`), String(signature || ""))) throw fail(400, "The payment could not be confirmed.", "BAD_SIGNATURE");
     const payment = await api("GET", `/payments/${encodeURIComponent(paymentId)}`);
     if (payment.order_id !== orderId) throw fail(409, "The payment does not belong to this order.", "MISMATCH");
-    const plan = await paidPlan(api, payment);
-    return res.status(200).json({ key: signLicence(keySecret, { paymentId, plan: plan.id }), plan: plan.id, paymentId });
+    return res.status(200).json(await openPack(api, keySecret, payment));
+  }
+  if (op === "check") {
+    // UPI buyers leave the browser to pay, and the page may be gone when they come back.
+    const orderId = String(body.orderId || "");
+    if (!/^order_[A-Za-z0-9_]{1,40}$/.test(orderId) || !safeEqual(orderCheck(keySecret, orderId), String(body.check || ""))) throw fail(400, "That order could not be checked.", "BAD_ORDER");
+    const { items = [] } = await api("GET", `/orders/${orderId}/payments`);
+    const payment = items.find((p) => p.status === "captured") || items.find((p) => p.status === "authorized");
+    if (!payment) return res.status(200).json({ paid: false });
+    return res.status(200).json({ paid: true, ...(await openPack(api, keySecret, payment)) });
   }
   // restore
   const paymentId = String(body.paymentId || "").trim();
@@ -90,6 +115,5 @@ export async function handleDpdp(req, body, res, { api, keys }) {
   let payment;
   try { payment = await api("GET", `/payments/${paymentId}`); } catch (e) { throw e.statusCode >= 500 ? e : notFound(); }
   if (!contactMatches(payment, body.contact)) throw notFound();
-  const plan = await paidPlan(api, payment);
-  return res.status(200).json({ key: signLicence(keySecret, { paymentId, plan: plan.id }), plan: plan.id, paymentId });
+  return res.status(200).json(await openPack(api, keySecret, payment));
 }
