@@ -11,7 +11,7 @@ export const START_DATE = { en: "13 May 2027", hi: "13 मई 2027" };
 
 // keep: which row of KEEP applies when the business decides how long to hold it.
 export const ITEMS = {
-  name: { en: "Name", hi: "नाम", why: { en: "To know who we are serving", hi: "यह जानने के लिए कि हम किसकी सेवा कर रहे हैं" }, keep: "customer" },
+  name: { en: "Name", hi: "नाम", why: { en: "To know who we are serving", hi: "यह जानने के लिए कि हम किसे सेवा दे रहे हैं" }, keep: "customer" },
   phone: { en: "Mobile number", hi: "मोबाइल नंबर", why: { en: "To call or message you about your service", hi: "आपकी सेवा के बारे में फ़ोन या मैसेज करने के लिए" }, keep: "customer" },
   email: { en: "Email address", hi: "ईमेल पता", why: { en: "To send bills and information about your service", hi: "बिल और सेवा से जुड़ी जानकारी भेजने के लिए" }, keep: "customer" },
   address: { en: "Address", hi: "पता", why: { en: "For our records, bills or delivery", hi: "रिकॉर्ड, बिल या डिलीवरी के लिए" }, keep: "customer" },
@@ -39,11 +39,11 @@ export const ITEMS = {
 export const SHARES = {
   software: { en: "the company whose billing or management software we use", hi: "वह कंपनी जिसका बिलिंग या प्रबंधन सॉफ़्टवेयर हम इस्तेमाल करते हैं" },
   accountant: { en: "our accountant", hi: "हमारे अकाउंटेंट" },
-  payments: { en: "banks and payment companies", hi: "बैंक और भुगतान कंपनियाँ" },
+  payments: { en: "banks and payment companies", hi: "बैंक व भुगतान कंपनियाँ" },
   courier: { en: "delivery partners", hi: "डिलीवरी करने वाले" },
   lab: { en: "laboratories and doctors involved in your care", hi: "आपके इलाज से जुड़ी लैब और डॉक्टर" },
-  board: { en: "examination boards and education authorities", hi: "परीक्षा बोर्ड और शिक्षा विभाग" },
-  suppliers: { en: "hotels, airlines or other suppliers needed for your booking", hi: "आपकी बुकिंग के लिए ज़रूरी होटल, एयरलाइन या दूसरे सेवा देने वाले" },
+  board: { en: "examination boards and education authorities", hi: "परीक्षा बोर्ड व शिक्षा विभाग" },
+  suppliers: { en: "hotels, airlines or other suppliers needed for your booking", hi: "आपकी बुकिंग के लिए ज़रूरी होटल, एयरलाइन या अन्य सेवा प्रदाता" },
   owners: { en: "property owners or buyers, when you ask us to connect you", hi: "मकान मालिक या ख़रीदार, जब आप हमसे मिलवाने को कहें" }
 };
 
@@ -56,59 +56,75 @@ export const KEEP = {
   bio: "Stop using it the day the person leaves or says no. Then delete it when the 1-year rule below allows"
 };
 
+// What the business does with the details, for rule 3(b)(ii): the goods, services or uses they make possible.
+export const SERVICES = {
+  coaching: { en: "admission, teaching, tests and progress reports", hi: "प्रवेश, पढ़ाई, टेस्ट और प्रगति की जानकारी" },
+  school: { en: "admission, teaching, exams, safety and school records", hi: "प्रवेश, पढ़ाई, परीक्षा, सुरक्षा और स्कूल के रिकॉर्ड" },
+  clinic: { en: "appointments, examination, tests, treatment and follow-up", hi: "अपॉइंटमेंट, जाँच, टेस्ट, इलाज और आगे की देखभाल" },
+  gym: { en: "membership, training and entry to the centre", hi: "सदस्यता, ट्रेनिंग और सेंटर में प्रवेश" },
+  salon: { en: "appointments and hair, skin and beauty services", hi: "अपॉइंटमेंट और बाल, त्वचा व सौंदर्य सेवाएँ" },
+  shop: { en: "sales, bills, home delivery, exchange and repairs", hi: "बिक्री, बिल, होम डिलीवरी, सामान बदलना और मरम्मत" },
+  online: { en: "orders, payment, delivery, returns and customer support", hi: "ऑर्डर, भुगतान, डिलीवरी, वापसी और ग्राहक सहायता" },
+  society: { en: "maintenance bills, security, parking and society records", hi: "मेंटेनेंस बिल, सुरक्षा, पार्किंग और सोसाइटी के रिकॉर्ड" },
+  hotel: { en: "booking, check-in, stay and bills", hi: "बुकिंग, चेक-इन, ठहरना और बिल" },
+  agent: { en: "property search, bookings and the papers they need", hi: "प्रॉपर्टी की तलाश, बुकिंग और उनके लिए ज़रूरी काग़ज़" },
+  office: { en: "the professional work you give us, filings and bills", hi: "आपका सौंपा हुआ काम, फ़ाइलिंग और बिल" }
+};
+export const BOARD_SITE = "dpbi.gov.in";
+
 const T = (id, slug, en, hi, people, items, shares, extra = {}) => ({ id, slug, en, hi, people, items, shares, ...extra });
 export const TRADES = [
-  T("coaching", "coaching-classes", "Coaching or tuition centre", "कोचिंग या ट्यूशन सेंटर", { en: "students and parents", hi: "विद्यार्थी और अभिभावक" },
+  T("coaching", "coaching-classes", "Coaching or tuition centre", "कोचिंग या ट्यूशन सेंटर", { en: "students and parents", hi: "विद्यार्थियों और अभिभावकों" },
     ["name", "phone", "address", "dob", "photo", "parent", "class", "marks", "payment"], ["software", "accountant", "payments"], { children: true, watch: [
       ["Most students are under 18.", "The law treats everyone under 18 as a child. A parent has to say yes, and you have to check that the person saying yes is an adult."],
       ["Topper photos and results need their own permission.", "Putting a student's photo, name or rank on a banner or Instagram is not part of teaching. Ask for it separately, and let the family say no."],
       ["Old enquiry lists count too.", "Numbers collected at school gates or seminars are personal data. Tell people where you got the number and stop messaging when they ask."]] }),
-  T("school", "schools", "School or play school", "स्कूल या प्ले स्कूल", { en: "students and parents", hi: "विद्यार्थी और अभिभावक" },
+  T("school", "schools", "School or play school", "स्कूल या प्ले स्कूल", { en: "students and parents", hi: "विद्यार्थियों और अभिभावकों" },
     ["name", "phone", "address", "dob", "photo", "id_proof", "parent", "marks", "health", "payment"], ["software", "accountant", "board"], { children: true, watch: [
       ["Schools get a narrow exception.", "The Rules allow schools to track attendance and behaviour for education and for the safety of enrolled children. Advertising and publishing photos are outside it."],
       ["Class WhatsApp groups show every parent's number.", "Use a broadcast list or an announcement group where you can, and remove families who have left."],
       ["School apps and bus trackers hold your data for you.", "You stay responsible for what the app company does. Get their promise in writing. The vendor letter in the pack does this."]] }),
-  T("clinic", "clinics", "Clinic, dentist or lab", "क्लिनिक, डेंटिस्ट या लैब", { en: "patients", hi: "मरीज़" },
+  T("clinic", "clinics", "Clinic, dentist or lab", "क्लिनिक, डेंटिस्ट या लैब", { en: "patients", hi: "मरीज़ों" },
     ["name", "phone", "address", "dob", "health", "reports", "payment"], ["software", "lab", "accountant"], { children: true, watch: [
       ["Reports on WhatsApp go wrong easily.", "Confirm the number before you send a report, and send it only to the patient or the person they named."],
       ["Reception is where most leaks happen.", "An open register shows each patient who came before. Turn it away from the counter or use one slip per patient."],
       ["Medical records have their own rules.", "A patient can ask you to delete data, but you may have to keep treatment records for a set time. The pack has a reply for this."]] }),
-  T("gym", "gyms", "Gym, yoga or sports centre", "जिम, योग या स्पोर्ट्स सेंटर", { en: "members", hi: "सदस्य" },
+  T("gym", "gyms", "Gym, yoga or sports centre", "जिम, योग या स्पोर्ट्स सेंटर", { en: "members", hi: "सदस्यों" },
     ["name", "phone", "dob", "photo", "fitness", "payment"], ["software", "payments"], { watch: [
       ["Fingerprint entry needs a second option.", "If a member doesn't want to give a fingerprint, offer a card or a PIN. A yes that has no other choice is weak consent."],
       ["Transformation photos are advertising.", "Before and after pictures need separate written permission that the member can take back."],
       ["Lapsed members can say stop.", "Renewal offers to old members should carry an easy way out, such as replying STOP."]] }),
-  T("salon", "salons", "Salon, spa or beauty parlour", "सैलून, स्पा या ब्यूटी पार्लर", { en: "clients", hi: "ग्राहक" },
+  T("salon", "salons", "Salon, spa or beauty parlour", "सैलून, स्पा या ब्यूटी पार्लर", { en: "clients", hi: "ग्राहकों" },
     ["name", "phone", "skin", "orders", "payment"], ["software", "payments"], { watch: [
       ["Birthday and festival offers are marketing.", "Keep that permission separate from the booking. A client can say no to offers and still get a haircut."],
       ["Client photos belong to the client.", "Ask before you post bridal or hair photos, and take them down when asked."],
       ["Staff who leave may take the client list.", "Keep numbers in the salon's phone or software. The staff promise in the pack covers this."]] }),
-  T("shop", "shops", "Shop or showroom", "दुकान या शोरूम", { en: "customers", hi: "ग्राहक" },
+  T("shop", "shops", "Shop or showroom", "दुकान या शोरूम", { en: "customers", hi: "ग्राहकों" },
     ["name", "phone", "address", "orders", "payment"], ["software", "accountant", "courier", "payments"], { watch: [
       ["You may not need the number.", "Ask for a mobile number only when you use it, for example for a warranty or home delivery. Let a cash customer say no."],
       ["Broadcast lists need a yes.", "Customers who gave a number for a bill did not ask for daily offers. Ask once, and note the answer."],
       ["Credit books are personal data once they are on a phone or computer.", "Don't show one customer's dues to another."]] }),
-  T("online", "online-stores", "Online store or website", "ऑनलाइन स्टोर या वेबसाइट", { en: "customers", hi: "ग्राहक" },
+  T("online", "online-stores", "Online store or website", "ऑनलाइन स्टोर या वेबसाइट", { en: "customers", hi: "ग्राहकों" },
     ["name", "phone", "email", "address", "orders", "payment"], ["software", "courier", "payments"], { watch: [
       ["The notice goes before the button.", "People should see what you collect and why before they press Submit or Pay. Boxes for offers must start empty."],
       ["Ad and analytics tags share data.", "List them, and load them only after the visitor agrees if they follow people around."],
       ["Leaving must be as easy as joining.", "If joining your list takes one tap, stopping should too."]] }),
-  T("society", "housing-societies", "Housing society or RWA", "हाउसिंग सोसाइटी या RWA", { en: "residents and visitors", hi: "निवासी और आगंतुक" },
+  T("society", "housing-societies", "Housing society or RWA", "हाउसिंग सोसाइटी या RWA", { en: "residents and visitors", hi: "निवासियों और आगंतुकों" },
     ["name", "phone", "email", "family", "vehicle", "visitors", "payment"], ["software", "accountant"], { cctv: true, watch: [
       ["The gate register is open to everyone.", "Each visitor can read the names and numbers above. Use slips or a covered page."],
       ["Don't name people who owe money in a big group.", "Send dues to the flat concerned. Use a notice only where your bye-laws ask for it."],
       ["Decide who may watch CCTV.", "Name two people, write down each time footage is shared, and don't post clips in the residents' group."]] }),
-  T("hotel", "hotels", "Hotel, guest house or PG", "होटल, गेस्ट हाउस या पीजी", { en: "guests", hi: "अतिथि" },
+  T("hotel", "hotels", "Hotel, guest house or PG", "होटल, गेस्ट हाउस या पीजी", { en: "guests", hi: "अतिथियों" },
     ["name", "phone", "address", "id_proof", "travel", "payment"], ["software", "payments", "accountant"], { cctv: true, watch: [
       ["Guest records are asked for by law.", "You can keep what the police or local rules ask for. Tell the guest that this is the reason."],
       ["ID photos on a personal phone are a risk.", "Take copies on the hotel's device only and delete them from chats."],
       ["Aadhaar is not the only ID.", "Accept another valid ID, or a masked Aadhaar copy that hides the first eight digits."]] }),
-  T("agent", "property-and-travel-agents", "Property or travel agent", "प्रॉपर्टी या ट्रैवल एजेंट", { en: "clients", hi: "ग्राहक" },
+  T("agent", "property-and-travel-agents", "Property or travel agent", "प्रॉपर्टी या ट्रैवल एजेंट", { en: "clients", hi: "ग्राहकों" },
     ["name", "phone", "email", "requirement", "id_proof", "travel", "payment"], ["suppliers", "owners", "accountant"], { watch: [
       ["Bought lead lists are the biggest risk.", "You can't show that those people agreed to hear from you. Build your own list, with a yes from each person."],
       ["Passport and ID scans pile up in WhatsApp.", "Move them to one folder and clear the chats after the booking."],
       ["Ask before you pass a number on.", "Tell the client which owner, builder or hotel will get their details."]] }),
-  T("office", "accountants-and-offices", "CA, lawyer, consultant or office", "सीए, वकील, सलाहकार या ऑफ़िस", { en: "clients", hi: "ग्राहक" },
+  T("office", "accountants-and-offices", "CA, lawyer, consultant or office", "सीए, वकील, सलाहकार या ऑफ़िस", { en: "clients", hi: "ग्राहकों" },
     ["name", "phone", "email", "address", "tax", "id_proof", "payment"], ["software", "accountant"], { watch: [
       ["You hold data about your clients' staff and families too.", "Payroll sheets and returns contain other people's details. Give access only to those doing the work."],
       ["Shared passwords are a leak waiting to happen.", "Don't keep client logins in a common Excel file. Use a password manager and remove people who leave."],
