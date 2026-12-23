@@ -8,7 +8,7 @@
  *     (noindex), with the assets those pages need.
  *   - Every other page (Studio, edit, create, explore, tools, books, proof, ...) answers 410 Gone with
  *     X-Robots-Tag: noindex, nofollow, so search engines drop the consumer pages.
- *   - Every /api/* call answers 503 JSON, except the Razorpay webhook, which must keep working so refunds
+ *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop) and the Razorpay webhook, which must keep working so refunds
  *     and auto-pay stop/cancel events from earlier Studio customers are still recorded.
  *
  * ENABLE_LEGACY_SITE=1 (Vercel env) switches back to the old behaviour: the consumer site, still paused by
@@ -44,6 +44,9 @@ const VENDOR = {
   "/gantt/docs": "/guard/gantt/docs.html",
   "/gantt/privacy": "/guard/gantt/privacy.html",
   "/gantt/terms": "/guard/gantt/terms.html",
+  "/dpdp": "/guard/dpdp/index.html",
+  ...Object.fromEntries(["hindi", "coaching-classes", "schools", "clinics", "gyms", "salons", "shops", "online-stores", "housing-societies", "hotels",
+    "property-and-travel-agents", "accountants-and-offices", "terms", "privacy"].map((p) => [`/dpdp/${p}`, `/guard/dpdp/${p}.html`])),
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
   "/llms.txt": "/guard/llms.txt"
@@ -164,6 +167,7 @@ function vendorSite(request) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (isWebhook(path, url)) return NEXT();
+  if (path === "/api/dpdp") return NEXT();   // DPDP Pack shop (api/_lib/dpdp-shop.js)
   if (path === "/api" || path.startsWith("/api/")) return apiPaused(request);
   if (VENDOR[path]) return rewrite(request, VENDOR[path]);
   if (LEGACY_LEGAL[path]) return rewrite(request, LEGACY_LEGAL[path], { "X-Robots-Tag": NOINDEX });
