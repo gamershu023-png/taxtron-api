@@ -94,6 +94,31 @@ class Damage(unittest.TestCase):
         self.assertEqual(fonts.lost_letters(pdf), [])
 
 
+class Siblings(unittest.TestCase):
+    def test_letters_are_learned_from_another_subset_of_the_same_font(self):
+        import io
+        from fontTools.ttLib import TTFont
+        pdf, D, N, A = pikepdf.new(), pikepdf.Dictionary, pikepdf.Name, pikepdf.Array
+        path = fonts.FONT_DIR + "/LiberationSans-Regular.ttf"
+        tt = TTFont(path)
+        order, cmap = tt.getGlyphOrder(), tt.getBestCmap()
+        width = lambda ch: round(tt["hmtx"][cmap[ord(ch)]][0] * 1000 / tt["head"].unitsPerEm)
+        with open(path, "rb") as f:
+            simple = pdf.make_stream(f.read())
+        del tt["cmap"]                                          # this copy no longer says what its glyphs mean
+        buf = io.BytesIO()
+        tt.save(buf)
+        pdf.Root.F1 = pdf.make_indirect(D(Type=N.Font, Subtype=N.TrueType, BaseFont=N("/AAAAAA+Sans"), Encoding=N.WinAnsiEncoding, FirstChar=32,
+                                          Widths=A([width(chr(c)) for c in range(32, 127)]), FontDescriptor=D(FontFile2=simple)))
+        cids = [order.index(cmap[ord(ch)]) for ch in "Fee 2"]
+        desc = pdf.make_indirect(D(Type=N.Font, Subtype=N.CIDFontType2, BaseFont=N("/BBBBBB+Sans"), CIDToGIDMap=N.Identity, FontDescriptor=D(FontFile2=pdf.make_stream(buf.getvalue())),
+                                   W=A([x for c, ch in zip(cids, "Fee 2") for x in (c, A([width(ch)]))])))
+        pdf.Root.F2 = pdf.make_indirect(D(Type=N.Font, Subtype=N.Type0, BaseFont=N("/BBBBBB+Sans"), Encoding=N("/Identity-H"), DescendantFonts=A([desc])))
+        fonts.repair_fonts(pdf)
+        known = fonts._known_wide(pdf.Root.F2)
+        self.assertEqual("".join(known[c] for c in cids), "Fee 2")
+
+
 class Agenda(unittest.TestCase):
     """Council agendas put their headings inside numbered lists, where the tagger does not look."""
     ITEMS = ("CALL TO ORDER", "APPROVAL OF MINUTES", "PUBLIC COMMENT", "WATER RATES", "ADJOURNMENT")

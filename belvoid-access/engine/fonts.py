@@ -201,21 +201,52 @@ def _to_unicode(pdf, full, size):
         f"<{'0' * h}> <{'F' * h}>\nendcodespacerange\n" + body + "\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend").encode())
 
 
-def _complete_unicode(pdf, font, desc):
+def _shape(tt, glyph):
+    """The drawing of a letter: outline and width. Two subsets of one font give the same letter the same drawing."""
+    points, ends, _ = tt["glyf"][glyph].getCoordinates(tt["glyf"])
+    return tuple(points), tuple(ends), round(tt["hmtx"][glyph][0] * 1000 / tt["head"].unitsPerEm)
+
+
+def _sibling_letters(pdf):
+    """{font name without its subset tag: {drawing: letter}} from fonts in this file that do say what their letters are."""
+    out = {}
+    for o in pdf.objects:
+        if not isinstance(o, Dictionary) or o.get("/Type") != Name.Font or o.get("/Subtype") != Name.TrueType or "/FontFile2" not in o.get("/FontDescriptor", {}):
+            continue
+        try:
+            tt = TTFont(io.BytesIO(o.FontDescriptor.FontFile2.read_bytes()), lazy=True)
+            tables = {(t.platformID, t.platEncID): t.cmap for t in tt["cmap"].tables} if "cmap" in tt else {}
+            mine = out.setdefault(str(o.BaseFont).lstrip("/").split("+")[-1], {})
+            first = int(o.get("/FirstChar", 0))
+            for code, text in _known_simple(o).items():
+                if not 0 <= code - first < len(o.Widths) or not float(o.Widths[code - first]) or len(text) != 1 or text in "\xa0\xad":
+                    continue                                                # not used, so the subset may not hold it
+                glyph = tables.get((3, 1), {}).get(ord(text)) or tables.get((1, 0), {}).get(code)
+                if glyph and glyph != ".notdef":
+                    key = _shape(tt, glyph)
+                    mine[key] = text if mine.get(key, text) == text else None   # two letters drawn alike: do not guess
+        except Exception:                                                   # a damaged sibling teaches nothing
+            continue
+    return out
+
+
+def _complete_unicode(pdf, font, desc, siblings):
     """Add missing letter meanings, but only ones the embedded font itself states."""
     fd = desc.get("/FontDescriptor", {})
     if font.get("/Encoding") != Name("/Identity-H") or "/FontFile2" not in fd or desc.get("/CIDToGIDMap", Name.Identity) != Name.Identity:
         return False
     tt = TTFont(io.BytesIO(fd.FontFile2.read_bytes()), lazy=True)
-    if "cmap" not in tt:
-        return False
-    order, best = tt.getGlyphOrder(), tt.getBestCmap() or {}
+    order, best = tt.getGlyphOrder(), (tt.getBestCmap() or {}) if "cmap" in tt else {}
     rev = {}
     for u, g in best.items():
         rev.setdefault(g, u)
     have = _read_cmap(font.ToUnicode.read_bytes()) if "/ToUnicode" in font else {}
     bad = lambda t: not t or t[0] in "\x00\ufeff\ufffe"
     add = {c: chr(rev[order[c]]) for c in _cid_widths(desc) if c < len(order) and order[c] in rev and bad(have.get(c))}
+    alike = siblings().get(str(font.BaseFont).lstrip("/").split("+")[-1], {}) if any(bad(have.get(c)) and c not in add for c in _cid_widths(desc)) else {}
+    for c in _cid_widths(desc) if alike else ():
+        if 0 < c < len(order) and c not in add and bad(have.get(c)) and alike.get(_shape(tt, order[c])):
+            add[c] = alike[_shape(tt, order[c])]
     if not add:
         return False
     font.ToUnicode = _to_unicode(pdf, {c: t for c, t in {**have, **add}.items() if not bad(t)}, 2)
@@ -243,6 +274,10 @@ def _known_simple(font):
     return known
 
 
+def _known_wide(font):
+    return {c: t for c, t in (_read_cmap(font.ToUnicode.read_bytes()) if "/ToUnicode" in font else {}).items() if t and t[0] not in "\x00\ufeff\ufffe"}
+
+
 def lost_letters(pdf):
     """Letters that are drawn correctly but have no meaning in the file, with the words around them. A person can read the page and say which letter it is."""
     out, cache = {}, {}
@@ -256,14 +291,17 @@ def lost_letters(pdf):
                 font, known = kept.pop()
             elif op == "Tf":
                 font = table.get(str(args[0]))
-                if font is None or font.get("/Subtype") != Name.TrueType or "/ToUnicode" not in font:
+                wide = font is not None and font.get("/Encoding") == Name("/Identity-H")
+                if font is None or not (wide or (font.get("/Subtype") == Name.TrueType and "/ToUnicode" in font)):
                     font = None
                     continue
                 key = font.objgen if font.is_indirect else (n, str(args[0]))
-                known = cache.setdefault(key, _known_simple(font))
+                known = cache.setdefault(key, _known_wide(font) if wide else _known_simple(font))
             elif op in ("Tj", "TJ", "'") and font is not None:
                 raw = b"".join(bytes(x) for x in (args[0] if op == "TJ" else [args[0]]) if isinstance(x, String))
-                gone = {c for c in raw if not known.get(c)}
+                if font.get("/Subtype") == Name.Type0:
+                    raw = [raw[i] << 8 | raw[i + 1] for i in range(0, len(raw) - 1, 2)]
+                gone = {c for c in raw if c and not known.get(c)}
                 for c in gone:
                     at = out.setdefault((str(font.BaseFont)[1:], c), {"font": str(font.BaseFont)[1:], "code": c, "page": n, "words": []})
                     words = "".join(known.get(x) or ("\u25a1" if x == c else "?") for x in raw).strip()
@@ -276,10 +314,11 @@ def give_letters(pdf, answers):
     """answers: {"Font+Name:15": "N"} from a person who looked at the page."""
     n = 0
     for o in pdf.objects:
-        if isinstance(o, Dictionary) and o.get("/Type") == Name.Font and o.get("/Subtype") == Name.TrueType and "/ToUnicode" in o:
+        wide = isinstance(o, Dictionary) and o.get("/Encoding") == Name("/Identity-H")
+        if isinstance(o, Dictionary) and o.get("/Type") == Name.Font and (wide or (o.get("/Subtype") == Name.TrueType and "/ToUnicode" in o)):
             mine = {int(k.rsplit(":", 1)[1]): v for k, v in answers.items() if k.rsplit(":", 1)[0] == str(o.BaseFont)[1:] and v}
             if mine:
-                o.ToUnicode = _to_unicode(pdf, {**{c: t for c, t in _known_simple(o).items() if t}, **mine}, 1)
+                o.ToUnicode = _to_unicode(pdf, {**{c: t for c, t in (_known_wide(o) if wide else _known_simple(o)).items() if t}, **mine}, 2 if wide else 1)
                 n += len(mine)
     return n
 
@@ -301,7 +340,12 @@ def broken_letters(pdf):
 
 def repair_fonts(pdf):
     done = {"embedded": 0, "widths": 0, "cidset": 0, "unicode": 0, "encoding": 0, "skipped": []}
-    todo = list(pdf.objects)
+    todo, learned = list(pdf.objects), []
+
+    def siblings():
+        if not learned:
+            learned.append(_sibling_letters(pdf))
+        return learned[0]
     todo += [d for o in todo if isinstance(o, Dictionary) and o.get("/Subtype") == Name.Type0
              for d in o.get("/DescendantFonts", []) if not d.is_indirect]   # fonts written in place
     for o in todo:
@@ -319,7 +363,7 @@ def repair_fonts(pdf):
                     o.CIDToGIDMap = Name.Identity     # already the default meaning when absent
                 done["widths"] += _sync_advances(o)
             elif sub == Name.Type0:
-                done["unicode"] += _complete_unicode(pdf, o, o.DescendantFonts[0])
+                done["unicode"] += _complete_unicode(pdf, o, o.DescendantFonts[0], siblings)
             elif sub in (Name.Type1, Name.TrueType, Name.MMType1):
                 fd = o.get("/FontDescriptor")
                 if fd is not None and sub == Name.TrueType:
