@@ -33,6 +33,12 @@ const VENDOR = {
   "/compare": "/guard/compare.html",
   "/roadmap": "/guard/roadmap.html",
   "/changelog": "/guard/changelog.html",
+  "/pdf-repair": "/guard/pdf-repair/index.html",
+  "/pdf-repair/terms": "/guard/pdf-repair/terms.html",
+  "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html",
+  "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
+  "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html",
+  "/pdf-repair/contact": "/guard/pdf-repair/contact.html",
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
   "/llms.txt": "/guard/llms.txt"
