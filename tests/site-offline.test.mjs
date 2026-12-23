@@ -59,6 +59,9 @@ const api = req("/api/ai-assist", { method: "POST" });
 assert.equal(api.status, 503);
 assert.equal((await api.json()).code, "SITE_OFFLINE");
 assert.equal(req("/api/create-export-order", { method: "POST" }).status, 503);
+assert.ok(pass(req("/api/dpdp", { method: "POST" })), "the DPDP Pack shop is open");
+assert.ok(!pass(req("/api/export-payment?action=dpdp", { method: "POST" })));
+for (const p of (await import("../scripts/build-guard.mjs")).DPDP_PAGES) assert.equal(target(req(p.path)), "/guard/" + p.file, p.path + " is routed");
 assert.ok(pass(req("/api/razorpay-webhook", { method: "POST" })));
 assert.ok(pass(req("/api/export-payment?action=webhook", { method: "POST" })));
 assert.ok(!pass(req("/api/export-payment?action=create-order", { method: "POST" })));
@@ -99,7 +102,7 @@ const ids = Object.fromEntries(PAGES.map((p) => [p.path, new Set([...OUTPUTS[p.f
 for (const p of PAGES) {
   for (const [, href] of OUTPUTS[p.file].matchAll(/href="(\/[^"]*)"/g)) {
     if (href.startsWith("/guard/") || href.startsWith("/legacy/")) continue;
-    const [path, hash] = href.split("#");
+    const [full, hash] = href.split("#"), path = full.split("?")[0];
     assert.ok(ids[path || "/"], `${p.file}: link ${href} goes to a page that exists`);
     if (hash) assert.ok(ids[path || "/"].has(hash), `${p.file}: anchor ${href} exists`);
   }
