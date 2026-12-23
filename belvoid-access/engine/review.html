@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Review a repaired PDF</title><style>
+:root{color-scheme:light;--ink:#18212c;--soft:#526070;--line:#d3dae1;--fill:#f2f5f8;--act:#14589c}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:#fff}
+header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;flex:1;min-width:200px;overflow-wrap:anywhere}h2{font-size:22px;margin:0 0 4px}p{margin:0 0 12px;color:var(--soft)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,44%);gap:32px;padding:24px;max-width:1500px;margin:auto}
+section{margin:0 0 44px}#view{position:sticky;top:84px;align-self:start}#view img{width:100%;max-height:calc(100vh - 140px);object-fit:contain;object-position:top;border:1px solid var(--line);background:var(--fill)}
+.row{display:flex;gap:12px;align-items:center;padding:8px;border-bottom:1px solid var(--line);flex-wrap:wrap}.row .t{flex:1;min-width:180px;overflow-wrap:anywhere}.row:focus-within,.row:hover{background:var(--fill)}
+.flag{color:#8a4b00;font-size:14px;display:block}button,select,input,textarea{font:inherit;color:inherit}select,input[type=text],textarea{border:1px solid #8996a4;border-radius:4px;padding:6px 8px;background:#fff}textarea{width:100%;min-height:76px}
+button{border:1px solid #8996a4;background:#fff;border-radius:4px;padding:6px 12px;cursor:pointer}button.main{background:var(--act);border-color:var(--act);color:#fff}button.main:disabled{background:#718096;border-color:#718096;cursor:not-allowed}
+:focus-visible{outline:3px solid #14589c;outline-offset:2px}.pic{padding:16px 0;border-bottom:1px solid var(--line)}.pic img{max-width:100%;max-height:220px;border:1px solid var(--line);display:block;margin:8px 0}
+pre{white-space:pre-wrap;background:var(--fill);padding:12px;margin:8px 0;max-height:280px;overflow:auto;font-size:14px}label.ok{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-weight:600}label.ok input{margin-top:6px}
+table{border-collapse:collapse;font-size:14px}td{border:1px solid var(--line);padding:4px 8px}#left{font-size:14px;color:var(--soft)}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:16px}#view{position:static;order:-1}#view img{max-height:50vh}}
+</style></head><body><header><h1 id="name"></h1><span id="left" role="status"></span><label>Your name <input type="text" id="who" autocomplete="name"></label><button class="main" id="save">Save my answers</button></header>
+<main><div id="work"></div><aside id="view" aria-label="Page picture"><p id="cap"></p><img id="big" alt=""></aside></main><script>
+const D=/*DATA*/null,$=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null));return e},work=document.getElementById("work"),conf={},levels=["H1","H2","H3","H4","H5","H6"];
+document.getElementById("name").textContent=D.file;
+const show=p=>{if(!D.images[p])return;big.src="data:image/jpeg;base64,"+D.images[p];big.alt="Page "+p+" of the document";cap.textContent="Page "+p};
+const pg=p=>$("button",{type:"button",textContent:"Page "+(p??"?"),disabled:!D.images[p],onclick:()=>show(p)});
+const pick=(v,none,name)=>{const s=$("select",{ariaLabel:name});for(const o of[...levels,none])s.append($("option",{value:o===none?"P":o,textContent:o===none?none:"Heading "+o[1]}));s.value=v;return s};
+const part=(id,title,help,body,okText)=>{const c=$("input",{type:"checkbox",onchange:left});conf[id]=c;work.append($("section",{},$("h2",{textContent:title}),$("p",{textContent:help}),...body,$("label",{className:"ok"},c,okText)))};
+const near=(r,p)=>{r.addEventListener("focusin",()=>show(p));return r};
+const heads=D.outline.map(h=>{const v=D.draft.headings?.[h.n]??"H"+(h.better??h.level);const s=pick(v,"Not a heading","Level for "+h.text);return{h,s,row:near($("div",{className:"row"},$("span",{className:"t"},h.text||"(kept from the author)",h.flag?$("span",{className:"flag",textContent:"Doubtful: "+h.flag}):null,h.better?$("span",{className:"flag",textContent:"Was heading "+h.level+". Changed to match its number."}):null),s,pg(h.page)),h.page)}});
+const drafted=x=>D.draft.promote?.find(p=>p.page===x.page&&p.text===x.text);
+const sugg=D.suggested.map(x=>{const d=drafted(x);const s=pick(D.draft.promote?(d?.role??"P"):x.sure?x.role:"P","Not a heading","Level for "+x.text);return{x,s,row:near($("div",{className:"row"},$("span",{className:"t"},(x.label?x.label+" ":"")+x.text),s,pg(x.page)),x.page)}});
+const added=[],addT=$("input",{type:"text",id:"addt"}),addP=$("input",{type:"number",min:1,id:"addp",style:"width:72px"}),addB=$("button",{textContent:"Add"}),addL=$("div");
+addB.onclick=()=>{const text=addT.value.trim(),page=+addP.value;if(!text||!page)return;const s=pick("H2","Not a heading","Level for "+text),x={x:{page,text},s};added.push(x);addL.append($("div",{className:"row"},$("span",{className:"t"},text),s,"Page "+page));addT.value="";addT.focus()};
+part("headings","Headings","Headings let people jump around the page. Give each one the level it has on the page.",[...heads.map(x=>x.row),sugg.length?$("p",{textContent:"These look like headings that were missed. The ones we are sure about are already set."}):null,...sugg.map(x=>x.row),addL,$("div",{className:"row"},$("label",{className:"t",htmlFor:"addt"},"Another heading we missed. Copy its words exactly.",addT),$("label",{htmlFor:"addp"},"Page ",addP),addB)],"The headings match the pages, and none are missing");
+if(D.tables.length)part("tables","Tables","Check that the first row holds the column names.",D.tables.map(t=>{const tr=$("tr");t.first_row.forEach(c=>tr.append($("td",{textContent:c||"(empty)"})));return $("div",{className:"row"},$("div",{className:"t"},$("table",{},tr),$("span",{className:"flag",textContent:t.headers?"":"No column names are marked"}),t.rows+" rows"),pg(t.page))}),"The tables read correctly");
+const pics=D.pictures.map(v=>{const d=D.draft.pictures?.[v.id]??"";const t=$("textarea",{value:d==="decorative"?"":d,ariaLabel:"Description of picture "+v.id,oninput:left}),c=$("input",{type:"checkbox",checked:d==="decorative",onchange(){t.disabled=c.checked;left()}});t.disabled=c.checked;return{v,t,c,row:near($("div",{className:"pic"},pg(v.page),v.data?$("img",{src:"data:image/png;base64,"+v.data,alt:"Picture "+v.id+" to describe"}):$("p",{textContent:"See the page picture."}),t,$("label",{},c," Decoration only, skip it")),v.page)}});
+if(pics.length)work.append($("section",{},$("h2",{textContent:"Pictures"}),$("p",{textContent:"Say what a person needs to know from the picture. For a chart, give the numbers."}),...pics.map(p=>p.row)));
+if(D.scans.length)part("scans","Scanned pages","Compare the words with the page. If words are wrong, do not tick the box. Tell us the page.",D.scans.map(s=>near($("div",{className:"pic"},pg(s.page),$("pre",{textContent:s.text||"(no words found)",tabIndex:0})),s.page)),"The words match the scanned pages");
+if(D.forms)part("forms","Form fields","Open the repaired PDF and move through the form with the Tab key.",[],"The form works with the keyboard and each field is announced");
+if(D.machine.length)work.append($("section",{},$("h2",{textContent:"Still to repair"}),$("ul",{},...D.machine.map(m=>$("li",{textContent:m})))));
+function open(){return Object.values(conf).filter(c=>!c.checked).length+pics.filter(p=>!p.c.checked&&!p.t.value.trim()).length}
+function left(){const n=open();document.getElementById("left").textContent=n?n+" left to check":"Everything is checked"}
+save.onclick=()=>{if(!who.value.trim()){who.focus();document.getElementById("left").textContent="Add your name first";return}
+const a={reviewer:who.value.trim(),date:new Date().toISOString().slice(0,10),confirmed:Object.keys(conf).filter(k=>conf[k].checked),headings:{},promote:[],pictures:{}};
+heads.forEach(({h,s})=>{if(s.value!=="H"+h.level)a.headings[h.n]=s.value});[...sugg,...added].forEach(({x,s})=>{if(s.value!=="P")a.promote.push({page:x.page,text:x.text,role:s.value})});pics.forEach(({v,t,c})=>{const d=c.checked?"decorative":t.value.trim();if(d)a.pictures[v.id]=d});
+const u=URL.createObjectURL(new Blob([JSON.stringify(a,null,1)],{type:"application/json"}));$("a",{href:u,download:D.file+"-answers.json"}).click();setTimeout(()=>URL.revokeObjectURL(u),1e4)};
+left();show(Object.keys(D.images)[0]);
+</script></body></html>
