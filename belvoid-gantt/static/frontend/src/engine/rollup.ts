@@ -8,6 +8,8 @@ export interface Rollup {
   /** 0-100. Parents: average of their children, weighted by size. */
   progress: Float32Array;
   childCount: Int32Array;
+  /** Size in hours, from estimates or bar lengths. Parents: sum of their children. */
+  weight: Float64Array;
 }
 
 /** Bottom-up spans and progress for every level of the hierarchy. */
@@ -64,5 +66,5 @@ export function computeRollup(
     childProgress[p]! += weight[i]! * progress[i]!;
     if (--waiting[p]! === 0) queue[length++] = p;
   }
-  return { start, end, progress, childCount };
+  return { start, end, progress, childCount, weight };
 }

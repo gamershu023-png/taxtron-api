@@ -17,6 +17,8 @@ export interface ChartTheme {
   weekend: string;
   selected: string;
   staged: string;
+  /** Fixed order, checked for colour blindness. No red: that means critical. */
+  categories: readonly string[];
 }
 
 /** The spec's palette. Exports always use it, so that a printout is never dark. */
@@ -39,9 +41,10 @@ export const LIGHT_THEME: ChartTheme = {
   weekend: '#F1F2F4',
   selected: '#E9F2FF',
   staged: '#B65C02',
+  categories: ['#257DE0', '#F47230', '#00B894', '#F2A600', '#EE7FAC', '#008A17', '#6A4CE2'],
 };
 
-const DARK_THEME: ChartTheme = {
+export const DARK_THEME: ChartTheme = {
   surface: '#1D2125',
   sunken: '#161A1D',
   border: '#38414A',
@@ -60,6 +63,7 @@ const DARK_THEME: ChartTheme = {
   weekend: '#22272B',
   selected: '#1C2B41',
   staged: '#F5CD47',
+  categories: ['#338CED', '#E76624', '#00A888', '#D28E05', '#E24D8B', '#0AAC23', '#9887EF'],
 };
 
 export function currentTheme(): ChartTheme {

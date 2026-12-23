@@ -20,9 +20,10 @@ interface Props {
   onSettings: () => void;
   onExport: (kind: ExportKind) => void;
   onUndoApply: () => void;
+  onToday: () => void;
 }
 
-export function Toolbar({ state, conflicts, onSource, onSettings, onExport, onUndoApply }: Props) {
+export function Toolbar({ state, conflicts, onSource, onSettings, onExport, onUndoApply, onToday }: Props) {
   const exportRef = useRef<HTMLDetailsElement>(null);
   const isReady = state.tasks.length > 0;
   const schedule = store.schedule();
@@ -54,26 +55,31 @@ export function Toolbar({ state, conflicts, onSource, onSettings, onExport, onUn
           </button>
         ))}
       </div>
+      <button type="button" onClick={onToday} disabled={!isReady} title="Scroll to today">
+        Today
+      </button>
       <Toggle on={state.showCritical} onClick={() => store.toggle('showCritical')} title="Show the tasks that decide the end date in red">
         Critical path
       </Toggle>
       <Toggle on={state.autoCascade} onClick={() => store.toggle('autoCascade')} title="Moving a task pushes everything that depends on it">
         Auto-cascade
       </Toggle>
-      <select
-        aria-label="Baseline"
-        value={state.showBaseline ? (state.activeBaseline?.meta.id ?? '') : ''}
-        disabled={!isReady || state.baselines.length === 0}
-        title={state.baselines.length === 0 ? 'Save a baseline in Settings first' : 'Compare with a saved baseline'}
-        onChange={(event) => void store.showBaselineOf(event.target.value || null)}
-      >
-        <option value="">{state.baselines.length === 0 ? 'No baselines' : 'Baseline: off'}</option>
-        {state.baselines.map((baseline) => (
-          <option key={baseline.id} value={baseline.id}>
-            {baseline.name}
-          </option>
-        ))}
-      </select>
+      {state.baselines.length > 0 && (
+        <select
+          aria-label="Baseline"
+          value={state.showBaseline ? (state.activeBaseline?.meta.id ?? '') : ''}
+          disabled={!isReady}
+          title="Compare with a saved baseline"
+          onChange={(event) => void store.showBaselineOf(event.target.value || null)}
+        >
+          <option value="">Baseline: off</option>
+          {state.baselines.map((baseline) => (
+            <option key={baseline.id} value={baseline.id}>
+              {baseline.name}
+            </option>
+          ))}
+        </select>
+      )}
       <Toggle on={state.showWorkload} onClick={() => store.toggle('showWorkload')} title="Show hours per person and day">
         Workload
       </Toggle>

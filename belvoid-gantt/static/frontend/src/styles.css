@@ -122,6 +122,30 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .banner.is-warning { background: var(--warning-bg); }
 
+/* Plan summary and filters */
+.summary-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 5px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.summary-bar .spacer { flex: 1; }
+.summary-bar button, .summary-bar select { height: 26px; padding: 0 8px; }
+.summary-bar select { max-width: 160px; }
+.chip.is-late:not([aria-pressed='true']) { background: var(--danger-bg); color: var(--danger); }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.legend li { display: flex; align-items: center; gap: 5px; max-width: 130px; color: var(--subtle); }
+.swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.bar-tooltip {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
 /* Chart */
 .gantt { position: relative; overflow: hidden; }
 .gantt-body { position: relative; display: flex; }
@@ -154,9 +178,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 .tree-row:hover { background: var(--hover); }
 .tree-row.is-selected { background: var(--selected); }
 .tree-row.is-parent .ellipsis { font-weight: 600; }
-.cell-issue { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
+.cell-issue { padding-right: 10px; display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
 .cell-days { flex: none; width: 44px; padding-right: 8px; text-align: right; color: var(--subtle); font-size: 12px; }
 .cell-days.is-staged { color: var(--danger); font-weight: 600; }
+.cell-date { flex: none; width: 88px; color: var(--subtle); font-size: 12px; white-space: nowrap; }
+.cell-date.over { color: var(--danger); font-weight: 600; }
 .cell-person { flex: none; width: 32px; }
 .cell-status { flex: none; width: 92px; display: flex; }
 button.chevron, span.chevron { flex: none; width: 20px; height: 20px; padding: 0; border: 0; background: none; }

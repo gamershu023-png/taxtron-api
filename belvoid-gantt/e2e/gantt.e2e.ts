@@ -327,6 +327,82 @@ describe('details, links, baselines and exports', () => {
   });
 });
 
+describe('plan summary, filters and colours', () => {
+  it('counts what needs attention and filters by it', async () => {
+    jira.issues.get('KAN-3')!.due = day(-2);
+    const app = await open();
+    await ready(app);
+    const bar = await text(app, '.summary-bar');
+    expect(bar).toContain('11 Jan 2027');
+    expect(bar).toMatch(/1\s*overdue/);
+    expect(bar).toMatch(/2\s*unscheduled/);
+    await app.page.getByRole('button', { name: /unscheduled/ }).click();
+    expect(await app.page.locator('.tree-row').count()).toBe(2);
+    // Scheduling one stages it; it stays in sight until it is applied.
+    await row(app, 'KAN-12').click();
+    await app.page.getByRole('button', { name: '+ Schedule' }).click();
+    expect(await app.page.locator('.tree-row').count()).toBe(2);
+    expect(await text(app, '.summary-bar')).toMatch(/1\s*unscheduled/);
+    await app.page.getByRole('button', { name: /unscheduled/ }).click();
+    await app.page.getByLabel('Person').selectOption({ label: 'Mina Lee' });
+    expect(await app.page.locator('.tree-row').count()).toBe(4); // two issues and their epics
+    await app.page.getByRole('button', { name: /overdue/ }).click();
+    await app.page.getByRole('button', { name: 'Clear search and filters' }).click();
+    expect(await app.page.locator('.tree-row').count()).toBe(12);
+    expect(app.problems).toEqual([]);
+  });
+
+  it('colours by person, shows date columns and bar details, and remembers the choice', async () => {
+    jira.issues.get('KAN-3')!.due = day(-2);
+    const app = await open();
+    await ready(app);
+    await app.page.getByLabel('Colour bars by').selectOption('person');
+    expect(await text(app, '.legend')).toContain('Dev Patel');
+    await app.page.getByRole('button', { name: 'Dates' }).click();
+    expect(await row(app, 'KAN-4').innerText()).toContain('25 Dec 2026');
+    const bar = await barPoint(app, 'KAN-3', day(-5));
+    await app.page.mouse.move(bar.x, bar.y);
+    expect(await text(app, '.bar-tooltip')).toContain('2 work days late');
+    await shot(app, '13-by-person');
+    await app.page.reload();
+    await ready(app);
+    expect(await app.page.getByLabel('Colour bars by').inputValue()).toBe('person');
+    expect(await row(app, 'KAN-4').innerText()).toContain('25 Dec 2026');
+    expect(app.problems).toEqual([]);
+  });
+
+  it('moves and resizes bars with the keyboard, over weekends in both directions', async () => {
+    const app = await open();
+    await ready(app);
+    await row(app, 'KAN-8').click(); // 4 to 5 January, Monday and Tuesday
+    await app.page.locator('.tree').focus();
+    await app.page.keyboard.press('Alt+ArrowLeft');
+    expect(await app.page.getByLabel('Start', { exact: true }).inputValue()).toBe('2027-01-01');
+    expect(await app.page.getByLabel('Due', { exact: true }).inputValue()).toBe('2027-01-04');
+    await app.page.locator('.tree').focus();
+    await app.page.keyboard.press('Alt+ArrowRight');
+    expect(await app.page.locator('.sandbox').count()).toBe(0);
+    await app.page.keyboard.press('Alt+Shift+ArrowRight');
+    expect(await app.page.getByLabel('Due', { exact: true }).inputValue()).toBe('2027-01-06');
+    expect(edits()).toHaveLength(0);
+  });
+
+  it('zooms with Ctrl and the wheel, and returns to today', async () => {
+    const app = await open();
+    await ready(app);
+    const point = await barPoint(app, 'KAN-4', day(4));
+    await app.page.mouse.move(point.x, point.y);
+    await app.page.keyboard.down('Control');
+    await app.page.mouse.wheel(0, -100);
+    await app.page.keyboard.up('Control');
+    expect(await app.page.getByRole('button', { name: 'Day', exact: true }).getAttribute('aria-pressed')).toBe('true');
+    const left = () => app.page.evaluate(() => document.querySelector('.timeline-scroll')!.scrollLeft);
+    await app.page.evaluate(() => (document.querySelector('.timeline-scroll')!.scrollLeft = 0));
+    await app.page.getByRole('button', { name: 'Today' }).click();
+    await expect.poll(left).toBeGreaterThan(300);
+  });
+});
+
 describe('scale', () => {
   it('stays smooth with 2,500 issues and says when there are more', async () => {
     for (let i = 1; i <= 2_600; i++) {

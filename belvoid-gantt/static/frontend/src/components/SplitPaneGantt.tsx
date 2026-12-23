@@ -13,12 +13,14 @@ interface Props {
   onLink: (fromKey: string, toKey: string) => void;
   /** Hands the current chart to the export menu. */
   chartRef: { current: Chart | null };
+  /** Lets the toolbar scroll to today. */
+  goToTodayRef: { current: (() => void) | null };
 }
 
 const SPLIT_KEY = 'belvoid-gantt:split';
 const OVERSCAN = 6;
 
-export function SplitPaneGantt({ state, height, onOpen, onLink, chartRef }: Props) {
+export function SplitPaneGantt({ state, height, onOpen, onLink, chartRef, goToTodayRef }: Props) {
   const paneRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [paneWidth, setPaneWidth] = useState(0);
@@ -35,13 +37,31 @@ export function SplitPaneGantt({ state, height, onOpen, onLink, chartRef }: Prop
     return () => observer.disconnect();
   }, []);
 
-  const treeWidth = Math.round(Math.min(Math.max(paneWidth * split, 220), Math.max(220, paneWidth - 200)));
+  const minTreeWidth = state.showDates ? 600 : 220;
+  const treeWidth = Math.round(Math.min(Math.max(paneWidth * split, minTreeWidth), Math.max(220, paneWidth - 200)));
   const bodyHeight = height - (state.showWorkload ? STRIP_HEIGHT : 0);
   const chartWidth = Math.max(0, paneWidth - treeWidth - scrollbar.width);
   const chartHeight = bodyHeight - scrollbar.height;
   const chart = useChart(state, chartWidth);
   chartRef.current = chart;
   const { rows, scale } = chart;
+  goToTodayRef.current = () =>
+    scrollRef.current?.scrollTo({ left: xOf(scale, chart.today) - chartWidth * 0.25, behavior: 'smooth' });
+
+  // Ctrl + wheel, or a pinch on a touchpad, steps through the zoom levels.
+  useEffect(() => {
+    const scroll = scrollRef.current!;
+    let last = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      if (event.timeStamp - last < 200 || event.deltaY === 0) return;
+      last = event.timeStamp;
+      store.stepZoom(event.deltaY < 0 ? -1 : 1);
+    };
+    scroll.addEventListener('wheel', onWheel, { passive: false });
+    return () => scroll.removeEventListener('wheel', onWheel);
+  }, []);
 
   useLayoutEffect(() => {
     const scroll = scrollRef.current!;
@@ -105,6 +125,12 @@ export function SplitPaneGantt({ state, height, onOpen, onLink, chartRef }: Prop
         >
           <div className="tree-header" style={{ height: HEADER_HEIGHT }}>
             <span className="cell-issue">Issue</span>
+            {state.showDates && (
+              <>
+                <span className="cell-date">Start</span>
+                <span className="cell-date">Due</span>
+              </>
+            )}
             <span className="cell-days">Days</span>
             <span className="cell-person" />
             <span className="cell-status">Status</span>
@@ -158,11 +184,11 @@ export function SplitPaneGantt({ state, height, onOpen, onLink, chartRef }: Prop
         </div>
         {rows.length === 0 && state.phase === 'ready' && (
           <div className="gantt-empty">
-            {state.search !== '' ? (
+            {state.tasks.length > 0 ? (
               <>
-                <p>No issue matches “{state.search}”.</p>
-                <button type="button" onClick={() => store.setSearch('')}>
-                  Clear search
+                <p>{state.search !== '' ? `No issue matches “${state.search}”.` : 'No issue matches these filters.'}</p>
+                <button type="button" onClick={() => store.clearFilters()}>
+                  Clear search and filters
                 </button>
               </>
             ) : (

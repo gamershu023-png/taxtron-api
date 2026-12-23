@@ -16,6 +16,7 @@ import { ReviewBanner } from './ReviewBanner';
 import { SandboxBar } from './SandboxBar';
 import { SettingsModal } from './SettingsModal';
 import { SourcePicker } from './SourcePicker';
+import { SummaryBar } from './SummaryBar';
 import { SplitPaneGantt } from './SplitPaneGantt';
 import { Toolbar, type ExportKind } from './Toolbar';
 import { exportModel, type Chart } from './useChart';
@@ -37,6 +38,7 @@ const appHeight = () => Math.min(1_400, Math.max(480, window.screen.availHeight 
 export function AppShell({ host }: { host: Exclude<HostModule, { kind: 'issue' }> }) {
   const state = useGantt();
   const chartRef = useRef<Chart | null>(null);
+  const goToTodayRef = useRef<(() => void) | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const [mainHeight, setMainHeight] = useState(400);
   const [dialog, setDialog] = useState<'source' | 'settings' | 'undo' | null>(null);
@@ -145,7 +147,9 @@ export function AppShell({ host }: { host: Exclude<HostModule, { kind: 'issue' }
         onSettings={() => setDialog('settings')}
         onExport={(kind) => void runExport(kind)}
         onUndoApply={() => setDialog('undo')}
+        onToday={() => goToTodayRef.current?.()}
       />
+      {state.tasks.length > 0 && <SummaryBar state={state} />}
       {state.truncated && (
         <p className="banner is-warning">
           Only the first {MAX_ISSUES.toLocaleString('en')} issues are shown. Narrow the JQL to see a complete critical path.
@@ -170,7 +174,7 @@ export function AppShell({ host }: { host: Exclude<HostModule, { kind: 'issue' }
       )}
       <ReviewBanner hasSucceeded={state.hasSucceeded} />
       <main ref={mainRef} className={state.showWorkload ? 'has-workload' : undefined}>
-        <SplitPaneGantt state={state} height={mainHeight} onOpen={openDetails} onLink={requestLink} chartRef={chartRef} />
+        <SplitPaneGantt state={state} height={mainHeight} onOpen={openDetails} onLink={requestLink} chartRef={chartRef} goToTodayRef={goToTodayRef} />
         {detailsKey && state.tasks.length > 0 && (
           <DetailsPanel key={detailsKey} state={state} taskKey={detailsKey} onClose={() => setDetailsKey(null)} onLink={requestLink} />
         )}

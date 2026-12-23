@@ -2,6 +2,8 @@ import { useRef, type KeyboardEvent } from 'react';
 import { router } from '@forge/bridge';
 import { ROW_HEIGHT, barOf, formatShort } from '../chart/layout';
 import { store, type GanttState } from '../store/ganttStore';
+import { moveEdits } from '../store/schedule';
+import { spanOf } from '../engine/types';
 import type { Chart } from './useChart';
 
 interface Props {
@@ -30,6 +32,22 @@ export function TaskTree({ state, chart, firstRow, lastRow, scrollTop, onOpen, o
   const treeRef = useRef<HTMLDivElement>(null);
   const selected = rows.findIndex((row) => schedule.tasks[row.index]!.key === state.selectedKey);
 
+  /** Alt + arrows move a bar by a work day; with Shift they move only its due date. */
+  const nudge = (index: number, step: 1 | -1, isResize: boolean) => {
+    const calendar = store.calendar();
+    const task = schedule.tasks[index]!;
+    const bar = barOf(schedule, index);
+    if (bar.kind === 'none' || bar.kind === 'ghost') return;
+    const { start, end } = bar.span;
+    if (!isResize) {
+      const days = calendar.addWorkDays(start, step) - start;
+      return store.stage(moveEdits(schedule.tasks, task.key, days, bar.kind === 'summary', calendar), 'drag');
+    }
+    const span = spanOf(task);
+    if (bar.kind !== 'task' || !span) return;
+    store.stage(new Map([[task.key, { startDay: span.start, endDay: Math.max(span.start, calendar.addWorkDays(end, step)) }]]), 'resize');
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.target !== treeRef.current) return;
     const move = (row: number) => {
@@ -41,6 +59,10 @@ export function TaskTree({ state, chart, firstRow, lastRow, scrollTop, onOpen, o
     const row = rows[selected];
     const key = row && schedule.tasks[row.index]!.key;
     const isCollapsed = key !== undefined && state.collapsed.has(key);
+    if (event.altKey && row && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.preventDefault(); // Alt + arrow is Back and Forward in browsers
+      return nudge(row.index, event.key === 'ArrowRight' ? 1 : -1, event.shiftKey);
+    }
     if (event.key === 'ArrowDown') move(selected + 1);
     else if (event.key === 'ArrowUp') move(selected - 1);
     else if (event.key === 'Home') move(0);
@@ -58,6 +80,7 @@ export function TaskTree({ state, chart, firstRow, lastRow, scrollTop, onOpen, o
       className="tree"
       role="treegrid"
       aria-label="Issues"
+      aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight"
       aria-rowcount={rows.length}
       aria-activedescendant={selected >= firstRow && selected <= lastRow ? `row-${selected}` : undefined}
       tabIndex={0}
@@ -70,6 +93,7 @@ export function TaskTree({ state, chart, firstRow, lastRow, scrollTop, onOpen, o
           const bar = barOf(schedule, row.index);
           const isPlanned = bar.kind !== 'none' && bar.kind !== 'ghost';
           const isCollapsed = state.collapsed.has(task.key);
+          const isLate = isPlanned && !row.hasChildren && task.statusCategory !== 'done' && bar.span.end < chart.today;
           const days = isPlanned ? store.calendar().duration(bar.span.start, bar.span.end) : null;
           return (
             <div
@@ -121,6 +145,16 @@ export function TaskTree({ state, chart, firstRow, lastRow, scrollTop, onOpen, o
                   {task.summary}
                 </span>
               </span>
+              {state.showDates && (
+                <>
+                  <span role="gridcell" className="cell-date">
+                    {isPlanned ? formatShort(bar.span.start) : '–'}
+                  </span>
+                  <span role="gridcell" className={`cell-date${isLate ? ' over' : ''}`}>
+                    {isPlanned ? formatShort(bar.span.end) : '–'}
+                  </span>
+                </>
+              )}
               <span
                 role="gridcell"
                 className={`cell-days${state.pending.has(task.key) ? ' is-staged' : ''}`}

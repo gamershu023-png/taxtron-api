@@ -15,6 +15,9 @@ the torture test, licensing and the Marketplace listing.
 - Drag, resize and link bars. Changes are staged, dependent issues follow, and nothing reaches Jira before
   **Apply**. Apply first checks for dates changed in Jira meanwhile, and one click undoes the last Apply.
 - Critical path and slack on a work calendar with holidays; circular links are reported, never followed.
+- Plan summary with finish date and progress. Its overdue, critical and unscheduled counts are also filters.
+- Bars coloured by schedule, status, person or issue type, with a key on screen and in exports.
+- Keyboard: Alt + left/right moves the selected bar by a work day, with Shift only its due date.
 - Baselines with slip, workload per person, saved views, PNG / PDF / CSV export, issue panel.
 
 Limits to be honest about: Jira stores no lag, and dependency types other than finish-to-start only exist where

@@ -17,6 +17,7 @@ import {
   type Row,
   type TimeScale,
 } from './layout';
+import type { BarColors } from './colors';
 import type { Painter } from './painter';
 import type { ChartTheme } from './theme';
 
@@ -28,6 +29,7 @@ export interface ChartModel {
   today: EpochDay;
   theme: ChartTheme;
   showCritical: boolean;
+  colors: BarColors;
   baseline: ReadonlyMap<string, Dates> | null;
   /** Dates before staging, for every task with a staged change. */
   staged: ReadonlyMap<string, Dates>;
@@ -104,8 +106,9 @@ function drawRow(p: Painter, model: ChartModel, r: number, view: Viewport) {
 
   const isDone = task.statusCategory === 'done';
   const isCritical = showCritical && schedule.cpm.isCritical[index] === 1;
-  const color = isDone ? theme.done : isCritical ? theme.critical : theme.primary;
-  const dark = isDone ? theme.doneDark : isCritical ? theme.criticalDark : theme.primaryDark;
+  const custom = model.colors.colorOf?.(task, theme);
+  const color = custom ? custom : isDone ? theme.done : isCritical ? theme.critical : theme.primary;
+  const dark = custom ? theme.text : isDone ? theme.doneDark : isCritical ? theme.criticalDark : theme.primaryDark;
   const progress = schedule.rollup.progress[index]! / 100;
   // Clear of the stub where dependency arrows leave the bar.
   let labelX = right + 14;
@@ -133,6 +136,9 @@ function drawRow(p: Painter, model: ChartModel, r: number, view: Viewport) {
     const cy = top + BAR_HEIGHT / 2;
     const half = BAR_HEIGHT / 2;
     p.polygon([[cx, cy - half], [cx + half, cy], [cx, cy + half], [cx - half, cy]], color);
+    if (custom && isCritical) {
+      p.line([[cx, cy - half], [cx + half, cy], [cx, cy + half], [cx - half, cy], [cx, cy - half]], { color: theme.critical, width: 2 });
+    }
     labelX = cx + half + 14;
   } else if (bar.kind === 'ghost') {
     p.outline(left + 0.5, top + 0.5, width - 1, BAR_HEIGHT - 1, { color: theme.baseline, dash: [4, 3] }, 3);
@@ -140,6 +146,7 @@ function drawRow(p: Painter, model: ChartModel, r: number, view: Viewport) {
   } else {
     p.rect(left, top, width, BAR_HEIGHT, color, 3);
     if (progress > 0 && progress < 1) p.rect(left, top + BAR_HEIGHT - 5, width * progress, 5, dark, 2);
+    if (custom && isCritical) p.outline(left + 1, top + 1, width - 2, BAR_HEIGHT - 2, { color: theme.critical, width: 2 }, 2);
     if (before) p.outline(left - 1, top - 1, width + 2, BAR_HEIGHT + 2, { color: theme.staged, width: 2 }, 4);
   }
 
@@ -158,8 +165,16 @@ function drawRow(p: Painter, model: ChartModel, r: number, view: Viewport) {
       labelX += 34;
     }
   }
+  if (bar.kind !== 'summary' && bar.kind !== 'ghost' && !isDone && bar.span.end < today) {
+    const text = `${lateDays(calendar, bar.span.end, today)}d late`;
+    p.text(text, labelX, top + BAR_HEIGHT / 2, { color: theme.critical, size: 11, bold: true });
+    labelX += 12 + text.length * 6;
+  }
   if (scale.pxPerDay >= 4) p.text(task.summary, labelX, top + BAR_HEIGHT / 2, { color: theme.textSubtle, size: 11, maxWidth: 260 });
 }
+
+/** Work days since the due date; a due date on Friday is one day late on Monday, and on Saturday too. */
+export const lateDays = (calendar: WorkCalendar, due: EpochDay, today: EpochDay) => Math.max(1, calendar.countWorkDays(due + 1, today));
 
 const milestoneX = (scale: TimeScale, span: Span) => xOf(scale, span.end) + scale.pxPerDay / 2;
 

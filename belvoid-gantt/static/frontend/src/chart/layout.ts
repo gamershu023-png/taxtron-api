@@ -15,12 +15,13 @@ export interface Row {
   hasChildren: boolean;
 }
 
-/** Tasks in tree order. A search keeps the matches and the parents they sit under. */
+/** Tasks in tree order. A search or filter keeps the matches and the parents they sit under. */
 export function buildRows(
   tasks: readonly GanttTask[],
   indexOf: ReadonlyMap<string, number>,
   collapsed: ReadonlySet<string>,
   search = '',
+  filter: ((index: number) => boolean) | null = null,
 ): Row[] {
   const children = new Map<number, number[]>();
   const roots: number[] = [];
@@ -34,12 +35,14 @@ export function buildRows(
   roots.sort((a, b) => tasks[b]!.hierarchyLevel - tasks[a]!.hierarchyLevel || a - b);
 
   const needle = search.trim().toLowerCase();
-  const matches = (task: GanttTask) =>
+  const isFiltered = needle !== '' || filter !== null;
+  const matches = (task: GanttTask, index: number) =>
+    (filter === null || filter(index)) &&
     `${task.key} ${task.summary} ${task.assigneeName} ${task.statusName}`.toLowerCase().includes(needle);
   const kept = new Set<number>();
-  if (needle !== '') {
+  if (isFiltered) {
     tasks.forEach((task, i) => {
-      if (!matches(task)) return;
+      if (!matches(task, i)) return;
       for (let at: number | undefined = i; at !== undefined && !kept.has(at); ) {
         kept.add(at);
         const parentKey: string | null = tasks[at]!.parentKey;
@@ -50,11 +53,11 @@ export function buildRows(
 
   const rows: Row[] = [];
   const visit = (index: number, depth: number) => {
-    if (needle !== '' && !kept.has(index)) return;
+    if (isFiltered && !kept.has(index)) return;
     const below = children.get(index) ?? [];
     rows.push({ index, depth, hasChildren: below.length > 0 });
-    // A search result is never hidden inside a collapsed parent.
-    if (needle !== '' || !collapsed.has(tasks[index]!.key)) for (const child of below) visit(child, depth + 1);
+    // A match is never hidden inside a collapsed parent.
+    if (isFiltered || !collapsed.has(tasks[index]!.key)) for (const child of below) visit(child, depth + 1);
   };
   for (const root of roots) visit(root, 0);
   return rows;

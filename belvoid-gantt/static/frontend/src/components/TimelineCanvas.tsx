@@ -5,7 +5,8 @@ import { CanvasPainter } from '../chart/painter';
 import { currentTheme, onThemeChange } from '../chart/theme';
 import { spanOf } from '../engine/types';
 import { store, type GanttState } from '../store/ganttStore';
-import { familyOf, firstDates, movedBy, type Dates } from '../store/schedule';
+import { firstDates, moveEdits, withPending, type Dates } from '../store/schedule';
+import { BarTooltip } from './BarTooltip';
 import type { Chart } from './useChart';
 
 interface Drag {
@@ -36,6 +37,8 @@ export function TimelineCanvas({ state, chart, scrollRef, width, height, onOpen,
   const dragRef = useRef<Drag | null>(null);
   const frameRef = useRef(0);
   const [hover, setHover] = useState<Hit | null>(null);
+  /** Pointer position on the canvas, while it is over a bar. */
+  const [tip, setTip] = useState<{ row: number; x: number } | null>(null);
   const [theme, setTheme] = useState(currentTheme);
   const { schedule, rows, scale, today, staged } = chart;
 
@@ -62,6 +65,7 @@ export function TimelineCanvas({ state, chart, scrollRef, width, height, onOpen,
       today,
       theme,
       showCritical: state.showCritical,
+      colors: chart.colors,
       baseline: state.showBaseline ? (state.activeBaseline?.dates ?? null) : null,
       staged,
       selectedKey: state.selectedKey,
@@ -96,9 +100,13 @@ export function TimelineCanvas({ state, chart, scrollRef, width, height, onOpen,
 
   useEffect(() => {
     const scroll = scrollRef.current;
-    scroll?.addEventListener('scroll', requestDraw, { passive: true });
+    const onScroll = () => {
+      requestDraw();
+      setTip(null);
+    };
+    scroll?.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      scroll?.removeEventListener('scroll', requestDraw);
+      scroll?.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(frameRef.current);
     };
   }, [scrollRef]);
@@ -121,18 +129,12 @@ export function TimelineCanvas({ state, chart, scrollRef, width, height, onOpen,
   /** New dates for the current drag, from the dates staged before it began. */
   const editsFor = (drag: Drag): Map<string, Dates> => {
     const calendar = store.calendar();
-    const pending = state.pending;
-    const taskNow = (key: string) => {
-      const live = state.tasks.find((task) => task.key === key)!;
-      const change = pending.get(key);
-      return change ? { ...live, startDay: change.newStartDay, endDay: change.newEndDay } : live;
-    };
+    const tasks = withPending(state.tasks, state.pending);
     const days = Math.round((drag.x - drag.startX) / scale.pxPerDay);
     const edits = new Map<string, Dates>();
-    const task = taskNow(drag.key);
     const bar = barOf(schedule, rows[drag.hit.row]!.index);
     if (drag.hit.part === 'start' || drag.hit.part === 'end') {
-      const span = spanOf(task);
+      const span = spanOf(tasks[rows[drag.hit.row]!.index]!);
       if (!span || days === 0) return edits;
       if (drag.hit.part === 'start') edits.set(drag.key, { startDay: Math.min(span.start + days, span.end), endDay: span.end });
       else edits.set(drag.key, { startDay: span.start, endDay: Math.max(span.end + days, span.start) });
@@ -141,13 +143,7 @@ export function TimelineCanvas({ state, chart, scrollRef, width, height, onOpen,
       const duration = calendar.duration(bar.span.start, bar.span.end);
       edits.set(drag.key, { startDay: start, endDay: calendar.endFor(start, duration) });
     } else if (days !== 0) {
-      // Moving a parent moves its open work with it.
-      const family = bar.kind === 'summary' ? familyOf(state.tasks, drag.key) : [task];
-      for (const member of family) {
-        if (member.statusCategory === 'done' && member.key !== drag.key) continue;
-        const dates = movedBy(taskNow(member.key), days, calendar);
-        if (dates) edits.set(member.key, dates);
-      }
+      return moveEdits(tasks, drag.key, days, bar.kind === 'summary', calendar);
     }
     return edits;
   };
@@ -169,11 +165,13 @@ export function TimelineCanvas({ state, chart, scrollRef, width, height, onOpen,
     const drag = dragRef.current;
     if (!drag) {
       const hit = hitAt(event);
-      const { y, isHeader } = position(event);
+      const { x, y, isHeader } = position(event);
       const row = isHeader ? -1 : Math.floor(y / ROW_HEIGHT);
       event.currentTarget.style.cursor = hit ? CURSORS[hit.part] : 'default';
       const next = row >= 0 && row < rows.length ? { row, part: hit?.part ?? ('move' as const) } : null;
       if (next?.row !== hover?.row) setHover(next);
+      const isOnBar = hit !== null && hit.part !== 'link' && hit.part !== 'schedule';
+      if (isOnBar ? tip?.row !== hit.row : tip !== null) setTip(isOnBar ? { row: hit.row, x: x - scrollRef.current!.scrollLeft } : null);
       return;
     }
     const { x, y } = position(event);
@@ -188,6 +186,7 @@ export function TimelineCanvas({ state, chart, scrollRef, width, height, onOpen,
     if (drag.hit.part === 'link') requestDraw();
     else if (drag.hit.part !== 'schedule' && days !== daysBefore) {
       event.currentTarget.style.cursor = drag.hit.part === 'move' ? 'grabbing' : 'ew-resize';
+      setTip({ row: drag.hit.row, x: x - scrollRef.current!.scrollLeft });
       store.preview(editsFor(drag), drag.hit.part === 'move' ? 'drag' : 'resize');
     }
   };
@@ -220,7 +219,9 @@ export function TimelineCanvas({ state, chart, scrollRef, width, height, onOpen,
     requestDraw();
   };
 
+  const scrollTop = scrollRef.current?.scrollTop ?? 0;
   return (
+    <>
     <canvas
       ref={canvasRef}
       className="timeline-canvas"
@@ -231,7 +232,15 @@ export function TimelineCanvas({ state, chart, scrollRef, width, height, onOpen,
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
-      onPointerLeave={() => dragRef.current || setHover(null)}
+      onPointerLeave={() => {
+        if (dragRef.current) return;
+        setHover(null);
+        setTip(null);
+      }}
     />
+    {tip && rows[tip.row] && (
+      <BarTooltip chart={chart} row={tip.row} x={tip.x} y={HEADER_HEIGHT + tip.row * ROW_HEIGHT - scrollTop} width={width} height={height} />
+    )}
+    </>
   );
 }

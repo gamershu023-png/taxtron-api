@@ -10,10 +10,15 @@ import { callKvs } from '../api/kvsClient';
 import { WorkCalendar, formatDay } from '../engine/calendar';
 import { wouldCreateCycle } from '../engine/graph';
 import type { DependencyEdge, GanttTask } from '../engine/types';
+import type { ColorBy } from '../chart/colors';
+import type { QuickFilter } from './insights';
 import { autoSchedule, computeSchedule, pushFrom, stageDates, type Dates, type Pending, type Schedule, type StageInput } from './schedule';
 
 export type Zoom = 'day' | 'week' | 'month' | 'quarter' | 'fit';
-export type Toggle = 'showCritical' | 'autoCascade' | 'showBaseline' | 'showWorkload';
+export type Toggle = 'showCritical' | 'autoCascade' | 'showBaseline' | 'showWorkload' | 'showDates';
+
+/** Person filter value for issues nobody is assigned to. */
+export const UNASSIGNED = 'unassigned';
 
 export interface ActiveBaseline {
   meta: BaselineMeta;
@@ -65,6 +70,12 @@ export interface GanttState {
   autoCascade: boolean;
   showBaseline: boolean;
   showWorkload: boolean;
+  /** Start and due columns in the issue list. */
+  showDates: boolean;
+  colorBy: ColorBy;
+  quickFilter: QuickFilter | null;
+  /** An account id or UNASSIGNED. */
+  person: string | null;
   collapsed: ReadonlySet<string>;
   selectedKey: string | null;
   search: string;
@@ -103,6 +114,10 @@ const INITIAL: GanttState = {
   autoCascade: true,
   showBaseline: false,
   showWorkload: false,
+  showDates: false,
+  colorBy: 'schedule',
+  quickFilter: null,
+  person: null,
   collapsed: new Set(),
   selectedKey: null,
   search: '',
@@ -112,6 +127,40 @@ const INITIAL: GanttState = {
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const newId = () => crypto.randomUUID().replaceAll('-', '').slice(0, 16);
+
+const PREFERENCES_KEY = 'belvoid-gantt:view';
+const ZOOMS: readonly Zoom[] = ['day', 'week', 'month', 'quarter', 'fit'];
+const COLORS: readonly ColorBy[] = ['schedule', 'status', 'person', 'type'];
+
+type Preferences = Pick<GanttState, 'zoom' | 'colorBy' | 'showCritical' | 'autoCascade' | 'showWorkload' | 'showDates'>;
+
+/** How this person last looked at a chart, in this browser only. */
+function readPreferences(): Partial<Preferences> {
+  let saved: Partial<Record<keyof Preferences, unknown>>;
+  try {
+    saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+  const result: Partial<Preferences> = {};
+  const zoom = ZOOMS.find((value) => value === saved.zoom);
+  const colorBy = COLORS.find((value) => value === saved.colorBy);
+  if (zoom) result.zoom = zoom;
+  if (colorBy) result.colorBy = colorBy;
+  for (const name of ['showCritical', 'autoCascade', 'showWorkload', 'showDates'] as const) {
+    const value = saved[name];
+    if (typeof value === 'boolean') result[name] = value;
+  }
+  return result;
+}
+
+function writePreferences({ zoom, colorBy, showCritical, autoCascade, showWorkload, showDates }: GanttState) {
+  try {
+    localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ zoom, colorBy, showCritical, autoCascade, showWorkload, showDates }));
+  } catch {
+    // Storage is full or blocked: the choice lasts until the page closes.
+  }
+}
 
 export class GanttStore {
   private state = INITIAL;
@@ -158,6 +207,7 @@ export class GanttStore {
 
   /** Site-wide settings, once per page. */
   async start() {
+    this.set(readPreferences());
     try {
       const [config, fields, linkTypes, views] = await Promise.all([
         callKvs('config.get', {}),
@@ -192,6 +242,8 @@ export class GanttStore {
       collapsed: new Set(),
       selectedKey: null,
       search: '',
+      quickFilter: null,
+      person: null,
     });
     await this.reload();
   }
@@ -543,10 +595,37 @@ export class GanttStore {
 
   setZoom(zoom: Zoom) {
     this.set({ zoom });
+    writePreferences(this.state);
+  }
+
+  /** One level in (-1) or out (1), between day and quarter. */
+  stepZoom(step: 1 | -1) {
+    const levels = ZOOMS.slice(0, 4);
+    const at = this.state.zoom === 'fit' ? (step === -1 ? 3 : 2) : levels.indexOf(this.state.zoom);
+    const next = levels[at + step];
+    if (next) this.setZoom(next);
+  }
+
+  setColorBy(colorBy: ColorBy) {
+    this.set({ colorBy });
+    writePreferences(this.state);
+  }
+
+  setQuickFilter(quickFilter: QuickFilter | null) {
+    this.set({ quickFilter });
+  }
+
+  setPerson(person: string | null) {
+    this.set({ person });
+  }
+
+  clearFilters() {
+    this.set({ search: '', quickFilter: null, person: null });
   }
 
   toggle(name: Toggle) {
     this.set({ [name]: !this.state[name] });
+    writePreferences(this.state);
   }
 
   toggleCollapsed(key: string) {

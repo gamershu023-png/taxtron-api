@@ -26,7 +26,15 @@ export function drawSheet(p: Painter, model: ChartModel, timelineWidth: number, 
   const bodyTop = TITLE_HEIGHT + HEADER_HEIGHT;
 
   p.rect(0, 0, width, sheetHeight(lastRow - firstRow), theme.surface);
-  p.text(title, 12, TITLE_HEIGHT / 2, { color: theme.text, size: 16, bold: true, maxWidth: width - 260 });
+  p.text(title, 12, TITLE_HEIGHT / 2, { color: theme.text, size: 16, bold: true, maxWidth: LABELS_WIDTH - 24 });
+  // Without the app around it, a coloured chart needs its key on the page.
+  const legend = model.colors.legend(theme, model.showCritical);
+  const step = Math.min(130, (timelineWidth - 340) / legend.length);
+  legend.forEach(({ label, color }, i) => {
+    if (step < 40) return;
+    p.rect(LABELS_WIDTH + i * step, TITLE_HEIGHT / 2 - 5, 10, 10, color, 2);
+    p.text(label, LABELS_WIDTH + i * step + 15, TITLE_HEIGHT / 2, { color: theme.textSubtle, size: 11, maxWidth: step - 20 });
+  });
   p.text(note, width - 12, TITLE_HEIGHT / 2, { color: theme.textSubtle, align: 'right' });
 
   p.rect(0, TITLE_HEIGHT, LABELS_WIDTH, HEADER_HEIGHT, theme.sunken);

@@ -25,6 +25,17 @@ export function withPending(tasks: readonly GanttTask[], pending: Pending): Gant
   });
 }
 
+/**
+ * Links and issue keys stay the same while dates move, so one graph serves every step of a drag.
+ * Building it means thousands of string lookups: about a quarter of a full recalculation.
+ */
+let lastGraph: { live: readonly GanttTask[]; edges: readonly DependencyEdge[]; graph: TaskGraph } | null = null;
+
+function graphOf(live: readonly GanttTask[], edges: readonly DependencyEdge[]): TaskGraph {
+  if (lastGraph?.live !== live || lastGraph.edges !== edges) lastGraph = { live, edges, graph: buildGraph(live, edges) };
+  return lastGraph.graph;
+}
+
 export function computeSchedule(
   live: readonly GanttTask[],
   edges: readonly DependencyEdge[],
@@ -32,7 +43,7 @@ export function computeSchedule(
   calendar: WorkCalendar,
 ): Schedule {
   const tasks = withPending(live, pending);
-  const graph = buildGraph(tasks, edges);
+  const graph = graphOf(live, edges);
   return {
     tasks,
     graph,
@@ -82,7 +93,7 @@ function pushSuccessors(
   source: 'cascade' | 'schedule',
 ) {
   const tasks = withPending(live, next);
-  const graph = buildGraph(tasks, edges);
+  const graph = graphOf(live, edges);
   for (const [key, span] of cascade(tasks, graph, calendar, { pinned })) {
     put(next, liveByKey.get(key), moveDates(tasks[graph.indexOf.get(key)!]!, span), source, hasStartField);
   }
@@ -139,4 +150,16 @@ export function firstDates(task: GanttTask, from: EpochDay, calendar: WorkCalend
   const start = calendar.snapForward(from);
   const duration = task.isMilestone ? 1 : Math.max(1, Math.ceil(task.estimateHours / hoursPerDay));
   return { startDay: start, endDay: calendar.endFor(start, duration) };
+}
+
+/** Dates for moving a bar by whole days. A parent takes its open work along. */
+export function moveEdits(tasks: readonly GanttTask[], key: string, days: number, isParent: boolean, calendar: WorkCalendar): Map<string, Dates> {
+  const family = isParent ? familyOf(tasks, key) : tasks.filter((task) => task.key === key);
+  const edits = new Map<string, Dates>();
+  for (const member of family) {
+    if (member.statusCategory === 'done' && member.key !== key) continue;
+    const dates = movedBy(member, days, calendar);
+    if (dates) edits.set(member.key, dates);
+  }
+  return edits;
 }
