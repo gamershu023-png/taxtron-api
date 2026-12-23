@@ -2,9 +2,9 @@
 import type { WorkCalendar } from '../engine/calendar';
 import { cascade, moveDates } from '../engine/cascade';
 import { computeCpm } from '../engine/cpm';
-import { buildGraph, type TaskGraph } from '../engine/graph';
+import { DEP_TYPES, buildGraph, type TaskGraph } from '../engine/graph';
 import { computeRollup, type Rollup } from '../engine/rollup';
-import { spanOf, type CpmResult, type DependencyEdge, type EpochDay, type GanttTask, type PendingChange } from '../engine/types';
+import { spanOf, type CpmResult, type DependencyEdge, type EpochDay, type GanttTask, type PendingChange, type Span } from '../engine/types';
 
 export type Pending = ReadonlyMap<string, PendingChange>;
 export type Dates = Pick<GanttTask, 'startDay' | 'endDay'>;
@@ -63,7 +63,7 @@ export interface StageInput {
 }
 
 /** Stages new dates for some tasks and, with auto-cascade on, for everything they push. */
-export function stageDates(input: StageInput, edits: ReadonlyMap<string, Dates>, source: 'drag' | 'resize'): Pending {
+export function stageDates(input: StageInput, edits: ReadonlyMap<string, Dates>, source: 'drag' | 'resize' | 'schedule'): Pending {
   const next = new Map(input.pending);
   const liveByKey = new Map(input.live.map((task) => [task.key, task]));
   for (const [key, dates] of edits) put(next, liveByKey.get(key), dates, source, input.hasStartField);
@@ -76,6 +76,52 @@ export function autoSchedule(input: StageInput): Pending {
   const next = new Map(input.pending);
   pushSuccessors(input, next, new Map(input.live.map((task) => [task.key, task])), undefined, 'schedule');
   return next;
+}
+
+/**
+ * Gives every open issue without dates its first ones: after everything it waits for, and one issue at a time
+ * per person around the work that person already has. Issues nobody is assigned to may overlap.
+ */
+export function planUnscheduled(input: StageInput, today: EpochDay, hoursPerDay: number): Pending {
+  const { calendar } = input;
+  const { tasks, graph, rollup } = computeSchedule(input.live, input.edges, input.pending, calendar);
+  const spans = tasks.map(spanOf);
+  const isOpenLeaf = (i: number) => rollup.childCount[i] === 0 && tasks[i]!.statusCategory !== 'done';
+  const busy = new Map<string, Span[]>();
+  const occupy = ({ assigneeId, isMilestone }: GanttTask, span: Span) => {
+    if (assigneeId === null || isMilestone) return;
+    const taken = busy.get(assigneeId);
+    if (taken) taken.push(span);
+    else busy.set(assigneeId, [span]);
+  };
+  tasks.forEach((task, i) => {
+    if (spans[i] && isOpenLeaf(i)) occupy(task, spans[i]);
+  });
+
+  const edits = new Map<string, Dates>();
+  const { offsets, nodes, types, lags } = graph.predecessors;
+  for (const i of graph.order) {
+    if (spans[i] || !isOpenLeaf(i)) continue;
+    const task = tasks[i]!;
+    let start = calendar.snapForward(Math.max(today, task.inferredStartDay ?? today));
+    for (let e = offsets[i]!; e < offsets[i + 1]!; e++) {
+      const before = spans[nodes[e]!];
+      // The other link types are settled by the cascade below.
+      if (before && DEP_TYPES[types[e]!] === 'FS') start = Math.max(start, calendar.addWorkDays(before.end, 1 + Math.max(0, lags[e]!)));
+    }
+    const taken = task.isMilestone || task.assigneeId === null ? [] : (busy.get(task.assigneeId) ?? []);
+    let dates = firstDates(task, start, calendar, hoursPerDay);
+    for (;;) {
+      const clash = taken.find((span) => span.start <= dates.endDay! && span.end >= dates.startDay!);
+      if (!clash) break;
+      dates = firstDates(task, clash.end + 1, calendar, hoursPerDay);
+    }
+    spans[i] = spanOf(dates);
+    occupy(task, spans[i]!);
+    edits.set(task.key, dates);
+  }
+  // Links hold in a fresh plan whether or not auto-cascade is on.
+  return stageDates({ ...input, autoCascade: true }, edits, 'schedule');
 }
 
 /** Moves only what depends on `key`. */
@@ -145,7 +191,7 @@ export function familyOf(tasks: readonly GanttTask[], key: string): GanttTask[] 
   return [...family];
 }
 
-/** First dates for an issue that has none: its sprint, or its estimate starting on `from`. */
+/** First dates for an issue that has none: its estimate, starting on `from`. */
 export function firstDates(task: GanttTask, from: EpochDay, calendar: WorkCalendar, hoursPerDay: number): Dates {
   const start = calendar.snapForward(from);
   const duration = task.isMilestone ? 1 : Math.max(1, Math.ceil(task.estimateHours / hoursPerDay));

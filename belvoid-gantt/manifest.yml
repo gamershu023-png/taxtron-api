@@ -33,6 +33,8 @@ resources:
 app:
   runtime:
     name: nodejs22.x
+  licensing:
+    enabled: true
   id: ari:cloud:ecosystem::app/79bf57a5-365f-49a6-8ded-84692fead79f
 permissions:
   scopes:

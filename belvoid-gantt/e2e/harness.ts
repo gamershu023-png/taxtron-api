@@ -44,11 +44,11 @@ export interface Opened {
 
 export async function openApp(
   jira: FakeJira,
-  resolver: (event: any) => Promise<unknown>,
+  resolver: (event: any, runtime: any) => Promise<unknown>,
   extension: Record<string, unknown>,
-  options: { width?: number; height?: number; dark?: boolean; now?: string; scale?: number } = {},
+  options: { width?: number; height?: number; dark?: boolean; now?: string; scale?: number; license?: { active: boolean } } = {},
 ): Promise<Opened> {
-  const { width = 1440, height = 900, dark = false, now, scale = 1 } = options;
+  const { width = 1440, height = 900, dark = false, now, scale = 1, license } = options;
   const context = await browser.newContext({ viewport: { width, height }, screen: { width, height: height + 200 }, deviceScaleFactor: scale, acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(5_000);
@@ -67,9 +67,10 @@ export async function openApp(
         localId: `ari:cloud:ecosystem::extension/${APP_ID}/${ENVIRONMENT_ID}/static/x`,
         locale: 'en-US',
         extension,
+        ...(license ? { license } : {}),
       };
     }
-    if (command === 'invoke') return resolver({ call: { functionKey: argument.functionKey, payload: argument.payload }, context: {} });
+    if (command === 'invoke') return resolver({ call: { functionKey: argument.functionKey, payload: argument.payload }, context: {} }, { license });
     if (command === 'fetchProduct') {
       const { restPath, fetchRequestInit: init } = argument;
       const { status, body, headers = {} } = await jira.handle({

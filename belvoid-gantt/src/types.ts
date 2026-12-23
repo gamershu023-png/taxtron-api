@@ -32,6 +32,8 @@ export interface BaselineMeta {
   createdAt: number;
   count: number;
   chunks: number;
+  /** Projects of its issues: only people who may browse one of them get to see the baseline. */
+  projects: string[];
 }
 
 export interface UndoSnapshot {
@@ -60,7 +62,7 @@ export interface KvsApi {
   'undo.clear': { payload: { viewId: string }; result: null };
 }
 
-export type KvsErrorCode = 'INVALID_PAYLOAD' | 'LIMIT_REACHED' | 'STORAGE_ERROR';
+export type KvsErrorCode = 'INVALID_PAYLOAD' | 'LIMIT_REACHED' | 'STORAGE_ERROR' | 'UNLICENSED' | 'FORBIDDEN';
 
 export type KvsResponse<T> =
   | { ok: true; data: T }

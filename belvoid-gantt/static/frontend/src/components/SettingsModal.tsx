@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SiteConfig } from '../../../../src/types';
 import { isDateField } from '../api/jiraFields';
+import { isJiraAdmin } from '../api/jiraSources';
 import { formatShort } from '../chart/layout';
 import { formatDay, parseDay } from '../engine/calendar';
 import { store, type GanttState } from '../store/ganttStore';
@@ -14,6 +15,11 @@ export function SettingsModal({ state, onClose }: { state: GanttState; onClose: 
   const [baselineName, setBaselineName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
+  // Until Jira has answered, nothing is offered that may be refused later.
+  const [isAdmin, setAdmin] = useState<boolean | null>(null);
+  useEffect(() => {
+    isJiraAdmin().then(setAdmin, () => setAdmin(false));
+  }, []);
   const dateFields = state.fields.filter(isDateField);
   const change = (patch: Partial<SiteConfig>) => setConfig({ ...config, ...patch });
 
@@ -38,18 +44,22 @@ export function SettingsModal({ state, onClose }: { state: GanttState; onClose: 
       footer={
         <>
           <button type="button" onClick={onClose}>
-            Cancel
+            {isAdmin === false ? 'Close' : 'Cancel'}
           </button>
-          <button type="button" className="primary" disabled={isSaving} onClick={() => void save()}>
-            Save settings
-          </button>
+          {isAdmin !== false && (
+            <button type="button" className="primary" disabled={isSaving || isAdmin === null} onClick={() => void save()}>
+              Save settings
+            </button>
+          )}
         </>
       }
     >
       {error && <p role="alert">{error}</p>}
-      <section>
+      <fieldset className="plain" disabled={!isAdmin}>
         <h3>Jira fields</h3>
-        <p className="muted small">These settings apply to everyone on this site.</p>
+        <p className="muted small">
+          These settings apply to everyone on this site.{isAdmin === false && ' Only a Jira admin can change them.'}
+        </p>
         <div className="form-grid">
           <label>
             Start date
@@ -96,8 +106,8 @@ export function SettingsModal({ state, onClose }: { state: GanttState; onClose: 
             />
           </label>
         </div>
-      </section>
-      <section>
+      </fieldset>
+      <fieldset className="plain" disabled={!isAdmin}>
         <h3>Working days</h3>
         <div className="row">
           {DAYS.map((day, i) => (
@@ -116,7 +126,7 @@ export function SettingsModal({ state, onClose }: { state: GanttState; onClose: 
           Holidays, one date per line
           <textarea rows={4} value={holidays} placeholder="2026-12-25" onChange={(event) => setHolidays(event.target.value)} />
         </label>
-      </section>
+      </fieldset>
       <section>
         <h3>Baselines{state.source ? ` of ${state.source.label}` : ''}</h3>
         <p className="muted small">A baseline keeps the dates that are in Jira now, so you can see later what slipped. Up to 10 per view.</p>

@@ -47,6 +47,15 @@ export function SummaryBar({ state }: { state: GanttState }) {
           <strong>{insights[filter]}</strong> {label}
         </button>
       ))}
+      {insights.unscheduled > 0 && (
+        <button
+          type="button"
+          title="Give every unscheduled issue dates: after what it waits for, one at a time per person, as long as its estimate. Nothing is saved to Jira yet."
+          onClick={() => store.planUnscheduled()}
+        >
+          Auto-plan
+        </button>
+      )}
       <select aria-label="Person" value={state.person ?? ''} onChange={(event) => store.setPerson(event.target.value || null)}>
         <option value="">Everyone</option>
         {people.map(([id, name]) => (

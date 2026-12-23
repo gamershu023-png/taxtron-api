@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { data } from '../tests/fakeKvs';
+import { reset, user } from '../tests/fakePermissions';
 import { FakeJira, demoProject } from './fakeJira';
 import { APP_ID, ENVIRONMENT_ID, openApp, startBrowser, stopBrowser, type Opened } from './harness';
 
 vi.mock('@forge/kvs', () => import('../tests/fakeKvs'));
+vi.mock('@forge/api', () => import('../tests/fakePermissions'));
 const { handler } = await import('../src/index');
-const resolver = handler as unknown as (event: any) => Promise<unknown>;
+const resolver = handler as unknown as (event: any, runtime: any) => Promise<unknown>;
 
 const NOW = '2026-12-23T10:00:00Z'; // a Wednesday
 const day = (offset: number) => new Date(Date.parse('2026-12-23') + offset * 86_400_000).toISOString().slice(0, 10);
@@ -18,6 +20,7 @@ beforeAll(startBrowser);
 afterAll(stopBrowser);
 beforeEach(() => {
   data.clear();
+  reset();
   jira = new FakeJira();
   demoProject(jira, day);
 });
@@ -401,6 +404,47 @@ describe('plan summary, filters and colours', () => {
     await app.page.evaluate(() => (document.querySelector('.timeline-scroll')!.scrollLeft = 0));
     await app.page.getByRole('button', { name: 'Today' }).click();
     await expect.poll(left).toBeGreaterThan(300);
+  });
+});
+
+describe('licence, access and first plan', () => {
+  it('shows settings to everyone and lets only admins change them', async () => {
+    jira.isAdmin = user.isAdmin = false;
+    const app = await open();
+    await ready(app);
+    await app.page.getByRole('button', { name: 'Settings' }).click();
+    await app.page.getByText('Only a Jira admin can change them.').waitFor();
+    expect(await app.page.getByLabel('Hours per day').isDisabled()).toBe(true);
+    expect(await app.page.getByRole('button', { name: 'Save settings' }).count()).toBe(0);
+    // Baselines belong to the plan, not to the site.
+    await app.page.getByLabel('Baseline name').fill('Mine');
+    await app.page.getByRole('button', { name: 'Save baseline' }).click();
+    await app.page.locator('dialog').getByText('Mine').waitFor();
+    expect(app.problems).toEqual([]);
+  });
+
+  it('plans everything without dates in one click, and saves nothing until Apply', async () => {
+    const app = await open();
+    await ready(app);
+    await app.page.getByRole('button', { name: 'Auto-plan' }).click();
+    expect(await text(app, '.sandbox')).toContain('2 unsaved date changes');
+    expect(await text(app, '.summary-bar')).toMatch(/0\s*unscheduled/);
+    expect(await app.page.getByRole('button', { name: 'Auto-plan' }).count()).toBe(0);
+    expect(edits()).toHaveLength(0);
+    await app.page.getByRole('button', { name: 'Apply to Jira' }).click();
+    await app.page.getByText('Applied to 2 issues in Jira.').waitFor();
+    expect(jira.issues.get('KAN-12')).toMatchObject({ start: day(0), due: day(2) });
+  });
+
+  it('shows how to subscribe when the licence has lapsed, and reads nothing', async () => {
+    const app = await open(PROJECT, { license: { active: false } });
+    await app.page.getByText('has no active subscription').waitFor();
+    expect(jira.requests).toEqual([]);
+    const panel = await open({ type: 'jira:issuePanel', issue: { key: 'KAN-4' } }, { license: { active: false } });
+    await panel.page.getByText('needs an active subscription').waitFor();
+    const paid = await open(PROJECT, { license: { active: true } });
+    await ready(paid);
+    expect([...app.problems, ...panel.problems, ...paid.problems]).toEqual([]);
   });
 });
 

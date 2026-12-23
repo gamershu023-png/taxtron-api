@@ -30,6 +30,7 @@ check(!manifest.permissions.external, 'manifest: permissions.external is not all
 check(!manifest.remotes && !manifest.connectModules, 'manifest: remotes and Connect modules break Runs on Atlassian');
 check(!manifest.permissions.content?.scripts, 'manifest: no script CSP exceptions (invariant 2)');
 check(manifest.app.runtime.name === 'nodejs22.x', 'manifest: runtime must be nodejs22.x');
+check(manifest.app.licensing?.enabled === true, 'manifest: a paid app needs app.licensing.enabled');
 check(
   JSON.stringify([...manifest.permissions.scopes].sort()) === JSON.stringify([...SCOPES].sort()),
   'manifest: scopes differ from the approved list (spec section 3, plus read:project:jira for boards)',
@@ -50,7 +51,13 @@ for (const file of [...filesIn('src'), ...filesIn('static/frontend/src')]) {
   check(!/WebAssembly|\.wasm\b/.test(text), `${file}: WebAssembly (invariant 2)`);
 }
 for (const file of filesIn('src')) {
-  check(!/requestJira\(|from '@forge\/api'/.test(readFileSync(file, 'utf8')), `${file}: Jira call in a resolver (invariant 4)`);
+  const text = readFileSync(file, 'utf8');
+  // access.ts may ask Jira for the signed-in user's own permissions, and nothing else.
+  const isAccess = file.endsWith('access.ts');
+  check(isAccess || !/requestJira\(|from '@forge\/api'/.test(text), `${file}: Jira call in a resolver (invariant 4)`);
+  check(!/asApp\(/.test(text), `${file}: the app never acts as itself (invariant 4)`);
+  const paths = [...text.matchAll(/route`([^?`]*)/g)].map(([, path]) => path);
+  check(paths.every((path) => path === '/rest/api/3/mypermissions'), `${file}: only mypermissions may be called (invariant 4)`);
 }
 
 // Built UI. These hosts only occur in library error messages and XML namespaces; nothing loads them.

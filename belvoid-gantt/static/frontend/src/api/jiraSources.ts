@@ -85,3 +85,12 @@ export async function boardSource(board: Board): Promise<Source> {
   if (!board.projectKey) throw new Error(`${board.name} has no open sprints and belongs to no single project`);
   return { ...base, jql: projectSource(board.projectKey).jql };
 }
+
+/** For the screen only: the resolver checks again before it saves settings. */
+export async function isJiraAdmin(): Promise<boolean> {
+  const { permissions } = await jira<{ permissions: { ADMINISTER?: { havePermission: boolean } } }>(
+    'GET',
+    '/rest/api/3/mypermissions?permissions=ADMINISTER',
+  );
+  return permissions.ADMINISTER?.havePermission === true;
+}

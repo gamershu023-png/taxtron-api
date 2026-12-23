@@ -35,6 +35,7 @@ export class FakeJira {
   blocks = { id: '10000', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' };
   hasStartField = true;
   hasBoards = true;
+  isAdmin = true;
   /** Answer the next n edits with 429. */
   throttleNext = 0;
   private running = 0;
@@ -77,6 +78,7 @@ export class FakeJira {
         .filter((project) => project.name.toLowerCase().includes(needle));
       return ok({ values });
     }
+    if (route === 'GET /rest/api/3/mypermissions') return ok({ permissions: { ADMINISTER: { havePermission: this.isAdmin } } });
     if (route === 'GET /rest/api/3/filter/my') return ok([{ id: '10100', name: 'My open work' }]);
     if (route === 'GET /rest/agile/1.0/board') {
       return this.hasBoards ? ok({ values: [{ id: 1, name: 'KAN board', location: { projectKey: 'KAN' } }] }) : fail(404, ['No boards']);

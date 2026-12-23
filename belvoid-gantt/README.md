@@ -4,9 +4,9 @@ Gantt chart, critical path and dependency scheduling that runs entirely on Atlas
 servers, no `permissions.external`. Built day by day from the "Belvoid Gantt Claude Code Master Spec"
 (Dec 2026). The rules every change must follow are in [CLAUDE.md](CLAUDE.md).
 
-**Status: all features of the spec's days 1 to 8 are built.** They are tested against a simulated Jira, not
-yet on a real site. The release is on hold until the owner lifts it. Left: a run on belvoid-dev with real data,
-the torture test, licensing and the Marketplace listing.
+**Status: ready for the Marketplace apart from the run on a real site.** Tested against a simulated Jira; a development
+build is installed on belvoid-dev. The release is on hold until the owner lifts it. What is left to do and everything to
+paste into the listing: [listing/README.md](listing/README.md).
 
 ## What it does
 
@@ -14,6 +14,7 @@ the torture test, licensing and the Marketplace listing.
 - Task tree next to a canvas timeline: day, week, month, quarter and fit zoom, search, dark mode.
 - Drag, resize and link bars. Changes are staged, dependent issues follow, and nothing reaches Jira before
   **Apply**. Apply first checks for dates changed in Jira meanwhile, and one click undoes the last Apply.
+- Auto-plan gives every issue without dates its first ones, by dependency, estimate and person.
 - Critical path and slack on a work calendar with holidays; circular links are reported, never followed.
 - Plan summary with finish date and progress. Its overdue, critical and unscheduled counts are also filters.
 - Bars coloured by schedule, status, person or issue type, with a key on screen and in exports.
@@ -27,7 +28,9 @@ the site has link types named after them. An epic's bar comes from its children;
 
 ```
 manifest.yml                 global page, project page, issue panel, one resolver, 8 scopes
-src/index.ts                 resolver: Forge KVS only, never calls Jira
+src/index.ts                 resolver: Forge KVS only
+src/access.ts                permission checks before stored data is returned or changed
+src/license.ts               is the subscription over?
 src/validate.ts              strict payload validation (unknown properties are rejected)
 src/kvs.ts                   config, saved views, baselines, undo; snapshots chunked at 200 KiB
 src/types.ts                 types shared with the UI
@@ -72,9 +75,11 @@ changes live; after a UI change run `npm run build` again. If a panel stays grey
 
 - **One scope more than the spec.** Atlassian lists `read:project:jira` next to `read:board-scope:jira-software`
   for `GET /rest/agile/1.0/board`, so the manifest has eight scopes (approved by the owner on 23 December 2026).
-- **Storage is shared by everyone on the site.** Resolvers may not call Jira (invariant 4), so they cannot check
-  project permissions: any user who can open the app could request another view's baseline or undo snapshot (issue
-  keys and dates, never summaries) or change the site settings. Not decided yet whether that is acceptable.
+- **One exception to invariant 4.** Before it returns or changes stored data, the resolver asks Jira, as the signed-in
+  user, whether that user may browse the projects involved (`src/access.ts`); only Jira admins can change the site
+  settings. The check is per project: someone barred from single issues by issue security could still learn their keys
+  and dates from a baseline. Names and JQL of saved views are visible to everyone who can open the app.
 - **Undo is per view, not per person** (`undo:{viewId}:latest`), as specified: a second person's Apply replaces the
   first person's undo snapshot.
-- **Licensing** (`app.licensing.enabled`) is not in the spec's manifest. A paid Marketplace app needs it by Day 11.
+- **Licensing** (`app.licensing.enabled`) is on. The app locks only when Atlassian reports the licence as inactive, in the
+  UI and in the resolver (`src/license.ts`). Test with `forge install --license inactive`.

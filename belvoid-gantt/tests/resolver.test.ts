@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KvsApi, KvsResponse, ScheduleTuple, SiteConfig } from '../src/types';
 import { data, failure } from './fakeKvs';
+import { reset, user } from './fakePermissions';
 
 vi.mock('@forge/kvs', () => import('./fakeKvs'));
+vi.mock('@forge/api', () => import('./fakePermissions'));
 const { handler } = await import('../src/index');
 const { chunkTuples, CHUNK_BYTES, DEFAULT_CONFIG } = await import('../src/kvs');
 
@@ -30,6 +32,7 @@ const keysLike = (part: string) => [...data.keys()].filter((key) => key.includes
 beforeEach(() => {
   data.clear();
   failure.next = null;
+  reset();
 });
 
 describe('chunkTuples', () => {
@@ -185,5 +188,60 @@ describe('payload validation', () => {
 
   it('caps a snapshot at 10,000 issues', async () => {
     expect(await errorCode('undo.save', { viewId: 'p1', tuples: makeTuples(10_001) })).toBe('LIMIT_REACHED');
+  });
+});
+
+describe('access', () => {
+  const tuples = [...makeTuples(2, 'OPEN'), ...makeTuples(3, 'SECRET')];
+  const open = async () => {
+    await ok('baseline.save', { viewId: 'v', id: 'b1', name: 'Both', tuples });
+    await ok('baseline.save', { viewId: 'v', id: 'b2', name: 'Takeover', tuples: makeTuples(1, 'SECRET') });
+    await ok('undo.save', { viewId: 'v', tuples });
+    user.hidden = ['SECRET'];
+  };
+
+  it('returns only what this user may browse in Jira', async () => {
+    await open();
+    expect((await ok('baseline.list', { viewId: 'v' })).map((b) => b.id)).toEqual(['b1']);
+    expect((await ok('baseline.get', { viewId: 'v', id: 'b1' }))!.map(([key]) => key)).toEqual(['OPEN-1', 'OPEN-2']);
+    expect(await ok('baseline.get', { viewId: 'v', id: 'b2' })).toBeNull();
+    expect(await ok('undo.get', { viewId: 'v' })).toMatchObject({ appliedCount: 2 });
+    user.hidden = ['SECRET', 'OPEN'];
+    expect(await ok('undo.get', { viewId: 'v' })).toBeNull();
+  });
+
+  it('does not let them delete or write what they may not see', async () => {
+    await open();
+    const before = new Map(data);
+    expect((await ok('baseline.delete', { viewId: 'v', id: 'b2' })).map((b) => b.id)).toEqual(['b1']);
+    expect(await errorCode('undo.save', { viewId: 'v', tuples })).toBe('FORBIDDEN');
+    expect(await errorCode('baseline.save', { viewId: 'v', id: 'b3', name: 'X', tuples })).toBe('FORBIDDEN');
+    user.hidden = ['SECRET', 'OPEN'];
+    await ok('undo.clear', { viewId: 'v' });
+    expect(data).toEqual(before);
+  });
+
+  it('keeps hidden baselines when a visible one is deleted', async () => {
+    await open();
+    expect(await ok('baseline.delete', { viewId: 'v', id: 'b1' })).toEqual([]);
+    user.hidden = [];
+    expect((await ok('baseline.list', { viewId: 'v' })).map((b) => b.id)).toEqual(['b2']);
+  });
+
+  it('lets only Jira admins change the site settings', async () => {
+    user.isAdmin = false;
+    expect(await errorCode('config.set', { config: DEFAULT_CONFIG })).toBe('FORBIDDEN');
+    expect(data.size).toBe(0);
+  });
+
+  it('refuses when Jira cannot answer, and passes the consent prompt on', async () => {
+    await open();
+    user.status = 503;
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await errorCode('baseline.get', { viewId: 'v', id: 'b1' })).toBe('STORAGE_ERROR');
+    expect(await errorCode('config.set', { config: DEFAULT_CONFIG })).toBe('STORAGE_ERROR');
+    log.mockRestore();
+    user.needsConsent = true;
+    await expect(call('undo.get', { viewId: 'v' })).rejects.toThrow('Authentication Required');
   });
 });

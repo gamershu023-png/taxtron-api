@@ -7,6 +7,7 @@
 //   baseline:{viewId}:{id}:c{n}    ScheduleTuple[]
 //   undo:{viewId}:latest:c{n}      UndoChunk
 import { kvs } from '@forge/kvs';
+import { browsable, projectsOf, visible } from './access';
 import type { BaselineMeta, SavedView, ScheduleTuple, SiteConfig, UndoSnapshot } from './types';
 import { KvsError } from './validate';
 
@@ -101,8 +102,18 @@ export async function deleteView(id: string): Promise<SavedView[]> {
 
 // ---- Baselines ----
 
-export async function listBaselines(viewId: string): Promise<BaselineMeta[]> {
+async function allBaselines(viewId: string): Promise<BaselineMeta[]> {
   return (await kvs.get<BaselineMeta[]>(baselineIndexKey(viewId))) ?? [];
+}
+
+/** Without `projects`, saved by an early development build, nobody can be shown to have access. */
+async function visibleBaselines(index: BaselineMeta[]): Promise<BaselineMeta[]> {
+  const projects = await browsable(index.flatMap((b) => b.projects ?? []));
+  return index.filter((b) => b.projects?.some((project) => projects.has(project)));
+}
+
+export async function listBaselines(viewId: string): Promise<BaselineMeta[]> {
+  return visibleBaselines(await allBaselines(viewId));
 }
 
 export async function saveBaseline(
@@ -112,13 +123,13 @@ export async function saveBaseline(
   tuples: ScheduleTuple[],
   now = Date.now(),
 ): Promise<BaselineMeta> {
-  const index = await listBaselines(viewId);
+  const index = await allBaselines(viewId);
   if (index.some((b) => b.id === id)) throw new KvsError('INVALID_PAYLOAD', 'A baseline with this id already exists');
   if (index.length >= MAX_BASELINES) {
     throw new KvsError('LIMIT_REACHED', `At most ${MAX_BASELINES} baselines per view. Delete one first.`);
   }
   const chunks = chunkTuples(tuples, CHUNK_BYTES);
-  const meta: BaselineMeta = { id, name, createdAt: now, count: tuples.length, chunks: chunks.length };
+  const meta: BaselineMeta = { id, name, createdAt: now, count: tuples.length, chunks: chunks.length, projects: projectsOf(tuples) };
   const tx = kvs.transact();
   chunks.forEach((chunk, n) => tx.set(baselineChunkKey(viewId, id, n), chunk));
   await tx.set(baselineIndexKey(viewId), [...index, meta]).execute();
@@ -126,24 +137,26 @@ export async function saveBaseline(
 }
 
 export async function getBaseline(viewId: string, id: string): Promise<ScheduleTuple[] | null> {
-  const meta = (await listBaselines(viewId)).find((b) => b.id === id);
+  const meta = (await allBaselines(viewId)).find((b) => b.id === id);
   if (!meta) return null;
   const chunks = await Promise.all(
     range(0, meta.chunks).map((n) => kvs.get<ScheduleTuple[]>(baselineChunkKey(viewId, id, n))),
   );
   if (chunks.some((chunk) => chunk === undefined)) throw new Error('Baseline is missing a chunk');
-  return (chunks as ScheduleTuple[][]).flat();
+  const tuples = await visible((chunks as ScheduleTuple[][]).flat());
+  return tuples.length > 0 ? tuples : null;
 }
 
 export async function deleteBaseline(viewId: string, id: string): Promise<BaselineMeta[]> {
-  const index = await listBaselines(viewId);
-  const meta = index.find((b) => b.id === id);
-  if (!meta) return index;
+  const index = await allBaselines(viewId);
+  const mine = await visibleBaselines(index);
+  const meta = mine.find((b) => b.id === id);
+  if (!meta) return mine;
   const next = index.filter((b) => b.id !== id);
   const tx = kvs.transact().set(baselineIndexKey(viewId), next);
   range(0, meta.chunks).forEach((n) => tx.delete(baselineChunkKey(viewId, id, n)));
   await tx.execute();
-  return next;
+  return mine.filter((b) => b.id !== id);
 }
 
 // ---- Undo: the dates as they were just before the last Apply ----
@@ -171,12 +184,13 @@ export async function getUndo(viewId: string): Promise<UndoSnapshot | null> {
     if (chunk?.timestamp !== first.timestamp) throw new Error('Undo snapshot changed while it was being read');
     tuples.push(...chunk.tuples);
   }
-  return { timestamp: first.timestamp, appliedCount: first.appliedCount, tuples };
+  const mine = await visible(tuples);
+  return mine.length > 0 ? { timestamp: first.timestamp, appliedCount: mine.length, tuples: mine } : null;
 }
 
 export async function clearUndo(viewId: string): Promise<null> {
   const first = await kvs.get<UndoChunk>(undoChunkKey(viewId, 0));
-  if (!first) return null;
+  if (!first || (await getUndo(viewId)) === null) return null;
   const tx = kvs.transact();
   range(0, first.chunks).forEach((n) => tx.delete(undoChunkKey(viewId, n)));
   await tx.execute();

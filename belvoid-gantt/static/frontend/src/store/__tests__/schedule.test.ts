@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calendar, day, link, task } from '../../engine/__tests__/helpers';
-import { autoSchedule, familyOf, firstDates, movedBy, pushFrom, stageDates, type StageInput } from '../schedule';
+import { autoSchedule, familyOf, firstDates, movedBy, planUnscheduled, pushFrom, stageDates, type StageInput } from '../schedule';
 
 const live = [
   task('A', '2026-12-07', '2026-12-09'),
@@ -68,5 +68,46 @@ describe('moving', () => {
   it('gives a first length from the estimate', () => {
     const estimated = task('H', null, null, { estimateHours: 17 });
     expect(firstDates(estimated, day('2026-12-12'), calendar(), 8)).toEqual(dates('2026-12-14', '2026-12-16'));
+  });
+});
+
+describe('planning unscheduled work', () => {
+  const asha = { assigneeId: 'asha' };
+  const plan = (tasks: StageInput['live'], extra: Partial<StageInput> = {}) =>
+    planUnscheduled(input({ live: tasks, edges: [], ...extra }), day('2026-12-12'), 8); // a Saturday
+
+  it('waits for predecessors, uses estimates and starts no earlier than today', () => {
+    const pending = plan([task('A', null, null, { estimateHours: 24 }), task('B', null, null)], { edges: [link('A', 'B')], autoCascade: false });
+    expect(pending.get('A')).toMatchObject({ newStartDay: day('2026-12-14'), newEndDay: day('2026-12-16'), source: 'schedule' });
+    expect(pending.get('B')).toMatchObject({ newStartDay: day('2026-12-17'), newEndDay: day('2026-12-17') });
+  });
+
+  it('gives a person one issue at a time, around the work they already have', () => {
+    const pending = plan([
+      task('A', '2026-12-15', '2026-12-16', asha),
+      task('B', null, null, { ...asha, estimateHours: 16 }),
+      task('C', null, null, { ...asha, estimateHours: 8 }),
+      task('D', null, null, { estimateHours: 8 }),
+    ]);
+    expect(pending.has('A')).toBe(false);
+    expect(pending.get('B')).toMatchObject({ newStartDay: day('2026-12-17'), newEndDay: day('2026-12-18') });
+    expect(pending.get('C')).toMatchObject({ newStartDay: day('2026-12-14') }); // fits in the gap
+    expect(pending.get('D')).toMatchObject({ newStartDay: day('2026-12-14') });
+  });
+
+  it('leaves parents and finished work alone, and honours a later sprint', () => {
+    const pending = plan([
+      task('E', null, null, { hierarchyLevel: 1 }),
+      task('F', null, null, { parentKey: 'E', inferredStartDay: day('2026-12-21') }),
+      task('G', null, null, { statusCategory: 'done' }),
+    ]);
+    expect([...pending.keys()]).toEqual(['F']);
+    expect(pending.get('F')!.newStartDay).toBe(day('2026-12-21'));
+  });
+
+  it('ends on circular links and without a Start Date field', () => {
+    const pending = plan([task('A', null, null), task('B', null, null)], { edges: [link('A', 'B'), link('B', 'A')], hasStartField: false });
+    expect(pending.get('A')).toMatchObject({ newStartDay: null, newEndDay: day('2026-12-14') });
+    expect(pending.size).toBe(2);
   });
 });

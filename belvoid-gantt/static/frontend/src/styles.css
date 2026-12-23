@@ -349,3 +349,16 @@ button.issue-key:hover { text-decoration: underline; }
   .print-page:last-child { break-after: auto; }
   .print-page svg { display: block; width: 100%; height: auto; }
 }
+
+.lapsed {
+  max-width: 560px;
+  margin: 64px auto;
+  padding: 0 24px;
+}
+
+fieldset.plain {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}

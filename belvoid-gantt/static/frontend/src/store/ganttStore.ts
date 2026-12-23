@@ -7,12 +7,12 @@ import { searchIssues } from '../api/jiraSearch';
 import type { Source } from '../api/jiraSources';
 import { writeDates, type DateWrite, type WriteResult } from '../api/jiraWriter';
 import { callKvs } from '../api/kvsClient';
-import { WorkCalendar, formatDay } from '../engine/calendar';
+import { WorkCalendar, formatDay, today } from '../engine/calendar';
 import { wouldCreateCycle } from '../engine/graph';
 import type { DependencyEdge, GanttTask } from '../engine/types';
 import type { ColorBy } from '../chart/colors';
 import type { QuickFilter } from './insights';
-import { autoSchedule, computeSchedule, pushFrom, stageDates, type Dates, type Pending, type Schedule, type StageInput } from './schedule';
+import { autoSchedule, computeSchedule, planUnscheduled, pushFrom, stageDates, type Dates, type Pending, type Schedule, type StageInput } from './schedule';
 
 export type Zoom = 'day' | 'week' | 'month' | 'quarter' | 'fit';
 export type Toggle = 'showCritical' | 'autoCascade' | 'showBaseline' | 'showWorkload' | 'showDates';
@@ -309,6 +309,12 @@ export class GanttStore {
 
   fixConflicts() {
     this.commit(autoSchedule(this.stageInput()));
+  }
+
+  /** Stages dates for everything that has none yet. */
+  planUnscheduled() {
+    this.commit(planUnscheduled(this.stageInput(), today(), this.state.config!.hoursPerDay));
+    this.set({ quickFilter: null });
   }
 
   private commit(pending: Pending) {
