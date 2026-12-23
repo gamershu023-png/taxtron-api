@@ -1,6 +1,7 @@
 // Content of belvoid.com/pdf-repair and its policies. Built into guard/ by scripts/build-guard.mjs.
 // Prices must match belvoid-access/sales/build_offer.mjs.
 import { productHero } from "./site-products.mjs";
+import { GUIDES } from "./pdf-repair-guides.mjs";
 
 export const OPERATOR = {
   name: "Raghav Shukla",
@@ -15,6 +16,7 @@ const page = (key, path, name, title, description) => ({ key: "pdf-" + key, file
 export const PDF_PAGES = [
   { ...page("index", "/pdf-repair", "PDF repair", "", "We repair public PDFs so screen readers can read them. $99 pilot for up to 40 pages, then $3 a text page or $6 a scanned page. A person checks every file."), title: "PDF repair for screen readers, from $3 a page | Belvoid" },
   { ...page("checker", "/pdf-repair/checker", "Free PDF checker", "", "Check up to 25 PDFs for missing tags, headings, table headers, picture descriptions and scanned pages. Free, no sign-up. Files stay in your browser."), title: "Free PDF accessibility checker, no upload | Belvoid", scripts: ["/guard/pdf-repair/vendor/pdfjs-3.11.174.min.js", "/guard/pdf-repair/vendor/pdf-lib-1.17.1.min.js"], module: "/guard/pdf-repair/checker.js" },
+  ...GUIDES.map((g) => ({ ...page(g.key, `/pdf-repair/${g.key}`, g.name, "", g.description), title: `${g.title} | Belvoid` })),
   page("terms", "/pdf-repair/terms", "Terms", "Terms and conditions", "Terms for Belvoid's PDF repair service: what is included, prices, payment, your files, what is not promised and limits of liability."),
   page("privacy", "/pdf-repair/privacy", "Privacy", "Privacy policy", "What Belvoid's PDF repair service collects, who processes your files, how long they are kept and how to have them deleted."),
   page("refunds", "/pdf-repair/refunds", "Refunds", "Refund and cancellation policy", "Full refund on the pilot within 14 days of delivery, free cancellation before work starts, and how refunds are paid."),
@@ -103,7 +105,12 @@ ${productHero("pdf", {
   </ul></div>
 </div></section>
 
-<section class="tint" id="questions"><div class="wrap narrow">
+<section class="tint" id="guides"><div class="wrap">
+  <div class="sec-head"><h2>Free guides</h2><p>Plain steps and text to copy, for towns, schools and the people who run their websites.</p></div>
+  <div class="trades">${GUIDES.map((g) => `<a href="/pdf-repair/${g.key}">${g.name}</a>`).join("")}</div>
+</div></section>
+
+<section id="questions"><div class="wrap narrow">
   <div class="sec-head"><h2>Questions</h2></div>
   <div>
     ${faq}
@@ -259,12 +266,18 @@ ${productHero("pdf", {
   </table></div>
 </div></section>
 
-<section id="questions"><div class="wrap narrow">
+<section id="guides"><div class="wrap">
+  <div class="sec-head"><h2>What to do next</h2></div>
+  <div class="trades">${GUIDES.map((g) => `<a href="/pdf-repair/${g.key}">${g.name}</a>`).join("")}</div>
+</div></section>
+
+<section class="tint" id="questions"><div class="wrap narrow">
   <div class="sec-head"><h2>Questions</h2></div>
   <div>
     ${CHECKER_FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("\n    ")}
   </div>
 </div></section>`, { faq: CHECKER_FAQ });
 
-  return { "pdf-repair/checker.html": checker, "pdf-repair/index.html": index, "pdf-repair/terms.html": terms, "pdf-repair/privacy.html": privacy, "pdf-repair/refunds.html": refunds, "pdf-repair/delivery.html": delivery, "pdf-repair/contact.html": contact };
+  const guides = Object.fromEntries(GUIDES.map((g) => [`pdf-repair/${g.key}.html`, docPage(P[g.key], { eyebrow: "PDF repair guide", heading: g.heading, intro: g.intro, toc: g.toc, content: g.content })]));
+  return { ...guides, "pdf-repair/checker.html": checker, "pdf-repair/index.html": index, "pdf-repair/terms.html": terms, "pdf-repair/privacy.html": privacy, "pdf-repair/refunds.html": refunds, "pdf-repair/delivery.html": delivery, "pdf-repair/contact.html": contact };
 }
