@@ -23,7 +23,7 @@ the site has link types named after them. An epic's bar comes from its children;
 ## Layout
 
 ```
-manifest.yml                 global page, project page, issue panel, one resolver, 7 scopes
+manifest.yml                 global page, project page, issue panel, one resolver, 8 scopes
 src/index.ts                 resolver: Forge KVS only, never calls Jira
 src/validate.ts              strict payload validation (unknown properties are rejected)
 src/kvs.ts                   config, saved views, baselines, undo; snapshots chunked at 200 KiB
@@ -67,9 +67,8 @@ changes live; after a UI change run `npm run build` again. If a panel stays grey
 
 ## Open points in the spec
 
-- **Boards need one more scope.** Atlassian lists `read:project:jira` next to `read:board-scope:jira-software`
-  for `GET /rest/agile/1.0/board`. The manifest has exactly the spec's seven scopes; without the
-  extra one the UI hides the Boards tab. Adding a scope needs the owner's approval and a reinstall.
+- **One scope more than the spec.** Atlassian lists `read:project:jira` next to `read:board-scope:jira-software`
+  for `GET /rest/agile/1.0/board`, so the manifest has eight scopes (approved by the owner on 23 December 2026).
 - **Storage is shared by everyone on the site.** Resolvers may not call Jira (invariant 4), so they cannot check
   project permissions: any user who can open the app could request another view's baseline or undo snapshot (issue
   keys and dates, never summaries) or change the site settings. Not decided yet whether that is acceptable.

@@ -21,6 +21,7 @@ const SCOPES = [
   'write:jira-work',
   'read:jira-user',
   'read:board-scope:jira-software',
+  'read:project:jira',
   'read:sprint:jira-software',
   'read:field:jira',
   'storage:app',
@@ -31,7 +32,7 @@ check(!manifest.permissions.content?.scripts, 'manifest: no script CSP exception
 check(manifest.app.runtime.name === 'nodejs22.x', 'manifest: runtime must be nodejs22.x');
 check(
   JSON.stringify([...manifest.permissions.scopes].sort()) === JSON.stringify([...SCOPES].sort()),
-  'manifest: scopes differ from the spec (section 3)',
+  'manifest: scopes differ from the approved list (spec section 3, plus read:project:jira for boards)',
 );
 for (const [type, modules] of Object.entries(manifest.modules)) {
   for (const { key, icon } of modules) {
