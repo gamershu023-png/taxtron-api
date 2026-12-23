@@ -3,6 +3,7 @@
 import { TRADES, ITEMS, SHARES, START_DATE, LAW_CHECKED } from "../api/_lib/dpdp-content.js";
 import { DOC_LIST } from "../api/_lib/dpdp-pack.js";
 import { PLANS, REFUND_DAYS, LICENCE_DAYS } from "../api/_lib/dpdp-plans.js";
+import { GUIDES } from "./dpdp-guides.mjs";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
 import { productHero } from "./site-products.mjs";
 
@@ -16,6 +17,7 @@ export const DPDP_PAGES = [
   page("index", "/dpdp", "DPDP Pack", "DPDP notice and consent forms for small businesses, in English and Hindi", `Make a DPDP privacy notice for your shop, clinic, coaching centre or gym, free. The full pack of ${N} ready-to-print papers in English and Hindi is ${ONE}, once.`, { module: "/guard/dpdp/app.js" }),
   page("hindi", "/dpdp/hindi", "हिन्दी", "DPDP क़ानून: छोटे व्यवसाय के लिए सूचना और अनुमति पत्र", `अपनी दुकान, क्लिनिक, कोचिंग या जिम के लिए DPDP सूचना मुफ़्त बनाएँ। हिन्दी और अंग्रेज़ी में ${N} तैयार काग़ज़ ${ONE} में, एक बार भुगतान।`, { lang: "hi" }),
   ...TRADES.map((t) => page(t.slug, `/dpdp/${t.slug}`, t.en, `DPDP Act for ${aTrade(t)}: notice, consent form and what to do`, `What the DPDP Act asks of ${aTrade(t)}, what to watch for, and a free notice to print. Full pack ${ONE}.`, { trade: t })),
+  ...GUIDES.map((g) => page(g.key, `/dpdp/${g.key}`, g.name, g.title, g.description, { lang: g.lang || "en" })),
   page("terms", "/dpdp/terms", "Terms, refunds and delivery", "DPDP Pack terms, refunds and delivery", `Terms for the DPDP Pack: what you get, instant online delivery, ${REFUND_DAYS}-day refund, and what the papers do not promise.`),
   page("privacy", "/dpdp/privacy", "Privacy", "DPDP Pack privacy notice", "What the DPDP Pack does with your answers and payment. Your answers are not stored on our server.")
 ];
@@ -121,6 +123,8 @@ ${tool()}
 <section class="tint" id="trades"><div class="wrap">
   <div class="sec-head"><h2>Read what applies to you</h2></div>
   ${tradeLinks()}
+  <h3 style="margin-top:36px">Free text to copy</h3>
+  <div class="trades">${GUIDES.map((g) => `<a href="/dpdp/${g.key}"${g.lang ? ` lang="${g.lang}"` : ""}>${g.name}</a>`).join("")}</div>
 </div></section>
 <section id="questions"><div class="wrap narrow">
   <div class="sec-head"><h2>Questions</h2></div>
@@ -156,6 +160,8 @@ ${t.children ? "<li>For anyone under 18, get a parent's or guardian's permission
 ${tradeLinks(t.id)}`
     });
   }
+
+  for (const g of GUIDES) out[`dpdp/${g.key}.html`] = docPage(P[g.key], { eyebrow: "DPDP Pack", heading: g.heading, intro: g.intro, toc: g.toc, content: g.content });
 
   out["dpdp/hindi.html"] = docPage(P.hindi, {
     eyebrow: "DPDP Pack", heading: "छोटे व्यवसाय के लिए DPDP के तैयार काग़ज़", intro: `भारत के डेटा संरक्षण क़ानून के मुख्य नियम ${START_DATE.hi} से लागू होंगे। ग्राहक की जानकारी लेने वाले हर छोटे व्यवसाय को इसके लिए तैयार होना है।`,
