@@ -1084,7 +1084,7 @@ export const OUTPUTS = {
   "terms.html": terms,
   "docs.html": docs,
   "support.html": support,
-  ...pdfRepairPages({ layout, docPage }),
+  ...pdfRepairPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   "robots.txt": ROBOTS,
   "sitemap.xml": SITEMAP,
   "llms.txt": LLMS

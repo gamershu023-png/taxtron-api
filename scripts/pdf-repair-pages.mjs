@@ -3,7 +3,7 @@
 export const OPERATOR = {
   name: "Raghav Shukla",
   phone: "+91 7587460166",
-  address: "" // full postal address; the contact page shows it once it is filled in
+  address: "B-1/51 Lokmanya Grih Nirman Samiti, Rohinipuram, DD Nagar, Raipur, Chhattisgarh 492010, India" // public, given by Raghav for this page
 };
 const UPDATED = "23 December 2026";
 const MAIL = "bliss@belvoid.com";
@@ -16,7 +16,7 @@ export const PDF_PAGES = [
   page("privacy", "/pdf-repair/privacy", "Privacy", "Privacy policy", "What Belvoid's PDF repair service collects, who processes your files, how long they are kept and how to have them deleted."),
   page("refunds", "/pdf-repair/refunds", "Refunds", "Refund and cancellation policy", "Full refund on the pilot within 14 days of delivery, free cancellation before work starts, and how refunds are paid."),
   page("delivery", "/pdf-repair/delivery", "Delivery", "Shipping and delivery policy", "Repaired PDFs are delivered by email or download link. Nothing is shipped. Delivery times for the free test, the pilot and larger jobs."),
-  page("contact", "/pdf-repair/contact", "About and contact", "About and contact", "Who runs Belvoid's PDF repair service and how to reach us by email or phone.")
+  page("contact", "/pdf-repair/contact", "About and contact", "About and contact", "Who runs Belvoid's PDF repair service and how to reach us by email, phone or post.")
 ];
 
 const FAQ = [
@@ -27,11 +27,12 @@ const FAQ = [
   ["How do I pay?", "We email you a payment link in US dollars, handled by Razorpay. There is no subscription and nothing renews by itself."]
 ];
 
-export function pdfRepairPages({ layout, docPage }) {
+export function pdfRepairPages({ layout, docPage, yantra }) {
   const P = Object.fromEntries(PDF_PAGES.map((p) => [p.key.slice(4), p]));
   const faq = FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("\n    ");
   const index = layout(P.index, `
 <section class="hero"><div class="wrap">
+  <div class="hero-yantra">${yantra}</div>
   <h1>PDFs that a screen reader can read.</h1>
   <p class="lead">We repair agendas, budgets, notices and forms for public websites, and for the web teams that run them. The page looks the same. Underneath, it gets the headings, tables and descriptions it was missing.</p>
   <div class="cta">

@@ -110,6 +110,8 @@ for (const p of PAGES.filter((x) => x.brand === "pdf")) {
   assert.match(OUTPUTS[p.file], /<nav class="nav" aria-label="Main">\s*<a href="\/pdf-repair#prices"/, p.file + " has a working menu");
   assert.doesNotMatch(OUTPUTS[p.file], /ADA compliant|guarantee/i, p.file + " promises no legal compliance");
 }
+assert.match(OUTPUTS["pdf-repair/index.html"], /aria-label="Sri Yantra, the Belvoid emblem"/, "PDF repair page shows the Sri Yantra");
+assert.match(OUTPUTS["pdf-repair/contact.html"], /<td>Address<\/td><td>[^<]*492010, India<\/td>/, "contact page shows the postal address");
 const offer = readFileSync(join(ROOT, "belvoid-access/sales/build_offer.mjs"), "utf8");
 for (const price of ["$99", "$3 a page", "$6 a page"]) assert.ok(offer.includes(price) && OUTPUTS["pdf-repair/index.html"].includes(price), price + " matches the offer");
 for (const f of ["sample-before.pdf", "sample-after.pdf"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)));
