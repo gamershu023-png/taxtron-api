@@ -16,6 +16,7 @@
 ## PDF repair, a separate Belvoid service
 
 - [PDF repair for screen readers, from $3 a page | Belvoid](https://belvoid.com/pdf-repair): Belvoid repairs public PDFs so people who use screen readers can read them. $99 pilot for up to 40 pages, then $3 a text page and $6 a scanned page. A person checks every file.
+- [Free PDF accessibility checker, no upload | Belvoid](https://belvoid.com/pdf-repair/checker): Check up to 25 PDFs for screen reader problems: missing tags, headings, table headers, descriptions and scanned pages. Free, no sign-up, and your files never leave your browser.
 - [Terms and conditions | Belvoid PDF repair](https://belvoid.com/pdf-repair/terms): Terms for Belvoid's PDF repair service: what is included, prices, payment, your files, what is not promised and limits of liability.
 - [Privacy policy | Belvoid PDF repair](https://belvoid.com/pdf-repair/privacy): What Belvoid's PDF repair service collects, who processes your files, how long they are kept and how to have them deleted.
 - [Refund and cancellation policy | Belvoid PDF repair](https://belvoid.com/pdf-repair/refunds): Full refund on the pilot within 14 days of delivery, free cancellation before work starts, and how refunds are paid.
@@ -26,5 +27,23 @@
 
 - [30-second launch videos for software, $149 | Belvoid](https://belvoid.com/launch-videos): A finished 30-second launch video for your software in 48 hours: your real screens, a voice-over and music, in wide, square and tall. $149, paid after you approve it.
 - [Terms, refunds and privacy | Belvoid launch videos](https://belvoid.com/launch-videos/terms): Terms for Belvoid's launch videos: what is included, payment after approval, refunds, delivery, your files and who owns the finished video.
+
+## DPDP Pack, privacy papers for small businesses in India
+
+- [DPDP notice and consent forms for small businesses, in English and Hindi | Belvoid](https://belvoid.com/dpdp): Make a DPDP privacy notice for your shop, clinic, coaching centre or gym, free. The full pack of 13 ready-to-print papers in English and Hindi is ₹499, once.
+- [DPDP क़ानून: छोटे व्यवसाय के लिए सूचना और अनुमति पत्र | Belvoid](https://belvoid.com/dpdp/hindi): अपनी दुकान, क्लिनिक, कोचिंग या जिम के लिए DPDP सूचना मुफ़्त बनाएँ। हिन्दी और अंग्रेज़ी में 13 तैयार काग़ज़ ₹499 में, एक बार भुगतान।
+- [DPDP Act for a coaching or tuition centre: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/coaching-classes): What the DPDP Act asks of a coaching or tuition centre, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Act for a school or play school: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/schools): What the DPDP Act asks of a school or play school, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Act for a clinic, dentist or lab: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/clinics): What the DPDP Act asks of a clinic, dentist or lab, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Act for a gym, yoga or sports centre: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/gyms): What the DPDP Act asks of a gym, yoga or sports centre, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Act for a salon, spa or beauty parlour: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/salons): What the DPDP Act asks of a salon, spa or beauty parlour, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Act for a shop or showroom: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/shops): What the DPDP Act asks of a shop or showroom, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Act for an online store or website: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/online-stores): What the DPDP Act asks of an online store or website, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Act for a housing society or RWA: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/housing-societies): What the DPDP Act asks of a housing society or RWA, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Act for a hotel, guest house or PG: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/hotels): What the DPDP Act asks of a hotel, guest house or PG, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Act for a property or travel agent: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/property-and-travel-agents): What the DPDP Act asks of a property or travel agent, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Act for a CA, lawyer, consultant or office: notice, consent form and what to do | Belvoid](https://belvoid.com/dpdp/accountants-and-offices): What the DPDP Act asks of a CA, lawyer, consultant or office, what to watch for, and a free notice to print. Full pack ₹499.
+- [DPDP Pack terms, refunds and delivery | Belvoid](https://belvoid.com/dpdp/terms): Terms for the DPDP Pack: what you get, instant online delivery, 7-day refund, and what the papers do not promise.
+- [DPDP Pack privacy notice | Belvoid](https://belvoid.com/dpdp/privacy): What the DPDP Pack does with your answers and payment. Your answers are not stored on our server.
 
 Contact: bliss@belvoid.com

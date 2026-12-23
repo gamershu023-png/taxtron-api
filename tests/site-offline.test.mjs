@@ -22,7 +22,7 @@ for (const [path, file] of Object.entries({
   "/support": "/guard/support.html", "/robots.txt": "/guard/robots.txt", "/sitemap.xml": "/guard/sitemap.xml",
   "/pricing": "/guard/pricing.html", "/compare": "/guard/compare.html", "/roadmap": "/guard/roadmap.html", "/changelog": "/guard/changelog.html",
   "/pdf-repair": "/guard/pdf-repair/index.html", "/pdf-repair/": "/guard/pdf-repair/index.html", "/pdf-repair/terms": "/guard/pdf-repair/terms.html",
-  "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html", "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
+  "/pdf-repair/checker": "/guard/pdf-repair/checker.html", "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html", "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
   "/launch-videos": "/guard/launch-videos/index.html", "/launch-videos/": "/guard/launch-videos/index.html", "/launch-videos/terms": "/guard/launch-videos/terms.html",
   "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html", "/pdf-repair/contact": "/guard/pdf-repair/contact.html"
 })) {
@@ -60,6 +60,9 @@ const api = req("/api/ai-assist", { method: "POST" });
 assert.equal(api.status, 503);
 assert.equal((await api.json()).code, "SITE_OFFLINE");
 assert.equal(req("/api/create-export-order", { method: "POST" }).status, 503);
+assert.ok(pass(req("/api/dpdp", { method: "POST" })), "the DPDP Pack shop is open");
+assert.ok(!pass(req("/api/export-payment?action=dpdp", { method: "POST" })));
+for (const p of (await import("../scripts/build-guard.mjs")).DPDP_PAGES) assert.equal(target(req(p.path)), "/guard/" + p.file, p.path + " is routed");
 assert.ok(pass(req("/api/razorpay-webhook", { method: "POST" })));
 assert.ok(pass(req("/api/export-payment?action=webhook", { method: "POST" })));
 assert.ok(!pass(req("/api/export-payment?action=create-order", { method: "POST" })));
@@ -100,7 +103,7 @@ const ids = Object.fromEntries(PAGES.map((p) => [p.path, new Set([...OUTPUTS[p.f
 for (const p of PAGES) {
   for (const [, href] of OUTPUTS[p.file].matchAll(/href="(\/[^"]*)"/g)) {
     if (href.startsWith("/guard/") || href.startsWith("/legacy/")) continue;
-    const [path, hash] = href.split("#");
+    const [full, hash] = href.split("#"), path = full.split("?")[0];
     assert.ok(ids[path || "/"], `${p.file}: link ${href} goes to a page that exists`);
     if (hash) assert.ok(ids[path || "/"].has(hash), `${p.file}: anchor ${href} exists`);
   }
@@ -124,6 +127,28 @@ for (const key of ["gantt", "guard", "pdf"]) for (const type of ["mp4", "jpg", "
 }
 for (const price of ["$149", "$249", "$449"]) assert.ok(OUTPUTS["launch-videos/index.html"].includes(`<td>${price}</td>`), price);
 assert.match(OUTPUTS["launch-videos/index.html"], /the voice is computer made/);
+// PDF checker: runs in the browser with our own copy of pdf.js, sends nothing, and its prices are the ones on the page.
+{
+  for (const f of ["checker.js", "checker-core.js", "vendor/pdfjs-3.11.174.min.js", "vendor/pdfjs-3.11.174.worker.min.js", "vendor/pdf-lib-1.17.1.min.js"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)), f);
+  const core = readFileSync(join(ROOT, "guard/pdf-repair/checker-core.js"), "utf8"), ui = readFileSync(join(ROOT, "guard/pdf-repair/checker.js"), "utf8");
+  assert.match(core, /isEvalSupported: false/);
+  assert.doesNotMatch(core + ui.replace('fetch("/guard/pdf-repair/sample-before.pdf")', ""), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|innerHTML/, "the checker sends nothing and never writes file text as HTML");
+  const { explain, verdict, estimate, PRICE } = await import("data:text/javascript;base64," + Buffer.from(core).toString("base64"));
+  for (const x of [`$${PRICE.pilot}`, `$${PRICE.text} a page`, `$${PRICE.scanned} a page`, `${PRICE.pilotPages} pages`]) assert.ok(OUTPUTS["pdf-repair/index.html"].includes(x), x);
+  const good = { pages: 4, picturePages: [], headings: 5, tables: 1, tablesNoHeader: 0, pictures: 1, picturesNoText: 0, fields: 0, fieldsNoLabel: 0, structured: true, tagged: true, language: "en-US", title: "Agenda", showsTitle: true };
+  const none = { ...good, structured: false, tagged: false, headings: 0, tables: 0, pictures: 0, language: null, title: "" };
+  assert.equal(verdict(good).state, "ok");
+  assert.equal(verdict({ ...good, title: "Microsoft Word - agenda.docx" }).state, "check");
+  assert.equal(verdict(none).text, "A screen reader gets no structure to follow.");
+  assert.equal(verdict({ ...none, picturePages: [1, 2, 3, 4] }).text, "A screen reader can read nothing in this file.");
+  assert.equal(explain({ ...good, tablesNoHeader: 1 }).find((f) => f.name === "Tables").state, "bad");
+  const scans = (k) => Array.from({ length: k }, (_, i) => i + 1);
+  assert.deepEqual(estimate([good]), { files: 0, pages: 0, scanned: 0, total: 0, free: false, forms: false });
+  assert.equal(estimate([none]).free, true);
+  assert.equal(estimate([{ ...none, locked: true }]).files, 0, "locked files are never priced");
+  assert.equal(estimate([{ ...none, pages: 40 }]).total, 99);
+  assert.equal(estimate([{ ...none, pages: 100, picturePages: scans(50) }, good]).total, 99 + 10 * 6 + 50 * 3);
+}
 // Prices are always labelled as planned wherever they appear.
 for (const p of PAGES) if (/\$1\.25|\$1\.75/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /[Pp]lanned/, p.file + " labels prices as planned");
 for (const p of PAGES) if (/\$1\.25/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /pending/i, p.file + " says Standard pricing is pending approval");
