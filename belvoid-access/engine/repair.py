@@ -3,28 +3,58 @@
     python -m engine.repair input.pdf outdir [--answers answers.json]
 """
 import argparse
+import hashlib
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import pikepdf
-from . import check, fonts, structure
+from PIL import Image
+from . import check, fonts, headings, structure
 
 TAGGER_CP = os.environ.get("BELVOID_TAGGER", "")
 
 
+def workspace(src, outdir):
+    """Slow steps are kept per input file, so applying a reviewer's answers reuses the exact tags they saw."""
+    with open(src, "rb") as fh:
+        key = hashlib.sha256(fh.read() + TAGGER_CP.encode()).hexdigest()[:20]
+    path = os.path.join(outdir, ".work", key)
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
 def read_scans(src, dst):
+    """Returns an error message, or None when dst is ready."""
+    if os.path.exists(dst):
+        return None
     cmd = [sys.executable, "-m", "ocrmypdf", "--skip-text", "--output-type", "pdf", "--optimize", "0",
-           "--rotate-pages", "--jobs", os.environ.get("BELVOID_JOBS", "2"), "-q", src, dst]
-    return subprocess.run(cmd, capture_output=True, text=True)
+           "--rotate-pages", "--jobs", os.environ.get("BELVOID_JOBS", str(os.cpu_count() or 2)), "-q", src, dst + ".part"]
+    r = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+    if r.returncode:
+        return (r.stderr.strip().splitlines() or ["?"])[-1][:160]
+    os.replace(dst + ".part", dst)
+    return None
 
 
 def tag(src, outdir):
-    r = subprocess.run(["java", "-Xmx3g", "-cp", TAGGER_CP, "org.opendataloader.pdf.accessure.cli.Main",
-                        "--format", "tagged-pdf,json", "--image-output", "off", "-o", outdir, src], capture_output=True, text=True, timeout=900)
-    out = os.path.join(outdir, os.path.splitext(os.path.basename(src))[0] + "_tagged.pdf")
-    if r.returncode or not os.path.exists(out):
-        raise RuntimeError((r.stderr or r.stdout).strip().splitlines()[-1][:300])
+    stem = os.path.splitext(os.path.basename(src))[0]
+    out = os.path.join(outdir, stem + "_tagged.pdf")
+    if os.path.exists(out):
+        return out
+    with tempfile.TemporaryDirectory(dir=outdir) as tmp:
+        r = subprocess.run(["java", "-Xmx3g", "-cp", TAGGER_CP, "org.opendataloader.pdf.accessure.cli.Main",
+                            "--format", "tagged-pdf,json", "--image-output", "off", "-o", tmp, src],
+                           capture_output=True, text=True, timeout=900)
+        made = os.path.join(tmp, stem + "_tagged.pdf")
+        if r.returncode or not os.path.exists(made):
+            raise RuntimeError(((r.stderr or r.stdout).strip().splitlines() or ["The tagger gave no output"])[-1][:300])
+        if os.path.exists(os.path.join(tmp, stem + ".json")):
+            shutil.move(os.path.join(tmp, stem + ".json"), os.path.join(outdir, stem + ".json"))
+        shutil.move(made, out)      # last, because its presence means the step is complete
     return out
 
 
@@ -45,8 +75,14 @@ def heading_texts(tagged):
                 go(v)
     with open(path) as fh:
         go(json.load(fh))
-    os.remove(path)
     return out
+
+
+def respace(words, page):
+    """The tagger can lose spaces on scanned pages. Take them back from the page text, where the letters are the same."""
+    letters = "".join(words.split())
+    m = re.search(r"\s*".join(map(re.escape, letters)), page) if 2 < len(letters) < 200 else None
+    return " ".join(m.group().split()) if m else words
 
 
 def outline(pdf, texts):
@@ -60,22 +96,32 @@ def outline(pdf, texts):
     return rows
 
 
-def crop(src, fig, path):
-    """Picture of one figure, for the review screen."""
-    if not fig["page"] or not fig["bbox"]:
-        return False
-    with pikepdf.open(src) as p:
-        pg = p.pages[fig["page"] - 1]
-        if int(pg.obj.get("/Rotate", 0) or 0) % 360:
-            return False
-        l, b, _, t = (float(v) for v in (pg.get("/CropBox") or pg.mediabox))
-    x0, y0, x1, y1 = fig["bbox"]
-    k = 110 / 72
-    q = lambda v: str(int(v * k))
-    subprocess.run(["pdftoppm", "-r", "110", "-png", "-singlefile", "-f", str(fig["page"]), "-l", str(fig["page"]),
-                    "-x", q(max(0, x0 - l)), "-y", q(max(0, t - y1)), "-W", q(max(4, x1 - x0) + 2), "-H",
-                    q(max(4, y1 - y0) + 2), src, path[:-4]], capture_output=True)
-    return os.path.exists(path)
+def crops(src, figs, outdir, name):
+    """Pictures for the review screen. Each page is drawn once, however many pictures it has."""
+    pages, made = {}, {}
+    for g in figs:
+        if g["page"] and g["bbox"]:
+            pages.setdefault(g["page"], []).append(g)
+    with pikepdf.open(src) as p, tempfile.TemporaryDirectory() as tmp:
+        for n, group in pages.items():
+            pg = p.pages[n - 1]
+            if int(pg.obj.get("/Rotate", 0) or 0) % 360:
+                continue
+            l, _, _, t = (float(v) for v in (pg.get("/CropBox") or pg.mediabox))
+            subprocess.run(["pdftoppm", "-cropbox", "-r", "110", "-singlefile", "-f", str(n), "-l", str(n), src, tmp + "/page"], capture_output=True)
+            if not os.path.exists(tmp + "/page.ppm"):
+                continue
+            k = 110 / 72
+            with Image.open(tmp + "/page.ppm") as im:
+                for g in group:
+                    x0, y0, x1, y1 = g["bbox"]
+                    a, b = max(0, int((x0 - l) * k)), max(0, int((t - y1) * k))
+                    c, d = min(im.width, max(a + 6, int((x1 - l) * k) + 2)), min(im.height, max(b + 6, int((t - y0) * k) + 2))
+                    if a < c and b < d:
+                        made[g["id"]] = f"{name}-picture-{g['id']}.png"
+                        im.crop((a, b, c, d)).save(os.path.join(outdir, made[g["id"]]))
+            os.remove(tmp + "/page.ppm")
+    return made
 
 
 def repair(src, outdir, answers=None, keep_good_tags=True):
@@ -87,23 +133,28 @@ def repair(src, outdir, answers=None, keep_good_tags=True):
         # Security that forbids changes is the owner's decision. We never strip it.
         return {"file": name, "status": "locked", "before": before,
                 "todo": ["The file is locked. Ask the owner for an unlocked copy."]}
+    space = workspace(src, outdir)
     if before["scanned_pages"]:
-        r = read_scans(src, os.path.join(outdir, name + ".pdf"))
-        if r.returncode == 0:
-            work = os.path.join(outdir, name + ".pdf")
+        failed = read_scans(src, os.path.join(space, name + ".pdf"))
+        if not failed:
+            work = os.path.join(space, name + ".pdf")
             log.append(f"Read the text on {len(before['scanned_pages'])} scanned or near-empty pages")
         else:
-            notes.append("Scanned pages could not be read: " + (r.stderr.strip().splitlines() or ["?"])[-1][:160])
-    if before["tagged"] and keep_good_tags and before["headings"] and work == src:
+            notes.append("Scanned pages could not be read: " + failed)
+    loose = ((before["machine"] or {}).get("7.1-3") or {}).get("count", 0)   # content the author left untagged
+    if before["tagged"] and keep_good_tags and before["headings"] and work == src and loose <= 20:
         log.append("Kept the author's own tags")
         tagged = src
     else:
-        tagged = tag(work, outdir)
+        tagged = tag(work, space)
         log.append("Added tags: headings, paragraphs, lists, tables and reading order")
     heads = heading_texts(tagged) if tagged != src else []
     answers = answers or {}
     final = os.path.join(outdir, name + "-accessible.pdf")
     text = check.page_texts(work)
+    for h in heads:
+        if h["page"]:
+            h["text"] = respace(h["text"], text[h["page"] - 1])
     title = before["title"] or next((l.strip() for t in text for l in t.splitlines() if len(l.strip()) > 8), name)[:120]
     with pikepdf.open(tagged) as pdf:
         f = fonts.repair_fonts(pdf)
@@ -115,16 +166,27 @@ def repair(src, outdir, answers=None, keep_good_tags=True):
             hidden = structure.hide_page_scans(pdf, readable)
             if hidden:
                 log.append(f"Marked {hidden} full-page scans as background, because their text is now readable")
+        joined = structure.merge_slices(pdf)
+        if joined:
+            log.append(f"Joined pictures that were cut into strips ({joined} extra pieces)")
         if answers.get("pictures"):
             log.append(f"Applied {structure.apply_descriptions(pdf, answers['pictures'])} reviewed picture decisions")
         if answers.get("headings"):
             log.append(f"Applied {structure.apply_headings(pdf, answers['headings'])} reviewed heading decisions")
         if answers.get("promote"):
-            log.append(f"Added {structure.promote(tagged, pdf, answers['promote'])} headings a reviewer found")
+            placed = structure.promote(tagged, pdf, answers["promote"])
+            log.append(f"Added {placed} headings a reviewer found")
+            if placed < len(answers["promote"]):
+                notes.append(f"{len(answers['promote']) - placed} of the added headings were not found on their page. Copy the words exactly as they appear")
+        moved = structure.close_level_gaps(pdf) if answers.get("headings") or answers.get("promote") else 0
+        if moved:
+            log.append(f"Moved {moved} headings up so that no level is skipped")
         structure.set_ua_marker(pdf, True)
         pdf.save(final)
-    if any(f[k] for k in ("embedded", "widths", "cidset")):
+    if any(f[k] for k in ("widths", "cidset", "unicode")):
         log.append("Repaired fonts without changing how pages look")
+    if f["embedded"]:
+        log.append(f"Added {f['embedded']} matching open fonts, because the file named fonts it did not include")
     after = check.inspect(final)
     todo = []
     if after["pictures_undescribed"]:
@@ -144,21 +206,30 @@ def repair(src, outdir, answers=None, keep_good_tags=True):
     machine_ok = after["machine"] == {}
     if not machine_ok:
         todo.extend(after["machine_readable"] or ["The checker could not read this file"])
+        if "7.21.8-1" in (after["machine"] or {}):
+            with pikepdf.open(final) as pdf:
+                lost = fonts.broken_letters(pdf)
+            if lost:
+                todo.append(f"Ask the owner for a corrected file: {len(lost)} letters show as empty boxes in the original, on page "
+                            + ", ".join(map(str, sorted(set(lost)))))
     if todo or notes:
         with pikepdf.open(final, allow_overwriting_input=True) as pdf:
             structure.set_ua_marker(pdf, False)
             pdf.save(final)
-    review = []
+    suggested = [] if "headings" in ok else headings.suggest(final)
+    headings.better_levels(plan, suggested)
+    if suggested:
+        todo.insert(0, f"Accept or reject {len(suggested)} headings that look missed")
     with pikepdf.open(final) as pdf:
-        for g in structure.figures(pdf):
-            if structure.is_placeholder(g["alt"]):
-                png = os.path.join(outdir, f"{name}-picture-{g['id']}.png")
-                review.append({"id": g["id"], "page": g["page"], "image": os.path.basename(png) if crop(final, g, png) else None})
-    for tmp in {tagged, work} - {src}:
-        os.remove(tmp)
+        drawings = [n for n, p in enumerate(pdf.pages, 1) if max(float(p.mediabox[2]) - float(p.mediabox[0]), float(p.mediabox[3]) - float(p.mediabox[1])) > 1300]
+        open_figs = [{k: g[k] for k in ("id", "page", "bbox")} for g in structure.figures(pdf) if structure.is_placeholder(g["alt"])]
+    images = crops(final, open_figs, outdir, name)
+    review = [{"id": g["id"], "page": g["page"], "image": images.get(g["id"])} for g in open_figs]
     res = {"file": name, "status": "needs review" if todo or notes else "ready", "machine_checks_pass": machine_ok,
-           "done": log, "notes": notes, "todo": todo, "outline": plan, "fonts": f, "review": review, "before": before, "after": after,
-           "output": final}
+           "done": log, "notes": notes, "todo": todo, "outline": plan, "suggested_headings": suggested, "tables": structure.tables(final),
+           "reviewed_by": answers.get("reviewer"),  "fonts": f, "review": review, "before": before, "after": after,
+           "output": final,
+           "drawings": drawings}      # sheets over 18 inches (plans, maps): slow by hand, so quote them separately
     with open(os.path.join(outdir, name + ".json"), "w") as fh:
         json.dump(res, fh, indent=1, default=str)
     return res
@@ -169,4 +240,4 @@ if __name__ == "__main__":
     ap.add_argument("src"), ap.add_argument("outdir"), ap.add_argument("--answers")
     a = ap.parse_args()
     r = repair(a.src, a.outdir, json.load(open(a.answers)) if a.answers else None)
-    print(json.dumps({k: r.get(k) for k in ("file", "status", "machine_checks_pass", "done", "notes", "todo")}, indent=1))
+    print(json.dumps({k: r.get(k) for k in ("file", "status", "machine_checks_pass", "done", "notes", "todo", "drawings")}, indent=1))

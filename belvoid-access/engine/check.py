@@ -49,7 +49,7 @@ def inspect(path, use_verapdf=True):
     res = {"pages": len(texts), "scanned_pages": [i + 1 for i, t in enumerate(texts) if len(t.strip()) < 50]}
     with pikepdf.open(path) as pdf:
         res["encrypted"] = pdf.is_encrypted
-        res["tagged"] = "/StructTreeRoot" in pdf.Root
+        res["tagged"] = "/StructTreeRoot" in pdf.Root and bool(pdf.Root.get("/MarkInfo", {}).get("/Marked", False))
         res["language"] = str(pdf.Root.get("/Lang", "")) or None
         with pdf.open_metadata() as m:
             res["title"] = str(m.get("dc:title", "") or "") or str(pdf.docinfo.get("/Title", "")) or None

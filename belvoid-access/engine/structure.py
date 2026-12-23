@@ -48,8 +48,50 @@ def figures(pdf):
     return out
 
 
+def content_ids(e):
+    """Marked content of an element and its inline children, in order."""
+    k = e.get("/K")
+    for x in (k if isinstance(k, Array) else [k]):
+        if isinstance(x, int):
+            yield x
+        elif isinstance(x, Dictionary):
+            if "/MCID" in x and "/S" not in x:
+                yield int(x.MCID)
+            elif str(x.get("/S")) in ("/Span", "/Link"):
+                yield from content_ids(x)
+
+
+def read(chars):
+    """Text of some characters, with the spaces the eye sees even when the file stores none."""
+    out, last = "", None
+    for c in chars:
+        if last and c["text"].strip() and last["text"].strip() and (
+                abs(c["top"] - last["top"]) > last["size"] * .6 or c["x0"] - last["x1"] > last["size"] * .15):
+            out += " "
+        out += c["text"]
+        last = c
+    return " ".join(out.split())
+
+
 def headings(pdf):
     return [e for e in walk(pdf) if re.fullmatch(r"/H[1-6]?", str(e.S))]
+
+
+def close_level_gaps(pdf):
+    """Heading levels may not jump (1 then 3). Returns how many headings had to move up."""
+    open_, moved = [], 0                 # (level given, level written) of the headings we are inside
+    for e in headings(pdf):
+        if e.S == Name.H:
+            continue
+        was = int(str(e.S)[2:])
+        while open_ and open_[-1][0] >= was:
+            open_.pop()
+        now = open_[-1][1] + 1 if open_ else 1
+        open_.append((was, now))
+        if now != was:
+            e.S = Name(f"/H{now}")
+            moved += 1
+    return moved
 
 
 def suspicious_heading(text, prev_level, level):
@@ -93,16 +135,57 @@ def promote(path, pdf, items):
                 for e in walk(pdf):
                     pg = e.get("/Pg")
                     if str(e.S) in ("/P", "/Caption", "/Span") and pg is not None and pg.objgen == here \
-                            and norm("".join(by.get(m, "") for m in _mcids(e))) == norm(it["text"]) and re.fullmatch(r"H[1-6]", it["role"]):
+                            and norm("".join(by.get(m, "") for m in content_ids(e))) == norm(it["text"]) and re.fullmatch(r"H[1-6]", it["role"]):
                         e.S = Name("/" + it["role"])
                         _lift_out(e)
                         n += 1
                         break
+                else:
+                    n += re.fullmatch(r"H[1-6]", it["role"]) is not None and _split_lead(pdf, here, by, norm, it)
     return n
 
 
+def flat_kids(e):
+    """Children of an element, looking through plain Span wrappers that carry no meaning of their own."""
+    for k in _kids(e):
+        if isinstance(k, Dictionary) and k.get("/S") == Name.Span and not any(x in k for x in ("/Alt", "/ActualText", "/E", "/Lang")):
+            yield from flat_kids(k)
+        else:
+            yield k
+
+
+def _split_lead(pdf, here, by, norm, it):
+    """Make a heading from the opening words of a list item or paragraph, leaving the rest where it was."""
+    want = norm(it["text"])
+    for e in list(walk(pdf)):
+        pg = e.get("/Pg")
+        if str(e.S) not in ("/LBody", "/P") or pg is None or pg.objgen != here:
+            continue
+        kids, got = list(flat_kids(e)), ""
+        for i, k in enumerate(kids):
+            got += norm("".join(by.get(m, "") for m in content_ids(Dictionary(K=Array([k])))))
+            if not want.startswith(got):
+                break
+            if got != want:
+                continue
+            take, rest = kids[:i + 1], kids[i + 1:]
+            inside = e.S == Name.LBody
+            h = pdf.make_indirect(Dictionary(Type=Name.StructElem, S=Name("/" + it["role"]), P=e if inside else e.P, Pg=pg, K=Array(take)))
+            e.K = Array([h, *rest]) if inside else Array(rest)
+            for owner, part in ((h, take), (e, rest)):       # spans were opened up, so say who owns each piece now
+                for x in part:
+                    if isinstance(x, Dictionary) and "/S" in x:
+                        x.P = owner
+                _drop_parent_entry(pdf, pg, set(_mcids(Dictionary(K=Array(part)))), owner)
+            if not inside:
+                e.P.K = Array([y for k in _kids(e.P) for y in ((h, k) if isinstance(k, Dictionary) and k.is_indirect and k.objgen == e.objgen else (k,))])
+            return True
+    return False
+
+
 def _kids(e):
-    return list(e.K) if isinstance(e.K, Array) else [e.K]
+    k = e.get("/K")
+    return [] if k is None else list(k) if isinstance(k, Array) else [k]
 
 
 def _lift_out(e):
@@ -119,6 +202,46 @@ def _lift_out(e):
             if isinstance(k, Dictionary) and k.is_indirect and k.objgen == old.objgen:
                 out.append(e)
         up.K, e.P = Array(out), up
+
+
+def tables(path):
+    """First row of every table, so a reviewer can confirm the column names."""
+    import pdfplumber
+    out = []
+    with pikepdf.open(path) as pdf, pdfplumber.open(path) as pl:
+        where, cache = {p.obj.objgen: i for i, p in enumerate(pdf.pages)}, {}
+
+        def text(e):
+            pg, t = e.get("/Pg"), ""
+            if pg is not None and "/K" in e:
+                i = where.get(pg.objgen)
+                if i not in cache:
+                    cache.clear()
+                    cache[i] = {}
+                    for c in pl.pages[i].chars:
+                        cache[i].setdefault(c.get("mcid"), []).append(c)
+                    pl.pages[i].close()
+                t = read([c for m in content_ids(e) for c in cache[i].get(m, [])])
+            for k in _kids(e) if "/K" in e else []:
+                if isinstance(k, Dictionary) and "/S" in k and str(k.S) not in ("/Span", "/Link"):
+                    t = (t + " " + text(k)).strip()
+            return t
+
+        def rows(e):
+            for k in _kids(e) if "/K" in e else []:
+                if isinstance(k, Dictionary) and str(k.get("/S")) == "/TR":
+                    yield k
+                elif isinstance(k, Dictionary) and str(k.get("/S")) in ("/THead", "/TBody", "/TFoot"):
+                    yield from rows(k)
+        for e in walk(pdf):
+            if e.S == Name.Table:
+                rs = list(rows(e))
+                cells = [k for k in _kids(rs[0]) if isinstance(k, Dictionary)] if rs else []
+                pg = next((x.get("/Pg") for x in [e, *cells, *(g for c in cells for g in _kids(c) if isinstance(g, Dictionary))] if x.get("/Pg") is not None), None)
+                out.append({"n": len(out) + 1, "page": where[pg.objgen] + 1 if pg is not None else None, "rows": len(rs),
+                            "first_row": [text(c)[:80] for c in cells],
+                            "headers": sum(str(c.get("/S")) == "/TH" for c in cells)})
+    return out
 
 
 def scope_headers(pdf):
@@ -170,7 +293,7 @@ def make_decorative(pdf, elem):
     return True
 
 
-def _drop_parent_entry(pdf, page, ids):
+def _drop_parent_entry(pdf, page, ids, new=None):
     key, stack = page.get("/StructParents"), [pdf.Root.StructTreeRoot.ParentTree]
     while stack and key is not None:
         n = stack.pop()
@@ -180,7 +303,41 @@ def _drop_parent_entry(pdf, page, ids):
             if int(nums[i]) == int(key) and isinstance(nums[i + 1], Array):
                 for m in ids:
                     if m < len(nums[i + 1]):
-                        nums[i + 1][m] = None
+                        nums[i + 1][m] = new
+
+
+def merge_slices(pdf):
+    """Some programs cut one picture into strips. Join strips that touch, so it is described once."""
+    pages, n = {}, 0
+    for f in figures(pdf):
+        if f["bbox"] and f["page"] and is_placeholder(f["alt"]) and "/K" in f["elem"]:
+            pages.setdefault(f["page"], []).append(f)
+    for figs in pages.values():
+        figs.sort(key=lambda f: -f["bbox"][3])
+        used = set()
+        for i, top in enumerate(figs):
+            if i in used:
+                continue
+            for j in range(i + 1, len(figs)):
+                a, b = top["bbox"], figs[j]["bbox"]
+                if j in used or abs(a[0] - b[0]) > 2 or abs(a[2] - b[2]) > 2 or not -2 <= a[1] - b[3] <= 2:
+                    continue
+                main, rest = top["elem"], figs[j]["elem"]
+                ids = set(_mcids(rest))
+                if len(ids) != len(_kids(rest)):
+                    continue
+                main.K = Array(_kids(main) + _kids(rest))
+                a[1] = b[1]
+                at = main.A if isinstance(main.A, Array) else [main.A]
+                for x in at:
+                    if isinstance(x, Dictionary) and "/BBox" in x:
+                        x.BBox = Array([round(v, 3) for v in a])
+                parent = rest.P
+                parent.K = Array([k for k in _kids(parent) if not (isinstance(k, Dictionary) and k.is_indirect and k.objgen == rest.objgen)])
+                _drop_parent_entry(pdf, main.Pg, ids, main)
+                used.add(j)
+                n += 1
+    return n
 
 
 def hide_page_scans(pdf, pages):
