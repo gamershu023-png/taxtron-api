@@ -26,7 +26,7 @@ const FAQ = [
   ["Will this make my business compliant?", "No paper can do that by itself. The pack gives you the notices, forms and steps. You have to use them and keep your promises. It isn't legal advice, so ask a lawyer if your case is large or unusual."],
   ["Which languages do I get?", "The notice, permission form, messages, staff promise and signs come in English and Hindi. The other papers are for your own use and are in English. The law lets a customer ask for the notice in any of the 22 languages in the Eighth Schedule, and you would need a translation for those."],
   ["Can I edit the papers?", "Yes. Change your answers and make them again as often as you like for a year, or download the editable file and change it in Microsoft Word."],
-  ["Do you give a GST invoice?", "Belvoid isn't registered for GST, so no GST is added and there is no GST invoice. Razorpay emails a payment receipt."]
+  ["Do you give a GST invoice?", "Belvoid isn't registered for GST, so no GST is added and there is no GST invoice. Razorpay emails a payment receipt if you give it your email address."]
 ];
 
 const tool = () => {
@@ -115,6 +115,7 @@ ${tool()}
   <div class="again"><details><summary>Already paid? Get my pack again</summary>
     <form id="again"><div><label class="lab" for="again-id">Payment ID</label><input id="again-id" name="paymentId" placeholder="pay_" autocomplete="off"></div>
     <div><label class="lab" for="again-contact">Phone or email you paid with</label><input id="again-contact" name="contact"></div><button class="btn btn-solid" type="submit">Open my pack</button></form>
+    <p class="note" id="paid-id" hidden></p>
     <p class="msgline" id="again-msg" role="status"></p></details></div>
 </div></section>
 <section class="tint" id="trades"><div class="wrap">
@@ -190,7 +191,7 @@ ${tradeLinks(t.id)}`
 <p>The ${ONE} pack is for one business, including its branches. The ${MANY} pack is for up to ${PLANS.adviser.businesses} client businesses of one adviser. You may edit the papers and charge your own clients. You may not resell the pack itself or publish the paid papers as templates.</p>
 <p>Prices are in Indian rupees and are one-time. No GST is added because we aren't registered for GST.</p>
 <h2 id="delivery">Delivery</h2>
-<p>This is a digital product. It opens on the same page as soon as Razorpay confirms the payment, usually within a minute. Nothing is shipped. If it does not open, use Get my pack again with your payment ID, or email us and we will fix it within 2 business days.</p>
+<p>This is a digital product. It opens on the same page as soon as Razorpay confirms the payment, usually within a minute. Nothing is shipped. If it does not open, use Get my pack again with your payment ID, or email us the phone number you paid with and we will fix it within 2 business days.</p>
 <h2 id="refunds">Refunds and cancellation</h2>
 <p>If you don't want the pack for any reason, email ${mail("DPDP Pack refund")} within ${REFUND_DAYS} days of paying, with your payment ID. We refund the full amount to the way you paid. We send the refund within 3 business days, and your bank may take 5 to 10 business days to show it. Please stop using the paid papers after a refund.</p>
 <h2 id="promise">What we don't promise</h2>
