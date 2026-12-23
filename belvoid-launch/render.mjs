@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node render.mjs briefs/gantt/brief.json [--formats wide,square,tall] [--out out] [--check] [--stills]
+// node render.mjs briefs/gantt/brief.json [--formats wide,square,tall] [--out out] [--check] [--stills] [--proof]
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FORMATS, problemsIn, timeline } from './engine/brief.js';
 import { soundtrack } from './engine/sound.js';
-import { speak, voiceProblems } from './engine/voice.js';
+import { captions, speak, voiceProblems } from './engine/voice.js';
 
 const HOME = dirname(fileURLToPath(import.meta.url));
 const FPS = 30;
@@ -19,7 +19,7 @@ const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const file = args.find((arg) => arg.endsWith('.json'));
 if (!file) {
-  console.error('Usage: node render.mjs <brief.json> [--formats wide,square,tall] [--out folder] [--check] [--stills]');
+  console.error('Usage: node render.mjs <brief.json> [--formats wide,square,tall] [--out folder] [--check] [--stills] [--proof]');
   process.exit(2);
 }
 const folder = dirname(resolve(file));
@@ -32,7 +32,7 @@ if (mistakes.length) {
   process.exit(1);
 }
 const { scenes, total } = timeline(brief);
-const slug = option('name', basename(folder));
+const slug = option('name', basename(folder) + (args.includes('--proof') ? '-proof' : ''));
 const out = resolve(option('out', join(HOME, 'out', slug)));
 mkdirSync(out, { recursive: true });
 
@@ -58,7 +58,7 @@ async function open(format) {
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${origin}/engine/stage.html?format=${format}`);
+  await page.goto(`${origin}/engine/stage.html?format=${format}${args.includes('--proof') ? '&proof' : ''}`);
   await page.waitForFunction(() => window.ready, null, { timeout: 60000 }).catch(() => { throw new Error(`The page did not load. ${errors.join(' ')}`); });
   return page;
 }
@@ -99,6 +99,7 @@ try {
     if (bad) throw new Error('Fix the problems first, then render.');
     const sound = join(out, 'soundtrack.wav');
     writeFileSync(sound, soundtrack(brief, voice));
+    if (voice.length) writeFileSync(join(out, `${slug}.vtt`), captions(voice));
     const count = Math.round(total * FPS);
     for (const format of formats) {
       const began = Date.now();

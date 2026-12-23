@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00.250 --> 00:02.622
+Customers paste card numbers into Jira.
+
+00:03.250 --> 00:10.031
+Belvoid Guard masks them. Card numbers and emails become safe tokens, seconds after the ticket is saved.
+
+00:10.750 --> 00:14.277
+Every redaction gets a certificate, with what changed, and when.
+
+00:15.750 --> 00:19.205
+And the right people can still look, with every reveal on record.
+
+00:20.750 --> 00:24.233
+It catches what people miss, and it stays inside Atlassian.
+
+00:25.750 --> 00:27.703
+Belvoid Guard, for Jira Cloud.

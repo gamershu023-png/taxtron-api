@@ -24,7 +24,8 @@ One 29-second shape took about 70 seconds to make on 4 cores.
 1. Copy one of the folders in `briefs/`, then replace the logo and the screenshots. Ask for screenshots at double size, with made-up data.
 2. Write the words: the problem, two or three screens, three points, the next step. Put `*stars*` around the words to colour.
 3. Run with `--check` until it is clean, look at the `--stills`, then render.
-4. Watch all three videos with sound before sending them.
+4. Render with `--proof` first: it puts a small mark in the corner. Watch all three videos with sound, then send them for approval.
+5. After the client has approved and paid, render again without `--proof` and send the clean files.
 
 ## The brief
 
@@ -52,7 +53,7 @@ The voice is Kokoro, an open model that runs on your own computer, so there is n
     # https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
     export KOKORO_HOME=/path/to/that/folder
 
-Tell clients that the voice is computer made.
+A caption file (`.vtt`) with the spoken words is saved next to the videos. Tell clients that the voice is computer made.
 
 ## Limits
 

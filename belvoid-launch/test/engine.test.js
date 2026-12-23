@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { focusFor, problemsIn, timeline } from '../engine/brief.js';
 import { soundtrack } from '../engine/sound.js';
-import { voiceProblems } from '../engine/voice.js';
+import { captions, voiceProblems } from '../engine/voice.js';
 
 const HOME = join(dirname(fileURLToPath(import.meta.url)), '..');
 const load = (name) => JSON.parse(readFileSync(join(HOME, 'briefs', name, 'brief.json'), 'utf8'));
@@ -72,6 +72,10 @@ test('the voice is mixed in where it belongs and the music steps back under it',
 test('a line that is too long for its scene is reported', () => {
   assert.deepEqual(voiceProblems([{ scene: 1, dur: 3, seconds: 2.5 }]), []);
   assert.match(voiceProblems([{ scene: 2, dur: 3, seconds: 3 }])[0], /scene 2: the voice needs 3.4 s but the scene lasts 3 s/);
+});
+
+test('captions follow the voice and drop the dots that only help it spell', () => {
+  assert.equal(captions([{ at: 61.25, seconds: 2, text: 'Your A.P.I. changed.' }]), 'WEBVTT\n\n01:01.250 --> 01:03.250\nYour API changed.\n');
 });
 
 test('the layout check passes a good brief and stops one whose text cannot fit', { timeout: 120000 }, async () => {

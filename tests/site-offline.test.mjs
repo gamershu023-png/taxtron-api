@@ -23,6 +23,7 @@ for (const [path, file] of Object.entries({
   "/pricing": "/guard/pricing.html", "/compare": "/guard/compare.html", "/roadmap": "/guard/roadmap.html", "/changelog": "/guard/changelog.html",
   "/pdf-repair": "/guard/pdf-repair/index.html", "/pdf-repair/": "/guard/pdf-repair/index.html", "/pdf-repair/terms": "/guard/pdf-repair/terms.html",
   "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html", "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
+  "/launch-videos": "/guard/launch-videos/index.html", "/launch-videos/": "/guard/launch-videos/index.html", "/launch-videos/terms": "/guard/launch-videos/terms.html",
   "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html", "/pdf-repair/contact": "/guard/pdf-repair/contact.html"
 })) {
   const r = req(path);
@@ -117,6 +118,12 @@ for (const price of ["$99", "$3 a page", "$6 a page"]) assert.ok(offer.includes(
 assert.match(OUTPUTS["pdf-repair/index.html"], /id="web-companies"[\s\S]*does not mention Belvoid/, "PDF repair page speaks to web companies");
 assert.doesNotMatch(readFileSync(join(ROOT, "belvoid-access/engine/deliver.py"), "utf8"), /belvoid/i, "the customer report stays unbranded, as the page promises");
 for (const f of ["sample-before.pdf", "sample-after.pdf"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)));
+// Launch videos: samples, captions and prices are there, and the page is open about AI.
+for (const key of ["gantt", "guard", "pdf"]) for (const type of ["mp4", "jpg", "vtt"]) {
+  assert.ok(OUTPUTS["launch-videos/index.html"].includes(`/guard/launch-videos/${key}.${type}`) && existsSync(join(ROOT, `guard/launch-videos/${key}.${type}`)), `${key}.${type} is on the page and in the repo`);
+}
+for (const price of ["$149", "$249", "$449"]) assert.ok(OUTPUTS["launch-videos/index.html"].includes(`<td>${price}</td>`), price);
+assert.match(OUTPUTS["launch-videos/index.html"], /the voice is computer made/);
 // Prices are always labelled as planned wherever they appear.
 for (const p of PAGES) if (/\$1\.25|\$1\.75/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /[Pp]lanned/, p.file + " labels prices as planned");
 for (const p of PAGES) if (/\$1\.25/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /pending/i, p.file + " says Standard pricing is pending approval");

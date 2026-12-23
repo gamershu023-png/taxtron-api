@@ -39,3 +39,10 @@ export function speak(brief, folder) {
   }
   return lines.map((line) => { const clip = readWav(line.out); return { ...line, ...clip, seconds: clip.samples.length / clip.rate }; });
 }
+
+/** Captions for the spoken lines, as a WebVTT file. */
+export function captions(lines) {
+  const clock = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${(t % 60).toFixed(3).padStart(6, '0')}`;
+  // Letters are spelled "A.I." for the voice only.
+  return `WEBVTT\n\n${lines.map((line) => `${clock(line.at)} --> ${clock(line.at + line.seconds)}\n${line.text.replace(/\b(?:[A-Z]\.){2,}/g, (word) => word.replaceAll('.', ''))}\n`).join('\n')}`;
+}

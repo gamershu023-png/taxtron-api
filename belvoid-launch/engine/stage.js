@@ -68,6 +68,8 @@ const rise = (node, p, distance = 40) => {
   node.style.opacity = clamp(p * 1.6);
   node.style.transform = `translateY(${(1 - p) * distance}px)`;
 };
+// A proof carries a faint mark until the client has paid.
+if (params.has('proof')) make(stage, 'proof', { fontSize: wide ? 34 : 30 }, 'Proof by Belvoid');
 const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="var(--onaccent)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.6 4.7L19 7.4"/></svg>';
 const POINTER = '<svg viewBox="0 0 24 24"><path d="M3 2l5.6 18.4 3.5-7.2 7.4-3.1z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 

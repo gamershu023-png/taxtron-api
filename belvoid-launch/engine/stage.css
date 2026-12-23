@@ -43,3 +43,5 @@ html,body{overflow:hidden}
 .logo{display:block;object-fit:contain}
 .pill{display:inline-block;background:var(--accent);color:var(--onaccent);border-radius:999px;font-weight:640;letter-spacing:-.01em;white-space:nowrap}
 #mark{position:absolute;display:flex;align-items:center;font-weight:640;letter-spacing:-.02em}
+
+.proof { position: absolute; z-index: 99; right: 36px; bottom: 30px; padding: 8px 18px; border-radius: 99px; background: rgba(0,0,0,.42); color: #fff; font-weight: 600; opacity: .8; }

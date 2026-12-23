@@ -39,6 +39,8 @@ const VENDOR = {
   "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
   "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html",
   "/pdf-repair/contact": "/guard/pdf-repair/contact.html",
+  "/launch-videos": "/guard/launch-videos/index.html",
+  "/launch-videos/terms": "/guard/launch-videos/terms.html",
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
   "/llms.txt": "/guard/llms.txt"
@@ -55,7 +57,7 @@ const NOINDEX = "noindex, nofollow";
 // First path segments of the old consumer site (and old repo files). These answer 410 Gone;
 // any other unknown path is a plain 404. tests/site-offline.test.mjs checks this list covers
 // every top-level entry in the repo, so a new folder can't slip through unnoticed.
-export const LEGACY_SEGMENTS = new Set([ "ARCHITECTURE.md", "AUTOMATION_LOG.md", "ROADMAP_QUEUE.md", "SECURITY.md", "SELF_HEAL_LOG.md", "TREND_FEATURE_IDEAS.md", "aboutus", "acceptable-use", "admin.html", "ai", "ai-content", "ai1", "ai3", "belvoid-access", "belvoid-guard", "bhilai", "books", "brand-identity-disclaimer", "card-ssrtx93", "cardshiva", "cli", "cloud-worker", "contact", "control", "convert", "convert.css", "convert.js", "cookies", "counter", "create", "desktop", "docs", "edit", "engine", "explore", "firestore.rules", "gh∫.png", "grievance", "gtaraipur", "index.html", "legal", "lib", "library-admin", "login.html", "login2.html", "logo.gif", "logo1526tx.gif", "logo20526tx3.gif", "notifications", "package-lock.json", "package.json", "pricing", "privacy", "profile.html", "proof", "qr-room.jpeg", "qr-room.png", "refund", "room", "scripts", "search", "security", "shipping", "skills", "src-tauri", "sri-yantra-engine.js", "status", "storage.rules", "studio", "supabase", "taxtron-app", "templates", "terms", "tests", "tools", "tools-admin", "trail2", "trial", "universe", "updates", "vercel.json", "why-Taxtron", "your-data", "∫ (1).png", "∫ (oldd).png", "∫.png", "∫old.png", "∫old2.png", "∫old3.png" ]);
+export const LEGACY_SEGMENTS = new Set([ "ARCHITECTURE.md", "AUTOMATION_LOG.md", "ROADMAP_QUEUE.md", "SECURITY.md", "SELF_HEAL_LOG.md", "TREND_FEATURE_IDEAS.md", "aboutus", "acceptable-use", "admin.html", "ai", "ai-content", "ai1", "ai3", "belvoid-access", "belvoid-guard", "belvoid-launch", "bhilai", "books", "brand-identity-disclaimer", "card-ssrtx93", "cardshiva", "cli", "cloud-worker", "contact", "control", "convert", "convert.css", "convert.js", "cookies", "counter", "create", "desktop", "docs", "edit", "engine", "explore", "firestore.rules", "gh∫.png", "grievance", "gtaraipur", "index.html", "legal", "lib", "library-admin", "login.html", "login2.html", "logo.gif", "logo1526tx.gif", "logo20526tx3.gif", "notifications", "package-lock.json", "package.json", "pricing", "privacy", "profile.html", "proof", "qr-room.jpeg", "qr-room.png", "refund", "room", "scripts", "search", "security", "shipping", "skills", "src-tauri", "sri-yantra-engine.js", "status", "storage.rules", "studio", "supabase", "taxtron-app", "templates", "terms", "tests", "tools", "tools-admin", "trail2", "trial", "universe", "updates", "vercel.json", "why-Taxtron", "your-data", "∫ (1).png", "∫ (oldd).png", "∫.png", "∫old.png", "∫old2.png", "∫old3.png" ]);
 
 const GONE = `<!DOCTYPE html>
 <html lang="en">
