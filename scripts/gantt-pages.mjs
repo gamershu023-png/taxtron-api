@@ -1,5 +1,7 @@
 // Content of belvoid.com/gantt: what Belvoid Gantt is, its guide and its policies. Built into guard/ by scripts/build-guard.mjs.
 // Prices, scopes and claims must match belvoid-gantt/listing/listing.json and belvoid-gantt/manifest.yml (checked in tests).
+import { productHero } from "./site-products.mjs";
+
 const UPDATED = "23 December 2026";
 const MAIL = "bliss@belvoid.com";
 const mail = (subject, text = MAIL) => `<a href="mailto:${MAIL}?subject=${encodeURIComponent(subject)}">${text}</a>`;
@@ -34,19 +36,15 @@ const FAQ = [
 
 const SHOT = (name, alt) => `<img src="/guard/gantt/${name}.webp" alt="${alt}" width="1840" height="900" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius)">`;
 
-export function ganttPages({ layout, docPage, yantra }) {
+export function ganttPages({ layout, docPage }) {
   const P = Object.fromEntries(GANTT_PAGES.map((p) => [p.key.slice(6), p]));
   const index = layout(P.index, `
-<section class="hero"><div class="wrap">
-  <div class="hero-yantra">${yantra}</div>
-  <h1>See what a delay does before it reaches Jira.</h1>
-  <p class="lead">Belvoid Gantt turns your Jira issues into a plan you can move. Drag one task, watch everything that depends on it follow, check the list of changes, and only then apply it.</p>
-  <div class="cta">
-    <a class="btn btn-solid" href="mailto:${MAIL}?subject=${encodeURIComponent("Belvoid Gantt release")}">Tell me when it is out</a>
-    <a class="btn btn-line" href="/gantt/docs">Read the guide</a>
-  </div>
-  <p class="note">In final testing. Not on the Atlassian Marketplace yet.</p>
-</div></section>
+${productHero("gantt", {
+  heading: "See what a delay does before it reaches Jira.",
+  lead: "Belvoid Gantt turns your Jira issues into a plan you can move. Drag one task, watch everything that depends on it follow, check the list of changes, and only then apply it.",
+  cta: `<a class="btn btn-solid" href="mailto:${MAIL}?subject=${encodeURIComponent("Belvoid Gantt release")}">Tell me when it is out</a><a class="btn btn-line" href="/gantt/docs">Read the guide</a>`,
+  note: "In final testing. Not on the Atlassian Marketplace yet."
+})}
 
 <section class="tint" id="features"><div class="wrap">
   <div class="sec-head"><h2>The tasks that decide your end date, in red</h2>

@@ -1,8 +1,5 @@
 /* DPDP Pack pages. Adds to /guard/guard.css. */
-@font-face { font-family: "Noto Deva"; src: url("/guard/fonts/noto-sans-devanagari-devanagari-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+25CC, U+A830-A839, U+A8E0-A8FF; }
-:root { --sans: "Geist", "Noto Deva", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Nirmala UI", Roboto, sans-serif; }
 [lang="hi"] h1, [lang="hi"] h2 { letter-spacing: 0; line-height: 1.3; }
-.hero-yantra { width: 132px; }
 .maker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 36px; align-items: start; }
 .maker form { display: grid; gap: 22px; min-width: 0; }
 .maker fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }

@@ -1,5 +1,7 @@
 // Content of belvoid.com/pdf-repair and its policies. Built into guard/ by scripts/build-guard.mjs.
 // Prices must match belvoid-access/sales/build_offer.mjs.
+import { productHero } from "./site-products.mjs";
+
 export const OPERATOR = {
   name: "Raghav Shukla",
   phone: "+91 7587460166",
@@ -39,16 +41,12 @@ export function pdfRepairPages({ layout, docPage, yantra }) {
   const P = Object.fromEntries(PDF_PAGES.map((p) => [p.key.slice(4), p]));
   const faq = FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("\n    ");
   const index = layout(P.index, `
-<section class="hero"><div class="wrap">
-  <div class="hero-yantra">${yantra}</div>
-  <h1>PDFs that a screen reader can read.</h1>
-  <p class="lead">We repair agendas, budgets, notices and forms for public websites, and for the web teams that run them. The page looks the same. Underneath, it gets the headings, tables and descriptions it was missing.</p>
-  <div class="cta">
-    <a class="btn btn-solid" href="mailto:${MAIL}?subject=${encodeURIComponent("Free PDF test")}">Email a PDF for a free test</a>
-    <a class="btn btn-line" href="/pdf-repair/checker">Check a PDF now</a>
-  </div>
-  <p class="note">The free test is one public PDF of up to 5 pages. No payment details needed. The checker runs in your browser and uploads nothing.</p>
-</div></section>
+${productHero("pdf", {
+  heading: "PDFs that a screen reader can read.",
+  lead: "We repair agendas, budgets, notices and forms for public websites, and for the web teams that run them. The page looks the same. Underneath, it gets the headings, tables and descriptions it was missing.",
+  cta: `<a class="btn btn-solid" href="mailto:${MAIL}?subject=${encodeURIComponent("Free PDF test")}">Email a PDF for a free test</a><a class="btn btn-line" href="/pdf-repair/checker">Check a PDF now</a>`,
+  note: "The free test is one public PDF of up to 5 pages. No payment details needed. The checker runs in your browser and uploads nothing."
+})}
 
 <section class="tint" id="sample"><div class="wrap">
   <div class="sec-head"><h2>One notice, before and after</h2>
@@ -220,7 +218,7 @@ export function pdfRepairPages({ layout, docPage, yantra }) {
 </table></div>
 <p>We reply to emails within 2 business days. Email is the fastest way to reach us from the United States.</p>
 <h2 id="about">Who we are</h2>
-<p>${OPERATOR.name} runs Belvoid and is responsible for the PDF repair service. Belvoid also makes <a href="/">Belvoid Guard</a>, a privacy app for Jira.</p>
+<p>${OPERATOR.name} runs Belvoid and is responsible for the PDF repair service. <a href="/">See everything Belvoid makes</a>.</p>
 <p>We don't claim any government approval or accessibility certification. You can judge the work from the <a href="/pdf-repair#sample">sample files</a> or a free test on your own PDF.</p>`
   });
 

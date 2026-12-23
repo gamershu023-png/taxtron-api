@@ -43,6 +43,6 @@ truthfully and they say less clearly: preview before Jira changes, one-click und
 6. In the developer console, turn on sharing. The app is already in the Belvoid developer space.
 7. Create the listing on marketplace.atlassian.com under the partner Belvoid, choose Forge app, paste from this folder.
 8. Submit and watch bliss@belvoid.com. Review took "10 to 15 business days" in Atlassian's guidelines.
-9. After approval: set `REVIEW_URL` in `ReviewBanner.tsx` and `LISTED` in `scripts/gantt-pages.mjs`.
+9. After approval: set `REVIEW_URL` in `ReviewBanner.tsx` and `LISTED` in `scripts/gantt-pages.mjs`, and add the app to `PRODUCTS` in `scripts/site-products.mjs` and to `scripts/home-page.mjs`, so the rest of belvoid.com links to it.
 
 Payouts need the bank details, W-8BEN and partner verification that are still open for Belvoid Guard. They count for both apps.
