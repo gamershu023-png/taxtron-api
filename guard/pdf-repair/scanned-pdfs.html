@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanned PDF accessibility: why OCR is not enough | Belvoid</title>
+<meta name="description" content="How to tell if a PDF is a scan, what OCR does and does not fix, the mistakes to look for, and when to retype, replace or repair the file.">
+<link rel="canonical" href="https://belvoid.com/pdf-repair/scanned-pdfs">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Belvoid PDF repair">
+<meta property="og:title" content="Scanned PDF accessibility: why OCR is not enough | Belvoid">
+<meta property="og:description" content="How to tell if a PDF is a scan, what OCR does and does not fix, the mistakes to look for, and when to retype, replace or repair the file.">
+<meta property="og:url" content="https://belvoid.com/pdf-repair/scanned-pdfs">
+<meta property="og:image" content="https://belvoid.com/guard/home/og-pdf.png">
+<meta property="og:image:alt" content="Belvoid PDF repair: PDFs that a screen reader can read.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://belvoid.com/guard/home/og-pdf.png">
+<meta name="twitter:title" content="Scanned PDF accessibility: why OCR is not enough | Belvoid">
+<meta name="twitter:description" content="How to tell if a PDF is a scan, what OCR does and does not fix, the mistakes to look for, and when to retype, replace or repair the file.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png?v=83145278d2">
+<link rel="apple-touch-icon" href="/guard/apple-touch-icon.png?v=84677c7069">
+<link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/guard/guard.css?v=cab47aab2f">
+<script defer src="/guard/site.js?v=230ca14882"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://belvoid.com/#org","name":"Belvoid","url":"https://belvoid.com/","email":"bliss@belvoid.com","logo":"https://belvoid.com/guard/belvoid-logo-512.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Belvoid PDF repair","item":"https://belvoid.com/pdf-repair"},{"@type":"ListItem","position":2,"name":"Fixing scanned PDFs","item":"https://belvoid.com/pdf-repair/scanned-pdfs"}]}]}</script>
+</head>
+<body class="c-pdf">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><a href="/" aria-label="Belvoid home"><img src="/guard/belvoid-logo-96.png?v=0a4a61573a" alt="" width="28" height="28"></a><a class="brand-product" href="/pdf-repair"><span>Belvoid </span>PDF repair</a></div>
+    <nav class="nav" aria-label="Main">
+      <a href="/pdf-repair#prices">Prices</a>
+      <a href="/pdf-repair/checker" class="hide-sm">Free checker</a>
+      <a href="/pdf-repair#sample" class="hide-sm">Sample</a>
+      <a href="/pdf-repair/delivery" class="hide-sm">Delivery</a>
+      <a href="/pdf-repair/refunds" class="hide-sm">Refunds</a>
+      <a href="/pdf-repair/contact">Contact</a>
+      <a class="btn btn-solid hide-sm" href="mailto:bliss@belvoid.com?subject=Free%20PDF%20test">Free test</a>
+    </nav>
+    <details class="apps"><summary aria-label="All Belvoid products"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg></summary><div class="apps-menu"><a href="/guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><b>Belvoid Guard</b><span>Private data out of Jira</span></span></a><a href="/pdf-repair"><svg class="picon c-pdf" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>PDF repair</b><span>PDFs a screen reader can read</span></span></a><a href="/dpdp"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>DPDP Pack</b><span>Privacy papers for Indian businesses</span></span></a><a href="/launch-videos"><svg class="picon c-video" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Launch videos</b><span>A finished video for your software</span></span></a><a class="apps-all" href="/">Belvoid home</a></div></details>
+  </div>
+</header>
+<main id="main">
+<div class="doc-head"><div class="wrap">
+  <p class="eyebrow"><svg class="picon c-pdf" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>PDF repair guide</p>
+  <h1>How to fix a scanned PDF</h1>
+  <p class="lead">A scan is a photo of a page. A screen reader finds no words in it. Text recognition (OCR) is the first step, not the whole repair.</p>
+  <p class="meta">Last updated 23 December 2026</p>
+</div></div>
+<div class="wrap doc">
+  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#test">Is it a scan?</a><a href="#ocr">What OCR fixes</a><a href="#proof">What to proofread</a><a href="#choose">Retype, replace or repair</a><a href="#scan">If you must scan</a></nav>
+  <article class="prose">
+<h2 id="test">Is it a scan?</h2>
+<p>Open the PDF and try to select one sentence with your mouse. If you can only draw a box around it, or the whole page turns blue, it is probably a scan. For many files at once, the checker lists the pages with no readable text.</p>
+<p><a class="btn btn-solid" href="/pdf-repair/checker">Check your PDFs free</a></p>
+<p>The checker runs in your browser. Your files are not uploaded and there is no sign-up.</p>
+<h2 id="ocr">What OCR fixes, and what it doesn't</h2>
+<div class="table-wrap fit"><table><thead><tr><th scope="col">Need</th><th scope="col">After OCR alone</th></tr></thead><tbody>
+<tr><td>Words can be read and searched</td><td>Yes, with some mistakes</td></tr>
+<tr><td>Headings to jump between</td><td>Usually no</td></tr>
+<tr><td>Tables read with their column names</td><td>Usually no</td></tr>
+<tr><td>Charts, maps, seals and signatures described</td><td>No</td></tr>
+<tr><td>Columns read in the right order</td><td>Not always</td></tr>
+<tr><td>Language and title set</td><td>Not always</td></tr>
+</tbody></table></div>
+<p>So a scan needs OCR, then tags, then a person who compares it with the page.</p>
+<h2 id="proof">What to proofread</h2>
+<p>OCR mistakes often look like real words, so spell check misses them. Look at these first:</p>
+<ul>
+<li>Dollar amounts, dates, phone numbers and parcel numbers. 1, l and I look alike, and so do 0 and O.</li>
+<li>Names of people and streets.</li>
+<li>Handwriting, stamps and faint copies. OCR often gets these wrong.</li>
+<li>Struck-out text in a draft ordinance. It can be read out as if it were still law.</li>
+</ul>
+<h2 id="choose">Retype, replace or repair</h2>
+<div class="table-wrap fit"><table><thead><tr><th scope="col">Situation</th><th scope="col">Best choice</th></tr></thead><tbody>
+<tr><td>The original Word file still exists</td><td>Export it again with tags. It is cheaper and better than any repair.</td></tr>
+<tr><td>One page of plain text</td><td>Retype it, or make it a web page.</td></tr>
+<tr><td>A form people fill in</td><td>Rebuild it as a web form or a new PDF form.</td></tr>
+<tr><td>A long document with no original</td><td>OCR, tags and a careful check.</td></tr>
+<tr><td>An old record nobody uses for a service</td><td>It <a href="/pdf-repair/which-pdfs-to-fix#archive">may belong in an archive</a>.</td></tr>
+</tbody></table></div>
+<h2 id="scan">If you must scan</h2>
+<ul>
+<li>Scan at 300 dpi or more, straight, with clean margins.</li>
+<li>Turn on "searchable PDF" on the scanner if it has it.</li>
+<li>Scan the cleanest copy, not a copy of a copy.</li>
+</ul>
+<p>We repair scans for $6 a page after a $99 pilot of up to 40 pages, and a person proofreads them. <a href="mailto:bliss@belvoid.com?subject=Free%20PDF%20test">Send one public PDF of up to 5 pages</a> and we repair it free.</p>
+<p class="note">General information, not legal advice. Dates and exceptions were checked against <a href="https://www.ada.gov/resources/web-rule-first-steps">ADA.gov's first steps guide</a> and its <a href="https://www.ada.gov/resources/small-entity-compliance-guide">small entity guide</a> on 23 December 2026. Ask your own lawyer how the rule applies to you.</p>
+  </article>
+</div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot-products" role="navigation" aria-label="All products"><a href="/guard"><svg class="picon c-guard" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span><b>Belvoid Guard</b><span>Private data out of Jira</span></span></a><a href="/pdf-repair"><svg class="picon c-pdf" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>PDF repair</b><span>PDFs a screen reader can read</span></span></a><a href="/dpdp"><svg class="picon c-dpdp" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg><span><b>DPDP Pack</b><span>Privacy papers for Indian businesses</span></span></a><a href="/launch-videos"><svg class="picon c-video" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/><path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Launch videos</b><span>A finished video for your software</span></span></a></div>
+    <div class="foot">
+      <div>
+        <a class="brand" href="/pdf-repair"><img src="/guard/belvoid-logo-96.png?v=0a4a61573a" alt="" width="28" height="28">Belvoid PDF repair</a>
+        <p style="margin-top:14px;max-width:34ch">Repaired PDFs for people who use screen readers. A service by Belvoid, an independent business in India.</p>
+      </div>
+      <div><p class="foot-h">Service</p><a href="/pdf-repair#prices">Prices</a><a href="/pdf-repair/checker">Free PDF checker</a><a href="/pdf-repair#sample">Sample files</a><a href="/pdf-repair#how">How a job runs</a><a href="/pdf-repair#guides">Free guides</a></div>
+      <div><p class="foot-h">Policies</p><a href="/pdf-repair/terms">Terms and conditions</a><a href="/pdf-repair/privacy">Privacy policy</a><a href="/pdf-repair/refunds">Refunds and cancellation</a><a href="/pdf-repair/delivery">Shipping and delivery</a></div>
+      <div><p class="foot-h">Help</p><a href="/pdf-repair/contact">About and contact</a><a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a></div>
+    </div>
+    <div class="fine">
+      <span>© 2026 Belvoid. We do not promise legal compliance, and nothing here is legal advice.</span>
+      <span><a href="/">Belvoid home</a> · <a href="/about">About and contact</a></span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
