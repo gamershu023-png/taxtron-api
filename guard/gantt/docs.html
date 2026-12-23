@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide | Belvoid Gantt</title>
+<meta name="description" content="How to open a plan, schedule issues, link them, preview and apply changes, compare baselines, export, and which Jira permissions Belvoid Gantt uses.">
+<link rel="canonical" href="https://belvoid.com/gantt/docs">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Belvoid Gantt">
+<meta property="og:title" content="Guide | Belvoid Gantt">
+<meta property="og:description" content="How to open a plan, schedule issues, link them, preview and apply changes, compare baselines, export, and which Jira permissions Belvoid Gantt uses.">
+<meta property="og:url" content="https://belvoid.com/gantt/docs">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Guide | Belvoid Gantt">
+<meta name="twitter:description" content="How to open a plan, schedule issues, link them, preview and apply changes, compare baselines, export, and which Jira permissions Belvoid Gantt uses.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="192x192" href="/guard/favicon-192.png">
+<link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
+<link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/guard/guard.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://belvoid.com/#org","name":"Belvoid","url":"https://belvoid.com/","email":"bliss@belvoid.com","logo":"https://belvoid.com/guard/belvoid-logo-512.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Belvoid Gantt","item":"https://belvoid.com/gantt"},{"@type":"ListItem","position":2,"name":"Guide","item":"https://belvoid.com/gantt/docs"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/gantt" aria-label="Belvoid Gantt home"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28"><span>Belvoid Gantt</span> <small>FOR JIRA CLOUD</small></a>
+    <nav class="nav" aria-label="Main">
+      <a href="/gantt#features" class="hide-sm">Features</a>
+      <a href="/gantt#prices">Prices</a>
+      <a href="/gantt/docs" aria-current="page">Guide</a>
+      <a href="/gantt/privacy" class="hide-sm">Privacy</a>
+      <a class="btn btn-solid hide-sm" href="/gantt/docs#support">Contact</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="doc-head"><div class="wrap">
+  <p class="eyebrow">Belvoid Gantt</p>
+  <h1>Guide</h1>
+  <p class="lead">From the first chart to an applied plan, plus the settings, the limits and the permissions.</p>
+  <p class="meta">Last updated 23 December 2026</p>
+</div></div>
+<div class="wrap doc">
+  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#start">Your first plan</a><a href="#schedule">Schedule issues</a><a href="#links">Dependencies</a><a href="#apply">Preview, apply, undo</a><a href="#path">Critical path</a><a href="#baselines">Baselines</a><a href="#workload">Workload</a><a href="#views">Choose what to show</a><a href="#export">Export</a><a href="#settings">Site settings</a><a href="#permissions">Permissions</a><a href="#limits">Known limits</a><a href="#trouble">Troubleshooting</a><a href="#support">Support</a></nav>
+  <article class="prose">
+<div class="callout"><strong>Not released yet.</strong> Belvoid Gantt is in final testing and is not on the Atlassian Marketplace so far. Prices are planned and can change before release. To hear when it is out, email <a href="mailto:bliss@belvoid.com?subject=Belvoid%20Gantt%20release">bliss@belvoid.com</a>.</div>
+<h2 id="start">Your first plan</h2>
+<ol>
+  <li>A Jira admin installs the app and approves its permissions.</li>
+  <li>Open a project and choose <em>Belvoid Gantt</em> in its menu. To plan across projects, open it from <em>Apps</em> and pick a project, a board, a filter or your own JQL.</li>
+  <li>Issues with dates appear as bars. Issues without dates are counted as <em>unscheduled</em>. Click <em>Auto-plan</em> to give them all a first schedule, or click in an issue's empty row to place one bar.</li>
+  <li>Adjust the bars. When the plan looks right, click <em>Preview diff</em>, then <em>Apply to Jira</em>.</li>
+</ol>
+
+<h2 id="schedule">Schedule issues</h2>
+<ul>
+  <li><strong>Move</strong> a bar by dragging it. It keeps its length in work days and never starts on a day off.</li>
+  <li><strong>Change the length</strong> by dragging either end.</li>
+  <li><strong>Type dates</strong> in the details panel, which opens when you click an issue.</li>
+  <li><strong>Use the keyboard:</strong> Alt with the left or right arrow moves the selected bar by one work day. Add Shift to move only its due date. Ctrl+Z and Ctrl+Y undo and redo.</li>
+  <li><strong>Move an epic</strong> to move all of its open issues. An epic's own bar always runs from its first issue to its last.</li>
+</ul>
+<p><strong>Auto-plan</strong> places each unscheduled issue after everything it waits for, starting today or when its sprint starts. Its length comes from the remaining time estimate, or one day without an estimate. A person gets one issue at a time, around the work they already have. Issues nobody is assigned to can overlap.</p>
+
+<h2 id="links">Dependencies</h2>
+<p>Dependencies are normal Jira issue links of the type <em>Blocks</em>. Create one by dragging from the dot at the end of a bar to another bar, or by typing an issue key in the details panel. The app asks first, then creates the link in Jira right away. Links that would go round in a circle are refused, and circles that already exist in Jira are reported and ignored.</p>
+<p>With <em>Auto-cascade</em> on, moving an issue pushes everything that depends on it. If existing dates break a link, the button <em>Fix conflicts</em> moves the dependent issues later.</p>
+
+<h2 id="apply">Preview, apply, undo</h2>
+<p>Date changes wait in your browser until you apply them. <em>Preview diff</em> lists each issue with its old date, its new date and the reason. <em>Apply to Jira</em> writes the dates as you, with your own Jira permissions, so the issue history shows your name.</p>
+<p>Before it writes, the app checks whether somebody else changed the same dates. Those issues are skipped and listed. If Jira refuses an issue, the reason is shown and the change stays in your list. <em>Undo last Apply</em> puts back the dates from before the last Apply of that view, whoever made it.</p>
+
+<h2 id="path">Critical path</h2>
+<p>The critical path is the chain of issues that decides the end date. If one of them slips by a day, the plan ends a day later. The details panel shows how many work days of slack every other issue has. The panel on the Jira issue itself shows the same.</p>
+
+<h2 id="baselines">Baselines</h2>
+<p>Save a baseline in <em>Settings</em> when the plan is agreed. Choose it in the toolbar to see the old dates under the bars and the slip in work days. You can keep 10 baselines for each view. People who may not see a project in Jira don't get its baseline dates either.</p>
+
+<h2 id="workload">Workload</h2>
+<p>The workload view spreads each open issue's remaining estimate over its work days and adds it up per person. Days above the hours set for the site are red. Issues without an estimate are counted separately.</p>
+
+<h2 id="views">Choose what to show</h2>
+<p>Zoom from days to quarters, search, filter by person, and use the counts for overdue, critical and unscheduled issues as filters. Bars can be coloured by schedule, status, person or issue type. A saved view keeps a JQL query under a name for everyone on the site.</p>
+
+<h2 id="export">Export</h2>
+<p>Export the whole chart as a PNG image, print it or save it as PDF through your browser, or download a CSV file for a spreadsheet. Exports are made in your browser. If they include changes you have not applied, they say so.</p>
+
+<h2 id="settings">Site settings</h2>
+<p>Jira admins can choose the start and due date fields, the link type, working days, holidays and hours per day. These settings apply to the whole site. Everyone else can see them but not change them.</p>
+
+<h2 id="permissions">Permissions</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Scope</th><th>What Belvoid Gantt uses it for</th></tr></thead>
+  <tbody>
+    <tr><td><code>read:jira-work</code></td><td>Read the issues, links, projects and filters you open, and check what you are allowed to see and change.</td></tr>
+    <tr><td><code>write:jira-work</code></td><td>Write start and due dates when you click Apply or Undo, and create or remove a dependency link after you confirm.</td></tr>
+    <tr><td><code>read:jira-user</code></td><td>Show the names of assignees.</td></tr>
+    <tr><td><code>read:board-scope:jira-software</code></td><td>List boards to choose from.</td></tr>
+    <tr><td><code>read:project:jira</code></td><td>Atlassian requires it for the same list of boards.</td></tr>
+    <tr><td><code>read:sprint:jira-software</code></td><td>Find the open sprints of the board you choose.</td></tr>
+    <tr><td><code>read:field:jira</code></td><td>Find the Start date and Sprint fields.</td></tr>
+    <tr><td><code>storage:app</code></td><td>Keep site settings, saved views, baselines and the last Apply in Atlassian's app storage.</td></tr>
+  </tbody>
+</table></div>
+<p>The app reads and writes issues as the person who uses it. It never acts with rights of its own.</p>
+
+<h2 id="limits">Known limits</h2>
+<ul>
+  <li>One chart shows up to 2,500 issues. With more, the app says so, and the critical path covers only the issues shown.</li>
+  <li>Jira doesn't store a waiting time (lag) on a link, so the app can't save one.</li>
+  <li>Other dependency types than finish-to-start need a Jira link type with a matching name.</li>
+  <li>If somebody is kept from single issues by Jira's issue security, the keys and dates of those issues can still appear in the stored data of a baseline for a project they may browse. The chart doesn't show them.</li>
+  <li>There is no Data Center version, no import from Microsoft Project and no time tracking.</li>
+</ul>
+
+<h2 id="trouble">Troubleshooting</h2>
+<ul>
+  <li><strong>"No Start Date field was found".</strong> A Jira admin can choose a date field in the settings. Until then you can plan due dates only.</li>
+  <li><strong>"Add the field to the project's edit screen".</strong> Jira only accepts a date if the field is on the project's edit screen. A project admin can add it.</li>
+  <li><strong>A grey box instead of the app.</strong> A network filter or ad blocker is stopping Atlassian's app servers. Try another network, or allow <code>*.atlassian-dev.net</code>.</li>
+</ul>
+
+<h2 id="support">Support</h2>
+<p>Email <a href="mailto:bliss@belvoid.com?subject=Belvoid%20Gantt%20support">bliss@belvoid.com</a>. A person replies within 24 to 48 business hours, Monday to Friday, 10:00 to 19:00 India time. For a security problem, write <code>[Security]</code> in the subject. We can't see your Jira, so describe what you did and what happened. Please leave out confidential content.</p>
+  </article>
+</div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/gantt"><img src="/guard/belvoid-logo-96.png" alt="" width="28" height="28">Belvoid Gantt</a>
+        <p style="margin-top:14px;max-width:34ch">Gantt chart and critical path for Jira Cloud, by Belvoid, an independent vendor in India. In final testing, not released yet.</p>
+      </div>
+      <div><p class="foot-h">Product</p><a href="/gantt#features">Features</a><a href="/gantt#prices">Prices</a><a href="/gantt/docs">Guide</a><a href="/gantt/docs#limits">Known limits</a></div>
+      <div><p class="foot-h">Policies</p><a href="/gantt/privacy">Privacy policy</a><a href="/gantt/terms">Terms</a></div>
+      <div><p class="foot-h">Help</p><a href="/gantt/docs#support">Support</a><a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a></div>
+    </div>
+    <div class="fine">
+      <span>© 2026 Belvoid. Atlassian and Jira are trademarks of Atlassian. Belvoid is not affiliated with or endorsed by Atlassian.</span>
+      <span>Also from Belvoid: <a href="/">Belvoid Guard for Jira Cloud</a></span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

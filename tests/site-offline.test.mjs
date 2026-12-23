@@ -23,7 +23,8 @@ for (const [path, file] of Object.entries({
   "/pricing": "/guard/pricing.html", "/compare": "/guard/compare.html", "/roadmap": "/guard/roadmap.html", "/changelog": "/guard/changelog.html",
   "/pdf-repair": "/guard/pdf-repair/index.html", "/pdf-repair/": "/guard/pdf-repair/index.html", "/pdf-repair/terms": "/guard/pdf-repair/terms.html",
   "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html", "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
-  "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html", "/pdf-repair/contact": "/guard/pdf-repair/contact.html"
+  "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html", "/pdf-repair/contact": "/guard/pdf-repair/contact.html",
+  "/gantt": "/guard/gantt/index.html", "/gantt/docs": "/guard/gantt/docs.html", "/gantt/privacy": "/guard/gantt/privacy.html", "/gantt/terms": "/guard/gantt/terms.html"
 })) {
   const r = req(path);
   assert.equal(target(r), file, path);
@@ -115,6 +116,16 @@ assert.match(OUTPUTS["pdf-repair/contact.html"], /<td>Address<\/td><td>[^<]*4920
 const offer = readFileSync(join(ROOT, "belvoid-access/sales/build_offer.mjs"), "utf8");
 for (const price of ["$99", "$3 a page", "$6 a page"]) assert.ok(offer.includes(price) && OUTPUTS["pdf-repair/index.html"].includes(price), price + " matches the offer");
 for (const f of ["sample-before.pdf", "sample-after.pdf"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)));
+// Belvoid Gantt: the guide explains exactly the app's scopes, the prices match the listing, and nothing claims a release.
+{
+  const scopes = [...readFileSync(join(ROOT, "belvoid-gantt/manifest.yml"), "utf8").matchAll(/^    - ([a-z]+:[a-z:-]+)$/gm)].map((m) => m[1]);
+  const table = OUTPUTS["gantt/docs.html"].match(/<h2 id="permissions">[\s\S]*?<\/table>/)[0];
+  assert.deepEqual([...table.matchAll(/<td><code>([^<]+)/g)].map((m) => m[1]).sort(), scopes.sort(), "gantt guide explains every scope");
+  const listing = JSON.parse(readFileSync(join(ROOT, "belvoid-gantt/listing/listing.json"), "utf8"));
+  const { GANTT_TIERS } = await import("../scripts/gantt-pages.mjs");
+  assert.deepEqual(GANTT_TIERS.map(([, price]) => (price === "Free" ? 0 : Number(price.slice(1)))), listing.pricingUsdPerUserPerMonth.map((tier) => tier.price), "gantt prices match the listing");
+  for (const [, src] of OUTPUTS["gantt/index.html"].matchAll(/<img src="(\/guard\/gantt\/[^"]+)"/g)) assert.ok(existsSync(join(ROOT, src)), src);
+}
 // Prices are always labelled as planned wherever they appear.
 for (const p of PAGES) if (/\$1\.25|\$1\.75/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /[Pp]lanned/, p.file + " labels prices as planned");
 for (const p of PAGES) if (/\$1\.25/.test(OUTPUTS[p.file])) assert.match(OUTPUTS[p.file], /pending/i, p.file + " says Standard pricing is pending approval");

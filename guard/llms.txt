@@ -13,6 +13,13 @@
 - [Privacy policy | Belvoid Guard](https://belvoid.com/privacy): Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies.
 - [End user license agreement and terms | Belvoid Guard](https://belvoid.com/terms): Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use.
 
+## Belvoid Gantt, a second app for Jira Cloud (in final testing, not released)
+
+- [Belvoid Gantt: Gantt chart and critical path for Jira Cloud](https://belvoid.com/gantt): A Gantt chart for Jira Cloud with critical path, baselines, workload and a preview of every date change before it reaches Jira. No external servers.
+- [Guide | Belvoid Gantt](https://belvoid.com/gantt/docs): How to open a plan, schedule issues, link them, preview and apply changes, compare baselines, export, and which Jira permissions Belvoid Gantt uses.
+- [Privacy policy | Belvoid Gantt](https://belvoid.com/gantt/privacy): Belvoid Gantt keeps plan data in Jira and in Atlassian's own app storage. Belvoid receives none of it.
+- [Terms | Belvoid Gantt](https://belvoid.com/gantt/terms): Terms for using Belvoid Gantt on Jira Cloud, next to the Atlassian Marketplace Terms of Use.
+
 ## PDF repair, a separate Belvoid service
 
 - [PDF repair for screen readers, from $3 a page | Belvoid](https://belvoid.com/pdf-repair): Belvoid repairs public PDFs so people who use screen readers can read them. $99 pilot for up to 40 pages, then $3 a text page and $6 a scanned page. A person checks every file.

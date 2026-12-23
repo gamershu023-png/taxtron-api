@@ -39,6 +39,10 @@ const VENDOR = {
   "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
   "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html",
   "/pdf-repair/contact": "/guard/pdf-repair/contact.html",
+  "/gantt": "/guard/gantt/index.html",
+  "/gantt/docs": "/guard/gantt/docs.html",
+  "/gantt/privacy": "/guard/gantt/privacy.html",
+  "/gantt/terms": "/guard/gantt/terms.html",
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
   "/llms.txt": "/guard/llms.txt"

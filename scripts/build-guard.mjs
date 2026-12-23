@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { sriYantraSvg, guardYantraSvg, GUARD_LAYERS } from "./guard-yantra.mjs";
 import { PDF_PAGES, pdfRepairPages } from "./pdf-repair-pages.mjs";
+import { GANTT_PAGES, ganttPages } from "./gantt-pages.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,7 +28,8 @@ export const PAGES = [
   { key: "support", file: "support.html", path: "/support", name: "Support", title: "Support | Belvoid Guard", description: "Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard." },
   { key: "privacy", file: "privacy.html", path: "/privacy", name: "Privacy", title: "Privacy policy | Belvoid Guard", description: "Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies." },
   { key: "terms", file: "terms.html", path: "/terms", name: "Terms", title: "End user license agreement and terms | Belvoid Guard", description: "Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use." },
-  ...PDF_PAGES
+  ...PDF_PAGES,
+  ...GANTT_PAGES
 ];
 const P = Object.fromEntries(PAGES.map((p) => [p.key, p]));
 const NOT_FOUND = { key: "404", path: "/404", name: "Not found", title: "Page not found | Belvoid Guard", description: "This page doesn't exist on belvoid.com.", noindex: true };
@@ -52,16 +54,41 @@ const PDF_FOOTER = `    <div class="foot">
       <span>Also from Belvoid: <a href="/">Belvoid Guard for Jira Cloud</a></span>
     </div>`;
 
-function layout(page, body, { faq } = {}) {
-  const pdf = page.brand === "pdf";          // belvoid.com/pdf-repair: a separate service with its own menu and policies
-  const site = pdf ? "Belvoid PDF repair" : "Belvoid Guard", root = pdf ? "/pdf-repair" : "/";
-  const nav = (pdf ? [
+const GANTT_FOOTER = `    <div class="foot">
+      <div>
+        <a class="brand" href="/gantt">${MARK}Belvoid Gantt</a>
+        <p style="margin-top:14px;max-width:34ch">Gantt chart and critical path for Jira Cloud, by Belvoid, an independent vendor in India. In final testing, not released yet.</p>
+      </div>
+      <div><p class="foot-h">Product</p><a href="/gantt#features">Features</a><a href="/gantt#prices">Prices</a><a href="/gantt/docs">Guide</a><a href="/gantt/docs#limits">Known limits</a></div>
+      <div><p class="foot-h">Policies</p><a href="/gantt/privacy">Privacy policy</a><a href="/gantt/terms">Terms</a></div>
+      <div><p class="foot-h">Help</p><a href="/gantt/docs#support">Support</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>
+    </div>
+    <div class="fine">
+      <span>© 2026 Belvoid. Atlassian and Jira are trademarks of Atlassian. Belvoid is not affiliated with or endorsed by Atlassian.</span>
+      <span>Also from Belvoid: <a href="/">Belvoid Guard for Jira Cloud</a></span>
+    </div>`;
+
+// Products next to Belvoid Guard have their own menu, button, footer and policies.
+const BRANDS = {
+  pdf: { site: "Belvoid PDF repair", root: "/pdf-repair", footer: PDF_FOOTER, button: ["Free test", `mailto:${SUPPORT}?subject=Free%20PDF%20test`], nav: [
     ["/pdf-repair#prices", "Prices"],
     ["/pdf-repair#sample", "Sample", "hide-sm"],
     ["/pdf-repair/delivery", "Delivery", "hide-sm"],
     ["/pdf-repair/refunds", "Refunds", "hide-sm"],
     ["/pdf-repair/contact", "Contact"]
-  ] : [
+  ] },
+  gantt: { site: "Belvoid Gantt", root: "/gantt", footer: GANTT_FOOTER, button: ["Contact", "/gantt/docs#support"], nav: [
+    ["/gantt#features", "Features", "hide-sm"],
+    ["/gantt#prices", "Prices"],
+    ["/gantt/docs", "Guide"],
+    ["/gantt/privacy", "Privacy", "hide-sm"]
+  ] }
+};
+
+function layout(page, body, { faq } = {}) {
+  const brand = BRANDS[page.brand];
+  const site = brand ? brand.site : "Belvoid Guard", root = brand ? brand.root : "/";
+  const nav = (brand ? brand.nav : [
     ["/#try", "Try it", "hide-sm"],
     ["/pricing", "Pricing"],
     ["/security", "Security"],
@@ -76,6 +103,8 @@ function layout(page, body, { faq } = {}) {
     graph.push({ "@type": "SoftwareApplication", name: "Belvoid Guard", applicationCategory: "SecurityApplication", operatingSystem: "Jira Cloud (Atlassian Forge)", description: page.description, url: SITE + "/", publisher: { "@id": SITE + "/#org" } });
   } else if (page.path === "/pdf-repair") {
     graph.push({ "@type": "Service", name: "PDF repair", serviceType: "PDF accessibility repair", description: page.description, url: SITE + page.path, provider: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", name: "Pilot, up to 40 pages", price: "99", priceCurrency: "USD" } });
+  } else if (page.path === "/gantt") {
+    graph.push({ "@type": "SoftwareApplication", name: "Belvoid Gantt", applicationCategory: "BusinessApplication", operatingSystem: "Jira Cloud (Atlassian Forge)", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" } });
   } else if (!page.noindex) {
     graph.push({ "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: site, item: SITE + root },
@@ -97,7 +126,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonica
 <meta property="og:title" content="${esc(page.title)}">
 <meta property="og:description" content="${esc(page.description)}">
 <meta property="og:url" content="${SITE}${page.path}">
-${pdf ? '<meta name="twitter:card" content="summary">' : `<meta property="og:image" content="${SITE}/guard/og-belvoid-guard.png">
+${brand ? '<meta name="twitter:card" content="summary">' : `<meta property="og:image" content="${SITE}/guard/og-belvoid-guard.png">
 <meta property="og:image:alt" content="Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian.">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -115,10 +144,10 @@ ${pdf ? '<meta name="twitter:card" content="summary">' : `<meta property="og:ima
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="${root}" aria-label="${site} home">${MARK}<span>${site}</span>${pdf ? "" : " <small>FOR JIRA CLOUD</small>"}</a>
+    <a class="brand" href="${root}" aria-label="${site} home">${MARK}<span>${site}</span>${page.brand === "pdf" ? "" : " <small>FOR JIRA CLOUD</small>"}</a>
     <nav class="nav" aria-label="Main">
       ${nav}
-      ${pdf ? `<a class="btn btn-solid hide-sm" href="mailto:${SUPPORT}?subject=Free%20PDF%20test">Free test</a>` : `<a class="btn btn-solid hide-sm" href="/support">Contact</a>`}
+      ${brand ? `<a class="btn btn-solid hide-sm" href="${brand.button[1]}">${brand.button[0]}</a>` : `<a class="btn btn-solid hide-sm" href="/support">Contact</a>`}
     </nav>
   </div>
 </header>
@@ -127,7 +156,7 @@ ${body.trim()}
 </main>
 <footer>
   <div class="wrap">
-${pdf ? PDF_FOOTER : `    <div class="foot">
+${brand ? brand.footer : `    <div class="foot">
       <div>
         <a class="brand" href="/">${MARK}Belvoid Guard</a>
         <p style="margin-top:14px;max-width:34ch">PII redaction and data retention for Jira Cloud, built on Atlassian Forge by Belvoid, an independent vendor. Submitted to the Atlassian Marketplace, pending review.</p>
@@ -1051,6 +1080,10 @@ const LLMS = `# Belvoid Guard
 
 ${PAGES.filter((p) => !p.brand).map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
+## Belvoid Gantt, a second app for Jira Cloud (in final testing, not released)
+
+${GANTT_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
 ## PDF repair, a separate Belvoid service
 
 ${PDF_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
@@ -1085,6 +1118,7 @@ export const OUTPUTS = {
   "docs.html": docs,
   "support.html": support,
   ...pdfRepairPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
+  ...ganttPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   "robots.txt": ROBOTS,
   "sitemap.xml": SITEMAP,
   "llms.txt": LLMS

@@ -1,0 +1,48 @@
+{
+  "appName": "Belvoid Gantt: Critical Path & Baselines for Jira",
+  "tagline": "Move one task, see everything it delays, and check the whole list of changes before anything reaches Jira.",
+  "summary": "Gantt chart for Jira Cloud with critical path, auto-scheduling, baselines and workload. Changes wait for your OK, and the last Apply can be undone. Runs inside Atlassian, with no external servers.",
+  "moreDetails": "Open a project, board, filter or JQL. The plan is there without setup, from the dates and Blocks links you already have.\n\n- Drag, resize and link bars; dependent issues follow across weekends and holidays\n- Preview every date change, then apply. Issues changed by others meanwhile are left alone\n- Undo the last Apply with one click\n- Auto-plan gives issues without dates a first schedule from links, estimates and assignees\n- Critical path and slack, also on the Jira issue\n- Up to 10 baselines per view, with slip in work days\n- Hours per person and day from remaining estimates\n- PNG, PDF and CSV export, dark mode, keyboard control\n\nThe app has no external servers. It reads and writes issues with each user's own Jira permissions.\n\nLimits: up to 2,500 issues in one chart. Jira stores no lag on links. No Data Center version and no Microsoft Project import.",
+  "highlights": [
+    {
+      "image": "images/highlight1.png",
+      "title": "See the tasks that decide your end date",
+      "summary": "Red bars are the critical path: if one slips, the plan ends later. The summary shows the finish date, progress, and what is overdue or has no dates. Click a count to see only those issues.",
+      "caption": "A customer portal plan: five critical tasks in red, arrows for dependencies, and the plan's finish date at the top left."
+    },
+    {
+      "image": "images/highlight2.png",
+      "title": "Check every change before it reaches Jira",
+      "summary": "Drag a task and everything that depends on it follows. Nothing is written until you apply. The preview lists each old and new date and why it changed, and the last Apply can be undone.",
+      "caption": "One task moved by three work days pushes four others. The preview shows all five changes before anything is saved to Jira."
+    },
+    {
+      "image": "images/highlight3.png",
+      "title": "Compare with the agreed plan, and spread work",
+      "summary": "Save a baseline when the plan is agreed and see the slip in work days later. The workload view adds up remaining hours per person and day and marks days over capacity in red.",
+      "caption": "Two tasks are four work days behind the baseline, and one person has three days with too much work."
+    }
+  ],
+  "extraScreenshots": [
+    { "image": "images/extra-autoplan-after.png", "caption": "Auto-plan gave eight issues without dates a first schedule, after what they wait for and one at a time per person. Nothing is saved until you apply." },
+    { "image": "images/extra-by-person.png", "caption": "Bars coloured by person, with start and due dates next to each issue. Critical tasks keep a red outline." }
+  ],
+  "hero": "images/hero-960x600.png",
+  "logo": "images/logo-144.png",
+  "keywords": ["Gantt chart", "critical path", "timeline", "roadmap", "dependencies", "baseline", "project planning", "scheduling", "workload", "resource planning"],
+  "categories": ["Project management", "Reports"],
+  "supportEmail": "bliss@belvoid.com",
+  "urls": {
+    "documentation": "https://belvoid.com/gantt/docs",
+    "privacyPolicy": "https://belvoid.com/gantt/privacy",
+    "support": "https://belvoid.com/gantt/docs#support",
+    "terms": "https://belvoid.com/gantt/terms"
+  },
+  "pricingUsdPerUserPerMonth": [
+    { "from": 1, "to": 10, "price": 0 },
+    { "from": 11, "to": 100, "price": 1.25 },
+    { "from": 101, "to": 250, "price": 1.0 },
+    { "from": 251, "to": 1000, "price": 0.8 },
+    { "from": 1001, "to": null, "price": 0.6 }
+  ]
+}
