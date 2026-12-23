@@ -27,11 +27,12 @@ const FAQ = [
   ["How do I pay?", "We email you a payment link in US dollars, handled by Razorpay. There is no subscription and nothing renews by itself."]
 ];
 
-export function pdfRepairPages({ layout, docPage }) {
+export function pdfRepairPages({ layout, docPage, yantra }) {
   const P = Object.fromEntries(PDF_PAGES.map((p) => [p.key.slice(4), p]));
   const faq = FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("\n    ");
   const index = layout(P.index, `
 <section class="hero"><div class="wrap">
+  <div class="hero-yantra">${yantra}</div>
   <h1>PDFs that a screen reader can read.</h1>
   <p class="lead">We repair agendas, budgets, notices and forms for public websites, and for the web teams that run them. The page looks the same. Underneath, it gets the headings, tables and descriptions it was missing.</p>
   <div class="cta">
