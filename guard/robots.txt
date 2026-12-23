@@ -1,4 +1,4 @@
-# belvoid.com: Belvoid Guard vendor site
+# belvoid.com: Belvoid and its products
 User-agent: *
 Allow: /
 Disallow: /api/
