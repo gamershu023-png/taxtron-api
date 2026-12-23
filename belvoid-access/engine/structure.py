@@ -402,3 +402,68 @@ def set_ua_marker(pdf, on):
             m["pdfuaid:part"] = "1"
         elif "pdfuaid:part" in m:
             del m["pdfuaid:part"]
+
+
+def _has_tagged_text(form, depth=0):
+    for args, op in pikepdf.parse_content_stream(form):
+        if str(op) == "BDC" and isinstance(args[1], Dictionary) and "/MCID" in args[1]:
+            return True
+        if str(op) == "Do" and depth < 5:
+            x = form.get("/Resources", {}).get("/XObject", {}).get(str(args[0]))
+            if x is not None and x.get("/Subtype") == Name.Form and _has_tagged_text(x, depth + 1):
+                return True
+    return False
+
+
+QUIET = {"q", "Q", "cm", "gs", "Tc", "Tw", "Tz", "TL", "Tf", "Tr", "Ts", "Do", "w", "J", "j", "M", "d", "ri", "i", "g", "G", "rg", "RG", "k", "K", "cs", "CS", "sc", "scn", "SC", "SCN"}
+
+
+def show_filled_answers(pdf):
+    """Answers typed into a form can carry their own tags while the page hides them as decoration. Stop hiding them."""
+    freed = 0
+    for page in pdf.pages:
+        forms = {k for k, x in page.get("/Resources", {}).get("/XObject", {}).items() if x.get("/Subtype") == Name.Form and _has_tagged_text(x)}
+        if not forms:
+            continue
+        ops, stack, drop = list(pikepdf.parse_content_stream(page)), [], set()
+        for i, (args, op) in enumerate(ops):
+            op = str(op)
+            if op in ("BMC", "BDC"):
+                stack.append(i)
+            elif op == "EMC" and stack:
+                a = stack.pop()
+                inside = ops[a + 1:i]
+                if ops[a].operands[0] == Name.Artifact and all(str(x.operator) in QUIET for x in inside) \
+                        and any(str(x.operator) == "Do" for x in inside) and all(str(x.operands[0]) in forms for x in inside if str(x.operator) == "Do"):
+                    drop |= {a, i}
+                    freed += 1
+        if drop:
+            page.Contents = pdf.make_stream(pikepdf.unparse_content_stream([x for i, x in enumerate(ops) if i not in drop]))
+    return freed
+
+
+def _span(cell, key):
+    a = cell.get("/A")
+    return next((int(x[key]) for x in (a if isinstance(a, Array) else [a]) if isinstance(x, Dictionary) and key in x), 1)
+
+
+def fill_short_rows(pdf):
+    """Rows that lost their empty cells get them back at the end, so every row has the same columns. Returns table numbers."""
+    changed, n = [], 0
+    for t in list(walk(pdf)):
+        if t.S != Name.Table:
+            continue
+        n += 1
+        rows = [r for k in _kids(t) if isinstance(k, Dictionary) for r in ([k] if k.get("/S") == Name.TR else
+                [x for x in _kids(k) if isinstance(x, Dictionary) and x.get("/S") == Name.TR] if str(k.get("/S")) in ("/THead", "/TBody", "/TFoot") else [])]
+        cells = [[c for c in _kids(r) if isinstance(c, Dictionary) and c.get("/S") in (Name.TD, Name.TH)] for r in rows]
+        if any(_span(c, "/RowSpan") > 1 for r in cells for c in r):
+            continue                         # a cell reaches into the next rows, so counting is not enough
+        wide = [sum(_span(c, "/ColSpan") for c in r) for r in cells]
+        if len(set(wide)) < 2:
+            continue
+        for r, w in zip(rows, wide):
+            for _ in range(max(wide) - w):
+                r.K = Array([*_kids(r), pdf.make_indirect(Dictionary(Type=Name.StructElem, S=Name.TD, P=r))])
+        changed.append(n)
+    return changed

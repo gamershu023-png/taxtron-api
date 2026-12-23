@@ -11,7 +11,7 @@ from reportlab.pdfgen import canvas
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "samples")]
-from engine import check, deliver, headings, repair, review, scan, structure  # noqa: E402
+from engine import check, damage, deliver, fonts, headings, repair, review, scan, structure  # noqa: E402
 import make_sample  # noqa: E402
 
 
@@ -45,6 +45,53 @@ class Rules(unittest.TestCase):
         self.assertTrue(scan.is_doc("https://x.gov/a.PDF?x=1"))
         self.assertTrue(scan.is_doc("https://x.gov/DocumentCenter/View/12/Budget"))
         self.assertFalse(scan.is_doc("https://x.gov/pdf-help"))
+
+
+class Damage(unittest.TestCase):
+    def test_only_pages_without_words_count_as_scans(self):
+        from PIL import Image
+        d = tempfile.mkdtemp()
+        Image.new("RGB", (300, 400), (90, 90, 90)).save(d + "/scan.png")
+        c = canvas.Canvas(d + "/mix.pdf", pagesize=(612, 792))
+        c.drawString(72, 700, "This page has plenty of real words that a screen reader can already say."), c.showPage()
+        c.showPage()                                                     # blank
+        c.drawString(200, 400, "APPENDIX B"), c.showPage()                # title page
+        c.drawImage(d + "/scan.png", 0, 0, 612, 792), c.showPage()        # scan
+        c.drawString(72, 760, "Table 2"), c.drawImage(d + "/scan.png", 60, 60, 480, 660), c.showPage()   # table pasted as a picture
+        c.save()
+        self.assertEqual(check.inspect(d + "/mix.pdf", use_verapdf=False)["scanned_pages"], [4, 5])
+
+    def test_cut_off_stream_is_rescued(self):
+        import zlib
+        d = tempfile.mkdtemp()
+        with pikepdf.new() as pdf:
+            pdf.add_blank_page(page_size=(200, 200))
+            raw = zlib.compress(os.urandom(5000))
+            pdf.Root.Extra = pdf.make_indirect(pikepdf.Stream(pdf, raw[:-3], Filter=pikepdf.Name.FlateDecode))
+            pdf.save(d + "/cut.pdf", compress_streams=False, stream_decode_level=pikepdf.StreamDecodeLevel.none)
+        self.assertEqual(damage.rescue(d + "/cut.pdf", d + "/ok.pdf"), 1)
+        self.assertEqual(damage.rescue(d + "/ok.pdf", d + "/again.pdf"), 0)
+        self.assertFalse(os.path.exists(d + "/again.pdf"))
+
+    def test_short_rows_get_empty_cells(self):
+        pdf, D, N, A = pikepdf.new(), pikepdf.Dictionary, pikepdf.Name, pikepdf.Array
+        row = lambda n: pdf.make_indirect(D(S=N.TR, K=A([pdf.make_indirect(D(S=N.TD)) for _ in range(n)])))
+        table = pdf.make_indirect(D(S=N.Table, K=A([row(3), row(1), row(3)])))
+        pdf.Root.StructTreeRoot = D(K=A([table]))
+        self.assertEqual(structure.fill_short_rows(pdf), [1])
+        self.assertEqual([len(r.K) for r in table.K], [3, 3, 3])
+        self.assertEqual(structure.fill_short_rows(pdf), [])
+
+    def test_a_reviewer_can_name_a_lost_letter(self):
+        pdf, D, N = pikepdf.new(), pikepdf.Dictionary, pikepdf.Name
+        page = pdf.add_blank_page(page_size=(200, 200))
+        font = pdf.make_indirect(D(Type=N.Font, Subtype=N.TrueType, BaseFont=N("/AAAAAA+Test"), ToUnicode=fonts._to_unicode(pdf, {1: "A", 2: "T"}, 1),
+                                   Encoding=D(Differences=pikepdf.Array([1, N.A, N.T, N.glyph1197]))))
+        page.obj.Resources = D(Font=D(F1=font))
+        page.obj.Contents = pdf.make_stream(b"BT /F1 12 Tf <03010203> Tj ET")
+        self.assertEqual([(x["code"], x["words"]) for x in fonts.lost_letters(pdf)], [(3, ["\u25a1AT\u25a1"])])
+        self.assertEqual(fonts.give_letters(pdf, {"AAAAAA+Test:3": "N"}), 1)
+        self.assertEqual(fonts.lost_letters(pdf), [])
 
 
 class Agenda(unittest.TestCase):
