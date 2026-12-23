@@ -1,6 +1,6 @@
 // belvoid.com/guard: the in-browser redaction playground and the Guard yantra legend.
 // The playground runs the app's own detector (copied from belvoid-guard/src/engine by
-// scripts/build-guard.mjs). Nothing typed here is sent anywhere: this page makes no network
+// scripts/build-guard.mjs). Nothing typed here is sent anywhere: this file makes no network
 // requests after it loads, and the detector has no network code.
 import { createDetector } from "/guard/engine/detector.js";
 
