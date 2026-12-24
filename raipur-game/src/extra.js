@@ -43,3 +43,30 @@ export class Radio {
     if (bar % 4 < 3 && s % 2 === 0 && Math.random() < (s % 4 ? .38 : .75)) { this.n = Math.max(0, Math.min(7, this.n + [-2, -1, -1, 1, 1, 2][Math.random() * 6 | 0])); if (s === 0 && bar % 4 === 0) this.n = 5; const a = this.snd.ac, o = a.createOscillator(), l = a.createOscillator(), lg = a.createGain(), g = a.createGain(), d = st * (Math.random() < .4 ? 4 : 2), f = root * 2 * 2 ** (SC[this.n] / 12); o.type = 'sine'; o.frequency.setValueAtTime(f * .97, T); o.frequency.linearRampToValueAtTime(f, T + .05); l.frequency.value = 5.5; lg.gain.value = f * .009; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(.075, T + .04); g.gain.setValueAtTime(.06, T + d * .7); g.gain.linearRampToValueAtTime(0, T + d); o.connect(g); g.connect(this.snd.out); o.start(T); l.start(T); o.stop(T + d + .02); l.stop(T + d + .02); }
   }
 }
+
+/** Traffic lights where main roads cross. Where they stand is a guess, not map data. */
+export class Signals {
+  constructor(scene, W) {
+    this.ap = []; const m = new MB(), St = rgb('#3d4347'), Y = rgb('#e8b820'), seeds = W.nodes.filter((n) => n.e.length > 2 && !n.e.some((e) => e.br) && n.e.filter((e) => e.k <= 2).length > 1), used = [];
+    const rank = (n) => n.e.reduce((a, e) => a + (e.k <= 2 ? 4 - e.k : 0), 0); seeds.sort((a, b) => rank(b) - rank(a));
+    for (const c of seeds) {
+      if (used.length >= 45) break; if (used.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < 210)) continue;
+      const near = W.nodes.filter((n) => Math.hypot(n.x - c.x, n.z - c.z) < 42), S = new Set(near), L = [];
+      for (const n of near) for (const e of n.e) {
+        if (e.br || e.k > 3 || e.len < 38) continue; const A = W.nodes[e.a], B = W.nodes[e.b], end = B === n; if (S.has(A) && S.has(B)) continue; if (!end && e.o) continue; if (n.e.length < 3) continue;
+        const d = W.dirAt(e, n), dx = -d[0], dz = -d[1], back = 11.5, w = e.w / 2; L.push({ e, end, dx, dz, w: e.w, two: !e.o, k: e.k, x: n.x + d[0] * back, z: n.z + d[1] * back, back });
+      }
+      if (L.filter((a) => a.k <= 2).length < 3) continue; const r = L[0]; for (const a of L) a.ph = Math.abs(a.dx * r.dx + a.dz * r.dz) > .7 ? 0 : 1; if (!L.some((a) => a.ph)) continue;
+      const g = { x: c.x, z: c.z, off: (c.x * 7 + c.z * 3 & 31) }; used.push(g); for (const a of L) { a.g = g; const o = a.w / 2 + .7, x = a.x + a.dz * o, z = a.z - a.dx * o; if (W.hit(x, z, .3)) { a.g = null; continue; } W.solid(x, z, .2);
+        const h = Math.atan2(-a.dx, -a.dz), arm = Math.min(4.2, a.w / (a.two ? 2 : 1)); m.cyl(x, 0, z, .1, 5.7, St, 7, 'y', .07); for (let i = 0; i < 3; i++) m.box(x, i * .5, z, .24, .25, .24, i % 2 ? St : Y); m.box(x - a.dz * arm / 2, 5.5, z + a.dx * arm / 2, arm, .1, .1, St, h);
+        a.L = [[x - a.dx * .16, 3.0, z - a.dz * .16], [x - a.dz * arm - a.dx * .16, 4.75, z + a.dx * arm - a.dz * .16]]; for (const p of a.L) m.box(p[0] + a.dx * .16, p[1] - .16, p[2] + a.dz * .16, .42, 1.22, .26, St, h); (a.e.sg ||= [null, null])[a.end ? 1 : 0] = a; this.ap.push(a); }
+    }
+    this.used = used; this.ap = this.ap.filter((a) => a.g); const N = this.ap.length * 6; this.body = new THREE.Mesh(m.geo(), W.plain); scene.add(this.body); this.I = new THREE.InstancedMesh(new THREE.SphereGeometry(.145, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), Math.max(1, N)); this.I.frustumCulled = false; this.I.count = N;
+    const M = new THREE.Matrix4(); let i = 0; for (const a of this.ap) for (const p of a.L) for (let k = 0; k < 3; k++) { M.makeTranslation(p[0], p[1] + .82 - k * .37, p[2]); this.I.setMatrixAt(i, M); this.I.setColorAt(i++, new THREE.Color(.05, .05, .05)); } scene.add(this.I); this.t = -1; this.now = 0;
+  }
+  /** 0 red, 1 amber, 2 green */
+  state(a) { let t = (this.now + a.g.off) % 30; if (a.ph) t = (t + 15) % 30; return t < 12.5 ? 2 : t < 14.5 ? 1 : 0; }
+  update(now) { this.now = now; if (now - this.t < .25 && now >= this.t) return; this.t = now; const C = this.C ||= [[2.6, .12, .06], [2.4, 1.2, .08], [.1, 2.2, .55]].map((c) => new THREE.Color(...c)), D = this.D ||= [[.16, .02, .02], [.14, .08, .01], [.01, .12, .04]].map((c) => new THREE.Color(...c)); let i = 0; for (const a of this.ap) { const s = this.state(a); for (let q = 0; q < 2; q++) for (let k = 0; k < 3; k++) this.I.setColorAt(i++, k === s ? C[k] : D[k]); } this.I.instanceColor.needsUpdate = true; }
+  /** The red light the player has just driven through, if any. */
+  jumped(P) { let hit = null; for (const a of this.ap) { const dx = P.x - a.x, dz = P.z - a.z; if (Math.abs(dx) > 25 || Math.abs(dz) > 25) { a.p = null; continue; } const f = dx * a.dx + dz * a.dz, l = dx * a.dz - dz * a.dx, was = a.p; a.p = f; if (was !== null && was !== undefined && was < 0 && f >= 0 && f - was < 3 && l > (a.two ? -.3 : -a.w / 2 - .5) && l < a.w / 2 + 1 && this.state(a) === 0) hit = a; } return hit; }
+}
