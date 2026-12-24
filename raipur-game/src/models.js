@@ -11,24 +11,34 @@ function person(m, x, y, z, shirt, o = {}) { // seated
   if (o.legs !== false) { m.box(x, y - .06, z + .22, .36, .16, .46, o.pants || rgb('#2d3444')); m.box(x, y - .42, z + .42, .32, .42, .14, o.pants || rgb('#2d3444')); }
   for (const s of [-1, 1]) m.box(x + s * .23, y + .2, z + .17, .09, .1, .42, o.arms || shirt);
 }
+const body = (hw, y0, y1) => { const h = y1 - y0; return [[hw * .8, y0], [hw * .955, y0 + h * .07], [hw * .992, y0 + h * .26], [hw, y0 + h * .55], [hw * .985, y0 + h * .78], [hw * .945, y0 + h * .92], [hw * .84, y1]]; };
+/** Flat strip between two points, for pillars and seams, facing out from the side s. */
+const strip = (m, a, b, wa, wb, s, col) => { const q = [[a[0], a[1], a[2] - wa], [a[0], a[1], a[2] + wa], [b[0], b[1], b[2] + wb], [b[0], b[1], b[2] - wb]]; if (s > 0) q.reverse(); m.quad(...q, col); };
 function car(m, o, w) {
-  const hw = o.w / 2, L = o.l / 2, y0 = .24, b = o.belt, P = WH;
-  m.loft([[-L, sec(hw * .86, y0 + .12, b - .12)], [-L + .16, sec(hw * .97, y0, b)], [-L * .5, sec(hw, y0 - .02, b + .02)], [L * .35, sec(hw, y0 - .02, b)], [L * .72, sec(hw * .98, y0, b - .1)], [L - .13, sec(hw * .9, y0 + .02, b - .24)], [L, sec(hw * .76, y0 + .1, b - .34)]], P);
-  const c = o.cab; m.loft([[c[0], top(hw * .88, b - .06, hw * .7, b)], [c[1], top(hw * .93, b - .06, hw * .74, o.h - .03)], [c[2], top(hw * .93, b - .06, hw * .74, o.h - .03)], [c[3], top(hw * .88, b - .14, hw * .72, b - .02)]], GL);
-  m.loft([[c[1] - .1, [[hw * .73, o.h - .07], [hw * .7, o.h - .01], [hw * .4, o.h + .015]]], [c[2] + .06, [[hw * .73, o.h - .07], [hw * .7, o.h - .01], [hw * .4, o.h + .015]]]], P);
+  const hw = o.w / 2, L = o.l / 2, y0 = .24, b = o.belt, P = WH, c = o.cab, box = o.box ? 1 : 0, CH = rgb('#c9cdd0');
+  m.loft([[-L, body(hw * .84, y0 + .16, b - .16)], [-L + .05, body(hw * .92, y0 + .06, b - .06)], [-L + .2, body(hw * .98, y0, b)], [-L * .5, body(hw, y0 - .02, b + .02)], [L * .3, body(hw, y0 - .02, b + .01)], [c[3] + .02, body(hw * .995, y0 - .01, b - .02)], [L * .78, body(hw * .975, y0, b - .08 - (1 - box) * .04)], [L - .2, body(hw * .93, y0 + .02, b - .15 - (1 - box) * .06)], [L - .06, body(hw * .86, y0 + .06, b - .19 - (1 - box) * .04)], [L, body(hw * .8, y0 + .12, b - .26 - (1 - box) * .02)]], P);
+  const lo = hw * .9, hi = hw * .73, y1 = o.h - .05;
+  m.loft([[c[0], top(hw * .86, b - .06, hw * .7, b)], [c[1], top(lo + .02, b - .06, hi + .01, y1)], [c[2], top(lo + .02, b - .06, hi + .01, y1)], [c[3], top(hw * .88, b - .14, hw * .74, b - .02)]], GL);
+  const roof = (k, y) => [[hi * k + .035, y - .075], [hi * k + .02, y - .02], [hi * k * .8, y + .012], [hi * k * .4, y + .03]]; m.loft([[c[1] - .16, roof(.94, y1 - .035)], [c[1] + .05, roof(1, y1 + .01)], [(c[1] + c[2]) / 2, roof(1.01, y1 + .035)], [c[2] - .1, roof(1, y1 + .01)], [c[2] + .1, roof(.95, y1 - .05)]], P);
   for (const s of [-1, 1]) {
-    const px = s * hw * .84; m.box(px, b - .04, (c[1] + c[2]) / 2, .05, o.h - b, .09, P, 0, .9, 1);
-    for (const z of [o.wz, -o.wz]) { m.cyl(s * hw - (s > 0 ? .1 : -.085), .33, z, .385, .015, DK, 14, 'x'); if (w) wh(m, s * (hw - .09), .31, z, .31); }
-    m.box(s * (hw - .28), b - .42, L - .15, .34, .15, .16, HEAD, s * .35); m.box(s * (hw - .2), b - .36, -L + .06, .22, .24, .12, RED, -s * .25);
-    m.box(s * (hw + .1), b - .02, c[2] + .12, .2, .13, .09, P); m.box(s * (hw + .004), b - .2, .1, .02, .035, .18, DK); m.box(s * (hw + .004), b - .2, -.85, .02, .035, .18, DK);
-    m.box(s * hw * .995, y0 + .04, 0, .03, .09, o.wz * 1.35, DK);
+    const X = (t) => s * (lo + .045 + (hi - lo) * t), z1 = c[1], z2 = c[2], mid = (z1 + z2) / 2 + .12;
+    strip(m, [X(0), b - .03, c[3] - .1], [X(1), y1 - .03, z2 + .02], .055, .05, s, P); strip(m, [X(0), b - .03, mid], [X(1), y1 - .03, mid - .04], .05, .045, s, DK); strip(m, [X(0), b - .03, z1 - .02 + (box ? -.05 : .1)], [X(1), y1 - .03, z1 + .1], box ? .15 : .24, .16, s, P);
+    m.box(s * (lo + .035), b - .035, (c[3] + z1) / 2, .03, .035, c[3] - z1 + .1, DK);
+    for (const z of [o.wz, -o.wz]) { m.cyl(s * hw - (s > 0 ? .1 : -.085), .33, z, .4, .017, DK, 18, 'x'); if (w) wh(m, s * (hw - .09), .31, z, .31); }
+    m.box(s * hw * .74, b - .47, L - .065, .36, .18, .17, DK, s * .42); m.box(s * hw * .75, b - .445, L - .055, .29, .13, .17, HEAD, s * .42); m.box(s * hw * .62, y0 + .14, L - .035, .13, .07, .1, HEAD, s * .1);
+    m.box(s * (hw - .17), b - .44, -L + .075, .2, .32, .13, RED, -s * .3); m.box(s * (hw - .17), b - .3, -L + .07, .21, .05, .135, WH, -s * .3);
+    m.box(s * (hw + .1), b + .0, c[2] + .16, .2, .14, .1, P); m.box(s * (hw + .1), b + .015, c[2] + .105, .16, .1, .02, GL); m.box(s * (hw + .02), b + .02, c[2] + .17, .12, .04, .05, DK);
+    for (const z of [mid - .06, c[2] + .28, z1 + .18]) m.box(s * hw * .994, y0 + .2, z, .018, b - y0 - .28, .014, DK);
+    for (const z of [mid + .1, z1 + .34]) m.box(s * (hw + .002), b - .2, z, .025, .035, .17, CH);
+    m.box(s * hw * .985, y0 + .03, 0, .05, .1, o.wz * 1.38, DK); m.box(s * hw * .998, y0 + .3, 0, .02, .05, o.wz * 1.32, DK);
   }
-  m.box(0, y0 + .1, L - .05, o.w * .5, .16, .08, DK); m.box(0, y0 + .02, L - .1, o.w * .84, .1, .16, DK); m.box(0, y0 + .02, -L + .08, o.w * .84, .16, .16, DK);
-  m.box(0, y0 + .28, L - .015, .44, .1, .03, WH); m.box(0, y0 + .3, -L - .005, .44, .1, .03, WH);
+  m.box(0, b - .47, L - .035, o.w * .56, .17, .1, DK); m.box(0, b - .32, L - .03, o.w * .54, .022, .1, CH); m.box(0, y0 + .12, L - .04, o.w * .48, .1, .1, DK); m.box(0, y0 + .0, L - .12, o.w * .8, .07, .16, DK);
+  m.box(0, y0 + .03, -L + .09, o.w * .82, .13, .17, DK); m.box(0, b - .2, -L + .02, o.w * .36, .03, .06, CH); m.box(0, y1 - .03, c[1] - .16, hw * 1.2, .035, .16, P); m.box(0, y1 - .055, c[1] - .235, .3, .022, .02, RED);
+  m.box(0, y0 + .26, L + .0, .44, .1, .03, WH); m.box(0, y0 + .3, -L - .005, .44, .1, .03, WH); m.cyl(-.3, y1 + .02, c[1] + .12, .008, .32, DK, 4);
 }
 const B = {
   car(m, w) { car(m, { w: 1.66, l: 3.75, belt: .92, h: 1.5, wz: 1.16, cab: [-1.8, -1.35, .3, 1.02] }, w); },
-  suv(m, w) { car(m, { w: 1.8, l: 4.25, belt: 1.06, h: 1.74, wz: 1.32, cab: [-2.02, -1.8, .4, 1.05] }, w); for (const s of [-1, 1]) m.box(s * .62, 1.75, -.7, .05, .06, 1.7, DK); },
+  suv(m, w) { car(m, { w: 1.8, l: 4.25, belt: 1.06, h: 1.74, wz: 1.32, cab: [-2.02, -1.8, .4, 1.05], box: 1 }, w); for (const s of [-1, 1]) m.box(s * .62, 1.75, -.7, .05, .06, 1.7, DK); },
   police(m, w) { B.suv(m, w); m.box(0, 1.76, -.1, 1.2, .07, .22, DK); m.box(-.36, 1.83, -.1, .42, .13, .2, rgb('#ff2020')); m.box(.36, 1.83, -.1, .42, .13, .2, rgb('#2050ff')); for (const s of [-1, 1]) m.box(s * .905, .62, -.1, .012, .2, 2.6, rgb('#1c3f9e')); },
   ambulance(m, w) { const R = rgb('#c81e28'), BL = rgb('#2050ff'), hw = .95, L = 2.45; m.loft([[-L, sec(hw * .97, .34, 2.18, .12)], [-L + .1, sec(hw, .3, 2.24, .14)], [.95, sec(hw, .3, 2.24, .14)], [1.45, sec(hw * .99, .3, 1.75, .12)], [1.62, sec(hw * .98, .3, 1.2, .12)], [L - .1, sec(hw * .92, .34, 1.02, .12)], [L, sec(hw * .82, .4, .9, .1)]], WH); m.quad([-.78, 1.24, 1.62], [.78, 1.24, 1.62], [.74, 2.02, 1.16], [-.74, 2.02, 1.16], GL); for (const s of [-1, 1]) { m.box(s * (hw + .004), 1.3, .95, .02, .5, .7, GL); m.box(s * (hw + .004), 1.0, -.6, .015, .16, 3.5, R); m.box(s * .7, .72, L - .06, .3, .18, .1, HEAD); m.box(s * .8, .9, -L, .16, .4, .05, RED); m.box(s * .42, 2.24, .5, .5, .16, .24, s > 0 ? BL : R); for (const z of [1.5, -1.5]) { m.cyl(s * hw - (s > 0 ? .1 : -.085), .36, z, .42, .015, DK, 14, 'x'); if (w) wh(m, s * (hw - .09), .34, z, .34); } } m.box(0, 1.35, -L, 1.5, .55, .04, GL); m.box(0, .3, L - .04, 1.6, .14, .12, DK); m.box(0, .3, -L, 1.7, .14, .1, DK); },
   auto(m, w) {
@@ -76,10 +86,10 @@ export function riderGeo() { const m = new MB(); person(m, 0, .92, -.3, rgb('#d9
 /** Walking person. White clothes take the instance colour. */
 export function walkerGeo(kind) {
   const m = new MB(false, true), pants = kind === 'sari' ? WH : rgb(kind === 'kurta' ? '#e6e0d2' : '#2b3345'), arm = kind === 'shirt' ? SK : WH;
-  if (kind === 'sari') { m.cyl(0, .05, 0, .25, .95, WH, 10, 'y', .155); } else for (const s of [-1, 1]) { m.lw = [s, .86]; m.cyl(s * .1, .1, 0, .062, .78, pants, 7, 'y', .098); m.box(s * .1, .02, .05, .12, .09, .26, DK); }
-  m.lw = [0, 0]; { const y = kind === 'kurta' ? .62 : .84; m.loft([[-.125, [[.1, y + .03], [.15, 1.2], [.1, 1.38]]], [-.09, [[.17, y], [.19, 1.18], [.15, 1.41]]], [.09, [[.17, y], [.19, 1.18], [.15, 1.41]]], [.125, [[.1, y + .03], [.15, 1.2], [.1, 1.38]]]], WH); } m.cyl(0, 1.38, 0, .05, .12, SK, 7);
-  m.ball(0, 1.58, 0, .105, .135, .12, HAIR, SK, 8, 6); m.box(0, 1.5, .06, .13, .12, .09, SK); if (kind === 'sari') { m.ball(0, 1.6, -.06, .13, .16, .11, HAIR, HAIR, 7, 5); m.box(.08, .9, .13, .16, .52, .05, rgb('#f0c84a')); }
-  for (const s of [-1, 1]) { m.lw = [-s, 1.38]; m.cyl(s * .235, .84, 0, .036, .54, arm, 6, 'y', .055); m.ball(s * .235, .81, 0, .042, .06, .045, SK, SK, 6, 4); if (kind === 'shirt') m.cyl(s * .235, 1.17, 0, .068, .22, WH, 7, 'y', .062); }
+  if (kind === 'sari') { m.cyl(0, .05, 0, .25, 1.0, WH, 12, 'y', .165); } else for (const s of [-1, 1]) { m.lw = [s, .86]; m.cyl(s * .1, .1, 0, .062, .78, pants, 7, 'y', .098); m.box(s * .1, .02, .05, .12, .09, .26, DK); }
+  m.lw = [0, 0]; { const y = kind === 'kurta' ? .62 : kind === 'sari' ? .97 : .84; m.loft([[-.125, [[.1, y + .03], [.15, 1.2], [.1, 1.38]]], [-.09, [[.17, y], [.19, 1.18], [.15, 1.41]]], [.09, [[.17, y], [.19, 1.18], [.15, 1.41]]], [.125, [[.1, y + .03], [.15, 1.2], [.1, 1.38]]]], WH); } m.cyl(0, 1.38, 0, .05, .12, SK, 7);
+  m.ball(0, 1.565, .012, .098, .135, .11, SK, SK, 9, 7); m.ball(0, 1.615, -.022, .108, .115, .115, HAIR, HAIR, 9, 6); m.box(0, 1.535, .112, .024, .045, .026, SK); for (const s of [-1, 1]) m.box(s * .04, 1.572, .103, .024, .014, .014, DK); m.box(0, 1.49, .098, .045, .01, .014, rgb('#5a2e22')); if (kind === 'sari') { m.ball(0, 1.6, -.06, .13, .16, .11, HAIR, HAIR, 7, 5); m.box(.08, .9, .13, .16, .52, .05, rgb('#f0c84a')); }
+  for (const s of [-1, 1]) { m.lw = [-s, 1.38]; m.cyl(s * .215, .84, 0, .036, .54, arm, 7, 'y', .058); m.ball(s * .2, 1.37, 0, .066, .05, .07, WH, WH, 7, 5); m.ball(s * .215, .81, 0, .042, .06, .045, SK, SK, 6, 4); if (kind === 'shirt') m.cyl(s * .215, 1.17, 0, .068, .22, WH, 7, 'y', .062); }
   return m.geo();
 }
 export function cowGeo() {
