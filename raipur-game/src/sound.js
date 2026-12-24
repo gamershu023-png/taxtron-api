@@ -11,6 +11,8 @@ export class Sound {
   crash(v) { if (!this.ac) return; const a = this.ac, s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; s.buffer = this.nb; g.gain.setValueAtTime(Math.min(.55, v * .045), a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .32); s.connect(f); f.connect(g); g.connect(this.out); s.start(); s.stop(a.currentTime + .34); this.tone(90, .14, Math.min(.3, v * .03), 'sine', 45); }
   moo() { this.tone(170, .9, .16, 'sawtooth', 115); this.tone(173, .9, .1, 'triangle', 118); }
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .16, .12, 'triangle', f, i * .09)); }
+  /** The town clock: a short tune of our own, then the bell. */
+  chime() { [587, 659, 784, 880, 784, 659, 587].forEach((f, i) => this.tone(f, .26, .06, 'triangle', f, i * .24)); for (let i = 0; i < 3; i++) for (const [f, v] of [[392, .09], [784, .04], [1046, .025]]) this.tone(f, 1.5, v, 'sine', f, 2 + i * 1.5); }
   tick() { this.tone(880, .07, .09, 'triangle'); }
   lose() { this.tone(330, .22, .12, 'triangle', 300); this.tone(220, .4, .12, 'triangle', 180, .2); }
 }
