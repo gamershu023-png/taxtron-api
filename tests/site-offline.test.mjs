@@ -104,7 +104,9 @@ for (const name of [...PAGES.map((p) => p.file), "404.html"]) {
 assert.match(OUTPUTS["guard.html"], /Submitted to the Atlassian Marketplace\. Pending review\./);
 // The home page shows every product, and every page links to all of them.
 const { PRODUCTS } = await import("../scripts/site-products.mjs");
-assert.deepEqual(PRODUCTS.map((p) => p.path), ["/guard", "/pdf-repair", "/dpdp", "/launch-videos", "/labels", "/website-kit"]);
+assert.deepEqual(PRODUCTS.map((p) => p.path), ["/labels", "/website-kit", "/dpdp", "/pdf-repair", "/launch-videos", "/guard"]);
+for (const p of PRODUCTS) assert.ok(OUTPUTS["index.html"].includes(`<li><a href="${p.path}"><span>${p.need}</span>`), p.name + " is in the short list at the top of the home page");
+for (const f of ["dpdp/index.html", "labels/index.html", "website-kit/index.html"]) assert.match(OUTPUTS[f], /Raghav Shukla, Belvoid[\s\S]{0,160}bliss@belvoid\.com/, f + " says who sells it, next to the price");
 for (const p of PRODUCTS) {
   assert.ok(OUTPUTS["index.html"].includes(`id="${p.key}"`) && OUTPUTS["index.html"].includes(`href="#${p.key}"`), p.name + " has a panel on the home page");
   for (const x of PAGES) assert.ok(OUTPUTS[x.file].includes(`<a href="${p.path}">`), x.file + " links " + p.name);

@@ -1,20 +1,29 @@
 // The list of Belvoid products, used by every page of belvoid.com: the product menu in the header, the footer,
 // the coloured top of each product's pages, and the home page. To add a product, add it here, add its menu and
 // footer to BRANDS in build-guard.mjs, and give it a panel in home-page.mjs.
+import { KIT } from "../api/_lib/webkit-plans.js";
+import { PLANS as DPDP_PLANS } from "../api/_lib/dpdp-plans.js";
 import { code128 } from "../guard/labels/core.js";
 import { sriYantraSvg } from "./guard-yantra.mjs";
 
 // The product logos, drawn in scripts/logo-marks.mjs. The colours are .c-<key> in guard/guard.css.
 export { siteIcon as icon } from "./logo-marks.mjs";
 
+// What people can use today comes first; an app still in review comes last. "need" and "price" make the short list at the
+// top of the home page.
 export const PRODUCTS = [
-  { key: "guard", name: "Belvoid Guard", short: "Guard", path: "/guard", what: "Private data out of Jira" },
-  { key: "pdf", name: "PDF repair", short: "PDF repair", path: "/pdf-repair", what: "PDFs a screen reader can read" },
-  { key: "dpdp", name: "DPDP Pack", short: "DPDP Pack", path: "/dpdp", what: "Privacy papers for Indian businesses" },
-  { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" },
-  { key: "labels", name: "Belvoid Labels", short: "Labels", path: "/labels", what: "Printed labels from a spreadsheet" },
-  { key: "kit", name: "Website Kit", short: "Website Kit", path: "/website-kit", what: "Build your first website, in Hindi" }
+  { key: "labels", name: "Belvoid Labels", short: "Labels", path: "/labels", what: "Printed labels from a spreadsheet", need: "Print labels from a list", price: "Free to start" },
+  { key: "kit", name: "Website Kit", short: "Website Kit", path: "/website-kit", what: "Build your first website, in Hindi", need: "Make my first website, in Hindi", price: KIT.price },
+  { key: "dpdp", name: "DPDP Pack", short: "DPDP Pack", path: "/dpdp", what: "Privacy papers for Indian businesses", need: "Get DPDP papers for my business", price: DPDP_PLANS.single.price },
+  { key: "pdf", name: "PDF repair", short: "PDF repair", path: "/pdf-repair", what: "PDFs a screen reader can read", need: "Fix PDFs for screen readers", price: "From $3 a page" },
+  { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software", need: "Get a launch video made", price: "From $149" },
+  { key: "guard", name: "Belvoid Guard", short: "Guard", path: "/guard", what: "Private data out of Jira", need: "Hide private data in Jira", price: "In review" }
 ];
+
+// Under the buy buttons: who is selling, and where to ask first.
+export const sellerNote = (operator, hi = false) => hi
+  ? `<p class="note">बेचने वाले: ${operator.name}, Belvoid, रायपुर। ख़रीदने से पहले कुछ पूछना है? <a href="mailto:bliss@belvoid.com?subject=Website%20Kit">bliss@belvoid.com</a> पर लिखें, या <a href="/about#contact">फ़ोन नंबर और पता</a> देखें।</p>`
+  : `<p class="note">Sold by ${operator.name}, Belvoid, Raipur. A question before you buy? Write to <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>, or see our <a href="/about#contact">phone number and address</a>.</p>`;
 
 const YANTRA = sriYantraSvg({ cls: "yantra", label: "Sri Yantra, the Belvoid emblem" });
 const toggle = (label, on = true) => `<label class="sw"><input type="checkbox" role="switch"${on ? " checked" : ""}><i aria-hidden="true"></i><span>${label}</span></label>`;

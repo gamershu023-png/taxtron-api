@@ -32,6 +32,31 @@
     const x = e.target.closest?.("a[href^='mailto:'], a[href^='tel:'], [data-buy]");
     if (x) count(x.dataset.buy ? "buy" : x.protocol === "tel:" ? "call" : "email");
   }, true);
+  // An email link does nothing on a computer with no mail program, so say the address and offer other ways to write.
+  let mailHelp;
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest?.("a[href^='mailto:']");
+    if (!link) return;
+    const url = new URL(link.href), to = decodeURIComponent(url.pathname), hi = document.documentElement.lang === "hi";
+    const make = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || "" });
+    const gmail = make("a", hi ? "Gmail में लिखें" : "Write in Gmail", "btn btn-solid"), copy = make("button", hi ? "पता कॉपी करें" : "Copy the address", "btn btn-line"), close = make("button", hi ? "बंद करें" : "Close", "btn btn-line");
+    const query = new URLSearchParams({ view: "cm", fs: "1", to });
+    if (url.searchParams.get("subject")) query.set("su", url.searchParams.get("subject"));
+    if (url.searchParams.get("body")) query.set("body", url.searchParams.get("body"));
+    Object.assign(gmail, { href: "https://mail.google.com/mail/?" + query, target: "_blank", rel: "noopener" });
+    copy.type = close.type = "button";
+    copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(to); copy.textContent = hi ? "कॉपी हो गया" : "Copied"; } catch { copy.textContent = to; } });
+    const help = make("div", "", "mail-help"), row = make("div", "", "cta");
+    help.setAttribute("role", "status");
+    close.addEventListener("click", () => { help.remove(); link.focus(); });
+    row.append(gmail, copy, close);
+    help.append(make("p", hi ? `ईमेल ऐप नहीं खुला? ${to} पर लिखें।` : `No email window? Write to ${to}.`), row);
+    mailHelp?.remove();
+    mailHelp = help;
+    setTimeout(() => { if (mailHelp === help) document.body.append(help); }, 900);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") mailHelp?.remove(); });
+
   // The free tools: only that one was used, never a file, its name or anything typed.
   for (const type of ["change", "submit", "drop"]) document.addEventListener(type, (e) => { if (e.target.closest?.(type === "submit" ? "#maker" : type === "change" ? "#ck-file" : "#ck-drop")) count("tool"); }, true);
   document.addEventListener("play", (e) => { if (e.target.controls) count("play"); }, true);
