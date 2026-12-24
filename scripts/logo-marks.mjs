@@ -5,6 +5,7 @@
 //   video  a play button
 //   gantt  three bars of a plan, the last one finished
 //   labels a printed label with its barcode
+//   kit    a web page with the two brackets of its code
 // Belvoid Guard and Belvoid itself use the main logo, so it is only here to be drawn as an icon.
 // Every shape is one path in one colour on a 512 x 512 grid. "small" is for 40 px and below: solid flame, no detail.
 // After a change: node scripts/build-logos.mjs, then node scripts/build-guard.mjs.
@@ -44,9 +45,14 @@ export const MARKS = {
     name: "Labels", color: "#3d6b21",
     d: "M92 130H276C268 226 324 312 432 308V430C432 460 408 484 378 484H92C62 484 38 460 38 430V184C38 154 62 130 92 130ZM94 196V360H122V196ZM146 196V360H160V196ZM184 196V360H222V196ZM246 268V360H260V268ZM284 318V360H322V318ZM344 344V360H376V344ZM94 396V424H376V396Z" + flame(394, 262, 246),
     small: "M88 122H264C256 220 316 318 436 316V426C436 462 408 490 372 490H88C52 490 24 462 24 426V186C24 150 52 122 88 122ZM84 188V424H124V188ZM164 188V424H188V188ZM228 262V424H268V262ZM312 356V424H376V356Z" + flame(394, 270, 258, FLAME_SOLID)
+  },
+  kit: {
+    name: "Website Kit", color: "#b42318",
+    d: "M92 130H276C268 226 324 312 432 308V430C432 460 408 484 378 484H92C62 484 38 460 38 430V184C38 154 62 130 92 130ZM86 178V206H226V178ZM198 262L92 346L198 430V382L152 346L198 310ZM264 330V378L286 396L264 414V446L348 396Z" + flame(394, 262, 246),
+    small: "M88 122H264C256 220 316 318 436 316V426C436 462 408 490 372 490H88C52 490 24 462 24 426V186C24 150 52 122 88 122ZM206 222L78 330L206 438V374L154 330L206 286ZM262 340V394L288 414L262 434V476L366 414Z" + flame(394, 270, 258, FLAME_SOLID)
   }
 };
-export const PRODUCT_KEYS = ["pdf", "dpdp", "video", "gantt", "labels"];
+export const PRODUCT_KEYS = ["pdf", "dpdp", "video", "gantt", "labels", "kit"];
 
 /** The area a path covers. Curves are sampled, which is close enough to centre by. */
 export function bounds(d) {

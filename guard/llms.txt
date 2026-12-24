@@ -1,8 +1,8 @@
 # Belvoid
 
-> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack, launch videos and Belvoid Labels, a label maker for spreadsheets.
+> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack, launch videos, Belvoid Labels, a label maker for spreadsheets, and the Website Kit, a Hindi course in building a first website.
 
-- [Belvoid: Jira privacy, PDF repair, DPDP papers, videos, labels](https://belvoid.com/): An app that hides private data in Jira, PDF repair for screen readers, DPDP papers for Indian businesses, launch videos, and a label maker for spreadsheets.
+- [Belvoid: Jira privacy, PDF repair, DPDP papers, labels and more](https://belvoid.com/): An app that hides private data in Jira, PDF repair for screen readers, DPDP papers for Indian businesses, launch videos, a label maker, and a Hindi website kit.
 - [About and contact | Belvoid](https://belvoid.com/about): Who runs Belvoid, what it makes, how to reach us, and where to find the terms, privacy and refund policy for each product.
 
 ## Belvoid Guard, an app for Jira Cloud
@@ -108,5 +108,12 @@ Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Manageme
 - [Help | Belvoid Labels](https://belvoid.com/labels/help): How to paste a list, choose a sheet, add barcodes, use a half-used sheet, print at the right size and use your key.
 - [Terms and refunds | Belvoid Labels](https://belvoid.com/labels/terms): Terms for Belvoid Labels: what is free, what a plan gives you, no automatic renewal, and full refunds within 14 days.
 - [Privacy notice | Belvoid Labels](https://belvoid.com/labels/privacy): Your list never leaves your browser. What Belvoid Labels keeps on your device, and what Razorpay handles when you pay.
+
+## Website Kit, build your first website with AI, in Hindi
+
+- [AI से अपनी पहली वेबसाइट बनाएँ, हिन्दी में | Belvoid](https://belvoid.com/website-kit): फ़ोन पर, मुफ़्त AI से अपनी वेबसाइट बनाना और online करना सीखें। पहला पाठ मुफ़्त। पूरी हिन्दी किट ₹199, एक बार।
+- [AI से पहला वेब पेज बनाएँ: मुफ़्त पाठ | Belvoid](https://belvoid.com/website-kit/first-page): अपना नाम और काम भरें, तैयार prompt कॉपी करें और मुफ़्त Gemini से अपना पहला वेब पेज बनवाएँ। कोडिंग या कंप्यूटर की ज़रूरत नहीं।
+- [Terms, refunds and delivery | Belvoid Website Kit](https://belvoid.com/website-kit/terms): Terms for the Website Kit: what you get, instant online delivery, a full refund within 7 days, and what the kit does not promise.
+- [Privacy notice | Belvoid Website Kit](https://belvoid.com/website-kit/privacy): What the Website Kit does with your answers, your photos and your payment. The pages you make never leave your browser.
 
 Contact: bliss@belvoid.com
