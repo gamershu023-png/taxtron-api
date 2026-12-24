@@ -91,6 +91,7 @@ jobs:
           node scripts/build-legal.mjs --check
           node scripts/build-seo.mjs --check
           node scripts/build-guard.mjs --check
+          node scripts/build-logos.mjs --check
           node tests/site-offline.test.mjs
           node tests/razorpay-payments.test.mjs
           node tests/dpdp.test.mjs
