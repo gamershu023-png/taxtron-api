@@ -44,10 +44,62 @@ def verapdf(path):
         return None
 
 
+def _mul(a, b):
+    return (a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2],
+            a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5])
+
+
+def _picture_area(content, resources, ctm, depth=0):
+    area, stack = 0.0, []
+    for args, op in pikepdf.parse_content_stream(content):
+        op = str(op)
+        if op == "q":
+            stack.append(ctm)
+        elif op == "Q" and stack:
+            ctm = stack.pop()
+        elif op == "cm":
+            ctm = _mul([float(v) for v in args], ctm)
+        elif op == "INLINE IMAGE":
+            area += abs(ctm[0] * ctm[3] - ctm[1] * ctm[2])
+        elif op == "Do":
+            x = resources.get("/XObject", {}).get(str(args[0]))
+            if x is None:
+                continue
+            if x.get("/Subtype") == Name.Image:
+                area += abs(ctm[0] * ctm[3] - ctm[1] * ctm[2])
+            elif depth < 5:
+                area += _picture_area(x, x.get("/Resources", resources), _mul([float(v) for v in x.get("/Matrix", [1, 0, 0, 1, 0, 0])], ctm), depth + 1)
+    return area
+
+
+def picture_share(page):
+    """How much of the page is covered by pictures, 0 to 1. Same rule as the checker on the website."""
+    l, b, r, t = (float(v) for v in page.mediabox)
+    try:
+        return min(1.0, _picture_area(page, page.get("/Resources", {}), (1, 0, 0, 1, 0, 0)) / abs((r - l) * (t - b)))
+    except pikepdf.PdfError:
+        return 1.0                    # unreadable page: let a person look at it
+
+
+def _ink(path, n):
+    """Share of the page that is not plain paper."""
+    r = subprocess.run(["pdftoppm", "-gray", "-r", "30", "-f", str(n), "-l", str(n), path], capture_output=True)
+    m = re.match(rb"P5\s+\d+\s+\d+\s+\d+\s", r.stdout)
+    px = r.stdout[m.end():] if m else b""
+    return sum(v < 200 for v in px) / len(px) if px else 0.0
+
+
+def picture_pages(path, pdf, texts):
+    """Pages whose words exist only as a picture or as drawn shapes. Blank pages and title pages do not count."""
+    return [n for n, t in enumerate(texts, 1) if len("".join(t.split())) < 50
+            and (picture_share(pdf.pages[n - 1]) > 0.4 or (not t.strip() and _ink(path, n) > 0.005))]
+
+
 def inspect(path, use_verapdf=True):
     texts = page_texts(path)
-    res = {"pages": len(texts), "scanned_pages": [i + 1 for i, t in enumerate(texts) if len(t.strip()) < 50]}
+    res = {"pages": len(texts)}
     with pikepdf.open(path) as pdf:
+        res["scanned_pages"] = picture_pages(path, pdf, texts)
         res["encrypted"] = pdf.is_encrypted
         res["tagged"] = "/StructTreeRoot" in pdf.Root and bool(pdf.Root.get("/MarkInfo", {}).get("/Marked", False))
         res["language"] = str(pdf.Root.get("/Lang", "")) or None

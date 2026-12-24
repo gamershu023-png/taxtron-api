@@ -36,7 +36,7 @@
 .c-pdf { --c: #0f766e; --t: #e2f3f0; }
 .c-dpdp { --c: #b45309; --t: #fcf0dc; }
 .c-video { --c: #be185d; --t: #fce9f1; }
-.c-gantt { --c: #4338ca; --t: #ecebfc; }
+.c-gantt { --c: #0369a1; --t: #e2f0f9; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }

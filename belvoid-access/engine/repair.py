@@ -13,7 +13,7 @@ import sys
 import tempfile
 import pikepdf
 from PIL import Image
-from . import check, fonts, headings, structure
+from . import check, damage, fonts, headings, structure
 
 TAGGER_CP = os.environ.get("BELVOID_TAGGER", "")
 
@@ -21,17 +21,17 @@ TAGGER_CP = os.environ.get("BELVOID_TAGGER", "")
 def workspace(src, outdir):
     """Slow steps are kept per input file, so applying a reviewer's answers reuses the exact tags they saw."""
     with open(src, "rb") as fh:
-        key = hashlib.sha256(fh.read() + TAGGER_CP.encode()).hexdigest()[:20]
+        key = hashlib.sha256(fh.read() + TAGGER_CP.encode() + b"2").hexdigest()[:20]
     path = os.path.join(outdir, ".work", key)
     os.makedirs(path, exist_ok=True)
     return path
 
 
-def read_scans(src, dst):
-    """Returns an error message, or None when dst is ready."""
+def read_scans(src, dst, pages):
+    """Reads the words on picture pages, also when a little real text sits beside the picture. Returns an error message, or None when dst is ready."""
     if os.path.exists(dst):
         return None
-    cmd = [sys.executable, "-m", "ocrmypdf", "--skip-text", "--output-type", "pdf", "--optimize", "0",
+    cmd = [sys.executable, "-m", "ocrmypdf", "--redo-ocr", "--pages", ",".join(map(str, pages)), "--output-type", "pdf", "--optimize", "0",
            "--rotate-pages", "--jobs", os.environ.get("BELVOID_JOBS", str(os.cpu_count() or 2)), "-q", src, dst + ".part"]
     r = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "OMP_THREAD_LIMIT": "1"})
     if r.returncode:
@@ -134,21 +134,28 @@ def repair(src, outdir, answers=None, keep_good_tags=True):
         return {"file": name, "status": "locked", "before": before,
                 "todo": ["The file is locked. Ask the owner for an unlocked copy."]}
     space = workspace(src, outdir)
+    clean = os.path.join(space, "clean", name + ".pdf")
+    os.makedirs(os.path.dirname(clean), exist_ok=True)
+    damaged = damage.rescue(src, clean)
+    if damaged:
+        work = clean
+        log.append(f"Cleaned {damaged} damaged pieces of the file, keeping everything that could still be read")
+    read = False
     if before["scanned_pages"]:
-        failed = read_scans(src, os.path.join(space, name + ".pdf"))
+        failed = read_scans(work, os.path.join(space, name + ".pdf"), before["scanned_pages"])
         if not failed:
-            work = os.path.join(space, name + ".pdf")
-            log.append(f"Read the text on {len(before['scanned_pages'])} scanned or near-empty pages")
+            work, read = os.path.join(space, name + ".pdf"), True
+            log.append(f"Read the text on {len(before['scanned_pages'])} pages that were only a picture")
         else:
             notes.append("Scanned pages could not be read: " + failed)
     loose = ((before["machine"] or {}).get("7.1-3") or {}).get("count", 0)   # content the author left untagged
-    if before["tagged"] and keep_good_tags and before["headings"] and work == src and loose <= 20:
+    if before["tagged"] and keep_good_tags and before["headings"] and not read and loose <= 20:
         log.append("Kept the author's own tags")
-        tagged = src
+        tagged = work
     else:
         tagged = tag(work, space)
         log.append("Added tags: headings, paragraphs, lists, tables and reading order")
-    heads = heading_texts(tagged) if tagged != src else []
+    heads = heading_texts(tagged) if tagged != work else []
     answers = answers or {}
     final = os.path.join(outdir, name + "-accessible.pdf")
     text = check.page_texts(work)
@@ -158,10 +165,18 @@ def repair(src, outdir, answers=None, keep_good_tags=True):
     title = before["title"] or next((l.strip() for t in text for l in t.splitlines() if len(l.strip()) > 8), name)[:120]
     with pikepdf.open(tagged) as pdf:
         f = fonts.repair_fonts(pdf)
+        if answers.get("letters"):
+            log.append(f"Gave {fonts.give_letters(pdf, answers['letters'])} unreadable letters their meaning, as read by a reviewer")
+        shown = structure.show_filled_answers(pdf)
+        if shown:
+            log.append(f"Made the typed answers in {shown} filled-in forms readable")
+        padded = structure.fill_short_rows(pdf)
+        if padded:
+            log.append(f"Added missing empty cells in {len(padded)} tables")
         structure.add_basics(pdf, title)
         structure.scope_headers(pdf)
         plan = outline(pdf, heads)
-        if work != src:
+        if read:
             readable = {p for p in before["scanned_pages"] if len(text[p - 1].strip()) > 200}
             hidden = structure.hide_page_scans(pdf, readable)
             if hidden:
@@ -183,7 +198,7 @@ def repair(src, outdir, answers=None, keep_good_tags=True):
             log.append(f"Moved {moved} headings up so that no level is skipped")
         structure.set_ua_marker(pdf, True)
         pdf.save(final)
-    if any(f[k] for k in ("widths", "cidset", "unicode")):
+    if any(f[k] for k in ("widths", "cidset", "unicode", "encoding")):
         log.append("Repaired fonts without changing how pages look")
     if f["embedded"]:
         log.append(f"Added {f['embedded']} matching open fonts, because the file named fonts it did not include")
@@ -197,12 +212,18 @@ def repair(src, outdir, answers=None, keep_good_tags=True):
         todo.append(f"Check the heading outline ({len(plan)} found" + (f", {len(flags)} look doubtful)" if flags else ")"))
     if after["tables"] and "tables" not in ok:
         todo.append(f"Check {after['tables']} tables read correctly")
+    if padded and "tables" not in ok:
+        todo.append("Compare the columns of table " + ", ".join(map(str, padded)) + " with the page, because some rows had missing cells")
     if after["tables_without_headers"] and "tables" not in ok:
         todo.append(f"Confirm the header row of {after['tables_without_headers']} tables")
-    if before["scanned_pages"] and work != src and "scans" not in ok:
+    if before["scanned_pages"] and read and "scans" not in ok:
         todo.append(f"Proofread {len(before['scanned_pages'])} pages read from scans")
     if after["form_fields"] and "forms" not in ok:
         todo.append("Test the form fields with a keyboard and a screen reader")
+    with pikepdf.open(final) as pdf:
+        letters = fonts.lost_letters(pdf)
+    if letters:
+        todo.append("Say which letter each box stands for: " + "; ".join(f"page {x['page']}, {x['words'][0][:40]}" for x in letters[:12]))
     machine_ok = after["machine"] == {}
     if not machine_ok:
         todo.extend(after["machine_readable"] or ["The checker could not read this file"])
@@ -226,7 +247,7 @@ def repair(src, outdir, answers=None, keep_good_tags=True):
     images = crops(final, open_figs, outdir, name)
     review = [{"id": g["id"], "page": g["page"], "image": images.get(g["id"])} for g in open_figs]
     res = {"file": name, "status": "needs review" if todo or notes else "ready", "machine_checks_pass": machine_ok,
-           "done": log, "notes": notes, "todo": todo, "outline": plan, "suggested_headings": suggested, "tables": structure.tables(final),
+           "done": log, "notes": notes, "todo": todo, "outline": plan, "suggested_headings": suggested, "lost_letters": letters, "tables": structure.tables(final),
            "reviewed_by": answers.get("reviewer"),  "fonts": f, "review": review, "before": before, "after": after,
            "output": final,
            "drawings": drawings}      # sheets over 18 inches (plans, maps): slow by hand, so quote them separately
