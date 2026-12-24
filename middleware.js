@@ -10,7 +10,7 @@
  *     (noindex), with the assets those pages need.
  *   - Every other page (Studio, edit, create, explore, tools, books, proof, ...) answers 410 Gone with
  *     X-Robots-Tag: noindex, nofollow, so search engines drop the consumer pages.
- *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop), /api/labels (Belvoid Labels shop), /api/count (visit totals) and the Razorpay webhook, which must keep working so refunds
+ *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop), /api/labels (Belvoid Labels shop), /api/website-kit (Website Kit shop), /api/count (visit totals) and the Razorpay webhook, which must keep working so refunds
  *     and auto-pay stop/cancel events from earlier Studio customers are still recorded.
  *
  * ENABLE_LEGACY_SITE=1 (Vercel env) switches back to the old behaviour: the consumer site, still paused by
@@ -60,6 +60,8 @@ export const VENDOR = {
   "/labels/barcode-labels": "/guard/labels/barcode.html",
   "/labels/labels-not-lining-up": "/guard/labels/off-centre.html",
   ...Object.fromEntries(["make", "sizes", "help", "terms", "privacy", ...LABEL_SHEETS].map((p) => [`/labels/${p}`, `/guard/labels/${p}.html`])),
+  "/website-kit": "/guard/website-kit/index.html",
+  ...Object.fromEntries(["first-page", "read", "terms", "privacy"].map((p) => [`/website-kit/${p}`, `/guard/website-kit/${p}.html`])),
   "/numbers": "/guard/numbers.html",
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
@@ -108,7 +110,7 @@ const GONE = `<!DOCTYPE html>
 <main>
   <p class="code">410 GONE</p>
   <h1>This page has been retired.</h1>
-  <p>Belvoid Studio and the earlier free tools are no longer offered here. Belvoid now makes a privacy app for Jira, repairs PDFs for screen readers, sells DPDP papers for businesses in India, makes launch videos, and prints labels from spreadsheets.</p>
+  <p>Belvoid Studio and the earlier free tools are no longer offered here. Belvoid now makes a privacy app for Jira, repairs PDFs for screen readers, sells DPDP papers for businesses in India, makes launch videos, prints labels from spreadsheets, and teaches beginners to build a website in Hindi.</p>
   <p>Bought a Studio plan? Your <a href="/legacy/studio-terms">terms</a>, <a href="/legacy/studio-privacy">privacy policy</a> and <a href="/legacy/studio-refunds">refund policy</a> are still available. Questions: <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>.</p>
   <a class="btn" href="/">See what Belvoid makes</a>
 </main>
@@ -185,6 +187,7 @@ function vendorSite(request) {
   if (isWebhook(path, url)) return NEXT();
   if (path === "/api/count") return NEXT();  // visit totals (api/_lib/site-counts.js)
   if (path === "/api/labels") return NEXT(); // Belvoid Labels shop (api/_lib/labels-shop.js)
+  if (path === "/api/website-kit") return NEXT(); // Website Kit shop (api/_lib/webkit-shop.js)
   if (path === "/api/dpdp") return NEXT();   // DPDP Pack shop (api/_lib/dpdp-shop.js)
   if (path === "/api" || path.startsWith("/api/")) return apiPaused(request);
   if (REDIRECTS[path]) return new Response(null, { status: 308, headers: { Location: REDIRECTS[path] } });

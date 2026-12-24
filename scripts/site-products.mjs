@@ -12,7 +12,8 @@ export const PRODUCTS = [
   { key: "pdf", name: "PDF repair", short: "PDF repair", path: "/pdf-repair", what: "PDFs a screen reader can read" },
   { key: "dpdp", name: "DPDP Pack", short: "DPDP Pack", path: "/dpdp", what: "Privacy papers for Indian businesses" },
   { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" },
-  { key: "labels", name: "Belvoid Labels", short: "Labels", path: "/labels", what: "Printed labels from a spreadsheet" }
+  { key: "labels", name: "Belvoid Labels", short: "Labels", path: "/labels", what: "Printed labels from a spreadsheet" },
+  { key: "kit", name: "Website Kit", short: "Website Kit", path: "/website-kit", what: "Build your first website, in Hindi" }
 ];
 
 const YANTRA = sriYantraSvg({ cls: "yantra", label: "Sri Yantra, the Belvoid emblem" });
@@ -55,6 +56,12 @@ export const VISUALS = {
         <div class="lab-sheet">${[["Cotton kurta", "₹799"], ["Brass diya", "₹349"], ["Masala chai", "₹180"]].flatMap((x) => [x, x]).map(([n, p]) => `<span><b>${n}</b>${p}<i class="v-on">${BARS}</i></span>`).join("")}</div></div>
       ${toggle("Add barcodes", true)}
       <p class="viz-note">Made-up products and prices.</p>
+    </div>`,
+  kit: () => `<div class="viz kitviz" lang="hi">
+      <div class="msg v-off">मेरे लिए एक दुकान की एक पेज की वेबसाइट बनाओ।<br>दुकान का नाम: साहू स्वीट्स<br>क्या मिलता है और दाम: गुलाब जामुन 1 किलो ₹320, बेसन लड्डू 1 किलो ₹360, समोसा ₹12…</div>
+      <img class="v-on" src="/guard/website-kit/gemini-shop.webp" width="390" height="700" alt="उसी prompt से मुफ़्त Gemini का बनाया दुकान का पेज">
+      ${toggle("AI का जवाब देखें")}
+      <p class="viz-note">मुफ़्त Gemini का असली जवाब। नाम और दाम नमूने के हैं।</p>
     </div>`
 };
 
