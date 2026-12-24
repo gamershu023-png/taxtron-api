@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="hne" data-base="/guard/raipur/">
+<head>
+<meta charset="utf-8">
+<title>Raipuriha: Raipur driving game</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="Free 3D driving game on Raipur's real roads: DD Nagar, NIT, Jaistambh Chowk, Budha Talab and Marine Drive. Play in the browser, no download.">
+<meta name="theme-color" content="#1c1410">
+<link rel="stylesheet" href="/guard/raipur/game.css?v=8bc321edb7">
+<link rel="canonical" href="https://belvoid.com/raipur">
+<link rel="icon" type="image/png" href="/guard/favicon-192.png">
+<meta property="og:type" content="website"><meta property="og:url" content="https://belvoid.com/raipur">
+<meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur, from DD Nagar to Marine Drive. Free, in your browser.">
+<meta property="og:image" content="https://belvoid.com/guard/raipur/og.jpg?v=021e0506cc"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="load"><h1>रइपुरिहा</h1><p>सहर बनत हे…</p><div id="bar"><i></i></div></div>
+
+<div id="hud">
+  <div id="tl"><canvas id="mini" data-do="map" role="button" aria-label="नक्सा"></canvas><div id="road"></div></div>
+  <div id="tr"><b id="cash">₹0</b><div class="row"><span class="chip">जगा <b id="found">0/24</b></span><span id="heat" title="Police"><i></i><i></i><i></i></span></div></div>
+  <div id="job" hidden><b></b><span></span></div>
+  <div id="speed"><b id="kmh">0</b><span>km/h</span></div>
+  <div id="tools">
+    <button data-do="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button data-do="map" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.3-7-11a7 7 0 0 1 14 0c0 4.7-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></button>
+    <button data-do="cam" aria-label="Camera"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button data-do="time" aria-label="Day or night"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
+    <button data-do="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+  </div>
+  <div id="pads">
+    <div id="steer" aria-label="Steer"><svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7"/></svg><i></i><svg viewBox="0 0 24 24"><path d="M10 5l7 7-7 7"/></svg></div>
+    <div id="right">
+      <button data-do="horn">हॉर्न</button><button data-do="exit">उतरव</button><button data-hold="hand">ड्रिफ्ट</button><button data-hold="brake" class="big">ब्रेक</button><button data-hold="gas" class="big go">रेस</button>
+    </div>
+  </div>
+  <div id="help">W A S D / arrows: drive, Space: drift, F: change vehicle, H: horn, C: camera, T: day or night, M: map</div>
+</div>
+<div id="toast" role="status"><b></b><span></span></div>
+<div id="bubble"></div><div id="fps" hidden></div>
+
+<section class="panel" id="title" hidden>
+  <div class="card">
+    <h1>रइपुरिहा</h1>
+    <p class="sub">बुधारू संग DD नगर ले तेलीबांधा तक, असली सड़क म।<br><span lang="en">Drive the real roads of Raipur. Free, no download.</span></p>
+    <button class="main" data-do="free">सहर घूमव<small>Free drive from DD Nagar</small></button>
+    <div class="jobs">
+      <button data-do="job" data-job="poha"><b>फरा-चीला डिलीवरी</b><small>5 घर, ताते-तात</small></button>
+      <button data-do="job" data-job="race"><b>चउक दउड़</b><small>जयस्तंभ ले मरीन ड्राइव <span id="best"></span></small></button>
+      <button data-do="job" data-job="sawari"><b>ऑटो सवारी</b><small>टेसन ले सुरू</small></button>
+    </div>
+    <p class="fine">A free game by <a href="https://belvoid.com" target="_blank" rel="noopener">Belvoid</a>. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps</a>, Google Open Buildings, Microsoft. <span lang="en">Roads and building positions are real. Building heights, colours, shops, trees and the landmark models are approximate.</span></p>
+  </div>
+</section>
+<section class="panel" id="menu" hidden>
+  <div class="card">
+    <h2>का करना हे?</h2>
+    <button class="main" data-do="close">खेल चालू रखव</button>
+    <div class="jobs">
+      <button data-do="job" data-job="poha"><b>फरा-चीला डिलीवरी</b><small>5 घर, ताते-तात</small></button>
+      <button data-do="job" data-job="race"><b>चउक दउड़</b><small>जयस्तंभ ले मरीन ड्राइव</small></button>
+      <button data-do="job" data-job="sawari"><b>ऑटो सवारी</b><small>टेसन ले सुरू</small></button>
+    </div>
+    <a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म संगवारी मन ला भेजव</a>
+    <div class="lv"><span>ग्राफ़िक्स</span><button class="lvl" data-do="q" data-q="low">हल्का</button><button class="lvl" data-do="q" data-q="mid">बीच के</button><button class="lvl" data-do="q" data-q="high">बढ़िया</button></div>
+  </div>
+</section>
+<section class="panel" id="map" hidden>
+  <div class="card wide"><div class="hd"><h2>रइपुर के नक्सा</h2><button class="x" data-do="close" aria-label="बंद करव">बंद करव</button></div><div id="mapbox"><canvas id="mapc"></canvas></div><div id="mapgo" hidden><b></b><button data-do="gps">रद्दा देखावव</button><button data-do="jump">सीधा उहाँ चलव</button></div><p class="fine"><span lang="en">Tap any road or place.</span></p></div>
+</section>
+<section class="panel" id="end" hidden>
+  <div class="card"><h2></h2><p class="sub"></p><a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म चैलेंज भेजव</a><button data-do="copy" class="plain">मैसेज कॉपी करव</button><button class="main again" data-do="job">फेर खेलव</button><button class="plain" data-do="close">सहर घूमव</button></div>
+</section>
+<script type="module" src="/guard/raipur/game.js?v=3d36d6dd7d"></script>
+<script src="/guard/site.js" defer></script>
+</body>
+</html>

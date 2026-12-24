@@ -1,0 +1,28 @@
+// Builds the game into guard/raipur/ (served at belvoid.com/raipur). `node build.mjs <folder>` writes a stand-alone copy instead.
+// Needs: npm i three@0.188.0 esbuild @fontsource/baloo-2 (in this folder; not used by the rest of the site).
+import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = dirname(fileURLToPath(import.meta.url)), alone = process.argv[2], out = alone || join(here, '../guard/raipur'), base = alone ? './' : '/guard/raipur/';
+mkdirSync(join(out, 'fonts'), { recursive: true });
+await build({ entryPoints: [join(here, 'src/main.js')], outfile: join(out, 'game.js'), bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'inline', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
+for (const f of ['map.json', 'buildings.bin']) cpSync(join(here, 'data', f), join(out, f));
+const req = createRequire(process.env.NODE_PATH ? join(process.env.NODE_PATH, 'x.js') : import.meta.url), fonts = join(dirname(req.resolve('@fontsource/baloo-2/package.json')), 'files');
+for (const [a, b] of [['devanagari', 'dev'], ['latin', 'lat']]) cpSync(join(fonts, `baloo-2-${a}-700-normal.woff2`), join(out, `fonts/baloo-${b}.woff2`));
+cpSync(join(here, 'src/game.css'), join(out, 'game.css'));
+const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10);
+let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./game.js', `${base}game.js?v=${v('game.js')}`);
+if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
+  cpSync(join(here, 'src/og.jpg'), join(out, 'og.jpg'));
+  html = html.replace(/<meta name="claude:search"[^>]*>\n/, '').replace('</head>', `<link rel="canonical" href="https://belvoid.com/raipur">
+<link rel="icon" type="image/png" href="/guard/favicon-192.png">
+<meta property="og:type" content="website"><meta property="og:url" content="https://belvoid.com/raipur">
+<meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur, from DD Nagar to Marine Drive. Free, in your browser.">
+<meta property="og:image" content="https://belvoid.com/guard/raipur/og.jpg?v=${v('og.jpg')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>`).replace('</body>', '<script src="/guard/site.js" defer></script>\n</body>');
+}
+writeFileSync(join(out, 'index.html'), html);
