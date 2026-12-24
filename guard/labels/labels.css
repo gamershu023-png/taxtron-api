@@ -1,0 +1,47 @@
+/* The label maker, on belvoid.com and inside Google Sheets. */
+.maker-page { padding-top: 34px; padding-bottom: 72px; }
+.maker-page h1 { font-size: 34px; margin: 0 0 4px; }
+.maker { --g: #3d6b21; --gd: #2f5418; display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 22px; color: #101828; font-size: 15px; line-height: 1.5; }
+.maker [hidden] { display: none !important; }
+.maker .step { background: none; border: 0; border-top: 1px solid #e4e7ec; padding: 20px 0; margin: 0; }
+.maker .step:first-child { border-top: 0; padding-top: 0; }
+.maker h2 { font-size: 18px; line-height: 1.3; letter-spacing: -.01em; margin: 0 0 10px; font-weight: 600; }
+.maker label { font-weight: 500; }
+.maker .small { font-size: 13.5px; font-weight: 400; color: #475467; margin: 6px 0; }
+.maker textarea, .maker select, .maker input:not([type=checkbox]):not([type=file]) { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; color: inherit; background: #fff; border: 1px solid #98a2b3; border-radius: 9px; padding: 9px 11px; margin-top: 5px; }
+.maker textarea { resize: vertical; font-size: 14px; line-height: 1.5; }
+.maker select { text-overflow: ellipsis; }
+.maker :is(textarea, select, input, button, a, summary):focus-visible, .file:focus-within { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.maker .row, .maker .ticks, .maker .go { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 10px; }
+.maker .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; align-items: start; }
+.maker .tick { display: inline-flex; gap: 8px; align-items: center; margin-top: 10px; font-weight: 400; min-height: 28px; }
+.maker .tick input { width: 18px; height: 18px; accent-color: var(--g); margin: 0; }
+.btn-s, .btn-m { font: inherit; font-weight: 600; cursor: pointer; border-radius: 999px; text-decoration: none; display: inline-block; }
+.btn-s { font-size: 14px; background: #fff; color: #101828; border: 1px solid #98a2b3; padding: 7px 15px; }
+.btn-s:hover { background: #f1f3f6; }
+.btn-m { font-size: 16px; background: var(--g, #3d6b21); color: #fff; border: 1px solid var(--g, #3d6b21); padding: 12px 24px; }
+.btn-m:hover { background: var(--gd, #2f5418); }
+.btn-m:disabled, .btn-s:disabled, .plan:disabled { opacity: .5; cursor: default; }
+.file { position: relative; overflow: hidden; } .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+.chips button { font: inherit; font-size: 13.5px; font-weight: 500; color: var(--gd); background: #edf4e4; border: 1px solid #c4d8b0; border-radius: 999px; padding: 5px 12px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips button:hover { background: #dfecd0; }
+.maker summary { cursor: pointer; font-weight: 600; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.out { position: sticky; top: 84px; }
+.sheetbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; }
+.sheetbar p { margin: 0; font-weight: 600; }
+.pager { display: flex; gap: 10px; align-items: center; font-size: 14px; white-space: nowrap; }
+.paper { background: #f1f3f6; border-radius: 14px; padding: 18px; display: grid; justify-items: center; overflow: auto;  min-height: 200px; }
+.paper canvas { background: #fff; box-shadow: 0 1px 3px rgba(16, 24, 40, .18); cursor: pointer; max-width: 100%; }
+.notes { margin: 12px 0 0; padding: 12px 14px 12px 32px; background: #fff8eb; color: #7a3d0c; border-radius: 10px; font-size: 14px; }
+.msg { white-space: pre-line; overflow-wrap: anywhere; margin: 10px 0 0; font-weight: 500; color: var(--gd); } .msg:empty { display: none; } .msg.bad, .small.bad { color: #b42318; }
+.link { font: inherit; background: none; border: 0; padding: 0; color: #1d4ed8; text-decoration: underline; cursor: pointer; }
+#buy { width: min(460px, calc(100vw - 32px)); box-sizing: border-box; border: 0; border-radius: 18px; padding: 24px; color: inherit; font-size: 15px; box-shadow: 0 24px 60px rgba(16, 24, 40, .3); }
+#buy::backdrop { background: rgba(11, 18, 32, .5); }
+#buy h2 { font-size: 22px; padding-right: 80px; } #buy .x { position: absolute; top: 20px; right: 20px; }
+#buy details { border-top: 1px solid #e4e7ec; padding: 12px 0; margin-top: 12px; } #buy details + details { margin-top: 0; padding-bottom: 0; } #buy details form { display: grid; gap: 10px; justify-items: start; margin-top: 10px; } #buy details label { width: 100%; }
+.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 8px; }
+.plan { font: inherit; cursor: pointer; text-align: left; background: #edf4e4; border: 1px solid var(--g); border-radius: 14px; padding: 14px 16px; color: #101828; } .plan b { display: block; font-size: 26px; line-height: 1.2; font-weight: 600; } .plan:hover:not(:disabled) { background: #dfecd0; }
+@media (max-width: 860px) { .maker { grid-template-columns: minmax(0, 1fr); gap: 12px; } .out { position: static; } .paper { max-height: none; padding: 10px; } .maker textarea, .maker select, .maker input:not([type=checkbox]):not([type=file]) { font-size: 16px; } }
+@media (max-width: 480px) { .maker-page h1 { font-size: 29px; } }

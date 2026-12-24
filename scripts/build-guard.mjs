@@ -11,6 +11,8 @@ import { GANTT_PAGES, ganttPages } from "./gantt-pages.mjs";
 import { PLANS as DPDP_PLANS } from "../api/_lib/dpdp-plans.js";
 import { VIDEO_PAGES, launchVideoPages } from "./launch-video-pages.mjs";
 import { DPDP_PAGES, dpdpPages } from "./dpdp-pages.mjs";
+import { LABELS_PAGES, labelsPages } from "./labels-pages.mjs";
+import { PLANS as LABEL_PLANS } from "../api/_lib/labels-plans.js";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
 import { PRODUCTS, GANTT_LISTING, productHero, icon } from "./site-products.mjs";
 import { HOME_PAGE, ABOUT_PAGE, homePage, aboutPage } from "./home-page.mjs";
@@ -41,7 +43,8 @@ export const PAGES = [
   ...PDF_PAGES,
   ...GANTT_PAGES,
   ...DPDP_PAGES,
-  ...VIDEO_PAGES
+  ...VIDEO_PAGES,
+  ...LABELS_PAGES
 ];
 const P = Object.fromEntries(PAGES.map((p) => [p.key, p]));
 const NOT_FOUND = { key: "404", path: "/404", name: "Not found", brand: "home", title: "Page not found | Belvoid", description: "This page doesn't exist on belvoid.com.", noindex: true };
@@ -174,12 +177,30 @@ const BRANDS = {
     fine: [
       `© 2026 Belvoid. Atlassian and Jira are trademarks of Atlassian. Belvoid is not affiliated with or endorsed by Atlassian.`
     ]
+  },
+  labels: {
+    site: "Belvoid Labels", root: "/labels",
+    nav: [
+      ["/labels/sizes", "Sizes"],
+      ["/labels#price", "Price"],
+      ["/labels/help", "Help", "hide-sm"]
+    ],
+    cta: ["/labels/make", "Make labels"],
+    intro: `Address, price, barcode and QR labels from a spreadsheet. Made by Belvoid, an independent business in India.`,
+    columns: [
+      `<div><p class="foot-h">Print</p><a href="/labels/make">Label maker</a><a href="/labels/print-labels-from-excel">From Excel</a><a href="/labels/print-labels-from-google-sheets">From Google Sheets</a><a href="/labels/barcode-labels">Barcodes and QR</a></div>`,
+      `<div><p class="foot-h">Help</p><a href="/labels/help">How it works</a><a href="/labels/labels-not-lining-up">Labels not lining up</a><a href="/labels/sizes">Label sizes</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`,
+      `<div><p class="foot-h">Policies</p><a href="/labels/terms">Terms</a><a href="/labels/terms#refunds">Refunds</a><a href="/labels/privacy">Privacy</a><a href="/labels/terms#contact">Contact</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid. Avery, Excel and Google Sheets are trademarks of their owners, who have nothing to do with this product.`
+    ]
   }
 };
 
 const productLinks = (size) => PRODUCTS.map((p) => `<a href="${p.path}">${icon(p.key, size)}<span><b>${p.name}</b><span>${p.what}</span></span></a>`).join("");
 const APPS = `<details class="apps"><summary aria-label="All Belvoid products"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => `<circle cx="${x}" cy="${y}" r="2"/>`)).join("")}</svg></summary><div class="apps-menu">${productLinks(36)}<a class="apps-all" href="/">Belvoid home</a></div></details>`;
-const OG = { gantt: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720] };
+const OG = { gantt: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720], labels: ["home/og-labels.png", "Belvoid Labels: from a list to a sheet of labels."] };
 
 function layout(page, body, { faq } = {}) {
   const key = page.brand || "guard", brand = BRANDS[key], { site, root } = brand;
@@ -200,6 +221,8 @@ function layout(page, body, { faq } = {}) {
     graph.push({ "@type": "Service", name: "Launch videos", serviceType: "Software launch video production", description: page.description, url: SITE + page.path, provider: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", name: "One 30-second video, first five clients", price: "149", priceCurrency: "USD" } });
   } else if (page.path === "/dpdp") {
     graph.push({ "@type": "Product", name: "DPDP Pack", description: page.description, url: SITE + page.path, brand: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: String(DPDP_PLANS.single.paise / 100), priceCurrency: "INR", availability: "https://schema.org/InStock", url: SITE + "/dpdp#price" } });
+  } else if (page.path === "/labels") {
+    graph.push({ "@type": "WebApplication", name: "Belvoid Labels", applicationCategory: "BusinessApplication", operatingSystem: "Any modern browser", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" }, offers: [{ "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" }, { "@type": "Offer", name: "1 year", price: String(LABEL_PLANS.year.INR / 100), priceCurrency: "INR" }] });
   } else if (!page.noindex) {
     if (page.key === "pdf-checker") graph.push({ "@type": "WebApplication", name: "Belvoid PDF checker", applicationCategory: "UtilitiesApplication", operatingSystem: "Any modern browser", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } });
     graph.push({ "@type": "BreadcrumbList", itemListElement: [
@@ -1193,7 +1216,7 @@ ${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${p.lastmod || "2
 
 const LLMS = `# Belvoid
 
-> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack and launch videos.
+> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack, launch videos and Belvoid Labels, a label maker for spreadsheets.
 
 ${[HOME_PAGE, ABOUT_PAGE].map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
@@ -1218,6 +1241,10 @@ ${VIDEO_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).j
 ## DPDP Pack, privacy papers for small businesses in India
 
 ${DPDP_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
+## Belvoid Labels, printed labels from a spreadsheet
+
+${LABELS_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
 Contact: ${SUPPORT}
 `;
@@ -1256,6 +1283,7 @@ const RAW = {
   ...ganttPages({ layout, docPage }),
   ...launchVideoPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   ...dpdpPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
+  ...labelsPages({ layout, docPage }),
   "robots.txt": ROBOTS,
   "sitemap.xml": SITEMAP,
   "llms.txt": LLMS

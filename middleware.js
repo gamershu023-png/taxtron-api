@@ -10,7 +10,7 @@
  *     (noindex), with the assets those pages need.
  *   - Every other page (Studio, edit, create, explore, tools, books, proof, ...) answers 410 Gone with
  *     X-Robots-Tag: noindex, nofollow, so search engines drop the consumer pages.
- *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop), /api/count (visit totals) and the Razorpay webhook, which must keep working so refunds
+ *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop), /api/labels (Belvoid Labels shop), /api/count (visit totals) and the Razorpay webhook, which must keep working so refunds
  *     and auto-pay stop/cancel events from earlier Studio customers are still recorded.
  *
  * ENABLE_LEGACY_SITE=1 (Vercel env) switches back to the old behaviour: the consumer site, still paused by
@@ -23,6 +23,7 @@ const ALLOW = new Set(["/api/razorpay-webhook", "/favicon.ico", "/robots.txt"]);
 
 const NEXT = () => new Response(null, { headers: { "x-middleware-next": "1" } });
 
+const LABEL_SHEETS = ["5160", "5161", "5162", "5163", "5164", "8165", "5167", "5168", "5366", "5395", "5371", "l7160", "l7161", "l7162", "l7163", "l7164", "l7165", "l7159", "l7651", "l7173", "l7168", "l7167"];
 export const VENDOR = {
   "/": "/guard/index.html",
   "/index.html": "/guard/index.html",
@@ -57,6 +58,12 @@ export const VENDOR = {
     "property-and-travel-agents", "accountants-and-offices", "consent-form-format",
     "whatsapp-messages", "hindi-notice-format", "parent-consent-form", "patient-consent-form",
     "data-breach-notice-format", "cctv-notice-format", "checklist", "terms", "privacy"].map((p) => [`/dpdp/${p}`, `/guard/dpdp/${p}.html`])),
+  "/labels": "/guard/labels/index.html",
+  "/labels/print-labels-from-excel": "/guard/labels/excel.html",
+  "/labels/print-labels-from-google-sheets": "/guard/labels/google-sheets.html",
+  "/labels/barcode-labels": "/guard/labels/barcode.html",
+  "/labels/labels-not-lining-up": "/guard/labels/off-centre.html",
+  ...Object.fromEntries(["make", "sizes", "help", "terms", "privacy", ...LABEL_SHEETS].map((p) => [`/labels/${p}`, `/guard/labels/${p}.html`])),
   "/numbers": "/guard/numbers.html",
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
@@ -76,7 +83,7 @@ const NOINDEX = "noindex, nofollow";
 // First path segments of the old consumer site (and old repo files). These answer 410 Gone;
 // any other unknown path is a plain 404. tests/site-offline.test.mjs checks this list covers
 // every top-level entry in the repo, so a new folder can't slip through unnoticed.
-export const LEGACY_SEGMENTS = new Set([ "ARCHITECTURE.md", "AUTOMATION_LOG.md", "ROADMAP_QUEUE.md", "SECURITY.md", "SELF_HEAL_LOG.md", "TREND_FEATURE_IDEAS.md", "aboutus", "acceptable-use", "admin.html", "ai", "ai-content", "ai1", "ai3", "belvoid-access", "belvoid-gantt", "belvoid-guard", "belvoid-launch", "bhilai", "books", "brand-identity-disclaimer", "card-ssrtx93", "cardshiva", "cli", "cloud-worker", "contact", "control", "convert", "convert.css", "convert.js", "cookies", "counter", "create", "desktop", "docs", "edit", "engine", "explore", "firestore.rules", "gh∫.png", "grievance", "gtaraipur", "index.html", "legal", "lib", "library-admin", "login.html", "login2.html", "logo.gif", "logo1526tx.gif", "logo20526tx3.gif", "notifications", "package-lock.json", "package.json", "pricing", "privacy", "profile.html", "proof", "qr-room.jpeg", "qr-room.png", "refund", "room", "scripts", "search", "security", "shipping", "skills", "src-tauri", "sri-yantra-engine.js", "status", "storage.rules", "studio", "supabase", "taxtron-app", "templates", "terms", "tests", "tools", "tools-admin", "trail2", "trial", "universe", "updates", "vercel.json", "why-Taxtron", "your-data", "∫ (1).png", "∫ (oldd).png", "∫.png", "∫old.png", "∫old2.png", "∫old3.png" ]);
+export const LEGACY_SEGMENTS = new Set([ "ARCHITECTURE.md", "AUTOMATION_LOG.md", "ROADMAP_QUEUE.md", "SECURITY.md", "SELF_HEAL_LOG.md", "TREND_FEATURE_IDEAS.md", "aboutus", "acceptable-use", "admin.html", "ai", "ai-content", "ai1", "ai3", "belvoid-access", "belvoid-gantt", "belvoid-guard", "belvoid-launch", "bhilai", "books", "brand-identity-disclaimer", "card-ssrtx93", "cardshiva", "cli", "cloud-worker", "contact", "control", "convert", "convert.css", "convert.js", "cookies", "counter", "create", "desktop", "docs", "edit", "engine", "explore", "firestore.rules", "gh∫.png", "grievance", "gtaraipur", "index.html", "labels-addon", "legal", "lib", "library-admin", "login.html", "login2.html", "logo.gif", "logo1526tx.gif", "logo20526tx3.gif", "notifications", "package-lock.json", "package.json", "pricing", "privacy", "profile.html", "proof", "qr-room.jpeg", "qr-room.png", "refund", "room", "scripts", "search", "security", "shipping", "skills", "src-tauri", "sri-yantra-engine.js", "status", "storage.rules", "studio", "supabase", "taxtron-app", "templates", "terms", "tests", "tools", "tools-admin", "trail2", "trial", "universe", "updates", "vercel.json", "why-Taxtron", "your-data", "∫ (1).png", "∫ (oldd).png", "∫.png", "∫old.png", "∫old2.png", "∫old3.png" ]);
 
 const GONE = `<!DOCTYPE html>
 <html lang="en">
@@ -105,7 +112,7 @@ const GONE = `<!DOCTYPE html>
 <main>
   <p class="code">410 GONE</p>
   <h1>This page has been retired.</h1>
-  <p>Belvoid Studio and the earlier free tools are no longer offered here. Belvoid now makes a privacy app for Jira, repairs PDFs for screen readers, sells DPDP papers for businesses in India, and makes launch videos.</p>
+  <p>Belvoid Studio and the earlier free tools are no longer offered here. Belvoid now makes a privacy app for Jira, repairs PDFs for screen readers, sells DPDP papers for businesses in India, makes launch videos, and prints labels from spreadsheets.</p>
   <p>Bought a Studio plan? Your <a href="/legacy/studio-terms">terms</a>, <a href="/legacy/studio-privacy">privacy policy</a> and <a href="/legacy/studio-refunds">refund policy</a> are still available. Questions: <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>.</p>
   <a class="btn" href="/">See what Belvoid makes</a>
 </main>
@@ -181,6 +188,7 @@ function vendorSite(request) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (isWebhook(path, url)) return NEXT();
   if (path === "/api/count") return NEXT();  // visit totals (api/_lib/site-counts.js)
+  if (path === "/api/labels") return NEXT(); // Belvoid Labels shop (api/_lib/labels-shop.js)
   if (path === "/api/dpdp") return NEXT();   // DPDP Pack shop (api/_lib/dpdp-shop.js)
   if (path === "/api" || path.startsWith("/api/")) return apiPaused(request);
   if (REDIRECTS[path]) return new Response(null, { status: 308, headers: { Location: REDIRECTS[path] } });
