@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MB, U, rgb, rng, paintOnly, canvas, ctex, facadeTex, roadTex, groundTex, grassTex, arrayMat, rich, leafMat, FONT } from './geo.js';
 import * as M from './models.js';
+import { cowMat } from './people.js';
 import { PLACES, SHOPS, LOCAL } from './places.js';
 
 const GF = 3.3, FL = 3.2, SC = 25, YR = [.15, .14, .125, .11, .095, .08];
@@ -101,7 +102,7 @@ export class World {
     const D = this.q.treeNear, tr = (k, c1, c2, h) => this.leaf ? [M.leafyGeo(k), M.leafyGeo(k, true)] : [M.treeGeo(k), low(c1, c2, h)], [a0, b0] = tr(0, '#7f9c3f', '#3c5422', 3), [a1, b1] = tr(1, '#8fae49', '#465f26', 2.4), [a3, b3] = tr(3, '#d9582c', '#6b6a28', 2.7); add('t0', a0, 160, D, b0); add('t1', a1, 160, D, b1); add('t2', M.treeGeo(2), 100, this.q.view * .7); add('t3', a3, 80, D, b3);
     for (const k of ['t0', 't1', 't3']) { T[k].far.max = 700; const o = T[k].far.m; const n = new THREE.InstancedMesh(o.geometry, o.material, 700); n.frustumCulled = false; this.scene.remove(o); this.scene.add(n); T[k].far.m = n; }
     { const b = new MB(), r = rng(8), c1 = rgb('#7f9a45'), c2 = rgb('#44592a'); for (let i = 0; i < 4; i++) b.ball((r() - .5) * 1.1, .3 + r() * .25, (r() - .5) * 1.1, .55, .5, .55, c1, c2, 6, 4, .4, r); add('bush', this.leaf ? M.leafyGeo(4) : b.geo(), 260, D * 1.5); }
-    add('lamp', M.lampGeo(), 160, this.q.view * .8); add('pole', M.poleGeo(), 260, this.q.view * .55); add('thela', M.thelaGeo(), 30, 180); add('cow', M.cowGeo(), 24, 200);
+    add('lamp', M.lampGeo(), 160, this.q.view * .8); add('pole', M.poleGeo(), 260, this.q.view * .55); add('thela', M.thelaGeo(), 30, 180); add('cow', M.cowGeo(), 24, 200); T.cow.m.material = cowMat();
     for (const k of ['car', 'suv', 'auto', 'bike']) add(k, M.vehicleGeo(k, true, true), 60, this.q.view * .45);
     this.T = T;
     // Soft light pools for street lamps at night.
