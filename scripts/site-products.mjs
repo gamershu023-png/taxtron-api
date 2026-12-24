@@ -1,6 +1,7 @@
 // The list of Belvoid products, used by every page of belvoid.com: the product menu in the header, the footer,
 // the coloured top of each product's pages, and the home page. To add a product, add it here, add its menu and
 // footer to BRANDS in build-guard.mjs, and give it a panel in home-page.mjs.
+import { code128 } from "../guard/labels/core.js";
 import { sriYantraSvg } from "./guard-yantra.mjs";
 
 // The product logos, drawn in scripts/logo-marks.mjs. The colours are .c-<key> in guard/guard.css.
@@ -11,7 +12,7 @@ export const PRODUCTS = [
   { key: "pdf", name: "PDF repair", short: "PDF repair", path: "/pdf-repair", what: "PDFs a screen reader can read" },
   { key: "dpdp", name: "DPDP Pack", short: "DPDP Pack", path: "/dpdp", what: "Privacy papers for Indian businesses" },
   { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" },
-  { key: "tiffin", name: "Belvoid Tiffin", short: "Tiffin", path: "/tiffin", what: "Daily count and bills for tiffin services" }
+  { key: "labels", name: "Belvoid Labels", short: "Labels", path: "/labels", what: "Printed labels from a spreadsheet" }
 ];
 
 const YANTRA = sriYantraSvg({ cls: "yantra", label: "Sri Yantra, the Belvoid emblem" });
@@ -20,6 +21,7 @@ const swap = (before, token) => `<span class="v-off">${before}</span><span class
 const tag = (text, left, top) => `<b class="v-on" style="left:${left}%;top:${top}%">${text}</b>`;
 
 /** A working picture of each product. The switches are plain CSS, so they work without scripts. */
+const BARS = (() => { let x = 0; const b = code128("KRT-BLU-M"), d = b.map((n, i) => { const p = i % 2 ? "" : `M${x} 0h${n}v30h-${n}z`; x += n; return p; }).join(""); return `<svg viewBox="0 0 ${x} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`; })();
 export const VISUALS = {
   guard: () => `<div class="viz">
       <div class="issue">
@@ -48,18 +50,16 @@ export const VISUALS = {
         <button type="button" class="loop-btn" hidden>Pause</button></div>
       <p class="viz-note">Silent clips from the videos for our own products. <a href="/launch-videos#samples">Play them with sound</a>.</p>
     </div>`,
-  tiffin: (lang = "en") => { const w = lang === "hi" ? ["कल के टिफ़िन", "दोपहर", "रात", "नेहा", "चाहिए", "नहीं चाहिए", "इस महीने", "नेहा का कल दोपहर का टिफ़िन बंद करें", "बने हुए नाम और दाम।"] : ["Tiffins for tomorrow", "Lunch", "Dinner", "Neha", "Coming", "Skipped", "This month", "Neha skips tomorrow's lunch", "Made-up names and prices."];
-    return `<div class="viz"${lang === "hi" ? ' lang="hi"' : ""}>
-      <div class="tcard"><p>${w[0]}</p><div class="tnums"><div><span>${w[1]}</span><b><span class="v-off">42</span><span class="v-on">41</span></b></div><div><span>${w[2]}</span><b>38</b></div></div>
-        <div class="trow"><span><b>${w[3]}</b>${w[1]}</span><em class="v-off">${w[4]}</em><em class="v-on no">${w[5]}</em></div>
-        <div class="trow"><span><b>${w[3]}</b>${w[6]}</span><strong><span class="v-off">₹2,460</span><span class="v-on">₹2,400</span></strong></div></div>
-      ${toggle(w[7], false)}
-      <p class="viz-note">${w[8]}</p>
-    </div>`; }
+  labels: () => `<div class="viz">
+      <div class="lab"><div class="lab-list"><p>Your list</p><table><tr><td>Cotton kurta</td><td>₹799</td></tr><tr><td>Brass diya</td><td>₹349</td></tr><tr><td>Masala chai</td><td>₹180</td></tr></table></div>
+        <div class="lab-sheet">${[["Cotton kurta", "₹799"], ["Brass diya", "₹349"], ["Masala chai", "₹180"]].flatMap((x) => [x, x]).map(([n, p]) => `<span><b>${n}</b>${p}<i class="v-on">${BARS}</i></span>`).join("")}</div></div>
+      ${toggle("Add barcodes", true)}
+      <p class="viz-note">Made-up products and prices.</p>
+    </div>`
 };
 
 /** The coloured top of a product page: words on one side, the product at work on the other, the Sri Yantra behind it. */
-export const productHero = (key, { pill = "", heading, lead, cta, note = "", lang }) => `
+export const productHero = (key, { pill = "", heading, lead, cta, note = "" }) => `
 <section class="phero c-${key}">
   <div class="wrap">
     <div class="phero-text">
@@ -69,6 +69,6 @@ export const productHero = (key, { pill = "", heading, lead, cta, note = "", lan
       <div class="cta">${cta}</div>
       ${note ? `<p class="note">${note}</p>` : ""}
     </div>
-    <div class="stage"><div class="stage-yantra">${YANTRA}</div>${VISUALS[key](lang)}</div>
+    <div class="stage"><div class="stage-yantra">${YANTRA}</div>${VISUALS[key]()}</div>
   </div>
 </section>`;
