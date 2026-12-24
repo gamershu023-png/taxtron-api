@@ -15,11 +15,15 @@ export const PLACES = [
 ];
 // Long-running shops and eateries. Ages are from public listings and articles (see README); positions from Overture. Plain signs, no logos, no sponsors.
 export const SHOPS = [
-  ['madrasi', 'मद्रासी रेस्टोरेंट', 'Madrasi Restaurant, Malviya Road', 81.63605, 21.24173, '1943 ले', '#f2c22e', '#7a1712', 'food'],
   ['netaji', 'नेताजी होटल', 'Netaji Hotel, Katora Talab', 81.65115, 21.23465, '1956 ले', '#b3201c', '#fff3d6', 'sweet'],
   ['central', 'सेंट्रल बुक हाउस', 'Central Book House, Sadar Bazar', 81.63268, 21.23829, '1965 ले', '#1f4f7f', '#ffffff', 'book'],
   ['girnar', 'गिरनार रेस्टोरेंट', 'Girnar Restaurant, Jaistambh Chowk', 81.63533, 21.24373, '1971 ले', '#17603a', '#ffe9a8', 'food'],
   ['mamta', 'मंजू ममता रेस्टोरेंट', 'Manju Mamta Restaurant, MG Road', 81.6338, 21.24417, '1977 ले', '#f6efe0', '#a3195b', 'food'],
   ['madhu', 'मधु स्वीट्स', 'Madhu Sweets, opposite Raj Talkies', 81.63643, 21.24419, '40 साल ले', '#e8621d', '#fff6d8', 'sweet'],
   ['atj', 'अनोपचंद तिलोकचंद ज्वेलर्स', 'Anopchand Tilokchand Jewellers, Sadar Bazar', 81.63349, 21.23818, '60 साल ले जादा', '#3a1a10', '#ffd27a', 'gold'],
+];
+// Shops at Gole Chowk that a resident asked for. Offsets in metres from the middle of the chowk; which side they stand on is a guess.
+export const LOCAL = [
+  ['bikaner', 'बीकानेर', 'Bikaner, Gole Chowk', 25, 11, 'मिठाई, नमकीन', '#c22a1e', '#fff3cf', 'sweet'],
+  ['ibank', 'इंडियन बैंक', 'Indian Bank, Gole Chowk', 25, -1.5, 'DD नगर शाखा', '#f4f1e6', '#1d3f7a', 'bank'],
 ];
