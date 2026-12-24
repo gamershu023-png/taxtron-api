@@ -1,7 +1,7 @@
 // Mesh builder, canvas textures and shared materials.
 import * as THREE from 'three';
 
-export const U = { time: { value: 0 }, night: { value: 0 } };
+export const U = { time: { value: 0 }, night: { value: 0 }, wet: { value: 0 }, hor: { value: new THREE.Color() }, top: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunc: { value: new THREE.Color() } };
 const C = new THREE.Color();
 const cache = {};
 export const rgb = (h) => cache[h] || (C.set(h), cache[h] = [C.r, C.g, C.b]);
@@ -89,16 +89,28 @@ function arrayTex(size, painters) {
   const t = new THREE.DataArrayTexture(data, size, size, painters.length);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-/** Lambert material that reads its picture from an array texture through the `fuv` attribute. */
-export function arrayMat(tex, opt = {}) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...opt });
+const SKY = `varying vec3 vW, vNw; uniform vec3 hor, top, sunD, sunc; uniform float night, wet;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
+vec3 skyAt(vec3 r){ vec3 c = mix(hor, top, pow(clamp(r.y * 1.5, 0., 1.), .6)); float s = max(dot(r, sunD), 0.); return c + sunc * (pow(s, 40.) * .35 + pow(s, 500.) * 4.) * (1. - night) * step(0., sunD.y); }
+`;
+const VSW = (s) => { Object.assign(s.uniforms, { hor: U.hor, top: U.top, sunD: U.sun, sunc: U.sunc, night: U.night, wet: U.wet }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vNw = normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY); };
+// Rain: roads darken, puddles form in the low spots and mirror the sky.
+const WET = `if (wet > .01) { vec3 V = normalize(cameraPosition - vW); float pd = smoothstep(.5, .66, n2(vW.xz * .28) * .65 + n2(vW.xz * 1.1) * .35) * wet; float t = time * 1.4; vec2 q = fract(vW.xz * .9) - .5; float id = h2(floor(vW.xz * .9)), rg = fract(t + id); float rr = sin((length(q) - rg * .5) * 40.) * exp(-14. * abs(length(q) - rg * .5)) * (1. - rg); vec3 N = normalize(vec3(rr * q.x * 1.2, 1., rr * q.y * 1.2)); float f = pow(1. - max(dot(N, V), 0.), 4.); totalEmissiveRadiance += skyAt(reflect(-V, N)) * (.03 + .8 * f) * mix(.28, 1., pd) * wet * (1. - night * .3); }`;
+/** Breaks up the repeating picture and adds rain to a plain ground material. */
+export function rich(m) { m.onBeforeCompile = (s) => { VSW(s); s.uniforms.time = U.time; s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform float time;\n#include <common>').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= (.8 + .4 * n2(vW.xz * .045)) * (.9 + .2 * n2(vW.xz * .31)) * mix(1., .62, wet);').replace('#include <emissivemap_fragment>', WET); }; return m; }
+/** Lambert material that reads its picture from an array texture through the `fuv` attribute. `wall` adds glass that mirrors the sky and relief. */
+export function arrayMat(tex, wall = false, relief = false) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    s.uniforms.tA = { value: tex }; s.uniforms.night = U.night;
+    VSW(s); s.uniforms.tA = { value: tex }; s.uniforms.time = U.time;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fuv; varying vec3 vF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvF = fuv;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray tA; uniform float night; varying vec3 vF; vec4 tx;')
-      .replace('#include <map_fragment>', 'tx = texture(tA, vec3(vF.xy, floor(vF.z + .5))); diffuseColor.rgb *= tx.rgb;')
-      .replace('#include <emissivemap_fragment>', `vec2 cell = floor(vF.xy * 2.) + floor(vF.z + .5) * 7.; float on = step(.42, fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.5));
-        totalEmissiveRadiance += tx.rgb * tx.a * night * (.25 + 1.5 * on);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray tA; uniform float time; varying vec3 vF; vec4 tx;')
+      .replace('#include <map_fragment>', 'tx = texture(tA, vec3(vF.xy, floor(vF.z + .5))); diffuseColor.rgb *= tx.rgb; ' + (wall ? `{ float g = n2(vec2(vW.x + vW.z, vW.y) * vec2(.55, .16)), g2 = n2(vec2(vW.x - vW.z, vW.y * .5) * 1.7); diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .75, .67), smoothstep(.5, .95, g) * .55) * (.92 + .16 * g2) * mix(1., .8, wet); }` : 'diffuseColor.rgb *= (.84 + .32 * n2(vW.xz * .07)) * (.93 + .14 * n2(vW.xz * .8)) * mix(1., .5, wet);'))
+      .replace('#include <normal_fragment_maps>', wall && relief ? `{ vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); float l = dot(tx.rgb, vec3(.33)); vec2 dl = vec2(dFdx(l), dFdy(l)) * .1 * (1. - smoothstep(25., 60., length(vViewPosition))); vec3 r1 = cross(dp2, normal), r2 = cross(normal, dp1); float dt = dot(dp1, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dl.x * r1 + dl.y * r2)); }` : '')
+      .replace('#include <emissivemap_fragment>', wall ? `vec2 cell = floor(vF.xy * 2.) + floor(vF.z + .5) * 7.; float on = step(.42, fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.5));
+        totalEmissiveRadiance += tx.rgb * tx.a * night * (.25 + 1.9 * on);
+        if (vF.z < 7.5) { float gl = smoothstep(.8, .95, tx.a); if (gl > 0.) { vec3 V = normalize(cameraPosition - vW), R = reflect(-V, normalize(vNw)); R = normalize(R + (vec3(h2(cell), h2(cell + 3.), h2(cell + 5.)) - .5) * .07); vec3 c = R.y > 0. ? skyAt(R) : hor * vec3(.42, .36, .28); float f = .1 + .75 * pow(1. - max(dot(vNw, V), 0.), 3.); totalEmissiveRadiance += c * f * gl * (1. - night * .75); diffuseColor.rgb *= 1. - gl * f * .6; } }` : WET);
   };
   return m;
 }
@@ -136,7 +148,10 @@ function shop(x, g, a, name, bg, fg, R, shut) {
   if (shut) { x.fillStyle = '#8f9aa0'; x.fillRect(a + 8, 80, 112, 164); x.fillStyle = 'rgba(30,40,46,.4)'; for (let i = 80; i < 244; i += 8) x.fillRect(a + 8, i, 112, 3); }
   else {
     const q = x.createLinearGradient(0, 80, 0, 244); q.addColorStop(0, '#5b4630'); q.addColorStop(1, '#2a2019'); x.fillStyle = q; x.fillRect(a + 8, 80, 112, 164); g.fillStyle = '#e8e8e8'; g.fillRect(a + 8, 80, 112, 130);
-    const cl = ['#d6453d', '#f0b429', '#3f8f5f', '#3b78b5', '#eee', '#c96fa0', '#e67e35']; for (let j = 0; j < 4; j++) for (let i = 0; i < 12; i++) { x.fillStyle = cl[R() * cl.length | 0]; const h = 10 + R() * 14; x.fillRect(a + 11 + i * 9, 116 + j * 27 - h, 7.5, h); }
+    const cl = ['#d6453d', '#f0b429', '#3f8f5f', '#3b78b5', '#eee', '#c96fa0', '#e67e35'], K = R() * 3 | 0, X = a + 8;
+    if (K === 0) { for (let j = 0; j < 4; j++) { const y = 112 + j * 26; x.fillStyle = '#7a5a3a'; x.fillRect(X, y, 112, 3); for (let i = 0; i < 9; i++) { const h = 11 + R() * 9, c = cl[R() * 7 | 0], w = 7 + R() * 4; if (R() < .12) continue; x.fillStyle = c; x.globalAlpha = .8; x.fillRect(X + 3 + i * 12.2, y - h, w, h); x.fillStyle = '#fff'; x.globalAlpha = .35; x.fillRect(X + 4 + i * 12.2, y - h * .7, w - 2, h * .3); x.globalAlpha = 1; } } }
+    else if (K === 1) { for (let i = 0; i < 8; i++) { const c = cl[R() * 7 | 0], h = 48 + R() * 48; x.fillStyle = c; x.globalAlpha = .82; x.fillRect(X + 3 + i * 13.6, 86, 11.5, h); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(X + 10 + i * 13.6, 86, 4, h); x.fillStyle = '#ffe9a8'; x.fillRect(X + 3 + i * 13.6, 82 + h, 11.5, 3); x.globalAlpha = 1; } x.fillStyle = 'rgba(20,14,10,.45)'; x.fillRect(X, 182, 112, 22); }
+    else { for (let i = 0; i < 14; i++) { x.fillStyle = cl[(i * 3) % 7]; for (let j = 0; j < 5; j++) x.fillRect(X + 2 + i * 8, 84 + j * 7, 6, 5.5); } x.fillStyle = '#e8d9b8'; x.beginPath(); x.arc(X + 78, 148, 8, 0, 7); x.fill(); x.fillStyle = '#8a5a3c'; x.beginPath(); x.arc(X + 78, 147, 7, 0, 7); x.fill(); x.fillStyle = cl[R() * 4 | 0]; x.fillRect(X + 64, 156, 28, 48); for (let i = 0; i < 4; i++) { x.fillStyle = ['#d9b36a', '#c98a4a', '#e9dcc0', '#b9803f'][i]; x.beginPath(); x.ellipse(X + 10 + i * 13, 194, 7, 10, 0, 0, 7); x.fill(); } }
     x.fillStyle = '#8a6a48'; x.fillRect(a + 8, 204, 112, 40); x.fillStyle = '#b08a5e'; x.fillRect(a + 8, 200, 112, 7);
   }
   x.fillStyle = '#9a9284'; x.fillRect(a, 244, 128, 12);
@@ -170,9 +185,19 @@ export const groundTex = () => ctex(canvas(512, 512, (x) => { x.scale(2, 2); con
 export const grassTex = () => ctex(canvas(256, 256, (x) => { const R = rng(4); x.fillStyle = '#728a43'; x.fillRect(0, 0, 256, 256); speck(x, R, 5000, ['#4f6b2c', '#8fa556', '#a3a864', '#5f7a36'], .35, 4); }), true);
 
 /** Instance colours only change the parts that are painted pure white, so tyres, glass and lights stay as they are. */
-export function paintOnly(m) {
+export function paintOnly(m, o = {}) {
   const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;
 #ifdef USE_INSTANCING_COLOR
 if (min(color.r, min(color.g, color.b)) > .98) vColor.rgb *= instanceColor.rgb;
-#endif`); }; return m;
+#endif`); if (o.glow) { s.uniforms.night = U.night; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night;').replace('#include <emissivemap_fragment>', 'if (vColor.r > .97 && vColor.b > .6 && vColor.b < .75) totalEmissiveRadiance += vec3(1., .84, .5) * night * 5.; else if (vColor.r > .6 && vColor.r < .66 && vColor.g < .012 && vColor.b < .012) totalEmissiveRadiance += vec3(1., .03, .02) * (.1 + night * 1.6);'); } }; return m;
+}
+
+/** Leaves on a clear background. The bottom left corner is solid white, for trunks. */
+export function leafTex() {
+  const t = ctex(canvas(256, 256, (x) => { const R = rng(21); for (let i = 0; i < 230; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 104, v = 120 + R() * 135 | 0; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(R() * 6.283); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(0, 0, 15 + R() * 8, 6 + R() * 3, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,40,40,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-14, 0); x.lineTo(14, 0); x.stroke(); x.restore(); } x.fillStyle = '#fff'; x.fillRect(0, 226, 30, 30); }));
+  return t;
+}
+export function leafMat() {
+  const m = new THREE.MeshLambertMaterial({ map: leafTex(), alphaTest: .38, vertexColors: true });
+  m.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.uniforms.wet = U.wet; s.vertexShader = 'uniform float time, wet;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; { float k = max(0., position.y - 1.6) * (.012 + wet * .02), p = time * 1.7 + instanceMatrix[3].x + position.y * .8; transformed.x += sin(p) * k; transformed.z += cos(p * .83) * k; }'); }; return m;
 }

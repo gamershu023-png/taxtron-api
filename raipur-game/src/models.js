@@ -1,4 +1,5 @@
 // Everything that moves or gets repeated: vehicles, people, cows, trees, street furniture. All original, no real brands.
+import * as THREE from 'three';
 import { MB, rgb, rng } from './geo.js';
 const DK = rgb('#17181b'), GL = rgb('#1c2a33'), TY = rgb('#1a1a1c'), RIM = rgb('#b9bdc0'), WH = rgb('#ffffff'), RED = rgb('#d01818'), AMB = rgb('#ff9a1f'), HEAD = rgb('#fff6d8'), SK = rgb('#8a5a3c'), HAIR = rgb('#15100d');
 export function wheel(r = .31, w = .2) { const m = new MB(); m.cyl(-w / 2, 0, 0, r, w, TY, 14, 'x'); m.cyl(-w / 2 - .012, 0, 0, r * .62, w + .024, RIM, 10, 'x'); m.cyl(-w / 2 - .02, 0, 0, r * .2, w + .04, DK, 6, 'x'); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; m.box(0, Math.cos(a) * r * .4 - .03, Math.sin(a) * r * .4, w + .03, .06, .06, DK); } return m.geo(); }
@@ -29,6 +30,7 @@ const B = {
   car(m, w) { car(m, { w: 1.66, l: 3.75, belt: .92, h: 1.5, wz: 1.16, cab: [-1.8, -1.35, .3, 1.02] }, w); },
   suv(m, w) { car(m, { w: 1.8, l: 4.25, belt: 1.06, h: 1.74, wz: 1.32, cab: [-2.02, -1.8, .4, 1.05] }, w); for (const s of [-1, 1]) m.box(s * .62, 1.75, -.7, .05, .06, 1.7, DK); },
   police(m, w) { B.suv(m, w); m.box(0, 1.76, -.1, 1.2, .07, .22, DK); m.box(-.36, 1.83, -.1, .42, .13, .2, rgb('#ff2020')); m.box(.36, 1.83, -.1, .42, .13, .2, rgb('#2050ff')); for (const s of [-1, 1]) m.box(s * .905, .62, -.1, .012, .2, 2.6, rgb('#1c3f9e')); },
+  ambulance(m, w) { const R = rgb('#c81e28'), BL = rgb('#2050ff'), hw = .95, L = 2.45; m.loft([[-L, sec(hw * .97, .34, 2.18, .12)], [-L + .1, sec(hw, .3, 2.24, .14)], [.95, sec(hw, .3, 2.24, .14)], [1.45, sec(hw * .99, .3, 1.75, .12)], [1.62, sec(hw * .98, .3, 1.2, .12)], [L - .1, sec(hw * .92, .34, 1.02, .12)], [L, sec(hw * .82, .4, .9, .1)]], WH); m.quad([-.78, 1.24, 1.62], [.78, 1.24, 1.62], [.74, 2.02, 1.16], [-.74, 2.02, 1.16], GL); for (const s of [-1, 1]) { m.box(s * (hw + .004), 1.3, .95, .02, .5, .7, GL); m.box(s * (hw + .004), 1.0, -.6, .015, .16, 3.5, R); m.box(s * .7, .72, L - .06, .3, .18, .1, HEAD); m.box(s * .8, .9, -L, .16, .4, .05, RED); m.box(s * .42, 2.24, .5, .5, .16, .24, s > 0 ? BL : R); for (const z of [1.5, -1.5]) { m.cyl(s * hw - (s > 0 ? .1 : -.085), .36, z, .42, .015, DK, 14, 'x'); if (w) wh(m, s * (hw - .09), .34, z, .34); } } m.box(0, 1.35, -L, 1.5, .55, .04, GL); m.box(0, .3, L - .04, 1.6, .14, .12, DK); m.box(0, .3, -L, 1.7, .14, .1, DK); },
   auto(m, w) {
     const G = WH, Y = rgb('#f2c313'), K = rgb('#1d1e20');
     m.loft([[1.28, sec(.2, .42, .86, .05)], [1.1, sec(.38, .34, 1.02)], [.72, sec(.6, .3, 1.08)], [.55, sec(.64, .28, 1.06)]], G);
@@ -64,6 +66,7 @@ export const SPEC = {
   bike: { n: 'Bike', hw: .33, hl: 1.0, top: 35, acc: 11, grip: 9, wb: 1.3, r: .3, track: 0, ch: 1.35, cd: 4.6, tone: 1.5, cols: ['#b3201c', '#1d1f24', '#2353a5', '#e07b1a'] },
   bus: { n: 'City bus', hw: 1.2, hl: 4.95, top: 21, acc: 3.6, grip: 6, wb: 6, r: .48, track: 1.06, ch: 2.9, cd: 13, tone: .5, cols: ['#2f8fc4', '#c94436', '#3d8f5a'] },
   truck: { n: 'Truck', hw: 1.18, hl: 3.8, top: 20, acc: 3.4, grip: 6, wb: 4.6, r: .48, track: .95, ch: 2.6, cd: 11, tone: .45, cols: ['#e06a1f', '#c23a2a', '#d99a1c'] },
+  ambulance: { n: 'Ambulance', hw: .95, hl: 2.45, top: 34, acc: 8, grip: 6.8, wb: 3, r: .34, track: .86, ch: 2, cd: 7.6, tone: .75, cols: ['#f7f7f5'] },
   police: { n: 'Police', hw: .9, hl: 2.13, top: 34, acc: 9.4, grip: 7.4, wb: 2.64, r: .31, track: .81, ch: 1.5, cd: 6.9, tone: .85, cols: ['#f4f5f7'] },
 };
 const memo = {};
@@ -73,10 +76,10 @@ export function riderGeo() { const m = new MB(); person(m, 0, .92, -.3, rgb('#d9
 /** Walking person. White clothes take the instance colour. */
 export function walkerGeo(kind) {
   const m = new MB(false, true), pants = kind === 'sari' ? WH : rgb(kind === 'kurta' ? '#e6e0d2' : '#2b3345'), arm = kind === 'shirt' ? SK : WH;
-  if (kind === 'sari') { m.box(0, .06, 0, .46, .95, .36, WH, 0, .74, .62); } else for (const s of [-1, 1]) { m.lw = [s, .86]; m.box(s * .1, .1, 0, .15, .78, .17, pants); m.box(s * .1, .02, .05, .12, .09, .26, DK); }
-  m.lw = [0, 0]; m.box(0, kind === 'kurta' ? .62 : .84, 0, .4, kind === 'kurta' ? .8 : .58, .23, WH, 0, .95, .85); m.box(0, 1.4, 0, .11, .1, .11, SK);
+  if (kind === 'sari') { m.cyl(0, .05, 0, .25, .95, WH, 10, 'y', .155); } else for (const s of [-1, 1]) { m.lw = [s, .86]; m.cyl(s * .1, .1, 0, .062, .78, pants, 7, 'y', .098); m.box(s * .1, .02, .05, .12, .09, .26, DK); }
+  m.lw = [0, 0]; { const y = kind === 'kurta' ? .62 : .84; m.loft([[-.125, [[.1, y + .03], [.15, 1.2], [.1, 1.38]]], [-.09, [[.17, y], [.19, 1.18], [.15, 1.41]]], [.09, [[.17, y], [.19, 1.18], [.15, 1.41]]], [.125, [[.1, y + .03], [.15, 1.2], [.1, 1.38]]]], WH); } m.cyl(0, 1.38, 0, .05, .12, SK, 7);
   m.ball(0, 1.58, 0, .105, .135, .12, HAIR, SK, 8, 6); m.box(0, 1.5, .06, .13, .12, .09, SK); if (kind === 'sari') { m.ball(0, 1.6, -.06, .13, .16, .11, HAIR, HAIR, 7, 5); m.box(.08, .9, .13, .16, .52, .05, rgb('#f0c84a')); }
-  for (const s of [-1, 1]) { m.lw = [-s, 1.38]; m.box(s * .25, .84, 0, .1, .56, .12, arm); if (kind === 'shirt') m.box(s * .25, 1.2, 0, .12, .21, .14, WH); }
+  for (const s of [-1, 1]) { m.lw = [-s, 1.38]; m.cyl(s * .235, .84, 0, .036, .54, arm, 6, 'y', .055); m.ball(s * .235, .81, 0, .042, .06, .045, SK, SK, 6, 4); if (kind === 'shirt') m.cyl(s * .235, 1.17, 0, .068, .22, WH, 7, 'y', .062); }
   return m.geo();
 }
 export function cowGeo() {
@@ -97,6 +100,21 @@ export function treeGeo(kind) {
   m.cyl(0, 0, 0, .2, H, T, 6, 'y', .13); for (const a of [.6, 2.7, 4.7]) { const x = Math.sin(a) * .5, z = Math.cos(a) * .5; m.quad([-.06, H - .7, 0], [.06, H - .7, 0], [x + .05, H + .6, z], [x - .05, H + .6, z], T, [0, 0, 1]); m.quad([x - .05, H + .6, z], [x + .05, H + .6, z], [.06, H - .7, 0], [-.06, H - .7, 0], T, [0, 0, 1]); }
   const N = kind === 3 ? 8 : 9; for (let i = 0; i < N; i++) { const a = i * 2.4, r = i ? .55 + R() * 1.25 : 0, y = H + .5 + (i ? R() * 1.5 : 1.5) * (kind === 3 ? .55 : 1), s = .85 + R() * .55, k = .8 + R() * .35; m.ball(Math.sin(a) * r, y, Math.cos(a) * r, s * 1.08, s * .74, s * 1.08, pal[0].map((q) => q * k), pal[1].map((q) => q * k), 8, 5, .34, R); }
   return m.geo();
+}
+/** Trees and bushes with real leaf outlines, for the better graphics levels. */
+export function leafyGeo(kind, far = false) {
+  const m = new MB(true), R = rng(kind * 31 + 5), T = rgb('#6a5340'), bush = kind === 4, pal = [['#93b04a', '#34491c'], ['#a5c257', '#3d5820'], 0, ['#f0693a', '#74601f'], ['#90ab50', '#3b5022']][kind].map(rgb), H = [3.2, 2.6, 0, 2.7, .1][kind], rx = [2.5, 2.1, 0, 2.5, .85][kind], ry = [1.75, 1.9, 0, 1.15, .6][kind], cy = bush ? .45 : H + ry * .62;
+  const put = (a, b, c, d, n, k, uv) => { const q = [a, b, c, d].map((p, i) => m.v(p[0], p[1], p[2], n[0], n[1], n[2], k[i], uv[i][0], uv[i][1])); m.i.push(q[0], q[1], q[2], q[0], q[2], q[3], q[0], q[2], q[1], q[0], q[3], q[2]); }, W = [[.03, .03], [.06, .03], [.06, .06], [.03, .06]];
+  if (!bush) { const st = m.p.length / 3; m.cyl(0, 0, 0, .21, H + .5, T, far ? 4 : 7, 'y', .12); if (!far) for (const a of [.6, 2.7, 4.7]) { const x = Math.sin(a) * 1.1, z = Math.cos(a) * 1.1; put([-.07, H - .7, 0], [.07, H - .7, 0], [x + .04, H + .9, z], [x - .04, H + .9, z], [0, .3, 1], [T, T, T, T], W); } for (let i = st; i < m.p.length / 3; i++) { m.f[i * 3] = .04; m.f[i * 3 + 1] = .04; } }
+  { const st = m.p.length / 3; m.ball(0, cy, 0, rx * .62, ry * .62, rx * .62, pal[1].map((v) => v * 1.25), pal[1].map((v) => v * .6), 7, 5, .4, R); for (let i = st; i < m.p.length / 3; i++) { m.f[i * 3] = .04; m.f[i * 3 + 1] = .04; } }
+  const N = bush ? (far ? 4 : 9) : far ? 9 : 30, S = bush ? .75 : far ? 2.1 : 1.35;
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i + .5) / N * 1.8, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + R() * .4, d = [Math.sin(a) * r, y, Math.cos(a) * r], k = .72 + R() * .2, c = [d[0] * rx * k, cy + d[1] * ry * k, d[2] * rx * k], s = S * (.8 + R() * .5);
+    let f = [d[0] + (R() - .5) * .9, d[1] + (R() - .5) * .9 + .25, d[2] + (R() - .5) * .9]; const l = Math.hypot(...f) || 1; f = f.map((v) => v / l); let u = [f[2], 0, -f[0]]; const lu = Math.hypot(...u) || 1; u = u.map((v) => v / lu); const w = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]], P = (p, q) => [0, 1, 2].map((e) => c[e] + (u[e] * p + w[e] * q) * s);
+    const nn = [d[0] * .8, d[1] * .7 + .45, d[2] * .8], ln = Math.hypot(...nn), n = nn.map((v) => v / ln), br = .85 + R() * .3, col = (yy) => { const t = Math.max(0, Math.min(1, (yy - cy + ry) / (2 * ry))); return [0, 1, 2].map((e) => (pal[1][e] + (pal[0][e] - pal[1][e]) * t) * br * 1.25); }, A = P(-1, -1), B = P(1, -1), C = P(1, 1), D = P(-1, 1);
+    put(A, B, C, D, n, [col(A[1]), col(B[1]), col(C[1]), col(D[1])], [[.12, .12], [.96, .06], [.96, .96], [.06, .96]]);
+  }
+  const g = m.geo(), f = g.attributes.fuv, uv = new Float32Array(f.count * 2); for (let i = 0; i < f.count; i++) { uv[i * 2] = f.getX(i); uv[i * 2 + 1] = f.getY(i); } g.deleteAttribute('fuv'); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
 }
 export function lampGeo() { const m = new MB(), P = rgb('#8f979c'); m.cyl(0, 0, 0, .1, 7.4, P, 6, 'y', .06); for (const s of [-1, 1]) { m.quad([0, 7.2, -.04], [s * 1.7, 7.75, -.04], [s * 1.7, 7.83, -.04], [0, 7.3, -.04], P); m.quad([s * 1.7, 7.75, .04], [0, 7.2, .04], [0, 7.3, .04], [s * 1.7, 7.83, .04], P); m.box(s * 1.85, 7.7, 0, .7, .12, .24, P); m.box(s * 1.85, 7.66, 0, .6, .05, .2, HEAD, 0, 1, 1, true); } return m.geo(); }
 export function poleGeo() { const m = new MB(), P = rgb('#a39c90'); m.cyl(0, 0, 0, .13, 7.6, P, 6, 'y', .09); m.box(0, 7.0, 0, 1.5, .1, .1, rgb('#55504a')); m.box(0, 6.3, 0, 1.1, .1, .1, rgb('#55504a')); for (const x of [-.65, 0, .65]) m.cyl(x, 7.1, 0, .05, .16, rgb('#f0ece4'), 5); return m.geo(); }

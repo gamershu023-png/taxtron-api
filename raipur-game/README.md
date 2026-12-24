@@ -2,13 +2,29 @@
 
 A free 3D driving game on the real roads of Raipur, DD Nagar to Telibandha. Runs in the browser, no server code.
 
-- `src/` the game (Three.js). `world.js` builds the city near the player, `sim.js` drives everything, `main.js` holds jobs, screens and the loop.
+- `src/` the game (Three.js). `world.js` builds the city near the player, `sim.js` drives everything, `main.js` holds jobs, screens and the loop, `places.js` the 24 places and 7 old shops, `extra.js` the rain, the train and the radio, `post.js` the last picture step on stronger devices.
 - `data/` the map: `map.json` (roads, water, parks, railway) and `buildings.bin` (57,563 boxes, 8 bytes each).
 - `build-map.py` makes `data/` from Overture Maps extracts (release 2026-12-16.0: segment, building, water, land_use, land), taken from the public `overturemaps-us-west-2` bucket for 81.57-81.69 E, 21.205-21.285 N. Needs pyarrow, shapely, numpy.
 - `build.mjs` writes `guard/raipur/`; with a folder name it writes a stand-alone copy there.
 
-What is real: road shapes, names and one-way directions, where buildings stand, lakes, parks, the railway, the 24 named places.
-What is a guess: most building heights, all colours, shops, trees, parked vehicles, cows, which lanes are concrete, and the exact spot and shape of the clock tower, NIT gate, station board, lake flag and statue. Building outlines are simplified to rectangles and trimmed where they overlap a road.
+What is real: road shapes, names and one-way directions, where buildings stand, lakes, parks, the railway, the 24 named places, the names and areas of the 7 old shops.
+What is a guess: most building heights, all colours, shops, trees, parked vehicles, cows, which lanes are concrete, and the exact spot and shape of the clock tower, NIT gate, station board, lake flag and statue. The old shops' fronts, colours and signs are made up; no logo is copied. Building outlines are simplified to rectangles and trimmed where they overlap a road.
 
 Map data © OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings, Microsoft. The files in `data/` are a database derived from it and are available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
-Font: Baloo 2, SIL Open Font License. No brand logos, no real people, nothing taken from another game.
+Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one exception is the public bust of Deendayal Upadhyaya at Gole Chowk, DD Nagar: 3 m round, 1 m high platform with grass, as described by a local), nothing taken from another game.
+
+## Old shops
+Positions from Overture places; ages from public pages, December 2026. No shop has paid for or asked for this.
+
+| Shop | In the game | Source |
+| --- | --- | --- |
+| Madrasi Restaurant, Malviya Road | since 1943 | wanderlog.com, evendo.com |
+| Netaji Hotel, Katora Talab | since 1956 | threebestrated.in |
+| Central Book House, Sadar Bazar | since 1965 | tradeindia.com |
+| Girnar Restaurant, Jaistambh Chowk | since 1971 | wanderlog.com |
+| Manju Mamta Restaurant, MG Road | since 1977 | threebestrated.in |
+| Madhu Sweets, opposite Raj Talkies | about 40 years | wanderlog.com |
+| Anopchand Tilokchand Jewellers, Sadar Bazar | over 60 years | retailjewellerindia.com |
+
+## Quality levels
+Low has no rain sheen, leaves, shadows or picture effects and is for basic phones; mid is the phone default; high adds soft contact shadows. The game steps down by itself when it runs under 27 frames a second.

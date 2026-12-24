@@ -6,27 +6,28 @@ const T = {
   evening: { hi: 'संझा', el: 21, az: 248, top: '#3f86d6', hor: '#ffd9a0', sun: '#ffd09a', si: 4.4, sky: '#b9d2f2', gr: '#c09a70', hi_: 1.5, fog: '#f3d0a2', night: 0, exp: 1.16, cloud: .6 },
   night: { hi: 'रतिहा', el: 48, az: 200, top: '#0a1230', hor: '#3a3550', sun: '#9fb4ff', si: 1.1, sky: '#6474b0', gr: '#5a4a50', hi_: 1.7, fog: '#2c2a40', night: 1, exp: 1.3, cloud: .25 },
 };
+T.rain = { hi: 'पानी गिरत हे', el: 52, az: 150, top: '#6d7c88', hor: '#a9b4b8', sun: '#dfe6ea', si: .7, sky: '#aebcc6', gr: '#6f675c', hi_: 1.75, fog: '#a3afb4', night: 0, wet: 1, exp: 1, cloud: 1.1 };
 export const TIMES = Object.keys(T);
 export class Sky {
   constructor(scene, ren, q) {
     Object.assign(this, { scene, ren, q }); this.hemi = new THREE.HemisphereLight(); this.sun = new THREE.DirectionalLight(); scene.add(this.hemi, this.sun, this.sun.target); this.dir = new THREE.Vector3();
     if (q.shadow) { const s = this.sun; s.castShadow = true; s.shadow.mapSize.set(q.shadow, q.shadow); const c = s.shadow.camera, r = this.r = q.shadow > 1500 ? 95 : 62; c.left = c.bottom = -r; c.right = c.top = r; c.near = 10; c.far = 420; s.shadow.bias = -.0006; s.shadow.normalBias = .06; }
-    this.mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunc: { value: new THREE.Color() }, sun: { value: this.dir }, time: U.time, night: U.night, cl: { value: .5 } },
+    this.mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunc: { value: new THREE.Color() }, sun: { value: this.dir }, time: U.time, night: U.night, cl: { value: .5 }, wet: { value: 0 } },
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform vec3 top, hor, sunc, sun; uniform float time, night, cl;
+      fragmentShader: `varying vec3 d; uniform vec3 top, hor, sunc, sun; uniform float time, night, cl, wet;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-        void main(){ vec3 v = normalize(d); float y = max(v.y, 0.); vec3 c = mix(hor, top, pow(smoothstep(0., .62, y), .62)); float s = max(dot(v, sun), 0.); c += sunc * (pow(s, 9.) * .22 * (1. - night) + pow(s, 900.) * (night > .5 ? 2.5 : 9.) + pow(s, 60.) * .22);
-        if (v.y > .02) { vec2 p = v.xz / (v.y + .16) * 1.5 + time * .004; float f = n(p) * .55 + n(p * 2.3) * .28 + n(p * 5.1) * .17; float k = smoothstep(.52, .86, f) * cl * smoothstep(.02, .2, v.y); c = mix(c, mix(hor * 1.05, vec3(1.) * (1. - night * .8), .55) + sunc * pow(s, 4.) * .3, k); }
+        void main(){ vec3 v = normalize(d); float y = max(v.y, 0.); vec3 c = mix(hor, top, pow(smoothstep(0., .62, y), .62)); float s = max(dot(v, sun), 0.); c += sunc * (pow(s, 9.) * .22 * (1. - night) + (1. - wet) * pow(s, 900.) * (night > .5 ? 2.5 : 9.) + pow(s, 60.) * .22);
+        if (v.y > .02) { vec2 p = v.xz / (v.y + .16) * 1.5 + time * .004; float f = n(p) * .55 + n(p * 2.3) * .28 + n(p * 5.1) * .17; float k = smoothstep(.52 - wet * .35, .86, f) * cl * smoothstep(.02, .2, v.y); c = mix(c, mix(hor * 1.05, vec3(1.) * (1. - night * .8) * (1. - wet * .72), .55) + sunc * pow(s, 4.) * .3, k); }
         if (night > .5 && v.y > .05) { vec2 g = floor(v.xz / (v.y + .3) * 130.); c += step(.9965, h(g)) * h(g + 3.) * .9; } gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), this.mat); this.dome.frustumCulled = false; this.dome.renderOrder = -5; scene.add(this.dome); this.pm = new THREE.PMREMGenerator(ren);
     scene.fog = new THREE.Fog(0xffffff, q.view * .28, q.view);
   }
   set(name, world) {
-    const t = T[this.name = name], e = t.el * Math.PI / 180, a = t.az * Math.PI / 180; this.dir.set(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a)); const u = this.mat.uniforms; u.top.value.set(t.top); u.hor.value.set(t.hor); u.sunc.value.set(t.sun); u.cl.value = t.cloud; U.night.value = t.night;
+    const t = T[this.name = name], e = t.el * Math.PI / 180, a = t.az * Math.PI / 180; this.dir.set(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a)); const u = this.mat.uniforms; u.top.value.set(t.top); u.hor.value.set(t.hor); u.sunc.value.set(t.sun); u.cl.value = t.cloud; U.night.value = t.night; U.wet.value = t.wet || 0; U.hor.value.set(t.hor); U.top.value.set(t.top); U.sun.value.copy(this.dir); U.sunc.value.set(t.sun).multiplyScalar(t.wet ? 0 : 1); u.wet.value = t.wet || 0;
     this.sun.color.set(t.sun); this.sun.intensity = t.si; this.hemi.color.set(t.sky); this.hemi.groundColor.set(t.gr); this.hemi.intensity = t.hi_ * 1.5; this.scene.fog.color.set(t.fog); this.ren.toneMappingExposure = t.exp;
     if (world) { const w = world.waterMat.uniforms; w.sky.value.set(t.hor).lerp(new THREE.Color(t.top), .72); w.deep.value.set(t.night ? '#0a1220' : '#1f4a48'); w.sun.value.copy(this.dir); w.sunc.value.set(t.sun).multiplyScalar(t.night ? .25 : 1); world.boardMat.emissiveIntensity = t.night ? .8 : .1; }
-    const s = new THREE.Scene(), d = this.dome.clone(); d.material = this.mat; s.add(d); const g = new THREE.Mesh(new THREE.CircleGeometry(.98, 24).rotateX(-Math.PI / 2).translate(0, -.12, 0), new THREE.MeshBasicMaterial({ color: t.night ? '#141420' : '#8d7758' })); s.add(g); this.rt?.dispose(); this.rt = this.pm.fromScene(s, .02, .1, 5); this.scene.environment = null; this.env = this.rt.texture; return t.hi;
+    const s = new THREE.Scene(), d = this.dome.clone(); d.material = this.mat; s.add(d); const g = new THREE.Mesh(new THREE.CircleGeometry(.98, 24).rotateX(-Math.PI / 2).translate(0, -.12, 0), new THREE.MeshBasicMaterial({ color: t.night ? '#141420' : '#8d7758' })); s.add(g); this.rt?.dispose(); this.rt = this.pm.fromScene(s, .02, .1, 5); this.scene.environment = null; this.env = this.rt.texture; if (world?.shiny.isMeshStandardMaterial) { world.shiny.envMap = this.env; world.shiny.needsUpdate = true; } return t.hi;
   }
   follow(x, y, z) { if (this.sun.castShadow) { const k = this.r * 2 / this.q.shadow * 8; x = Math.round(x / k) * k; z = Math.round(z / k) * k; } this.sun.target.position.set(x, y, z); this.sun.position.set(x, y, z).addScaledVector(this.dir, 210); }
 }
