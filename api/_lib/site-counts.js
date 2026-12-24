@@ -12,6 +12,7 @@
  */
 import crypto from "node:crypto";
 import { VENDOR } from "../../middleware.js";
+import { isAllowedOrigin } from "./cors.js";
 import { getAdminDb } from "./firebase-admin.js";
 import { enforceRateLimit, safeEqual } from "./security.js";
 
@@ -43,6 +44,9 @@ export async function handleCount(req, res, { now = Date.now(), increment } = {}
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "GET") return readCounts(req, res, now);
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
+
+  // Browsers always name the page's site on a POST. Without ours it is a script or another website, so don't count it.
+  if (!isAllowedOrigin(req.headers?.origin)) return res.status(204).end();
 
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }

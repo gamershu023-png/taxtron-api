@@ -56,9 +56,9 @@ const razorpay = async (url, init) => {
   if (act === "capture") { assert.equal(body.amount, hit.amount); hit.status = "captured"; return json(hit); }
   return json(hit);
 };
-async function call(body) {
+async function call(body, headers = {}) {
   const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(d) { this.data = d; return this; }, end() { return this; } };
-  await handler({ method: "POST", url: "/api/dpdp", query: { action: "dpdp" }, headers: {}, body, _skipRateLimit: true, _fetchImpl: razorpay }, res);
+  await handler({ method: "POST", url: "/api/dpdp", query: { action: "dpdp" }, headers, body, _skipRateLimit: true, _fetchImpl: razorpay }, res);
   return { status: res.code, ...res.data };
 }
 const sign = (o, p) => crypto.createHmac("sha256", "secret").update(`${o}|${p}`).digest("hex");
@@ -104,6 +104,8 @@ payments.pay_FFFFFFFFFF.created_at -= 100 * 86400;
 assert.equal((await call({ op: "restore", paymentId: "pay_FFFFFFFFFF", contact: "9876543210" })).code, "EXPIRED");
 payments.pay_FFFFFFFFFF.email = "void@razorpay.com";
 assert.equal((await call({ op: "restore", paymentId: "pay_FFFFFFFFFF", contact: "void@razorpay.com" })).code, "NOT_FOUND", "Razorpay's filler email opens nothing");
+for (const origin of ["https://spam.example", "https://belvoid.com.spam.example"]) assert.equal((await call({ op: "order", plan: "single" }, { origin })).code, "FOREIGN_SITE", "other websites can't open orders");
+assert.ok((await call({ op: "order", plan: "single" }, { origin: "https://belvoid.com" })).orderId);
 process.env.DPDP_SALES_PAUSED = "1";
 assert.equal((await call({ op: "order", plan: "single" })).code, "PAUSED");
 assert.equal((await call({ op: "nope" })).code, "BAD_OP");

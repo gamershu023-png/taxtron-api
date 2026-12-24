@@ -40,6 +40,12 @@ export function isAllowedOrigin(origin) {
   return ALLOWED_ORIGIN_PATTERNS.some((rx) => rx.test(clean));
 }
 
+/** The request comes from a page on another website. No Origin (native apps, scripts) or "null" (privacy tools) is not proof of that. */
+export function isForeignPage(req) {
+  const origin = String(req?.headers?.origin || "").trim();
+  return Boolean(origin) && origin !== "null" && !isAllowedOrigin(origin);
+}
+
 /**
  * Apply standardized CORS headers on a Vercel API response.
  * Supports both `setCors(req, res, opts)` and legacy `setCors(res)` signatures.
