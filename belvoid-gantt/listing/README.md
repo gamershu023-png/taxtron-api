@@ -42,6 +42,7 @@ truthfully and they say less clearly: preview before Jira changes, one-click und
    the listing is approved.
 6. In the developer console, turn on sharing. The app is already in the Belvoid developer space.
 7. Create the listing on marketplace.atlassian.com under the partner Belvoid, choose Forge app, paste from this folder.
+   Reload after each save: a failed save can keep the old values without a message.
 8. Submit and watch bliss@belvoid.com. Review took "10 to 15 business days" in Atlassian's guidelines.
 9. After approval: set `REVIEW_URL` in `ReviewBanner.tsx` and `GANTT_LISTING` in `scripts/site-products.mjs` to the listing's address, then run `node scripts/build-guard.mjs`. The home page, all menus and the Gantt pages change with it.
 

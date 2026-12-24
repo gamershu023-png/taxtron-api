@@ -1,6 +1,6 @@
 {
   "appName": "Belvoid Gantt: Critical Path & Baselines for Jira",
-  "tagline": "Move one task, see everything it delays, and check the whole list of changes before anything reaches Jira.",
+  "tagline": "Gantt chart for Jira with critical path and baselines. Check every date change before it is saved, and undo it.",
   "summary": "Gantt chart for Jira Cloud with critical path, auto-scheduling, baselines and workload. Changes wait for your OK, and the last Apply can be undone. Runs inside Atlassian, with no external servers.",
   "moreDetails": "Open a project, board, filter or JQL. The plan is there without setup, from the dates and Blocks links you already have.\n\n- Drag, resize and link bars; dependent issues follow across weekends and holidays\n- Preview every date change, then apply. Issues changed by others meanwhile are left alone\n- Undo the last Apply with one click\n- Auto-plan gives issues without dates a first schedule from links, estimates and assignees\n- Critical path and slack, also on the Jira issue\n- Up to 10 baselines per view, with slip in work days\n- Hours per person and day from remaining estimates\n- PNG, PDF and CSV export, dark mode, keyboard control\n\nThe app has no external servers. It reads and writes issues with each user's own Jira permissions.\n\nLimits: up to 2,500 issues in one chart. Jira stores no lag on links. No Data Center version and no Microsoft Project import.",
   "highlights": [

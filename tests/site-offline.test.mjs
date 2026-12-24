@@ -164,7 +164,7 @@ for (const f of ["sample-before.pdf", "sample-after.pdf"]) assert.ok(existsSync(
   const [on, files] = run({ GANTT_LISTING: url });
   for (const f of files) {
     assert.ok(on[f].includes('<a href="/gantt">'), f + " links Belvoid Gantt after the launch");
-    assert.doesNotMatch(on[f], /It isn't out yet|In final testing|Not released yet|Planned prices/, f + " is up to date after the launch");
+    assert.doesNotMatch(on[f], /It isn't out yet|Not on the Atlassian Marketplace yet|Not released yet|Planned prices/, f + " is up to date after the launch");
   }
   for (const f of ["index.html", "gantt/index.html"]) assert.ok(on[f].includes(`href="${url}"`), f + " links the listing");
   assert.match(on["index.html"], /id="gantt"/);

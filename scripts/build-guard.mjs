@@ -165,7 +165,7 @@ const BRANDS = {
       ["/gantt/privacy", "Privacy", "hide-sm"]
     ],
     cta: ["/gantt/docs#support", "Contact"],
-    intro: `Gantt chart and critical path for Jira Cloud, by Belvoid, an independent vendor in India.${GANTT_LISTING ? "" : " In final testing, not released yet."}`,
+    intro: `Gantt chart and critical path for Jira Cloud, by Belvoid, an independent vendor in India.${GANTT_LISTING ? "" : " Not on the Atlassian Marketplace yet."}`,
     columns: [
       `<div><p class="foot-h">Product</p><a href="/gantt#features">Features</a><a href="/gantt#prices">Prices</a><a href="/gantt/docs">Guide</a><a href="/gantt/docs#limits">Known limits</a></div>`,
       `<div><p class="foot-h">Policies</p><a href="/gantt/privacy">Privacy policy</a><a href="/gantt/terms">Terms</a></div>`,
@@ -1203,7 +1203,7 @@ Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Manageme
 
 ${PAGES.filter((p) => !p.brand).map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
-## Belvoid Gantt, a second app for Jira Cloud${GANTT_LISTING ? "" : " (in final testing, not released)"}
+## Belvoid Gantt, a second app for Jira Cloud${GANTT_LISTING ? "" : " (not on the Atlassian Marketplace yet)"}
 
 ${GANTT_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 

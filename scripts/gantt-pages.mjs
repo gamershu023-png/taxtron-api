@@ -6,7 +6,7 @@ const UPDATED = "23 December 2026";
 const MAIL = "bliss@belvoid.com";
 const mail = (subject, text = MAIL) => `<a href="mailto:${MAIL}?subject=${encodeURIComponent(subject)}">${text}</a>`;
 
-const STATUS = GANTT_LISTING ? "" : `<div class="callout"><strong>Not released yet.</strong> Belvoid Gantt is in final testing and is not on the Atlassian Marketplace so far. Prices are planned and can change before release. To hear when it is out, email ${mail("Belvoid Gantt release")}.</div>`;
+const STATUS = GANTT_LISTING ? "" : `<div class="callout"><strong>Not released yet.</strong> Belvoid Gantt is not on the Atlassian Marketplace so far. Prices are planned and can change before release. To hear when it is out, email ${mail("Belvoid Gantt release")}.</div>`;
 
 const page = (key, path, name, title, description) => ({ key: "gantt-" + key, file: `gantt/${key}.html`, path, name, title: `${title} | Belvoid Gantt`, description, brand: "gantt", updated: UPDATED, lastmod: "2026-12-23" });
 export const GANTT_PAGES = [
@@ -41,7 +41,7 @@ ${productHero("gantt", {
   heading: "See what a delay does before it reaches Jira.",
   lead: "Belvoid Gantt turns your Jira issues into a plan you can move. Drag one task, watch everything that depends on it follow, check the list of changes, and only then apply it.",
   cta: `${GANTT_LISTING ? `<a class="btn btn-solid" href="${GANTT_LISTING}">Get it on the Marketplace</a>` : `<a class="btn btn-solid" href="mailto:${MAIL}?subject=${encodeURIComponent("Belvoid Gantt release")}">Tell me when it is out</a>`}<a class="btn btn-line" href="/gantt/docs">Read the guide</a>`,
-  note: GANTT_LISTING ? "Free for up to 10 users." : "In final testing. Not on the Atlassian Marketplace yet."
+  note: GANTT_LISTING ? "Free for up to 10 users." : "Not on the Atlassian Marketplace yet."
 })}
 
 <section class="tint" id="features"><div class="wrap">
