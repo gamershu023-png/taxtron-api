@@ -59,6 +59,10 @@
       "destination": "/api/export-payment?action=dpdp"
     },
     {
+      "source": "/api/labels",
+      "destination": "/api/export-payment?action=labels"
+    },
+    {
       "source": "/api/count",
       "destination": "/api/export-payment?action=count"
     },
@@ -149,6 +153,15 @@
     },
     {
       "source": "/dpdp/(.+)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self'; worker-src 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/labels((?!/make$).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",

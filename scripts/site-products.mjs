@@ -1,6 +1,7 @@
 // The list of Belvoid products, used by every page of belvoid.com: the product menu in the header, the footer,
 // the coloured top of each product's pages, and the home page. To add a product, add it here, add its menu and
 // footer to BRANDS in build-guard.mjs, and give it a panel in home-page.mjs.
+import { code128 } from "../guard/labels/core.js";
 import { sriYantraSvg } from "./guard-yantra.mjs";
 
 // The product logos, drawn in scripts/logo-marks.mjs. The colours are .c-<key> in guard/guard.css.
@@ -10,7 +11,8 @@ export const PRODUCTS = [
   { key: "guard", name: "Belvoid Guard", short: "Guard", path: "/guard", what: "Private data out of Jira" },
   { key: "pdf", name: "PDF repair", short: "PDF repair", path: "/pdf-repair", what: "PDFs a screen reader can read" },
   { key: "dpdp", name: "DPDP Pack", short: "DPDP Pack", path: "/dpdp", what: "Privacy papers for Indian businesses" },
-  { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" }
+  { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" },
+  { key: "labels", name: "Belvoid Labels", short: "Labels", path: "/labels", what: "Printed labels from a spreadsheet" }
 ];
 
 const YANTRA = sriYantraSvg({ cls: "yantra", label: "Sri Yantra, the Belvoid emblem" });
@@ -19,6 +21,7 @@ const swap = (before, token) => `<span class="v-off">${before}</span><span class
 const tag = (text, left, top) => `<b class="v-on" style="left:${left}%;top:${top}%">${text}</b>`;
 
 /** A working picture of each product. The switches are plain CSS, so they work without scripts. */
+const BARS = (() => { let x = 0; const b = code128("KRT-BLU-M"), d = b.map((n, i) => { const p = i % 2 ? "" : `M${x} 0h${n}v30h-${n}z`; x += n; return p; }).join(""); return `<svg viewBox="0 0 ${x} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`; })();
 export const VISUALS = {
   guard: () => `<div class="viz">
       <div class="issue">
@@ -46,6 +49,12 @@ export const VISUALS = {
       <div class="reel"><video class="loop" muted loop playsinline preload="none" width="960" height="540" poster="/guard/home/clips.jpg" aria-label="Short silent clips from three launch videos"><source src="/guard/home/clips.mp4" type="video/mp4"></video>
         <button type="button" class="loop-btn" hidden>Pause</button></div>
       <p class="viz-note">Silent clips from the videos for our own products. <a href="/launch-videos#samples">Play them with sound</a>.</p>
+    </div>`,
+  labels: () => `<div class="viz">
+      <div class="lab"><div class="lab-list"><p>Your list</p><table><tr><td>Cotton kurta</td><td>₹799</td></tr><tr><td>Brass diya</td><td>₹349</td></tr><tr><td>Masala chai</td><td>₹180</td></tr></table></div>
+        <div class="lab-sheet">${[["Cotton kurta", "₹799"], ["Brass diya", "₹349"], ["Masala chai", "₹180"]].flatMap((x) => [x, x]).map(([n, p]) => `<span><b>${n}</b>${p}<i class="v-on">${BARS}</i></span>`).join("")}</div></div>
+      ${toggle("Add barcodes", true)}
+      <p class="viz-note">Made-up products and prices.</p>
     </div>`
 };
 
