@@ -10,7 +10,8 @@ export const PRODUCTS = [
   { key: "guard", name: "Belvoid Guard", short: "Guard", path: "/guard", what: "Private data out of Jira" },
   { key: "pdf", name: "PDF repair", short: "PDF repair", path: "/pdf-repair", what: "PDFs a screen reader can read" },
   { key: "dpdp", name: "DPDP Pack", short: "DPDP Pack", path: "/dpdp", what: "Privacy papers for Indian businesses" },
-  { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" }
+  { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" },
+  { key: "tiffin", name: "Belvoid Tiffin", short: "Tiffin", path: "/tiffin", what: "Daily count and bills for tiffin services" }
 ];
 
 const YANTRA = sriYantraSvg({ cls: "yantra", label: "Sri Yantra, the Belvoid emblem" });
@@ -46,11 +47,19 @@ export const VISUALS = {
       <div class="reel"><video class="loop" muted loop playsinline preload="none" width="960" height="540" poster="/guard/home/clips.jpg" aria-label="Short silent clips from three launch videos"><source src="/guard/home/clips.mp4" type="video/mp4"></video>
         <button type="button" class="loop-btn" hidden>Pause</button></div>
       <p class="viz-note">Silent clips from the videos for our own products. <a href="/launch-videos#samples">Play them with sound</a>.</p>
-    </div>`
+    </div>`,
+  tiffin: (lang = "en") => { const w = lang === "hi" ? ["कल के टिफ़िन", "दोपहर", "रात", "नेहा", "चाहिए", "नहीं चाहिए", "इस महीने", "नेहा का कल दोपहर का टिफ़िन बंद करें", "बने हुए नाम और दाम।"] : ["Tiffins for tomorrow", "Lunch", "Dinner", "Neha", "Coming", "Skipped", "This month", "Neha skips tomorrow's lunch", "Made-up names and prices."];
+    return `<div class="viz"${lang === "hi" ? ' lang="hi"' : ""}>
+      <div class="tcard"><p>${w[0]}</p><div class="tnums"><div><span>${w[1]}</span><b><span class="v-off">42</span><span class="v-on">41</span></b></div><div><span>${w[2]}</span><b>38</b></div></div>
+        <div class="trow"><span><b>${w[3]}</b>${w[1]}</span><em class="v-off">${w[4]}</em><em class="v-on no">${w[5]}</em></div>
+        <div class="trow"><span><b>${w[3]}</b>${w[6]}</span><strong><span class="v-off">₹2,460</span><span class="v-on">₹2,400</span></strong></div></div>
+      ${toggle(w[7], false)}
+      <p class="viz-note">${w[8]}</p>
+    </div>`; }
 };
 
 /** The coloured top of a product page: words on one side, the product at work on the other, the Sri Yantra behind it. */
-export const productHero = (key, { pill = "", heading, lead, cta, note = "" }) => `
+export const productHero = (key, { pill = "", heading, lead, cta, note = "", lang }) => `
 <section class="phero c-${key}">
   <div class="wrap">
     <div class="phero-text">
@@ -60,6 +69,6 @@ export const productHero = (key, { pill = "", heading, lead, cta, note = "" }) =
       <div class="cta">${cta}</div>
       ${note ? `<p class="note">${note}</p>` : ""}
     </div>
-    <div class="stage"><div class="stage-yantra">${YANTRA}</div>${VISUALS[key]()}</div>
+    <div class="stage"><div class="stage-yantra">${YANTRA}</div>${VISUALS[key](lang)}</div>
   </div>
 </section>`;

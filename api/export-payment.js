@@ -28,6 +28,7 @@ import {
   describeAutopay
 } from "./_lib/byok-pass.js";
 import { handleDpdp } from "./_lib/dpdp-shop.js";
+import { handleTiffin } from "./_lib/tiffin.js";
 import { handleCount } from "./_lib/site-counts.js";
 import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, reverseAiTopUp } from "./_lib/ai-balance.js";
 
@@ -41,6 +42,7 @@ import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, rever
  *   GET  /api/credit-packs          -> ?action=packs          (public price list)
  *   POST /api/autopay               -> ?action=autopay        (signed-in user: {op:"status"|"cancel"})
  *   POST /api/dpdp                  -> ?action=dpdp           (DPDP Pack shop, no account: api/_lib/dpdp-shop.js)
+ *   POST /api/tiffin                -> ?action=tiffin         (Belvoid Tiffin, own sign-in cookie: api/_lib/tiffin.js)
  *   GET, POST /api/count            -> ?action=count          (belvoid.com daily visit totals: api/_lib/site-counts.js)
  *
  * Trust rules:
@@ -999,6 +1001,7 @@ function resolveAction(req, body) {
   const urlStr = String(req.url || "").toLowerCase();
   if (urlStr.includes("razorpay-webhook")) return "webhook";
   if (urlStr.includes("/api/dpdp")) return "dpdp";
+  if (urlStr.includes("/api/tiffin")) return "tiffin";
   if (urlStr.includes("/api/count")) return "count";
   if (urlStr.includes("/api/autopay")) return "autopay";
   if (urlStr.includes("credit-packs")) return "packs";
@@ -1036,6 +1039,10 @@ export default async function handler(req, res) {
 
     if (preAction === "dpdp") {
       return await handleDpdp(req, body, res, { api: (method, path, data) => razorpayApi(req, method, path, data), keys: razorpayKeys });
+    }
+
+    if (preAction === "tiffin") {
+      return await handleTiffin(req, body, res, { api: (method, path, data) => razorpayApi(req, method, path, data), keys: razorpayKeys });
     }
 
     if (

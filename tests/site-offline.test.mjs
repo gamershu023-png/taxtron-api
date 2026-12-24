@@ -62,6 +62,8 @@ assert.equal(api.status, 503);
 assert.equal((await api.json()).code, "SITE_OFFLINE");
 assert.equal(req("/api/create-export-order", { method: "POST" }).status, 503);
 assert.ok(pass(req("/api/dpdp", { method: "POST" })), "the DPDP Pack shop is open");
+assert.ok(pass(req("/api/tiffin", { method: "POST" })), "the tiffin app is open");
+assert.ok(!pass(req("/api/export-payment?action=tiffin", { method: "POST" })));
 assert.ok(pass(req("/api/count", { method: "POST" })), "visit totals are open");
 assert.equal(target(req("/numbers")), "/guard/numbers.html");
 assert.ok(!pass(req("/api/export-payment?action=dpdp", { method: "POST" })));
@@ -101,7 +103,7 @@ for (const name of [...PAGES.map((p) => p.file), "404.html"]) {
 assert.match(OUTPUTS["guard.html"], /Submitted to the Atlassian Marketplace\. Pending review\./);
 // The home page shows every product, and every page links to all of them.
 const { PRODUCTS } = await import("../scripts/site-products.mjs");
-assert.deepEqual(PRODUCTS.map((p) => p.path), ["/guard", "/pdf-repair", "/dpdp", "/launch-videos"]);
+assert.deepEqual(PRODUCTS.map((p) => p.path), ["/guard", "/pdf-repair", "/dpdp", "/launch-videos", "/tiffin"]);
 for (const p of PRODUCTS) {
   assert.ok(OUTPUTS["index.html"].includes(`id="${p.key}"`) && OUTPUTS["index.html"].includes(`href="#${p.key}"`), p.name + " has a panel on the home page");
   for (const x of PAGES) assert.ok(OUTPUTS[x.file].includes(`<a href="${p.path}">`), x.file + " links " + p.name);
@@ -125,10 +127,18 @@ for (const p of PAGES) assert.equal(target(req(p.path)), "/guard/" + p.file, p.p
 // Sitemap lists every page; every internal link points at a real page or anchor.
 for (const p of PAGES) assert.match(OUTPUTS["sitemap.xml"], new RegExp(`<loc>https://belvoid.com${p.path}</loc>`), p.path);
 const ids = Object.fromEntries(PAGES.map((p) => [p.path, new Set([...OUTPUTS[p.file].matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))]));
+// The tiffin app's own screens are not pages to read: they stay out of search and the sitemap.
+const SCREENS = { "/tiffin/app": "app", "/tiffin/login": "login", "/tiffin/plan": "plan", "/t": "my", "/k": "kitchen" };
+for (const [path, name] of Object.entries(SCREENS)) {
+  assert.equal(target(req(path)), `/guard/tiffin/${name}.html`, path + " is routed");
+  assert.match(OUTPUTS[`tiffin/${name}.html`], /<meta name="robots" content="noindex/, path + " stays out of search");
+  assert.ok(!OUTPUTS["sitemap.xml"].includes(`belvoid.com${path}<`), path + " is not in the sitemap");
+}
 for (const p of PAGES) {
   for (const [, href] of OUTPUTS[p.file].matchAll(/href="(\/[^"]*)"/g)) {
     if (href.startsWith("/guard/") || href.startsWith("/legacy/")) continue;
     const [full, hash] = href.split("#"), path = full.split("?")[0];
+    if (SCREENS[path]) { assert.ok(!hash || hash === "demo", `${p.file}: ${href} opens the app or its demo`); continue; }
     assert.ok(ids[path || "/"], `${p.file}: link ${href} goes to a page that exists`);
     if (hash) assert.ok(ids[path || "/"].has(hash), `${p.file}: anchor ${href} exists`);
   }
@@ -224,13 +234,14 @@ for (const scope of ["read:jira-work", "write:jira-work", "manage:jira-configura
   assert.equal(OUTPUTS["docs.html"].includes("<code>" + scope + "</code></td>"), inApp, scope + " in docs matches manifest");
 }
 
-// Every page may run only belvoid.com's own scripts. /dpdp is the exception: it opens Razorpay's payment window.
+// Every page may run only belvoid.com's own scripts. The exceptions open Razorpay's payment window or Google's sign-in window.
+const OUTSIDE = ["/dpdp", "/tiffin/plan", "/tiffin/login"];
 const RULES = JSON.parse(readFileSync(join(ROOT, "vercel.json"), "utf8")).headers.filter((h) => !h.has);
 for (const path of Object.keys(VENDOR).filter((p) => !/\.(txt|xml|html)$/.test(p))) {
   let csp = "";
   for (const h of RULES) if (new RegExp(`^${h.source}$`).test(path)) csp = h.headers.find((x) => x.key === "Content-Security-Policy")?.value || csp;
   assert.ok(csp.includes("frame-ancestors 'self'"), path);
-  assert.equal(csp.includes("script-src 'self';"), path !== "/dpdp", "script rule on " + path);
+  assert.equal(csp.includes("script-src 'self';"), !OUTSIDE.includes(path), "script rule on " + path);
 }
 
 function fakeRes() {

@@ -10,6 +10,8 @@ import { PDF_PAGES, pdfRepairPages } from "./pdf-repair-pages.mjs";
 import { PLANS as DPDP_PLANS } from "../api/_lib/dpdp-plans.js";
 import { VIDEO_PAGES, launchVideoPages } from "./launch-video-pages.mjs";
 import { DPDP_PAGES, dpdpPages } from "./dpdp-pages.mjs";
+import { TIFFIN_PAGES, tiffinPages, tiffinScreens } from "./tiffin-pages.mjs";
+import { TIFFIN_PLANS } from "../api/_lib/tiffin-plans.js";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
 import { PRODUCTS, productHero, icon } from "./site-products.mjs";
 import { HOME_PAGE, ABOUT_PAGE, homePage, aboutPage } from "./home-page.mjs";
@@ -39,7 +41,8 @@ export const PAGES = [
   { key: "terms", file: "terms.html", path: "/terms", name: "Terms", title: "End user license agreement and terms | Belvoid Guard", description: "Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use." },
   ...PDF_PAGES,
   ...DPDP_PAGES,
-  ...VIDEO_PAGES
+  ...VIDEO_PAGES,
+  ...TIFFIN_PAGES
 ];
 const P = Object.fromEntries(PAGES.map((p) => [p.key, p]));
 const NOT_FOUND = { key: "404", path: "/404", name: "Not found", brand: "home", title: "Page not found | Belvoid", description: "This page doesn't exist on belvoid.com.", noindex: true };
@@ -152,12 +155,31 @@ const BRANDS = {
     fine: [
       `© 2026 Belvoid.`
     ]
+  },
+  tiffin: {
+    site: "Belvoid Tiffin", root: "/tiffin",
+    nav: [
+      ["/tiffin#price", "Price"],
+      ["/tiffin/help", "Help", "hide-sm"],
+      ["/tiffin/hindi", "हिन्दी"],
+      ["/tiffin/login", "Sign in"]
+    ],
+    cta: ["/tiffin/app#demo", "Try the demo"],
+    intro: `The daily count, skipped meals and accounts for tiffin services and messes in India. Made by Belvoid, an independent business in India.`,
+    columns: [
+      `<div><p class="foot-h">App</p><a href="/tiffin/app#demo">Owner's demo</a><a href="/t#demo">Customer's demo</a><a href="/tiffin#price">Price</a><a href="/tiffin/hindi" lang="hi">हिन्दी</a></div>`,
+      `<div><p class="foot-h">Policies</p><a href="/tiffin/terms">Terms</a><a href="/tiffin/terms#refunds">Refunds</a><a href="/tiffin/terms#auto">Cancellation</a><a href="/tiffin/privacy">Privacy</a></div>`,
+      `<div><p class="foot-h">Help</p><a href="/tiffin/help">How it works</a><a href="/tiffin/terms#contact">Contact</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid. WhatsApp and Google are trademarks of their owners, who have nothing to do with this app.`
+    ]
   }
 };
 
 const productLinks = (size) => PRODUCTS.map((p) => `<a href="${p.path}">${icon(p.key, size)}<span><b>${p.name}</b><span>${p.what}</span></span></a>`).join("");
 const APPS = `<details class="apps"><summary aria-label="All Belvoid products"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => `<circle cx="${x}" cy="${y}" r="2"/>`)).join("")}</svg></summary><div class="apps-menu">${productLinks(36)}<a class="apps-all" href="/">Belvoid home</a></div></details>`;
-const OG = { guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720] };
+const OG = { guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720], tiffin: ["home/og-tiffin.png", "Belvoid Tiffin: know how many tiffins to cook, before you cook."] };
 
 function layout(page, body, { faq } = {}) {
   const key = page.brand || "guard", brand = BRANDS[key], { site, root } = brand;
@@ -176,6 +198,8 @@ function layout(page, body, { faq } = {}) {
     graph.push({ "@type": "Service", name: "Launch videos", serviceType: "Software launch video production", description: page.description, url: SITE + page.path, provider: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", name: "One 30-second video, first five clients", price: "149", priceCurrency: "USD" } });
   } else if (page.path === "/dpdp") {
     graph.push({ "@type": "Product", name: "DPDP Pack", description: page.description, url: SITE + page.path, brand: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: String(DPDP_PLANS.single.paise / 100), priceCurrency: "INR", availability: "https://schema.org/InStock", url: SITE + "/dpdp#price" } });
+  } else if (page.path === "/tiffin") {
+    graph.push({ "@type": "SoftwareApplication", name: "Belvoid Tiffin", applicationCategory: "BusinessApplication", operatingSystem: "Any modern browser", inLanguage: ["hi", "en"], description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" }, offers: [{ "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" }, { "@type": "Offer", name: "Monthly", price: String(TIFFIN_PLANS.month.paise / 100), priceCurrency: "INR" }] });
   } else if (!page.noindex) {
     if (page.key === "pdf-checker") graph.push({ "@type": "WebApplication", name: "Belvoid PDF checker", applicationCategory: "UtilitiesApplication", operatingSystem: "Any modern browser", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } });
     graph.push({ "@type": "BreadcrumbList", itemListElement: [
@@ -626,7 +650,7 @@ ${PRE_RELEASE}
 const privacy = docPage(P.privacy, {
   eyebrow: "Privacy policy",
   heading: "Your Jira content stays inside Atlassian.",
-  intro: "This policy covers the Belvoid Guard app for Jira Cloud and this website, belvoid.com. In short: the app processes your Jira data only inside Atlassian's Forge platform, and this website sets no cookies.",
+  intro: "This policy covers the Belvoid Guard app for Jira Cloud and this website, belvoid.com. In short: the app processes your Jira data only inside Atlassian's Forge platform, and the Belvoid Guard pages of this website set no cookies.",
   toc: [["who", "Who we are"], ["app", "The Guard app"], ["subprocessors", "Subprocessors"], ["marketplace", "Marketplace and billing data"], ["website", "This website"], ["support", "Support emails"], ["rights", "Your rights"], ["changes", "Changes"], ["studio", "Belvoid Studio customers"]],
   content: `
 <h2 id="who">Who we are</h2>
@@ -657,7 +681,7 @@ const privacy = docPage(P.privacy, {
 <p>Once Guard is on the Atlassian Marketplace, Atlassian handles purchases and billing. Atlassian shares licensing details with vendors, such as your site address, license tier and the technical and billing contacts on the license. We use them only to provide the app, support and licensing, and to send essential notices about the app. We don't sell them or use them for advertising.</p>
 
 <h2 id="website">This website</h2>
-<p>belvoid.com sets no cookies and loads no advertising or outside analytics scripts. Fonts and styles are served from belvoid.com itself. Our host keeps standard server logs for security and reliability for a limited time.</p>
+<p>belvoid.com loads no advertising or outside analytics scripts. Fonts and styles are served from belvoid.com itself. The pages set no cookies, except one that keeps you signed in if you use <a href="/tiffin/privacy#device">Belvoid Tiffin</a>. Our host keeps standard server logs for security and reliability for a limited time.</p>
 <p>We count what happens on this site with our own small counter, to learn which pages are useful. For each day and page it stores totals: visits, pages opened, clicks on buy, email and phone links, videos played, and that a free tool was used. For a visit from another site it adds one to that site's name, such as Google, or to "other". It stores no IP address, device ID, browser details, file or typed text, so the totals can't be linked to you. To stop abuse, a scrambled form of your IP address is held briefly in memory and is not saved. The totals are kept in a Google Firebase database. If your browser sends a Do Not Track or Global Privacy Control signal, we don't count you at all.</p>
 
 <h2 id="support">Support emails</h2>
@@ -1169,7 +1193,7 @@ ${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${p.lastmod || "2
 
 const LLMS = `# Belvoid
 
-> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack and launch videos.
+> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack, launch videos and Belvoid Tiffin, an app for tiffin services.
 
 ${[HOME_PAGE, ABOUT_PAGE].map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
@@ -1190,6 +1214,10 @@ ${VIDEO_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).j
 ## DPDP Pack, privacy papers for small businesses in India
 
 ${DPDP_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
+## Belvoid Tiffin, an app for tiffin services and messes in India
+
+${TIFFIN_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
 Contact: ${SUPPORT}
 `;
@@ -1227,6 +1255,8 @@ const RAW = {
   ...pdfRepairPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   ...launchVideoPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   ...dpdpPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
+  ...tiffinPages({ layout, docPage }),
+  ...tiffinScreens(),
   "robots.txt": ROBOTS,
   "sitemap.xml": SITEMAP,
   "llms.txt": LLMS

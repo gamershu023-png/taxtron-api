@@ -1,8 +1,8 @@
 # Belvoid
 
-> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack and launch videos.
+> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack, launch videos and Belvoid Tiffin, an app for tiffin services.
 
-- [Belvoid: Jira privacy, PDF repair, DPDP papers and launch videos](https://belvoid.com/): An app that hides private data in Jira, PDF repair for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software.
+- [Belvoid: Jira privacy, PDF repair, DPDP papers, videos, tiffin](https://belvoid.com/): An app that hides private data in Jira, PDF repair for screen readers, DPDP papers for Indian businesses, launch videos, and an app for tiffin services.
 - [About and contact | Belvoid](https://belvoid.com/about): Who runs Belvoid, what it makes, how to reach us, and where to find the terms, privacy and refund policy for each product.
 
 ## Belvoid Guard, an app for Jira Cloud
@@ -66,5 +66,13 @@ Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Manageme
 - [DPDP Act checklist for small businesses and CAs | Belvoid](https://belvoid.com/dpdp/checklist): A ten-point DPDP checklist a CA or adviser can go through with a small business client before 13 May 2027, with the section or rule for each.
 - [DPDP Pack terms, refunds and delivery | Belvoid](https://belvoid.com/dpdp/terms): Terms for the DPDP Pack: what you get, instant online delivery, 7-day refund, and what the papers do not promise.
 - [DPDP Pack privacy notice | Belvoid](https://belvoid.com/dpdp/privacy): What the DPDP Pack does with your answers and payment. Your answers are not stored on our server.
+
+## Belvoid Tiffin, an app for tiffin services and messes in India
+
+- [Tiffin service app: daily count, skips and bills | Belvoid](https://belvoid.com/tiffin): For tiffin centres and messes in India. Customers skip a meal from a link, you see the exact count, and bills add up by themselves. Free for 15 customers.
+- [टिफ़िन सेवा और मेस का ऐप: गिनती, छुट्टी और हिसाब | Belvoid](https://belvoid.com/tiffin/hindi): ग्राहक लिंक से टिफ़िन बंद करें, आपको पक्की गिनती मिले और हिसाब अपने आप बने। 15 ग्राहक तक मुफ़्त।
+- [Help | Belvoid Tiffin](https://belvoid.com/tiffin/help): How to set up Belvoid Tiffin, add customers, set cut-off times, take payments and send the kitchen list, in Hindi and English.
+- [Terms, refunds and cancellation | Belvoid Tiffin](https://belvoid.com/tiffin/terms): Terms for Belvoid Tiffin: the free plan, ₹199 a month, how to turn auto-pay off, and refunds within 7 days.
+- [Privacy notice | Belvoid Tiffin](https://belvoid.com/tiffin/privacy): What Belvoid Tiffin stores about tiffin services and their customers, who can see it, and how to have it deleted.
 
 Contact: bliss@belvoid.com

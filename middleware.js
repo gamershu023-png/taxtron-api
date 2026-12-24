@@ -10,7 +10,7 @@
  *     (noindex), with the assets those pages need.
  *   - Every other page (Studio, edit, create, explore, tools, books, proof, ...) answers 410 Gone with
  *     X-Robots-Tag: noindex, nofollow, so search engines drop the consumer pages.
- *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop), /api/count (visit totals) and the Razorpay webhook, which must keep working so refunds
+ *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop), /api/tiffin (Belvoid Tiffin), /api/count (visit totals) and the Razorpay webhook, which must keep working so refunds
  *     and auto-pay stop/cancel events from earlier Studio customers are still recorded.
  *
  * ENABLE_LEGACY_SITE=1 (Vercel env) switches back to the old behaviour: the consumer site, still paused by
@@ -53,6 +53,10 @@ export const VENDOR = {
     "property-and-travel-agents", "accountants-and-offices", "consent-form-format",
     "whatsapp-messages", "hindi-notice-format", "parent-consent-form", "patient-consent-form",
     "data-breach-notice-format", "cctv-notice-format", "checklist", "terms", "privacy"].map((p) => [`/dpdp/${p}`, `/guard/dpdp/${p}.html`])),
+  "/tiffin": "/guard/tiffin/index.html",
+  ...Object.fromEntries(["hindi", "app", "login", "plan", "help", "terms", "privacy"].map((p) => [`/tiffin/${p}`, `/guard/tiffin/${p}.html`])),
+  "/t": "/guard/tiffin/my.html",      // a customer's own page: /t#<secret>
+  "/k": "/guard/tiffin/kitchen.html", // the kitchen's list: /k#<secret>
   "/numbers": "/guard/numbers.html",
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
@@ -101,7 +105,7 @@ const GONE = `<!DOCTYPE html>
 <main>
   <p class="code">410 GONE</p>
   <h1>This page has been retired.</h1>
-  <p>Belvoid Studio and the earlier free tools are no longer offered here. Belvoid now makes a privacy app for Jira, repairs PDFs for screen readers, sells DPDP papers for businesses in India, and makes launch videos.</p>
+  <p>Belvoid Studio and the earlier free tools are no longer offered here. Belvoid now makes a privacy app for Jira, repairs PDFs for screen readers, sells DPDP papers for businesses in India, makes launch videos, and runs an app for tiffin services.</p>
   <p>Bought a Studio plan? Your <a href="/legacy/studio-terms">terms</a>, <a href="/legacy/studio-privacy">privacy policy</a> and <a href="/legacy/studio-refunds">refund policy</a> are still available. Questions: <a href="mailto:bliss@belvoid.com">bliss@belvoid.com</a>.</p>
   <a class="btn" href="/">See what Belvoid makes</a>
 </main>
@@ -177,6 +181,7 @@ function vendorSite(request) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (isWebhook(path, url)) return NEXT();
   if (path === "/api/count") return NEXT();  // visit totals (api/_lib/site-counts.js)
+  if (path === "/api/tiffin") return NEXT(); // Belvoid Tiffin (api/_lib/tiffin.js)
   if (path === "/api/dpdp") return NEXT();   // DPDP Pack shop (api/_lib/dpdp-shop.js)
   if (path === "/api" || path.startsWith("/api/")) return apiPaused(request);
   if (REDIRECTS[path]) return new Response(null, { status: 308, headers: { Location: REDIRECTS[path] } });

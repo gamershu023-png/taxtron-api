@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://belvoid.com/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/</loc><lastmod>2026-12-24</lastmod></url>
   <url><loc>https://belvoid.com/about</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/guard</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/pricing</loc><lastmod>2026-12-19</lastmod></url>
@@ -50,4 +50,9 @@
   <url><loc>https://belvoid.com/dpdp/privacy</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/launch-videos</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/launch-videos/terms</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/tiffin</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/tiffin/hindi</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/tiffin/help</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/tiffin/terms</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/tiffin/privacy</loc><lastmod>2026-12-24</lastmod></url>
 </urlset>

@@ -3,13 +3,15 @@ import { sriYantraSvg } from "./guard-yantra.mjs";
 import { PRODUCTS, VISUALS, icon } from "./site-products.mjs";
 import { TRADES, START_DATE } from "../api/_lib/dpdp-content.js";
 import { DOC_LIST } from "../api/_lib/dpdp-pack.js";
+import { TIFFIN_PLANS } from "../api/_lib/tiffin-plans.js";
+import { FREE_CUSTOMERS } from "../guard/tiffin/core.js";
 import { PLANS } from "../api/_lib/dpdp-plans.js";
 
 const MAIL = "bliss@belvoid.com";
 export const HOME_PAGE = {
-  key: "home", brand: "home", file: "index.html", path: "/", name: "Home", lastmod: "2026-12-23",
-  title: "Belvoid: Jira privacy, PDF repair, DPDP papers and launch videos",
-  description: "An app that hides private data in Jira, PDF repair for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software."
+  key: "home", brand: "home", file: "index.html", path: "/", name: "Home", lastmod: "2026-12-24",
+  title: "Belvoid: Jira privacy, PDF repair, DPDP papers, videos, tiffin",
+  description: "An app that hides private data in Jira, PDF repair for screen readers, DPDP papers for Indian businesses, launch videos, and an app for tiffin services."
 };
 
 const FOUR = Object.fromEntries(PRODUCTS.map((p) => [p.key, p]));
@@ -47,7 +49,8 @@ const EVERYTHING = [
   ["dpdp", "DPDP Pack for CAs", `For up to ${PLANS.adviser.businesses} client businesses`, "/dpdp#price", "india", PLANS.adviser.price],
   ["dpdp", "DPDP guides", `What to do in ${TRADES.length} kinds of business`, "/dpdp#trades", "india free", "Free"],
   ["video", "Launch video", "30 seconds, ready in 48 hours", "/launch-videos", "software", "From $149"],
-  ["video", "Launch pack", "One main video and three short clips", "/launch-videos#prices", "software", "$449"]
+  ["video", "Launch pack", "One main video and three short clips", "/launch-videos#prices", "software", "$449"],
+  ["tiffin", "Belvoid Tiffin", "Daily count, skips and bills for tiffin services", "/tiffin", "india free", "Free to start"]
 ];
 const GROUPS = [["all", "Everything"], ["free", "Free"], ["jira", "Jira teams"], ["web", "Public websites"], ["india", "Businesses in India"], ["software", "Software companies"]];
 
@@ -56,11 +59,11 @@ export const homePage = ({ layout, operator }) => layout(HOME_PAGE, `
   <div class="wrap">
     <div>
       <h1>For the jobs that keep getting put off.</h1>
-      <p class="lead">Belvoid makes software and services for four of them: private data sitting in Jira, PDFs a screen reader can't read, India's new privacy paperwork, and the video your launch still needs.</p>
+      <p class="lead">Belvoid makes software and services for five of them: private data sitting in Jira, PDFs a screen reader can't read, India's new privacy paperwork, the video your launch still needs, and a tiffin service's daily count.</p>
     </div>
-    <div class="gates">
+    <div class="gates" style="--n:${PRODUCTS.length}">
       ${sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" })}
-      ${PRODUCTS.slice(0, 4).map((p, i) => `<a class="gate gate-${i + 1}" href="#${p.key}">${icon(p.key, 56)}<span>${p.short}</span></a>`).join("\n      ")}
+      ${PRODUCTS.map((p, i) => `<a class="gate" style="--i:${i}" href="#${p.key}">${icon(p.key, 56)}<span>${p.short}</span></a>`).join("\n      ")}
     </div>
   </div>
 </section>
@@ -71,6 +74,7 @@ export const homePage = ({ layout, operator }) => layout(HOME_PAGE, `
     ${panel("pdf", { heading: "PDFs that a screen reader can read.", text: "Agendas, budgets and forms can look fine on screen and still say nothing out loud. We add the structure they're missing, and a person checks every paid file.", facts: "$99 for the first 40 pages, then from $3 a page.", cta: '<a class="btn btn-solid" href="/pdf-repair/checker">Check a PDF free</a><a class="btn btn-line" href="/pdf-repair">About PDF repair</a>' })}
     ${panel("dpdp", { heading: "DPDP papers, ready to print.", text: "Answer a few questions and get the notices, forms and messages India's data protection law asks for, with your business's name on them.", facts: `The English notice is free. All ${DOC_LIST.length} papers cost ${PLANS.single.price}, once.`, cta: '<a class="btn btn-solid" href="/dpdp#make">Make a free notice</a><a class="btn btn-line" href="/dpdp">About the DPDP Pack</a>' })}
     ${panel("video", { cls: "wide flip", heading: "A launch video in 48 hours.", text: "Thirty seconds that show your real product solving a real problem. We write it, animate it and send files for your site, LinkedIn and Shorts.", facts: "From $149. You pay after you approve it.", cta: '<a class="btn btn-solid" href="/launch-videos#samples">Watch three samples</a><a class="btn btn-line" href="/launch-videos">About launch videos</a>' })}
+    ${panel("tiffin", { cls: "wide", heading: "Know how many tiffins to cook.", text: "For tiffin services and messes in India. Customers skip a meal from a link on WhatsApp, the count changes at once, and every bill adds up by itself. In Hindi and English.", facts: `Free for up to ${FREE_CUSTOMERS} customers, then ${TIFFIN_PLANS.month.price} a month.`, cta: '<a class="btn btn-solid" href="/tiffin/app#demo">Try the demo</a><a class="btn btn-line" href="/tiffin">About Belvoid Tiffin</a>' })}
   </div>
 </section>
 
@@ -131,9 +135,10 @@ export const aboutPage = ({ docPage, operator }) => docPage(ABOUT_PAGE, {
     <tr><td>PDF repair</td><td><a href="/pdf-repair/terms">Terms</a>, <a href="/pdf-repair/privacy">privacy</a>, <a href="/pdf-repair/refunds">refunds</a>, <a href="/pdf-repair/delivery">delivery</a></td></tr>
     <tr><td>DPDP Pack</td><td><a href="/dpdp/terms">Terms</a>, <a href="/dpdp/privacy">privacy</a>, <a href="/dpdp/terms#refunds">refunds</a>, <a href="/dpdp/terms#delivery">delivery</a></td></tr>
     <tr><td>Launch videos</td><td><a href="/launch-videos/terms">Terms</a>, <a href="/launch-videos/terms#privacy">privacy</a>, <a href="/launch-videos/terms#refunds">refunds</a>, <a href="/launch-videos/terms#delivery">delivery</a></td></tr>
+    <tr><td>Belvoid Tiffin</td><td><a href="/tiffin/terms">Terms</a>, <a href="/tiffin/privacy">privacy</a>, <a href="/tiffin/terms#refunds">refunds</a>, <a href="/tiffin/terms#auto">cancellation</a></td></tr>
   </tbody>
 </table></div>
-<p>This website sets no cookies. It counts visits and clicks on buy, email and phone links as daily totals, and keeps nothing that identifies you. The <a href="/privacy#website">privacy policy</a> has the details.</p>
+<p>These pages set no cookies, except one that keeps you signed in if you use Belvoid Tiffin. We count visits and clicks on buy, email and phone links as daily totals, and keep nothing that identifies you. The <a href="/privacy#website">privacy policy</a> has the details.</p>
 <h2 id="yantra">The Sri Yantra</h2>
 <p>The figure on our pages is the Sri Yantra, a traditional Indian diagram of interlocking triangles drawn around a single point. We use it as Belvoid's emblem.</p>
 <h2 id="studio">Belvoid Studio customers</h2>
