@@ -1234,6 +1234,7 @@ Sitemap: ${SITE}/sitemap.xml
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${p.lastmod || "2026-12-19"}</lastmod></url>`).join("\n")}
+  <url><loc>${SITE}/raipur</loc><lastmod>2026-12-25</lastmod></url>
 </urlset>
 `;
 
@@ -1242,6 +1243,7 @@ const LLMS = `# Belvoid
 > Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack, launch videos, Belvoid Labels, a label maker for spreadsheets, and the Website Kit, a Hindi course in building a first website.
 
 ${[HOME_PAGE, ABOUT_PAGE].map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+- [Raipuriha](${SITE}/raipur): a free 3D driving game on the real roads of Raipur, in Chhattisgarhi and English.
 
 ## Belvoid Guard, an app for Jira Cloud
 

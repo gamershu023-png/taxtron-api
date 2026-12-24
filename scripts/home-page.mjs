@@ -106,7 +106,7 @@ ${GANTT_LISTING ? "" : `    <p class="note">Next: Belvoid Gantt, project timelin
 
 <section id="company">
   <div class="wrap band">
-    <div><h2>A small company you can write to</h2><p class="muted">Belvoid is an independent business in Raipur, India, run by ${operator.name}. Write to us about any product and a person replies within two business days.</p></div>
+    <div><h2>A small company you can write to</h2><p class="muted">Belvoid is an independent business in Raipur, India, run by ${operator.name}. Write to us about any product and a person replies within two business days.</p><p class="muted">We also made <a href="/raipur">Raipuriha</a>, a free driving game on the real roads of Raipur.</p></div>
     <div class="cta" style="margin:0"><a class="btn btn-solid" href="mailto:${MAIL}">Email us</a><a class="btn btn-line" href="/about">About and contact</a></div>
   </div>
 </section>`);

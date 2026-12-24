@@ -147,7 +147,7 @@
       ]
     },
     {
-      "source": "/(about|guard|security|privacy|terms|docs|support|pricing|compare|roadmap|changelog|numbers)",
+      "source": "/(about|guard|security|privacy|terms|docs|support|pricing|compare|roadmap|changelog|numbers|raipur)",
       "headers": [
         {
           "key": "Content-Security-Policy",

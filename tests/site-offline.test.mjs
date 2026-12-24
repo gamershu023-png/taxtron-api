@@ -129,6 +129,8 @@ for (const p of PAGES) assert.equal(target(req(p.path)), "/guard/" + p.file, p.p
 // Sitemap lists every page; every internal link points at a real page or anchor.
 for (const p of PAGES) assert.match(OUTPUTS["sitemap.xml"], new RegExp(`<loc>https://belvoid.com${p.path}</loc>`), p.path);
 const ids = Object.fromEntries(PAGES.map((p) => [p.path, new Set([...OUTPUTS[p.file].matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))]));
+// The Raipur game is built by raipur-game/build.mjs, not by build-guard.mjs, so it isn't in PAGES.
+assert.equal(target(req("/raipur")), "/guard/raipur/index.html"); assert.ok(existsSync(join(ROOT, "guard/raipur/index.html"))); ids["/raipur"] = new Set();
 for (const p of PAGES) {
   for (const [, href] of OUTPUTS[p.file].matchAll(/href="(\/[^"]*)"/g)) {
     if (href.startsWith("/guard/") || href.startsWith("/legacy/")) continue;
