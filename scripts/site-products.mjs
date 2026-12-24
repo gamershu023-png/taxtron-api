@@ -1,22 +1,19 @@
 // The list of Belvoid products, used by every page of belvoid.com: the product menu in the header, the footer,
 // the coloured top of each product's pages, and the home page. To add a product, add it here, add its menu and
 // footer to BRANDS in build-guard.mjs, and give it a panel in home-page.mjs.
+import { code128 } from "../guard/labels/core.js";
 import { sriYantraSvg } from "./guard-yantra.mjs";
 
-// Drawn on a 32 x 32 tile in the product's own colour (set in guard/guard.css as .c-<key>).
-const GLYPHS = {
-  guard: '<path d="M16 6l8 3v6.5c0 5-3.3 8.6-8 10.5-4.7-1.9-8-5.5-8-10.5V9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
-  pdf: '<path d="M10 6.5h8l5 5V25.5H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 18l2.3 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
-  dpdp: '<circle cx="16" cy="13" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.5 18.5L11 26l5-2.7L21 26l-1.5-7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="1.8" fill="#fff"/>',
-  video: '<path d="M12 9.2v13.6L23 16z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>'
-};
-export const icon = (key, size = 32) => `<svg class="picon c-${key}" viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="var(--c)"/>${GLYPHS[key]}</svg>`;
+// The product logos, drawn in scripts/logo-marks.mjs. The colours are .c-<key> in guard/guard.css.
+export { siteIcon as icon } from "./logo-marks.mjs";
 
 export const PRODUCTS = [
   { key: "guard", name: "Belvoid Guard", short: "Guard", path: "/guard", what: "Private data out of Jira" },
   { key: "pdf", name: "PDF repair", short: "PDF repair", path: "/pdf-repair", what: "PDFs a screen reader can read" },
   { key: "dpdp", name: "DPDP Pack", short: "DPDP Pack", path: "/dpdp", what: "Privacy papers for Indian businesses" },
-  { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" }
+  { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software" },
+  { key: "labels", name: "Belvoid Labels", short: "Labels", path: "/labels", what: "Printed labels from a spreadsheet" },
+  { key: "kit", name: "Website Kit", short: "Website Kit", path: "/website-kit", what: "Build your first website, in Hindi" }
 ];
 
 const YANTRA = sriYantraSvg({ cls: "yantra", label: "Sri Yantra, the Belvoid emblem" });
@@ -25,6 +22,7 @@ const swap = (before, token) => `<span class="v-off">${before}</span><span class
 const tag = (text, left, top) => `<b class="v-on" style="left:${left}%;top:${top}%">${text}</b>`;
 
 /** A working picture of each product. The switches are plain CSS, so they work without scripts. */
+const BARS = (() => { let x = 0; const b = code128("KRT-BLU-M"), d = b.map((n, i) => { const p = i % 2 ? "" : `M${x} 0h${n}v30h-${n}z`; x += n; return p; }).join(""); return `<svg viewBox="0 0 ${x} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`; })();
 export const VISUALS = {
   guard: () => `<div class="viz">
       <div class="issue">
@@ -52,6 +50,18 @@ export const VISUALS = {
       <div class="reel"><video class="loop" muted loop playsinline preload="none" width="960" height="540" poster="/guard/home/clips.jpg" aria-label="Short silent clips from three launch videos"><source src="/guard/home/clips.mp4" type="video/mp4"></video>
         <button type="button" class="loop-btn" hidden>Pause</button></div>
       <p class="viz-note">Silent clips from the videos for our own products. <a href="/launch-videos#samples">Play them with sound</a>.</p>
+    </div>`,
+  labels: () => `<div class="viz">
+      <div class="lab"><div class="lab-list"><p>Your list</p><table><tr><td>Cotton kurta</td><td>₹799</td></tr><tr><td>Brass diya</td><td>₹349</td></tr><tr><td>Masala chai</td><td>₹180</td></tr></table></div>
+        <div class="lab-sheet">${[["Cotton kurta", "₹799"], ["Brass diya", "₹349"], ["Masala chai", "₹180"]].flatMap((x) => [x, x]).map(([n, p]) => `<span><b>${n}</b>${p}<i class="v-on">${BARS}</i></span>`).join("")}</div></div>
+      ${toggle("Add barcodes", true)}
+      <p class="viz-note">Made-up products and prices.</p>
+    </div>`,
+  kit: () => `<div class="viz kitviz" lang="hi">
+      <div class="msg v-off">मेरे लिए एक दुकान की एक पेज की वेबसाइट बनाओ।<br>दुकान का नाम: साहू स्वीट्स<br>क्या मिलता है और दाम: गुलाब जामुन 1 किलो ₹320, बेसन लड्डू 1 किलो ₹360, समोसा ₹12…</div>
+      <img class="v-on" src="/guard/website-kit/gemini-shop.webp" width="390" height="700" alt="उसी prompt से मुफ़्त Gemini का बनाया दुकान का पेज">
+      ${toggle("AI का जवाब देखें")}
+      <p class="viz-note">मुफ़्त Gemini का असली जवाब। नाम और दाम नमूने के हैं।</p>
     </div>`
 };
 

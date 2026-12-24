@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://belvoid.com/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/</loc><lastmod>2026-12-24</lastmod></url>
   <url><loc>https://belvoid.com/about</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/guard</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/pricing</loc><lastmod>2026-12-20</lastmod></url>
@@ -14,6 +14,12 @@
   <url><loc>https://belvoid.com/terms</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://belvoid.com/pdf-repair</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/pdf-repair/checker</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/pdf-repair/ada-pdf-deadline</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/pdf-repair/which-pdfs-to-fix</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/pdf-repair/agenda-packets</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/pdf-repair/scanned-pdfs</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/pdf-repair/school-district-pdfs</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/pdf-repair/web-company-guide</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/pdf-repair/terms</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/pdf-repair/privacy</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/pdf-repair/refunds</loc><lastmod>2026-12-23</lastmod></url>
@@ -35,8 +41,50 @@
   <url><loc>https://belvoid.com/dpdp/consent-form-format</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/dpdp/whatsapp-messages</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/dpdp/hindi-notice-format</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/dpdp/parent-consent-form</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/dpdp/patient-consent-form</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/dpdp/data-breach-notice-format</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/dpdp/cctv-notice-format</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/dpdp/checklist</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/dpdp/terms</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/dpdp/privacy</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/launch-videos</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://belvoid.com/launch-videos/terms</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://belvoid.com/labels</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/make</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/sizes</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/print-labels-from-excel</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/print-labels-from-google-sheets</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/barcode-labels</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/labels-not-lining-up</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/5160</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/5161</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/5162</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/5163</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/5164</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/8165</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/5167</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/5168</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/5366</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/5395</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/5371</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7160</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7161</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7162</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7163</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7164</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7165</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7159</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7651</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7173</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7168</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/l7167</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/help</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/terms</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/labels/privacy</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/website-kit</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/website-kit/first-page</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/website-kit/terms</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/website-kit/privacy</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://belvoid.com/raipur</loc><lastmod>2026-12-25</lastmod></url>
 </urlset>

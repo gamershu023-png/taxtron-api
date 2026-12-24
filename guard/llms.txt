@@ -1,9 +1,10 @@
 # Belvoid
 
-> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack and launch videos.
+> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack, launch videos, Belvoid Labels, a label maker for spreadsheets, and the Website Kit, a Hindi course in building a first website.
 
-- [Belvoid: Jira privacy, PDF repair, DPDP papers and launch videos](https://belvoid.com/): An app that hides private data in Jira, PDF repair for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software.
+- [Belvoid: Jira privacy, PDF repair, DPDP papers, labels and more](https://belvoid.com/): An app that hides private data in Jira, PDF repair for screen readers, DPDP papers for Indian businesses, launch videos, a label maker, and a Hindi website kit.
 - [About and contact | Belvoid](https://belvoid.com/about): Who runs Belvoid, what it makes, how to reach us, and where to find the terms, privacy and refund policy for each product.
+- [Raipuriha](https://belvoid.com/raipur): a free 3D driving game on the real roads of Raipur, in Chhattisgarhi and English.
 
 ## Belvoid Guard, an app for Jira Cloud
 
@@ -24,6 +25,12 @@ Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Manageme
 
 - [PDF repair for screen readers, from $3 a page | Belvoid](https://belvoid.com/pdf-repair): We repair public PDFs so screen readers can read them. $99 pilot for up to 40 pages, then $3 a text page or $6 a scanned page. A person checks every file.
 - [Free PDF accessibility checker, no upload | Belvoid](https://belvoid.com/pdf-repair/checker): Check up to 25 PDFs for missing tags, headings, table headers, picture descriptions and scanned pages. Free, no sign-up. Files stay in your browser.
+- [ADA PDF deadline: April 2027 or 2028? | Belvoid](https://belvoid.com/pdf-repair/ada-pdf-deadline): Find your ADA Title II web deadline by population, see how it covers PDFs, and get a month-by-month plan for towns, counties and special districts.
+- [Which old PDFs need ADA fixes, and which can wait | Belvoid](https://belvoid.com/pdf-repair/which-pdfs-to-fix): Old minutes, forms, budgets and flyers under the ADA web rule: which PDFs may be excepted, which are not, and a simple order for fixing the rest.
+- [How to make an agenda packet PDF accessible | Belvoid](https://belvoid.com/pdf-repair/agenda-packets): Steps for town and city clerks: build the agenda in Word, handle scanned attachments, merge without losing tags, and check the packet before posting.
+- [Scanned PDF accessibility: why OCR is not enough | Belvoid](https://belvoid.com/pdf-repair/scanned-pdfs): How to tell if a PDF is a scan, what OCR does and does not fix, the mistakes to look for, and when to retype, replace or repair the file.
+- [School district PDFs and the ADA web rule | Belvoid](https://belvoid.com/pdf-repair/school-district-pdfs): Which date applies to your school district, which PDFs matter most (board packets, handbooks, menus, class readings), and who should do what.
+- [How web companies can quote PDF accessibility work | Belvoid](https://belvoid.com/pdf-repair/web-company-guide): For agencies that build town and school websites: how to count pages, price PDF repair, word the scope, and an email you can send to clients.
 - [Terms and conditions | Belvoid PDF repair](https://belvoid.com/pdf-repair/terms): Terms for Belvoid's PDF repair service: what is included, prices, payment, your files, what is not promised and limits of liability.
 - [Privacy policy | Belvoid PDF repair](https://belvoid.com/pdf-repair/privacy): What Belvoid's PDF repair service collects, who processes your files, how long they are kept and how to have them deleted.
 - [Refund and cancellation policy | Belvoid PDF repair](https://belvoid.com/pdf-repair/refunds): Full refund on the pilot within 14 days of delivery, free cancellation before work starts, and how refunds are paid.
@@ -53,7 +60,54 @@ Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Manageme
 - [DPDP consent form format, English and Hindi | Belvoid](https://belvoid.com/dpdp/consent-form-format): A short DPDP consent form you can copy, in English and Hindi, with the parent's part for under 18s and the mistakes that make consent weak.
 - [WhatsApp messages to customers under the DPDP Act | Belvoid](https://belvoid.com/dpdp/whatsapp-messages): When you can message customers on WhatsApp under the DPDP Act, when you need a yes first, and messages to copy in English and Hindi.
 - [DPDP सूचना का नमूना हिन्दी में, मुफ़्त कॉपी करें | Belvoid](https://belvoid.com/dpdp/hindi-notice-format): दुकान, कोचिंग, क्लिनिक या जिम के लिए DPDP प्राइवेसी नोटिस का हिन्दी नमूना। कॉपी करें, अपनी जानकारी भरें और काउंटर पर लगाएँ।
+- [Parent consent form for coaching and schools (DPDP) | Belvoid](https://belvoid.com/dpdp/parent-consent-form): A parent consent form for students under 18, in English and Hindi, with how to check the parent and separate permission for topper photos.
+- [Patient data consent form for clinics (DPDP Act) | Belvoid](https://belvoid.com/dpdp/patient-consent-form): A short data consent form for clinics, dentists and labs in English and Hindi, plus what to do with reports on WhatsApp and old records.
+- [Data breach notice format under the DPDP Act | Belvoid](https://belvoid.com/dpdp/data-breach-notice-format): What to tell customers and the Data Protection Board when data is lost or leaked, with a message to copy in English and Hindi and the 72-hour list.
+- [CCTV notice board format, English and Hindi | Belvoid](https://belvoid.com/dpdp/cctv-notice-format): Text for a CCTV sign in English and Hindi for shops, societies, hotels and clinics, where to put it, and who may watch or share the footage.
+- [DPDP Act checklist for small businesses and CAs | Belvoid](https://belvoid.com/dpdp/checklist): A ten-point DPDP checklist a CA or adviser can go through with a small business client before 13 May 2027, with the section or rule for each.
 - [DPDP Pack terms, refunds and delivery | Belvoid](https://belvoid.com/dpdp/terms): Terms for the DPDP Pack: what you get, instant online delivery, 7-day refund, and what the papers do not promise.
 - [DPDP Pack privacy notice | Belvoid](https://belvoid.com/dpdp/privacy): What the DPDP Pack does with your answers and payment. Your answers are not stored on our server.
+
+## Belvoid Labels, printed labels from a spreadsheet
+
+- [Print labels from Excel or Google Sheets | Belvoid Labels](https://belvoid.com/labels): Paste your list, pick your label sheet and download a PDF that lines up. Address, price, barcode and QR labels. Free for 100 labels a file, no sign-up.
+- [Free label maker: paste a list, print the sheet | Belvoid](https://belvoid.com/labels/make): Make address, price, barcode and QR labels from a list. Your list stays in your browser. Free for up to 100 labels a file.
+- [Label sheet sizes and templates, US Letter and A4 | Belvoid](https://belvoid.com/labels/sizes): Measurements of common label sheets, such as 5160, 5163, L7160 and L7163: label size, labels per sheet, margins and gaps.
+- [How to print labels from Excel without mail merge | Belvoid](https://belvoid.com/labels/print-labels-from-excel): Print address, price or barcode labels straight from an Excel list. No Word and no mail merge: copy the cells, pick the sheet, download a PDF.
+- [How to print labels from Google Sheets | Belvoid Labels](https://belvoid.com/labels/print-labels-from-google-sheets): Turn a Google Sheet into printed address or barcode labels in a few minutes, without giving any app access to your Google Drive.
+- [Barcode label maker from a list: Code 128, EAN, UPC and QR](https://belvoid.com/labels/barcode-labels): Make barcode or QR labels in bulk from a list of SKUs, prices or links. Prints on A4 and Letter sheets and on label printers.
+- [Labels not lining up when you print? Five fixes | Belvoid](https://belvoid.com/labels/labels-not-lining-up): Why printed labels drift off their stickers, and how to fix it: print scaling, paper size, printer margins, the feed and the wrong sheet number.
+- [5160 label template: 2 5/8 × 1 in, 30 per sheet | Belvoid](https://belvoid.com/labels/5160): Print on 5160 label sheets from Excel or Google Sheets. 30 labels per US Letter sheet, 2 5/8 × 1 in each, with exact margins.
+- [5161 label template: 4 × 1 in, 20 per sheet | Belvoid](https://belvoid.com/labels/5161): Print on 5161 label sheets from Excel or Google Sheets. 20 labels per US Letter sheet, 4 × 1 in each, with exact margins.
+- [5162 label template: 4 × 1 1/3 in, 14 per sheet | Belvoid](https://belvoid.com/labels/5162): Print on 5162 label sheets from Excel or Google Sheets. 14 labels per US Letter sheet, 4 × 1 1/3 in each, with exact margins.
+- [5163 label template: 4 × 2 in, 10 per sheet | Belvoid](https://belvoid.com/labels/5163): Print on 5163 label sheets from Excel or Google Sheets. 10 labels per US Letter sheet, 4 × 2 in each, with exact margins.
+- [5164 label template: 4 × 3 1/3 in, 6 per sheet | Belvoid](https://belvoid.com/labels/5164): Print on 5164 label sheets from Excel or Google Sheets. 6 labels per US Letter sheet, 4 × 3 1/3 in each, with exact margins.
+- [8165 label template: 8 1/2 × 11 in, 1 per sheet | Belvoid](https://belvoid.com/labels/8165): Print on 8165 label sheets from Excel or Google Sheets. One label per US Letter sheet, 8 1/2 × 11 in each, with exact margins.
+- [5167 label template: 1 3/4 × 1/2 in, 80 per sheet | Belvoid](https://belvoid.com/labels/5167): Print on 5167 label sheets from Excel or Google Sheets. 80 labels per US Letter sheet, 1 3/4 × 1/2 in each, with exact margins.
+- [5168 label template: 3 1/2 × 5 in, 4 per sheet | Belvoid](https://belvoid.com/labels/5168): Print on 5168 label sheets from Excel or Google Sheets. 4 labels per US Letter sheet, 3 1/2 × 5 in each, with exact margins.
+- [5366 label template: 3 7/16 × 2/3 in, 30 per sheet | Belvoid](https://belvoid.com/labels/5366): Print on 5366 label sheets from Excel or Google Sheets. 30 labels per US Letter sheet, 3 7/16 × 2/3 in each, with exact margins.
+- [5395 label template: 3 3/8 × 2 1/3 in, 8 per sheet | Belvoid](https://belvoid.com/labels/5395): Print on 5395 label sheets from Excel or Google Sheets. 8 labels per US Letter sheet, 3 3/8 × 2 1/3 in each, with exact margins.
+- [5371 label template: 3 1/2 × 2 in, 10 per sheet | Belvoid](https://belvoid.com/labels/5371): Print on 5371 label sheets from Excel or Google Sheets. 10 labels per US Letter sheet, 3 1/2 × 2 in each, with exact margins.
+- [L7160 label template: 63.5 × 38.1 mm, 21 per sheet | Belvoid](https://belvoid.com/labels/l7160): Print on L7160 label sheets from Excel or Google Sheets. 21 labels per A4 sheet, 63.5 × 38.1 mm each, with exact margins.
+- [L7161 label template: 63.5 × 46.8 mm, 18 per sheet | Belvoid](https://belvoid.com/labels/l7161): Print on L7161 label sheets from Excel or Google Sheets. 18 labels per A4 sheet, 63.5 × 46.8 mm each, with exact margins.
+- [L7162 label template: 99.1 × 33.9 mm, 16 per sheet | Belvoid](https://belvoid.com/labels/l7162): Print on L7162 label sheets from Excel or Google Sheets. 16 labels per A4 sheet, 99.1 × 33.9 mm each, with exact margins.
+- [L7163 label template: 99.1 × 38.1 mm, 14 per sheet | Belvoid](https://belvoid.com/labels/l7163): Print on L7163 label sheets from Excel or Google Sheets. 14 labels per A4 sheet, 99.1 × 38.1 mm each, with exact margins.
+- [L7164 label template: 63.5 × 72 mm, 12 per sheet | Belvoid](https://belvoid.com/labels/l7164): Print on L7164 label sheets from Excel or Google Sheets. 12 labels per A4 sheet, 63.5 × 72 mm each, with exact margins.
+- [L7165 label template: 99.1 × 67.7 mm, 8 per sheet | Belvoid](https://belvoid.com/labels/l7165): Print on L7165 label sheets from Excel or Google Sheets. 8 labels per A4 sheet, 99.1 × 67.7 mm each, with exact margins.
+- [L7159 label template: 63.5 × 33.9 mm, 24 per sheet | Belvoid](https://belvoid.com/labels/l7159): Print on L7159 label sheets from Excel or Google Sheets. 24 labels per A4 sheet, 63.5 × 33.9 mm each, with exact margins.
+- [L7651 label template: 38.1 × 21.2 mm, 65 per sheet | Belvoid](https://belvoid.com/labels/l7651): Print on L7651 label sheets from Excel or Google Sheets. 65 labels per A4 sheet, 38.1 × 21.2 mm each, with exact margins.
+- [L7173 label template: 99.1 × 57 mm, 10 per sheet | Belvoid](https://belvoid.com/labels/l7173): Print on L7173 label sheets from Excel or Google Sheets. 10 labels per A4 sheet, 99.1 × 57 mm each, with exact margins.
+- [L7168 label template: 199.6 × 143.5 mm, 2 per sheet | Belvoid](https://belvoid.com/labels/l7168): Print on L7168 label sheets from Excel or Google Sheets. 2 labels per A4 sheet, 199.6 × 143.5 mm each, with exact margins.
+- [L7167 label template: 199.6 × 289.1 mm, 1 per sheet | Belvoid](https://belvoid.com/labels/l7167): Print on L7167 label sheets from Excel or Google Sheets. One label per A4 sheet, 199.6 × 289.1 mm each, with exact margins.
+- [Help | Belvoid Labels](https://belvoid.com/labels/help): How to paste a list, choose a sheet, add barcodes, use a half-used sheet, print at the right size and use your key.
+- [Terms and refunds | Belvoid Labels](https://belvoid.com/labels/terms): Terms for Belvoid Labels: what is free, what a plan gives you, no automatic renewal, and full refunds within 14 days.
+- [Privacy notice | Belvoid Labels](https://belvoid.com/labels/privacy): Your list never leaves your browser. What Belvoid Labels keeps on your device, and what Razorpay handles when you pay.
+
+## Website Kit, build your first website with AI, in Hindi
+
+- [AI से अपनी पहली वेबसाइट बनाएँ, हिन्दी में | Belvoid](https://belvoid.com/website-kit): फ़ोन पर, मुफ़्त AI से अपनी वेबसाइट बनाना और online करना सीखें। पहला पाठ मुफ़्त। पूरी हिन्दी किट ₹199, एक बार।
+- [AI से पहला वेब पेज बनाएँ: मुफ़्त पाठ | Belvoid](https://belvoid.com/website-kit/first-page): अपना नाम और काम भरें, तैयार prompt कॉपी करें और मुफ़्त Gemini से अपना पहला वेब पेज बनवाएँ। कोडिंग या कंप्यूटर की ज़रूरत नहीं।
+- [Terms, refunds and delivery | Belvoid Website Kit](https://belvoid.com/website-kit/terms): Terms for the Website Kit: what you get, instant online delivery, a full refund within 7 days, and what the kit does not promise.
+- [Privacy notice | Belvoid Website Kit](https://belvoid.com/website-kit/privacy): What the Website Kit does with your answers, your photos and your payment. The pages you make never leave your browser.
 
 Contact: bliss@belvoid.com

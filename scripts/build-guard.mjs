@@ -10,6 +10,10 @@ import { PDF_PAGES, pdfRepairPages } from "./pdf-repair-pages.mjs";
 import { PLANS as DPDP_PLANS } from "../api/_lib/dpdp-plans.js";
 import { VIDEO_PAGES, launchVideoPages } from "./launch-video-pages.mjs";
 import { DPDP_PAGES, dpdpPages } from "./dpdp-pages.mjs";
+import { LABELS_PAGES, labelsPages } from "./labels-pages.mjs";
+import { PLANS as LABEL_PLANS } from "../api/_lib/labels-plans.js";
+import { KIT_PAGES, webkitPages } from "./webkit-pages.mjs";
+import { KIT } from "../api/_lib/webkit-plans.js";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
 import { PRODUCTS, productHero, icon } from "./site-products.mjs";
 import { HOME_PAGE, ABOUT_PAGE, homePage, aboutPage } from "./home-page.mjs";
@@ -39,7 +43,9 @@ export const PAGES = [
   { key: "terms", file: "terms.html", path: "/terms", name: "Terms", title: "End user license agreement and terms | Belvoid Guard", description: "Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use." },
   ...PDF_PAGES,
   ...DPDP_PAGES,
-  ...VIDEO_PAGES
+  ...VIDEO_PAGES,
+  ...LABELS_PAGES,
+  ...KIT_PAGES
 ];
 const P = Object.fromEntries(PAGES.map((p) => [p.key, p]));
 const NOT_FOUND = { key: "404", path: "/404", name: "Not found", brand: "home", title: "Page not found | Belvoid", description: "This page doesn't exist on belvoid.com.", noindex: true };
@@ -107,7 +113,7 @@ const BRANDS = {
     cta: [`mailto:${SUPPORT}?subject=Free%20PDF%20test`, "Free test"],
     intro: `Repaired PDFs for people who use screen readers. A service by Belvoid, an independent business in India.`,
     columns: [
-      `<div><p class="foot-h">Service</p><a href="/pdf-repair#prices">Prices</a><a href="/pdf-repair/checker">Free PDF checker</a><a href="/pdf-repair#sample">Sample files</a><a href="/pdf-repair#how">How a job runs</a></div>`,
+      `<div><p class="foot-h">Service</p><a href="/pdf-repair#prices">Prices</a><a href="/pdf-repair/checker">Free PDF checker</a><a href="/pdf-repair#sample">Sample files</a><a href="/pdf-repair#how">How a job runs</a><a href="/pdf-repair#guides">Free guides</a></div>`,
       `<div><p class="foot-h">Policies</p><a href="/pdf-repair/terms">Terms and conditions</a><a href="/pdf-repair/privacy">Privacy policy</a><a href="/pdf-repair/refunds">Refunds and cancellation</a><a href="/pdf-repair/delivery">Shipping and delivery</a></div>`,
       `<div><p class="foot-h">Help</p><a href="/pdf-repair/contact">About and contact</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`
     ],
@@ -152,12 +158,48 @@ const BRANDS = {
     fine: [
       `© 2026 Belvoid.`
     ]
+  },
+  labels: {
+    site: "Belvoid Labels", root: "/labels",
+    nav: [
+      ["/labels/sizes", "Sizes"],
+      ["/labels#price", "Price"],
+      ["/labels/help", "Help", "hide-sm"]
+    ],
+    cta: ["/labels/make", "Make labels"],
+    intro: `Address, price, barcode and QR labels from a spreadsheet. Made by Belvoid, an independent business in India.`,
+    columns: [
+      `<div><p class="foot-h">Print</p><a href="/labels/make">Label maker</a><a href="/labels/print-labels-from-excel">From Excel</a><a href="/labels/print-labels-from-google-sheets">From Google Sheets</a><a href="/labels/barcode-labels">Barcodes and QR</a></div>`,
+      `<div><p class="foot-h">Help</p><a href="/labels/help">How it works</a><a href="/labels/labels-not-lining-up">Labels not lining up</a><a href="/labels/sizes">Label sizes</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`,
+      `<div><p class="foot-h">Policies</p><a href="/labels/terms">Terms</a><a href="/labels/terms#refunds">Refunds</a><a href="/labels/privacy">Privacy</a><a href="/labels/terms#contact">Contact</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid. Avery, Excel and Google Sheets are trademarks of their owners, who have nothing to do with this product.`
+    ]
+  },
+  kit: {
+    site: "Belvoid Website Kit", root: "/website-kit",
+    nav: [
+      ["/website-kit#inside", "क्या है", "hide-sm"],
+      ["/website-kit#price", "दाम"],
+      ["/website-kit#questions", "सवाल", "hide-sm"]
+    ],
+    cta: ["/website-kit/first-page", "मुफ़्त पाठ"],
+    intro: `A Hindi kit for building your first website with free AI tools. Made by Belvoid, an independent business in India.`,
+    columns: [
+      `<div lang="hi"><p class="foot-h">किट</p><a href="/website-kit/first-page">मुफ़्त पहला पाठ</a><a href="/website-kit#inside">किट में क्या है</a><a href="/website-kit#price">दाम</a><a href="/website-kit#questions">सवाल</a></div>`,
+      `<div><p class="foot-h">Policies</p><a href="/website-kit/terms">Terms</a><a href="/website-kit/terms#refunds">Refunds</a><a href="/website-kit/terms#delivery">Delivery</a><a href="/website-kit/privacy">Privacy</a></div>`,
+      `<div><p class="foot-h">Help</p><a href="/website-kit/terms#contact">Contact</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid. Gemini, ChatGPT, GitHub, Cloudflare and Instagram are trademarks of their owners, who have nothing to do with this kit. No income is promised.`
+    ]
   }
 };
 
 const productLinks = (size) => PRODUCTS.map((p) => `<a href="${p.path}">${icon(p.key, size)}<span><b>${p.name}</b><span>${p.what}</span></span></a>`).join("");
 const APPS = `<details class="apps"><summary aria-label="All Belvoid products"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => `<circle cx="${x}" cy="${y}" r="2"/>`)).join("")}</svg></summary><div class="apps-menu">${productLinks(36)}<a class="apps-all" href="/">Belvoid home</a></div></details>`;
-const OG = { guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720] };
+const OG = { guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720], labels: ["home/og-labels.png", "Belvoid Labels: from a list to a sheet of labels."], kit: ["home/og-kit.png", "Belvoid Website Kit: अपनी पहली वेबसाइट, अपने फ़ोन पर।"] };
 
 function layout(page, body, { faq } = {}) {
   const key = page.brand || "guard", brand = BRANDS[key], { site, root } = brand;
@@ -176,6 +218,10 @@ function layout(page, body, { faq } = {}) {
     graph.push({ "@type": "Service", name: "Launch videos", serviceType: "Software launch video production", description: page.description, url: SITE + page.path, provider: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", name: "One 30-second video, first five clients", price: "149", priceCurrency: "USD" } });
   } else if (page.path === "/dpdp") {
     graph.push({ "@type": "Product", name: "DPDP Pack", description: page.description, url: SITE + page.path, brand: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: String(DPDP_PLANS.single.paise / 100), priceCurrency: "INR", availability: "https://schema.org/InStock", url: SITE + "/dpdp#price" } });
+  } else if (page.path === "/website-kit") {
+    graph.push({ "@type": "Product", name: "Website Kit", description: page.description, inLanguage: "hi", url: SITE + page.path, brand: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: String(KIT.paise / 100), priceCurrency: "INR", availability: "https://schema.org/InStock", url: SITE + "/website-kit#price" } });
+  } else if (page.path === "/labels") {
+    graph.push({ "@type": "WebApplication", name: "Belvoid Labels", applicationCategory: "BusinessApplication", operatingSystem: "Any modern browser", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" }, offers: [{ "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" }, { "@type": "Offer", name: "1 year", price: String(LABEL_PLANS.year.INR / 100), priceCurrency: "INR" }] });
   } else if (!page.noindex) {
     if (page.key === "pdf-checker") graph.push({ "@type": "WebApplication", name: "Belvoid PDF checker", applicationCategory: "UtilitiesApplication", operatingSystem: "Any modern browser", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } });
     graph.push({ "@type": "BreadcrumbList", itemListElement: [
@@ -211,7 +257,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonica
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/guard/guard.css">
-<script defer src="/guard/site.js"></script>${page.key === "guard" ? '\n<link rel="modulepreload" href="/guard/engine/detector.js">\n<script type="module" src="/guard/home.js"></script>' : ""}${(page.scripts || []).map((x) => `\n<script defer src="${x}"></script>`).join("")}${page.module ? `\n<script type="module" src="${page.module}"></script>` : ""}${key === "dpdp" ? '\n<link rel="stylesheet" href="/guard/dpdp/dpdp.css">' : ""}${ld}
+<script defer src="/guard/site.js"></script>${page.key === "guard" ? '\n<link rel="modulepreload" href="/guard/engine/detector.js">\n<script type="module" src="/guard/home.js"></script>' : ""}${(page.scripts || []).map((x) => `\n<script defer src="${x}"></script>`).join("")}${page.module ? `\n<script type="module" src="${page.module}"></script>` : ""}${key === "dpdp" ? '\n<link rel="stylesheet" href="/guard/dpdp/dpdp.css">' : key === "kit" ? '\n<link rel="stylesheet" href="/guard/website-kit/kit.css">' : ""}${ld}
 </head>
 <body class="c-${key}">
 <a class="skip" href="#main">Skip to content</a>
@@ -1193,14 +1239,16 @@ Sitemap: ${SITE}/sitemap.xml
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${p.lastmod || "2026-12-20"}</lastmod></url>`).join("\n")}
+  <url><loc>${SITE}/raipur</loc><lastmod>2026-12-25</lastmod></url>
 </urlset>
 `;
 
 const LLMS = `# Belvoid
 
-> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack and launch videos.
+> Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack, launch videos, Belvoid Labels, a label maker for spreadsheets, and the Website Kit, a Hindi course in building a first website.
 
 ${[HOME_PAGE, ABOUT_PAGE].map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+- [Raipuriha](${SITE}/raipur): a free 3D driving game on the real roads of Raipur, in Chhattisgarhi and English.
 
 ## Belvoid Guard, an app for Jira Cloud
 
@@ -1219,6 +1267,14 @@ ${VIDEO_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).j
 ## DPDP Pack, privacy papers for small businesses in India
 
 ${DPDP_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
+## Belvoid Labels, printed labels from a spreadsheet
+
+${LABELS_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
+## Website Kit, build your first website with AI, in Hindi
+
+${KIT_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
 Contact: ${SUPPORT}
 `;
@@ -1256,6 +1312,8 @@ const RAW = {
   ...pdfRepairPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   ...launchVideoPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   ...dpdpPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
+  ...labelsPages({ layout, docPage }),
+  ...webkitPages({ layout, docPage }),
   "robots.txt": ROBOTS,
   "sitemap.xml": SITEMAP,
   "llms.txt": LLMS

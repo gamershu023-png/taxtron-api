@@ -36,8 +36,25 @@ export function safeEqual(a, b) {
   return crypto.timingSafeEqual(x, y);
 }
 
-function hashKey(s) {
-  return crypto.createHash("sha256").update(String(s)).digest("hex").slice(0, 32);
+// Keyed with a server secret: a plain hash of an IPv4 address can be reversed by trying all of them.
+function hashKey(s, env = process.env) {
+  const secret = env.RAZORPAY_WEBHOOK_SECRET || env.CRON_SECRET || "";
+  return crypto.createHmac("sha256", `belvoid-rate-limit:${secret}`).update(String(s)).digest("hex").slice(0, 32);
+}
+
+/** Delete some counters whose window is over, so they don't pile up. Called now and then; never throws. */
+export async function sweepExpiredLimits(db, now = Date.now(), max = 100) {
+  try {
+    const old = await db.collection("_rate_limits").where("expireAt", "<", new Date(now)).limit(max).get();
+    if (old.empty) return 0;
+    const batch = db.batch();
+    old.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    return old.docs.length;
+  } catch (err) {
+    console.warn("[rate-limit] cleanup skipped:", err?.message || err);
+    return 0;
+  }
 }
 
 function bumpMemory(id, windowSec, now) {
@@ -63,7 +80,7 @@ async function bumpFirestore(db, id, windowSec, now) {
     tx.set(ref, {
       count,
       windowStart,
-      // Set a Firestore TTL policy on `expireAt` to clean these up automatically.
+      // sweepExpiredLimits() deletes these once the time in `expireAt` has passed.
       expireAt: new Date(windowStart + windowSec * 1000 * 2)
     });
     return { count, resetAt: windowStart + windowSec * 1000 };
@@ -99,6 +116,8 @@ export async function enforceRateLimit(req, res, rules = [], { persist = true } 
       db = null;
     }
   }
+
+  if (db && Math.random() < 0.02) await sweepExpiredLimits(db, now);
 
   for (const rule of rules) {
     const limit = Math.max(1, Number(rule.limit) || 1);

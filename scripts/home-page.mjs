@@ -3,13 +3,16 @@ import { sriYantraSvg } from "./guard-yantra.mjs";
 import { PRODUCTS, VISUALS, icon } from "./site-products.mjs";
 import { TRADES, START_DATE } from "../api/_lib/dpdp-content.js";
 import { DOC_LIST } from "../api/_lib/dpdp-pack.js";
+import { PLANS as LABEL_PLANS } from "../api/_lib/labels-plans.js";
+import { FREE_LABELS } from "../guard/labels/core.js";
+import { KIT } from "../api/_lib/webkit-plans.js";
 import { PLANS } from "../api/_lib/dpdp-plans.js";
 
 const MAIL = "bliss@belvoid.com";
 export const HOME_PAGE = {
-  key: "home", brand: "home", file: "index.html", path: "/", name: "Home", lastmod: "2026-12-23",
-  title: "Belvoid: Jira privacy, PDF repair, DPDP papers and launch videos",
-  description: "An app that hides private data in Jira, PDF repair for screen readers, ready-to-print DPDP papers for Indian businesses, and launch videos for software."
+  key: "home", brand: "home", file: "index.html", path: "/", name: "Home", lastmod: "2026-12-24",
+  title: "Belvoid: Jira privacy, PDF repair, DPDP papers, labels and more",
+  description: "An app that hides private data in Jira, PDF repair for screen readers, DPDP papers for Indian businesses, launch videos, a label maker, and a Hindi website kit."
 };
 
 const FOUR = Object.fromEntries(PRODUCTS.map((p) => [p.key, p]));
@@ -47,7 +50,10 @@ const EVERYTHING = [
   ["dpdp", "DPDP Pack for CAs", `For up to ${PLANS.adviser.businesses} client businesses`, "/dpdp#price", "india", PLANS.adviser.price],
   ["dpdp", "DPDP guides", `What to do in ${TRADES.length} kinds of business`, "/dpdp#trades", "india free", "Free"],
   ["video", "Launch video", "30 seconds, ready in 48 hours", "/launch-videos", "software", "From $149"],
-  ["video", "Launch pack", "One main video and three short clips", "/launch-videos#prices", "software", "$449"]
+  ["video", "Launch pack", "One main video and three short clips", "/launch-videos#prices", "software", "$449"],
+  ["labels", "Belvoid Labels", "Address, price and barcode labels from a spreadsheet", "/labels", "india business free", "Free to start"],
+  ["kit", "Website Kit", "Build your first website with AI, in Hindi", "/website-kit", "india", KIT.price],
+  ["kit", "First web page lesson", "Make a page on your phone, in Hindi", "/website-kit/first-page", "india free", "Free"]
 ];
 const GROUPS = [["all", "Everything"], ["free", "Free"], ["jira", "Jira teams"], ["web", "Public websites"], ["india", "Businesses in India"], ["software", "Software companies"]];
 
@@ -56,11 +62,11 @@ export const homePage = ({ layout, operator }) => layout(HOME_PAGE, `
   <div class="wrap">
     <div>
       <h1>For the jobs that keep getting put off.</h1>
-      <p class="lead">Belvoid makes software and services for four of them: private data sitting in Jira, PDFs a screen reader can't read, India's new privacy paperwork, and the video your launch still needs.</p>
+      <p class="lead">Belvoid makes software and services for six of them: private data sitting in Jira, PDFs a screen reader can't read, India's new privacy paperwork, the video your launch still needs, labels for everything on a list, and your own first website.</p>
     </div>
-    <div class="gates">
+    <div class="gates" style="--n:${PRODUCTS.length}">
       ${sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" })}
-      ${PRODUCTS.slice(0, 4).map((p, i) => `<a class="gate gate-${i + 1}" href="#${p.key}">${icon(p.key, 56)}<span>${p.short}</span></a>`).join("\n      ")}
+      ${PRODUCTS.map((p, i) => `<a class="gate" style="--i:${i}" href="#${p.key}">${icon(p.key, 56)}<span>${p.short}</span></a>`).join("\n      ")}
     </div>
   </div>
 </section>
@@ -71,6 +77,8 @@ export const homePage = ({ layout, operator }) => layout(HOME_PAGE, `
     ${panel("pdf", { heading: "PDFs that a screen reader can read.", text: "Agendas, budgets and forms can look fine on screen and still say nothing out loud. We add the structure they're missing, and a person checks every paid file.", facts: "$99 for the first 40 pages, then from $3 a page.", cta: '<a class="btn btn-solid" href="/pdf-repair/checker">Check a PDF free</a><a class="btn btn-line" href="/pdf-repair">About PDF repair</a>' })}
     ${panel("dpdp", { heading: "DPDP papers, ready to print.", text: "Answer a few questions and get the notices, forms and messages India's data protection law asks for, with your business's name on them.", facts: `The English notice is free. All ${DOC_LIST.length} papers cost ${PLANS.single.price}, once.`, cta: '<a class="btn btn-solid" href="/dpdp#make">Make a free notice</a><a class="btn btn-line" href="/dpdp">About the DPDP Pack</a>' })}
     ${panel("video", { cls: "wide flip", heading: "A launch video in 48 hours.", text: "Thirty seconds that show your real product solving a real problem. We write it, animate it and send files for your site, LinkedIn and Shorts.", facts: "From $149. You pay after you approve it.", cta: '<a class="btn btn-solid" href="/launch-videos#samples">Watch three samples</a><a class="btn btn-line" href="/launch-videos">About launch videos</a>' })}
+    ${panel("labels", { cls: "wide", heading: "From a list to a sheet of labels.", text: "Paste cells from Excel or Google Sheets, pick your label sheet and print. Addresses, prices, barcodes and QR codes, in any language. Your list stays on your computer.", facts: `Free for up to ${FREE_LABELS} labels a file. No limit for ${LABEL_PLANS.month.inr} a month or ${LABEL_PLANS.year.inr} a year.`, cta: '<a class="btn btn-solid" href="/labels/make">Make labels</a><a class="btn btn-line" href="/labels">About Belvoid Labels</a>' })}
+    ${panel("kit", { cls: "wide flip", heading: "Your first website, made on your phone.", text: "A Hindi kit for students and beginners. Copy a prompt, let a free AI tool build the page, then put it online. There are lessons, ready prompts and five pages to fill in.", facts: `The first lesson is free. The whole kit costs ${KIT.price}, once.`, cta: '<a class="btn btn-solid" href="/website-kit/first-page">Try the free lesson</a><a class="btn btn-line" href="/website-kit">About the Website Kit</a>' })}
   </div>
 </section>
 
@@ -97,7 +105,7 @@ export const homePage = ({ layout, operator }) => layout(HOME_PAGE, `
 
 <section id="company">
   <div class="wrap band">
-    <div><h2>A small company you can write to</h2><p class="muted">Belvoid is an independent business in Raipur, India, run by ${operator.name}. Write to us about any product and a person replies within two business days.</p></div>
+    <div><h2>A small company you can write to</h2><p class="muted">Belvoid is an independent business in Raipur, India, run by ${operator.name}. Write to us about any product and a person replies within two business days.</p><p class="muted">We also made <a href="/raipur">Raipuriha</a>, a free driving game on the real roads of Raipur.</p></div>
     <div class="cta" style="margin:0"><a class="btn btn-solid" href="mailto:${MAIL}">Email us</a><a class="btn btn-line" href="/about">About and contact</a></div>
   </div>
 </section>`);
@@ -131,6 +139,8 @@ export const aboutPage = ({ docPage, operator }) => docPage(ABOUT_PAGE, {
     <tr><td>PDF repair</td><td><a href="/pdf-repair/terms">Terms</a>, <a href="/pdf-repair/privacy">privacy</a>, <a href="/pdf-repair/refunds">refunds</a>, <a href="/pdf-repair/delivery">delivery</a></td></tr>
     <tr><td>DPDP Pack</td><td><a href="/dpdp/terms">Terms</a>, <a href="/dpdp/privacy">privacy</a>, <a href="/dpdp/terms#refunds">refunds</a>, <a href="/dpdp/terms#delivery">delivery</a></td></tr>
     <tr><td>Launch videos</td><td><a href="/launch-videos/terms">Terms</a>, <a href="/launch-videos/terms#privacy">privacy</a>, <a href="/launch-videos/terms#refunds">refunds</a>, <a href="/launch-videos/terms#delivery">delivery</a></td></tr>
+    <tr><td>Belvoid Labels</td><td><a href="/labels/terms">Terms</a>, <a href="/labels/privacy">privacy</a>, <a href="/labels/terms#refunds">refunds</a></td></tr>
+    <tr><td>Website Kit</td><td><a href="/website-kit/terms">Terms</a>, <a href="/website-kit/privacy">privacy</a>, <a href="/website-kit/terms#refunds">refunds</a></td></tr>
   </tbody>
 </table></div>
 <p>This website sets no cookies. It counts visits and clicks on buy, email and phone links as daily totals, and keeps nothing that identifies you. The <a href="/privacy#website">privacy policy</a> has the details.</p>

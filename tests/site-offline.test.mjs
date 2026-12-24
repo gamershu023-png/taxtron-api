@@ -1,6 +1,6 @@
 // Vendor site routing + legacy offline switch (middleware.js) + payments pause (BELVOID_PAYMENTS_PAUSED). Run: node tests/site-offline.test.mjs
 import assert from "node:assert/strict";
-import mw, { LEGACY_SEGMENTS } from "../middleware.js";
+import mw, { LEGACY_SEGMENTS, VENDOR } from "../middleware.js";
 import handler from "../api/export-payment.js";
 import { existsSync, readFileSync, mkdtempSync, cpSync, writeFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -62,6 +62,9 @@ assert.equal(api.status, 503);
 assert.equal((await api.json()).code, "SITE_OFFLINE");
 assert.equal(req("/api/create-export-order", { method: "POST" }).status, 503);
 assert.ok(pass(req("/api/dpdp", { method: "POST" })), "the DPDP Pack shop is open");
+assert.ok(pass(req("/api/labels", { method: "POST" })), "the Belvoid Labels shop is open");
+assert.ok(pass(req("/api/website-kit", { method: "POST" })), "the Website Kit shop is open");
+assert.ok(!pass(req("/api/export-payment?action=labels", { method: "POST" })));
 assert.ok(pass(req("/api/count", { method: "POST" })), "visit totals are open");
 assert.equal(target(req("/numbers")), "/guard/numbers.html");
 assert.ok(!pass(req("/api/export-payment?action=dpdp", { method: "POST" })));
@@ -101,7 +104,7 @@ for (const name of [...PAGES.map((p) => p.file), "404.html"]) {
 assert.match(OUTPUTS["guard.html"], /Submitted to the Atlassian Marketplace\. Pending review\./);
 // The home page shows every product, and every page links to all of them.
 const { PRODUCTS } = await import("../scripts/site-products.mjs");
-assert.deepEqual(PRODUCTS.map((p) => p.path), ["/guard", "/pdf-repair", "/dpdp", "/launch-videos"]);
+assert.deepEqual(PRODUCTS.map((p) => p.path), ["/guard", "/pdf-repair", "/dpdp", "/launch-videos", "/labels", "/website-kit"]);
 for (const p of PRODUCTS) {
   assert.ok(OUTPUTS["index.html"].includes(`id="${p.key}"`) && OUTPUTS["index.html"].includes(`href="#${p.key}"`), p.name + " has a panel on the home page");
   for (const x of PAGES) assert.ok(OUTPUTS[x.file].includes(`<a href="${p.path}">`), x.file + " links " + p.name);
@@ -121,9 +124,12 @@ assert.match(OUTPUTS["support.html"], /24 to 48/);
 assert.match(OUTPUTS["numbers.html"], /<meta name="robots" content="noindex">/);
 for (const [f, x] of Object.entries(OUTPUTS)) if (f !== "numbers.html") assert.ok(!x.includes("/numbers"), f + " doesn't mention the numbers page");
 for (const p of PAGES) { assert.ok(p.title.length <= 64, p.path + " title is short"); assert.ok(p.description.length <= 160, p.path + " description is short"); }
+for (const p of PAGES) assert.equal(target(req(p.path)), "/guard/" + p.file, p.path + " is routed");
 // Sitemap lists every page; every internal link points at a real page or anchor.
 for (const p of PAGES) assert.match(OUTPUTS["sitemap.xml"], new RegExp(`<loc>https://belvoid.com${p.path}</loc>`), p.path);
 const ids = Object.fromEntries(PAGES.map((p) => [p.path, new Set([...OUTPUTS[p.file].matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))]));
+// The Raipur game is built by raipur-game/build.mjs, not by build-guard.mjs, so it isn't in PAGES.
+assert.equal(target(req("/raipur")), "/guard/raipur/index.html"); assert.ok(existsSync(join(ROOT, "guard/raipur/index.html"))); ids["/raipur"] = new Set();
 for (const p of PAGES) {
   for (const [, href] of OUTPUTS[p.file].matchAll(/href="(\/[^"]*)"/g)) {
     if (href.startsWith("/guard/") || href.startsWith("/legacy/")) continue;
@@ -167,6 +173,9 @@ assert.match(OUTPUTS["launch-videos/index.html"], /the voice is computer made/);
   assert.equal(verdict({ ...none, picturePages: [1, 2, 3, 4] }).text, "A screen reader can read nothing in this file.");
   assert.equal(explain({ ...good, tablesNoHeader: 1 }).find((f) => f.name === "Tables").state, "bad");
   const scans = (k) => Array.from({ length: k }, (_, i) => i + 1);
+  // The worked example in the web company guide: 200 text pages and 50 scans.
+  assert.equal(estimate([{ ...none, pages: 250, picturePages: Array.from({ length: 50 }, (_, i) => i + 1) }]).total, 759);
+  assert.ok(OUTPUTS["pdf-repair/web-company-guide.html"].includes("about $759"));
   assert.deepEqual(estimate([good]), { files: 0, pages: 0, scanned: 0, total: 0, free: false, forms: false });
   assert.equal(estimate([none]).free, true);
   assert.equal(estimate([{ ...none, locked: true }]).files, 0, "locked files are never priced");
@@ -218,6 +227,16 @@ const manifest = readFileSync(join(ROOT, "belvoid-guard/manifest.yml"), "utf8");
 for (const scope of ["read:jira-work", "write:jira-work", "manage:jira-configuration", "storage:app"]) {
   const inApp = new RegExp("^\\s+- " + scope + "\\s*$", "m").test(manifest);
   assert.equal(OUTPUTS["docs.html"].includes("<code>" + scope + "</code></td>"), inApp, scope + " in docs matches manifest");
+}
+
+// Every page may run only belvoid.com's own scripts. The exceptions open Razorpay's payment window.
+const OUTSIDE = ["/dpdp", "/labels/make", "/website-kit"];
+const RULES = JSON.parse(readFileSync(join(ROOT, "vercel.json"), "utf8")).headers.filter((h) => !h.has);
+for (const path of Object.keys(VENDOR).filter((p) => !/\.(txt|xml|html)$/.test(p))) {
+  let csp = "";
+  for (const h of RULES) if (new RegExp(`^${h.source}$`).test(path)) csp = h.headers.find((x) => x.key === "Content-Security-Policy")?.value || csp;
+  assert.ok(csp.includes("frame-ancestors 'self'"), path);
+  assert.equal(csp.includes("script-src 'self';"), !OUTSIDE.includes(path), "script rule on " + path);
 }
 
 function fakeRes() {

@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelect
 const form = $("#maker"), frame = $("#paper"), pick = $("#doc"), msg = $("#msg");
 const TRADES = JSON.parse($("#trades-data").textContent);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ } } };
-let docs = [], key = store.get("dpdp_key") || "", css = "", busy = false, made = "";
+let docs = [], key = store.get("dpdp_key") || "", css = "", busy = false, made = "", plan = "";
 
 const say = (text, kind = "") => { msg.textContent = text; msg.className = "msgline " + kind; };
 async function call(body) {
@@ -37,6 +37,25 @@ function fill(a) {
   for (const n of ["items", "shares"]) $$(`input[name="${n}"]`).forEach((i) => { i.checked = (a[n] || []).includes(i.value); });
 }
 
+// Advisers make papers for many clients. The list lives in this browser only.
+const MAX_CLIENTS = 15;
+function clients() { try { const l = JSON.parse(store.get("dpdp_clients")); return Array.isArray(l) ? l : []; } catch { return []; } }
+function saveClient(a) {
+  if (plan !== "adviser") return;
+  const list = clients(), at = list.findIndex((c) => c.name === a.name);
+  if (at >= 0) list[at] = a; else if (list.length < MAX_CLIENTS) list.push(a);
+  store.set("dpdp_clients", JSON.stringify(list));
+  $("#clients").hidden = false;
+  $("#client").replaceChildren(...list.map((c, i) => new Option(c.name, i)), new Option("Add a new client", "new"));
+  const now = list.findIndex((c) => c.name === a.name);
+  $("#client").value = now < 0 ? "new" : now;
+}
+function openClient(value) {
+  if (value !== "new") { fill(clients()[value]); return make(false); }
+  for (const k of ["name", "address", "person", "phone", "email", "website"]) form.elements[k].value = "";
+  useTrade(form.elements.trade.value); form.elements.name.focus();
+}
+
 const wrap = (list, style) => `<!DOCTYPE html><html lang="${list.length === 1 ? list[0].lang : "en"}"><head><meta charset="utf-8"><title>${list.length === 1 ? list[0].title : "DPDP Pack"}</title>${style}</head><body>${list.map((d) => `<article lang="${d.lang}">${d.html}${key ? "" : '<p class="made">Made free at belvoid.com/dpdp</p>'}</article>`).join("")}</body></html>`;
 const LINK = '<link rel="stylesheet" href="/guard/dpdp/doc.css">';
 const current = () => docs.find((d) => d.id === pick.value) || docs[0];
@@ -65,6 +84,7 @@ async function make(quiet) {
     }
     docs = d.docs; made = JSON.stringify(a);
     store.set("dpdp_answers", made);
+    if (d.plan) { plan = d.plan; saveClient(a); }
     paint();
     say(key ? `Your ${docs.length} documents are ready. Choose one from the list, or print them all.` : "Your notice is ready. Print it, or save it as a PDF.", "ok");
     return true;
@@ -111,20 +131,43 @@ function showPaid() {
   el.hidden = !id; el.textContent = id ? `Your payment ID on this device: ${id}` : "";
 }
 async function unlocked(d) {
+  store.set("dpdp_order", null);
   key = d.key; store.set("dpdp_key", key); store.set("dpdp_paid", d.paymentId); showPaid();
   if (await make(true)) say(`Paid. Your documents are ready below. Keep your payment ID to open them on another device: ${d.paymentId}`, "ok");
   else say(`Paid. Fill in the form and press Make my papers. Your payment ID: ${d.paymentId}`, "ok");
   $("#make").scrollIntoView();
 }
+// Paying by UPI means leaving the browser, and the payment can finish after the window or the page is gone.
+// The order is kept on this device until it is settled, so a paid pack still opens.
+async function checkOrder(waits = [0]) {
+  let o = null;
+  try { o = JSON.parse(store.get("dpdp_order")); } catch { /* old data */ }
+  if (!o?.id || Date.now() - o.at > 3 * 864e5) { store.set("dpdp_order", null); return false; }
+  for (const wait of waits) {
+    await new Promise((k) => setTimeout(k, wait));
+    if (JSON.parse(store.get("dpdp_order") || "null")?.id !== o.id) return false; // settled, or a newer order took over
+    try {
+      const d = await call({ op: "check", orderId: o.id, check: o.check });
+      if (d.paid) { await unlocked(d); return true; }
+    } catch (e) { if (["BAD_ORDER", "REFUNDED", "EXPIRED"].includes(e.code)) { store.set("dpdp_order", null); return false; } }
+  }
+  return false;
+}
+async function closed() {
+  say("Payment window closed. Checking whether a payment went through…");
+  if (await checkOrder([1500, 5000, 10000, 15000])) return;
+  if (msg.textContent.startsWith("Payment window closed")) say("We have not received a payment. If your bank or UPI app shows one, open this page again in a few minutes and your pack will open.");
+}
 async function buy(plan, button) {
   button.disabled = true; say("Opening the payment window…");
   try {
     const [o] = await Promise.all([call({ op: "order", plan }), loadCheckout()]);
+    store.set("dpdp_order", JSON.stringify({ id: o.orderId, check: o.check, at: Date.now() }));
     const rz = new window.Razorpay({
       key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency, name: "Belvoid", description: o.name,
       image: location.origin + "/guard/belvoid-logo-96.png", theme: { color: "#0b1220" },
       prefill: { contact: form.elements.phone.value, email: form.elements.email.value },
-      modal: { ondismiss: () => say("Payment closed. Nothing was charged.") },
+      modal: { ondismiss: closed },
       handler: async (r) => {
         say("Confirming your payment…");
         for (let i = 0; ; i++) {
@@ -144,6 +187,7 @@ async function buy(plan, button) {
 form.elements.trade.addEventListener("change", (e) => useTrade(e.target.value));
 form.addEventListener("submit", async (e) => { e.preventDefault(); if (await make(false) && innerWidth < 900) $(".view").scrollIntoView(); });
 pick.addEventListener("change", show);
+$("#client").addEventListener("change", (e) => openClient(e.target.value));
 $("#print").addEventListener("click", async () => { if (await fresh()) print([current()]); });
 $("#print-all").addEventListener("click", async () => { if (await fresh()) print(docs); });
 $("#word").addEventListener("click", async () => { if (await fresh()) word().catch(() => say("The download failed. Try again.", "err")); });
@@ -160,5 +204,6 @@ showPaid();
 const asked = new URLSearchParams(location.search).get("trade");
 let saved = null;
 try { saved = JSON.parse(store.get("dpdp_answers")); } catch { /* old data */ }
-if (saved?.trade && TRADES[saved.trade] && (!asked || asked === saved.trade)) { fill(saved); make(true); }
+if (saved?.trade && TRADES[saved.trade] && (!asked || asked === saved.trade)) { fill(saved); await make(true); }
 else { if (TRADES[asked]) form.elements.trade.value = asked; useTrade(form.elements.trade.value); if (key) paint(); }
+checkOrder([0, 6000]);
