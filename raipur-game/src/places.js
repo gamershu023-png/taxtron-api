@@ -27,3 +27,12 @@ export const LOCAL = [
   ['bikaner', 'बीकानेर', 'Bikaner, Gole Chowk', 25, 11, 'मिठाई, नमकीन', '#c22a1e', '#fff3cf', 'sweet'],
   ['ibank', 'इंडियन बैंक', 'Indian Bank, Gole Chowk', 25, -1.5, 'DD नगर शाखा', '#f4f1e6', '#1d3f7a', 'bank'],
 ];
+// Big shops and the locked gate. Positions from Overture Maps; `side` and `along` pick the building when the point lies on the road.
+export const BIG = [
+  ['citymall', 'सिटी सेंटर मॉल', 'City Center Mall, Pandri', 81.64642, 21.25488],
+  ['lalganga', 'लालगंगा शॉपिंग मॉल', 'Lalganga Shopping Mall, GE Road', 81.63938, 21.24493],
+  ['dmart', 'डी मार्ट', 'D Mart, DD Nagar side of Ring Road', 81.59231, 21.23561],
+  ['vishal1', 'विशाल मेगा मार्ट', 'Vishal Mega Mart, Guru Ghasidas Plaza', 81.62506, 21.24038, -1, 0],
+  ['vishal2', 'विशाल मेगा मार्ट, पंडरी', 'Vishal Mega Mart, Pandri', 81.65325, 21.25676, 1, 0],
+  ['gate', 'भिलाई-दुर्ग गेट', 'Gate to Bhilai and Durg', 81.58991, 21.25638],
+];
