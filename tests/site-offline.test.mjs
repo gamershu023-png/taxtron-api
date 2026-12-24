@@ -1,6 +1,6 @@
 // Vendor site routing + legacy offline switch (middleware.js) + payments pause (BELVOID_PAYMENTS_PAUSED). Run: node tests/site-offline.test.mjs
 import assert from "node:assert/strict";
-import mw, { LEGACY_SEGMENTS } from "../middleware.js";
+import mw, { LEGACY_SEGMENTS, VENDOR } from "../middleware.js";
 import handler from "../api/export-payment.js";
 import { existsSync, readFileSync, mkdtempSync, cpSync, writeFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -222,6 +222,15 @@ const manifest = readFileSync(join(ROOT, "belvoid-guard/manifest.yml"), "utf8");
 for (const scope of ["read:jira-work", "write:jira-work", "manage:jira-configuration", "storage:app"]) {
   const inApp = new RegExp("^\\s+- " + scope + "\\s*$", "m").test(manifest);
   assert.equal(OUTPUTS["docs.html"].includes("<code>" + scope + "</code></td>"), inApp, scope + " in docs matches manifest");
+}
+
+// Every page may run only belvoid.com's own scripts. /dpdp is the exception: it opens Razorpay's payment window.
+const RULES = JSON.parse(readFileSync(join(ROOT, "vercel.json"), "utf8")).headers.filter((h) => !h.has);
+for (const path of Object.keys(VENDOR).filter((p) => !/\.(txt|xml|html)$/.test(p))) {
+  let csp = "";
+  for (const h of RULES) if (new RegExp(`^${h.source}$`).test(path)) csp = h.headers.find((x) => x.key === "Content-Security-Policy")?.value || csp;
+  assert.ok(csp.includes("frame-ancestors 'self'"), path);
+  assert.equal(csp.includes("script-src 'self';"), path !== "/dpdp", "script rule on " + path);
 }
 
 function fakeRes() {

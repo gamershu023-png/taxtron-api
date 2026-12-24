@@ -18,7 +18,7 @@ const UA = "Mozilla/5.0 (Windows NT 10.0) Chrome/140";
 let n = 0;
 async function call(method, body, headers = {}, extra = {}) {
   const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(d) { this.body = d; return this; }, end() { return this; } };
-  await handleCount({ method, body, query: extra.query || {}, headers: { "user-agent": UA, "x-forwarded-for": extra.ip || `10.0.${n >> 8}.${n++ & 255}`, ...headers }, _adminDb }, res, { now, increment: (x) => x });
+  await handleCount({ method, body, query: extra.query || {}, headers: { "user-agent": UA, origin: "https://belvoid.com", "x-forwarded-for": extra.ip || `10.0.${n >> 8}.${n++ & 255}`, ...headers }, _adminDb }, res, { now, increment: (x) => x });
   return res;
 }
 const day = "site_counts/2026-12-24";
@@ -45,6 +45,11 @@ assert.equal(last.code, 429);
 assert.equal(saved[day].pages["/about"].view, 80);
 
 // Reading needs the key.
+// Scripts and other websites can't add to the totals.
+{ const were = JSON.stringify(saved);
+  for (const origin of ["", "null", "https://spam.example", "https://belvoid.com.spam.example"]) assert.equal((await call("POST", { p: "/dpdp", e: "buy" }, { origin })).code, 204);
+  assert.equal(JSON.stringify(saved), were, "nothing counted"); }
+
 for (const headers of [{}, { authorization: "Bearer wrong" }, { authorization: "Bearer " }]) { const r = await call("GET", null, headers); assert.equal(r.code, 401); assert.ok(!r.body.days); }
 if (process.env.NUMBERS_KEY) {
   const r = await call("GET", null, { authorization: `Bearer ${process.env.NUMBERS_KEY}` }, { query: { days: "3" } });

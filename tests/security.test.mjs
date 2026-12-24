@@ -192,6 +192,19 @@ async function call(handler, { method = "POST", body = {}, query = {}, headers =
   }
   assert.deepEqual(statuses, [200, 200, 200, 429]);
 }
+{
+  // Finished rate-limit counters are deleted, and a broken database never breaks the request.
+  const { sweepExpiredLimits } = await import("../api/_lib/security.js");
+  const gone = [], now = 1e12;
+  const docs = [{ ref: "a" }, { ref: "b" }];
+  const db = {
+    collection: (c) => ({ where: (f, o, v) => { assert.deepEqual([c, f, o, +v], ["_rate_limits", "expireAt", "<", now]); return { limit: (n) => ({ get: async () => ({ empty: false, docs: docs.slice(0, n) }) }) }; } }),
+    batch: () => ({ delete: (r) => gone.push(r), commit: async () => {} })
+  };
+  assert.equal(await sweepExpiredLimits(db, now), 2);
+  assert.deepEqual(gone, ["a", "b"]);
+  assert.equal(await sweepExpiredLimits({}), 0);
+}
 
 /* 8. Admin template generator needs the admin's real token */
 {

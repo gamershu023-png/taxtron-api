@@ -19,7 +19,7 @@ the editors or the Firebase rules. `node tests/security.test.mjs` checks most of
 ## Paid compute (AI, GPU)
 - Every AI / TTS / image / render endpoint is rate limited with `enforceRateLimit()` from
   `api/_lib/security.js` (per IP for anonymous use, per user when signed in). Counters live in the
-  server-only Firestore collection `_rate_limits` (add a TTL policy on `expireAt` to clean it up).
+  server-only Firestore collection `_rate_limits`; finished ones are deleted by `sweepExpiredLimits()`.
 - Cloud render needs a sign-in, uses the project's own bucket, accepts only storage paths inside the
   caller's own `edit-uploads|edit-assets|edit-renders/{uid}/` folders and only public https URLs.
 - `/api/render-status` POST needs `MODAL_WEBHOOK_SECRET`; GET only shows download links to the
@@ -64,6 +64,13 @@ the editors or the Firebase rules. `node tests/security.test.mjs` checks most of
   admin source; guest-credit move happens once. Emulator checks: `tests/rules/firestore-rules.emulator.mjs`.
 - AI chat pages (`/ai`, `/ai1`, `/ai3`, `/create`, `/explore`) render markdown through
   `assets/site/safe-markdown.js` with a self-hosted, pinned `marked` (no CDN `latest`).
+
+## Product site (Dec 24 2026 pass)
+- **Page script rule:** `vercel.json` lets every page run only scripts from belvoid.com. `/dpdp` is left out because it opens
+  Razorpay's payment window. A new product page needs a line there; `tests/site-offline.test.mjs` checks it.
+- **Shop and counter:** `/api/dpdp` refuses calls made by pages on other websites (`isForeignPage`). `/api/count` only counts
+  calls that name belvoid.com as their page. Making papers is limited in memory, so a flood can't use up Firestore's daily writes.
+- **Rate-limit counters** use a keyed hash of the IP address, and finished ones are deleted (`sweepExpiredLimits`).
 
 ## What the public can read
 - `.vercelignore` keeps internal files (logs, roadmap, tests, scripts, worker, desktop Rust, CLI, rules)

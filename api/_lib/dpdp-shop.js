@@ -12,6 +12,7 @@
  * DPDP_SALES_PAUSED=1 stops new orders. BELVOID_PAYMENTS_PAUSED belongs to the retired Studio and is not used here.
  */
 import crypto from "node:crypto";
+import { isForeignPage } from "./cors.js";
 import { enforceRateLimit, safeEqual } from "./security.js";
 import { buildPack } from "./dpdp-pack.js";
 import { PLANS, PRODUCT, LICENCE_DAYS } from "./dpdp-plans.js";
@@ -75,7 +76,11 @@ export async function handleDpdp(req, body, res, { api, keys }) {
   const op = String(body.op || "");
   const limits = { notice: [40, 600], pack: [60, 600], order: [15, 600], verify: [30, 600], check: [60, 600], restore: [8, 900] }[op];
   if (!limits) throw fail(400, "Unknown request.", "BAD_OP");
-  if (await enforceRateLimit(req, res, [{ name: "dpdp-" + op, limit: limits[0], windowSec: limits[1] }])) return;
+  if (isForeignPage(req)) throw fail(403, "Please use the DPDP Pack page on belvoid.com.", "FOREIGN_SITE");
+  // Making papers costs nothing outside this server, so it is only counted in memory: a flood of it can't use up the
+  // database's daily writes. The steps that call Razorpay are counted across all servers.
+  const persist = op !== "notice" && op !== "pack";
+  if (await enforceRateLimit(req, res, [{ name: "dpdp-" + op, limit: limits[0], windowSec: limits[1] }], { persist })) return;
 
   if (op === "notice") return res.status(200).json({ docs: buildPack(body.answers) });
 
