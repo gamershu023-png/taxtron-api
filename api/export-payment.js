@@ -29,6 +29,7 @@ import {
 } from "./_lib/byok-pass.js";
 import { handleDpdp } from "./_lib/dpdp-shop.js";
 import { handleLabels } from "./_lib/labels-shop.js";
+import { handleWebkit } from "./_lib/webkit-shop.js";
 import { handleCount } from "./_lib/site-counts.js";
 import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, reverseAiTopUp } from "./_lib/ai-balance.js";
 
@@ -42,6 +43,7 @@ import { TOPUPS, USD_TOPUPS, topupFor, AI_BALANCE_PRODUCT, topUpAiBalance, rever
  *   GET  /api/credit-packs          -> ?action=packs          (public price list)
  *   POST /api/autopay               -> ?action=autopay        (signed-in user: {op:"status"|"cancel"})
  *   POST /api/dpdp                  -> ?action=dpdp           (DPDP Pack shop, no account: api/_lib/dpdp-shop.js)
+ *   POST /api/website-kit           -> ?action=webkit         (Website Kit shop, no sign-in: api/_lib/webkit-shop.js)
  *   POST /api/labels                -> ?action=labels         (Belvoid Labels shop, no sign-in: api/_lib/labels-shop.js)
  *   GET, POST /api/count            -> ?action=count          (belvoid.com daily visit totals: api/_lib/site-counts.js)
  *
@@ -1002,6 +1004,7 @@ function resolveAction(req, body) {
   if (urlStr.includes("razorpay-webhook")) return "webhook";
   if (urlStr.includes("/api/dpdp")) return "dpdp";
   if (urlStr.includes("/api/labels")) return "labels";
+  if (urlStr.includes("/api/website-kit")) return "webkit";
   if (urlStr.includes("/api/count")) return "count";
   if (urlStr.includes("/api/autopay")) return "autopay";
   if (urlStr.includes("credit-packs")) return "packs";
@@ -1039,6 +1042,10 @@ export default async function handler(req, res) {
 
     if (preAction === "dpdp") {
       return await handleDpdp(req, body, res, { api: (method, path, data) => razorpayApi(req, method, path, data), keys: razorpayKeys });
+    }
+
+    if (preAction === "webkit") {
+      return await handleWebkit(req, body, res, { api: (method, path, data) => razorpayApi(req, method, path, data), keys: razorpayKeys });
     }
 
     if (preAction === "labels") {

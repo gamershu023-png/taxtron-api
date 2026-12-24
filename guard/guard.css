@@ -37,6 +37,7 @@
 .c-dpdp { --c: #b45309; --t: #fcf0dc; }
 .c-video { --c: #be185d; --t: #fce9f1; }
 .c-labels { --c: #3d6b21; --t: #edf4e4; }
+.c-kit { --c: #b42318; --t: #fdebe7; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
@@ -372,6 +373,11 @@ section.panels { padding: 0 0 88px; border: 0; }
 .reel video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
 .loop-btn { position: absolute; right: 10px; bottom: 10px; font: 550 13px/1 var(--sans); color: #fff; background: rgba(11,18,32,.82); border: 0; border-radius: 999px; padding: 9px 14px; cursor: pointer; }
 .loop-btn[hidden] { display: none; }
+
+/* Website Kit: the prompt, and the page it made */
+.kitviz { display: grid; justify-items: center; }
+.kitviz .msg { background: #fff; border-radius: 18px 18px 4px 18px; box-shadow: var(--shadow); padding: 22px 24px; font-size: 16.5px; line-height: 1.8; max-width: 400px; color: var(--ink); }
+.kitviz img { width: min(290px, 78%); height: auto; border: 6px solid #1c1917; border-radius: 28px; box-shadow: var(--shadow); background: #fff; }
 
 /* Top of a product page */
 .phero-text { position: relative; z-index: 1; }
