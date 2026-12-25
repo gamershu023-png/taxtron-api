@@ -117,6 +117,10 @@ The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of 
 
 `src/balloons.js`: the board at the fair and the job `pop` (20 s). Sixteen places, balloons come up at random and go away again; gold ones are quicker and count 3. A tap is matched to the nearest balloon on the screen, with some room round it for thumbs. Challenge link `?vs=pop.N`.
 
+## Roadside fires
+
+`src/bhurri.js`: भुर्री, small fires with people warming their hands, after dark from 15 November to 15 February (India date), near the crossings listed in `sites.js`. The men join `folk` only at night (`warm: 1` picks arm pose 3 in `people.js`). One flame mesh is moved to the nearest fire.
+
 ## Christmas and New Year
 
 `src/festive.js` is only built from 20 December to 5 January (India's date, `season()`): strings of lamps on the malls and big shops, a tree in front of each, lamps round Jaistambh and the clock towers, and cloth arches over some roads that wish a happy new year. Two materials take turns to twinkle.
