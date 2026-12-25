@@ -88,6 +88,20 @@ const B = {
     for (const s of [-1, 1]) { m.box(s * (hw + .003), 1.45, -.2, .02, .95, 8.9, GL); for (let z = -4.2; z < 4.4; z += 1.42) m.box(s * (hw + .01), 1.45, z, .02, .95, .1, Bl); m.box(s * (hw + .006), .95, 0, .02, .22, 9.4, rgb('#e9e4d6')); for (const z of [3.1, -2.9]) { m.cyl(s * hw - (s > 0 ? .1 : -.085), .5, z, .58, .015, DK, 14, 'x'); if (w) wh(m, s * (hw - .14), .48, z, .48, .26); } m.box(s * .85, .7, L + .0, .3, .2, .06, HEAD); m.box(s * .95, .9, -L, .2, .4, .05, RED); }
     m.box(0, 1.35, L - .03, 2.05, 1.15, .06, GL); m.box(0, 2.56, L - .06, 1.7, .28, .1, rgb('#ffb02e')); m.box(0, 1.6, -L + .01, 1.8, .9, .05, GL);
   },
+  tractor(m, w) { // bonnet, open seat, big mudguards at the back
+    const P = WH, K = rgb('#25272b'), G = rgb('#8e9296'), hw = .3; m.loft([[.3, sec(hw, .78, 1.42, .08)], [1.35, sec(hw, .78, 1.38, .1)], [1.62, sec(hw * .92, .8, 1.3, .1)], [1.68, sec(hw * .8, .84, 1.24, .08)]], P);
+    m.box(0, .5, .2, .42, .36, 2.3, K); m.box(0, .42, 1.12, 1.1, .12, .14, K); m.box(0, .45, -.78, 1.0, .34, .34, K); m.box(0, .86, 1.69, .4, .3, .03, K); for (let i = 0; i < 5; i++) m.box(0, .88 + i * .06, 1.71, .36, .02, .02, G);
+    for (const s of [-1, 1]) {
+      m.box(s * .305, .92, 1.0, .02, .2, .7, K); m.box(s * .305, 1.2, .95, .015, .06, .9, rgb('#f3e6b8')); m.ball(s * .4, 1.16, 1.5, .11, .11, .09, K, K, 10, 7); m.cyl(s * .4, 1.09, 1.52, .085, .075, HEAD, 10, 'y'); m.box(s * .36, 1.14, 1.5, .1, .05, .05, K);
+      // Mudguards bend over the back wheels.
+      const N = 8, R = .76, a0 = -1.35, a1 = 1.25; for (let i = 0; i < N; i++) { const a = a0 + (a1 - a0) * i / N, b = a0 + (a1 - a0) * (i + 1) / N, p = (t, x, r) => [x, .64 + Math.cos(t) * r, -.78 + Math.sin(t) * r], x0 = Math.min(s * .46, s * .92), x1 = Math.max(s * .46, s * .92); m.quad(p(a, x0, R), p(b, x0, R), p(b, x1, R), p(a, x1, R), P); m.quad(p(a, x1, R - .03), p(b, x1, R - .03), p(b, x0, R - .03), p(a, x0, R - .03), K); const q = [p(a, s * .46, R), p(b, s * .46, R), p(b, s * .46, .3), p(a, s * .46, .3)]; m.quad(...q, P); m.quad(...q.reverse(), P); }
+      m.box(s * .7, 1.16, -1.44, .2, .1, .05, RED); m.box(s * .5, .52, .02, .34, .05, .42, K); m.box(s * .42, 1.36, -.82, .04, .22, .4, K);
+      if (w) { wh(m, s * .72, .62, -.78, .62, .36); wh(m, s * .62, .37, 1.12, .37, .2); }
+    }
+    m.box(0, 1.02, -.72, .5, .08, .44, K); m.box(0, 1.08, -.93, .48, .34, .07, K); m.box(0, .78, -.7, .2, .26, .2, K); m.rod([0, 1.0, .28], [0, 1.3, .06], .03, K); m.box(0, 1.4, .3, .4, .1, .1, K);
+    m.cyl(.2, 1.4, .85, .035, .62, K, 8, 'y'); m.cyl(.2, 1.98, .85, .05, .08, G, 8, 'y'); m.box(0, .5, -1.5, .1, .08, .36, G); for (const s of [-1, 1]) m.rod([s * .22, .6, -.95], [s * .3, .42, -1.6], .025, G);
+    if (w) person(m, 0, 1.1, -.62, rgb('#e9e4d6'));
+  },
   truck(m, w) {
     const O = WH, W2 = rgb('#7a4a2a'); m.loft([[3.6, sec(1.0, .55, 2.25, .15)], [3.45, sec(1.1, .5, 2.4, .15)], [2.1, sec(1.1, .5, 2.45, .15)]], O); m.box(0, 1.45, 3.58, 1.85, .72, .06, GL); m.box(0, 2.45, 2.75, 2.1, .45, 1.2, rgb('#f0c020'), 0, .96, .8);
     m.box(0, .55, -.8, .9, .25, 6, DK); m.box(0, .8, -.95, 2.3, .15, 5.6, DK); for (const s of [-1, 1]) { m.box(s * 1.13, .95, -.95, .08, 1.35, 5.6, W2); for (let z = -3.4; z < 1.8; z += .86) m.box(s * 1.18, .9, z, .06, 1.45, .1, rgb('#e2b13c')); m.box(s * 1.112, 1.5, 2.8, .02, .6, .8, GL); m.box(s * .8, .75, 3.6, .3, .22, .08, HEAD); m.box(s * .95, .7, -3.78, .22, .16, .06, RED); for (const z of [2.8, -1.7, -2.8]) wh(m, s * .95, .48, z, .48, .3); }
@@ -102,6 +116,7 @@ export const SPEC = {
   bike: { n: 'Bike', hw: .33, hl: 1.0, top: 35, acc: 11, grip: 9, wb: 1.3, r: .3, track: 0, ch: 1.35, cd: 4.6, tone: 1.5, cols: ['#b3201c', '#1d1f24', '#2353a5', '#e07b1a'] },
   cycle: { n: 'Cycle', hw: .28, hl: .92, top: 9.5, acc: 4.2, grip: 10, wb: 1.08, r: .33, track: 0, ch: 1.4, cd: 4, tone: 0, cols: ['#1f2a36', '#a3231d', '#1f6a3d', '#2353a5'] },
   jeep: { n: 'Jeep', hw: .84, hl: 1.9, top: 31, acc: 8, grip: 6.4, wb: 2.36, r: .36, track: .78, ch: 1.55, cd: 6, tone: .8, cols: ['#4c5a38', '#b03a26', '#e0a21c', '#d8d2c0', '#2b4f6e'] },
+  tractor: { n: 'Tractor', hw: .92, hl: 1.72, top: 13, acc: 5, grip: 9, wb: 1.9, r: .62, track: .72, ch: 1.9, cd: 6.4, tone: .42, cols: ['#c8321f', '#2563a8', '#2f7d3a', '#e0861c'] },
   bus: { n: 'City bus', hw: 1.2, hl: 4.95, top: 21, acc: 3.6, grip: 6, wb: 6, r: .48, track: 1.06, ch: 2.9, cd: 13, tone: .5, cols: ['#2f8fc4', '#c94436', '#3d8f5a'] },
   truck: { n: 'Truck', hw: 1.18, hl: 3.8, top: 20, acc: 3.4, grip: 6, wb: 4.6, r: .48, track: .95, ch: 2.6, cd: 11, tone: .45, cols: ['#e06a1f', '#c23a2a', '#d99a1c'] },
   ambulance: { n: 'Ambulance', hw: .95, hl: 2.45, top: 34, acc: 8, grip: 6.8, wb: 3, r: .34, track: .86, ch: 2, cd: 7.6, tone: .75, cols: ['#f7f7f5'] },
