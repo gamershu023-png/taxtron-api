@@ -98,7 +98,7 @@ export class Traffic {
     if (!best) { if (a.e.o) return false; best = [a.e, -a.dir]; } a.e = best[0]; a.dir = best[1]; a.s = 0; a.off = this.lane(a.e, a.t); return true;
   }
   update(dt, P, ev, camH, now) {
-    this.camH = camH; const L = this.a, sp = P.speed; if (L.length < this.q.traffic) { const n = this.spawn(P, this.fresh > 0); if (n) L.push(n); if (this.fresh > 0) this.fresh--; }
+    this.camH = camH; this.me = P; const L = this.a, sp = P.speed; if (L.length < this.q.traffic) { const n = this.spawn(P, this.fresh > 0); if (n) L.push(n); if (this.fresh > 0) this.fresh--; }
     for (let i = L.length - 1; i >= 0; i--) {
       const a = L[i], S = SPEC[a.t], dp = Math.hypot(a.x - P.x, a.z - P.z); if (dp > 290 || (a.block > 9 && dp > 60)) { L.splice(i, 1); continue; }
       const fx = Math.sin(a.h), fz = Math.cos(a.h); let want = Math.min(S.top * .62, [15, 13, 11, 9.5, 7, 6][a.e.k]) * a.vm; const left = a.e.len - a.s; if (left < 14) want = Math.min(want, 5 + left * .35);
@@ -140,10 +140,11 @@ export class Traffic {
   }
   /** Shortest drive between two points, as a list of [x, z]. */
   route(x0, z0, x1, z1, y0 = 0) {
+    this.wide = !!this.me && !this.me.onFoot && this.me.S.hl > 3;
     const W = this.w, A = W.nearest(x0, z0, 120, 9, y0) || W.nearest(x0, z0, 200), B = W.nearest(x1, z1, 120); if (!A || !B) return null; const g = new Map(), from = new Map(), heap = [], push = (f, n) => { let i = heap.length; heap.push([f, n]); while (i) { const p = i - 1 >> 1; if (heap[p][0] <= f) break; heap[i] = heap[p]; i = p; } heap[i] = [f, n]; }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= l[0]) break; heap[i] = heap[c]; i = c; } heap[i] = l; } return t; };
     const H = (n) => Math.hypot(W.nodes[n].x - B.x, W.nodes[n].z - B.z), seed = (n, d) => { if (d < (g.get(n) ?? 1e9)) { g.set(n, d); from.set(n, null); push(d + H(n), n); } }; seed(A.e.b, A.e.len - A.s); seed(A.e.a, A.e.o ? A.s * 2 + 80 : A.s); /* just past a turning on a one-way road: a short way back beats kilometres round */ const done = new Set(); let end = null; const ga = B.e.a, gb = B.e.o ? -1 : B.e.b; let it = 0;
     if (A.e === B.e && (!A.e.o || B.s > A.s)) return this.cut(A.e, A.s, B.s);
-    while (heap.length && it++ < 40000) { const [, n] = pop(); if (done.has(n)) continue; done.add(n); if (n === ga || n === gb) { end = n; break; } const G = g.get(n); for (const e of W.nodes[n].e) { const f = e.a === n; if (!f && e.o) continue; const o = f ? e.b : e.a, d = G + e.len * [1, 1, 1.05, 1.1, 1.4, 1.7][e.k]; if (d < (g.get(o) ?? 1e9)) { g.set(o, d); from.set(o, [n, e, f]); push(d + H(o), o); } } }
+    while (heap.length && it++ < 40000) { const [, n] = pop(); if (done.has(n)) continue; done.add(n); if (n === ga || n === gb) { end = n; break; } const G = g.get(n); for (const e of W.nodes[n].e) { const f = e.a === n; if (!f && e.o) continue; const o = f ? e.b : e.a, d = G + e.len * [1, 1, 1.05, 1.1, 1.4, 1.7][e.k] * (this.wide && e.w < 6 ? 3 : 1); /* buses and trucks keep out of narrow lanes */ if (d < (g.get(o) ?? 1e9)) { g.set(o, d); from.set(o, [n, e, f]); push(d + H(o), o); } } }
     if (end === null) return null; const parts = []; let n = end; for (;;) { const f = from.get(n); if (!f) break; const p = []; for (let i = 0; i < f[1].N; i++) { const j = f[2] ? i : f[1].N - 1 - i; p.push([f[1].x[j], f[1].z[j]]); } parts.push(p); n = f[0]; } const out = this.cut(A.e, A.s, n === A.e.b ? A.e.len : 0); parts.reverse().forEach((p) => out.push(...p)); out.push(...this.cut(B.e, end === B.e.a ? 0 : B.e.len, B.s)); return out;
   }
   cut(e, a, b) { const o = [], p = this.path(e, 1, a, 0), q = this.path(e, 1, b, 0); o.push([p[0], p[1]]); const I = [...Array(e.N).keys()].filter((i) => e.s[i] > Math.min(a, b) && e.s[i] < Math.max(a, b)); if (a > b) I.reverse(); for (const i of I) o.push([e.x[i], e.z[i]]); o.push([q[0], q[1]]); return o; }
