@@ -23,8 +23,8 @@ export class World {
   constructor(map, bin, roads, scene, q, reg) {
     Object.assign(this, { map, scene, q, reg, hx: map.hx, hz: map.hz, chunks: new Map(), items: {}, tiles: [], open: [], parked: [], solids: new Map(), queue: [] });
     this.readRoads(roads); this.readBuildings(bin);
-    this.water = map.water.flatMap(([n, ps]) => ps.map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { n, r, x0, x1, z0, z1 }; }));
-    this.green = map.green.flatMap(([k, n, ps]) => ps.map((p) => ({ k, r: p.map((a) => a.map((v) => v / 5)) })));
+    this.water = map.water.flatMap(([n, ps, river]) => ps.filter((p) => p[0].length > 5).map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { n, r, x0, x1, z0, z1, river }; })); this.waterAt = this.grid(this.water);
+    this.green = map.green.flatMap(([k, n, ps]) => ps.filter((p) => p[0].length > 5).map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { k, r, x0, x1, z0, z1 }; })); this.greenAt = this.grid(this.green);
     this.wire = new THREE.LineBasicMaterial({ color: 0x1b1b1d, transparent: true, opacity: .75 });
     this.group = new THREE.Group(); scene.add(this.group);
   }
@@ -34,6 +34,9 @@ export class World {
     this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.road = arrayMat(q.tex ? roadTex(q.tex > 256 ? 512 : 256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.still = grain(paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }))); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
     this.crown = !q.leaf && q.tex ? crownMat() : this.plain; await pause(); this.fixed(); await pause(); this.instancers(); await pause(); this.landmarks(); await pause();
   }
+  /** Finds ponds, rivers and parks by 400 m square: a district has thousands. */
+  grid(list) { const g = new Map(), S = 400; for (const w of list) for (let i = Math.floor((w.x0 - 2) / S); i <= Math.floor((w.x1 + 2) / S); i++) for (let j = Math.floor((w.z0 - 2) / S); j <= Math.floor((w.z1 + 2) / S); j++) { const k = i * 4096 + j; let l = g.get(k); if (!l) g.set(k, l = []); l.push(w); } return (x, z) => g.get(Math.floor(x / S) * 4096 + Math.floor(z / S)) || []; }
+  lonlat(x, z) { const m = this.map; return [m.lon0 + x / m.kx, m.lat0 - z / m.kz]; }
   at(lon, lat) { const m = this.map; return [(lon - m.lon0) * m.kx, -(lat - m.lat0) * m.kz]; }
 
   // ----- roads -----
@@ -70,6 +73,7 @@ export class World {
     const m = this.map, u8 = new Uint8Array(buf), n = new DataView(buf).getUint32(0, true), nc = m.nx * m.nz; this.start = new Uint32Array(nc + 1); const cnt = new DataView(buf, 4); for (let i = 0; i < nc; i++) this.start[i + 1] = this.start[i] + cnt.getUint16(i * 2, true);
     const o = 4 + nc * 2, B = this.b = { n, x: new Float32Array(n), z: new Float32Array(n), w: new Float32Array(n), d: new Float32Array(n), c: new Float32Array(n), s: new Float32Array(n), f: new Uint8Array(n), k: new Uint8Array(n) };
     for (let i = 0; i < n; i++) { B.x[i] = (u8[o + i] + u8[o + n + i] * 256) / 65535 * 2 * m.hx - m.hx; B.z[i] = (u8[o + 2 * n + i] + u8[o + 3 * n + i] * 256) / 65535 * 2 * m.hz - m.hz; B.w[i] = u8[o + 4 * n + i] / 8; B.d[i] = u8[o + 5 * n + i] / 8; const a = u8[o + 6 * n + i] / 256 * Math.PI; B.c[i] = Math.cos(a); B.s[i] = Math.sin(a); const k = u8[o + 7 * n + i]; B.f[i] = k & 15; B.k[i] = k >> 4; }
+    if (m.rel) for (let j = 0, c = 0; j < m.nz; j++) for (let i = 0; i < m.nx; i++, c++) for (let q = this.start[c]; q < this.start[c + 1]; q++) { B.x[q] = (u8[o + q] + u8[o + n + q] * 256) / 256 + i * m.ch - m.hx; B.z[q] = (u8[o + 2 * n + q] + u8[o + 3 * n + q] * 256) / 256 + j * m.ch - m.hz; } // districts: counted from the corner of each square
     this.bg = new Map(); this.bgT = new Set();
   }
   /** Buildings that touch one 25 m cell. The list is made one 200 m tile at a time. */
@@ -96,7 +100,7 @@ export class World {
   byGate(x, z) { for (const o of this.open) if (Math.hypot(o[0] - x, o[1] - z) < o[2]) return true; const g = this.sites?.gateAt; return g && Math.hypot(g.x - g.dx * 12 - x, g.z - g.dz * 12 - z) < 34; }
   solid(x, z, r, tag) { const a = [x, z, r, tag]; a.in = []; for (let c = Math.floor((x - r) / SC); c <= Math.floor((x + r) / SC); c++) for (let d = Math.floor((z - r) / SC); d <= Math.floor((z + r) / SC); d++) { const k = c * 4096 + d; let l = this.solids.get(k); if (!l) this.solids.set(k, l = []); l.push(a); a.in.push(l); } return a; }
   static pip(r, x, z) { let c = false; for (const p of r) for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }
-  inWater(x, z) { for (const w of this.water) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && World.pip(w.r, x, z)) return w; return null; }
+  inWater(x, z) { for (const w of this.waterAt(x, z)) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && World.pip(w.r, x, z)) return w; return null; }
   free(x, z, r, road = 1) { if (this.byGate(x, z) || this.hit(x, z, r)) return false; const n = this.nearest(x, z, 14); if (n && n.d < n.e.w / 2 + road) return false; return !this.inWater(x, z); }
 
   // ----- things that never unload -----
@@ -104,7 +108,7 @@ export class World {
     const g = this.ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400, 48, 48).rotateX(-Math.PI / 2), rich(new THREE.MeshLambertMaterial({ map: groundTex() }))); g.material.map.repeat.set(240, 240); g.receiveShadow = true; this.scene.add(g);
     const flat = (list, y, col) => { const p = [], uv = [], c = [], ix = []; for (const it of list) { const V = (a) => { const o = []; for (let i = 0; i < a.length; i += 2) o.push(new THREE.Vector2(a[i], a[i + 1])); return o; }; const A = V(it.r[0]); if (THREE.ShapeUtils.isClockWise(A)) A.reverse(); const H = it.r.slice(1).map((h) => { const q = V(h); if (!THREE.ShapeUtils.isClockWise(q)) q.reverse(); return q; }); const base = p.length / 3, q = [A, ...H].flat(), cc = col(it); for (const v of q) { p.push(v.x, y, v.y); uv.push(v.x / 9, v.y / 9); c.push(...cc); } for (const f of THREE.ShapeUtils.triangulateShape(A, H)) ix.push(base + f[0], base + f[2], base + f[1]); }
       const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); G.setIndex(ix); G.computeVertexNormals(); return G; };
-    const gc = [rgb('#ffffff'), rgb('#f0d09a'), rgb('#e8d8a4')]; this.split(flat(this.green, .035, (i) => gc[i.k]), this.grassMat = rich(new THREE.MeshLambertMaterial({ map: grassTex(), vertexColors: true })));
+    const gc = [rgb('#ffffff'), rgb('#f0d09a'), rgb('#e8d8a4')], sand = this.green.filter((g) => g.k === 3); this.sandMat = new THREE.MeshLambertMaterial({ map: groundTex(), vertexColors: true, color: '#ffffff' }); if (sand.length) this.split(flat(sand, .03, () => [1.45, 1.3, .98]), this.sandMat); this.split(flat(this.green.filter((g) => g.k !== 3), .035, (i) => gc[i.k]), this.grassMat = rich(new THREE.MeshLambertMaterial({ map: grassTex(), vertexColors: true })));
     this.waterMat = new THREE.ShaderMaterial({ fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { time: { value: 0 }, sky: { value: new THREE.Color() }, deep: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, sunc: { value: new THREE.Color() } }]),
       vertexShader: '#include <common>\n#include <fog_pars_vertex>\nvarying vec3 w; void main(){ vec4 q = modelMatrix * vec4(position,1.); w = q.xyz; vec4 mvPosition = viewMatrix * q; gl_Position = projectionMatrix * mvPosition; #include <fog_vertex>\n}'.replace('; #include <fog', ';\n#include <fog'),
       fragmentShader: `#include <common>\n#include <fog_pars_fragment>\nuniform float time; uniform vec3 sky, deep, sun, sunc; varying vec3 w;
@@ -113,10 +117,15 @@ export class World {
         vec3 n = normalize(vec3(r.x, 1., r.y)); float f = .06 + .94 * pow(1. - max(dot(n, v), 0.), 4.); vec3 c = mix(deep, sky, clamp(f, 0., .62)); vec3 h = normalize(v + sun); c += sunc * pow(max(dot(n, h), 0.), 260.) * 2.5; gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` });
     this.waterLite = LITE.v > 1 ? new THREE.MeshLambertMaterial({ color: '#3f7f8c' }) : null; // the mirror of the sky costs too much on phones
-    this.scene.add(new THREE.Mesh(flat(this.water, .05, () => [1, 1, 1]), this.waterLite || this.waterMat));
-    const s = new MB(), S1 = rgb('#c9b79a'), S2 = rgb('#a8583c'); for (const w of this.water) for (const r of w.r) for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, ax = r[i], az = r[i + 1], bx = r[j], bz = r[j + 1], L = Math.hypot(bx - ax, bz - az); if (L < .5) continue; const a = Math.atan2(-(bz - az), bx - ax); const n = Math.ceil(L / 6); for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, nr = this.nearest(x, z, 8); if (nr && nr.d < nr.e.w / 2 + .6) continue; s.box(x, 0, z, L / n + .1, .3, 1.5, S1, a); s.box(x, .3, z, L / n + .1, .42, .22, S2, a); } }
-    this.addPlain(s);
-    const rl = new MB(true); for (const f of this.map.rail) this.ribbon(rl, f.map((v) => v / 5), 3.2, .06, 5, 5); this.split(rl.geo(), this.road);
+    if (this.water.length) this.split(flat(this.water, .05, () => [1, 1, 1]), this.waterLite || this.waterMat);
+    const rl = new MB(true); for (const f of this.map.rail) this.ribbon(rl, f.map((v) => v / 5), 3.2, .06, 5, 5); if (rl.p.length) this.split(rl.geo(), this.road);
+  }
+  /** Steps round the ponds of one square; rivers get reeds instead. */
+  banks(c, wx, wz, H, s, R) {
+    const S1 = rgb('#c9b79a'), S2 = rgb('#a8583c'), G = [rgb('#7d8f45'), rgb('#a39a55'), rgb('#5f7a3a')], seen = new Set(); for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const w of this.waterAt(wx + i * H, wz + j * H)) { if (seen.has(w)) continue; seen.add(w); if (w.x1 < wx - H || w.x0 > wx + H || w.z1 < wz - H || w.z0 > wz + H) continue;
+      for (const r of w.r) for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, ax = r[i], az = r[i + 1], bx = r[j], bz = r[j + 1], L = Math.hypot(bx - ax, bz - az); if (L < .5) continue; if (w.river && (Math.abs(ax - bx) < .3 && Math.abs(ax / 600 - Math.round(ax / 600)) < .001 || Math.abs(az - bz) < .3 && Math.abs(az / 600 - Math.round(az / 600)) < .001)) continue; // a cut between two pieces of the river, not a bank
+        const a = Math.atan2(-(bz - az), bx - ax), n = Math.ceil(L / 6); for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (Math.abs(x - wx) > H || Math.abs(z - wz) > H) continue; const nr = this.nearest(x, z, 8); if (nr && nr.d < nr.e.w / 2 + .6) continue;
+          if (!w.river) { s.box(x, 0, z, L / n + .1, .3, 1.5, S1, a); s.box(x, .3, z, L / n + .1, .42, .22, S2, a); } else if (R() < (LITE.v ? .3 : .55)) for (let q = 0; q < 5; q++) { const u = x + (R() - .5) * 5, v = z + (R() - .5) * 3.4, h = .7 + R() * 1.1; s.cyl(u, 0, v, .16, h, G[q % 3], 4, 'y', .02); } } } }
   }
   addPlain(m, cast = false) { this.split(m.geo(), this.still, cast); }
   /** Things that never unload are cut into 600 m squares, and only the near ones are drawn. */
@@ -167,7 +176,7 @@ export class World {
     for (let i = this.start[id]; i < this.start[id + 1]; i++) this.house(i, F, P, D, c);
     const seen = new Set();
     for (const [e, i] of this.near(wx, wz, H)) { const mx = (e.x[i] + e.x[i + 1]) / 2, mz = (e.z[i] + e.z[i + 1]) / 2; if (Math.abs(mx - wx) <= H && Math.abs(mz - wz) <= H) { this.roadSeg(e, i, D, P, c, R, W); if (e.k <= 1 && !e.br && e.len > 90 && i === Math.floor(e.N / 2) - 1 && (e.id * 7) % 5 < 2) this.hoarding(e, P, c, A); } for (const n of [e.a, e.b]) if (!seen.has(n)) { seen.add(n); const q = this.nodes[n]; if (Math.abs(q.x - wx) <= H && Math.abs(q.z - wz) <= H) this.junction(q, D); } }
-    this.nature(c, wx, wz, H, R, this.start[id + 1] - this.start[id] < 20 && P);
+    this.banks(c, wx, wz, H, P, R); this.nature(c, wx, wz, H, R, this.start[id + 1] - this.start[id] < 20 && P);
     const add = (m, mat, cast) => { if (!m.p.length) return; const o = new THREE.Mesh(m.geo(), mat); o.castShadow = cast && this.q.shadow > 0; o.receiveShadow = true; o.geometry.computeBoundingSphere(); this.group.add(o); c.meshes.push(o); };
     if (A.p.length) { const o = new THREE.Mesh(this.flatGeo(A), this.boardMat); this.group.add(o); c.meshes.push(o); }
     add(F, this.fac, true); add(P, this.still, true); add(D, this.road, false);
@@ -182,6 +191,7 @@ export class World {
     const d = Math.min(d0, d1), ang = Math.atan2(nx, nz); if (d > 3.4) for (let u = 1.2; u < L - 1; u += .95 + R() * .5) { if (R() > .34) { u += 1.6; continue; } const o = 1.7 + R() * .3, x = b[0] + (a[0] - b[0]) * u / L + nx * o, z = b[1] + (a[1] - b[1]) * u / L + nz * o; if (this.hit(x, z, .4)) continue; const cs = M.SPEC.bike.cols, it = this.place(c, 'bike', x, z, ang + Math.PI + (R() - .5) * .3, 1, 0, cs[R() * cs.length | 0]); it.solid = this.solid(x, z, .5); c.solids.push(it.solid); }
   }
   house(i, F, P, D, c0) {
+    if (this.b.w[i] < .1) return; // taken away for a big model
     const B = this.b, x = B.x[i], z = B.z[i], w = B.w[i], d = B.d[i], c = B.c[i], s = B.s[i], fl = B.f[i], k = B.k[i], R = rng(i * 131 + 7), area = w * d * 4, h = this.bh(i);
     const col = k === 2 ? rgb('#fff6e2') : area > 500 && k === 1 ? rgb('#eef1f0') : R() < .06 ? rgb('#ffffff') : PAL[R() * PAL.length | 0], raw = col === PAL[13] && R() < .5;
     let up = k === 2 ? 5 : k === 1 ? (area > 420 && fl > 2 ? 4 : [0, 2, 3, 2, 1][R() * 5 | 0]) : k === 3 ? 3 : [0, 1, 1, 2, 0, 3][R() * 6 | 0]; if (raw || (k === 0 && R() < .07)) up = 7;
@@ -200,6 +210,9 @@ export class World {
       const v1 = (h - y1) / 6.4, uu = mix(uc, .9), I = F.v(a[0], y1, a[1], nx, 0, nz, uu, off, 0, ul), J = F.v(b[0], y1, b[1], nx, 0, nz, uu, off + n, 0, ul), K = F.v(b[0], h, b[1], nx, 0, nz, uc, off + n, v1, ul), Q = F.v(a[0], h, a[1], nx, 0, nz, uc, off, v1, ul); F.i.push(I, J, K, I, K, Q);
     }
     const an = Math.atan2(-s, c), rc = rgb(['#a99f90', '#b8ad9c', '#9c8f80', '#a8604a'][R() * 4 | 0]), T = (u, v) => [x + u * c - v * s, z + u * s + v * c];
+    if (this.map.rel && k === 0 && fl === 1 && area < 190 && R() < .62) { // village houses with a roof of baked tiles
+      const tc = rgb(['#a8512f', '#94482c', '#b5633c', '#7f4a35'][R() * 4 | 0]), L = w >= d, rise = Math.min(w, d) * .62 + .35; P.box(x, h - .78, z, w * 2 + .9, rise, d * 2 + .9, tc, an, L ? .97 : .06, L ? .06 : .97, true); P.box(x, h - .78 + rise - .06, z, L ? w * 1.96 + .8 : .34, .16, L ? .34 : d * 1.96 + .8, mix(tc, .8), an); return;
+    }
     const rf = h - .75; { const q = C.map((p) => P.v(p[0], rf, p[1], 0, 1, 0, rc)); P.i.push(q[0], q[2], q[1], q[0], q[3], q[2]); const pc = mix(col, .7); for (let e = 0; e < 4; e++) { const a = C[e], b = C[(e + 1) % 4]; P.quad([a[0], rf, a[1]], [b[0], rf, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], pc); } }
     if (area > 45) {
       if (R() < .6) { const [a, b] = T((R() - .5) * w, (R() - .5) * d); P.box(a, rf, b, 2.6, 2.3, 2.9, mix(col, .92), an); }
@@ -215,8 +228,8 @@ export class World {
     // offsets grow to the left of travel: o0 is the right edge, o1 the left
     strip(-w, w, 0, 0, lay);
     const e0 = this.nodes[e.a].e.length > 2, e1 = this.nodes[e.b].e.length > 2, cut = (gap) => { const a = e0 ? Math.max(0, gap - e.s[i]) : 0, b = e1 ? Math.max(0, gap - (e.len - e.s[i + 1])) : 0; return a + b >= L - .5 ? null : [a / L, 1 - b / L]; }, high = e.y[i] > .3 || e.y[i + 1] > .3;
-    if (e.k <= 2 && !high) {
-      const g = cut(6.5), K = g ? Math.max(1, Math.ceil((g[1] - g[0]) * L / 9)) : 0; for (const s of e.o ? [1] : [1, -1]) for (let k = 0; k < K; k++) { // in short pieces, none where another road runs
+    const town = this.town((x0 + x1) / 2, (z0 + z1) / 2); if (e.k <= 2 && !high) {
+      const g = cut(6.5), K = g && town ? Math.max(1, Math.ceil((g[1] - g[0]) * L / 9)) : 0; for (const s of e.o ? [1] : [1, -1]) for (let k = 0; k < K; k++) { // in short pieces, none where another road runs
         const t = [g[0] + (g[1] - g[0]) * k / K, g[0] + (g[1] - g[0]) * (k + 1) / K], m = (t[0] + t[1]) / 2 * L, X = x0 + dx * m + dz * s * (w + 1), Z = z0 + dz * m - dx * s * (w + 1); if (this.onRoad(e, X, Z)) continue; const a = s * (w + .1), b = s * (w + 2); s > 0 ? strip(a, b, .14, .14, 4, t[0], t[1], 2) : strip(b, a, .14, .14, 4, t[0], t[1], 2); s > 0 ? strip(a - .2, a, -.05, .14, 6, t[0], t[1], 6) : strip(a, a + .2, .14, -.05, 6, t[0], t[1], 6); }
       if (e.o && e.k <= 1 && !this.twin(e, i, w, dx, dz)) { const m = cut(9); if (m) { strip(-w - .55, -w - .5, -.1, .32, 6, m[0], m[1], 6); strip(-w - .5, -w + .1, .32, .32, 6, m[0], m[1], 6); strip(-w + .1, -w + .15, .32, -.1, 6, m[0], m[1], 6); } }
       if (e.k <= 2) for (const [on, end, dist] of [[e0, i === 0, 0], [e1, i === e.N - 2, 1]]) if (on && end && L > 14) { const nd = this.nodes[dist ? e.b : e.a]; if (nd.e.some((q) => q.k <= 3 && q !== e && Math.abs(this.dirAt(q, nd)[0] * dx + this.dirAt(q, nd)[1] * dz) < .6)) { const a = 7 / L, b = 10 / L; const t = dist ? [1 - b, 1 - a] : [a, b]; const sv = y0; strip(-w + .3, w - .3, .015, .015, 8, t[0], t[1], 8); } }
@@ -234,13 +247,15 @@ export class World {
       if (e.k <= 1) every(34, (x, z, s, y) => { if (y > 2 && e.o && !this.byGate(x, z)) this.place(c, 'lamp', x - Lx * (w - .1), z - Lz * (w - .1), ang, 1, y); });
       return;
     }
-    if (e.k <= 2 && e.len > 30) every(36, (x, z, s) => { if (s < 10 || s > e.len - 10) return; const o = e.o ? -w - .25 : w + 1.5; const px = x + Lx * o, pz = z + Lz * o; if (this.hit(px, pz, .3) || this.byGate(px, pz)) return; this.place(c, 'lamp', px, pz, ang); c.solids.push(this.solid(px, pz, .14)); }, 12);
+    if (e.k <= 2 && e.len > 30 && town) every(36, (x, z, s) => { if (s < 10 || s > e.len - 10) return; const o = e.o ? -w - .25 : w + 1.5; const px = x + Lx * o, pz = z + Lz * o; if (this.hit(px, pz, .3) || this.byGate(px, pz)) return; this.place(c, 'lamp', px, pz, ang); c.solids.push(this.solid(px, pz, .14)); }, 12);
     if (e.k >= 3 && e.len > 34) { let last = null; const o = w + .75; every(31, (x, z, s) => { const px = x + Lx * o, pz = z + Lz * o; if (s < 3 || s > e.len - 3 || this.hit(px, pz, .2) || this.byGate(px, pz) || this.inWater(px, pz)) { last = null; return; } this.place(c, 'pole', px, pz, ang); c.solids.push(this.solid(px, pz, .14)); if (last && Math.hypot(last[0] - px, last[1] - pz) < 36) for (const [q, hh] of [[-.65, 7.2], [0, 7.2], [.65, 7.2], [-.4, 6.4]]) { const ax = last[0] + Lx * q, az = last[1] + Lz * q, bx = px + Lx * q, bz = pz + Lz * q; for (let k = 0; k < 5; k++) { const a = k / 5, b = (k + 1) / 5; W.push(ax + (bx - ax) * a, hh - 3 * a * (1 - a), az + (bz - az) * a, ax + (bx - ax) * b, hh - 3 * b * (1 - b), az + (bz - az) * b); } } last = [px, pz]; }, 6); }
     // parked vehicles, carts, cows
     if (e.k >= 3 || !e.o) every(23, (x, z, s) => { const r = R(); if (s < 9 || s > e.len - 9 || r > .5) return; const sd = R() < .5 ? 1 : -1, t = ['bike', 'bike', 'car', 'auto', 'bike', 'suv', 'car'][R() * 7 | 0], hw = M.SPEC[t].hw, o = e.k <= 3 ? w + (e.k <= 2 ? 1 : .7) : w - hw * .2, px = x + Lx * o * sd, pz = z + Lz * o * sd; if (e.w < 5 && t !== 'bike') return; if (this.hit(px, pz, hw + .15) || this.inWater(px, pz)) return; const cs = M.SPEC[t].cols, a = t === 'bike' ? ang + 1.2 * sd : ang + (sd < 0 ? Math.PI : 0); const it = this.place(c, t, px, pz, a, 1, 0, cs[R() * cs.length | 0]); it.solid = this.solid(px, pz, hw * .95); c.solids.push(it.solid); });
     if (e.k <= 4) every(74, (x, z, s) => { if (s < 14 || s > e.len - 14 || R() > .5) return; const o = w + (e.k <= 2 ? 3 : 1.7), px = x + Lx * o, pz = z + Lz * o; if (this.free(px, pz, .9, .6)) { this.place(c, 'thela', px, pz, ang); c.solids.push(this.solid(px, pz, .8)); } }, 20);
     if (e.k >= 2) every(170, (x, z, s) => { if (s < 12 || s > e.len - 12 || R() > .5) return; const o = (R() < .5 ? -1 : 1) * e.w * (.38 + R() * .2), px = x + Lx * o, pz = z + Lz * o; if (this.hit(px, pz, .5)) return; this.place(c, 'cow', px, pz, R() * 6.3); c.solids.push(this.solid(px, pz, .75, 'cow')); }, 70);
   }
+  /** In the districts footpaths and street lamps end where the houses end. */
+  town(x, z) { const m = this.map; if (!m.rel) return true; const i = Math.floor((x + m.hx) / m.ch), j = Math.floor((z + m.hz) / m.ch), k = j * m.nx + i; return i >= 0 && j >= 0 && i < m.nx && j < m.nz && this.start[k + 1] - this.start[k] > 42; }
   /** Does (x, z) lie on a road on the ground other than e? */
   onRoad(e, x, z) { for (const [q, j] of this.near(x, z, 2)) if (q !== e && !q.br && this.proj(q, j, x, z).d < q.w / 2 + .4) return true; return false; }
   /** Two carriageways that nearly touch share one divider: the one with the lower number builds it. */
@@ -254,7 +269,7 @@ export class World {
   }
   /** Fields on open land outside the city, as in December: wheat and gram, mustard in flower, paddy stubble with haystacks, ploughed soil. Made up, not map data. */
   fields(c, wx, wz, H, P, skip) {
-    if (this.places.some((p) => (p.id === 'bsp' || p.id === 'airport') && Math.hypot(p.x - wx, p.z - wz) < 1300)) return null; const B = 800, hash = (a, b) => { const s = Math.sin(a * 12.9 + b * 78.2 + 3) * 43758.5; return s - Math.floor(s); }, bx = Math.floor(wx / B), bz = Math.floor(wz / B); const ox = (bx + .5) * B, oz = (bz + .5) * B, a = hash(bz, bx) * 1.5, C = Math.cos(a), S = Math.sin(a), PW = 27, PD = 19, A = { p: [], n: [], c: [], uv: [], i: [] }, all = [], BUND = rgb('#8f7a55'), HAY = rgb('#d9b45a');
+    if (this.places.some((p) => ['bsp', 'airport', 'iim', 'safari', 'stadium'].includes(p.id) && Math.hypot(p.x - wx, p.z - wz) < 1300)) return null; const B = 800, hash = (a, b) => { const s = Math.sin(a * 12.9 + b * 78.2 + 3) * 43758.5; return s - Math.floor(s); }, bx = Math.floor(wx / B), bz = Math.floor(wz / B); const ox = (bx + .5) * B, oz = (bz + .5) * B, a = hash(bz, bx) * 1.5, C = Math.cos(a), S = Math.sin(a), PW = 27, PD = 19, A = { p: [], n: [], c: [], uv: [], i: [] }, all = [], BUND = rgb('#8f7a55'), HAY = rgb('#d9b45a');
     const lx = (wx - ox) * C - (wz - oz) * S, lz = (wx - ox) * S + (wz - oz) * C, r = H * 1.42; for (let i = Math.floor((lx - r) / PW); i * PW < lx + r; i++) for (let j = Math.floor((lz - r) / PD); j * PD < lz + r; j++) {
       const u = i * PW, v = j * PD, x = ox + u * C + v * S, z = oz - u * S + v * C; if (Math.abs(x - wx) > H || Math.abs(z - wz) > H || Math.abs(x - ox) > B / 2 - 17 || Math.abs(z - oz) > B / 2 - 17) continue; const w = PW / 2 - .5, d = PD / 2 - .5, at = (p, q) => [x + p * C + q * S, z - p * S + q * C]; if (!this.free(x, z, 15, 15) || [[0, 0], [-w, -d], [w, -d], [w, d], [-w, d], [0, d], [0, -d], [w, 0], [-w, 0]].some(([p, q]) => { const [X, Z] = at(p, q); return this.inWater(X, Z) || skip(X, Z); })) continue;
       const k = hash(i + bx * 7, j + bz * 13), [col, h] = k < .3 ? [[.95, 1.08, .8], .34] : k < .42 ? [[3, 1.75, .4], .55] : k < .82 ? [[2.9, 1.5, 1.7], .07] : [[1.5, .66, 1], .06], q = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([p, e]) => at(p, e)), b = A.p.length / 3; for (const [X, Z] of q) { A.p.push(X, h, Z); A.n.push(0, 1, 0); A.c.push(...col); A.uv.push(X / 9, Z / 9); } A.i.push(b, b + 2, b + 1, b, b + 3, b + 2);
@@ -266,17 +281,17 @@ export class World {
     return (x, z) => all.some(([X, Z]) => { const p = (x - X) * C - (z - Z) * S, q = (x - X) * S + (z - Z) * C; return Math.abs(p) < PW / 2 && Math.abs(q) < PD / 2; });
   }
   nature(c, wx, wz, H, R, open) {
-    const gs = this.green.filter((g) => { const r = g.r[0]; for (let i = 0; i < r.length; i += 2) if (Math.abs(r[i] - wx) < H * 2.2 && Math.abs(r[i + 1] - wz) < H * 2.2) return true; return World.pip(g.r, wx, wz); });
+    const gs = [...new Set([-1, 1].flatMap((i) => [-1, 1].flatMap((j) => this.greenAt(wx + i * H, wz + j * H))))].sort((a, b) => a.k - b.k);
     const rails = this.map.rail.filter((f) => { let a = 1e9, b = -1e9, d = 1e9, e = -1e9; for (let i = 0; i < f.length; i += 2) { a = Math.min(a, f[i]); b = Math.max(b, f[i]); d = Math.min(d, f[i + 1]); e = Math.max(e, f[i + 1]); } return a / 5 < wx + H + 6 && b / 5 > wx - H - 6 && d / 5 < wz + H + 6 && e / 5 > wz - H - 6; }), nearRail = (x, z) => rails.some((f) => { for (let i = 0; i < f.length - 2; i += 2) { const ax = f[i] / 5, az = f[i + 1] / 5, dx = f[i + 2] / 5 - ax, dz = f[i + 3] / 5 - az, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < 5) return true; } return false; });
     const byShop = (x, z) => this.places.some((p) => p.kind && Math.hypot((p.x + p.rx) / 2 - x, (p.z + p.rz) / 2 - z) < (p.kind === 'big' ? 26 : 10)) || this.places.some((p) => p.kind === 'big' && Math.hypot(p.x - x, p.z - z) < 28); // keep the old shops' signs in view
     const crop = (open && this.fields(c, wx, wz, H, open, (x, z) => nearRail(x, z) || byShop(x, z) || gs.some((g) => World.pip(g.r, x, z)))) || (() => false);
-    for (let k = 0; k < this.q.trees; k++) { const x = wx + (R() - .5) * 2 * H, z = wz + (R() - .5) * 2 * H, g = gs.find((q) => World.pip(q.r, x, z)), r = R(); if (g ? g.k === 1 || (g.k === 2 && r > .5) : r > .62) continue; if (!this.free(x, z, 1.5, .9) || nearRail(x, z) || byShop(x, z) || (k % 4 && crop(x, z)) || this.paved(x, z, c)) continue; const t = R(), kind = t < .45 ? 't0' : t < .8 ? 't1' : t < .9 ? 't2' : 't3'; this.place(c, kind, x, z, R() * 6.3, .75 + R() * .6); c.solids.push(this.solid(x, z, .22)); }
-    for (let k = 0; k < this.q.trees; k++) { const x = wx + (R() - .5) * 2 * H, z = wz + (R() - .5) * 2 * H, s = .6 + R() * .8; if (this.free(x, z, .7, .5) && !nearRail(x, z) && !byShop(x, z) && !crop(x, z) && !this.paved(x, z, c)) this.place(c, 'bush', x, z, R() * 6.3, s); }
+    for (let k = 0; k < this.q.trees; k++) { const x = wx + (R() - .5) * 2 * H, z = wz + (R() - .5) * 2 * H, g = gs.find((q) => World.pip(q.r, x, z)), r = R(); if (g ? g.k === 1 || g.k === 3 || (g.k === 2 && r > .5) : r > .62) continue; if (!this.free(x, z, 1.5, .9) || nearRail(x, z) || byShop(x, z) || (k % 4 && crop(x, z)) || this.paved(x, z, c)) continue; const t = R(), kind = t < .45 ? 't0' : t < .8 ? 't1' : t < .9 ? 't2' : 't3'; this.place(c, kind, x, z, R() * 6.3, .75 + R() * .6); c.solids.push(this.solid(x, z, .22)); }
+    for (let k = 0; k < this.q.trees; k++) { const x = wx + (R() - .5) * 2 * H, z = wz + (R() - .5) * 2 * H, s = .6 + R() * .8; if (!gs.some((q) => q.k === 3 && World.pip(q.r, x, z)) && this.free(x, z, .7, .5) && !nearRail(x, z) && !byShop(x, z) && !crop(x, z) && !this.paved(x, z, c)) this.place(c, 'bush', x, z, R() * 6.3, s); }
   }
 
   // ----- landmarks. Positions are real; the models are simple sketches of the real thing. -----
   landmarks() {
-    const g = this.reg, hub = g.places[0]; this.places = [...g.places, ...g.more.map((p) => [...p.slice(0, 5), '', '', '', '', '', 1]), ...g.shops, ...g.local.map(([id, hi, en, , , tag, bg, fg, kind, sign]) => [id, hi, en, hub[3], hub[4], '', bg, fg, kind, tag, 0, sign]), ...g.big.map(([id, hi, en, lon, lat]) => [id, hi, en, lon, lat, '', '', '', 'big', 'big'])].map(([id, hi, en, lon, lat, old, bg, fg, kind, tag, more, sign]) => { const [x, z] = this.at(lon, lat), n = this.dry(x, z, 120, id === 'gol' ? 9 : 4) || this.nearest(x, z, 200) || this.nearest(x, z, 500); return { id, hi, en, old, tag, bg, fg, kind, more, sign, x, z, rx: n.x, rz: n.z, dx: n.dx, dz: n.dz, w: n.e.w, e: n.e, y: n.y }; });
+    const g = this.reg, hub = g.places[0]; this.places = [...g.places, ...g.more.map((p) => [...p.slice(0, 5), '', '', '', '', '', 1]), ...g.shops, ...g.local.map(([id, hi, en, , , tag, bg, fg, kind, sign]) => [id, hi, en, hub[3], hub[4], '', bg, fg, kind, tag, 0, sign]), ...g.big.map(([id, hi, en, lon, lat]) => [id, hi, en, lon, lat, '', '', '', 'big', 'big'])].map(([id, hi, en, lon, lat, old, bg, fg, kind, tag, more, sign]) => { let [x, z] = this.at(lon, lat); const n = this.dry(x, z, 120, id === 'gol' ? 9 : 4) || this.nearest(x, z, 200) || this.nearest(x, z, 500) || this.nearest(x, z, 1500) || this.nearest(x, z, 4000); if (this.map.rel && (!kind || kind === 'big') && n.d > 70) { x = n.x + (x - n.x) / n.d * 12; z = n.z + (z - n.z) / n.d * 12; } /* a village's point in the data can lie in its fields */ return { id, hi, en, old, tag, bg, fg, kind, more, sign, x, z, rx: n.x, rz: n.z, dx: n.dx, dz: n.dz, w: n.e.w, e: n.e, y: n.y }; });
     const P = Object.fromEntries(this.places.map((p) => [p.id, p])); for (const b of g.big) { P[b[0]].side = b[5]; P[b[0]].along = b[6]; } this.hub = P[g.hub]; this.stars = [];
     if (g.id === 'raipur') this.raipur(P); this.boards(P); this.oldShops(); this.sites = new Sites(this, P);
   }
@@ -312,7 +327,7 @@ export class World {
   }
   /** Signs, awnings and a gold star over the old shops, on the building that stands there. */
   oldShops() {
-    const L = this.places.filter((p) => p.kind && p.kind !== 'big'); if (!L.length) return; const m = new MB(), B = new MB(), R = rng(5), St = rgb('#6c7378'), p = [], uv = [], ix = [];
+    const L = this.places.filter((p) => p.kind && p.kind !== 'big'); if (!L.length) return; /* shops only in Raipur so far */ const m = new MB(), B = new MB(), R = rng(5), St = rgb('#6c7378'), p = [], uv = [], ix = [];
     const cv = canvas(1024, 1024, (x) => { x.textAlign = 'center'; x.textBaseline = 'middle'; L.forEach((q, i) => { const b = i * 97; x.fillStyle = q.bg; x.fillRect(0, b, 1024, 97); x.strokeStyle = q.fg; x.lineWidth = 6; x.strokeRect(9, b + 7, 1006, 83); x.fillStyle = q.fg; const nm = q.sign || q.hi; let s = 64; do { x.font = `700 ${s--}px ${FONT}`; } while (x.measureText(nm).width > 650); x.fillText(nm, 360, b + 53); x.fillRect(716, b + 18, 4, 61); s = 44; do { x.font = `700 ${s--}px ${FONT}`; } while (x.measureText(q.old || q.tag).width > 250); x.fillText(q.old || q.tag, 866, b + 51); }); x.fillStyle = '#efe6d2'; x.fillRect(0, 880, 1024, 144); x.fillStyle = '#3a2a1c'; x.font = `700 72px ${FONT}`; x.fillText('पं. दीनदयाल उपाध्याय', 512, 958); });
     const quad = (x, y, z, w, h, a, v0, vh) => { const c = Math.cos(a), s = Math.sin(a), b = p.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { p.push(x + c * u * w / 2, y + v * h, z - s * u * w / 2); uv.push((u + 1) / 2, 1 - (v0 + (1 - v) * vh) / 1024); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); };
     L.forEach((q, i) => {
@@ -340,7 +355,7 @@ export class World {
     const A = { p: [], uv: [], ix: [] }, m = new MB(), St = rgb('#6c7378');
     const board = this.board = (x, y, z, w, h, a, r, { p, uv, ix } = A) => { const c = Math.cos(a), s = Math.sin(a); for (const f of [1, -1]) { const b = p.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { p.push(x + (c * u * w / 2 + s * .08) * f, y + v * h, z + (-s * u * w / 2 + c * .08) * f); uv.push((r[0] + (u + 1) / 2 * r[2]) / 1024, 1 - (r[1] + (1 - v) * r[3]) / AH); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); } };
     pub.forEach((q, i) => { for (const s of [1, -1]) { const o = q.w / 2 + 1.6, x = q.rx + q.dz * o * s + q.dx * 9, z = q.rz - q.dx * o * s + q.dz * 9; if (this.hit(x, z, .5) || this.inWater(x, z)) continue; const a = Math.atan2(q.dx, q.dz); for (const k of [-1.2, 1.2]) m.cyl(x + Math.cos(a) * k, 0, z - Math.sin(a) * k, .06, 3.6, St, 5); board(x, 2.3, z, 3.4, 1.28, a, [(i % 4) * 256, Math.floor(i / 4) * 96, 256, 96]); break; } });
-    { const q = P[this.reg.stn], a = Math.atan2(q.dx, q.dz); const [x, z] = [q.rx + q.dz * (q.w / 2 + 5) * -1 + q.dx * 22, q.rz - q.dx * (q.w / 2 + 5) * -1 + q.dz * 22]; for (const s of [-3.2, 3.2]) m.box(x + Math.cos(a) * s, 0, z - Math.sin(a) * s, .3, 3.2, .3, St, a); board(x, 1.6, z, 8, 1.5, a, [0, 1984, 700, 40]); }
+    if (P[this.reg.stn]) { const q = P[this.reg.stn], a = Math.atan2(q.dx, q.dz); const [x, z] = [q.rx + q.dz * (q.w / 2 + 5) * -1 + q.dx * 22, q.rz - q.dx * (q.w / 2 + 5) * -1 + q.dz * 22]; for (const s of [-3.2, 3.2]) m.box(x + Math.cos(a) * s, 0, z - Math.sin(a) * s, .3, 3.2, .3, St, a); board(x, 1.6, z, 8, 1.5, a, [0, 1984, 700, 40]); }
     if (this.nitBoard) { const n = this.nitBoard; board(n.x + Math.sin(n.a) * .85, 6.55, n.z + Math.cos(n.a) * .85, 9, 1.35, n.a, [700, 1984, 324, 40]); board(n.x - Math.sin(n.a) * .85, 6.55, n.z - Math.cos(n.a) * .85, 9, 1.35, n.a, [700, 1984, 324, 40]); }
     const tx = ctex(cv); tx.anisotropy = 8; this.boardMat = new THREE.MeshLambertMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .12 }); this.split(this.flatGeo(A), this.boardMat); this.addPlain(m, true);
   }
