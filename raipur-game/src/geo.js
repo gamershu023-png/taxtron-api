@@ -233,6 +233,8 @@ function mirror(s) {
 }
 /** Instance colours only change the parts that are painted pure white, so tyres, glass and lights stay as they are. */
 export function paintOnly(m, o = {}) {
+  // The text of this function is the same for every material, so without a key of its own a car could get the plain shader.
+  const key = `${m.customProgramCacheKey()}|${o.glow ? 'glow' : ''}${o.mix ? 'mix' : ''}`; m.customProgramCacheKey = () => key;
   const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); if (o.glow) mirror(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;
 #ifdef USE_INSTANCING_COLOR
 if (min(color.r, min(color.g, color.b)) > .98) vColor.rgb *= instanceColor.rgb;
