@@ -52,6 +52,7 @@ const EVERYTHING = [
   ["pdf", "PDF repair for web companies", "We do the work under your name", "/pdf-repair#web-companies", "web", "From $3 a page"],
   ["video", "Launch video", "30 seconds, ready in 48 hours", "/launch-videos", "software", "From $149"],
   ["video", "Launch pack", "One main video and three short clips", "/launch-videos#prices", "software", "$449"],
+  ["game", "Raipuriha", "Drive the real roads of Raipur, in your browser", "/raipur", "free", "Free game"],
   ...(GANTT_LISTING ? [["gantt", "Belvoid Gantt", "Timelines and critical path for Jira", "/gantt", "jira", "Free for 10 users"]] : []),
   ["guard", "Belvoid Guard", "Masks private data in Jira", "/guard", "jira", "In review"],
   ["guard", "Ticket text tester", "See what Guard would mask", "/guard#try", "jira free", "Free"]
@@ -101,7 +102,7 @@ ${GANTT_LISTING ? "    " + panel("gantt", { cls: "wide flip", heading: "See what
     <div class="sec-head"><h2>Everything we offer</h2></div>
     <div class="filters" role="group" aria-label="Show" hidden>${GROUPS.map(([id, label], i) => `<button type="button" data-show="${id}" aria-pressed="${i === 0}">${label}</button>`).join("")}</div>
     <ul class="every">
-      ${EVERYTHING.map(([key, name, what, href, groups, price]) => `<li data-in="${groups}"><a href="${href}">${icon(key, 40)}<span><b>${name}</b><span>${what}</span></span><em>${price}</em></a></li>`).join("\n      ")}
+      ${EVERYTHING.map(([key, name, what, href, groups, price]) => `<li data-in="${groups}"><a href="${href}">${key === "game" ? `<img src="/guard/raipur/icon-192.png" alt="" width="40" height="40" loading="lazy" style="border-radius:9px">` : icon(key, 40)}<span><b>${name}</b><span>${what}</span></span><em>${price}</em></a></li>`).join("\n      ")}
     </ul>
 ${GANTT_LISTING ? "" : `    <p class="note">Next: Belvoid Gantt, project timelines for Jira. It isn't out yet.</p>
 `}  </div>
