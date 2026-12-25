@@ -1,6 +1,7 @@
 // The metro. It is imagined: no metro runs in Raipur, Bhilai or Durg (one is only planned), and the game says so.
 // The line follows the main road of each map on pillars. Its course is worked out from the street map when the game
-// opens; pillars, deck and trains are only made near the player.
+// opens; pillars, deck and trains are only made near the player. Station 0 is the one towards the other city on both
+// maps: from there the line runs on over the gate and out of the map, and main.js opens the other map on the way.
 import * as THREE from 'three';
 import { LITE, MB, rgb } from './geo.js';
 
@@ -8,13 +9,13 @@ const STOPS = {
   raipur: ['tatibandh', 'aiims', 'nit', 'ashram', 'jai', 'ghadi', 'marine', 'telibandha', 'magneto', 'zora'],
   bhilai: ['khursipar', 'power', 'supela', 'nehru', 'bit', 'busdurg']
 };
-const DS = 10, SEG = 24, Y = 12.2, TRACK = 1.95, HALF = 4.3, PLAT = 58, COACH = 18.6, VMAX = 38, ACC = 3;
+const DS = 10, SEG = 24, Y = 12.2, TRACK = 1.95, HALF = 4.3, PLAT = 58, COACH = 18.6, VMAX = 38, FAST = 48, ACC = 3, OUT = 900, TURN = 40;
 const FONT = '"Baloo 2", "Noto Sans Devanagari", system-ui, sans-serif', TEAL = '#12707a', lerp = (a, b, t) => a + (b - a) * t;
 
 export class Metro {
   constructor(W, scene) {
     this.W = W; this.scene = scene; this.segs = new Map(); this.piers = new Map(); this.o = new THREE.Object3D();
-    const P = STOPS[W.reg.id].map((id) => W.places.find((p) => p.id === id)); this.course(P); this.stations(P); this.clear(); this.boards();
+    const P = STOPS[W.reg.id].map((id) => W.places.find((p) => p.id === id)); this.course([W.places.find((p) => p.id === 'gate'), ...P]); this.stations(P); this.clear(); this.boards();
     this.trains = []; const L = this.len, n = 3; for (let i = 0; i < n; i++) { this.trains.push(this.train(1, L * (i + .3) / n), this.train(-1, L * (i + .7) / n)); }
     const mk = (cab) => {
       const m = new MB(), A = rgb('#e6ecef'), T = rgb(TEAL), G = rgb('#1c2a33'), D = rgb('#26292c'), O = rgb('#f08a24'), l = COACH - .5; m.box(0, .55, 0, 2.8, 1.25, l, A); m.box(0, 1.8, 0, 2.8, 1.05, l, G); m.box(0, 2.85, 0, 2.8, .55, l, A, 0, .82, .99); m.box(0, .95, 0, 2.84, .3, l + .02, T); m.box(0, 1.28, 0, 2.84, .07, l + .02, O); m.box(0, .1, 0, 2.2, .5, l - 2, D); m.box(0, 3.4, 0, 1.5, .25, 5, rgb('#b9c2c6'));
@@ -23,7 +24,7 @@ export class Metro {
     };
     this.mid = new THREE.InstancedMesh(mk(false), W.shiny, n * 2); this.cab = new THREE.InstancedMesh(mk(true), W.shiny, n * 4); for (const o of [this.mid, this.cab]) { o.frustumCulled = false; o.castShadow = W.q.shadow > 0; scene.add(o); }
   }
-  train(dir, s) { let i = this.stn.findIndex((k) => k.s > s); if (i < 0) i = this.stn.length - 1; if (dir < 0) i = Math.max(0, i - 1); return { dir, s, v: 0, i, wait: 0 }; }
+  train(dir, s) { let i = this.stn.findIndex((k) => k.s > s); if (i < 0) i = this.stn.length - 1; if (dir < 0) i--; return { dir, s, v: 0, i, wait: 0 }; }
 
   // ----- course -----
   /** Shortest way along main roads through all the stops, moved to the middle of double roads and smoothed. */
@@ -35,8 +36,8 @@ export class Metro {
       const a = L[Math.max(0, i - 2)], b = L[Math.min(L.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, n = W.nearest(x, z, 12, 2); if (!n || !n.e.o) return n ? [n.x, n.z] : [x, z]; let c = null;
       for (const [e, j] of W.near(x, z, 32)) { if (e.k > 2 || !e.o || e === n.e) continue; const q = W.proj(e, j, x, z), side = Math.abs((q.x - x) * dx + (q.z - z) * dz); if (q.dx * n.dx + q.dz * n.dz > -.85 || q.d > 30 || side > 6) continue; if (!c || q.d < c.d) c = q; } return c ? [(n.x + c.x) / 2, (n.z + c.z) / 2] : [n.x, n.z];
     });
-    L = mid; for (let k = 0; k < 9; k++) L = L.map((p, i) => { let x = 0, z = 0, n = 0; const w = Math.min(4, i, L.length - 1 - i); for (let j = i - w; j <= i + w; j++) { x += L[j][0]; z += L[j][1]; n++; } return [x / n, z / n]; });
-    this.l = even(L); this.len = (this.l.length - 1) * DS;
+    L = mid; const g = W.sites.gateAt; for (let d = DS; d <= OUT; d += DS) L.unshift([L[0][0] + g.dx * DS, L[0][1] + g.dz * DS]); for (let k = 0; k < 9; k++) L = L.map((p, i) => { let x = 0, z = 0, n = 0; const w = Math.min(4, i, L.length - 1 - i); for (let j = i - w; j <= i + w; j++) { x += L[j][0]; z += L[j][1]; n++; } return [x / n, z / n]; });
+    this.l = even(L); this.len = (this.l.length - 1) * DS; let b = 1e9; this.l.forEach((p, i) => { const d = Math.hypot(p[0] - g.x, p[1] - g.z); if (d < b) { b = d; this.edge = i * DS - 40; } });
   }
   way(A, B) {
     const W = this.W, g = new Map(), from = new Map(), open = new Map(), H = (n) => Math.hypot(W.nodes[n].x - B.x, W.nodes[n].z - B.z), put = (n, d, f) => { if (d < (g.get(n) ?? 1e9)) { g.set(n, d); from.set(n, f); open.set(n, d + H(n)); } }; put(A.e.a, A.s, null); put(A.e.b, A.e.len - A.s, null);
@@ -66,7 +67,7 @@ export class Metro {
 
   // ----- deck and pillars, made one piece at a time -----
   pier(k) {
-    if (this.piers.has(k)) return this.piers.get(k); const W = this.W, free = (x, z) => { if (W.inWater(x, z)) return false; if (W.hit(x, z, .8)) return false; for (const [e, i] of W.near(x, z, 16)) { const p = W.proj(e, i, x, z); if (p.d < e.w / 2 + .75) return false; } return true; }; let r = null;
+    if (this.piers.has(k)) return this.piers.get(k); const W = this.W, G = W.sites.gateAt, free = (x, z) => { if (Math.hypot(x - G.x, z - G.z) < 6) return false; if (W.inWater(x, z)) return false; if (W.hit(x, z, .8)) return false; for (const [e, i] of W.near(x, z, 16)) { const p = W.proj(e, i, x, z); if (p.d < e.w / 2 + .75) return false; } return true; }; let r = null;
     for (const ds of [0, 5, -5, 9, -9]) { const q = this.at(k * 30 + 15 + ds), at = (o) => [q[0] + q[3] * o, q[1] - q[2] * o], ok = (o) => free(...at(o)); let c = null; for (const o of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4]) if (ok(o)) { c = o; break; } if (c !== null) { r = { q, o: [c] }; break; } let a = null, b = null; for (let o = 3; o <= 19 && (a === null || b === null); o++) { if (a === null && ok(o)) a = o; if (b === null && ok(-o)) b = -o; } if (a !== null && b !== null && (!r || a - b < r.o[0] - r.o[1])) r = { q, o: [a, b] }; }
     if (r) for (const o of r.o) W.solid(r.q[0] + r.q[3] * o, r.q[1] - r.q[2] * o, .85); this.piers.set(k, r); return r;
   }
@@ -97,13 +98,15 @@ export class Metro {
 
   // ----- trains -----
   drive(t, dt) {
-    if (t.wait > 0) { t.wait -= dt; if (t.wait <= 0) { t.i += t.dir; if (!this.stn[t.i]) { t.dir *= -1; t.i += t.dir * 2; } } return; }
-    const to = this.stn[t.i].s, left = (to - t.s) * t.dir, want = Math.min(VMAX, Math.sqrt(Math.max(0, 2 * ACC * .8 * (left - .05)))); t.v += Math.max(-ACC * 1.6 * dt, Math.min(ACC * dt, want - t.v)); t.s += t.v * dt * t.dir; if (left < .5) { t.s = to; t.v = 0; t.wait = t.hold || 4; t.here = t.i; }
+    if (t.wait > 0) { t.wait -= dt; if (t.wait <= 0) { t.i += t.dir; if (t.i < -1 || t.i >= this.stn.length) { t.dir *= -1; t.i += t.dir * 2; } } return; }
+    const to = this.stn[t.i]?.s ?? TURN, left = (to - t.s) * t.dir, want = Math.min(t.s < this.stn[0].s ? FAST : VMAX, Math.sqrt(Math.max(0, 2 * ACC * .8 * (left - .05)))); t.v += Math.max(-ACC * 1.6 * dt, Math.min(ACC * dt, want - t.v)); t.s += t.v * dt * t.dir; if (left < .5) { t.s = to; t.v = 0; t.wait = t.hold || 4; t.here = t.i; }
   }
   update(dt, P) {
     if (dt) for (const t of this.trains) this.drive(t, dt); const o = this.o; let c = 0, m = 0; const R = this.W.q.view + 40;
     for (const t of this.trains) { const q = this.at(t.s), ok = Math.hypot(q[0] - P.x, q[1] - P.z) < R; for (const k of [1, 0, -1]) { const p = this.at(t.s + k * COACH * t.dir, TRACK * t.dir); o.position.set(p[0], ok ? Y + .1 : -80, p[1]); o.rotation.set(0, Math.atan2(p[2], p[3]) + (k * t.dir < 0 ? Math.PI : 0), 0); o.updateMatrix(); if (k) this.cab.setMatrixAt(c++, o.matrix); else this.mid.setMatrixAt(m++, o.matrix); } } this.cab.instanceMatrix.needsUpdate = this.mid.instanceMatrix.needsUpdate = true;
   }
+  /** The train that comes in from the other city. */
+  arrive() { const t = this.trains.find((t) => t.dir > 0); t.s = this.edge; t.v = FAST; t.i = 0; t.wait = 0; t.here = -1; return t; }
   /** Position of a train: [x, y, z, heading]. */
   pos(t, ahead = 0) { const p = this.at(t.s + ahead * t.dir, TRACK * t.dir); return [p[0], Y + .1, p[1], Math.atan2(p[2] * t.dir, p[3] * t.dir)]; }
   /** Where a passenger waits. People board on the left side, as trains keep left. */

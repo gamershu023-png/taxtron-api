@@ -14,6 +14,10 @@ h1,h2{margin:0;font-weight:700;line-height:1}
 #bar{height:10px;width:min(300px,70vw);background:var(--ink);margin:auto;padding:2px}
 #bar i{display:block;height:100%;width:3%;background:var(--pap);transition:width .2s}
 #retry{display:block;margin:6px auto 0;padding:14px 34px;background:var(--red);color:#fff;font-weight:700;font-size:24px;line-height:1.15}#retry small{display:block;font-size:14px;font-weight:500}
+.mt::before,.mt::after{content:"";position:absolute;bottom:0}
+.mt::after{left:0;width:calc(100% + 160px);height:64px;background:linear-gradient(#a29f97,#a29f97) 0 0/100% 14px no-repeat,repeating-linear-gradient(90deg,#b9b6ad 0 22px,transparent 22px 160px);animation:deck .7s linear infinite}
+.mt::before{left:50%;bottom:64px;width:min(320px,74vw);height:44px;margin-left:max(-160px,-37vw);border-radius:6px 26px 4px 4px;background:repeating-linear-gradient(90deg,transparent 0 10px,#1c2a33 10px 40px) 0 9px/100% 15px no-repeat,linear-gradient(#e6ecef 0 30px,#12707a 30px 39px,#f08a24 39px)}
+@keyframes deck{to{transform:translateX(-160px)}}
 .ready #load{opacity:0;visibility:hidden;transition:.5s}
 #hud{position:fixed;inset:0;pointer-events:none;visibility:hidden;color:#fff;text-shadow:0 1px 3px #000a}
 .play #hud{visibility:visible}.paneled #pads,.paneled #tools{visibility:hidden}
