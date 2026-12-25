@@ -18,7 +18,7 @@ export class MB {
     return this.p.length / 3 - 1;
   }
   quad(a, b, c, d, col, n) {
-    if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = n.map((q) => q / l); }
+    if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; let l = Math.hypot(...n); if (l < 1e-9) { const e = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], g = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]; n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]]; l = Math.hypot(...n); } n = l < 1e-9 ? [0, 1, 0] : n.map((q) => q / l); } // two corners in one place: take the diagonals, a normal of length 0 shines white
     const k = [a, b, c, d].map((p) => this.v(p[0], p[1], p[2], n[0], n[1], n[2], col));
     this.i.push(k[0], k[1], k[2], k[0], k[2], k[3]);
   }
