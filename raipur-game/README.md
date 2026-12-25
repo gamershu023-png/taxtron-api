@@ -1,13 +1,13 @@
 # Raipuriha (रइपुरिहा)
 
-A free 3D driving game on the real roads of Raipur, DD Nagar to Telibandha. Runs in the browser, no server code.
+A free 3D driving game on the real roads of Raipur, Bhilai and Durg. Runs in the browser, no server code.
 
-- `src/` the game (Three.js). `world.js` builds the city near the player, `sim.js` drives everything, `main.js` holds jobs, screens and the loop, `places.js` the 24 places, 6 old shops, 2 shops at Gole Chowk, 5 big shops and the gate, `sites.js` builds the malls, D Mart, Vishal Mega Mart, Jaistambh, the town clock and the locked gate to Bhilai and Durg, `people.js` riders, walkers and animals, `life.js` coins, birds and tyre marks, `extra.js` the rain, the train, the radio and the traffic lights, `post.js` the last picture step on stronger devices.
-- `data/` the map: `map.json` (roads, water, parks, railway) and `buildings.bin` (57,563 boxes, 8 bytes each).
-- `build-map.py` makes `data/` from Overture Maps extracts (release 2026-12-16.0: segment, building, water, land_use, land), taken from the public `overturemaps-us-west-2` bucket for 81.57-81.69 E, 21.205-21.285 N. Needs pyarrow, shapely, numpy.
+- `src/` the game (Three.js). `world.js` builds the city near the player, `sim.js` drives everything, `main.js` holds jobs, screens and the loop, `places.js` the two maps (`REGIONS`) with their places, shops, bus stops and race, `sites.js` builds the malls, gates, school, statue, temple, steel plant and the gate between the maps, `people.js` riders, walkers and animals, `life.js` coins, birds and tyre marks, `extra.js` the rain, the train, the radio and the traffic lights, `post.js` the last picture step on stronger devices.
+- `data/` the map of Raipur (21 x 14 km) and `data/bhilai/` the map of Bhilai and Durg (16 x 14 km). Each has `map.json` (names, water, parks, railway), `roads.bin` and `buildings.bin` (8 bytes a box). Only one map is loaded at a time. The files stay packed in memory: streets and buildings are unpacked in 200 m squares when the player comes near, and squares far behind are dropped.
+- `build-map.py <parquet folder> <out folder> <west,south,east,north>` makes them from Overture Maps extracts (release 2026-12-16.0: segment, building, water, land_use, land), taken from the public `overturemaps-us-west-2` bucket for 81.20-81.80 E, 21.12-21.34 N. Raipur is `81.548,21.177,81.752,21.302`, Bhilai and Durg `81.262,21.131,81.42,21.256`. Needs pyarrow, shapely, numpy.
 - `build.mjs` writes `guard/raipur/`; with a folder name it writes a stand-alone copy there.
 
-What is real: road shapes, names and one-way directions, where buildings stand, lakes, parks, the railway, the 24 named places, the names and areas of the 6 old shops.
+What is real: road shapes, names and one-way directions, where buildings stand, lakes, parks, the railway, the named places, the names and areas of the 6 old shops.
 What is a guess: most building heights, all colours, shops, trees, parked vehicles, cows, which lanes are concrete, where the traffic lights stand, and the exact spot and shape of the clock tower, NIT gate, station board, lake flag and statue. The old shops' fronts, colours and signs are made up; no logo is copied. Building outlines are simplified to rectangles and trimmed where they overlap a road.
 
 Map data © OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings, Microsoft. The files in `data/` are a database derived from it and are available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
@@ -34,8 +34,14 @@ When the graphics chip gives up, the browser shows a white page with only the bu
 
 ## Big shops, chowks and the gate
 
-Positions of City Center Mall (Pandri), Lalganga Shopping Mall, D Mart and two Vishal Mega Marts come from Overture places. Their fronts are drawn from imagination with plain letters and no logos; the posters are made up. D Mart has no building in the map data, so it stands on the nearest open ground. Magneto, Ambuja City Centre, City Mall 36 and Colors Mall lie outside this map.
+Positions of City Center Mall (Pandri), Lalganga Shopping Mall, D Mart and two Vishal Mega Marts come from Overture places. Their fronts are drawn from imagination with plain letters and no logos; the posters are made up. D Mart has no building in the map data, so it stands on the nearest open ground. The same goes for Magneto, City Mall 36, Ambuja City Centre, Zora, Colors and Surya Treasure Island.
 
 Jaistambh follows [Jaistambh Chowk, Raipur 2018](https://commons.wikimedia.org/wiki/File:Jaistambh_Chowk,_Raipur_2018.png) on Wikimedia Commons, used only to look at; the picture is not in the game. The town clock at Ghadi Chowk follows its description on Wikipedia (about 50 feet, a six-foot clock, a bell turret); its colours are a guess. Its hands show India time and its tune is our own.
 
-The gate stands on the ground before the railway flyover on the road towards Bhilai and Durg. It has no opening date, in the game or anywhere else.
+The gate stands on Ring Road past Tatibandh. Driving through it opens the Bhilai-Durg map at its Raipur side, and the other way round. The stretch between the two maps (Charoda, Kumhari) is left out.
+
+## Colonies, campuses and the statue
+
+Positions come from Overture places. The gates with names at Radiant Way School, Samta Colony, Shankar Nagar, Brahmanpara, AIIMS, IIT Bhilai, CSVTU and others are our own invention, and so are the school, hospital and campus blocks behind them. The steel plant is an outline: chimneys, two furnaces and gas holders behind the main gate. Shree Ram Mandir is a simple shape too.
+
+Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tourism page](https://www.incredibleindia.gov.in/en/chhattisgarh/raipur/swami-vivekananda-sarovar). That page calls it standing, visitors describe it as sitting; the game shows it seated. Face, folds, base and footbridge are a simple likeness.

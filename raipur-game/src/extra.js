@@ -1,6 +1,6 @@
 // Rain, the train, and the radio. The music is made here in code, there are no recordings.
 import * as THREE from 'three';
-import { MB, rgb, U } from './geo.js';
+import { MB, rgb, U, LITE } from './geo.js';
 
 export class Rain {
   constructor(scene, n) {
@@ -48,10 +48,10 @@ export class Radio {
 export class Signals {
   constructor(scene, W) {
     this.ap = []; const m = new MB(), St = rgb('#3d4347'), Y = rgb('#e8b820'), seeds = W.nodes.filter((n) => n.e.length > 2 && !n.e.some((e) => e.br) && n.e.filter((e) => e.k <= 2).length > 1), used = [];
-    const rank = (n) => n.e.reduce((a, e) => a + (e.k <= 2 ? 4 - e.k : 0), 0); seeds.sort((a, b) => rank(b) - rank(a));
+    const rank = (n) => n.e.reduce((a, e) => a + (e.k <= 2 ? 4 - e.k : 0), 0); seeds.sort((a, b) => rank(b) - rank(a)); const G = new Map(), key = (x, z) => Math.floor(x / 50) * 4096 + Math.floor(z / 50); for (const n of W.nodes) { const k = key(n.x, n.z), l = G.get(k); if (l) l.push(n); else G.set(k, [n]); }
     for (const c of seeds) {
-      if (used.length >= 45) break; if (used.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < 210)) continue;
-      const near = W.nodes.filter((n) => Math.hypot(n.x - c.x, n.z - c.z) < 42), S = new Set(near), L = [];
+      if (used.length >= (LITE.v ? 70 : 110)) break; if (used.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < 210)) continue;
+      const near = [-50, 0, 50].flatMap((a) => [-50, 0, 50].flatMap((b) => G.get(key(c.x + a, c.z + b)) || [])).filter((n) => Math.hypot(n.x - c.x, n.z - c.z) < 42), S = new Set(near), L = [];
       for (const n of near) for (const e of n.e) {
         if (e.br || e.k > 3 || e.len < 38) continue; const A = W.nodes[e.a], B = W.nodes[e.b], end = B === n; if (S.has(A) && S.has(B)) continue; if (!end && e.o) continue; if (n.e.length < 3) continue;
         const d = W.dirAt(e, n), dx = -d[0], dz = -d[1], back = 11.5, w = e.w / 2; L.push({ e, end, dx, dz, w: e.w, two: !e.o, k: e.k, x: n.x + d[0] * back, z: n.z + d[1] * back, back });
@@ -61,7 +61,7 @@ export class Signals {
         const h = Math.atan2(-a.dx, -a.dz), arm = Math.min(4.2, a.w / (a.two ? 2 : 1)); m.cyl(x, 0, z, .1, 5.7, St, 7, 'y', .07); for (let i = 0; i < 3; i++) m.box(x, i * .5, z, .24, .25, .24, i % 2 ? St : Y); m.box(x - a.dz * arm / 2, 5.5, z + a.dx * arm / 2, arm, .1, .1, St, h);
         a.L = [[x - a.dx * .16, 3.0, z - a.dz * .16], [x - a.dz * arm - a.dx * .16, 4.75, z + a.dx * arm - a.dz * .16]]; for (const p of a.L) m.box(p[0] + a.dx * .16, p[1] - .16, p[2] + a.dz * .16, .42, 1.22, .26, St, h); (a.e.sg ||= [null, null])[a.end ? 1 : 0] = a; this.ap.push(a); }
     }
-    this.used = used; this.ap = this.ap.filter((a) => a.g); const N = this.ap.length * 6; this.body = new THREE.Mesh(m.geo(), W.plain); scene.add(this.body); this.I = new THREE.InstancedMesh(new THREE.SphereGeometry(.145, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), Math.max(1, N)); this.I.frustumCulled = false; this.I.count = N;
+    this.used = used; this.ap = this.ap.filter((a) => a.g); const N = this.ap.length * 6; if (N) W.split(m.geo(), W.plain); this.I = new THREE.InstancedMesh(new THREE.SphereGeometry(.145, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), Math.max(1, N)); this.I.frustumCulled = false; this.I.count = N;
     const M = new THREE.Matrix4(); let i = 0; for (const a of this.ap) for (const p of a.L) for (let k = 0; k < 3; k++) { M.makeTranslation(p[0], p[1] + .82 - k * .37, p[2]); this.I.setMatrixAt(i, M); this.I.setColorAt(i++, new THREE.Color(.05, .05, .05)); } scene.add(this.I); this.t = -1; this.now = 0;
   }
   /** 0 red, 1 amber, 2 green */
