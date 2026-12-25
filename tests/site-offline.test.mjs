@@ -137,6 +137,13 @@ for (const p of PAGES) assert.match(OUTPUTS["sitemap.xml"], new RegExp(`<loc>htt
 const ids = Object.fromEntries(PAGES.map((p) => [p.path, new Set([...OUTPUTS[p.file].matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))]));
 // The Raipur game is built by raipur-game/build.mjs, not by build-guard.mjs, so it isn't in PAGES.
 assert.equal(target(req("/raipur")), "/guard/raipur/index.html"); assert.ok(existsSync(join(ROOT, "guard/raipur/index.html"))); ids["/raipur"] = new Set();
+{ // Search engines and AI assistants: the game page has its title, facts as data and text without JavaScript, and links its three pages.
+  const { GAME, GAME_PAGES, GAME_LD } = await import("../scripts/raipur-pages.mjs"), html = readFileSync(join(ROOT, "guard/raipur/index.html"), "utf8");
+  assert.ok(GAME.title.length <= 64 && GAME.description.length <= 160); assert.ok(html.includes(`<title>${GAME.title}</title>`) && html.includes(`content="${GAME.description}"`), "run node raipur-game/build.mjs");
+  assert.equal(JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]).name, GAME_LD.name); assert.match(html, /<noscript>.*Raipur driving game/);
+  for (const p of GAME_PAGES) assert.ok(html.includes(`href="https://belvoid.com${p.path}"`), "the game links " + p.path);
+  const key = readFileSync(join(ROOT, ".github/workflows/tell-search-engines.yml"), "utf8").match(/KEY: (\w+)/)[1]; assert.equal(target(req(`/${key}.txt`)), `/guard/${key}.txt`); assert.equal(readFileSync(join(ROOT, `guard/${key}.txt`), "utf8"), key);
+}
 for (const p of PAGES) {
   for (const [, href] of OUTPUTS[p.file].matchAll(/href="(\/[^"]*)"/g)) {
     if (href.startsWith("/guard/") || href.startsWith("/legacy/")) continue;

@@ -6,6 +6,7 @@ import { cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:f
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GAME, GAME_LD } from '../scripts/raipur-pages.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), alone = process.argv[2], out = alone || join(here, '../guard/raipur'), base = alone ? './' : '/guard/raipur/';
 mkdirSync(join(out, 'fonts'), { recursive: true });
 const pack = (from, to, define = {}) => build({ entryPoints: [join(here, 'src', from)], outfile: join(out, to), define, bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'inline', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
@@ -24,14 +25,16 @@ const dv = createHash('sha256').update([...['', ...MAPS.map((d) => d + '/')].fla
 let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}" data-game="game.js?v=${v('game.js')}"`).replace('<link rel="stylesheet"', `<link rel="preload" as="fetch" crossorigin href="${base}game.js?v=${v('game.js')}">\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./boot.js', `${base}boot.js?v=${v('boot.js')}`).replace('./again.js', `${base}again.js?v=${v('again.js')}`).replace('./cover.js', `${base}cover.js?v=${v('cover.js')}`);
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
   for (const f of ['og.jpg', 'icon-192.png', 'icon-512.png', 'icon-mask-512.png', 'app.webmanifest']) cpSync(join(here, 'src', f), join(out, f));
-  html = html.replace(/<meta name="claude:search"[^>]*>\n/, '').replace('</head>', `<link rel="canonical" href="https://belvoid.com/raipur">
+  html = html.replace(/<title>.*?<\/title>/, `<title>${GAME.title}</title>`).replace(/(<meta name="description" content=")[^"]*/, `$1${GAME.description}`).replace(/<meta name="claude:search"[^>]*>\n/, '').replace('</head>', `<link rel="canonical" href="https://belvoid.com/raipur">
 <link rel="icon" type="image/png" href="/guard/raipur/icon-192.png?v=${v('icon-192.png')}">
 <link rel="apple-touch-icon" href="/guard/raipur/icon-192.png?v=${v('icon-192.png')}">
 <link rel="manifest" href="/guard/raipur/app.webmanifest">
-<meta property="og:type" content="website"><meta property="og:url" content="https://belvoid.com/raipur">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Belvoid"><meta property="og:url" content="https://belvoid.com/raipur">
 <meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur and Durg districts, towns and villages. Free, in your browser.">
 <meta property="og:image" content="https://belvoid.com/guard/raipur/og.jpg?v=${v('og.jpg')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...GAME_LD })}</script>
 </head>`).replace('</body>', '<script src="/guard/site.js" defer></script>\n</body>');
 }
 writeFileSync(join(out, 'index.html'), html);

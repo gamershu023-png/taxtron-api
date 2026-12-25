@@ -15,6 +15,10 @@ What is a guess: most building heights, all colours, shops, trees, parked vehicl
 Map data © OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings, Microsoft. The files in `data/` are a database derived from it and are available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one exception is the public bust of Deendayal Upadhyaya at Gole Chowk, DD Nagar: 3 m round, 1 m high platform with grass, as described by a local), nothing taken from another game.
 
+## Found in search
+
+`scripts/raipur-pages.mjs` holds the title, description and structured data of the game page (`build.mjs` puts them in) and makes /raipur/about, /raipur/hindi and /raipur/places. The list of places is read from `src/places.js`, so run `node scripts/build-guard.mjs` after changing a place. A new map, job or vehicle should also be mentioned there.
+
 ## Six maps
 
 - The menu shows two districts with three areas each (`DISTRICTS`): Raipur, Naya Raipur, rural Raipur; Bhilai-Durg, Rajnandgaon, rural Durg. Rajnandgaon is a district of its own; it is listed under Durg because the owner asked for it.
