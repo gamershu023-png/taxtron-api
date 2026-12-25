@@ -128,3 +128,7 @@ The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of 
 ## Shop forecourts
 
 `forecourt()` in `src/world.js` paves the ground from a shop front to the road (at most 15 m) and parks a few bikes there. `paved(x, z)` keeps grass, bushes and trees off it.
+
+## On the home screen
+
+`src/app.webmanifest` and the two icons let a phone keep the game like an app (only in the site's own copy). Chrome tells `boot.js` when that is possible; the menu then shows a button for it. On an iPhone it is Share, then Add to Home Screen; Safari has no button for this, and the game starts there with its own, empty progress.
