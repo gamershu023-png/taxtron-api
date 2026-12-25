@@ -170,7 +170,7 @@ ${VIEWER}
 <h2 id="others">Other services</h2>
 <p>The lessons send you to other companies' tools, such as Gemini and GitHub. What you type there is covered by their policies. Don't give an AI tool passwords, one-time codes, Aadhaar numbers or bank details.</p>
 <h2 id="site">This website</h2>
-<p>These pages set no cookies and load no advertising or outside analytics. The payment window loads from Razorpay only when you press buy. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses. We count visits and clicks as daily totals that don't identify you. <a href="/privacy#website">How the count works</a>.</p>
+<p>These pages load Google Tag Manager, which can set cookies, only if you allow it. <a href="/privacy#cookies">See what it does and change your choice</a>. The payment window loads from Razorpay only when you press buy. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses. We count visits and clicks as daily totals that don't identify you. <a href="/privacy#website">How the count works</a>.</p>
 <h2 id="rights">Your rights</h2>
 <p>You can ask what we hold about you, have it corrected or deleted where the law lets us, or take back your permission. Write to ${OPERATOR.name} at ${mail("Website Kit privacy")}. We answer within 30 days. If our answer doesn't satisfy you, you can complain to the Data Protection Board of India.</p>`
   });

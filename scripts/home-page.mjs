@@ -148,7 +148,7 @@ ${GANTT_LISTING ? `    <tr><td>Belvoid Gantt</td><td><a href="/gantt/terms">Term
     <tr><td>Website Kit</td><td><a href="/website-kit/terms">Terms</a>, <a href="/website-kit/privacy">privacy</a>, <a href="/website-kit/terms#refunds">refunds</a></td></tr>
   </tbody>
 </table></div>
-<p>This website sets no cookies. It counts visits and clicks on buy, email and phone links as daily totals, and keeps nothing that identifies you. The <a href="/privacy#website">privacy policy</a> has the details.</p>
+<p>This website uses Google cookies only if you allow them. It also counts visits and clicks on buy, email and phone links as daily totals, and that count keeps nothing that identifies you. The <a href="/privacy#website">privacy policy</a> has the details.</p>
 <h2 id="yantra">The Sri Yantra</h2>
 <p>The figure on our pages is the Sri Yantra, a traditional Indian diagram of interlocking triangles drawn around a single point. We use it as Belvoid's emblem.</p>
 <h2 id="studio">Belvoid Studio customers</h2>

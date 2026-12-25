@@ -18,7 +18,7 @@ Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Manageme
 - [Roadmap | Belvoid Guard](https://belvoid.com/roadmap): Belvoid Guard roadmap: Marketplace launch, a one-click GDPR and DSAR anonymizer for JSM (v1.1), then Confluence Cloud and Rovo hygiene (v1.2).
 - [Changelog | Belvoid Guard](https://belvoid.com/changelog): Every notable change to the Belvoid Guard app for Jira Cloud and to belvoid.com, newest first, with dates.
 - [Support | Belvoid Guard](https://belvoid.com/support): Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard.
-- [Privacy policy | Belvoid Guard](https://belvoid.com/privacy): Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies.
+- [Privacy policy | Belvoid Guard](https://belvoid.com/privacy): Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app. Website cookies only if you agree.
 - [End user license agreement and terms | Belvoid Guard](https://belvoid.com/terms): Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use.
 
 ## Belvoid Gantt, a second app for Jira Cloud (not on the Atlassian Marketplace yet)
