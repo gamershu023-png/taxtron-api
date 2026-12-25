@@ -1,0 +1,203 @@
+// Mesh builder, canvas textures and shared materials.
+import * as THREE from 'three';
+
+export const U = { time: { value: 0 }, night: { value: 0 }, wet: { value: 0 }, hor: { value: new THREE.Color() }, top: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunc: { value: new THREE.Color() } };
+const C = new THREE.Color();
+const cache = {};
+export const rgb = (h) => cache[h] || (C.set(h), cache[h] = [C.r, C.g, C.b]);
+export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/** Collects triangles. `f` is the (u, v, layer) used by the array textures, `l` the walking-limb weight. */
+export class MB {
+  constructor(uv = false, limb = false) { this.p = []; this.n = []; this.c = []; this.f = uv ? [] : null; this.l = limb ? [] : null; this.i = []; this.lw = [0, 0]; }
+  v(x, y, z, nx, ny, nz, c, u = 0, v = 0, w = 0) {
+    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(c[0], c[1], c[2]);
+    if (this.f) this.f.push(u, v, w); if (this.l) this.l.push(this.lw[0], this.lw[1]);
+    return this.p.length / 3 - 1;
+  }
+  quad(a, b, c, d, col, n) {
+    if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = n.map((q) => q / l); }
+    const k = [a, b, c, d].map((p) => this.v(p[0], p[1], p[2], n[0], n[1], n[2], col));
+    this.i.push(k[0], k[1], k[2], k[0], k[2], k[3]);
+  }
+  /** Box centred on (x, z), standing on y, turned by angle a. tx/tz shrink the top. */
+  box(x, y, z, w, h, d, col, a = 0, tx = 1, tz = 1, bottom = false) {
+    const c = Math.cos(a), s = Math.sin(a), hw = w / 2, hd = d / 2;
+    const P = (u, yy, v) => [x + u * c + v * s, yy, z - u * s + v * c];
+    const b = [P(-hw, y, -hd), P(hw, y, -hd), P(hw, y, hd), P(-hw, y, hd)], t = [P(-hw * tx, y + h, -hd * tz), P(hw * tx, y + h, -hd * tz), P(hw * tx, y + h, hd * tz), P(-hw * tx, y + h, hd * tz)];
+    for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; this.quad(b[m], b[k], t[k], t[m], col); }
+    this.quad(t[3], t[2], t[1], t[0], col); if (bottom) this.quad(b[0], b[1], b[2], b[3], col);
+  }
+  /** Cylinder along y (axis 'y') or x (axis 'x'), smooth sides. */
+  cyl(x, y, z, r, h, col, seg = 8, axis = 'y', r2 = r, cap = col) {
+    const o = [], X = axis === 'x';
+    for (let k = 0; k <= seg; k++) {
+      const a = k / seg * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      if (X) o.push(this.v(x, y + ca * r, z + sa * r, 0, ca, sa, col), this.v(x + h, y + ca * r2, z + sa * r2, 0, ca, sa, col));
+      else o.push(this.v(x + sa * r, y, z + ca * r, sa, 0, ca, col), this.v(x + sa * r2, y + h, z + ca * r2, sa, 0, ca, col));
+    }
+    for (let k = 0; k < seg; k++) { const q = k * 2; this.i.push(o[q], o[q + 2], o[q + 1], o[q + 1], o[q + 2], o[q + 3]); }
+    for (const e of X ? [0, 1] : [1]) {
+      const R = e ? r2 : r; if (R < .01) continue;
+      const n = X ? [e ? 1 : -1, 0, 0] : [0, 1, 0], m = X ? this.v(x + e * h, y, z, ...n, cap) : this.v(x, y + h, z, ...n, cap); const ring = [];
+      for (let k = 0; k <= seg; k++) { const a = k / seg * Math.PI * 2, ca = Math.cos(a) * R, sa = Math.sin(a) * R; ring.push(X ? this.v(x + e * h, y + ca, z + sa, ...n, cap) : this.v(x + sa, y + h, z + ca, ...n, cap)); }
+      for (let k = 0; k < seg; k++) e ? this.i.push(m, ring[k], ring[k + 1]) : this.i.push(m, ring[k + 1], ring[k]);
+    }
+  }
+  /** Squashed ball. */
+  ball(x, y, z, rx, ry, rz, col, col2 = col, seg = 7, rows = 5, jit = 0, R = Math.random) {
+    const o = []; const J = [];
+    for (let j = 0; j <= rows; j++) for (let k = 0; k <= seg; k++) J.push(k === seg ? J[J.length - seg] : 1 + (R() - .5) * jit);
+    for (let j = 0; j <= rows; j++) { const f = j / rows * Math.PI, y0 = Math.cos(f), r = Math.sin(f);
+      for (let k = 0; k <= seg; k++) { const a = k / seg * Math.PI * 2, q = J[j * (seg + 1) + k], t = (y0 + 1) / 2, c = [0, 1, 2].map((e) => col2[e] + (col[e] - col2[e]) * t);
+        o.push(this.v(x + Math.sin(a) * r * rx * q, y + y0 * ry * q, z + Math.cos(a) * r * rz * q, Math.sin(a) * r, y0, Math.cos(a) * r, c)); } }
+    for (let j = 0; j < rows; j++) for (let k = 0; k < seg; k++) { const a = j * (seg + 1) + k, b = a + seg + 1; this.i.push(o[a], o[b], o[a + 1], o[a + 1], o[b], o[b + 1]); }
+  }
+  /** Skin over cross sections [z, [[x, y]...]] (right half, bottom to top), mirrored, smooth shaded. */
+  loft(st, col, caps = true) {
+    const full = st.map(([z, h]) => [...h.map(([x, y]) => [x, y, z]), ...h.slice().reverse().map(([x, y]) => [-x, y, z])]);
+    const m = full[0].length, N = full.map((r) => r.map(() => [0, 0, 0])), tri = [];
+    for (let j = 0; j < full.length - 1; j++) for (let k = 0; k < m; k++) { const k2 = (k + 1) % m; tri.push([[j, k], [j, k2], [j + 1, k]], [[j + 1, k], [j, k2], [j + 1, k2]]); }
+    const cen = (j) => full[j].reduce((a, p) => a + p[1], 0) / m;
+    for (const t of tri) { const [a, b, c] = t.map(([j, k]) => full[j][k]); const u = [0, 1, 2].map((q) => b[q] - a[q]), v = [0, 1, 2].map((q) => c[q] - a[q]); let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const cy = cen(t[0][0]), s = n[0] * (a[0] + b[0] + c[0]) + n[1] * (a[1] + b[1] + c[1] - 3 * cy); if (s < 0) { n = n.map((q) => -q); t.reverse(); }
+      for (const [j, k] of t) for (let q = 0; q < 3; q++) N[j][k][q] += n[q]; }
+    const id = full.map((r, j) => r.map((p, k) => { const n = N[j][k], l = Math.hypot(...n) || 1; return this.v(p[0], p[1], p[2], n[0] / l, n[1] / l, n[2] / l, col); }));
+    for (const t of tri) this.i.push(...t.map(([j, k]) => id[j][k]));
+    if (caps) for (const j of [0, full.length - 1]) { const n = [0, 0, full[j][0][2] > full[full.length - 1 - j][0][2] ? 1 : -1], q = full[j].map((p) => this.v(p[0], p[1], p[2], ...n, col)); for (let k = 1; k < m - 1; k++) n[2] > 0 ? this.i.push(q[0], q[k], q[k + 1]) : this.i.push(q[0], q[k + 1], q[k]); }
+  }
+  geo() {
+    const g = new THREE.BufferGeometry(), A = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), s));
+    A('position', this.p, 3); A('normal', this.n, 3); A('color', this.c, 3); if (this.f) A('fuv', this.f, 3); if (this.l) A('limb', this.l, 2);
+    g.setIndex(this.p.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.i), 1) : new THREE.BufferAttribute(new Uint16Array(this.i), 1)); return g;
+  }
+}
+
+// ---------- textures ----------
+export const FONT = '"Baloo 2","Noto Sans Devanagari",sans-serif';
+export function canvas(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d', { willReadFrequently: true }), w, h); return c; }
+export function ctex(c, rep) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+function arrayTex(size, painters) {
+  const data = new Uint8Array(size * size * 4 * painters.length);
+  painters.forEach((fn, i) => {
+    // The second canvas holds what glows at night; it ends up in the alpha channel.
+    const g = canvas(size, size, (x) => { x.fillStyle = '#000'; x.fillRect(0, 0, size, size); x.scale(size / 256, size / 256); });
+    const c = canvas(size, size, (x) => { x.scale(size / 256, size / 256); fn(x, g.getContext('2d'), rng(i * 77 + 5)); });
+    const a = c.getContext('2d').getImageData(0, 0, size, size).data, b = g.getContext('2d').getImageData(0, 0, size, size).data;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const s = (y * size + x) * 4, d = (i * size * size + (size - 1 - y) * size + x) * 4; data[d] = a[s]; data[d + 1] = a[s + 1]; data[d + 2] = a[s + 2]; data[d + 3] = b[s]; }
+  });
+  const t = new THREE.DataArrayTexture(data, size, size, painters.length);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+}
+const SKY = `varying vec3 vW, vNw; uniform vec3 hor, top, sunD, sunc; uniform float night, wet;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
+vec3 skyAt(vec3 r){ vec3 c = mix(hor, top, pow(clamp(r.y * 1.5, 0., 1.), .6)); float s = max(dot(r, sunD), 0.); return c + sunc * (pow(s, 40.) * .35 + pow(s, 500.) * 4.) * (1. - night) * step(0., sunD.y); }
+`;
+const VSW = (s) => { Object.assign(s.uniforms, { hor: U.hor, top: U.top, sunD: U.sun, sunc: U.sunc, night: U.night, wet: U.wet }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vNw = normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY); };
+// Rain: roads darken, puddles form in the low spots and mirror the sky.
+const WET = `if (wet > .01) { vec3 V = normalize(cameraPosition - vW); float pd = smoothstep(.5, .66, n2(vW.xz * .28) * .65 + n2(vW.xz * 1.1) * .35) * wet; float t = time * 1.4; vec2 q = fract(vW.xz * .9) - .5; float id = h2(floor(vW.xz * .9)), rg = fract(t + id); float rr = sin((length(q) - rg * .5) * 40.) * exp(-14. * abs(length(q) - rg * .5)) * (1. - rg); vec3 N = normalize(vec3(rr * q.x * 1.2, 1., rr * q.y * 1.2)); float f = pow(1. - max(dot(N, V), 0.), 4.); totalEmissiveRadiance += skyAt(reflect(-V, N)) * (.03 + .8 * f) * mix(.28, 1., pd) * wet * (1. - night * .3); }`;
+/** Breaks up the repeating picture and adds rain to a plain ground material. */
+export function rich(m) { m.onBeforeCompile = (s) => { VSW(s); s.uniforms.time = U.time; s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform float time;\n#include <common>').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= (.8 + .4 * n2(vW.xz * .045)) * (.9 + .2 * n2(vW.xz * .31)) * mix(1., .62, wet);').replace('#include <emissivemap_fragment>', WET); }; return m; }
+/** Lambert material that reads its picture from an array texture through the `fuv` attribute. `wall` adds glass that mirrors the sky and relief. */
+export function arrayMat(tex, wall = false, relief = false) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    VSW(s); s.uniforms.tA = { value: tex }; s.uniforms.time = U.time;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fuv; varying vec3 vF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvF = fuv;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray tA; uniform float time; varying vec3 vF; vec4 tx;')
+      .replace('#include <map_fragment>', 'tx = texture(tA, vec3(vF.xy, floor(vF.z + .5))); diffuseColor.rgb *= tx.rgb; ' + (wall ? `{ float g = n2(vec2(vW.x + vW.z, vW.y) * vec2(.55, .16)), g2 = n2(vec2(vW.x - vW.z, vW.y * .5) * 1.7); diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .75, .67), smoothstep(.5, .95, g) * .55) * (.92 + .16 * g2) * mix(1., .8, wet); }` : 'diffuseColor.rgb *= (.84 + .32 * n2(vW.xz * .07)) * (.93 + .14 * n2(vW.xz * .8)) * mix(1., .5, wet);'))
+      .replace('#include <normal_fragment_maps>', wall && relief ? `{ vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); float l = dot(tx.rgb, vec3(.33)); vec2 dl = vec2(dFdx(l), dFdy(l)) * .1 * (1. - smoothstep(25., 60., length(vViewPosition))); vec3 r1 = cross(dp2, normal), r2 = cross(normal, dp1); float dt = dot(dp1, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dl.x * r1 + dl.y * r2)); }` : '')
+      .replace('#include <emissivemap_fragment>', wall ? `vec2 cell = floor(vF.xy * 2.) + floor(vF.z + .5) * 7.; float on = step(.42, fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.5));
+        totalEmissiveRadiance += tx.rgb * tx.a * night * (.25 + 1.9 * on);
+        if (vF.z < 7.5) { float gl = smoothstep(.8, .95, tx.a); if (gl > 0.) { vec3 V = normalize(cameraPosition - vW), R = reflect(-V, normalize(vNw)); R = normalize(R + (vec3(h2(cell), h2(cell + 3.), h2(cell + 5.)) - .5) * .07); vec3 c = R.y > 0. ? skyAt(R) : hor * vec3(.42, .36, .28); float f = .1 + .75 * pow(1. - max(dot(vNw, V), 0.), 3.); totalEmissiveRadiance += c * f * gl * (1. - night * .75); diffuseColor.rgb *= 1. - gl * f * .6; } }` : WET);
+  };
+  return m;
+}
+const speck = (x, R, n, cols, a = .12, s = 3) => { x.globalAlpha = a; for (let i = 0; i < n; i++) { x.fillStyle = cols[i % cols.length]; x.fillRect(R() * 256, R() * 256, 1 + R() * s, 1 + R() * s); } x.globalAlpha = 1; };
+function plaster(x, R, base = '#f2ede2') {
+  x.fillStyle = base; x.fillRect(0, 0, 256, 256); speck(x, R, 500, ['#fff', '#b5a88f', '#8d8371'], .1, 5);
+  for (let i = 0; i < 7; i++) { const u = R() * 256, g = x.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, 'rgba(70,58,42,.13)'); g.addColorStop(1, 'rgba(70,58,42,0)'); x.fillStyle = g; x.fillRect(u, 0, 4 + R() * 12, 90 + R() * 110); }
+}
+function win(x, g, a, b, w, h, o = {}) {
+  x.fillStyle = 'rgba(40,30,20,.35)'; x.fillRect(a - 3, b + h, w + 10, 7);
+  x.fillStyle = o.frame || '#6b4a30'; x.fillRect(a - 4, b - 4, w + 8, h + 8);
+  const gr = x.createLinearGradient(a, b, a + w, b + h); gr.addColorStop(0, '#2c3a44'); gr.addColorStop(.5, '#5c7482'); gr.addColorStop(1, '#22303a'); x.fillStyle = gr; x.fillRect(a, b, w, h);
+  if (o.curtain) { x.fillStyle = o.curtain; x.globalAlpha = .65; x.fillRect(a, b, w * .33, h); x.globalAlpha = 1; }
+  x.fillStyle = o.frame || '#6b4a30'; x.fillRect(a + w / 2 - 1.5, b, 3, h);
+  if (o.grill !== false) { x.strokeStyle = '#d9d3c6'; x.lineWidth = 1.2; x.beginPath(); for (let i = 1; i < 6; i++) { x.moveTo(a, b + h * i / 6); x.lineTo(a + w, b + h * i / 6); } x.stroke(); }
+  if (o.chajja !== false) { x.fillStyle = '#cfc6b4'; x.fillRect(a - 12, b - 16, w + 24, 8); x.fillStyle = 'rgba(40,30,20,.4)'; x.fillRect(a - 12, b - 8, w + 24, 7); }
+  g.fillStyle = '#fff'; g.fillRect(a, b, w, h);
+}
+function slab(x) { x.fillStyle = '#d6cdbb'; x.fillRect(0, 0, 256, 6); x.fillRect(0, 128, 256, 6); x.fillStyle = 'rgba(40,30,20,.3)'; x.fillRect(0, 6, 256, 4); x.fillRect(0, 134, 256, 4); }
+function ac(x, a, b) { x.fillStyle = '#e8e8e4'; x.fillRect(a, b, 26, 17); x.fillStyle = '#7d8080'; x.beginPath(); x.arc(a + 10, b + 8.5, 6.5, 0, 7); x.fill(); x.fillStyle = 'rgba(40,30,20,.35)'; x.fillRect(a, b + 17, 26, 4); }
+const upper = [
+  (x, g, R) => { plaster(x, R); slab(x); for (const b of [40, 168]) { win(x, g, 32, b, 56, 56, { curtain: '#c9784a' }); win(x, g, 164, b, 56, 56, { curtain: '#7a9a6a' }); } },
+  (x, g, R) => { plaster(x, R); for (const b of [0, 128]) { x.fillStyle = 'rgba(30,24,18,.35)'; x.fillRect(8, b + 14, 240, 78); x.fillStyle = '#5a3c26'; x.fillRect(38, b + 26, 40, 68); win(x, g, 120, b + 30, 90, 44, { chajja: false, grill: false }); x.fillStyle = '#e6dfd0'; x.fillRect(0, b + 92, 256, 10); x.fillStyle = 'rgba(40,30,20,.35)'; x.fillRect(0, b + 102, 256, 6); x.strokeStyle = '#4a4e52'; x.lineWidth = 2; x.beginPath(); for (let i = 4; i < 256; i += 9) { x.moveTo(i, b + 62); x.lineTo(i, b + 92); } x.moveTo(0, b + 62); x.lineTo(256, b + 62); x.stroke(); } x.fillStyle = '#c4524a'; x.fillRect(150, 66, 16, 24); x.fillStyle = '#3f7fae'; x.fillRect(172, 66, 20, 18); x.fillStyle = '#e8b93c'; x.fillRect(60, 194, 18, 22); },
+  (x, g, R) => { plaster(x, R); x.fillStyle = 'rgba(150,72,40,.55)'; x.fillRect(0, 0, 36, 256); x.fillRect(120, 0, 16, 256); slab(x); for (const b of [40, 168]) { win(x, g, 48, b, 60, 50, { frame: '#f4f4f0' }); win(x, g, 156, b, 60, 50, { frame: '#f4f4f0' }); } ac(x, 60, 104); ac(x, 178, 232); },
+  (x, g, R) => { plaster(x, R); slab(x); for (const b of [36, 164]) for (const a of [18, 104, 190]) win(x, g, a, b, 44, 62, { frame: '#3d5c78', chajja: false }); },
+  (x, g, R) => { x.fillStyle = '#b9c2c6'; x.fillRect(0, 0, 256, 256); for (const b of [16, 144]) { for (let a = 0; a < 256; a += 32) { const q = x.createLinearGradient(a, b, a + 32, b + 86); q.addColorStop(0, '#6f97ab'); q.addColorStop(.5, '#36566a'); q.addColorStop(1, '#4d7487'); x.fillStyle = q; x.fillRect(a + 1, b, 30, 86); g.fillStyle = '#ddd'; g.fillRect(a + 1, b, 30, 86); } x.fillStyle = '#dfe3e4'; x.fillRect(0, b + 90, 256, 12); } },
+  (x, g, R) => { plaster(x, R, '#efe3cc'); x.fillStyle = '#a4502f'; x.fillRect(0, 0, 256, 18); x.fillRect(0, 128, 256, 18); x.fillRect(120, 0, 14, 256); for (const b of [40, 168]) { win(x, g, 16, b, 88, 58, { frame: '#f4f4f0', grill: false }); win(x, g, 150, b, 88, 58, { frame: '#f4f4f0', grill: false }); } },
+  (x, g, R) => { plaster(x, R, '#e6dfd0'); speck(x, R, 60, ['#8b8171', '#6f685a'], .05, 40); x.fillStyle = '#8b8f8e'; x.fillRect(200, 0, 5, 256); x.fillRect(196, 80, 13, 4); x.fillRect(196, 210, 13, 4); win(x, g, 70, 44, 34, 34, { chajja: false }); },
+  (x, g, R) => { x.fillStyle = '#a65a3a'; x.fillRect(0, 0, 256, 256); for (let j = 0; j < 32; j++) for (let i = -1; i < 16; i++) { x.fillStyle = ['#b4653f', '#9c4f31', '#a85c3b', '#bb7048'][R() * 4 | 0]; x.fillRect(i * 17 + (j % 2) * 8, j * 8, 15.5, 6.6); } x.fillStyle = '#a59c8d'; x.fillRect(0, 0, 256, 9); x.fillRect(0, 128, 256, 9); x.fillRect(0, 0, 10, 256); win(x, g, 90, 44, 60, 52, { chajja: false }); win(x, g, 90, 172, 60, 52, { chajja: false }); },
+];
+function shop(x, g, a, name, bg, fg, R, shut) {
+  x.fillStyle = '#cfc7b6'; x.fillRect(a, 0, 128, 256);
+  x.fillStyle = bg; x.fillRect(a + 3, 14, 122, 58); x.strokeStyle = fg; x.lineWidth = 2.5; x.strokeRect(a + 7, 18, 114, 50); g.fillStyle = '#999'; g.fillRect(a + 3, 14, 122, 58);
+  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = 34; do { x.font = `700 ${s}px ${FONT}`; s -= 2; } while (x.measureText(name).width > 104 && s > 10); x.fillText(name, a + 64, 46);
+  if (shut) { x.fillStyle = '#8f9aa0'; x.fillRect(a + 8, 80, 112, 164); x.fillStyle = 'rgba(30,40,46,.4)'; for (let i = 80; i < 244; i += 8) x.fillRect(a + 8, i, 112, 3); }
+  else {
+    const q = x.createLinearGradient(0, 80, 0, 244); q.addColorStop(0, '#5b4630'); q.addColorStop(1, '#2a2019'); x.fillStyle = q; x.fillRect(a + 8, 80, 112, 164); g.fillStyle = '#e8e8e8'; g.fillRect(a + 8, 80, 112, 130);
+    const cl = ['#d6453d', '#f0b429', '#3f8f5f', '#3b78b5', '#eee', '#c96fa0', '#e67e35'], K = R() * 3 | 0, X = a + 8;
+    if (K === 0) { for (let j = 0; j < 4; j++) { const y = 112 + j * 26; x.fillStyle = '#7a5a3a'; x.fillRect(X, y, 112, 3); for (let i = 0; i < 9; i++) { const h = 11 + R() * 9, c = cl[R() * 7 | 0], w = 7 + R() * 4; if (R() < .12) continue; x.fillStyle = c; x.globalAlpha = .8; x.fillRect(X + 3 + i * 12.2, y - h, w, h); x.fillStyle = '#fff'; x.globalAlpha = .35; x.fillRect(X + 4 + i * 12.2, y - h * .7, w - 2, h * .3); x.globalAlpha = 1; } } }
+    else if (K === 1) { for (let i = 0; i < 8; i++) { const c = cl[R() * 7 | 0], h = 48 + R() * 48; x.fillStyle = c; x.globalAlpha = .82; x.fillRect(X + 3 + i * 13.6, 86, 11.5, h); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(X + 10 + i * 13.6, 86, 4, h); x.fillStyle = '#ffe9a8'; x.fillRect(X + 3 + i * 13.6, 82 + h, 11.5, 3); x.globalAlpha = 1; } x.fillStyle = 'rgba(20,14,10,.45)'; x.fillRect(X, 182, 112, 22); }
+    else { for (let i = 0; i < 14; i++) { x.fillStyle = cl[(i * 3) % 7]; for (let j = 0; j < 5; j++) x.fillRect(X + 2 + i * 8, 84 + j * 7, 6, 5.5); } x.fillStyle = '#e8d9b8'; x.beginPath(); x.arc(X + 78, 148, 8, 0, 7); x.fill(); x.fillStyle = '#8a5a3c'; x.beginPath(); x.arc(X + 78, 147, 7, 0, 7); x.fill(); x.fillStyle = cl[R() * 4 | 0]; x.fillRect(X + 64, 156, 28, 48); for (let i = 0; i < 4; i++) { x.fillStyle = ['#d9b36a', '#c98a4a', '#e9dcc0', '#b9803f'][i]; x.beginPath(); x.ellipse(X + 10 + i * 13, 194, 7, 10, 0, 0, 7); x.fill(); } }
+    x.fillStyle = '#8a6a48'; x.fillRect(a + 8, 204, 112, 40); x.fillStyle = '#b08a5e'; x.fillRect(a + 8, 200, 112, 7);
+  }
+  x.fillStyle = '#9a9284'; x.fillRect(a, 244, 128, 12);
+}
+const SH = [['संगवारी किराना', '#c62f2b', '#fff7dd'], ['दवई दुकान', '#fff', '#138a4b'], ['बुधारू चाहा', '#f3b21b', '#7c1f14'], ['मोबाइल सुधार', '#1f3f8f', '#ffe14d'], ['फरा चीला', '#e8621d', '#fff6d8'], ['पान ठेला', '#17603a', '#ffe14d'], ['लुगरा दुकान', '#a3195b', '#fff'], ['ठेठरी खुरमी', '#ffd23d', '#b3201c'], ['पनही दुकान', '#28577a', '#fff'], ['गुपचुप', '#23232b', '#7fe0ff'], ['महतारी भोजनालय', '#f0f0ea', '#c0261f'], ['साग भाजी', '#e9f5ff', '#1f7a3d']];
+const ground = [
+  (x, g, R) => { plaster(x, R); x.fillStyle = '#b8a98d'; x.fillRect(0, 150, 256, 106); win(x, g, 26, 70, 62, 74, { curtain: '#c9a24a' }); x.fillStyle = '#5a3a22'; x.fillRect(150, 62, 62, 194); x.fillStyle = '#7a5233'; x.fillRect(156, 70, 23, 180); x.fillRect(183, 70, 23, 180); x.fillStyle = '#cfc6b4'; x.fillRect(136, 44, 90, 9); },
+  (x, g, R) => { plaster(x, R, '#e9e0cf'); x.fillStyle = '#2f4a62'; x.fillRect(40, 96, 130, 160); x.strokeStyle = '#8fa9bd'; x.lineWidth = 3; x.beginPath(); for (let i = 48; i < 170; i += 13) { x.moveTo(i, 100); x.lineTo(i, 250); } x.stroke(); x.fillStyle = '#b05c3a'; x.fillRect(24, 76, 16, 180); x.fillRect(170, 76, 16, 180); win(x, g, 200, 96, 40, 60); x.fillStyle = 'rgba(40,30,20,.3)'; x.fillRect(0, 0, 256, 20); },
+  ...[0, 2, 4, 6, 8, 10].map((k) => (x, g, R) => { shop(x, g, 0, ...SH[k], R); shop(x, g, 128, ...SH[k + 1], R, k % 4 === 2); }),
+  (x, g, R) => { plaster(x, R, '#efe3cc'); x.fillStyle = 'rgba(50,40,34,.8)'; for (const a of [20, 148]) { x.fillRect(a, 90, 88, 166); x.beginPath(); x.arc(a + 44, 90, 44, Math.PI, 0); x.fill(); g.fillStyle = '#888'; g.fillRect(a, 90, 88, 130); } x.fillStyle = '#a4502f'; x.fillRect(0, 0, 256, 22); x.fillRect(118, 22, 20, 234); },
+];
+/** Facade layers: 0-7 upper floors, 8-9 house ground floors, 10-15 shops, 16 arches. */
+export const facadeTex = (s) => arrayTex(s, [...upper, ...ground]);
+
+const asphalt = (x, R, base) => { x.fillStyle = base; x.fillRect(0, 0, 256, 256); speck(x, R, 2600, ['#2b2b2d', '#8d8a84', '#55534f', '#a8a29a'], .16, 2.4); x.strokeStyle = 'rgba(25,25,26,.28)'; x.lineWidth = 1.2; for (let i = 0; i < 4; i++) { x.beginPath(); let a = 40 + R() * 176, b = R() * 256; x.moveTo(a, b); for (let k = 0; k < 7; k++) x.lineTo(a += (R() - .5) * 34, b += R() * 22); x.stroke(); } x.fillStyle = 'rgba(35,35,37,.22)'; for (let i = 0; i < 3; i++) x.fillRect(30 + R() * 150, R() * 200, 26 + R() * 34, 20 + R() * 34); };
+const dusty = (x, w, a = .9) => { for (const s of [0, 1]) { const q = x.createLinearGradient(s ? 256 : 0, 0, s ? 256 - w : w, 0); q.addColorStop(0, `rgba(186,160,120,${a})`); q.addColorStop(1, 'rgba(186,160,120,0)'); x.fillStyle = q; x.fillRect(s ? 256 - w : 0, 0, w, 256); } };
+const wear = (x) => { for (const a of [70, 186]) { const q = x.createLinearGradient(a - 26, 0, a + 26, 0); q.addColorStop(0, 'rgba(30,30,32,0)'); q.addColorStop(.5, 'rgba(30,30,32,.2)'); q.addColorStop(1, 'rgba(30,30,32,0)'); x.fillStyle = q; x.fillRect(a - 26, 0, 52, 256); } };
+/** Road layers: 0 two-way main, 1 one-way main, 2 street, 3 plain asphalt, 4 paving, 5 railway, 6 kerb, 7 concrete, 8 zebra. */
+export const roadTex = (s) => arrayTex(s, [
+  (x, g, R) => { asphalt(x, R, '#6a6967'); wear(x); dusty(x, 16); x.fillStyle = '#e9dfb8'; x.globalAlpha = .85; x.fillRect(124, 0, 7, 128); x.fillStyle = '#efece2'; x.fillRect(12, 0, 4, 256); x.fillRect(240, 0, 4, 256); x.globalAlpha = 1; },
+  (x, g, R) => { asphalt(x, R, '#646362'); wear(x); dusty(x, 12); x.fillStyle = '#efece2'; x.globalAlpha = .85; x.fillRect(125, 0, 6, 100); x.fillRect(10, 0, 5, 256); x.fillStyle = '#e8c34a'; x.fillRect(241, 0, 5, 256); x.globalAlpha = 1; },
+  (x, g, R) => { asphalt(x, R, '#6f6d69'); dusty(x, 26, .8); },
+  (x, g, R) => asphalt(x, R, '#646362'),
+  (x, g, R) => { x.fillStyle = '#b9a893'; x.fillRect(0, 0, 256, 256); for (let j = 0; j < 16; j++) for (let i = 0; i < 8; i++) { x.fillStyle = (i + j) % 2 ? ['#b8674a', '#ad5e43', '#c07152'][R() * 3 | 0] : ['#c3b7a2', '#b5a993'][R() * 2 | 0]; x.fillRect(i * 32 + 1, j * 16 + 1, 30, 14); } },
+  (x, g, R) => { x.fillStyle = '#8b8074'; x.fillRect(0, 0, 256, 256); speck(x, R, 4200, ['#5d554c', '#b5aa9b', '#75695c'], .5, 5); for (let j = 0; j < 10; j++) { x.fillStyle = '#b3aea4'; x.fillRect(48, j * 25.6 + 6, 160, 9); } for (const a of [76, 172]) { x.fillStyle = '#5b3a28'; x.fillRect(a, 0, 8, 256); x.fillStyle = '#d5d2cc'; x.fillRect(a + 2, 0, 3.4, 256); } },
+  (x) => { for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#e8b81f' : '#26262a'; x.fillRect(0, i * 64, 256, 64); } },
+  (x, g, R) => { x.fillStyle = '#b9b4a9'; x.fillRect(0, 0, 256, 256); speck(x, R, 900, ['#8f8a80', '#d8d4ca', '#6d695f'], .16, 7); x.fillStyle = 'rgba(60,56,50,.4)'; x.fillRect(0, 0, 256, 2); },
+  (x, g, R) => { asphalt(x, R, '#646362'); x.fillStyle = '#efece2'; x.globalAlpha = .82; for (let i = 0; i < 8; i++) x.fillRect(i * 32 + 6, 0, 18, 256); x.globalAlpha = 1; },
+]);
+export const groundTex = () => ctex(canvas(512, 512, (x) => { x.scale(2, 2); const R = rng(9); x.fillStyle = '#b8a283'; x.fillRect(0, 0, 256, 256); speck(x, R, 5200, ['#9b8566', '#cdb999', '#ab9474', '#857457'], .2, 1.8); for (let i = 0; i < 900; i++) { x.fillStyle = ['#8d9656', '#7d8748', '#a3a066'][R() * 3 | 0]; x.globalAlpha = .13; const a = R() * 256, b = R() * 256, s = 1 + R() * 13; x.beginPath(); x.arc(a, b, s, 0, 7); x.fill(); } x.globalAlpha = 1; }), true);
+export const grassTex = () => ctex(canvas(256, 256, (x) => { const R = rng(4); x.fillStyle = '#728a43'; x.fillRect(0, 0, 256, 256); speck(x, R, 5000, ['#4f6b2c', '#8fa556', '#a3a864', '#5f7a36'], .35, 4); }), true);
+
+/** Instance colours only change the parts that are painted pure white, so tyres, glass and lights stay as they are. */
+export function paintOnly(m, o = {}) {
+  const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;
+#ifdef USE_INSTANCING_COLOR
+if (min(color.r, min(color.g, color.b)) > .98) vColor.rgb *= instanceColor.rgb;
+#endif`); if (o.glow) { s.uniforms.night = U.night; s.uniforms.brake = o.brake || { value: 0 }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night, brake;').replace('#include <emissivemap_fragment>', 'if (vColor.r > .97 && vColor.b > .6 && vColor.b < .75) totalEmissiveRadiance += vec3(1., .84, .5) * night * 5.; else if (vColor.r > .6 && vColor.r < .66 && vColor.g < .012 && vColor.b < .012) totalEmissiveRadiance += vec3(1., .03, .02) * (.1 + night * 1.6 + brake * 3.);'); } }; return m;
+}
+
+/** Leaves on a clear background. The bottom left corner is solid white, for trunks. */
+export function leafTex() {
+  const t = ctex(canvas(256, 256, (x) => { const R = rng(21); for (let i = 0; i < 230; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 104, v = 120 + R() * 135 | 0; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(R() * 6.283); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(0, 0, 15 + R() * 8, 6 + R() * 3, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,40,40,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-14, 0); x.lineTo(14, 0); x.stroke(); x.restore(); } x.fillStyle = '#fff'; x.fillRect(0, 226, 30, 30); }));
+  return t;
+}
+export function leafMat() {
+  const m = new THREE.MeshLambertMaterial({ map: leafTex(), alphaTest: .38, vertexColors: true });
+  m.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.uniforms.wet = U.wet; s.vertexShader = 'uniform float time, wet;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; { float k = max(0., position.y - 1.6) * (.012 + wet * .02), p = time * 1.7 + instanceMatrix[3].x + position.y * .8; transformed.x += sin(p) * k; transformed.z += cos(p * .83) * k; }'); }; return m;
+}

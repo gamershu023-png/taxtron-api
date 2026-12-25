@@ -4,6 +4,7 @@
 
 - [Belvoid: Jira privacy, PDF repair, DPDP papers, labels and more](https://belvoid.com/): An app that hides private data in Jira, PDF repair for screen readers, DPDP papers for Indian businesses, launch videos, a label maker, and a Hindi website kit.
 - [About and contact | Belvoid](https://belvoid.com/about): Who runs Belvoid, what it makes, how to reach us, and where to find the terms, privacy and refund policy for each product.
+- [Raipuriha](https://belvoid.com/raipur): a free 3D driving game on the real roads of Raipur, in Chhattisgarhi and English.
 
 ## Belvoid Guard, an app for Jira Cloud
 
@@ -19,6 +20,13 @@ Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Manageme
 - [Support | Belvoid Guard](https://belvoid.com/support): Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard.
 - [Privacy policy | Belvoid Guard](https://belvoid.com/privacy): Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies.
 - [End user license agreement and terms | Belvoid Guard](https://belvoid.com/terms): Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use.
+
+## Belvoid Gantt, a second app for Jira Cloud (not on the Atlassian Marketplace yet)
+
+- [Belvoid Gantt: Gantt chart and critical path for Jira Cloud](https://belvoid.com/gantt): A Gantt chart for Jira Cloud with critical path, baselines, workload and a preview of every date change before it reaches Jira. No external servers.
+- [Guide | Belvoid Gantt](https://belvoid.com/gantt/docs): How to open a plan, schedule issues, link them, preview and apply changes, compare baselines, export, and which Jira permissions Belvoid Gantt uses.
+- [Privacy policy | Belvoid Gantt](https://belvoid.com/gantt/privacy): Belvoid Gantt keeps plan data in Jira and in Atlassian's own app storage. Belvoid receives none of it.
+- [Terms | Belvoid Gantt](https://belvoid.com/gantt/terms): Terms for using Belvoid Gantt on Jira Cloud, next to the Atlassian Marketplace Terms of Use.
 
 ## PDF repair, a separate Belvoid service
 

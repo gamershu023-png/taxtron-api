@@ -1,0 +1,25 @@
+Belvoid Gantt requests eight scopes. It has no egress permissions, no remotes and no web triggers, so no data leaves Atlassian. Issues are read and written in the browser through requestJira as the signed-in user, so Jira applies that user's own permissions.
+
+read:jira-work
+- Search the issues of the project, board, filter or JQL that the user opens, and read their summary, type, status, parent, dates, sprint, estimates and links to draw the chart.
+- List projects, filters and link types to choose from.
+- Call mypermissions as the signed-in user, so that stored baselines and undo data are only returned to people who may browse those projects, and only Jira admins can change the site settings.
+
+write:jira-work
+- Set the start and due date of issues when the user clicks Apply or Undo.
+- Create or remove one dependency link after the user confirms it.
+
+read:jira-user
+- Show the display names of assignees in the chart, the person filter and the workload view. No account ids or names are stored.
+
+read:board-scope:jira-software and read:project:jira
+- List the boards the user can choose as a plan. Atlassian documents both scopes for GET /rest/agile/1.0/board.
+
+read:sprint:jira-software
+- Find the open sprints of the chosen board.
+
+read:field:jira
+- Find the site's Start date and Sprint fields, which have different ids on every site.
+
+storage:app
+- Keep site settings (date fields, working days, holidays), saved views (name and JQL), baselines and the dates before the last Apply (issue keys and dates only).

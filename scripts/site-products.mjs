@@ -9,6 +9,11 @@ import { sriYantraSvg } from "./guard-yantra.mjs";
 // The product logos, drawn in scripts/logo-marks.mjs. The colours are .c-<key> in guard/guard.css.
 export { siteIcon as icon } from "./logo-marks.mjs";
 
+// The address of Belvoid Gantt on the Atlassian Marketplace. Empty until Atlassian lists it. Filling it in is the
+// one switch for the launch: the home page, every menu and footer, and the Gantt pages change with it.
+// To look at the result first: GANTT_LISTING=https://marketplace.atlassian.com/ node scripts/build-guard.mjs
+export const GANTT_LISTING = process.env.GANTT_LISTING || "";
+
 // What people can use today comes first; an app still in review comes last. "need" and "price" make the short list at the
 // top of the home page.
 export const PRODUCTS = [
@@ -17,6 +22,7 @@ export const PRODUCTS = [
   { key: "dpdp", name: "DPDP Pack", short: "DPDP Pack", path: "/dpdp", what: "Privacy papers for Indian businesses", need: "Get DPDP papers for my business", price: DPDP_PLANS.single.price },
   { key: "pdf", name: "PDF repair", short: "PDF repair", path: "/pdf-repair", what: "PDFs a screen reader can read", need: "Fix PDFs for screen readers", price: "From $3 a page" },
   { key: "video", name: "Launch videos", short: "Launch videos", path: "/launch-videos", what: "A finished video for your software", need: "Get a launch video made", price: "From $149" },
+  ...(GANTT_LISTING ? [{ key: "gantt", name: "Belvoid Gantt", short: "Gantt", path: "/gantt", what: "Project timelines for Jira", need: "Plan a Jira project on a timeline", price: "Free for 10 users" }] : []),
   { key: "guard", name: "Belvoid Guard", short: "Guard", path: "/guard", what: "Private data out of Jira", need: "Hide private data in Jira", price: "In review" }
 ];
 
@@ -30,9 +36,28 @@ const toggle = (label, on = true) => `<label class="sw"><input type="checkbox" r
 const swap = (before, token) => `<span class="v-off">${before}</span><span class="v-on tok">${token}</span>`;
 const tag = (text, left, top) => `<b class="v-on" style="left:${left}%;top:${top}%">${text}</b>`;
 
+// Belvoid Gantt: four tasks that wait for each other and one that doesn't. x is the day in January 2027.
+const ganttRows = (cls, tasks, end) => {
+  const x = (day) => 118 + (day - 4) * 20;
+  const bars = tasks.map(([, from, to, critical], i) => `<rect x="${x(from) + 1}" y="${50 + i * 44}" width="${(to - from + 1) * 20 - 2}" height="22" rx="5" fill="${critical ? "#de350b" : "#0c66e4"}"/>`).join("");
+  const links = tasks.slice(0, 3).map(([, , to], i) => `<path d="M${x(to) + 12} ${72 + i * 44}v33h${x(tasks[i + 1][1]) - x(to) - 13}" fill="none" stroke="#8a94a6" stroke-width="1.5"/>`).join("");
+  return `<g class="${cls}">${links}${bars}<path d="M${x(end) + 20} 34v232" stroke="#101828" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${x(end) + 14}" y="286" text-anchor="end" font-weight="600">Ends ${end} January</text></g>`;
+};
+const ganttPicture = () => {
+  const names = ["Design", "Build", "Test", "Launch", "Help pages"];
+  const days = [4, 11, 18].map((d) => `<text x="${118 + (d - 4) * 20}" y="24" fill="#5b6678">${d} Jan</text>`).join("");
+  const weekends = [9, 16].map((d) => `<rect x="${118 + (d - 4) * 20}" y="34" width="40" height="232" fill="#f1f3f7"/>`).join("");
+  return `<svg viewBox="0 0 500 300" width="500" height="300" role="img" aria-label="Example plan. When Design moves by three work days, Build, Test and Launch move with it, and the end moves from 15 to 20 January." style="width:100%;height:auto;font:13px var(--sans)" fill="#101828">${weekends}${days}${names.map((n, i) => `<text x="16" y="${66 + i * 44}">${n}</text>`).join("")}${ganttRows("v-off", [["Design", 4, 6, 1], ["Build", 7, 12, 1], ["Test", 13, 14, 1], ["Launch", 15, 15, 1], ["Help pages", 7, 13]], 15)}${ganttRows("v-on", [["Design", 7, 11, 1], ["Build", 12, 15, 1], ["Test", 18, 19, 1], ["Launch", 20, 20, 1], ["Help pages", 7, 13]], 20)}</svg>`;
+};
+
 /** A working picture of each product. The switches are plain CSS, so they work without scripts. */
 const BARS = (() => { let x = 0; const b = code128("KRT-BLU-M"), d = b.map((n, i) => { const p = i % 2 ? "" : `M${x} 0h${n}v30h-${n}z`; x += n; return p; }).join(""); return `<svg viewBox="0 0 ${x} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`; })();
 export const VISUALS = {
+  gantt: () => `<div class="viz">
+      <div style="background:#fff;border-radius:10px;box-shadow:var(--shadow);overflow:hidden">${ganttPicture()}</div>
+      ${toggle("Design runs 3 work days late")}
+      <p class="viz-note">An example plan. Red tasks decide the end date.</p>
+    </div>`,
   guard: () => `<div class="viz">
       <div class="issue">
         <div class="issue-bar"><b>SUP-241</b> Charged twice for order 8841</div>

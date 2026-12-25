@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { sriYantraSvg, guardYantraSvg, GUARD_LAYERS } from "./guard-yantra.mjs";
 import { PDF_PAGES, pdfRepairPages } from "./pdf-repair-pages.mjs";
+import { GANTT_PAGES, ganttPages } from "./gantt-pages.mjs";
 import { PLANS as DPDP_PLANS } from "../api/_lib/dpdp-plans.js";
 import { VIDEO_PAGES, launchVideoPages } from "./launch-video-pages.mjs";
 import { DPDP_PAGES, dpdpPages } from "./dpdp-pages.mjs";
@@ -15,7 +16,7 @@ import { PLANS as LABEL_PLANS } from "../api/_lib/labels-plans.js";
 import { KIT_PAGES, webkitPages } from "./webkit-pages.mjs";
 import { KIT } from "../api/_lib/webkit-plans.js";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
-import { PRODUCTS, productHero, icon } from "./site-products.mjs";
+import { PRODUCTS, GANTT_LISTING, productHero, icon } from "./site-products.mjs";
 import { HOME_PAGE, ABOUT_PAGE, homePage, aboutPage } from "./home-page.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,6 +43,7 @@ export const PAGES = [
   { key: "privacy", file: "privacy.html", path: "/privacy", name: "Privacy", updated: "23 December 2026", lastmod: "2026-12-23", title: "Privacy policy | Belvoid Guard", description: "Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies." },
   { key: "terms", file: "terms.html", path: "/terms", name: "Terms", title: "End user license agreement and terms | Belvoid Guard", description: "Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use." },
   ...PDF_PAGES,
+  ...GANTT_PAGES,
   ...DPDP_PAGES,
   ...VIDEO_PAGES,
   ...LABELS_PAGES,
@@ -159,6 +161,26 @@ const BRANDS = {
       `© 2026 Belvoid.`
     ]
   },
+  // Other pages link to it only once GANTT_LISTING is set in site-products.mjs.
+  gantt: {
+    site: "Belvoid Gantt", root: "/gantt",
+    nav: [
+      ["/gantt#features", "Features", "hide-sm"],
+      ["/gantt#prices", "Prices"],
+      ["/gantt/docs", "Guide"],
+      ["/gantt/privacy", "Privacy", "hide-sm"]
+    ],
+    cta: ["/gantt/docs#support", "Contact"],
+    intro: `Gantt chart and critical path for Jira Cloud, by Belvoid, an independent vendor in India.${GANTT_LISTING ? "" : " Not on the Atlassian Marketplace yet."}`,
+    columns: [
+      `<div><p class="foot-h">Product</p><a href="/gantt#features">Features</a><a href="/gantt#prices">Prices</a><a href="/gantt/docs">Guide</a><a href="/gantt/docs#limits">Known limits</a></div>`,
+      `<div><p class="foot-h">Policies</p><a href="/gantt/privacy">Privacy policy</a><a href="/gantt/terms">Terms</a></div>`,
+      `<div><p class="foot-h">Help</p><a href="/gantt/docs#support">Support</a><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid. Atlassian and Jira are trademarks of Atlassian. Belvoid is not affiliated with or endorsed by Atlassian.`
+    ]
+  },
   labels: {
     site: "Belvoid Labels", root: "/labels",
     nav: [
@@ -199,7 +221,7 @@ const BRANDS = {
 
 const productLinks = (size) => PRODUCTS.map((p) => `<a href="${p.path}">${icon(p.key, size)}<span><b>${p.name}</b><span>${p.what}</span></span></a>`).join("");
 const APPS = `<details class="apps"><summary aria-label="All Belvoid products"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => `<circle cx="${x}" cy="${y}" r="2"/>`)).join("")}</svg></summary><div class="apps-menu">${productLinks(36)}<a class="apps-all" href="/">Belvoid home</a></div></details>`;
-const OG = { guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720], labels: ["home/og-labels.png", "Belvoid Labels: from a list to a sheet of labels."], kit: ["home/og-kit.png", "Belvoid Website Kit: अपनी पहली वेबसाइट, अपने फ़ोन पर।"] };
+const OG = { gantt: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720], labels: ["home/og-labels.png", "Belvoid Labels: from a list to a sheet of labels."], kit: ["home/og-kit.png", "Belvoid Website Kit: अपनी पहली वेबसाइट, अपने फ़ोन पर।"] };
 
 function layout(page, body, { faq } = {}) {
   const key = page.brand || "guard", brand = BRANDS[key], { site, root } = brand;
@@ -214,6 +236,8 @@ function layout(page, body, { faq } = {}) {
     graph.push({ "@type": "SoftwareApplication", name: "Belvoid Guard", applicationCategory: "SecurityApplication", operatingSystem: "Jira Cloud (Atlassian Forge)", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" } });
   } else if (page.path === "/pdf-repair") {
     graph.push({ "@type": "Service", name: "PDF repair", serviceType: "PDF accessibility repair", description: page.description, url: SITE + page.path, provider: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", name: "Pilot, up to 40 pages", price: "99", priceCurrency: "USD" } });
+  } else if (page.path === "/gantt") {
+    graph.push({ "@type": "SoftwareApplication", name: "Belvoid Gantt", applicationCategory: "BusinessApplication", operatingSystem: "Jira Cloud (Atlassian Forge)", description: page.description, url: SITE + page.path, publisher: { "@id": SITE + "/#org" } });
   } else if (page.path === "/launch-videos") {
     graph.push({ "@type": "Service", name: "Launch videos", serviceType: "Software launch video production", description: page.description, url: SITE + page.path, provider: { "@id": SITE + "/#org" }, offers: { "@type": "Offer", name: "One 30-second video, first five clients", price: "149", priceCurrency: "USD" } });
   } else if (page.path === "/dpdp") {
@@ -1210,6 +1234,7 @@ Sitemap: ${SITE}/sitemap.xml
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${p.lastmod || "2026-12-19"}</lastmod></url>`).join("\n")}
+  <url><loc>${SITE}/raipur</loc><lastmod>2026-12-25</lastmod></url>
 </urlset>
 `;
 
@@ -1218,12 +1243,17 @@ const LLMS = `# Belvoid
 > Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack, launch videos, Belvoid Labels, a label maker for spreadsheets, and the Website Kit, a Hindi course in building a first website.
 
 ${[HOME_PAGE, ABOUT_PAGE].map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+- [Raipuriha](${SITE}/raipur): a free 3D driving game on the real roads of Raipur, in Chhattisgarhi and English.
 
 ## Belvoid Guard, an app for Jira Cloud
 
 Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Management that masks PII, payment cards and secrets in issues and comments, keeps encrypted originals in Forge storage, and purges stale tickets with JQL retention policies. It makes no external network calls. Status: submitted to the Atlassian Marketplace on ${SUBMITTED}, pending Atlassian review. Belvoid is an independent vendor, not affiliated with Atlassian.
 
 ${PAGES.filter((p) => !p.brand).map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
+## Belvoid Gantt, a second app for Jira Cloud${GANTT_LISTING ? "" : " (not on the Atlassian Marketplace yet)"}
+
+${GANTT_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
 ## PDF repair, a separate Belvoid service
 
@@ -1279,6 +1309,7 @@ const RAW = {
   "docs.html": docs,
   "support.html": support,
   ...pdfRepairPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
+  ...ganttPages({ layout, docPage }),
   ...launchVideoPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   ...dpdpPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   ...labelsPages({ layout, docPage }),

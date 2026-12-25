@@ -1,0 +1,35 @@
+name: Belvoid Gantt (Forge app)
+
+on:
+  push:
+    paths: ["belvoid-gantt/**", ".github/workflows/belvoid-gantt.yml"]
+  pull_request:
+    paths: ["belvoid-gantt/**", ".github/workflows/belvoid-gantt.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: belvoid-gantt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            belvoid-gantt/package-lock.json
+            belvoid-gantt/static/frontend/package-lock.json
+      - run: npm run setup
+      - run: npm run check
+      - name: Browser tests
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm --prefix static/frontend audit --omit=dev --audit-level=high
