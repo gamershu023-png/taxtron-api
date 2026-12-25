@@ -113,6 +113,10 @@ The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of 
 
 `src/fair.js` builds one made-up winter fair on each map (`mela` in `src/places.js`): gate, stalls, strings of lights, a merry-go-round and a giant wheel. `plot(..., hollow)` picks open ground that faces a road and leaves it open to walk on. The job `wheel` is one round on the wheel (27 s, no score); the camera sits just in front of the rim, inside a rail that is only drawn during the ride. The fair is not a real event, and the prompt says so.
 
+## Balloons
+
+`src/balloons.js`: the board at the fair and the job `pop` (20 s). Sixteen places, balloons come up at random and go away again; gold ones are quicker and count 3. A tap is matched to the nearest balloon on the screen, with some room round it for thumbs. Challenge link `?vs=pop.N`.
+
 ## Christmas and New Year
 
 `src/festive.js` is only built from 20 December to 5 January (India's date, `season()`): strings of lamps on the malls and big shops, a tree in front of each, lamps round Jaistambh and the clock towers, and cloth arches over some roads that wish a happy new year. Two materials take turns to twinkle.
