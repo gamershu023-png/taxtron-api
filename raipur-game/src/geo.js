@@ -248,13 +248,18 @@ export function leafTex() {
   const one = canvas(256, 256, (x) => { const R = rng(21); for (let i = 0; i < 230; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 104, v = 120 + R() * 135 | 0; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(R() * 6.283); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(0, 0, 15 + R() * 8, 6 + R() * 3, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,40,40,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-14, 0); x.lineTo(14, 0); x.stroke(); x.restore(); } x.fillStyle = '#fff'; x.fillRect(0, 226, 30, 30); }); return ctex(canvas(512, 256, (x) => { x.drawImage(one, 0, 0); x.drawImage(one, 256, 0); }));
 }
 /** Round tree crowns for phones: a tile of painted leaves laid over the balls, with a ragged edge. No see-through layers, so it stays quick. */
+/** A tree goes away while the camera is inside its crown, or the leaves would fill the picture. */
+const HOLE = `#include <project_vertex>
+#ifdef USE_INSTANCING
+{ vec4 q = modelViewMatrix * (instanceMatrix * vec4(0., 4., 0., 1.)); if (length(q.xyz) < 3.5 * length(instanceMatrix[1].xyz)) gl_Position = vec4(2., 2., 2., 1.); }
+#endif`;
 export function crownMat() {
   const t = ctex(canvas(256, 256, (x) => { const R = rng(5); x.fillStyle = '#4a4a4a'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { const v = 70 + i / 900 * 130 + R() * 55 | 0, a = R() * 6.283, px = R() * 256, py = R() * 256, l = 9 + R() * 7; x.fillStyle = `rgb(${v},${v},${v})`; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { if (Math.abs(px + ox - 128) > 150 || Math.abs(py + oy - 128) > 150) continue; x.beginPath(); x.ellipse(px + ox, py + oy, l, l * .42, a, 0, 7); x.fill(); } } }), true), T = rgb('#5d4632').map((q) => q.toFixed(4));
   const m = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })), old = m.onBeforeCompile; m.customProgramCacheKey = () => 'crown';
-  m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.uniforms.lT = { value: t }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lV;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ vec3 a = abs(normal); lV = vec3((a.y > .6 ? position.xz : a.x > a.z ? position.zy : position.xy) * .62, step(.004, distance(color.rgb, vec3(${T})))); }`);
+  m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.uniforms.lT = { value: t }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lV;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ vec3 a = abs(normal); lV = vec3((a.y > .6 ? position.xz : a.x > a.z ? position.zy : position.xy) * .62, step(.004, distance(color.rgb, vec3(${T})))); }`).replace('#include <project_vertex>', HOLE);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D lT; varying vec3 lV;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (lV.z > .5) { float g = texture2D(lT, lV.xy).r; if (g < .62 - dot(normal, normalize(vViewPosition)) * 1.7) discard; diffuseColor.rgb *= .35 + g * 1.5; }'); }; return m;
 }
 export function leafMat() {
   const m = new THREE.MeshLambertMaterial({ map: leafTex(), alphaTest: .38, vertexColors: true });
-  m.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.uniforms.wet = U.wet; s.vertexShader = 'uniform float time, wet;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; { float k = max(0., position.y - 1.6) * (.012 + wet * .02), p = time * 1.7 + instanceMatrix[3].x + position.y * .8; transformed.x += sin(p) * k; transformed.z += cos(p * .83) * k; }'); }; return m;
+  m.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.uniforms.wet = U.wet; s.vertexShader = 'uniform float time, wet;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; { float k = max(0., position.y - 1.6) * (.012 + wet * .02), p = time * 1.7 + instanceMatrix[3].x + position.y * .8; transformed.x += sin(p) * k; transformed.z += cos(p * .83) * k; }').replace('#include <project_vertex>', HOLE); }; return m;
 }
