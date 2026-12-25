@@ -12,7 +12,7 @@ export const EACH = 150, ALL = 500;
 export class Goals {
   constructor(store, day, onDone) {
     Object.assign(this, { store, day, onDone }); const r = rng(day().n * 104729 + 11), o = POOL.filter((g) => !(g[4] > day().n)), pick = []; for (let i = 0; i < 6; i++) r(); while (pick.length < 3) pick.push(o.splice(r() * o.length | 0, 1)[0]);
-    this.d = store.get('goals', {}); this.k = day().k; if (this.d.k !== this.k) this.d = { k: this.k, n: [0, 0, 0], run: this.d.last === day().n - 1 ? this.d.run || 0 : 0, last: this.d.last }; this.list = pick;
+    this.d = store.get('goals', {}); this.k = day().k; if (this.d.k !== this.k || !Array.isArray(this.d.n)) this.d = { k: this.k, n: [0, 0, 0], run: this.d.last === day().n - 1 ? this.d.run || 0 : 0, last: this.d.last }; this.list = pick;
   }
   get done() { return this.list.filter((g, i) => this.d.n[i] >= g[1]).length; }
   /** Something happened. Says so through onDone when a goal, or the last of the three, is reached. */

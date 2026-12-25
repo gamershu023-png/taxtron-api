@@ -18,7 +18,9 @@ import { Coins, Birds, Marks, Ground, Kites } from './life.js';
 const $ = (s) => document.querySelector(s), qs = new URLSearchParams(location.search), LINK = 'https://belvoid.com/raipur';
 const touch = matchMedia('(pointer: coarse)').matches || qs.has('touch'); if (touch) document.body.classList.add('touch');
 const Q = { basic: { view: 230, tex: 0, shadow: 0, trees: 34, treeNear: 32, traffic: 9, peds: 5, pr: 1, rain: 200 }, low: { view: 300, tex: 128, shadow: 0, trees: 80, treeNear: 45, traffic: 14, peds: 8, pr: 1.25 }, mid: { view: 440, tex: 256, shadow: 1024, trees: 95, treeNear: 70, traffic: 20, peds: 14, lamp: 1, pr: 1.5, leaf: 1, shine: 1, detail: 1, rain: 900, post: touch ? 0 : 1 }, high: { view: 760, tex: 512, shadow: 2048, trees: 150, treeNear: 130, traffic: 34, peds: 26, lamp: 1, pr: touch ? 1.75 : 2, leaf: 1, shine: 1, detail: 1, rain: 1800, post: 2 } };
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('raftaar_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('raftaar_' + k, JSON.stringify(v)); } catch { /* private mode: nothing is saved */ } } };
+/** Saved values. One of another kind than its default (damaged, or changed by hand) is ignored, so the game always opens. */
+const kind = (v) => (Array.isArray(v) ? 'list' : Number.isNaN(v) ? 'none' : typeof v);
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('raftaar_' + k)) ?? d; return d == null || kind(v) === kind(d) ? v : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('raftaar_' + k, JSON.stringify(v)); } catch { /* private mode: nothing is saved */ } } };
 const REG = REGIONS[window.RAIPUR.city], FK = REG.id === 'raipur' ? 'found' : 'found_' + REG.id, BK = REG.id === 'raipur' ? 'best' : 'best_' + REG.id, DK = REG.id === 'raipur' ? 'day' : 'day_' + REG.id;
 const LEVELS = ['high', 'mid', 'low', 'basic'], drop1 = (l) => LEVELS[Math.min(3, LEVELS.indexOf(l) + 1)];
 // Phones start light, because a phone's graphics chip that gives up leaves a white page. The player can pick more in the menu.
@@ -39,8 +41,8 @@ async function load() {
 const snd0 = new Sound();
 // Traditional Chhattisgarhi names; none is a real person.
 const NAMES = ['सोमारू', 'बिसालिक', 'दुलारी', 'फुलगजरा', 'रमौतीन', 'मनटोरा', 'मंगलू'];
-let seller = null; const own = new Set(store.get('own', ['car'])), cols = store.get('cols', { car: '#eceae2' }), ups = store.get('ups', {}); let mine = store.get('mine', 'car'), cric, fire, post = null, rain, train, radio = new Radio(snd0), orb = { a: 0, p: .2, d: 9 }, pan = null, gt = 'car', metro, ride = null, room, inn = null;
-let lights, coins, birds, marks, tufts, kites, coinN = 0, jumpT = -9, ren, scene, cam, sky, W, P, T, snd = snd0, state = 'title', time = 0, shake = 0, camH = 0, camY = 0, camD = 1, look = 0, lookT = 0, camMode = 0, toastT = 0, job = null, gps = null, route = null, routeT = 0, cash = store.get('cash', 0), found = new Set(store.get(FK, [])), best = store.get(BK, null), beamM, arrow, sparks, smoke;
+let seller = null; const own = new Set(['car', ...store.get('own', []).filter((t) => SPEC[t])]), cols = Object.fromEntries(Object.entries({ car: '#eceae2', ...store.get('cols', {}) }).filter(([t, c]) => SPEC[t] && typeof c === 'string')), ups = Object.fromEntries(Object.entries(store.get('ups', {})).filter(([t, n]) => SPEC[t] && n > 0 && n <= 3)); let mine = store.get('mine', 'car'); if (!own.has(mine)) mine = 'car'; let cric, fire, post = null, rain, train, radio = new Radio(snd0), orb = { a: 0, p: .2, d: 9 }, pan = null, gt = 'car', metro, ride = null, room, inn = null;
+let lights, coins, birds, marks, tufts, kites, coinN = 0, jumpT = -9, ren, scene, cam, sky, W, P, T, snd = snd0, state = 'title', time = 0, shake = 0, camH = 0, camY = 0, camD = 1, look = 0, lookT = 0, camMode = 0, toastT = 0, job = null, gps = null, route = null, routeT = 0, cash = store.get('cash', 0), found = new Set(store.get(FK, [])), best = +store.get(BK, null) || null, beamM, arrow, sparks, smoke;
 const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), HN = { m: 'बुधारू', f: 'सुकवारो' }; let me = { g: 'm', n: '', ...store.get('hero', {}) }; if (!HN[me.g]) me.g = 'm'; const who = () => me.n || HN[me.g];
 const inp = { steer: 0, gas: 0, brake: 0, hand: false }, keys = {}, btn = {};
 
