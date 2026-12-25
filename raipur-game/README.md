@@ -62,6 +62,8 @@ Nobody wears shoes inside: `Player.barefoot()` swaps the hero's feet at the door
 
 `cartGeo()` and `buffaloGeo()` in `src/models.js`. Bullock carts drive only on the two rural maps, on minor roads, three at most (`Traffic.spawn`); other vehicles may use the free oncoming lane to pass one. Nobody can take a cart. Buffaloes stand in ponds on the rural maps and in Rajnandgaon. White egrets (`Egrets` in `src/life.js`) stand in the shallows on all maps and fly off when the player comes near. The e-rickshaw (`erick`) is an ordinary vehicle: a new one also goes into `VEHICLES` in `api/_lib/game-save.js`. A vehicle that has stood still for 14 s behind something other than the player creeps on.
 
+Parked vehicles stand beside narrow roads, not on them, and the way shown to a bus or truck avoids lanes under 6 m where it can (`Traffic.route`).
+
 ## Railway
 
 - `build-rail.py <overture folder> data` writes the lines and stations into every `map.json`; run it after `build-map.py` and `build-shops.py`. Lines are routes over the real joined tracks: Rajnandgaon to Tilda Neora, Raipur to Arang Mahanadi, Mandir Hasaud to Rajim, Durg to Risama, Durg to Marauda.
