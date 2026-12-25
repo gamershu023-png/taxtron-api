@@ -119,26 +119,29 @@ const VSW = (s) => { Object.assign(s.uniforms, { hor: U.hor, top: U.top, sunD: U
 const WET = `if (wet > .01) { vec3 V = normalize(cameraPosition - vW); float pd = smoothstep(.5, .66, n2(vW.xz * .28) * .65 + n2(vW.xz * 1.1) * .35) * wet; float t = time * 1.4; vec2 q = fract(vW.xz * .9) - .5; float id = h2(floor(vW.xz * .9)), rg = fract(t + id); float rr = sin((length(q) - rg * .5) * 40.) * exp(-14. * abs(length(q) - rg * .5)) * (1. - rg); vec3 N = normalize(vec3(rr * q.x * 1.2, 1., rr * q.y * 1.2)); float f = pow(1. - max(dot(N, V), 0.), 4.); totalEmissiveRadiance += skyAt(reflect(-V, N)) * (.03 + .8 * f) * mix(.28, 1., pd) * wet * (1. - night * .3); }`;
 /** Breaks up the repeating picture and adds rain to a plain ground material. */
 export function rich(m) { if (LITE.v) return m; m.onBeforeCompile = (s) => { VSW(s); s.uniforms.time = U.time; s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform float time;\n#include <common>').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= (.8 + .4 * n2(vW.xz * .045)) * (.9 + .2 * n2(vW.xz * .31)) * mix(1., .62, wet);').replace('#include <emissivemap_fragment>', WET); }; return m; }
+/** Safari's engine can lose the plain textures (black ground, number plates and clouds) when one texture unit serves an array texture in one
+ * shader and a plain texture in another. This white dot is asked for first, so it takes unit 0 and the array texture never does. */
+let dot0; const dot = () => dot0 ||= Object.assign(new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), { needsUpdate: true });
 /** Lambert material that reads its picture from an array texture through the `fuv` attribute. `wall` adds glass that mirrors the sky and relief. */
 export function arrayMat(tex, wall = false, relief = false) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.customProgramCacheKey = () => `city${LITE.v}${wall ? 'w' : 'r'}${relief ? 1 : 0}`; // walls and roads share this code, so they need their own names or they share one shader
   if (LITE.v) {
     // Phones: no noise, no mirrored sky. Level 2 also draws windows and road colours without the array texture.
     m.onBeforeCompile = (s) => {
-      s.uniforms.night = U.night; s.uniforms.wet = U.wet; if (tex) s.uniforms.tA = { value: tex };
+      s.uniforms.night = U.night; s.uniforms.wet = U.wet; if (tex) { s.uniforms.t0 = { value: dot() }; s.uniforms.tA = { value: tex }; }
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fuv; varying vec3 vF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvF = fuv;');
-      const pick = tex ? 'tx = texture(tA, vec3(vF.xy, floor(vF.z + .5)));' : wall ? 'vec2 c = fract(vF.xy * 2.); float shop = step(9.5, vF.z), w = shop > .5 ? step(.08, c.x) * step(c.x, .92) * step(.05, vF.y) * step(vF.y, .68) : step(.25, c.x) * step(c.x, .72) * step(.32, c.y) * step(c.y, .74); tx = vec4(mix(vec3(.9), shop > .5 ? vec3(.14, .09, .06) : vec3(.1, .15, .19), w), w);'
+      const pick = tex ? 'tx = texture(t0, vec2(.5)).r * texture(tA, vec3(vF.xy, floor(vF.z + .5)));' : wall ? 'vec2 c = fract(vF.xy * 2.); float shop = step(9.5, vF.z), w = shop > .5 ? step(.08, c.x) * step(c.x, .92) * step(.05, vF.y) * step(vF.y, .68) : step(.25, c.x) * step(c.x, .72) * step(.32, c.y) * step(c.y, .74); tx = vec4(mix(vec3(.9), shop > .5 ? vec3(.14, .09, .06) : vec3(.1, .15, .19), w), w);'
         : 'float l = floor(vF.z + .5); tx = vec4(l < 3.5 ? vec3(.14) : l < 4.5 ? vec3(.42, .26, .19) : l < 5.5 ? vec3(.2, .17, .14) : l < 6.5 ? vec3(.32, .26, .08) : l < 7.5 ? vec3(.46, .44, .39) : vec3(.5), 0.);';
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${tex ? 'uniform highp sampler2DArray tA; ' : ''}uniform float night, wet; varying vec3 vF; vec4 tx;`).replace('#include <map_fragment>', `{ ${pick} } diffuseColor.rgb *= tx.rgb * mix(1., ${wall ? '.85' : '.7'}, wet);`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${tex ? 'uniform sampler2D t0; uniform highp sampler2DArray tA; ' : ''}uniform float night, wet; varying vec3 vF; vec4 tx;`).replace('#include <map_fragment>', `{ ${pick} } diffuseColor.rgb *= tx.rgb * mix(1., ${wall ? '.85' : '.7'}, wet);`);
       if (wall) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'if (night > .01) { vec2 cell = floor(vF.xy * 2.) + floor(vF.z + .5) * 7.; totalEmissiveRadiance += mix(vec3(1., .8, .5) * .5, tx.rgb, .5) * tx.a * night * (.2 + 1.2 * step(.42, fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.5))); }');
     };
     return m;
   }
   m.onBeforeCompile = (s) => {
-    VSW(s); s.uniforms.tA = { value: tex }; s.uniforms.time = U.time;
+    VSW(s); s.uniforms.t0 = { value: dot() }; s.uniforms.tA = { value: tex }; s.uniforms.time = U.time;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fuv; varying vec3 vF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvF = fuv;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray tA; uniform float time; varying vec3 vF; vec4 tx;')
-      .replace('#include <map_fragment>', 'tx = texture(tA, vec3(vF.xy, floor(vF.z + .5))); diffuseColor.rgb *= tx.rgb; ' + (wall ? `{ float g = n2(vec2(vW.x + vW.z, vW.y) * vec2(.55, .16)), g2 = n2(vec2(vW.x - vW.z, vW.y * .5) * 1.7); diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .75, .67), smoothstep(.5, .95, g) * .55) * (.92 + .16 * g2) * mix(1., .8, wet); }` : 'diffuseColor.rgb *= (.84 + .32 * n2(vW.xz * .07)) * (.93 + .14 * n2(vW.xz * .8)) * mix(1., .5, wet);'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D t0; uniform highp sampler2DArray tA; uniform float time; varying vec3 vF; vec4 tx;')
+      .replace('#include <map_fragment>', 'tx = texture(t0, vec2(.5)).r * texture(tA, vec3(vF.xy, floor(vF.z + .5))); diffuseColor.rgb *= tx.rgb; ' + (wall ? `{ float g = n2(vec2(vW.x + vW.z, vW.y) * vec2(.55, .16)), g2 = n2(vec2(vW.x - vW.z, vW.y * .5) * 1.7); diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .75, .67), smoothstep(.5, .95, g) * .55) * (.92 + .16 * g2) * mix(1., .8, wet); }` : 'diffuseColor.rgb *= (.84 + .32 * n2(vW.xz * .07)) * (.93 + .14 * n2(vW.xz * .8)) * mix(1., .5, wet);'))
       .replace('#include <normal_fragment_maps>', wall && relief ? `{ vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); float l = dot(tx.rgb, vec3(.33)); vec2 dl = vec2(dFdx(l), dFdy(l)) * .1 * (1. - smoothstep(25., 60., length(vViewPosition))); vec3 r1 = cross(dp2, normal), r2 = cross(normal, dp1); float dt = dot(dp1, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dl.x * r1 + dl.y * r2)); }` : '')
       .replace('#include <emissivemap_fragment>', wall ? `vec2 cell = floor(vF.xy * 2.) + floor(vF.z + .5) * 7.; float on = step(.42, fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.5));
         totalEmissiveRadiance += tx.rgb * tx.a * night * (.25 + 1.9 * on);
