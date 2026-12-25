@@ -101,3 +101,6 @@ body::after{content:'';position:fixed;inset:0;background:#0b0806;opacity:0;point
 .batting #speed,.batting #tl{display:none}.batting #metro button{min-width:170px;min-height:64px;font-size:24px;touch-action:none}.batting #metro b{font-size:26px}
 @media(max-height:460px){.batting #metro,.touch.batting #metro{left:auto;right:max(12px,env(safe-area-inset-right));bottom:12px;transform:none}}
 .card .foe{display:block;width:100%;margin-bottom:8px;padding:12px 14px;border:0;background:#c1272d;color:#fff;text-align:left;font:inherit;cursor:pointer}.card .foe[hidden]{display:none}.foe b{display:block;font-size:22px;line-height:1.2}.foe small{font-size:14px}
+/* The result, on a phone held sideways: everything fits without scrolling, playing on comes first. */
+@media(max-height:460px){#end .card{width:min(600px,100%);display:grid;grid-template-columns:1fr 1fr;gap:7px}#end h2,#end .sub{grid-column:1/-1;margin:0}#end h2{font-size:26px}#end .card>*{margin-top:0}#end .again{order:1;font-size:19px}#end [data-do=close]{order:2}#end .wa,#end [data-do=card]{order:3;font-size:16px;padding:8px 10px}#end [data-do=copy]{order:4;padding:8px 10px}#end .home{order:5;padding:6px 10px;margin:0}}
+html{-webkit-touch-callout:none} /* no menu when a pedal is held on an iPhone */
