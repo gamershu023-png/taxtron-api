@@ -1,5 +1,6 @@
 // The metro above the road. It is imagined: no metro runs in Raipur, Bhilai or Durg (one is only planned), and the game says so.
-// One line through all six maps: Rajnandgaon, rural Durg, Bhilai-Durg, Raipur, Naya Raipur, rural Raipur.
+// One line through the six maps of Raipur and Durg, another through Dhamtari district (more.js): Kurud, Dhamtari, Nagri.
+// The underground line (under.js) joins the two.
 // The line follows the main road of each map on pillars. Its course is worked out from the street map when the game
 // opens; pillars, deck and trains are only made near the player. `ends` names the maps before the first and after the
 // last station: there the line runs on out of the map, and main.js opens the next one on the way.
@@ -22,7 +23,7 @@ const FONT = '"Baloo 2", "Noto Sans Devanagari", system-ui, sans-serif', TEAL = 
 
 export class Metro {
   constructor(W, scene) {
-    this.W = W; this.scene = scene; this.segs = new Map(); this.piers = new Map(); this.o = new THREE.Object3D(); const D = this.D = LINES[W.reg.id], at = (v) => Array.isArray(v) ? { x: W.at(...v)[0], z: W.at(...v)[1] } : W.places.find((p) => p.id === v); this.ends = D.ends; this.vmax = D.v || VMAX;
+    this.W = W; this.scene = scene; this.segs = new Map(); this.piers = new Map(); this.o = new THREE.Object3D(); const D = this.D = LINES[W.reg.id] || W.reg.metro, at = (v) => Array.isArray(v) ? { x: W.at(...v)[0], z: W.at(...v)[1] } : W.places.find((p) => p.id === v); this.ends = D.ends; this.vmax = D.v || VMAX;
     const P = D.stops.map((v) => Array.isArray(v) ? { ...at(v[0]), ...at(v.slice(1)) } : at(v)); this.course([at(D.from), ...P, ...(D.to ? [at(D.to)] : [])]); this.stations(P); this.clear(); this.boards(); { const g = new Set(); for (let k = 0; k <= this.len; k += 5) { const [x, z] = this.at(k); for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) g.add((Math.floor(x / 8) + a) * 8192 + Math.floor(z / 8) + b); } W.deck = (x, z) => g.has(Math.floor(x / 8) * 8192 + Math.floor(z / 8)); } // true under the line: no trees there
    
     this.trains = []; const L = this.len, n = 3; for (let i = 0; i < n; i++) { this.trains.push(this.train(1, L * (i + .3) / n), this.train(-1, L * (i + .7) / n)); }
@@ -50,7 +51,7 @@ export class Metro {
   }
   way(A, B) {
     const W = this.W, g = new Map(), from = new Map(), open = new Map(), H = (n) => Math.hypot(W.nodes[n].x - B.x, W.nodes[n].z - B.z), put = (n, d, f) => { if (d < (g.get(n) ?? 1e9)) { g.set(n, d); from.set(n, f); open.set(n, d + H(n)); } }; put(A.e.a, A.s, null); put(A.e.b, A.e.len - A.s, null);
-    for (let it = 0; it < 9000 && open.size; it++) { let n = -1, b = 1e9; for (const [k, v] of open) if (v < b) { b = v; n = k; } open.delete(n); if (n === B.e.a || n === B.e.b) { const o = [[B.x, B.z]]; for (let c = n; ;) { const f = from.get(c); o.push([W.nodes[c].x, W.nodes[c].z]); if (!f) break; const e = f[1], p = [...Array(e.N).keys()].map((i) => [e.x[i], e.z[i]]); if (e.a === c) o.push(...p); else o.push(...p.reverse()); c = f[0]; } o.push([A.x, A.z]); return o.reverse(); } for (const e of W.nodes[n].e) if (e.k <= 3) put(e.a === n ? e.b : e.a, g.get(n) + e.len * [1, 1, 1.25, 2.2][e.k], [n, e]); }
+    for (let it = 0; it < 30000 && open.size; it++) { let n = -1, b = 1e9; for (const [k, v] of open) if (v < b) { b = v; n = k; } open.delete(n); if (n === B.e.a || n === B.e.b) { const part = (p, c) => { const e = p.e, i = [...Array(e.N).keys()], len = [0]; for (let k = 1; k < e.N; k++) len.push(len[k - 1] + Math.hypot(e.x[k] - e.x[k - 1], e.z[k] - e.z[k - 1])); return (c === e.a ? i.filter((k) => len[k] < p.s).reverse() : i.filter((k) => len[k] > p.s)).map((k) => [e.x[k], e.z[k]]); }; /* the bit of the road from a point on it to its end */ const o = [[B.x, B.z], ...part(B, n)]; for (let c = n; ;) { const f = from.get(c); o.push([W.nodes[c].x, W.nodes[c].z]); if (!f) { o.push(...part(A, c).reverse()); break; } const e = f[1], p = [...Array(e.N).keys()].map((i) => [e.x[i], e.z[i]]); if (e.a === c) o.push(...p); else o.push(...p.reverse()); c = f[0]; } o.push([A.x, A.z]); return o.reverse(); } for (const e of W.nodes[n].e) if (e.k <= 3) put(e.a === n ? e.b : e.a, g.get(n) + e.len * [1, 1, 1.25, 2.2][e.k], [n, e]); }
     return null;
   }
   /** Point of the line at s metres: [x, z, dx, dz], moved o metres to the left of the direction of growing s. */

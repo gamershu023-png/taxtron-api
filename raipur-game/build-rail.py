@@ -16,10 +16,11 @@ ST = {
  'wrs': ('WRS Colony', 'डब्ल्यूआरएस कॉलोनी', 81.6394, 21.2783), 'urk': ('Urkura', 'उरकुरा', 81.6509, 21.2973), 'mdh': ('Mandhar', 'मांढर', 81.7047, 21.3376), 'sli': ('Silyari', 'सिलयारी', 81.7554, 21.4261),
  'bknt': ('Baikunth', 'बैकुंठ', 81.7801, 21.4978), 'tld': ('Tilda Neora', 'तिल्दा नेवरा', 81.7949, 21.5507), 'mndh': ('Mandir Hasaud', 'मंदिर हसौद', 81.7738, 21.226), 'nrp': ('Naya Raipur', 'नवा रायपुर', 81.8009, 21.2179),
  'kdri': ('Kendri', 'केंद्री', 81.7411, 21.1021), 'abm': ('Abhanpur Junction', 'अभनपुर जंक्शन', 81.7455, 21.052), 'mcq': ('Manikchowree', 'मानिकचौरी', 81.7836, 21.005), 'rim': ('Rajim', 'राजिम', 81.8683, 20.9699),
- 'lae': ('Lakholi', 'लखोली', 81.8886, 21.2015), 'anmd': ('Arang Mahanadi', 'आरंग महानदी', 81.9555, 21.1896), 'mxa': ('Marauda', 'मरोदा', 81.3596, 21.1594), 'rsd': ('Risama', 'रिसामा', 81.3249, 21.0589), 'gdz': ('Gundardehi', 'गुंडरदेही', 81.3028, 20.9488)}
+ 'lae': ('Lakholi', 'लखोली', 81.8886, 21.2015), 'anmd': ('Arang Mahanadi', 'आरंग महानदी', 81.9555, 21.1896), 'mxa': ('Marauda', 'मरोदा', 81.3596, 21.1594), 'rsd': ('Risama', 'रिसामा', 81.3249, 21.0589), 'cht': ('Chataud', 'चटौद', 81.7317, 20.9906), 'sry': ('Sirri', 'सिर्री', 81.7226, 20.9496), 'krx': ('Kurud', 'कुरूद', 81.7006, 20.8497), 'gdz': ('Gundardehi', 'गुंडरदेही', 81.3028, 20.9488)}
 ROUTES = [
  ('main', ['W', 'rjn', 'pmks', 'mup', 'rsm', 'durg', 'bqr', 'bph', 'bia', 'dbec', 'kmi', 'srna', 'srwn', 'r', 'wrs', 'urk', 'mdh', 'sli', 'bknt', 'tld', 'N']),
  ('rajim', ['mndh', 'kdri', 'abm', 'mcq', 'rim']), # the map has no way round from Raipur without turning back: change at Mandir Hasaud
+ ('kurud', ['mndh', 'kdri', 'abm', 'cht', 'sry', 'krx']), # broad gauge, passenger trains since 20 October 2026; Kurud to Dhamtari is still being rebuilt
  ('arang', ['r', 'mndh', 'nrp', 'lae', 'anmd', 'E']),
  ('dalli', ['durg', 'rsd', 'gdz', 'S']), # passes Marauda by on the curve
  ('maroda', ['durg', 'mxa'])]

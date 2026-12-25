@@ -1320,7 +1320,7 @@ ${KIT_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).joi
 
 ## Raipuriha (रइपुरिहा), a free driving game set in Raipur, Chhattisgarh
 
-Raipuriha is a free 3D open-world driving game that runs in the browser, on phones and computers. It uses the real road map of Raipur, Naya Raipur, Bhilai, Durg, Rajnandgaon and the villages around them. Chhattisgarhi and English. Released on 24 December 2026. No download, no account, no APK. Building looks are approximate and both metro lines are imagined. It is Belvoid's own game and has no connection with Grand Theft Auto.
+Raipuriha is a free 3D open-world driving game that runs in the browser, on phones and computers. It uses the real road map of Raipur, Naya Raipur, Bhilai, Durg, Rajnandgaon, Dhamtari district and the villages around them. Chhattisgarhi and English. Released on 24 December 2026. No download, no account, no APK. Building looks are approximate and all metro lines are imagined. It is Belvoid's own game and has no connection with Grand Theft Auto.
 
 - [Play Raipuriha](${SITE}/raipur): ${GAME.description}
 ${GAME_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}

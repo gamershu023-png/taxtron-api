@@ -29,6 +29,16 @@ Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one ex
 - `areas.json` holds the borders. Greater Raipur (Kumhari, Amleshwar, Birgaon) is on the Raipur map; Bhilai 3, Charoda and Utai are on the Bhilai map; Naya Raipur has its own planning area. Checked against Wikipedia's pages on the Raipur Metropolitan Region, Bhilai, Nava Raipur and the urban local bodies of Chhattisgarh.
 - Between two maps the loading screen with the logo and the moving auto is shown (`travel()` in `main.js`). A still picture of the last view was tried in PR 129 and taken out: it looked as if the game had frozen. `fetchOn()` downloads the next map's files when the player comes near its border, so the wait is short.
 
+## More districts
+
+`src/more.js` holds every district after Raipur and Durg: Dhamtari (Dhamtari, Kurud and Magarlod, Nagri and Sihawa). places.js, sites.js, temples.js and metro.js read it. A new district needs:
+
+1. Outlines in `areas.json` (maps meet at the lines that are already there), then `build-map.py`, `build-shops.py` and `build-rail.py`.
+2. One block per map in `MORE_REGIONS`, the district in `MORE_DISTRICTS`, its temples in `MORE_SHRINES` and the map id in `build.mjs`.
+3. A line per map in `MAP_NOTES` and the Hindi list in `scripts/raipur-pages.mjs`.
+
+The menu folds by district, the current one is open. `rural: 1` marks a map with village traffic. `wood` in map.json gives the tree cover of each 200 m square (0 to 9, from ESA WorldCover); maps with it get real forest and no fields inside it. `src/dam.js` draws the dams and hills: the line of a dam is real, its gates, height and the shape of hills are a sketch. A road on top of a dam is listed in `CREST` in build-map.py and built like a bridge, so vehicles can drive over it.
+
 ## Rivers
 
 `get-water.py` takes the real course and width of the Kharun, Shivnath, Mahanadi and the smaller rivers from ESA WorldCover 2021 (© ESA WorldCover project, CC BY 4.0, contains modified Copernicus Sentinel data); `build-map.py` turns it into water and banks and falls back to a guessed width where the picture shows no water. A road that crosses gets a bridge also where the data has none; paths end at the bank. Rivers get reeds, ponds get steps (`banks()`).
@@ -155,7 +165,7 @@ About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of 
 
 - `src/metro.js`. The line is imagined: no metro runs in Raipur, Bhilai or Durg (one is planned). The station bar, the menu button, the boarding message and the station signs say so. Keep that wording until a real line opens.
 - `STOPS` lists the stations by place id. The course follows the main roads between them, moves to the middle of double roads and is smoothed when the game opens. Pillars stand off the road; where the middle is taken, two pillars carry a beam. Buildings that would touch the deck get fewer floors.
-- The line runs through all six maps. Where it leaves a map, the track goes on about 900 m past the border, so its end is never seen. When a passenger's train passes the gate, `travel()` keeps the ride in `sessionStorage.metro`, the page opens the other map, and `Metro.arrive()` brings the train in over the gate there.
+- The line runs through the maps of Raipur and Durg; Kurud, Dhamtari and Nagri have a line of their own. Where it leaves a map, the track goes on about 900 m past the border, so its end is never seen. When a passenger's train passes the gate, `travel()` keeps the ride in `sessionStorage.metro`, the page opens the other map, and `Metro.arrive()` brings the train in over the gate there.
 - Deck, pillars and stations are made in 120 m pieces near the player. After changing `STOPS` or the map, check that no piece of the line meets a building and that every station has a stair tower (`tools/mt4.js` in the project files).
 
 ## Gardens and lakes

@@ -33,7 +33,7 @@ rnd = np.random.default_rng(7)
 # ---------- rivers ----------
 # The course of a river is its line in the map data. Its width comes from the satellite land cover (ESA WorldCover 2021,
 # 10 m squares, water = 80, get-water.py), so bends, islands and narrow places are the real ones. BED: metres of sand from bank to bank.
-BED = {'Mahanadi': 860, 'Pairi': 380}
+BED = {'kurud': {'Mahanadi': 460, 'Pairi': 360, 'Sondur': 130}, 'dhamtari': {'Mahanadi': 380}, 'nagri': {'Sondur': 120}}.get(ID, {'Mahanadi': 860, 'Pairi': 380})
 Z = np.load(f'{SRC}/wc.npz'); zw, zs, ze, zn = Z['b']; ZR = 12000; PAD = .006
 r0, r1, c0, c1 = max(0, round((zn-N-PAD)*ZR)), round((zn-S+PAD)*ZR), max(0, round((W-PAD-zw)*ZR)), round((E+PAD-zw)*ZR)
 wet = (Z['a'][r0:r1, c0:c1] == 80).astype('uint8')
@@ -68,6 +68,7 @@ still = shapely.union_all([r['g'] for r in wat if r['subtype'] != 'river' and r[
 river = shapely.union_all(rv or [Polygon()]).difference(still.buffer(1)); shapely.prepare(river); deep = river.buffer(9); shapely.prepare(deep)
 
 # ---------- roads ----------
+CREST = {'dhamtari': [[81.5607, 20.6160, 81.5782, 20.6176]]} # west, south, east, north
 CL = {'trunk':(0,12,10),'primary':(1,13,9.5),'secondary':(2,10,8),'tertiary':(3,9,7),'unclassified':(4,6.5,5.5),
       'residential':(5,5.6,5),'living_street':(5,4.8,4.6),'service':(5,4.8,4.6),'unknown':(5,4.6,4.4)}
 nodes, npos, raw, dry = {}, [], [], []
@@ -85,7 +86,10 @@ for r in rows('segment'):
         continue
     if r['class'] not in CL: continue
     k, w2, w1 = CL[r['class']]
-    one = 0
+    one = 0; crest = None
+    for c in CREST.get(ID, []): # a road on top of a dam is built like a bridge; the dam itself is drawn by src/dam.js
+        z = g.intersection(shapely.transform(box(*c), loc)); z = max(getattr(z, 'geoms', [z]), key=lambda q: q.length)
+        if z.geom_type == 'LineString' and z.length > 200 and k <= 3: crest = sorted(g.project(Point(q), normalized=True) for q in (z.coords[0], z.coords[-1]))
     for a in r['access_restrictions'] or []:
         h = (a['when'] or {}).get('heading')
         w = a['when'] or {}
@@ -94,7 +98,8 @@ for r in rows('segment'):
     if r['subclass'] == 'link': w = 6
     if (r['g'].length < 25 and r['class'] == 'unknown'): continue
     br = [b['between'] or [0, 1] for b in r['road_flags'] or [] if 'is_bridge' in b['values']]
-    if river.intersects(g): # a road over a river gets a bridge also where the map data has none; paths stop at the bank
+    if crest: br = [crest]
+    elif river.intersects(g): # a road over a river gets a bridge also where the map data has none; paths stop at the bank
         for z in getattr(g.intersection(deep), 'geoms', [g.intersection(deep)]):
             if z.geom_type != 'LineString' or z.length < 1: continue
             a, b = sorted(g.project(Point(c), normalized=True) for c in (z.coords[0], z.coords[-1]))
@@ -176,6 +181,13 @@ for v in list(adj):
     adj[A] = [es[0] if q == es[1] else q for q in adj[A]]
     adj[v] = []
 ed = [e for e, l in zip(raw, alive) if l]
+# a road keeps at most 255 points: long lanes through the hills are cut in two
+i = 0
+while i < len(ed):
+    e = ed[i]; p = e['p'] if e['br'] else list(LineString(e['p']).simplify(.35).coords)
+    if len(p) > 240 and not e['br']:
+        h = len(p)//2; v = len(npos); npos.append(p[h]); ed.append({**e, 'a': v, 'p': p[h:]}); ed[i] = {**e, 'b': v, 'p': p[:h+1]}
+    else: i += 1
 print('merged edges', len(ed))
 used = {}; NN = []
 def u(v):
@@ -185,7 +197,7 @@ names = ['']; ni = {'': 0}; EO = []; lines = []
 for e in ed:
     l = LineString(e['p']); H = None
     if e['br']:
-        n = max(2, int(l.length/9)+1); ts = np.linspace(0, l.length, n)
+        n = min(250, max(2, int(l.length/9)+1)); ts = np.linspace(0, l.length, n)
         pts = [l.interpolate(t).coords[0] for t in ts]; da, db = dist.get(e['a'], 1e9), dist.get(e['b'], 1e9)
         H = [round(hh(min(da+t, db+l.length-t))*10) for t in ts]
     else: pts = list(l.simplify(.35).coords)
@@ -221,7 +233,8 @@ for g in ponds:
         if q.area > (3000 if WIDE else 1200): water.append(['', poly(q, 2)]); wg.append(q); extra += 1
 print('ponds from the satellite', extra)
 # names of the rivers: a point on the course every 1.5 km, for the map and the boards at bridges
-RN = {'Kharun River': 'खारुन नदी|Kharun river', 'Shivnath': 'शिवनाथ नदी|Shivnath river', 'Mahanadi': 'महानदी|Mahanadi', 'Pairi': 'पैरी नदी|Pairi river', 'Kulhan': 'कुल्हान नाला|Kulhan nala', 'Tandula': 'तांदुला नहर|Tandula canal', 'Parri Nala': 'पर्री नाला|Parri nala', 'mujgahan Naala': 'मुजगहन नाला|Mujgahan nala', 'Kurar': 'कुरार नदी|Kurar river', 'Golda': 'गोल्दा नदी|Golda river'}
+RN = {'Kharun River': 'खारुन नदी|Kharun river', 'Shivnath': 'शिवनाथ नदी|Shivnath river', 'Mahanadi': 'महानदी|Mahanadi', 'Pairi': 'पैरी नदी|Pairi river', 'Kulhan': 'कुल्हान नाला|Kulhan nala', 'Tandula': 'तांदुला नहर|Tandula canal', 'Parri Nala': 'पर्री नाला|Parri nala', 'mujgahan Naala': 'मुजगहन नाला|Mujgahan nala', 'Kurar': 'कुरार नदी|Kurar river', 'Golda': 'गोल्दा नदी|Golda river',
+      'Sondur': 'सोंढूर नदी|Sondur river', 'Sita': 'सीता नदी|Sita river', 'Balka': 'बालका नदी|Balka river', 'Sjlari': 'सिलयारी नदी|Silyari river', 'Kajal': 'काजल नदी|Kajal river', 'Kukrel': 'कुकरेल नदी|Kukrel river', 'Jhura': 'झुरा नदी|Jhura river'}
 flows = []
 for r in wat:
     if r['n'] in RN and r['g'].geom_type == 'LineString':
@@ -332,4 +345,10 @@ with open(f'{OUT}/roads.bin', 'wb') as fo:
     w = lambda a, t: fo.write(np.asarray(a).astype(t).tobytes())
     w([nn, ne, len(P), len(hs)], '<u4'); w(fx[:, 0], '<i4'); w(fx[:, 1], '<i4'); w([e[0] for e in EO], '<u2'); w([e[1] for e in EO], '<u2'); w([e[5] for e in EO], '<u2')
     w(P[:, 0], '<i2'); w(P[:, 1], '<i2'); w([e[2] | e[4] << 3 | (len(e) > 7) << 4 for e in EO], 'u1'); w([e[3] for e in EO], 'u1'); w(list(map(len, st)), 'u1'); w(hs, 'u1')
-json.dump(dict(**({'rel': 1} if WIDE else {}), hx=round(HX, 2), hz=round(HZ, 2), ch=CH, nx=nx, nz=nz, lon0=LON0, lat0=LAT0, kx=round(KX, 2), kz=KZ, names=names, water=water, flow=flows, green=green, rail=RL), open(f'{OUT}/map.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+# how much of each 200 m square is under trees, 0 to 9 (WorldCover class 10); older maps go without
+tc = Z['a'] == 10; ci = tc[r0:r1, c0:c1].astype('float32').cumsum(0).cumsum(1); wood = []
+at = lambda x, z: (min(ci.shape[0]-1, max(0, round((zn-(LAT0-z/KZ))*ZR)-r0)), min(ci.shape[1]-1, max(0, round((LON0+x/KX-zw)*ZR)-c0)))
+for j in range(nz):
+    for i in range(nx):
+        (a, b), (c, d) = at(-HX+i*CH, -HZ+j*CH), at(-HX+(i+1)*CH, -HZ+(j+1)*CH); n = max(1, (c-a)*(d-b)); wood.append(str(min(9, int((ci[c, d]-ci[a, d]-ci[c, b]+ci[a, b])/n*9.99))))
+json.dump(dict(**({'rel': 1} if WIDE else {}), wood=''.join(wood), hx=round(HX, 2), hz=round(HZ, 2), ch=CH, nx=nx, nz=nz, lon0=LON0, lat0=LAT0, kx=round(KX, 2), kz=KZ, names=names, water=water, flow=flows, green=green, rail=RL), open(f'{OUT}/map.json', 'w'), separators=(',', ':'), ensure_ascii=False)

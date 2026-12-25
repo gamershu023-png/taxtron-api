@@ -3,51 +3,54 @@
 // built by raipur-game/build.mjs, which takes GAME and GAME_LD from here. The list of places comes from the game's own
 // places.js, so it is right again after every site build.
 import { REGIONS, DISTRICTS } from "../raipur-game/src/places.js";
+import { MORE_SHRINES } from "../raipur-game/src/more.js";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
 
-const SITE = "https://belvoid.com", MAIL = "bliss@belvoid.com", UPDATED = "25 December 2026";
+const SITE = "https://belvoid.com", MAIL = "bliss@belvoid.com", UPDATED = "26 December 2026";
+/** Temples to go into: twelve on the first six maps, the rest from more.js. Stations: count them in raipur-game/build-rail.py. */
+const TEMPLES = 12 + Object.keys(MORE_SHRINES).length, STATIONS = 32;
 /** Title and description of the game page. */
 export const GAME = {
   title: "Raipur Game: free 3D driving on real roads | रइपुरिहा",
-  description: "Raipuriha is a free 3D driving game on the real roads of Raipur, Bhilai, Durg and Rajnandgaon. Play in the browser on phone or computer, no download."
+  description: "Raipuriha is a free 3D driving game on the real roads of Raipur, Bhilai, Durg, Rajnandgaon and Dhamtari. Play in the browser on phone or computer, no download."
 };
 export const GAME_LD = {
   "@type": ["VideoGame", "WebApplication"], "@id": SITE + "/raipur#game", name: "Raipuriha", alternateName: ["रइपुरिहा", "रइपुरिहा: छत्तीसगढ़िया सफर", "Raipuriha: Chhattisgarhiya Safar", "रायपुरिहा", "Raipur driving game"],
   url: SITE + "/raipur", description: GAME.description, image: SITE + "/guard/raipur/og.jpg", inLanguage: ["hne", "en"], datePublished: "2026-12-24",
   genre: ["Driving", "Open world"], playMode: "https://schema.org/SinglePlayer", gamePlatform: "Web browser", applicationCategory: "GameApplication", operatingSystem: "Any with a modern browser", browserRequirements: "Needs JavaScript and WebGL",
   isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
-  about: ["Raipur", "Naya Raipur", "Bhilai", "Durg", "Rajnandgaon"].map((name) => ({ "@type": "City", name, containedInPlace: { "@type": "State", name: "Chhattisgarh, India" } })),
+  about: ["Raipur", "Naya Raipur", "Bhilai", "Durg", "Rajnandgaon", "Dhamtari"].map((name) => ({ "@type": "City", name, containedInPlace: { "@type": "State", name: "Chhattisgarh, India" } })),
   subjectOf: ["about", "hindi", "places"].map((p) => ({ "@type": "WebPage", url: `${SITE}/raipur/${p}` })),
   publisher: { "@type": "Organization", "@id": SITE + "/#org", name: "Belvoid", url: SITE + "/" }
 };
 
-const page = (key, name, title, description, more) => ({ key: "game-" + key, file: `raipur/${key}.html`, path: "/raipur/" + key, name, title, description, brand: "game", updated: UPDATED, lastmod: "2026-12-25", ld: GAME_LD, ...more });
+const page = (key, name, title, description, more) => ({ key: "game-" + key, file: `raipur/${key}.html`, path: "/raipur/" + key, name, title, description, brand: "game", updated: UPDATED, lastmod: "2026-12-26", ld: GAME_LD, ...more });
 const ALT = { alt: { en: "/raipur/about", hi: "/raipur/hindi" } };
 export const GAME_PAGES = [
   page("about", "About the game", "How to play Raipuriha, the free Raipur driving game", "What Raipuriha is, how to play it on a phone or computer, which cities and villages are in it, what is real and what is made up. Free, no download.", ALT),
-  page("hindi", "हिन्दी", "रायपुर का गेम रइपुरिहा: फ़ोन पर मुफ़्त खेलें", "रायपुर, भिलाई, दुर्ग और राजनांदगांव की असली सड़कों पर गाड़ी चलाने का मुफ़्त 3D गेम। फ़ोन या कंप्यूटर के ब्राउज़र में खुलता है, डाउनलोड नहीं करना पड़ता।", { ...ALT, lang: "hi" }),
-  page("places", "Places", "Places in the Raipur game: Raipur, Bhilai, Durg and villages", "Every chowk, lake, mall, campus, temple and village you can drive to in Raipuriha, in Raipur, Naya Raipur, Bhilai, Durg and Rajnandgaon.")
+  page("hindi", "हिन्दी", "रायपुर का गेम रइपुरिहा: फ़ोन पर मुफ़्त खेलें", "रायपुर, भिलाई, दुर्ग, राजनांदगांव और धमतरी की असली सड़कों पर गाड़ी चलाने का मुफ़्त 3D गेम। फ़ोन या कंप्यूटर के ब्राउज़र में खुलता है, डाउनलोड नहीं करना पड़ता।", { ...ALT, lang: "hi" }),
+  page("places", "Places", "Places in the Raipur game: Raipur, Durg, Dhamtari, villages", "Every chowk, lake, mall, campus, temple and village you can drive to in Raipuriha, in Raipur, Bhilai, Durg, Rajnandgaon and Dhamtari district.")
 ];
 
 const PLAY = "/raipur", FAQ = [
-  ["Is there a game set in Raipur?", "Yes. Raipuriha is a free 3D driving game set in Raipur, Chhattisgarh, on the city's real road map. It also covers Naya Raipur, Bhilai, Durg, Rajnandgaon and the villages around them. It opens in a web browser at belvoid.com/raipur."],
+  ["Is there a game set in Raipur?", "Yes. Raipuriha is a free 3D driving game set in Raipur, Chhattisgarh, on the city's real road map. It also covers Naya Raipur, Bhilai, Durg, Rajnandgaon, Dhamtari district and the villages around them. It opens in a web browser at belvoid.com/raipur."],
   ["Is it free?", "Yes. There is nothing to buy with real money and no sign-up. The coins in the game only buy vehicles and paint inside the game."],
   ["Is there an APK or an app to download?", "No. The game runs at belvoid.com/raipur, and we have not published an APK or a store app. If someone offers you one, it isn't from us. On a phone you can put the game on your home screen from the browser's menu."],
   ["Does it work on a cheap phone?", "It is built for phones. They start with simple graphics, and the game lowers them further by itself when it runs slowly. You can also choose the level in the menu. The first visit loads a few MB for the map you open, so Wi-Fi or a good signal helps."],
   ["Is this GTA Raipur?", "No. People call it that because you drive freely around a city, but Raipuriha is our own game. It uses nothing from Grand Theft Auto and has no connection with its makers."],
   ["Is my colony or village in it?", `The roads and buildings come from open map data, so most colonies are there even when they have no name board. The <a href="/raipur/places">list of places</a> shows every place with a name, and the map inside the game lets you search them.`],
-  ["Does Raipur really have a metro?", "No metro was running in Raipur, Bhilai or Durg when we made the game in December 2026. Both metro lines in it, the one above the road and the underground one, are imagined, and the game says so."],
+  ["Does Raipur really have a metro?", "No metro was running in Raipur, Bhilai, Durg or Dhamtari when we made the game in December 2026. Every metro line in it, above the road and underground, is imagined, and the game says so."],
   ["Which language is it in?", "Chhattisgarhi first, with short English lines under it."],
   ["Does it keep my personal details?", `Your progress stays on your own device. Saving online is optional and needs no email or phone number. The <a href="/privacy#raipur-game">privacy page</a> lists what is kept.`]
 ];
 const FAQ_HI = [
-  ["क्या रायपुर पर कोई गेम है?", "हाँ। रइपुरिहा रायपुर की असली सड़कों पर बना मुफ़्त 3D ड्राइविंग गेम है। इसमें नवा रायपुर, भिलाई, दुर्ग, राजनांदगांव और आसपास के गाँव भी हैं। यह belvoid.com/raipur पर ब्राउज़र में खुलता है।"],
+  ["क्या रायपुर पर कोई गेम है?", "हाँ। रइपुरिहा रायपुर की असली सड़कों पर बना मुफ़्त 3D ड्राइविंग गेम है। इसमें नवा रायपुर, भिलाई, दुर्ग, राजनांदगांव, धमतरी ज़िला और आसपास के गाँव भी हैं। यह belvoid.com/raipur पर ब्राउज़र में खुलता है।"],
   ["क्या इसके पैसे लगते हैं?", "नहीं। असली पैसे से ख़रीदने को कुछ नहीं है और खाता भी नहीं बनाना पड़ता। गेम के सिक्कों से सिर्फ़ गेम के अंदर गाड़ी और रंग मिलते हैं।"],
   ["इसका APK या ऐप कहाँ मिलेगा?", "APK या ऐप नहीं है। गेम सीधे belvoid.com/raipur पर चलता है। कोई इसका APK दे तो वह हमारा नहीं है। चाहें तो ब्राउज़र के मेनू से गेम को फ़ोन की होम स्क्रीन पर रख लें।"],
   ["क्या सस्ते फ़ोन पर चलेगा?", "गेम फ़ोन के लिए ही बनाया गया है। फ़ोन पर यह हल्के ग्राफ़िक्स से शुरू होता है और धीमा चले तो ख़ुद और हल्का हो जाता है। पहली बार नक्शा लोड होने में कुछ MB डेटा लगता है।"],
   ["क्या यह GTA रायपुर है?", "नहीं। शहर में खुलकर गाड़ी चला सकते हैं, इसलिए लोग ऐसा कहते हैं। रइपुरिहा हमारा अपना गेम है। इसमें Grand Theft Auto का कुछ नहीं है और उसे बनाने वालों से कोई संबंध नहीं है।"],
   ["क्या मेरा मोहल्ला या गाँव इसमें है?", `सड़कें और मकानों की जगह खुले नक्शे से ली गई हैं, इसलिए ज़्यादातर मोहल्ले हैं, भले ही उनके नाम का बोर्ड न हो। नाम वाली सारी जगहें <a href="/raipur/places">इस सूची</a> में हैं।`],
-  ["क्या रायपुर में सच में मेट्रो है?", "दिसंबर 2026 में, जब यह गेम बना, रायपुर, भिलाई या दुर्ग में कोई मेट्रो नहीं चलती थी। गेम की दोनों मेट्रो कल्पना हैं, और गेम में यह लिखा भी है।"]
+  ["क्या रायपुर में सच में मेट्रो है?", "दिसंबर 2026 में, जब यह गेम बना, रायपुर, भिलाई, दुर्ग या धमतरी में कोई मेट्रो नहीं चलती थी। गेम की सारी मेट्रो कल्पना हैं, और गेम में यह लिखा भी है।"]
 ];
 
 const PICS = {
@@ -77,6 +80,9 @@ const MAP_NOTES = {
   rraipur: "The rest of Raipur district: Arang, Abhanpur, Tilda Neora, Kharora, Champaran and the industrial belt at Siltara, with fields in between.",
   bhilai: "The twin cities: Civic Centre, the steel plant gate, Supela, Nehru Nagar, IIT Bhilai, CSVTU, Bhilai 3, Charoda, Utai and Durg Junction, up to the Shivnath bridge.",
   nandgaon: "Rajnandgaon, which people here call Nandgaon, with Rani Sagar, Budha Sagar and the hockey stadium. It is a district of its own; the game's menu shows it beside Durg.",
+  dhamtari: "Dhamtari town with the Bilai Mata temple, and the road to Gangrel dam on the Mahanadi. You can drive over the dam.",
+  kurud: "The north of Dhamtari district: Kurud, where trains from Raipur have come since October 2026, Magarlod, Bhakhara and the villages on the Mahanadi.",
+  nagri: "Nagri and the Sihawa hills, where the Mahanadi begins: forest roads, the Karneshwar temple, Sondur and Dudhawa dams.",
   rdurg: "The countryside of Durg district: Patan, Dhamdha, Anjora, Ahiwara, and the bridges over the Shivnath and the Kharun."
 };
 const listOf = (r) => {
@@ -91,34 +97,34 @@ export function raipurPages({ layout }) {
 
   out["raipur/about.html"] = layout(P.about, `${head({
     h1: "Drive around Raipur, on its real roads",
-    lead: "Raipuriha (रइपुरिहा, छत्तीसगढ़िया सफर) is a free 3D driving game set in Raipur, Bhilai, Durg and Rajnandgaon in Chhattisgarh, India. It opens in your browser. There is nothing to install and no account to make.",
+    lead: "Raipuriha (रइपुरिहा, छत्तीसगढ़िया सफर) is a free 3D driving game set in Raipur, Bhilai, Durg, Rajnandgaon and Dhamtari in Chhattisgarh, India. It opens in your browser. There is nothing to install and no account to make.",
     play: "Play the game", more: `<a class="btn btn-line" href="/raipur/hindi" lang="hi">हिन्दी में पढ़ें</a>`
   })}
 <section><div class="wrap prose g-prose">
   <h2 id="what">What you do in it</h2>
-  <p>You pick a hero, Budharu or Sukwaro, and go where you like by car, bike, cycle, auto, jeep, bus, truck or tractor. The name is the Chhattisgarhi word for someone from Raipur. The second name, Chhattisgarhiya Safar, means a Chhattisgarhi journey, because the game now covers both Raipur and Durg districts and Rajnandgaon.</p>
+  <p>You pick a hero, Budharu or Sukwaro, and go where you like by car, bike, cycle, auto, jeep, bus, truck or tractor. The name is the Chhattisgarhi word for someone from Raipur. The second name, Chhattisgarhiya Safar, means a Chhattisgarhi journey, because the game now covers Raipur, Durg and Dhamtari districts and Rajnandgaon.</p>
   ${table([
     ["Drive jobs", "Deliver farra and chila, carry auto passengers, run a city bus, take a patient to hospital in an ambulance, throw newspapers"],
     ["Race", "Chowk to chowk, against the metro, away from the police, or the daily race that is the same for everyone"],
     ["Play", "Lane cricket, a gupchup eating contest, popping balloons, a karma folk dance, ploughing a field, a swan boat on the lake"],
-    ["Visit a temple", "Go into twelve temples, one large one on each map, from Hatkeshwar Mahadev at Mahadev Ghat to Mata Kaushalya at Chandkhuri, and take prasad"],
-    ["Look around", "Day, evening, night, rain or fog, a photo mode, a made-up winter fair and weekly markets, two imagined metro lines"],
-    ["Take the train", "29 real railway stations from Rajnandgaon to Tilda Neora, Arang and Rajim, on the real tracks, with level crossings and boards for the next train. The times are made up"]
+    ["Visit a temple", `Go into ${TEMPLES} temples, one large one on each map, from Hatkeshwar Mahadev at Mahadev Ghat to Bilai Mata in Dhamtari, and take prasad`],
+    ["Look around", "Day, evening, night, rain or fog, a photo mode, a made-up winter fair and weekly markets, imagined metro lines"],
+    ["Take the train", `${STATIONS} real railway stations from Rajnandgaon to Tilda Neora, Arang, Rajim and Kurud, on the real tracks, with level crossings and boards for the next train. The times are made up`]
   ], "You can", "For example")}
   <h2 id="start">How to start</h2>
   <ol><li>Open <a href="${PLAY}">belvoid.com/raipur</a> in Chrome, Safari or another current browser.</li><li>Wait for the map to load, then tap सहर घूमव (free drive) or choose a job.</li><li>To visit another city, choose it in the menu or drive over the edge of the map.</li></ol>
   <p>On a phone, use the steering pad on the left and the pedals on the right. If the link opened inside Instagram, open it in your browser to get the full screen.</p>
   ${table([["W A S D or arrow keys", "Drive"], ["Space", "Drift"], ["F", "Change vehicle"], ["C", "Camera"], ["T", "Time of day and weather"], ["M", "Map"], ["G", "Photo"], ["H", "Horn"], ["N", "Radio"]], "Key on a computer", "What it does")}
 </div></section>
-<section class="tint"><div class="wrap"><div class="sec-head"><h2 id="where">Where you can go</h2><p class="lead">Six maps, joined by road, railway and metro. Each link opens the game there.</p></div>
+<section class="tint"><div class="wrap"><div class="sec-head"><h2 id="where">Where you can go</h2><p class="lead">${MAPS.length} maps, joined by road. Most have a railway station and a metro too. Each link opens the game there.</p></div>
   <ul class="g-maps">${MAPS.map((m) => `<li><a href="${PLAY}?city=${m.id}">${m.en}</a><p>${MAP_NOTES[m.id] || ""}</p></li>`).join("")}</ul>
   <p><a href="/raipur/places">See every named place</a></p>
   ${shots(false)}
 </div></section>
 <section><div class="wrap prose g-prose">
   <h2 id="real">What is real and what is made up</h2>
-  <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 800 shops, petrol pumps, banks, schools, hospitals and places of worship along the main roads. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
-  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, both metro lines, the fair and the markets. The heroes, their homes and the inside of every temple are invented.</p>
+  <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 900 shops, petrol pumps, banks, schools, hospitals and places of worship along the main roads. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
+  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the fair and the markets. The heroes, their homes and the inside of every temple are invented.</p>
   <h2 id="questions">Questions</h2>
   <div>${faq(FAQ)}</div>
   <h2 id="press">For newspapers, pages and creators</h2>
@@ -129,7 +135,7 @@ export function raipurPages({ layout }) {
 
   out["raipur/hindi.html"] = layout(P.hindi, `${head({
     hi: true, h1: "रायपुर की असली सड़कों पर गाड़ी चलाएँ",
-    lead: "रइपुरिहा (छत्तीसगढ़िया सफर) एक मुफ़्त 3D ड्राइविंग गेम है, जो छत्तीसगढ़ के रायपुर, भिलाई, दुर्ग और राजनांदगांव में बना है। यह ब्राउज़र में खुलता है। न डाउनलोड करना है, न खाता बनाना है।",
+    lead: "रइपुरिहा (छत्तीसगढ़िया सफर) एक मुफ़्त 3D ड्राइविंग गेम है, जो छत्तीसगढ़ के रायपुर, भिलाई, दुर्ग, राजनांदगांव और धमतरी में बना है। यह ब्राउज़र में खुलता है। न डाउनलोड करना है, न खाता बनाना है।",
     play: "गेम खेलें", more: `<a class="btn btn-line" href="/raipur/about" lang="en">Read in English</a>`
   })}
 <section><div class="wrap prose g-prose">
@@ -140,15 +146,15 @@ export function raipurPages({ layout }) {
   <ol><li>Chrome, Safari या किसी नए ब्राउज़र में <a href="${PLAY}">belvoid.com/raipur</a> खोलें।</li><li>नक्शा लोड होने दें, फिर “सहर घूमव” दबाएँ या कोई काम चुनें।</li><li>दूसरे शहर जाने के लिए मेनू से शहर चुनें, या सड़क से नक्शे के किनारे के पार निकल जाएँ।</li></ol>
   <p>फ़ोन पर बाईं ओर मोड़ने का पैड है और दाईं ओर ब्रेक और रेस। लिंक Instagram के अंदर खुला हो तो पूरी स्क्रीन के लिए उसे अपने ब्राउज़र में खोलें।</p>
 </div></section>
-<section class="tint"><div class="wrap"><div class="sec-head"><h2 id="kahan">कहाँ-कहाँ जा सकते हैं</h2><p class="lead">छह नक्शे हैं, सब सड़क, रेल और मेट्रो से जुड़े हुए। नाम दबाएँ, गेम वहीं खुलेगा।</p></div>
-  <ul class="g-maps">${[["raipur", "रायपुर शहर", "DD नगर का गोल चौक, जयस्तंभ चौक, बूढ़ा तालाब, मरीन ड्राइव, स्टेशन, मॉल और एयरपोर्ट"], ["naya", "नवा रायपुर", "मंत्रालय, क्रिकेट स्टेडियम, जंगल सफारी और आसपास के गाँव"], ["rraipur", "रायपुर ज़िले के गाँव-कस्बे", "आरंग, अभनपुर, तिल्दा नेवरा, खरोरा, चंपारण, सिलतरा"], ["bhilai", "भिलाई और दुर्ग", "सिविक सेंटर, स्टील प्लांट, सुपेला, नेहरू नगर, IIT भिलाई, दुर्ग जंक्शन"], ["nandgaon", "राजनांदगांव", "रानी सागर, बूढ़ा सागर, हॉकी स्टेडियम, मोहारा"], ["rdurg", "दुर्ग ज़िले के गाँव-कस्बे", "पाटन, धमधा, अंजोरा, अहिवारा, शिवनाथ और खारुन के पुल"]].map(([id, a, b]) => `<li><a href="${PLAY}?city=${id}">${a}</a><p>${b}</p></li>`).join("")}</ul>
+<section class="tint"><div class="wrap"><div class="sec-head"><h2 id="kahan">कहाँ-कहाँ जा सकते हैं</h2><p class="lead">${MAPS.length} नक्शे हैं, सब सड़क से जुड़े हुए। ज़्यादातर में रेल और मेट्रो भी है। नाम दबाएँ, गेम वहीं खुलेगा।</p></div>
+  <ul class="g-maps">${[["raipur", "रायपुर शहर", "DD नगर का गोल चौक, जयस्तंभ चौक, बूढ़ा तालाब, मरीन ड्राइव, स्टेशन, मॉल और एयरपोर्ट"], ["naya", "नवा रायपुर", "मंत्रालय, क्रिकेट स्टेडियम, जंगल सफारी और आसपास के गाँव"], ["rraipur", "रायपुर ज़िले के गाँव-कस्बे", "आरंग, अभनपुर, तिल्दा नेवरा, खरोरा, चंपारण, सिलतरा"], ["bhilai", "भिलाई और दुर्ग", "सिविक सेंटर, स्टील प्लांट, सुपेला, नेहरू नगर, IIT भिलाई, दुर्ग जंक्शन"], ["nandgaon", "राजनांदगांव", "रानी सागर, बूढ़ा सागर, हॉकी स्टेडियम, मोहारा"], ["rdurg", "दुर्ग ज़िले के गाँव-कस्बे", "पाटन, धमधा, अंजोरा, अहिवारा, शिवनाथ और खारुन के पुल"], ["dhamtari", "धमतरी", "बिलाई माता मंदिर, महानदी पर गंगरेल बाँध और बाँध के ऊपर की सड़क"], ["kurud", "कुरूद और मगरलोड", "कुरूद स्टेशन, मगरलोड, भखारा और महानदी किनारे के गाँव"], ["nagri", "नगरी-सिहावा", "महानदी का उद्गम, जंगल के रास्ते, कर्णेश्वर मंदिर, सोंढुर और दुधावा बाँध"]].map(([id, a, b]) => `<li><a href="${PLAY}?city=${id}">${a}</a><p>${b}</p></li>`).join("")}</ul>
   <p><a href="/raipur/places">नाम वाली सारी जगहों की सूची</a></p>
   ${shots(true)}
 </div></section>
 <section><div class="wrap prose g-prose">
   <h2 id="asli">क्या असली है, क्या नहीं</h2>
-  <p><strong>असली:</strong> सड़कें और उनके नाम, मकानों की जगह, तालाब, नदियों का रास्ता, रेल लाइन, स्टेशन, नाम वाली जगहें और क़रीब 800 दुकानों के नाम। ये खुले नक्शों से ली गई हैं।</p>
-  <p><strong>अंदाज़ा या कल्पना:</strong> मकानों की ऊँचाई और रंग, ज़्यादातर दुकानें, मशहूर जगहों का रूप, पेड़, खेत, दोनों मेट्रो, मेला और बाज़ार।</p>
+  <p><strong>असली:</strong> सड़कें और उनके नाम, मकानों की जगह, तालाब, नदियों का रास्ता, रेल लाइन, स्टेशन, नाम वाली जगहें और क़रीब 900 दुकानों के नाम। ये खुले नक्शों से ली गई हैं।</p>
+  <p><strong>अंदाज़ा या कल्पना:</strong> मकानों की ऊँचाई और रंग, ज़्यादातर दुकानें, मशहूर जगहों का रूप, पेड़, खेत, पहाड़ियाँ, बाँधों का रूप, सारी मेट्रो, मेला और बाज़ार।</p>
   <h2 id="sawal">सवाल</h2>
   <div>${faq(FAQ_HI)}</div>
   <h2 id="kisne">किसने बनाया</h2>
@@ -159,7 +165,7 @@ export function raipurPages({ layout }) {
   out["raipur/places.html"] = layout(P.places, `
 <div class="doc-head"><div class="wrap">
   <h1>Places in the Raipur game</h1>
-  <p class="lead">Raipuriha has more than ${total} named places on six maps. Drive to them, or search for one on the map inside the game. Colonies without a name board are there too.</p>
+  <p class="lead">Raipuriha has more than ${total} named places on ${MAPS.length} maps. Drive to them, or search for one on the map inside the game. Colonies without a name board are there too.</p>
   <div class="cta"><a class="btn btn-solid" href="${PLAY}">Play the game</a><a class="btn btn-line" href="/raipur/about">About the game</a></div>
 </div></div>
 <div class="wrap doc">
