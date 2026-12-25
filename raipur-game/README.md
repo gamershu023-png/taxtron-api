@@ -27,7 +27,7 @@ Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one ex
 - Village names are only used where the name stands in the map data at that place. The gates with the towns' names, temples and hospital blocks are our own drawings.
 
 - `areas.json` holds the borders. Greater Raipur (Kumhari, Amleshwar, Birgaon) is on the Raipur map; Bhilai 3, Charoda and Utai are on the Bhilai map; Naya Raipur has its own planning area. Checked against Wikipedia's pages on the Raipur Metropolitan Region, Bhilai, Nava Raipur and the urban local bodies of Chhattisgarh.
-- `src/cover.js` keeps the last view on the screen while the next map opens; `fetchOn()` in `main.js` downloads that map's files when the player comes near its border.
+- Between two maps the loading screen with the logo and the moving auto is shown (`travel()` in `main.js`). A still picture of the last view was tried in PR 129 and taken out: it looked as if the game had frozen. `fetchOn()` downloads the next map's files when the player comes near its border, so the wait is short.
 
 ## Rivers
 
