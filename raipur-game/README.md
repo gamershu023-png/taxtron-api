@@ -77,7 +77,7 @@ The `gup` job in `main.js`: ten seconds at the nearest food cart, one gupchup pe
 - `src/goals.js`: three goals a day, picked by the India date, the same for everybody. `did(key, n)` in `main.js` counts them. Progress and the run of days stay on the device.
 - Jobs are in `JOBS` in `main.js`. `mrace` slows its train with `cap` so that a good driver can win; `capped` lifts it when the job ends.
 - `card()` makes a square picture of the result with the game's link, for sharing.
-- Anand Coaching Centre (`LOCAL` in `places.js`) was asked for by a former student; its spot in DD Nagar is a guess. `coaching()` in `sites.js` builds it: three floors, a board, a porch, pupils and a board by the road. The look is ours, and no teacher is shown.
+- Anand Coaching Centre (`LOCAL` in `places.js`) was asked for by a former student; its spot, beside the road the game starts on near Gole Chowk, is a guess chosen so that players see it. `coaching()` in `sites.js` builds it: three floors, boards on three sides, a porch, pupils and a board by the road. The look is ours, and no teacher is shown.
 
 About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of a named place. When the hero comes near, `tipsy()` in `main.js` shows the shout and the answer; a Hindi voice on the device speaks the shout. Nobody drinks in the game.
 
