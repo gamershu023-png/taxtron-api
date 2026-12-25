@@ -64,6 +64,7 @@ export const SEAT = {
   bike: { hip: [0, .9, -.3], lean: .3, bar: [0, 1.04, .46], grip: [.31, .0, -.06], peg: [.17, .36, -.12], ground: 1, helmet: 1 },
   cycle: { hip: [0, .98, -.34], lean: .34, bar: [0, 1.02, .42], grip: [.24, .0, -.1], crank: [.12, .32, .02, .16], ground: 1 },
   auto: { hip: [0, .78, .14], lean: .12, bar: [0, 1.0, .66], grip: [.26, .0, -.06], peg: [.16, .4, .52] },
+  tractor: { hip: [0, 1.14, -.66], lean: .08, wheel: [0, 1.36, -.04, .2], peg: [.36, .54, .02] },
   jeep: { hip: [-.36, .72, -.22], lean: -.06, wheel: [-.36, 1.06, .32, .17], peg: [.12, .42, .52] },
 };
 export const HERO = { m: '#d9482b', f: '#c21f7a' };
