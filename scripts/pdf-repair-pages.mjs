@@ -46,8 +46,8 @@ export function pdfRepairPages({ layout, docPage, yantra }) {
 ${productHero("pdf", {
   heading: "PDFs that a screen reader can read.",
   lead: "We repair agendas, budgets, notices and forms for public websites, and for the web teams that run them. The page looks the same. Underneath, it gets the headings, tables and descriptions it was missing.",
-  cta: `<a class="btn btn-solid" href="mailto:${MAIL}?subject=${encodeURIComponent("Free PDF test")}">Email a PDF for a free test</a><a class="btn btn-line" href="/pdf-repair/checker">Check a PDF now</a>`,
-  note: "The free test is one public PDF of up to 5 pages. No payment details needed. The checker runs in your browser and uploads nothing."
+  cta: `<a class="btn btn-solid" href="/pdf-repair/checker">Check a PDF now, free</a><a class="btn btn-line" href="mailto:${MAIL}?subject=${encodeURIComponent("Free PDF test")}">Email a PDF for a free test repair</a>`,
+  note: "The checker runs in your browser and uploads nothing. The free test repair is one public PDF of up to 5 pages, with no payment details."
 })}
 
 <section class="tint" id="sample"><div class="wrap">
