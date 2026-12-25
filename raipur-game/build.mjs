@@ -10,9 +10,9 @@ const here = dirname(fileURLToPath(import.meta.url)), alone = process.argv[2], o
 mkdirSync(join(out, 'fonts'), { recursive: true });
 const pack = (from, to, define = {}) => build({ entryPoints: [join(here, 'src', from)], outfile: join(out, to), define, bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'inline', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
 await pack('main.js', 'game.js');
-const DATA = ['map.json', 'buildings.bin', 'roads.bin']; mkdirSync(join(out, 'bhilai'), { recursive: true }); for (const d of ['', 'bhilai']) for (const f of DATA) cpSync(join(here, 'data', d, f), join(out, d, f));
+const DATA = ['map.json', 'buildings.bin', 'roads.bin'], MAPS = ['bhilai', 'naya', 'rraipur', 'nandgaon', 'rdurg']; for (const d of MAPS) mkdirSync(join(out, d), { recursive: true }); for (const d of ['', ...MAPS]) for (const f of DATA) cpSync(join(here, 'data', d, f), join(out, d, f));
 const size = (f) => statSync(join(out, f)).size;
-await pack('boot.js', 'boot.js', { SIZES: JSON.stringify({ game: size('game.js'), raipur: DATA.map(size), bhilai: DATA.map((f) => size('bhilai/' + f)) }) }); // boot.js brings in the rest, see there
+await pack('boot.js', 'boot.js', { SIZES: JSON.stringify({ game: size('game.js'), raipur: DATA.map(size), ...Object.fromEntries(MAPS.map((d) => [d, DATA.map((f) => size(d + '/' + f))])) }) }); // boot.js brings in the rest, see there
 await pack('again.js', 'again.js');
 const req = createRequire(process.env.NODE_PATH ? join(process.env.NODE_PATH, 'x.js') : import.meta.url), fonts = join(dirname(req.resolve('@fontsource/baloo-2/package.json')), 'files');
 for (const [a, b] of [['devanagari', 'dev'], ['latin', 'lat']]) cpSync(join(fonts, `baloo-2-${a}-700-normal.woff2`), join(out, `fonts/baloo-${b}.woff2`));
@@ -20,7 +20,7 @@ const PIC = ['photo/photos.webp', 'photo/leaves.webp', 'photo/clouds.webp']; mkd
 cpSync(join(here, 'src/game.css'), join(out, 'game.css'));
 const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10);
 writeFileSync(join(out, 'game.css'), readFileSync(join(out, 'game.css'), 'utf8').replace(/fonts\/baloo-\w+\.woff2/g, (f) => `${f}?v=${v(f)}`)); // so that a phone keeps the letters and doesn't ask for them on every visit
-const dv = createHash('sha256').update([...['', 'bhilai/'].flatMap((d) => DATA.map((f) => v(d + f))), ...PIC.map(v)].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
+const dv = createHash('sha256').update([...['', ...MAPS.map((d) => d + '/')].flatMap((d) => DATA.map((f) => v(d + f))), ...PIC.map(v)].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
 let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}" data-game="game.js?v=${v('game.js')}"`).replace('<link rel="stylesheet"', `<link rel="preload" as="fetch" crossorigin href="${base}game.js?v=${v('game.js')}">\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./boot.js', `${base}boot.js?v=${v('boot.js')}`).replace('./again.js', `${base}again.js?v=${v('again.js')}`);
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
   for (const f of ['og.jpg', 'icon-192.png', 'icon-512.png', 'icon-mask-512.png', 'app.webmanifest']) cpSync(join(here, 'src', f), join(out, f));
@@ -29,7 +29,7 @@ if (!alone) { // the site's own copy: link preview, canonical address and the co
 <link rel="apple-touch-icon" href="/guard/raipur/icon-192.png?v=${v('icon-192.png')}">
 <link rel="manifest" href="/guard/raipur/app.webmanifest">
 <meta property="og:type" content="website"><meta property="og:url" content="https://belvoid.com/raipur">
-<meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur, Bhilai and Durg. Free, in your browser.">
+<meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur and Durg districts, towns and villages. Free, in your browser.">
 <meta property="og:image" content="https://belvoid.com/guard/raipur/og.jpg?v=${v('og.jpg')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 </head>`).replace('</body>', '<script src="/guard/site.js" defer></script>\n</body>');

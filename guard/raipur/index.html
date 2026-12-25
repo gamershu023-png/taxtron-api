@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<html lang="hne" data-base="/guard/raipur/" data-v="8616137601" data-game="game.js?v=a5e3f14e5f">
+<html lang="hne" data-base="/guard/raipur/" data-v="1c011510fe" data-game="game.js?v=7b011c0445">
 <head>
 <meta charset="utf-8">
 <title>Raipuriha: Raipur driving game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Free 3D driving game on the real roads of Raipur, Bhilai and Durg: DD Nagar, Jaistambh Chowk, Budha Talab, Marine Drive, IIT Bhilai. Play in the browser, no download.">
 <meta name="theme-color" content="#1c1410">
-<link rel="preload" as="fetch" crossorigin href="/guard/raipur/game.js?v=a5e3f14e5f">
-<link rel="stylesheet" href="/guard/raipur/game.css?v=0bbffaab21">
+<link rel="preload" as="fetch" crossorigin href="/guard/raipur/game.js?v=7b011c0445">
+<link rel="stylesheet" href="/guard/raipur/game.css?v=66437d02e6">
 <style>#stuck{color:#1c1410;font-weight:700;visibility:hidden;animation:stuck 1s 12s forwards}@keyframes stuck{to{visibility:visible}}[data-boot] #stuck{display:none}</style>
 <link rel="canonical" href="https://belvoid.com/raipur">
 <link rel="icon" type="image/png" href="/guard/raipur/icon-192.png?v=1ecab91a66">
 <link rel="apple-touch-icon" href="/guard/raipur/icon-192.png?v=1ecab91a66">
 <link rel="manifest" href="/guard/raipur/app.webmanifest">
 <meta property="og:type" content="website"><meta property="og:url" content="https://belvoid.com/raipur">
-<meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur, Bhilai and Durg. Free, in your browser.">
+<meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur and Durg districts, towns and villages. Free, in your browser.">
 <meta property="og:image" content="https://belvoid.com/guard/raipur/og.jpg?v=d215670318"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 </head>
@@ -53,10 +53,11 @@
 <section class="panel" id="title" hidden>
   <div class="card">
     <h1 class="brand"><svg class="logo " role="img" aria-label="रइपुरिहा"><use href="#logo"/></svg></h1>
-    <p class="sub"><span data-me>बुधारू</span> संग DD नगर ले तेलीबांधा तक, असली सड़क म। अब भिलाई, दुर्ग घलो।<br><span lang="en">Drive the real roads of Raipur, Bhilai and Durg. Free, no download.</span></p>
+    <p class="sub"><span data-me>बुधारू</span> संग DD नगर ले तेलीबांधा तक, असली सड़क म। अब पूरा रइपुर अउ दुर्ग जिला, गांव-गांव।<br><span lang="en">Drive the real roads of Raipur and Durg districts, from Naya Raipur to Rajnandgaon. Free, no download.</span></p>
     <button class="foe" id="foe" data-do="job" hidden><b></b><small></small></button>
     <button class="main" data-do="free">सहर घूमव<small data-t="free">Free drive in Raipur</small></button>
     <p class="fine" id="app" hidden>पूरा स्क्रीन बर: ऊपर <b>⋮</b> या <b>…</b> ला दबावव अउ ब्राउज़र म खोलव। <span lang="en">For the full screen, tap ⋮ or … above and open this page in your browser.</span></p>
+    <div class="areas"></div>
     <div class="jobs">
       <button data-do="job" data-job="daily"><b>आज के दउड़</b><small>Same race for everyone today</small></button>
       <button data-do="job" data-job="cricket"><b>गली किरकेट</b><small>2 ओवर, 3 विकेट</small></button>
@@ -75,10 +76,9 @@
       <button data-do="job" data-job="nacha"><b>करमा नाचव</b><small>30 सेकंड, ताल म</small></button>
       <button data-do="job" data-job="pop"><b>फुग्गा फोड़व</b><small>20 सेकंड, मेला म</small></button>
       <button data-do="job" data-job="plough"><b>खेत जोतव</b><small>75 सेकंड, ट्रैक्टर ले</small></button>
-      <button data-do="travel"><b data-t="to">भिलाई-दुर्ग चलव</b><small data-t="toEn">Go to Bhilai-Durg</small></button>
     </div>
     <div class="day"></div>
-    <button class="mt" data-do="metro"><b>मेट्रो चढ़व</b><small>Raipur to Bhilai-Durg and back. Imagined: none runs here yet</small></button>
+    <div class="two mts"><button class="mt" data-do="mouth"><b>खाल्हे के मेट्रो</b><small>Underground, 4 maps</small></button><button class="mt" data-do="metro"><b>ऊपर के मेट्रो</b><small>Above the road, 2 cities</small></button></div>
     <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
     <a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a>
     <p class="fine">A free game by <a href="https://belvoid.com" target="_blank" rel="noopener">Belvoid</a>. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps</a>, Google Open Buildings, Microsoft. <span lang="en">Roads and building positions are real. Building heights, colours, shops, trees and the landmark models are approximate.</span></p>
@@ -90,6 +90,7 @@
     <button class="main" data-do="close">खेल चालू रखव</button>
     <div class="day"></div>
     <button id="quit" data-do="quit" hidden>काम छोड़व<small>Stop this job, drive free</small></button>
+    <div class="areas"></div>
     <div class="jobs">
       <button data-do="job" data-job="daily"><b>आज के दउड़</b><small>Same race for everyone today</small></button>
       <button data-do="job" data-job="cricket"><b>गली किरकेट</b><small>2 ओवर, 3 विकेट</small></button>
@@ -108,9 +109,8 @@
       <button data-do="job" data-job="nacha"><b>करमा नाचव</b><small>30 सेकंड, ताल म</small></button>
       <button data-do="job" data-job="pop"><b>फुग्गा फोड़व</b><small>20 सेकंड, मेला म</small></button>
       <button data-do="job" data-job="plough"><b>खेत जोतव</b><small>75 सेकंड, ट्रैक्टर ले</small></button>
-      <button data-do="travel"><b data-t="to">भिलाई-दुर्ग चलव</b><small data-t="toEn">Go to Bhilai-Durg</small></button>
     </div>
-    <button class="mt" data-do="metro"><b>मेट्रो चढ़व</b><small>Raipur to Bhilai-Durg and back. Imagined: none runs here yet</small></button>
+    <div class="two mts"><button class="mt" data-do="mouth"><b>खाल्हे के मेट्रो</b><small>Underground, 4 maps</small></button><button class="mt" data-do="metro"><b>ऊपर के मेट्रो</b><small>Above the road, 2 cities</small></button></div>
     <button id="keep" class="mt" data-do="keep" hidden><b>फोन के स्क्रीन म रखव</b><small>Put the game on your home screen</small></button>
     <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
     <div class="two"><button data-do="garage"><b>गैरेज</b><small>Buy, paint, tune</small></button><button data-do="photo"><b>फोटो</b><small>Take and share a picture</small></button><button data-do="radio"><b>रेडियो</b><small>Music on or off</small></button></div>
@@ -145,7 +145,7 @@
   <div class="card"><h2></h2><p class="sub"></p><a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म चैलेंज भेजव</a><button data-do="card" class="pic">फोटो संग भेजव<small>Share your score as a picture</small></button><button data-do="copy" class="plain">मैसेज कॉपी करव</button><button class="main again" data-do="job">फेर खेलव</button><button class="plain" data-do="close">सहर घूमव</button><a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a></div>
 </section>
 <div id="pic" hidden><img alt="रइपुरिहा"><p>फोटो ला दबा के रखव, या स्क्रीनशॉट लेवव<br><span lang="en">Hold the picture to save it, or take a screenshot</span></p><button data-do="unpic">बंद करव</button></div>
-<script type="module" src="/guard/raipur/boot.js?v=5e96ebb938"></script>
+<script type="module" src="/guard/raipur/boot.js?v=4ec0781d6d"></script>
 <script type="module" src="/guard/raipur/again.js?v=85107e6549"></script>
 <script src="/guard/site.js" defer></script>
 </body>

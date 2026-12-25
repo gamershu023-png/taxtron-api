@@ -1,13 +1,15 @@
 """Builds the game's map files from Overture Maps extracts (see README.md).
-usage: python3 build-map.py <folder with *.parquet> <out folder> <west,south,east,north>"""
-import sys, json, math, collections
+usage: python3 build-map.py <folder with *.parquet> <out folder> <area id from areas.json>
+A town is a plain rectangle. A district (`poly`) is everything else round the towns: it keeps a 700 m rim inside each
+town's rectangle, so that a player who drives out of a town finds the same road on the other map."""
+import sys, os, json, math, collections
 import shapely.ops
 import numpy as np, shapely, pyarrow.parquet as pq, pyarrow.compute as pc
 from shapely import STRtree
 from shapely.geometry import LineString, Polygon, box, Point
 from shapely.affinity import rotate, translate
-SRC, OUT = sys.argv[1:3]
-W, S, E, N = map(float, sys.argv[3].split(","))
+SRC, OUT, ID = sys.argv[1:4]; AREAS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "areas.json"))); ME = AREAS[ID]
+W, S, E, N = ME["b"]; WIDE = "poly" in ME; os.makedirs(OUT, exist_ok=True)
 LON0, LAT0 = (W+E)/2, (S+N)/2
 KX, KZ = 111320*math.cos(math.radians(LAT0)), 110700
 def loc(a):  # lon/lat -> metres, x east, z south
@@ -16,16 +18,40 @@ def loc(a):  # lon/lat -> metres, x east, z south
 def geom(wkb): return shapely.transform(shapely.from_wkb(wkb), loc)
 HX, HZ = (E-W)/2*KX, (N-S)/2*KZ
 area = box(-HX, -HZ, HX, HZ)
+if WIDE:
+    town = [shapely.transform(box(*a["b"]), loc) for a in AREAS.values() if "poly" not in a]
+    area = area.intersection(shapely.union_all([shapely.transform(Polygon(ME["poly"]), loc).buffer(900)]+[shapely.transform(box(*b), loc) for b in ME.get("plus", [])])).difference(shapely.union_all([t.buffer(-700, join_style="mitre") for t in town]))
+    shapely.prepare(area)
 def rows(t): 
     for r in pq.read_table(f'{SRC}/{t}.parquet', filters=(pc.field('bbox','xmin') < E) & (pc.field('bbox','xmax') > W) & (pc.field('bbox','ymin') < N) & (pc.field('bbox','ymax') > S)).to_pylist():
         r['g'] = geom(r['geometry']); r['n'] = (r['names'] or {}).get('primary')
         yield r
 rnd = np.random.default_rng(7)
 
+# ---------- rivers ----------
+# The map data has most rivers as a line only. WID: metres of water, and of sand from bank to bank.
+WID = {'Kharun River': (92, 124), 'Shivnath': (120, 168), 'Mahanadi': (330, 860), 'Pairi': (150, 380)}
+cut = lambda g, st=600: [q for i in range(math.floor(g.bounds[0]/st), math.ceil(g.bounds[2]/st)) for j in range(math.floor(g.bounds[1]/st), math.ceil(g.bounds[3]/st)) for z in [g.intersection(box(i*st, j*st, i*st+st, j*st+st))] for q in getattr(z, 'geoms', [z]) if q.geom_type == 'Polygon' and q.area > 60]
+wat = list(rows('water')); rv, sand = [], []
+for r in wat:
+    if not r['g'].intersects(area.buffer(300)): continue
+    if r['g'].geom_type in ('Polygon', 'MultiPolygon'):
+        if r['subtype'] == 'river': (sand if r['g'].area/(r['g'].length/2) > 500 else rv).append(r['g']) # the Mahanadi's bed is mostly sand in winter
+        continue
+    if r['g'].geom_type != 'LineString' or r['class'] not in ('river', 'canal'): continue
+    w, b = WID.get(r['n'], (16, 22) if r['class'] == 'river' else (8, 8)); g = r['g'].simplify(4)
+    if w > 40: # never quite the same width
+        n = max(2, int(g.length/90)); pt = [g.interpolate(i/n, normalized=True) for i in range(n+1)]; ws = [w/2*(1+.16*math.sin(p.x/310+p.y/170)+.09*math.sin(p.x/97-p.y/140)) for p in pt]
+        rv.append(shapely.union_all([shapely.union_all([a.buffer(x), c.buffer(y)]).convex_hull for a, c, x, y in zip(pt, pt[1:], ws, ws[1:])]))
+    else: rv.append(g.buffer(w/2))
+    if b > w: sand.append(g.buffer(b/2))
+still = shapely.union_all([r['g'] for r in wat if r['subtype'] != 'river' and r['g'].geom_type in ('Polygon', 'MultiPolygon') and r['class'] != 'swimming_pool'] or [Polygon()])
+river = shapely.union_all(rv or [Polygon()]).difference(still.buffer(1)); shapely.prepare(river); deep = river.buffer(9); shapely.prepare(deep)
+
 # ---------- roads ----------
 CL = {'trunk':(0,12,10),'primary':(1,13,9.5),'secondary':(2,10,8),'tertiary':(3,9,7),'unclassified':(4,6.5,5.5),
       'residential':(5,5.6,5),'living_street':(5,4.8,4.6),'service':(5,4.8,4.6),'unknown':(5,4.6,4.4)}
-nodes, npos, raw = {}, [], []
+nodes, npos, raw, dry = {}, [], [], []
 def nid(c, p):
     if c not in nodes: nodes[c] = len(npos); npos.append(p)
     return nodes[c]
@@ -49,11 +75,17 @@ for r in rows('segment'):
     if r['subclass'] == 'link': w = 6
     if (r['g'].length < 25 and r['class'] == 'unknown'): continue
     br = [b['between'] or [0, 1] for b in r['road_flags'] or [] if 'is_bridge' in b['values']]
+    if river.intersects(g): # a road over a river gets a bridge also where the map data has none; paths stop at the bank
+        for z in getattr(g.intersection(deep), 'geoms', [g.intersection(deep)]):
+            if z.geom_type != 'LineString' or z.length < 1: continue
+            a, b = sorted(g.project(Point(c), normalized=True) for c in (z.coords[0], z.coords[-1]))
+            if k == 5 and not any(x < b and y > a for x, y in br): dry.append((r['id'], a, b))
+            else: br.append([a, b])
     cs = sorted((c['at'], c['connector_id']) for c in r['connectors'])
     for (a, ca), (b, cb) in zip(cs, cs[1:]):
         if b-a < 1e-6: continue
         # split again where a bridge starts or ends
-        cuts = sorted({a, b, *[x for q in br for x in q if a+1e-3 < x < b-1e-3]})
+        cuts = sorted({a, b, *[x for q in br+[d[1:] for d in dry if d[0] == r['id']] for x in q if a+1e-3 < x < b-1e-3]})
         for i, (p, q) in enumerate(zip(cuts, cuts[1:])):
             l = shapely.ops.substring(g, p, q, normalized=True)
             if l.length < .3 or not l.intersects(area): continue
@@ -66,19 +98,23 @@ for r in rows('segment'):
                 if Point(z.coords[-1]).distance(Point(l.coords[-1])) > .01: kb = (r['id'], 'cut', q)
                 l = z
             A = nid(ka, l.coords[0]); B = nid(kb, l.coords[-1])
-            m = (p+q)/2; isb = any(x <= m <= y for x, y in br)
+            m = (p+q)/2
+            if any(i == r['id'] and x < m < y for i, x, y in dry): continue
+            isb = any(x <= m <= y for x, y in br)
             pts = list(l.coords)
             if one < 0: A, B, pts = B, A, pts[::-1]
             raw.append(dict(a=A, b=B, p=pts, k=k, w=w, o=int(bool(one)), n=r['n'] or '', br=isb))
 print('edges', len(raw))
-# largest connected part only
+# largest connected part only (in a district every part with more than 6 km of road)
 par = list(range(len(npos)))
 def f(x):
     while par[x] != x: par[x] = par[par[x]]; x = par[x]
     return x
 for e in raw: par[f(e['a'])] = f(e['b'])
-top = collections.Counter(f(e['a']) for e in raw).most_common(1)[0][0]
-raw = [e for e in raw if f(e['a']) == top]
+big = collections.Counter()
+for e in raw: big[f(e['a'])] += LineString(e['p']).length
+top = {big.most_common(1)[0][0]} | {k for k, v in big.items() if WIDE and v > 6000}
+raw = [e for e in raw if f(e['a']) in top]
 # bridge heights: rise from the ends of each bridge, at most 6.6 m
 adj = collections.defaultdict(list)
 for i, e in enumerate(raw): adj[e['a']].append(i); adj[e['b']].append(i)
@@ -153,10 +189,12 @@ def poly(g, tol=.8):
         out.append([c]+[[int(round(v*5)) for q in list(h.coords)[:-1] for v in q] for h in p.interiors if Polygon(h).area > 60])
     return out
 water, wg = [], []
-for r in rows('water'):
-    if r['g'].geom_type in ('Polygon', 'MultiPolygon') and r['g'].intersects(area) and r['class'] != 'swimming_pool':
+for r in wat:
+    if r['subtype'] != 'river' and r['g'].geom_type in ('Polygon', 'MultiPolygon') and r['g'].intersects(area) and r['class'] != 'swimming_pool':
         water.append([r['n'] or '', poly(r['g'])]); wg.append(r['g'])
+for q in cut(river.intersection(area.buffer(150)).simplify(2)): water.append(['', poly(q, .5), 1])
 green, gg = [], []
+for q in cut(shapely.union_all(sand or [Polygon()]).intersection(area.buffer(150)).simplify(2)): green.append([3, '', poly(q, .5)])
 KIND = {'park':0,'garden':0,'horticulture':0,'recreation':1,'education':2,'medical':2,'cemetery':0,'grass':0}
 for t in ('land_use', 'land'):
     for r in rows(t):
@@ -212,7 +250,7 @@ def clear(r, dep=0):
 B = []; tot = 0
 for r in rows('building'):
     g = r['g']
-    if g.area < 14 or not area.contains(g.centroid): continue
+    if g.area < (20 if WIDE else 14) or not area.contains(g.centroid): continue
     c = g.centroid
     if wu.contains(c) or rl.intersects(g): continue
     tot += 1
@@ -229,9 +267,10 @@ for r in rows('building'):
     kind = 1 if shop else 0
     if any(k == 2 and q.contains(c) for k, q in gg): kind = 2
     elif A > 900: kind = 3 if not shop else 1
+    if WIDE: fl = min(fl, 3 if A > 500 else 2, 9 if shop or rnd.random() > .6 else 1) # villages are low
     for q in ps:
         for z in clear(q):
-            if z[2]*z[3] > 9: B.append((*z, min(15, int(fl)), kind))
+            if z[2]*z[3] > (12 if WIDE else 9) and not river.intersects(rp(z)): B.append((*z, min(15, int(fl)), kind))
 print('buildings', tot, 'boxes', len(B))
 CH = 200; nx, nz = math.ceil(2*HX/CH), math.ceil(2*HZ/CH)
 def ck(b): return min(nz-1, max(0, int((b[1]+HZ)/CH)))*nx+min(nx-1, max(0, int((b[0]+HX)/CH)))
@@ -241,6 +280,8 @@ cnt = np.zeros(nx*nz, '<u2')
 for b in B: cnt[ck(b)] += 1
 a = np.array(B); an = np.mod(a[:, 4], math.pi)
 cols = [np.round((a[:, 0]+HX)/(2*HX)*65535).astype('<u2'), np.round((a[:, 1]+HZ)/(2*HZ)*65535).astype('<u2')]
+if WIDE: # counted from the corner of each 200 m square, because two bytes are too coarse for a whole district
+    K = np.array([ck(b) for b in B]); cols = [np.clip(np.round((a[:, 0]+HX-(K % nx)*CH)*256), 0, 65535).astype('<u2'), np.clip(np.round((a[:, 1]+HZ-(K//nx)*CH)*256), 0, 65535).astype('<u2')]
 dims = np.clip(np.round(a[:, 2:4]*4), 1, 255).astype('u1')
 with open(f'{OUT}/buildings.bin', 'wb') as fo:
     fo.write(np.array([len(B)], '<u4').tobytes()); fo.write(cnt.tobytes())
@@ -256,4 +297,4 @@ with open(f'{OUT}/roads.bin', 'wb') as fo:
     w = lambda a, t: fo.write(np.asarray(a).astype(t).tobytes())
     w([nn, ne, len(P), len(hs)], '<u4'); w(fx[:, 0], '<i4'); w(fx[:, 1], '<i4'); w([e[0] for e in EO], '<u2'); w([e[1] for e in EO], '<u2'); w([e[5] for e in EO], '<u2')
     w(P[:, 0], '<i2'); w(P[:, 1], '<i2'); w([e[2] | e[4] << 3 | (len(e) > 7) << 4 for e in EO], 'u1'); w([e[3] for e in EO], 'u1'); w(list(map(len, st)), 'u1'); w(hs, 'u1')
-json.dump(dict(hx=round(HX, 2), hz=round(HZ, 2), ch=CH, nx=nx, nz=nz, lon0=LON0, lat0=LAT0, kx=round(KX, 2), kz=KZ, names=names, water=water, green=green, rail=RL), open(f'{OUT}/map.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump(dict(**({'rel': 1} if WIDE else {}), hx=round(HX, 2), hz=round(HZ, 2), ch=CH, nx=nx, nz=nz, lon0=LON0, lat0=LAT0, kx=round(KX, 2), kz=KZ, names=names, water=water, green=green, rail=RL), open(f'{OUT}/map.json', 'w'), separators=(',', ':'), ensure_ascii=False)

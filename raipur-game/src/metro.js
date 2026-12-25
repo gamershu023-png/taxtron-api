@@ -14,7 +14,7 @@ const FONT = '"Baloo 2", "Noto Sans Devanagari", system-ui, sans-serif', TEAL = 
 
 export class Metro {
   constructor(W, scene) {
-    this.W = W; this.scene = scene; this.segs = new Map(); this.piers = new Map(); this.o = new THREE.Object3D();
+    this.W = W; this.scene = scene; this.segs = new Map(); this.piers = new Map(); this.o = new THREE.Object3D(); if (!STOPS[W.reg.id]) { this.l = []; this.stn = []; this.trains = []; this.len = 0; this.near = this.update = () => {}; return; } // no line on this map
     const P = STOPS[W.reg.id].map((id) => W.places.find((p) => p.id === id)); this.course([W.places.find((p) => p.id === 'gate'), ...P]); this.stations(P); this.clear(); this.boards();
     this.trains = []; const L = this.len, n = 3; for (let i = 0; i < n; i++) { this.trains.push(this.train(1, L * (i + .3) / n), this.train(-1, L * (i + .7) / n)); }
     const mk = (cab) => {

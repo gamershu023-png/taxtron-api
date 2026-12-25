@@ -2,9 +2,10 @@
 
 A free 3D driving game on the real roads of Raipur, Bhilai and Durg. Runs in the browser, no server code.
 
-- `src/` the game (Three.js). `world.js` builds the city near the player, `sim.js` drives everything, `main.js` holds jobs, screens and the loop, `places.js` the two maps (`REGIONS`) with their places, shops, bus stops and race, `sites.js` builds the malls, gates, school, statue, temple, steel plant and the gate between the maps, `people.js` riders, walkers and animals, `life.js` coins, birds and tyre marks, `extra.js` the rain, the train, the radio and the traffic lights, `post.js` the last picture step on stronger devices.
-- `data/` the map of Raipur (21 x 14 km) and `data/bhilai/` the map of Bhilai and Durg (16 x 14 km). Each has `map.json` (names, water, parks, railway), `roads.bin` and `buildings.bin` (8 bytes a box). Only one map is loaded at a time. The files stay packed in memory: streets and buildings are unpacked in 200 m squares when the player comes near, and squares far behind are dropped.
-- `build-map.py <parquet folder> <out folder> <west,south,east,north>` makes them from Overture Maps extracts (release 2026-12-16.0: segment, building, water, land_use, land), taken from the public `overturemaps-us-west-2` bucket for 81.20-81.80 E, 21.12-21.34 N. Raipur is `81.548,21.177,81.752,21.302`, Bhilai and Durg `81.262,21.131,81.42,21.256`. Needs pyarrow, shapely, numpy.
+- `src/` the game (Three.js). `world.js` builds the city near the player, `sim.js` drives everything, `main.js` holds jobs, screens and the loop, `places.js` the six maps (`REGIONS`) with their places, shops, bus stops and race, `sites.js` builds the malls, gates, school, statue, temple, steel plant and the gate between the maps, `people.js` riders, walkers and animals, `life.js` coins, birds and tyre marks, `extra.js` the rain, the train, the radio and the traffic lights, `post.js` the last picture step on stronger devices.
+- `data/` the map of Raipur (21 x 14 km), and one folder for each other map: `bhilai/`, `naya/` (Naya Raipur), `nandgaon/` (Rajnandgaon), `rraipur/` and `rdurg/` (the rest of the two districts, about 70 x 77 km each). Each has `map.json` (names, water, parks, railway), `roads.bin` and `buildings.bin` (8 bytes a box). Only one map is loaded at a time. The files stay packed in memory: streets and buildings are unpacked in 200 m squares when the player comes near, and squares far behind are dropped.
+- `areas.json` has the bounds of the maps and the outlines of the two districts. The game (`src/areas.js`) and the map builder both read it.
+- `build-map.py <parquet folder> <out folder> <area id>` makes the maps from Overture Maps extracts (release 2026-12-16.0: segment, building, water, land_use, land), taken from the public `overturemaps-us-west-2` bucket for 80.9-82.2 E, 20.75-21.8 N. Needs pyarrow, shapely, numpy.
 - `src/boot.js` runs first: it picks the map, downloads game and map (tries again when a download breaks or hangs, waits when there is no network), then opens `main.js`, which takes the files from `window.RAIPUR`. `src/again.js` starts `boot.js` or the stylesheet again if one of these was refused.
 - `build.mjs` writes `guard/raipur/`; with a folder name it writes a stand-alone copy there.
 
@@ -13,6 +14,21 @@ What is a guess: most building heights, all colours, shops, trees, parked vehicl
 
 Map data © OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings, Microsoft. The files in `data/` are a database derived from it and are available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one exception is the public bust of Deendayal Upadhyaya at Gole Chowk, DD Nagar: 3 m round, 1 m high platform with grass, as described by a local), nothing taken from another game.
+
+## Six maps
+
+- The menu shows two districts with three areas each (`DISTRICTS`): Raipur, Naya Raipur, rural Raipur; Bhilai-Durg, Rajnandgaon, rural Durg. Rajnandgaon is a district of its own; it is listed under Durg because the owner asked for it.
+- `zone()` in `main.js` asks `areaAt()` which map a point belongs to. When that changes on the road, `travel(to, 'drive')` keeps the position in degrees, heading, speed and vehicle in `sessionStorage.go`, and the other map puts the player on the same road. The rural maps keep a 700 m rim inside each town for this. Test: `tools/xo.js`.
+- In the rural maps building positions count from the corner of their 200 m square (`rel` in `map.json`), houses are low, small ones get tiled roofs, and footpaths and lamps are only built where houses stand close together (`town()`).
+- Village names are only used where the name stands in the map data at that place. The gates with the towns' names, temples and hospital blocks are our own drawings.
+
+## Rivers
+
+The map data has the Kharun, Shivnath and Mahanadi mostly as a line. `WID` in `build-map.py` gives them a width (a guess: 92 m of water for the Kharun, 120 m for the Shivnath, 330 m for the Mahanadi in a sand bed). A road that crosses gets a bridge also where the data has none; paths end at the bank. Rivers are cut into 600 m pieces and get reeds, ponds get steps (`banks()`).
+
+## Underground metro
+
+`src/under.js`, an imagined line like the one above the road: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur (`LINE`). `mouth()` builds the way in; hall, tunnel and train are far below the ground and only exist while the hero is there. A leg of the line is always 840 m long in the game; half way the hall behind is taken away and the next one built, or the next map opens (`sessionStorage.under`). The wall paintings are our own. Test: `tools/ux.js`.
 
 ## Old shops
 Positions from Overture places; ages from public pages, December 2026. No shop has paid for or asked for this.
@@ -39,7 +55,7 @@ Positions of City Center Mall (Pandri), Lalganga Shopping Mall, D Mart and two V
 
 Jaistambh follows [Jaistambh Chowk, Raipur 2018](https://commons.wikimedia.org/wiki/File:Jaistambh_Chowk,_Raipur_2018.png) on Wikimedia Commons, used only to look at; the picture is not in the game. The town clock at Ghadi Chowk follows its description on Wikipedia (about 50 feet, a six-foot clock, a bell turret); its colours are a guess. Its hands show India time and its tune is our own.
 
-The gate stands on Ring Road past Tatibandh. Driving through it opens the Bhilai-Durg map at its Raipur side, and the other way round. The stretch between the two maps (Charoda, Kumhari) is left out.
+The gate stands on Ring Road past Tatibandh. The road behind it leads to Kumhari, Charoda and Bhilai on the rural map of Durg.
 
 ## Colonies, campuses and the statue
 
