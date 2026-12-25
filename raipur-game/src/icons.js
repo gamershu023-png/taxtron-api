@@ -8,9 +8,9 @@ const I = {
 }; I.metro = I.mouth = I.mrace; I.rail = ['M7 3h10a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM5 10h14M12 3v7M8 18l-2.5 3.5M16 18l2.5 3.5M8.3 14h.01M15.7 14h.01'];
 /** Puts a drawing in front of every tile that has one. */
 export function icons(root) { root.querySelectorAll('.jobs button,.two button,.mt').forEach((b) => { const i = I[b.dataset.job || b.dataset.do]; if (!i || b.querySelector('.ic')) return; const [d, ...c] = i; b.insertAdjacentHTML('afterbegin', `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>${c.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</svg>`); }); }
-/** The logo of the page on a picture: left, top, width and the colour of the letters. */
-export function logo(x, X, Y, w, col) {
-  const put = (id, c) => { for (const e of document.querySelectorAll(`#${id} *`)) { const a = (n) => +e.getAttribute(n); x.fillStyle = e.getAttribute('fill') || c; if (e.tagName === 'path') x.fill(new Path2D(e.getAttribute('d'))); else if (e.tagName === 'rect') x.fillRect(a('x'), a('y'), a('width'), a('height')); else if (e.tagName === 'circle') { x.fillStyle = e.getAttribute('fill') || e.parentNode.getAttribute('fill'); x.beginPath(); x.arc(a('cx'), a('cy'), a('r'), 0, 7); x.fill(); } } };
+/** The logo of the page on a picture: left, top, width and the colours of the two names. */
+export function logo(x, X, Y, w, col, sub = '#ffc21a') {
+  const put = (id, c) => { for (const e of document.querySelectorAll(`#${id} *`)) { const a = (n) => +e.getAttribute(n); x.fillStyle = e.getAttribute('fill') || (e.closest('.l2') ? sub : c); if (e.tagName === 'path') x.fill(new Path2D(e.getAttribute('d'))); else if (e.tagName === 'rect') x.fillRect(a('x'), a('y'), a('width'), a('height')); else if (e.tagName === 'circle') { x.fillStyle = e.getAttribute('fill') || e.parentNode.getAttribute('fill'); x.beginPath(); x.arc(a('cx'), a('cy'), a('r'), 0, 7); x.fill(); } } };
   x.save(); x.translate(X, Y); x.scale(w / 3380, w / 3380); x.translate(140, 1070); put('logo', col); x.translate(560, -634); x.scale(.92, .92); put('auto', col); x.restore();
 }
 /** A black and yellow kerb, w long and h high. */

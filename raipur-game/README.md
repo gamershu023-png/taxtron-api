@@ -26,9 +26,26 @@ Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one ex
 - In the rural maps building positions count from the corner of their 200 m square (`rel` in `map.json`), houses are low, small ones get tiled roofs, and footpaths and lamps are only built where houses stand close together (`town()`).
 - Village names are only used where the name stands in the map data at that place. The gates with the towns' names, temples and hospital blocks are our own drawings.
 
+- `areas.json` holds the borders. Greater Raipur (Kumhari, Amleshwar, Birgaon) is on the Raipur map; Bhilai 3, Charoda and Utai are on the Bhilai map; Naya Raipur has its own planning area. Checked against Wikipedia's pages on the Raipur Metropolitan Region, Bhilai, Nava Raipur and the urban local bodies of Chhattisgarh.
+- `src/cover.js` keeps the last view on the screen while the next map opens; `fetchOn()` in `main.js` downloads that map's files when the player comes near its border.
+
 ## Rivers
 
-The map data has the Kharun, Shivnath and Mahanadi mostly as a line. `WID` in `build-map.py` gives them a width (a guess: 92 m of water for the Kharun, 120 m for the Shivnath, 330 m for the Mahanadi in a sand bed). A road that crosses gets a bridge also where the data has none; paths end at the bank. Rivers are cut into 600 m pieces and get reeds, ponds get steps (`banks()`).
+`get-water.py` takes the real course and width of the Kharun, Shivnath, Mahanadi and the smaller rivers from ESA WorldCover 2021 (© ESA WorldCover project, CC BY 4.0, contains modified Copernicus Sentinel data); `build-map.py` turns it into water and banks and falls back to a guessed width where the picture shows no water. A road that crosses gets a bridge also where the data has none; paths end at the bank. Rivers get reeds, ponds get steps (`banks()`).
+
+## Shops along the main roads
+
+`build-shops.py` picks up to three shops per kilometre of main road from Overture Places (open data) and puts the names on the nearest houses as plain signs. Which house is a guess; where the data lists no shop the road stays without. `src/shops.js` draws the signs and the marks on the map (from a certain zoom).
+
+## Railway
+
+- `build-rail.py <overture folder> data` writes the lines and stations into every `map.json`; run it after `build-map.py` and `build-shops.py`. Lines are routes over the real joined tracks: Rajnandgaon to Tilda Neora, Raipur to Arang Mahanadi, Mandir Hasaud to Rajim, Durg to Risama, Durg to Marauda.
+- `src/railway.js` has the class `Railway`: platforms, name boards, "next train" boards, masts, girders over rivers, level crossings (gates close about 9 s before a train) and the trains. `Line` has the same interface as the metro, so `getOn`, `entrain` and the station bar in `main.js` serve both. A trip goes on over the map border.
+- Station places and names are real; how they look and when trains run is made up. A waiting passenger never waits much longer than a minute (`soon`). Tests: `tools/rl1.js` to `rl3.js`, `tools/rx.js`.
+
+## Villages and Naya Raipur
+
+`src/village.js`: temples, ponds, wells, squares and name boards in the villages. `src/modern.js`: Naya Raipur's wide roads, glass offices, bus lanes; its towers are imagined. `src/details.js`: small things on all six maps.
 
 ## Underground metro
 
@@ -110,7 +127,7 @@ About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of 
 
 - `src/metro.js`. The line is imagined: no metro runs in Raipur, Bhilai or Durg (one is planned). The station bar, the menu button, the boarding message and the station signs say so. Keep that wording until a real line opens.
 - `STOPS` lists the stations by place id. The course follows the main roads between them, moves to the middle of double roads and is smoothed when the game opens. Pillars stand off the road; where the middle is taken, two pillars carry a beam. Buildings that would touch the deck get fewer floors.
-- The line joins the two maps. Station 0 on both maps is the one towards the other city; from there the track runs over the gate and about 900 m out of the map, so its end is never seen. When a passenger's train passes the gate, `travel()` keeps the ride in `sessionStorage.metro`, the page opens the other map, and `Metro.arrive()` brings the train in over the gate there.
+- The line runs through all six maps. Where it leaves a map, the track goes on about 900 m past the border, so its end is never seen. When a passenger's train passes the gate, `travel()` keeps the ride in `sessionStorage.metro`, the page opens the other map, and `Metro.arrive()` brings the train in over the gate there.
 - Deck, pillars and stations are made in 120 m pieces near the player. After changing `STOPS` or the map, check that no piece of the line meets a building and that every station has a stair tower (`tools/mt4.js` in the project files).
 
 ## Gardens and lakes
@@ -141,7 +158,7 @@ The day button goes through `TIMES` in `sky.js`: morning, evening, night, rain, 
 
 ## Logo
 
-Our own: the head line of रइपुरिहा is a black and yellow kerb with an auto driving on it. `art/make.py` draws it (letters from Baloo 2, open font licence) as SVG; `#logo` and `#auto` in `index.html` are the same drawing; `art/og.js` makes the icons and the link picture. `src/icons.js` has the small drawings on the menu tiles.
+Our own, with the second name छत्तीसगढ़िया सफर below: the head line of रइपुरिहा is a black and yellow kerb with an auto driving on it. `art/make.py` draws it (letters from Baloo 2, open font licence) as SVG; `#logo` and `#auto` in `index.html` are the same drawing; `art/og.js` makes the icons and the link picture. `src/icons.js` has the small drawings on the menu tiles.
 
 ## Folk dance
 
