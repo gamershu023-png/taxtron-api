@@ -55,16 +55,40 @@ for r in pq.read_table(f'{SRC}/place.parquet').to_pylist():
     if not t or not (lon[0] < b['xmin'] < lon[1] and lat[0] < b['ymin'] < lat[1]) or r['confidence'] < .3: continue
     n = tidy((r['names'] or {}).get('primary') or '')
     if n: x, z = at(b['xmin'], b['ymin']); cand.append([r['confidence']+LIKE[t]-(.3 if BRAND.search(n) else 0), n, x, z, t])
-cand.sort(key=lambda c: (-c[0], c[1])); got = []; chain = collections.Counter(); used = set(); cell = collections.defaultdict(list)
+# Schools, hospitals, police stations and places of worship: [words the name must have, metres between two of a kind]
+PRAY = ('temple', 'gurud', 'church', 'masjid')
+PUB = {'school': (r'school|vidyalaya|vidya mandir|college|university|convent', 520), 'hosp': (r'hospital|nursing home|health cent|medical college', 520), 'police': (r'police|thana|kotwali', 700), 'gurud': (r'gurudwara|gurdwara', 300), 'masjid': (r'masjid|mosque', 420), 'church': (r'church|cathedral', 420), 'temple': (r'mandir|temple|मंदिर|dham\b', 480)}
+KINDS = {'school': 'place_of_learning high_school elementary_school college_university middle_school', 'hosp': 'hospital', 'police': 'police_station', 'temple': 'hindu_place_of_worship christian_place_of_worship', 'church': 'christian_place_of_worship', 'gurud': 'place_of_worship hindu_place_of_worship', 'masjid': 'muslim_place_of_worship'}
+NOPE = re.compile(r"\bdr\b|doctor|narayana (health|hospitals)|specialist|surgeon|dental|clinic|blood bank|coaching|classes|computer|play ?school|driving|academy|society|parishad|hostel|office|cell\b|training|control room|branch|driver|property|jewel|motor|ground|chowk|road|\||old age|pet |veterinary|animal|sir\b|closed|test|department|alumni|student|journal|main gate", re.I)
+def neat(n):
+    n = re.sub(r'\s+', ' ', re.sub(r'\(.*?\)|["“”*]', ' ', n)).strip(' .'); n = re.sub(r'^Police Station ?[-:, ]+ ?(.+)$', r'\1 Police Station', n, flags=re.I); n = re.sub(r'\bGovernment\b', 'Govt', n, flags=re.I); n = re.sub(r'\b(Senior|Higher) Secondary\b', 'HS', n, flags=re.I); n = re.sub(r'\bMultispecial\w+ ', '', n, flags=re.I)
+    if NOPE.search(n) or re.search(r'\d{3}|www', n): return None
+    n = re.split(r'\s*[,|/:]|\s+[-–]\s+| in | at | near ', n)[0].strip(); n = re.sub(r'\s+(raipur|bhilai|durg|rajnandgaon|naya|chhattisgarh|c\.?g\.?)$', '', n, flags=re.I)
+    if n.isupper() or n.islower(): n = ' '.join(w if len(w) < 4 and w.isupper() else w.capitalize() for w in n.split())
+    return n if 6 <= len(n) <= 32 and re.fullmatch(r"[A-Za-z0-9 &'.\-\u0900-\u097f]+", n) and len(n.split()) > 1 else None
+def public():
+    out = []
+    for r in pq.read_table(f'{SRC}/place.parquet').to_pylist():
+        b = r['bbox']; c = r['basic_category']; nm = (r['names'] or {}).get('primary') or ''
+        if not (lon[0] < b['xmin'] < lon[1] and lat[0] < b['ymin'] < lat[1]) or r['confidence'] < .4: continue
+        for t in ('gurud', 'masjid', 'church', 'temple', 'police', 'hosp', 'school'):
+            if c in KINDS[t].split() and re.search(PUB[t][0], nm, re.I):
+                n = neat(nm)
+                if n and re.search(PUB[t][0], n, re.I): x, z = at(b['xmin'], b['ymin']); out.append([r['confidence'], n, x, z, t])
+                break
+    return sorted(out, key=lambda c: (c[4] not in ('gurud', 'masjid', 'church', 'police'), -c[0], c[1]))
+cand.sort(key=lambda c: (-c[0], c[1])); got = []; chain = collections.Counter(); used = set(); cell = collections.defaultdict(list); spots = []
 key = lambda n: ' '.join(re.sub(r'[^a-z ]', '', n.lower()).split()[:2]) or n
-for sc, n, x, z, t in cand:
-    p = Point(x, z); i = min(mt.query(p, 'dwithin', 48), key=lambda i: main[i][0].distance(p)-main[i][3]/20, default=None) if len(mt.query(p, 'dwithin', 48)) else None
+for sc, n, x, z, t in cand + public():
+    p = Point(x, z); i = min(mt.query(p, 'dwithin', 60 if t in PUB else 48), key=lambda i: main[i][0].distance(p)-main[i][3]/20, default=None) if len(mt.query(p, 'dwithin', 60 if t in PUB else 48)) else None
     if i is None: continue
     l, k, _, w = main[i]; q = l.interpolate(l.project(p)); c = (int(q.x//GAP), int(q.y//GAP))
-    if any(math.hypot(q.x-a, q.y-b) < GAP for u in (-1, 0, 1) for v in (-1, 0, 1) for a, b in cell[c[0]+u, c[1]+v]): continue
-    if chain[key(n)] >= (3 if t in ('fuel', 'bank') else 2): continue
+    if t in PUB:
+        if any(math.hypot(q.x-a, q.y-b) < (PUB[t][1] if k == t else PUB[t][1]*.35 if k in PUB else 55) for a, b, k in spots): continue
+    elif any(math.hypot(q.x-a, q.y-b) < GAP for u in (-1, 0, 1) for v in (-1, 0, 1) for a, b in cell[c[0]+u, c[1]+v]): continue
+    if chain[key(n)] >= (9 if t in PUB else 3 if t in ('fuel', 'bank') else 2): continue
     best = None
-    for h in ht.query(p, 'dwithin', 24):
+    for h in [] if t in PRAY else ht.query(p, 'dwithin', 24):
         if h in used: continue
         X, Z, W, D, a = H[h]; ca, sa = math.cos(a), math.sin(a)
         for nx_, nz_, half, L in ((ca, sa, W/2, D), (-ca, -sa, W/2, D), (-sa, ca, D/2, W), (sa, -ca, D/2, W)):
@@ -81,6 +105,7 @@ for sc, n, x, z, t in cand:
         d = q.distance(p) or 1; sx, sz = (x-q.x)/d, (z-q.y)/d; r = w/20+3.4; bx, bz = q.x+sx*r, q.y+sz*r
         if d < 2 or any(R[m][0].distance(Point(bx, bz)) < R[m][3]/20+1 for m in allr.query(Point(bx, bz), 'dwithin', 12)) or len(ht.query(Point(bx, bz), 'dwithin', 1.6)): continue
         o = [n, round(bx, 1), round(bz, 1), round(math.atan2(-sx, -sz), 2), 0, t]
-    chain[key(n)] += 1; cell[c].append((q.x, q.y)); got.append(o)
+    chain[key(n)] += 1; spots.append((q.x, q.y, t)); got.append(o)
+    if t not in PUB: cell[c].append((q.x, q.y))
 km = sum(r[0].length for r in main)/1000; M['shops'] = sorted(got, key=lambda o: (o[1]//CH, o[2])); json.dump(M, open(f'{OUT}/map.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 near = sum(1 for o in got if o[4]); print(ID, 'shops', len(got), 'on houses', near, 'main road km', round(km), collections.Counter(o[5] for o in got))

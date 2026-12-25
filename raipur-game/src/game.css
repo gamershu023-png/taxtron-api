@@ -10,7 +10,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 h1,h2{margin:0;font-weight:700;line-height:1}
 #load{position:fixed;inset:0;z-index:20;display:grid;place-content:center;gap:14px;text-align:center;background:var(--yel)}
 #load h1{font-size:clamp(56px,16vw,110px);color:var(--red)}
-#load p{margin:0;font-size:18px;max-width:320px}
+#load p{margin:0 auto;text-align:center;font-size:18px;max-width:320px}
 #bar{height:10px;width:min(300px,70vw);background:var(--ink);margin:auto;padding:2px}
 #bar i{display:block;height:100%;width:3%;background:var(--pap);transition:width .2s}
 #retry{display:block;margin:6px auto 0;padding:14px 34px;background:var(--red);color:#fff;font-weight:700;font-size:24px;line-height:1.15}#retry small{display:block;font-size:14px;font-weight:500}

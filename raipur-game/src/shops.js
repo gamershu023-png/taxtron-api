@@ -1,32 +1,38 @@
 // Real shops along the main roads. Names and spots come from open business listings (build-shops.py); the house a shop
-// gets, its colours and the look of its board are guesses. Plain letters, no logos, no sponsors.
+// gets, its colours and the look of its board are guesses. Plain letters, no logos, no sponsors. What the building looks
+// like (a pump, a sweet shop, a bank) is in fronts.js.
 import * as THREE from 'three';
-import { FONT, LITE, canvas, ctex, rgb } from './geo.js';
+import { FONT, canvas, ctex, rgb } from './geo.js';
+import { LOOK, arrange, dress, lookOf } from './fronts.js';
+import { cellOf, goodsTex, markOf } from './goods.js';
 
-const KIND = { food: ['खाना', 'Food', '#a3271c', '#fff1cf'], sweet: ['मिठाई, किराना', 'Sweets, groceries', '#c2571a', '#fff6dc'], cloth: ['कपड़ा, जेवर', 'Clothes, jewellery', '#7a1f52', '#ffe9f2'], tech: ['मोबाइल, बिजली', 'Mobiles, electronics', '#17457f', '#e9f3ff'], med: ['दवाई', 'Medicines', '#1b6f4a', '#f0fff4'], home: ['घर के समान', 'Hardware, home', '#5a4420', '#fff0c9'], fuel: ['पेट्रोल', 'Petrol', '#1d2f52', '#ffd34d'], bank: ['बैंक', 'Bank', '#f1ecdd', '#20386b'], book: ['किताब, छपाई', 'Books, printing', '#30506b', '#fdf3d0'], auto: ['गाड़ी', 'Cars and bikes', '#23262b', '#ffcf3f'], shop: ['दुकान', 'Shop', '#f3c62c', '#4a1410'], stay: ['होटल', 'Hotel', '#3b2a5e', '#ffe6a6'], show: ['मॉल, सिनेमा', 'Mall, cinema', '#0f5a63', '#eafcff'], farm: ['खेती, पसु', 'Farm and pets', '#3e6b22', '#f7ffe0'] };
-const CW = 512, RH = 96, BLUE = ['#1c4f8c', '#ffffff'], POST = rgb('#7d858a'), BACK = rgb('#4a4f55'), PUMP = rgb('#e9e6dc'), ROOF = rgb('#e8e4d8');
+const OWN = ['school', 'hosp', 'police', 'temple', 'gurud', 'church', 'masjid'], up = ([x, z], y) => [x, y, z], CW = 512, RH = 96, BLUE = ['#1c4f8c', '#ffffff'], POST = rgb('#7d858a'), BACK = rgb('#4a4f55');
 
-/** The shops of a map, sorted by the 200 m square they stand in. */
+/** The shops of a map. `look` is what the name says it sells. */
 export function readShops(W) {
-  const m = W.map, by = new Map(), all = (m.shops || []).map(([n, x, z, a, w, t]) => ({ hi: n, en: `${KIND[t][0]} · ${KIND[t][1]}`, x, z, a, w, t, shop: 1 }));
-  for (const s of all) { const k = Math.floor((s.z + m.hz) / m.ch) * m.nx + Math.floor((s.x + m.hx) / m.ch); by.get(k)?.push(s) || by.set(k, [s]); }
-  return { all, by };
+  const all = (W.map.shops || []).map(([n, x, z, a, w, t]) => { const look = lookOf(n, t), K = LOOK[look]; return { hi: n, en: `${K[1]} · ${K[2]}`, x, z, a, w, t, look, shop: 1 }; }); return { all, by: new Map(), lots: [] };
+}
+/** Once, when roads, places, metro and railway stand: gives every shop its house or its own ground, then sorts them by the 200 m square they stand in. */
+export function settle(W) {
+  const m = W.map, S = W.shops; S.all = S.all.filter((s) => !OWN.includes(s.t) || !W.places.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 110)); /* the game has its own model there */ arrange(W); S.all = S.all.filter((s) => s.lot || s.house !== undefined || !(W.onRoad(null, s.x, s.z) || W.hit(s.x, s.z, .5)));
+  for (const s of S.all) { const k = Math.floor((s.z + m.hz) / m.ch) * m.nx + Math.floor((s.x + m.hx) / m.ch); S.by.get(k)?.push(s) || S.by.set(k, [s]); }
 }
 /** The house behind a board gets a shop's ground floor. Runs before the houses of the square are built. */
-export function openShops(W, id) {
-  for (const s of W.shops.by.get(id) || []) { s.on = false; if (!s.w) continue; const x = s.x - Math.sin(s.a) * .7, z = s.z - Math.cos(s.a) * .7, B = W.b; for (const i of W.cell(Math.floor(x / 25), Math.floor(z / 25)) || []) { const dx = x - B.x[i], dz = z - B.z[i]; if (B.w[i] < .1 || Math.abs(dx * B.c[i] + dz * B.s[i]) > B.w[i] + .3 || Math.abs(-dx * B.s[i] + dz * B.c[i]) > B.d[i] + .3) continue; if (B.k[i] !== 2) B.k[i] = 1; s.on = true; break; } }
-}
+export function openShops(W, id) { for (const s of W.shops.by.get(id) || []) if (s.house !== undefined && W.b.k[s.house] !== 2) W.b.k[s.house] = 1; }
 /** Boards of one square: all its names stand in one small picture. `P` takes posts and frames. */
-export function boards(W, id, c, P) {
+export function boards(W, id, c, P, D) {
   const rows = [], q = { p: [], uv: [], ix: [] };
   const put = (row, x, y, z, w, h, a, both) => { const S = Math.sin(a), C = Math.cos(a); for (const f of both ? [1, -1] : [1]) { const b = q.p.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { q.p.push(x + C * u * w / 2 * f + S * .06 * f, y + v * h, z - S * u * w / 2 * f + C * .06 * f); q.uv.push((u + 1) / 2, row + 1 - v); } q.ix.push(b, b + 1, b + 2, b, b + 2, b + 3); } };
+  const pics = { p: [], uv: [], ix: [] };
   for (const s of W.shops.by.get(id) || []) {
-    const S = Math.sin(s.a), C = Math.cos(s.a), K = KIND[s.t], r = rows.length; if (W.sites?.near?.(s.x, s.z)) continue; rows.push([s.hi, K[0], K[2], K[3]]);
-    if (s.on) { const w = Math.min(s.w - .3, 7.2), h = Math.max(.72, Math.min(1.15, w * .17)), y = 2.72, x = s.x + S * .55, z = s.z + C * .55; P.box(x - S * .2, y - .06, z - C * .2, w + .16, h + .12, .42, BACK, s.a); put(r, x, y, z, w, h, s.a); continue; }
-    if (s.w || W.onRoad(null, s.x, s.z) || W.hit(s.x, s.z, .5)) { rows.pop(); continue; }
+    const S = Math.sin(s.a), C = Math.cos(s.a), K = LOOK[s.look], r = rows.length, at = (u, o) => [s.x + C * u + S * o, s.z - S * u + C * o]; rows.push([s.hi, K[1], K[3], K[4]]);
+    const face = (e, U, y, w, h) => { const b = pics.p.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const [X, Z] = U(u - .5); pics.p.push(X, y + v * h, Z); pics.uv.push(e[0] + (.004 + u * .992) * e[2], e[1] + (.01 + v * .98) * e[3]); } pics.ix.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+    if (s.lot || s.house !== undefined) dress(W, s, c, P, (k, u, y, o, w, h) => face(cellOf(k), (t) => at(u + t * w, o), y, w, h), (k, u, y, o, w, h, flat) => { const e = markOf(k); if (flat) return face(e, (t) => at(u + t * w, o), y, w, h); for (const q of [1, -1]) face(e, (t) => at(u + q * .06, o - t * w * q), y, w, h); }, D);
+    if (s.sign) { const [u, y, o] = s.sign, [x, z] = at(u, o), w = s.lot === 'fuel' ? 3.7 : 2.8, h = w * .25; if (s.lot === 'fuel') { put(r, ...up(at(0, -3.36), 4.88), 6.4, .72, s.a); P.box(x, y - .06, z, w + .14, h + .12, .08, BACK, s.a); } else { P.box(x, 0, z, .1, y, .1, POST, s.a); P.box(x, y - .05, z, w + .12, h + .1, .08, BACK, s.a); } put(r, x, y, z, w, h, s.a, true); continue; }
+    if (s.lot || s.house !== undefined) { const w = Math.min(s.w - .3, 7.2), h = Math.max(.72, Math.min(1.15, w * .17)), y = 2.72; P.box(...up(at(0, .35), y - .06), w + .16, h + .12, .42, BACK, s.a); put(r, ...up(at(0, .55), y), w, h, s.a); continue; }
     for (const u of [-1.5, 1.5]) P.box(s.x + C * u, 0, s.z - S * u, .1, 3.5, .1, POST, s.a); P.box(s.x, 2.44, s.z, 3.7, .84, .08, BACK, s.a); put(r, s.x, 2.5, s.z, 3.56, .7, s.a, true); c.solids.push(W.solid(s.x, s.z, .5));
-    if (s.t === 'fuel' && !LITE.v) { const x = s.x - S * 11, z = s.z - C * 11; if (W.free(x, z, 5.5, 2)) { for (const u of [-3.4, 3.4]) { const X = x + C * u, Z = z - S * u; P.box(X, 0, Z, .4, 4.6, .4, POST, s.a); P.box(X, 0, Z + .001, 1.5, .22, 2.6, ROOF, s.a); P.box(X + S * .8, .22, Z + C * .8, .8, 1.6, .5, PUMP, s.a); c.solids.push(W.solid(X, Z, 1.1)); } P.box(x, 4.6, z, 10.5, .8, 7, ROOF, s.a); P.box(x, 4.8, z, 10.6, .34, 7.1, rgb('#c4342b'), s.a); } }
   }
+  if (pics.p.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pics.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pics.uv, 2)); g.setIndex(pics.ix); g.computeVertexNormals(); g.computeBoundingSphere(); const t = goodsTex(), o = new THREE.Mesh(g, W.goods ||= new THREE.MeshLambertMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .32 })); W.group.add(o); c.meshes.push(o); }
   for (const [n, x, z, a] of rivers(W, c)) { const [hi, en] = n.split('|'), r = rows.length; rows.push([hi, en, ...BLUE]); for (const u of [-1.3, 1.3]) P.box(x + Math.cos(a) * u, 0, z - Math.sin(a) * u, .1, 3.1, .1, POST, a); P.box(x, 2.24, z, 3.3, .74, .06, BACK, a); put(r, x, 2.3, z, 3.16, .6, a, true); }
   if (!rows.length) return;
   const tex = ctex(canvas(CW, RH * rows.length, (g) => rows.forEach(([t, sub, bg, fg], i) => {

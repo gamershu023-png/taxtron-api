@@ -116,8 +116,8 @@ export function raipurPages({ layout }) {
 </div></section>
 <section><div class="wrap prose g-prose">
   <h2 id="real">What is real and what is made up</h2>
-  <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 650 shops. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
-  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, trees, fields, traffic, both metro lines, the fair and the markets. The heroes and their homes are invented.</p>
+  <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 800 shops, petrol pumps, banks, schools, hospitals and places of worship along the main roads. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
+  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, both metro lines, the fair and the markets. The heroes and their homes are invented.</p>
   <h2 id="questions">Questions</h2>
   <div>${faq(FAQ)}</div>
   <h2 id="press">For newspapers, pages and creators</h2>
@@ -146,7 +146,7 @@ export function raipurPages({ layout }) {
 </div></section>
 <section><div class="wrap prose g-prose">
   <h2 id="asli">क्या असली है, क्या नहीं</h2>
-  <p><strong>असली:</strong> सड़कें और उनके नाम, मकानों की जगह, तालाब, नदियों का रास्ता, रेल लाइन, स्टेशन, नाम वाली जगहें और क़रीब 650 दुकानों के नाम। ये खुले नक्शों से ली गई हैं।</p>
+  <p><strong>असली:</strong> सड़कें और उनके नाम, मकानों की जगह, तालाब, नदियों का रास्ता, रेल लाइन, स्टेशन, नाम वाली जगहें और क़रीब 800 दुकानों के नाम। ये खुले नक्शों से ली गई हैं।</p>
   <p><strong>अंदाज़ा या कल्पना:</strong> मकानों की ऊँचाई और रंग, ज़्यादातर दुकानें, मशहूर जगहों का रूप, पेड़, खेत, दोनों मेट्रो, मेला और बाज़ार।</p>
   <h2 id="sawal">सवाल</h2>
   <div>${faq(FAQ_HI)}</div>
