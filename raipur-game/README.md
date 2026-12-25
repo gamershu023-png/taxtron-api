@@ -60,6 +60,10 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 
 Bodies are made of rings (`MB.tube`): `trunkOn` and `headOn` in `people.js` serve walkers, riders and passengers. Skin and trouser colours differ per person in the shader (`mix` in `paintOnly`). `mirror()` in `geo.js` gives paint and glass a reflection of the sky, the sun and a row of houses, on phones too.
 
+## Cricket
+
+`cricket.js` finds an open round of 17 to 23 m near the hub before any chunk is built, keeps trees off it through `W.open`, and lays a pitch with seven players there. While `cric.on` is true it moves the hero, the bat, the ball and the camera, and `step()` in `main.js` leaves the walking code out. One button: under 0.055 s from the right moment is a six, 0.11 a four, 0.19 a run or two, later than that an edge. Trees on phones use `crownMat()` in `geo.js`: painted leaves on the round crowns with a ragged edge.
+
 ## Goals, jobs and sharing
 
 - `src/goals.js`: three goals a day, picked by the India date, the same for everybody. `did(key, n)` in `main.js` counts them. Progress and the run of days stay on the device.

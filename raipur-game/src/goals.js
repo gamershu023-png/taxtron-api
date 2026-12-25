@@ -6,12 +6,12 @@ const POOL = [
   ['stop', 3, 'मेट्रो म 3 टेसन घूमव', 'Ride the metro for 3 stations'], ['fare', 3, '3 सवारी ला पहुँचावव', 'Drop 3 auto passengers'], ['poha', 4, '4 घर फरा पहुँचावव', 'Deliver to 4 homes'],
   ['paper', 8, '8 घर अखबार फेंकव', 'Throw 8 newspapers'], ['drift', 200, 'ड्रिफ्ट म 200 नंबर लावव', 'Score 200 in the drift job'], ['mrace', 1, 'मेट्रो ला हरावव', 'Beat the metro once'], ['race', 1, 'एक दउड़ पूरा करव', 'Finish a race'],
   ['save', 1, 'एक मरीज ला अस्पताल पहुँचावव', 'Bring a patient to hospital'], ['bus', 3, 'बस म 3 स्टॉप करव', 'Make 3 bus stops'], ['free', 1, 'पुलिस ले बाँचव', 'Get away from the police once'],
-  ['home', 1, 'अपन घर भीतरी जावव', 'Go inside your house'], ['photo', 1, 'एक फोटो लेवव', 'Take a photo'], ['city', 1, 'दूसर सहर जावव', 'Travel to the other city'],
-];
+  ['home', 1, 'अपन घर भीतरी जावव', 'Go inside your house'], ['photo', 1, 'एक फोटो लेवव', 'Take a photo'], ['city', 1, 'दूसर सहर जावव', 'Travel to the other city'], ['six', 3, 'किरकेट म 3 छक्का मारव', 'Hit 3 sixes in cricket', 20813],
+]; // a fifth value is the first day (days since 1970) for a new goal, so that today's three never change half way
 export const EACH = 150, ALL = 500;
 export class Goals {
   constructor(store, day, onDone) {
-    Object.assign(this, { store, day, onDone }); const r = rng(day().n * 104729 + 11), o = POOL.slice(), pick = []; for (let i = 0; i < 6; i++) r(); while (pick.length < 3) pick.push(o.splice(r() * o.length | 0, 1)[0]);
+    Object.assign(this, { store, day, onDone }); const r = rng(day().n * 104729 + 11), o = POOL.filter((g) => !(g[4] > day().n)), pick = []; for (let i = 0; i < 6; i++) r(); while (pick.length < 3) pick.push(o.splice(r() * o.length | 0, 1)[0]);
     this.d = store.get('goals', {}); this.k = day().k; if (this.d.k !== this.k) this.d = { k: this.k, n: [0, 0, 0], run: this.d.last === day().n - 1 ? this.d.run || 0 : 0, last: this.d.last }; this.list = pick;
   }
   get done() { return this.list.filter((g, i) => this.d.n[i] >= g[1]).length; }

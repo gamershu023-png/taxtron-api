@@ -1,6 +1,6 @@
 // The city: reads the map files, answers "what is here?" and builds what is near the player.
 import * as THREE from 'three';
-import { MB, U, rgb, rng, paintOnly, canvas, ctex, LITE, facadeTex, roadTex, groundTex, grassTex, arrayMat, rich, grain, leafMat, FONT } from './geo.js';
+import { MB, U, rgb, rng, paintOnly, canvas, ctex, LITE, facadeTex, roadTex, groundTex, grassTex, arrayMat, rich, grain, leafMat, crownMat, FONT } from './geo.js';
 import * as M from './models.js';
 import { cowMat } from './people.js';
 import { Sites } from './sites.js';
@@ -25,7 +25,7 @@ export class World {
     this.readRoads(roads); this.readBuildings(bin);
     this.water = map.water.flatMap(([n, ps]) => ps.map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { n, r, x0, x1, z0, z1 }; }));
     this.green = map.green.flatMap(([k, n, ps]) => ps.map((p) => ({ k, r: p.map((a) => a.map((v) => v / 5)) })));
-    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.road = arrayMat(q.tex ? roadTex(q.tex > 256 ? 512 : 256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.still = grain(paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }))); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
+    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.crown = !q.leaf && q.tex ? crownMat() : this.plain; this.road = arrayMat(q.tex ? roadTex(q.tex > 256 ? 512 : 256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.still = grain(paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }))); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
     this.wire = new THREE.LineBasicMaterial({ color: 0x1b1b1d, transparent: true, opacity: .75 });
     this.group = new THREE.Group(); scene.add(this.group);
     this.fixed(); this.instancers(); this.landmarks();
@@ -125,7 +125,7 @@ export class World {
 
   // ----- repeated models -----
   instancers() {
-    const T = {}, add = (n, g, max, dist, far) => { const mk = (G) => { const o = new THREE.InstancedMesh(G, G.attributes.uv ? this.leaf : M.SPEC[n] ? this.shiny : this.plain, max); o.frustumCulled = false; o.count = 0; o.receiveShadow = false; o.castShadow = !far && this.q.shadow > 0; this.scene.add(o); return o; }; T[n] = { m: mk(g), dist, max, list: [], far: far && { m: mk(far), dist: this.q.view } }; if (far) T[n].m.castShadow = this.q.shadow > 0; };
+    const T = {}, add = (n, g, max, dist, far) => { const mk = (G) => { const o = new THREE.InstancedMesh(G, G.attributes.uv ? this.leaf : M.SPEC[n] ? this.shiny : /^(t\d|bush)$/.test(n) ? this.crown : this.plain, max); o.frustumCulled = false; o.count = 0; o.receiveShadow = false; o.castShadow = !far && this.q.shadow > 0; this.scene.add(o); return o; }; T[n] = { m: mk(g), dist, max, list: [], far: far && { m: mk(far), dist: this.q.view } }; if (far) T[n].m.castShadow = this.q.shadow > 0; };
     const low = (c1, c2, h) => { const m = new MB(); m.cyl(0, 0, 0, .18, h, rgb('#5d4632'), 4); m.ball(0, h + 1.1, 0, 2, 1.5, 2, rgb(c1), rgb(c2), 6, 4, .3, rng(3)); return m.geo(); };
     const D = this.q.treeNear, tr = (k, c1, c2, h) => this.leaf ? [M.leafyGeo(k), M.leafyGeo(k, true)] : [M.treeGeo(k), low(c1, c2, h)], [a0, b0] = tr(0, '#7f9c3f', '#3c5422', 3), [a1, b1] = tr(1, '#8fae49', '#465f26', 2.4), [a3, b3] = tr(3, '#d9582c', '#6b6a28', 2.7); add('t0', a0, 160, D, b0); add('t1', a1, 160, D, b1); add('t2', M.treeGeo(2), 100, this.q.view * .7); add('t3', a3, 80, D, b3);
     for (const k of ['t0', 't1', 't3']) { T[k].far.max = 700; const o = T[k].far.m; const n = new THREE.InstancedMesh(o.geometry, o.material, 700); n.frustumCulled = false; this.scene.remove(o); this.scene.add(n); T[k].far.m = n; }
