@@ -1,4 +1,4 @@
-// The dams of Dhamtari district. Their lines are real map data; height, gates, colours and the falling water are a sketch.
+// The dams of Dhamtari, Mungeli and Bilaspur districts. Their lines are real map data; height, gates, colours and the falling water are a sketch.
 // The road over Gangrel dam is built like a bridge (CREST in build-map.py), and the wall here follows its height.
 import { LITE, rgb } from './geo.js';
 
@@ -7,7 +7,10 @@ export const DAMS = {
   dhamtari: [{ id: 'gangrel', line: [[81.5606, 20.61695], [81.5782, 20.61695]], gates: [.13, .34, 14], hi: 'गंगरेल बांध', en: 'GANGREL DAM' }],
   nagri: [{ id: 'madam', line: [[81.6640, 20.5411], [81.6655, 20.5417], [81.6664, 20.54205], [81.6682, 20.5427]], h: 5, gates: [.3, .62, 8], hi: 'माडमसिल्ली बांध', en: 'MADAMSILLI DAM' },
     { id: 'sondur', line: [[82.0886, 20.2272], [82.0911, 20.2278], [82.1207, 20.2283]], h: 5.6, gates: [.48, .53, 5], hi: 'सोंढूर बांध', en: 'SONDUR DAM' },
-    { id: 'dudhawa', line: [[81.7564, 20.2946], [81.7561, 20.296], [81.7545, 20.2995], [81.7543, 20.3007], [81.7554, 20.3044], [81.7577, 20.3064], [81.7592, 20.319]], h: 5.6, gates: [.29, .35, 5], hi: 'दुधावा बांध', en: 'DUDHAWA DAM' }]
+    { id: 'dudhawa', line: [[81.7564, 20.2946], [81.7561, 20.296], [81.7545, 20.2995], [81.7543, 20.3007], [81.7554, 20.3044], [81.7577, 20.3064], [81.7592, 20.319]], h: 5.6, gates: [.29, .35, 5], hi: 'दुधावा बांध', en: 'DUDHAWA DAM' }],
+  lormi: [{ id: 'khudiya', line: [[81.5884, 22.3927], [81.5895, 22.3916], [81.6000, 22.3891], [81.6070, 22.3909]], h: 5.6, gates: [.3, .36, 6], hi: 'खुड़िया बांध', en: 'KHUDIYA DAM' }],
+  ratanpur: [{ id: 'khuta', line: [[82.2130, 22.2945], [82.2168, 22.2935], [82.2173, 22.2910], [82.2196, 22.2882], [82.2280, 22.2871]], h: 5.6, gates: [.52, .6, 7], hi: 'खूंटाघाट बांध', en: 'KHUTAGHAT DAM' },
+    { id: 'ghongha', line: [[81.9745, 22.3048], [81.9802, 22.3053], [81.9835, 22.3072]], h: 5, gates: [.45, .55, 5], hi: 'घोंघा बांध', en: 'GHONGHA DAM' }]
 };
 const mul = (c, k) => c.map((v) => v * k);
 const CON = rgb('#b9b6ac'), CON2 = rgb('#9c988d'), PITCH = rgb('#8f8270'), GRASS = rgb('#7f8f4a'), GATE = rgb('#3f6f8f'), HOIST = rgb('#e0b23a'), WAT = rgb('#e9f4f6'), WAT2 = rgb('#b7d6df'), CREST = rgb('#a89b84');

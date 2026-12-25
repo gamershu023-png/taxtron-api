@@ -15,7 +15,7 @@ for t, l in {'food': 'restaurant casual_eatery fast_food_restaurant food_and_dri
 LIKE = {'food': .3, 'sweet': .3, 'cloth': .2, 'book': .3, 'med': .15, 'tech': .1, 'home': .1, 'shop': .1, 'show': .35, 'stay': .05, 'auto': 0, 'fuel': 0, 'farm': .05, 'bank': -.15}
 NO = re.compile(r"\b(bar|wine|wines|liquor|daru|beer|whisky|pub|hookah|tobacco|gutk\w*|pan masala|cigar\w*|spa|massage|escort|call girls?|loan|loans|finance|casino|betting|satta|astro\w*|baba|adult|condom\w*|lingerie|atm|csp|kiosk|house|home|ghar|niwas|nivas|bhawan|residence|villa|apartment|flat|flats|hostel|pg|colony|plot|society|office|project|site|godown|demo|test|closed|permanently|union|party|bjp|congress|youth|gun|guns|arms|belvoid|chowk|road|raipur|bhilai|durg|india|chhattisgarh|cg|rajnandgaon|dhamtari|kurud|nagri|online|service point|digital seva|temporary|promocoupon|temptation|udaan|on the rocks|lounge|oyo|big bazaar|damnindia|coal factory|red signal|currency tower|musk official|by the pool|smfg|setu|toll|pathalogy|pathology|grih nirman|mandoli|bucket|knight|club|lasvegas|crackers|patakha|patanajli|my|photo|self|personal)\b", re.I)
 BRAND = re.compile(r'\b(patanjali|domino|burger king|pizza hut|kfc|mcdonald|mrf|jk tyre|sintex|nuvoco|jockey|indian ?oil|hindustan petroleum|jio|reliance|bharat petroleum|hdfc|icici|axis|kotak|indusind|idbi|tata|maruti|nexa|kia|hyundai|honda|tvs|bajaj|hero|croma|raymond|gulf|mobil|castrol|yokohama|godrej|livguard|hp world)\b', re.I)
-TAIL = re.compile(r"\s*(?:[,|\-–(:/@&.]|\b(?:in|near|at|opp|opposite|raipur|bhilai|durg|rajnandgaon|dhamtari|kurud|nagri|magarlod|naya raipur|nava raipur|chhattisgarh|c\.?g\.?|india|best|since)\b).*$", re.I)
+TAIL = re.compile(r"\s*(?:[,|\-–(:/@&.]|\b(?:in|near|at|opp|opposite|raipur|bhilai|durg|rajnandgaon|dhamtari|kurud|nagri|magarlod|baloda ?ba[zj]aa?r|bhatapara|simga|palari|kasdol|bemetara|bemetra|berla|nawagarh|saja|mungeli|lormi|pathariya|bilaspur|kota|bilha|masturi|naya raipur|nava raipur|chhattisgarh|c\.?g\.?|india|best|since)\b).*$", re.I)
 u8 = lambda f: np.frombuffer(open(f, 'rb').read(), 'u1')
 def roads():
     b = open(f'{OUT}/roads.bin', 'rb').read(); nn, ne, npt, nh = np.frombuffer(b, '<u4', 4); o = 16
@@ -32,7 +32,7 @@ def houses():
     if WIDE: k = np.repeat(np.arange(nx*nz), cnt); x, z = x/256+(k % nx)*CH-HX, z/256+(k//nx)*CH-HZ
     else: x, z = x/65535*2*HX-HX, z/65535*2*HZ-HZ
     return np.column_stack([x, z, c[4]/4, c[5]/4, c[6]/256*math.pi])
-R = roads(); H = houses(); LIM = 3 if WIDE or ID in ('naya', 'nandgaon', 'dhamtari') else 2
+R = roads(); H = houses(); LIM = 3 if WIDE or ID in ('naya', 'nandgaon', 'dhamtari', 'mungeli') else 2
 main = [r for r in R if r[1] <= LIM and not r[2]]; mt = STRtree([r[0] for r in main]); allr = STRtree([r[0] for r in R])
 hs = [translate(rotate(box(-w/2, -d/2, w/2, d/2), a, origin=(0, 0), use_radians=True), x, z) for x, z, w, d, a in H]; ht = STRtree(hs)
 at = lambda lon, lat: ((lon-M['lon0'])*M['kx'], -(lat-M['lat0'])*M['kz'])
@@ -63,7 +63,7 @@ NOPE = re.compile(r"\bdr\b|doctor|narayana (health|hospitals)|specialist|surgeon
 def neat(n):
     n = re.sub(r'\s+', ' ', re.sub(r'\(.*?\)|["“”*]', ' ', n)).strip(' .'); n = re.sub(r'^Police Station ?[-:, ]+ ?(.+)$', r'\1 Police Station', n, flags=re.I); n = re.sub(r'\bGovernment\b', 'Govt', n, flags=re.I); n = re.sub(r'\b(Senior|Higher) Secondary\b', 'HS', n, flags=re.I); n = re.sub(r'\bMultispecial\w+ ', '', n, flags=re.I)
     if NOPE.search(n) or re.search(r'\d{3}|www', n): return None
-    n = re.split(r'\s*[,|/:]|\s+[-–]\s+| in | at | near ', n)[0].strip(); n = re.sub(r'\s+(raipur|bhilai|durg|rajnandgaon|dhamtari|kurud|nagri|magarlod|naya|chhattisgarh|c\.?g\.?)$', '', n, flags=re.I)
+    n = re.split(r'\s*[,|/:]|\s+[-–]\s+| in | at | near ', n)[0].strip(); n = re.sub(r'\s+(raipur|bhilai|durg|rajnandgaon|dhamtari|kurud|nagri|magarlod|baloda ?ba[zj]aa?r|bhatapara|simga|palari|kasdol|bemetara|bemetra|berla|nawagarh|saja|mungeli|lormi|pathariya|bilaspur|kota|bilha|masturi|naya|chhattisgarh|c\.?g\.?)$', '', n, flags=re.I)
     if n.isupper() or n.islower(): n = ' '.join(w if len(w) < 4 and w.isupper() else w.capitalize() for w in n.split())
     return n if 6 <= len(n) <= 32 and re.fullmatch(r"[A-Za-z0-9 &'.\-\u0900-\u097f]+", n) and len(n.split()) > 1 else None
 def public():

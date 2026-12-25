@@ -81,6 +81,41 @@ const crowd = (S, at, L) => { for (const [u, v, k, c, h] of L) { const [x, z] = 
 /** A small stall with marigolds, coconuts and lamps. */
 function stall(c, u, o, cloth) { const q = c.q; q.box(u, 0, o, 2.2, .75, 1, mul(cloth, .7)); q.box(u, .75, o, 2.3, .06, 1.1, WH); for (const e of [-1, 1]) for (const f of [-.45, .45]) q.cyl(u + e * 1.08, 0, o + f, .04, 2.35, DK, 5); q.box(u, 2.3, o + .15, 2.6, .28, 1.7, cloth, 0, .92, .5); for (let i = 0; i < 12; i++) q.ball(u - .9 + (i % 6) * .36, .88, o - .2 + Math.floor(i / 6) * .4, .14, .1, .14, i % 3 ? SAF : rgb('#f0c02e'), SAF, 6, 4); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) q.ball(u - .9 + i * .6, 2.18 - j * .13, o + .92, .07, .07, .07, i % 2 ? SAF : rgb('#f0c02e'), SAF, 5, 3); c.W.solid(...c.at(u, o), 1.1); }
 
+/** A small old temple with a tall curved tower and an open porch: the brick one of Palari, the sandstone one of Deorbija. face: where the door looks, bands: levels of the tower. */
+function old(S, p, sign, id, face, [C, D, E, F, ST, ...K], bands, H, tiers) {
+  const [x, z] = clearing(S, p, 13), at = raise(S, p, id, x, z, face, 20, 22, sign, (c) => {
+      const q = c.q, y = 1.5; c.room(-4.6, -8.6, 4.6, 5.4); q.box(0, 0, -1.6, 17, .5, 17, ST); q.box(0, .5, -1.6, 15.6, 1, 15.6, D, 0, .97, .97); steps(q, 0, 6.2, 4, 5, 1.5, ST);
+      tower(q, 0, y, -3.4, 8, H, C, D, { bands, wall: .3, pow: 2.1 }); core(q, 0, y, -3.4, 4.5, 3.1, 5.6, C); for (const h of [y + .7, y + 2.6]) for (const [nu, no] of [[1, 0], [-1, 0], [0, -1]]) frieze(q, nu * 4.54 + no * 2.8, -3.4 + no * 4.54 - nu * 2.8, nu * 4.54 - no * 2.8, -3.4 + no * 4.54 + nu * 2.8, nu, no, h, 1.6, 5, K, D);
+      for (let k = 0; k < tiers; k++) for (const [nu, no] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) { const e = 3.7 - k * .5, h = 8.8 + k * 2.6; for (const s of [-1, 0, 1]) { const u = nu * e + no * s * 1.25 * (1 - k * .12), o = -3.4 + no * e + nu * s * 1.25 * (1 - k * .12); q.box(u, h, o, nu ? .5 : .85, 1.3, nu ? .85 : .5, E); q.box(u + nu * .27, h + .2, o + no * .27, nu ? .06 : .5, .8, nu ? .5 : .06, D); } }
+      for (const s of [-1, 1]) { q.box(s * 1.75, y, 1.5, .7, 3.6, .9, ST); q.box(s * 1.75, y + .3, 1.98, .44, 2.6, .12, F); q.box(s * 3.2, y, .9, 2.2, 3.9, 1.6, C); post(q, s * 2.4, y, 5, 3.3, ST, F, .3); } q.box(0, y + 3.6, 1.5, 4.4, .7, 1, ST); for (let i = 0; i < 5; i++) q.ball((i - 2) * .8, y + 3.95, 2.04, .26, .24, .1, F, F, 8, 5); q.box(0, y + 3.3, 3.4, 6.2, .4, 4.6, ST); c.lit(0, y, 1.6, 1.9, 2.8); c.pic(0, y + 3.75, 5.76, 5.6, .5);
+      put(nandi(ST, F), q, 0, 0, 11.6, Math.PI, 1); c.W.solid(...c.at(0, 11.6), 1.2); for (const s of [-1, 1]) q.box(s * 8, 0, 6.6, .8, 1.6, .8, ST); }, { door: 10, top: [0, H + 1, -3.4] }); crowd(S, at, [[-3, 12, 2, '#d9482b', 2.4], [3.4, 11.4, 0, '#e9e2d0', -2.2]]);
+}
+/** A stone temple with an open hall of 16 pillars in front of its tower. */
+function pillared(S, p, sign, id, face, [C, D, F, ...K], H, cow) {
+  const [x, z] = clearing(S, p, 13), at = raise(S, p, id, x, z, face, 20, 24, sign, (c) => {
+      const q = c.q, y = 1.3; c.room(-6, -11, 6, 7.4); q.box(0, 0, -1, 15.6, .5, 21, D); q.box(0, .5, -1, 14.8, .8, 20.2, C, 0, .985, .985); steps(q, 0, 9, 4.4, 5, 1.3, C); tower(q, 0, y, -6.2, 7.4, H, C, D, { bands: 11, wall: .32 }); core(q, 0, y, -6.2, 4.1, 2.9, 5, C); for (const h of [y + .7, y + 2.7]) for (const [nu, no] of [[1, 0], [-1, 0], [0, -1]]) frieze(q, nu * 4.14 + no * 2.6, -6.2 + no * 4.14 - nu * 2.6, nu * 4.14 - no * 2.6, -6.2 + no * 4.14 + nu * 2.6, nu, no, h, 1.7, 6, K, F);
+      for (const u of [-5, -1.9, 1.9, 5]) for (let i = 0; i < 4; i++) post(q, u, y, -.9 + i * 2.6, 3.4, C, D, .3); for (const s of [-1, 1]) q.box(s * 5.7, y, 3, .5, 1.1, 8.6, C); q.box(0, y + 3.4, 3, 12.6, .5, 9.6, D); pyramid(q, 0, y + 3.9, 3, 11, 8.4, 2.2, C, D, 4); c.lit(0, y, -2, 1.9, 2.8); for (const s of [-1, 1]) { q.box(s * 1.35, y, -1.96, .5, 2.8, .3, D); q.ball(s * 1.35, y + .8, -1.74, .17, .5, .12, K[2], C, 8, 6); q.ball(s * 1.35, y + 1.44, -1.74, .11, .13, .11, K[2], C, 8, 6); } q.box(0, y + 2.8, -1.96, 3.4, .45, .34, D); c.pic(0, y + 3.42, 7.86, 6, .5);
+      if (cow) { put(nandi(K[2], F), q, 0, 0, 13.4, Math.PI, 1); c.W.solid(...c.at(0, 13.4), 1.2); } for (const [u, o, h] of [[-9, -4, 1.6], [-9.4, 0, .9], [9.2, -3, 1.2], [9, 2, 1.8]]) q.box(u, 0, o, .9, h, .7, K[1], u); }, { door: 12.4, top: [0, H + .5, -6.2] }); crowd(S, at, [[-3, 14, 2, '#c04a8a', 2.4], [3.2, 13.6, 0, '#2f6fae', -2]]);
+}
+/** An old stone temple that has lost its tower: a high platform, a wide stair, broken walls and pillar stumps. twin: a second one stands beside it, as at Tala. */
+function ruin(S, p, sign, id, face, twin) {
+  const C = rgb('#a8937a'), D = rgb('#7d6a58'), F = rgb('#5e5046'), K = ['#b8a48a', '#957f69', '#c4b196'].map(rgb), r = twin ? 21 : 14, [x, z] = clearing(S, p, r), W0 = twin ? 38 : 22; const at = raise(S, p, id, x, z, face, W0, 24, sign, (c) => {
+    const q = c.q, one = (U, k, main) => {
+      const y = 2 * k, w = 7 * k; q.box(U, 0, -2, w * 2 + 2, y * .4, w * 2 + 4, D); q.box(U, y * .4, -2, w * 2 + 1, y * .3, w * 2 + 3, C); q.box(U, y * .7, -2, w * 2, y * .3, w * 2 + 2, D, 0, .97, .97); steps(q, U, w - 1 + 4 * k, 5 * k, 5 * k, y, C);
+      for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const h = (2.7 - i * .06 + (i * 7 % 5) * .34) * k, o = -2 - w * .86 + i * w * .27; q.box(U + s * w * .68, y, o, 1.5 * k, h, w * .275, i % 2 ? C : K[1]); q.box(U + s * w * .68, y + h * .45, o, 1.6 * k, .3, w * .28, K[2]); } for (let i = -2; i <= 2; i++) q.box(U + i * w * .26, y, -2 - w * .9, w * .27, (3 + (i & 1) * .5) * k, 1.4 * k, i % 2 ? K[1] : C);
+      for (const s of [-1, 1]) { q.box(U + s * 1.7 * k, y, 1.4 * k, 1.1 * k, 3.4 * k, 1 * k, K[0]); q.ball(U + s * 1.7 * k, y + 1.3 * k, 2 * k, .3 * k, .85 * k, .2 * k, K[2], C, 8, 6); q.ball(U + s * 1.7 * k, y + 2.35 * k, 2 * k, .19 * k, .22 * k, .18 * k, K[2], C, 8, 6); for (const o of [2.8, 5.2]) { q.cyl(U + s * 3.4 * k, y, o * k, .42 * k, (1.1 + (o + s) % 2 * .7) * k, K[1], 10); q.box(U + s * 3.4 * k, y, o * k, 1.1 * k, .3, 1.1 * k, D); } } q.box(U, y + 3.4 * k, 1.4 * k, 4.6 * k, .55 * k, 1.1 * k, K[2]); q.box(U, y, .8 * k, 2.4 * k, 3.4 * k, .1, F);
+      if (main) { c.lit(U, y, 1.5 * k, 1.9, 2.8); c.pic(U, y + 3.44 * k, 1.98 * k, 5, .5); } c.room(U - w, -2 - w - 1, U + w, 5.4 * k); };
+    q.box(0, 0, 0, W0, .12, 27, rgb('#a9a06a')); one(twin ? -8.6 : 0, 1, 1); if (twin) one(9.6, .8, 0); else { put(nandi(K[2], F), q, 0, 0, 13.6, Math.PI, 1); c.W.solid(...c.at(0, 13.6), 1.2); } for (const [u, o, h] of [[-W0 / 2 + 1, 9, .8], [-W0 / 2 + 2.6, 10.4, 1.2], [W0 / 2 - 1.4, 9.6, 1], [W0 / 2 - 3, 11, .6]]) q.box(u, 0, o, 1.1, h, .8, K[1], u);
+  }, { door: twin ? 13.4 : 12.4, far: 0, top: [twin ? -8.6 : 0, 6, 0] }); crowd(S, at, [[-3, 14.5, 2, '#d9482b', 2.4], [3.2, 14, 0, '#2f6fae', -2]]);
+}
+/** The small sandstone temples of Madku Dweep, side by side under a long roof; the middle one is larger. 19 look to the east, one to the west. */
+function rows(S, p, sign) {
+  const C = rgb('#b5785a'), D = rgb('#8a5742'), E = rgb('#c99676'), F = rgb('#4a3128'), ST = rgb('#cfc4ae'), RF = rgb('#8fa3ad'), [x, z] = clearing(S, p, 23), at = raise(S, p, 'madku', x, z, Math.PI / 2, 44, 20, sign, (c) => {
+    const q = c.q; q.box(0, 0, 0, 43, .35, 17, ST); c.room(-3.4, -5.4, 3.4, 2.6); q.box(0, .35, -1.6, 7.4, .8, 8, D, 0, .97, .97); steps(q, 0, 4.4, 2.8, 3, 1.15, C); tower(q, 0, 1.15, -2.4, 5, 10.5, C, D, { bands: 8, wall: .3, pow: 2 }); core(q, 0, 1.15, -2.4, 2.8, 2, 4.2, C); for (const s of [-1, 1]) q.box(s * 1.3, 1.15, .6, .6, 3, .8, E); q.box(0, 4.1, .6, 3.6, .5, .9, E); c.lit(0, 1.15, .7, 1.7, 2.6); c.pic(0, 4.14, 1.1, 3.4, .42);
+    let n = 0; for (const o of [-4, 3]) for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { if (n === 19) break; const u = s * (6.4 + i * 3.3), h = 3.4 + (n * 7 % 4) * .45, b = n === 7 ? -1 : 1; n++; q.box(u, .35, o, 2.5, .5, 2.7, D); tower(q, u, .85, o, 1.7, h, n % 3 ? C : E, D, { bands: 6, wall: .34, pow: 1.9 }); q.box(u, .85, o + b * .95, 1.15, 1.5, .3, E); q.box(u, .85, o + b * 1.12, .62, 1.15, .06, F); c.W.solid(...c.at(u, o), 1.4); }
+    for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) for (const o of [-7, 6.4]) { q.cyl(s * (5 + i * 5.2), .35, o, .14, 6.3, RF, 8); c.W.solid(...c.at(s * (5 + i * 5.2), o), .4); } for (const e of [-1, 1]) for (let i = 0; i < 4; i++) q.box(s * 12.8, 6.7 + i * .32, -.3 + e * (6.2 - i * 1.8), 17.4, .14, 2, i % 2 ? RF : ST); }
+  }, { door: 7.6, top: [0, 12, -2.4] }); crowd(S, at, [[-3, 10, 2, '#d9482b', 2.4], [3.2, 9.6, 0, '#e9e2d0', -2]]);
+}
 const BUILD = {
   /** A small carved temple with one tall tower in a walled yard with three round domes, on the river. */
   hatk(S, p, sign) {
@@ -150,6 +185,15 @@ const BUILD = {
       for (const s of [-1, 1]) { q.cyl(s * 7.2, 0, 11, 1, .9, D, 16); q.cyl(s * 7.2, .9, 11, .46, 6.4, C, 14, 'y', .26); for (let i = 0; i < 7; i++) q.cyl(s * 7.2, 1.8 + i * .8, 11, .9 - i * .09, .1, E, 16); finial(q, s * 7.2, 7.3, 11, .4); c.W.solid(...c.at(s * 7.2, 11), 1.1);
         const u = s * 4.4, b = (dx, h, o, r, t, l) => q.ball(u + dx, h, 11.2 + o, r, t, l, K, K, 10, 7); q.box(u, 0, 11.2, 1.5, .9, 1.9, E); b(0, 1.45, -.2, .42, .6, .5); b(0, 2.2, .18, .34, .3, .32); for (const e of [-1, 1]) { q.rod([u + e * .18, 2.38, 11.36], [u + e * .24, 2.72, 11.34], .1, K, .01, 6); q.rod([u + e * .2, 1.6, 11.4], [u + e * .2, .95, 11.6], .11, K, .1, 7); q.ball(u + e * .13, 2.26, 11.68, .055, .06, .03, rgb('#f2c21c'), GOLD, 6, 4); } q.rod([u - s * .3, 1.05, 10.7], [u - s * .75, 1.8, 10.5], .08, K, .05, 6); c.W.solid(...c.at(u, 11.2), 1); } }, { door: 12.6, top: [0, 20, -5.4] }); crowd(S, at, [[-3, 13.6, 2, '#d9482b', 0], [3.2, 13.2, 2, '#e8b53a', -1], [2.2, 14.4, 0, '#f0ece0', 2.6]]);
   },
+  /** An old brick temple on the bank of a lake: bare red brick, a tall tower with rows of arched niches, a stone door. It really looks to the west. */
+  sidh(S, p, sign) { old(S, p, sign, 'sidh', -Math.PI / 2, ['#96543c', '#70402f', '#c08c6a', '#8a7a68', '#b3a48e', '#b86a48', '#9a4e34', '#c57a54'].map(rgb), 13, 21, 4); },
+  sitad(S, p, sign) { old(S, p, sign, 'sitad', Math.PI / 2, ['#b09a78', '#86735a', '#c9b796', '#7d7060', '#a89a84', '#bda684', '#9c8768', '#c8b592'].map(rgb), 7, 17, 5); },
+  /** Grey stone with rows of figures and a flat hall on sixteen pillars, beside the Mahanadi. */
+  narayan(S, p, sign) { pillared(S, p, sign, 'narayan', Math.PI / 2, ['#a39480', '#74665a', '#564b42', '#b5a690', '#93826e', '#c2b39c'].map(rgb), 16.5, 1); },
+  rmaha(S, p, sign) { pillared(S, p, sign, 'rmaha', Math.PI, ['#efe6d4', '#c9a06a', '#a8432c', '#f6efe0', '#dcc7a0', '#fbf6ea'].map(rgb), 20, 0); },
+  tala(S, p, sign) { ruin(S, p, sign, 'tala', 0, 1); },
+  patal(S, p, sign) { ruin(S, p, sign, 'patal', -Math.PI / 2, 0); },
+  madku(S, p, sign) { rows(S, p, sign); },
   /** Five shrines of dark stone on one terrace: the large one for Shiva in the middle, four small ones at the corners. */
   karn(S, p, sign) {
     const C = rgb('#9a8872'), D = rgb('#6b5c4c'), F = rgb('#4f443a'), K = ['#ab9982', '#8b7963', '#bba88f'].map(rgb), [x, z, a] = clearing(S, p, 14), at = raise(S, p, 'karn', x, z, a, 24, 26, sign, (c) => {
@@ -160,7 +204,7 @@ const BUILD = {
   }
 };
 /** Room for a temple of radius r near a place: no road, water or rail in it. Houses that stand there make way. Its front looks to the road. */
-function clearing(S, p, r) {
+export function clearing(S, p, r) {
   const W = S.W; for (let i = 0; i < 2600; i++) { const q = Math.sqrt(i) * 3, t = i * 2.4, x = p.x + Math.sin(t) * q, z = p.z + Math.cos(t) * q, n = W.nearest(x, z, 90); if (!n || n.d < r + n.e.w / 2 + 3) continue; let ok = !S.byRail(x, z, r + 4); for (let k = 0; k < 16 && ok; k++) for (const e of [r * .5, r + 1]) if (W.inWater(x + Math.sin(k * .3927) * e, z + Math.cos(k * .3927) * e)) ok = false; if (ok) { p.x = x; p.z = z; return [x, z, Math.atan2(n.x - x, n.z - z)]; } }
   return [p.x, p.z, 0];
 }

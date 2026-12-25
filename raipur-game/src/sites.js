@@ -13,6 +13,7 @@ import { villages } from './village.js';
 import { VILL } from './places.js';
 import { Modern } from './modern.js';
 import { dams, hills } from './dam.js';
+import { marks } from './marks.js';
 import { doorOf, temples } from './temples.js';
 
 const CR = rgb('#efe6d2'), WT = rgb('#f4f1ea'), DK = rgb('#22262a'), ST = rgb('#b9b2a4'), GL = rgb('#1c2f3b'), FR = rgb('#c9cdd0'), LIT = rgb('#fff6d8'), GOLD = rgb('#d9a62e'), RED = rgb('#b3201c'), GR = rgb('#1f7a46');
@@ -63,7 +64,7 @@ export class Sites {
       gate('arang', 'मंदिर मन के सहर आरंग', 'ARANG', '#8a3a12', '#d9b48a', null, 1.2); T('bhand', 'भांड देवल', 'BHAND DEWAL', '#5a3a2a', .8, '#a8794f', '#7d5636'); T('bagesh', 'बाबा बागेश्वरनाथ', 'BABA BAGESHWARNATH', '#8a4a12', .55); T('champaran', 'चंपारण महाप्रभु बैठक', 'CHAMPARAN', '#7a1450', .8, '#f6efe2', '#d9a62e'); this.murti(P.tila);
       this.rail(P.tstn, S('तिल्दा नेवरा', 'TILDA NEORA', '#f5c51c', '#17181a'), { w: 40, h: 9.4, wall: '#efe0c4', trim: '#8a3a2a' }); gate('mission', 'मिशन अस्पताल', 'MISSION HOSPITAL', '#b3201c', '#f4f1ea', { w: 40, floors: 2 }); gate('siltara', 'सिलतरा औद्योगिक क्षेत्र', 'SILTARA INDUSTRIAL', '#1c3f6a', '#d9d2c4', null, 1.3); this.works(P.siltara); for (const [id, hi, en] of [['abhanpur', 'अभनपुर', 'ABHANPUR'], ['tilda', 'तिल्दा नेवरा', 'TILDA NEORA'], ['kharora', 'खरोरा', 'KHARORA'], ['nawapara', 'नवापारा राजिम', 'NAWAPARA RAJIM'], ['dharsiwa', 'धरसींवा', 'DHARSIWA']]) gate(id, hi, en, '#1f6a4a');
     } else if (this.W.reg.gates) {
-      const R = this.W.reg; for (const [id, hi, en, c, wall, o, k] of R.gates) gate(id, hi, en, c, wall, o, k); for (const t of R.temples) T(...t); if (R.front) { const [id, hi, en, o] = R.front; this.rail(P[id], S(hi, en, '#f5c51c', '#17181a'), o); } if (R.buses) { const [id, hi, en, to, c] = R.buses; this.buses(P[id], S(hi, en, c, wh), to.map(([a, b]) => S(a, b, '#17181a', '#ffc21a')), c); } hills(this, R.hills || []); dams(this, P);
+      const R = this.W.reg; for (const [id, hi, en, c, wall, o, k] of R.gates) gate(id, hi, en, c, wall, o, k); for (const t of R.temples) T(...t); if (R.front) { const [id, hi, en, o] = R.front; this.rail(P[id], S(hi, en, '#f5c51c', '#17181a'), o); } if (R.buses) { const [id, hi, en, to, c] = R.buses; this.buses(P[id], S(hi, en, c, wh), to.map(([a, b]) => S(a, b, '#17181a', '#ffc21a')), c); } hills(this, R.hills || []); dams(this, P); marks(this, P);
     } else {
       gate('patan', 'पाटन', 'PATAN', '#8a3a12', '#d9b48a', null, 1.2); gate('phosp', 'पाटन अस्पताल', 'PATAN HOSPITAL', '#b3201c', '#f4f1ea'); T('mahap', 'महामाया मंदिर', 'MAHAMAYA MANDIR', '#8a1420', .55, '#f4e6d0', '#c8452e'); T('nagpura', 'नगपुरा जैन तीर्थ', 'NAGPURA TIRTH', '#1b4f8a', 1, '#fbf8f0', '#e6dcc6');
       for (const [id, hi, en] of [['dhamdha', 'धमधा', 'DHAMDHA'], ['ahiwara', 'अहिवारा', 'AHIWARA'], ['nandini', 'नंदिनी नगर', 'NANDINI NAGAR'], ['somni', 'सोमनी', 'SOMNI'], ['jheet', 'झीट', 'JHEET']]) gate(id, hi, en, '#1f6a4a');

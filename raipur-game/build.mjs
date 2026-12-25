@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url)), alone = process.argv[2], o
 mkdirSync(join(out, 'fonts'), { recursive: true });
 const pack = (from, to, define = {}) => build({ entryPoints: [join(here, 'src', from)], outfile: join(out, to), define, bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'inline', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
 await pack('main.js', 'game.js');
-const DATA = ['map.json', 'buildings.bin', 'roads.bin'], MAPS = ['bhilai', 'naya', 'rraipur', 'nandgaon', 'rdurg', 'dhamtari', 'kurud', 'nagri']; for (const d of MAPS) mkdirSync(join(out, d), { recursive: true }); for (const d of ['', ...MAPS]) for (const f of DATA) cpSync(join(here, 'data', d, f), join(out, d, f));
+const DATA = ['map.json', 'buildings.bin', 'roads.bin'], MAPS = ['bhilai', 'naya', 'rraipur', 'nandgaon', 'rdurg', 'dhamtari', 'kurud', 'nagri', 'baloda', 'bhatapara', 'kasdol', 'bemetara', 'saja', 'nawagarh', 'mungeli', 'lormi', 'pathariya', 'bilaspur', 'ratanpur', 'masturi']; for (const d of MAPS) mkdirSync(join(out, d), { recursive: true }); for (const d of ['', ...MAPS]) for (const f of DATA) cpSync(join(here, 'data', d, f), join(out, d, f));
 const size = (f) => statSync(join(out, f)).size;
 await pack('boot.js', 'boot.js', { SIZES: JSON.stringify({ game: size('game.js'), raipur: DATA.map(size), ...Object.fromEntries(MAPS.map((d) => [d, DATA.map((f) => size(d + '/' + f))])) }) }); // boot.js brings in the rest, see there
 await pack('again.js', 'again.js');

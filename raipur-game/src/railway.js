@@ -9,9 +9,9 @@ import { REGIONS } from './places.js';
 
 const CAR = 21, CARS = 8, HALF = CAR * CARS / 2, PLAT = HALF + 3, EXT = 700, VMAX = 42, ACC = 3, SEG = 240, TOP = .8;
 /** The last stations of every line, also when they are on another map. */
-const TERM = { main: [['राजनांदगांव', 'Rajnandgaon'], ['तिल्दा नेवरा', 'Tilda Neora']], rajim: [['मंदिर हसौद', 'Mandir Hasaud'], ['राजिम', 'Rajim']], kurud: [['मंदिर हसौद', 'Mandir Hasaud'], ['कुरूद', 'Kurud']], arang: [['रायपुर', 'Raipur'], ['आरंग महानदी', 'Arang Mahanadi']], dalli: [['दुर्ग', 'Durg'], ['रिसामा', 'Risama']], maroda: [['दुर्ग', 'Durg'], ['मरोदा', 'Marauda']] };
+const TERM = { main: [['राजनांदगांव', 'Rajnandgaon'], ['बिलासपुर', 'Bilaspur']], katni: [['बिलासपुर', 'Bilaspur'], ['बेलगहना', 'Belgahna']], howrah: [['बिलासपुर', 'Bilaspur'], ['जयरामनगर', 'Jairamnagar']], rajim: [['मंदिर हसौद', 'Mandir Hasaud'], ['राजिम', 'Rajim']], kurud: [['मंदिर हसौद', 'Mandir Hasaud'], ['कुरूद', 'Kurud']], arang: [['रायपुर', 'Raipur'], ['आरंग महानदी', 'Arang Mahanadi']], dalli: [['दुर्ग', 'Durg'], ['रिसामा', 'Risama']], maroda: [['दुर्ग', 'Durg'], ['मरोदा', 'Marauda']] };
 /** Stations that have a front on the street (sites.js): station id, place id. */
-const FRONT = { r: 'station', durg: 'durg', bqr: 'bhstn', nrp: 'nstn', rjn: 'nstn', tld: 'tstn', krx: 'kstn' };
+const FRONT = { r: 'station', durg: 'durg', bqr: 'bhstn', nrp: 'nstn', rjn: 'nstn', tld: 'tstn', krx: 'kstn', byt: 'bstn', bsp: 'bspst', kgb: 'kargst', jrm: 'jairst' };
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** A track: a chain of points, measured in metres from its start. It runs straight on beyond both ends, so trains don't vanish in view. */
