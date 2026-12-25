@@ -46,7 +46,7 @@ function near2() { const g = W.sites.gateAt, c = byId('ghadi').tower; if (Math.h
 function heat(v) { const a = Math.floor(P.heat); P.heat = Math.min(3, P.heat + v); if (Math.floor(P.heat) > a) snd.tick(); }
 
 // ---------- pieces of the interface ----------
-let tl; function toast(a, b = '', ms = 2300) { const t = $('#toast'); t.querySelector('b').textContent = a; t.querySelector('span').textContent = b; t.classList.add('on'); clearTimeout(tl); tl = setTimeout(() => t.classList.remove('on'), ms); }
+let tl; function toast(a, b = '', ms = 2300) { const t = $('#toast'); t.querySelector('b').textContent = a; t.querySelector('span').textContent = b; t.classList.toggle('mid', ms < 1000); t.classList.add('on'); clearTimeout(tl); tl = setTimeout(() => t.classList.remove('on'), touch ? Math.min(ms, 1900) : ms); } // on phones it goes away sooner; only the 3-2-1 of a race stays in the middle
 let bl; function bubble(s) { const b = $('#bubble'); b.textContent = s; b.classList.add('on'); clearTimeout(bl); bl = setTimeout(() => b.classList.remove('on'), 900); }
 function earn(v) { cash = Math.max(0, cash + v); store.set('cash', cash); const c = $('#cash'); c.textContent = '₹' + cash.toLocaleString('en-IN'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
 const mm = $('#mini'), mx = mm.getContext('2d'); let base2d, MS = touch ? .18 : .36;
@@ -97,7 +97,7 @@ function teach(dt) {
   if (job || P.onFoot) { hint(''); return; } coachT += dt;
   if (coach === 0) { hint(touch ? 'रेस ला दबा के रखव' : 'W ला दबा के रखव', touch ? 'Hold the green button to drive' : 'Hold W or the up arrow to drive', '#right .go'); if (P.speed > 6) { coach = 1; coachT = 0; } }
   else if (coach === 1) { hint(touch ? 'पिंयर गोला ला खिसकावव' : 'A अउ D ले मोड़व', touch ? 'Slide the yellow circle to steer' : 'Steer with A and D or the arrows', '#steer'); if (Math.abs(inp.steer) < .25) coachT -= dt * .8; if (coachT > .7) { coach = 2; coachT = 0; const n = nextPlace(); hint('तीर के पाछू चलव', 'Next: ' + n); store.set('coach', 2); } }
-  else if (coachT > 5) hint('');
+  else if (coachT > (touch ? 3.2 : 5)) hint('');
 }
 function onward() { if (job || !gps?.auto) return; gps = null; route = null; if (found.size < 6) { const n = nextPlace(); if (n) setTimeout(() => { if (!job && gps?.auto) { hint('अब इहाँ चलव', n); coachT = 0; } }, 3300); } else setTimeout(() => { if (!job) { hint('अब तोर मन!', 'Go anywhere, or pick a job from the menu', '#tools [data-do=menu]'); coachT = 0; } }, 3300); }
 let t0 = 0; function begin(k) { hint(''); coachT = 0; t0 = JOBS[k] ? time : -9; share.text = ''; panel(); state = 'play'; document.body.classList.add('play'); snd.start(); gps = null; job = null; if (JOBS[k]) JOBS[k](); setRoute(); hud(); }
