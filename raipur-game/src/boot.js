@@ -7,6 +7,7 @@ const city = [qs.get('city'), kept('reg')].find((c) => Object.hasOwn(SIZES, c)) 
 const dir = city === 'raipur' ? '' : city + '/', ver = el.dataset.v ? '?v=' + el.dataset.v : '', game = base + el.dataset.game;
 const NAMES = ['map.json', 'buildings.bin', 'roads.bin'], sizes = [SIZES.game, ...SIZES[city]], sum = sizes.reduce((a, b) => a + b), got = sizes.map(() => 0);
 const HANG = 15e3, TRIES = 5, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+el.dataset.boot = 1; // again.js and the link in index.html look at this
 let heard = Date.now(); // when the last piece of any file came in
 
 async function once(url, i) {
