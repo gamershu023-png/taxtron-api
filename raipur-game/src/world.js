@@ -1,6 +1,6 @@
 // The city: reads the map files, answers "what is here?" and builds what is near the player.
 import * as THREE from 'three';
-import { MB, U, rgb, rng, paintOnly, canvas, ctex, facadeTex, roadTex, groundTex, grassTex, arrayMat, rich, leafMat, FONT } from './geo.js';
+import { MB, U, rgb, rng, paintOnly, canvas, ctex, LITE, facadeTex, roadTex, groundTex, grassTex, arrayMat, rich, leafMat, FONT } from './geo.js';
 import * as M from './models.js';
 import { cowMat } from './people.js';
 import { Sites } from './sites.js';
@@ -16,7 +16,7 @@ export class World {
     this.readRoads(); this.readBuildings(bin);
     this.water = map.water.flatMap(([n, ps]) => ps.map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { n, r, x0, x1, z0, z1 }; }));
     this.green = map.green.flatMap(([k, n, ps]) => ps.map((p) => ({ k, r: p.map((a) => a.map((v) => v / 5)) })));
-    this.fac = arrayMat(facadeTex(q.tex), true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.road = arrayMat(roadTex(256)); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
+    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.road = arrayMat(q.tex ? roadTex(256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
     this.wire = new THREE.LineBasicMaterial({ color: 0x1b1b1d, transparent: true, opacity: .75 });
     this.group = new THREE.Group(); scene.add(this.group);
     this.fixed(); this.instancers(); this.landmarks();
@@ -72,7 +72,7 @@ export class World {
   }
   /** Keeps lamps and poles out of the view of the locked gate. */
   byGate(x, z) { const g = this.sites?.gateAt; return g && Math.hypot(g.x + 12 - x, g.z + 3 - z) < 34; }
-  solid(x, z, r, tag) { const a = [x, z, r, tag]; for (let c = Math.floor((x - r) / SC); c <= Math.floor((x + r) / SC); c++) for (let d = Math.floor((z - r) / SC); d <= Math.floor((z + r) / SC); d++) { const k = c * 4096 + d; let l = this.solids.get(k); if (!l) this.solids.set(k, l = []); l.push(a); } return a; }
+  solid(x, z, r, tag) { const a = [x, z, r, tag]; a.in = []; for (let c = Math.floor((x - r) / SC); c <= Math.floor((x + r) / SC); c++) for (let d = Math.floor((z - r) / SC); d <= Math.floor((z + r) / SC); d++) { const k = c * 4096 + d; let l = this.solids.get(k); if (!l) this.solids.set(k, l = []); l.push(a); a.in.push(l); } return a; }
   static pip(r, x, z) { let c = false; for (const p of r) for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }
   inWater(x, z) { for (const w of this.water) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && World.pip(w.r, x, z)) return w; return null; }
   free(x, z, r, road = 1) { if (this.hit(x, z, r)) return false; const n = this.nearest(x, z, 14); if (n && n.d < n.e.w / 2 + road) return false; return !this.inWater(x, z); }
@@ -90,7 +90,8 @@ export class World {
         void main(){ vec3 v = normalize(cameraPosition - w); float d = length(cameraPosition - w); vec2 r = (rip(w.xz, time) * .5 + rip(w.zx*2.7+3., time*1.6) * .35 + rip(w.xz*6.1, time*2.3) * .15) * .07 / (1. + d*.006);
         vec3 n = normalize(vec3(r.x, 1., r.y)); float f = .06 + .94 * pow(1. - max(dot(n, v), 0.), 4.); vec3 c = mix(deep, sky, clamp(f, 0., .62)); vec3 h = normalize(v + sun); c += sunc * pow(max(dot(n, h), 0.), 260.) * 2.5; gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` });
-    this.scene.add(new THREE.Mesh(flat(this.water, .05, () => [1, 1, 1]), this.waterMat));
+    this.waterLite = LITE.v ? new THREE.MeshLambertMaterial({ color: '#3f7f8c' }) : null; // the mirror of the sky costs too much on phones
+    this.scene.add(new THREE.Mesh(flat(this.water, .05, () => [1, 1, 1]), this.waterLite || this.waterMat));
     const s = new MB(), S1 = rgb('#c9b79a'), S2 = rgb('#a8583c'); for (const w of this.water) for (const r of w.r) for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, ax = r[i], az = r[i + 1], bx = r[j], bz = r[j + 1], L = Math.hypot(bx - ax, bz - az); if (L < .5) continue; const a = Math.atan2(-(bz - az), bx - ax); const n = Math.ceil(L / 6); for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, nr = this.nearest(x, z, 8); if (nr && nr.d < nr.e.w / 2 + .6) continue; s.box(x, 0, z, L / n + .1, .3, 1.5, S1, a); s.box(x, .3, z, L / n + .1, .42, .22, S2, a); } }
     this.addPlain(s);
     const rl = new MB(true); for (const f of this.map.rail) this.ribbon(rl, f.map((v) => v / 5), 3.2, .06, 5, 5); const rm = new THREE.Mesh(rl.geo(), this.road); rm.receiveShadow = true; this.scene.add(rm);
@@ -132,7 +133,7 @@ export class World {
     for (const [k, c] of this.chunks) if (Math.hypot(c.cx - x, c.cz - z) > R + 260) { this.drop(c); this.chunks.delete(k); }
     want.sort((a, b) => a[0] - b[0]); for (const [, k, wx, wz] of want.slice(0, budget)) this.chunks.set(k, this.build(k, wx, wz)); return want.length;
   }
-  drop(c) { for (const o of c.meshes) { this.group.remove(o); o.geometry.dispose(); } for (const s of c.solids) for (const l of [this.solids.get(Math.floor(s[0] / SC) * 4096 + Math.floor(s[1] / SC))]) if (l) { const i = l.indexOf(s); if (i >= 0) l.splice(i, 1); } }
+  drop(c) { for (const o of c.meshes) { this.group.remove(o); o.geometry.dispose(); } for (const s of c.solids) for (const l of s.in) { const i = l.indexOf(s); if (i >= 0) l.splice(i, 1); } }
   build(id, wx, wz) {
     const c = { cx: wx, cz: wz, items: [], meshes: [], solids: [], done: true }, H = this.map.ch / 2, R = rng(id * 7919 + 13), F = new MB(true), P = new MB(), D = new MB(true), W = [];
     for (let i = this.start[id]; i < this.start[id + 1]; i++) this.house(i, F, P);

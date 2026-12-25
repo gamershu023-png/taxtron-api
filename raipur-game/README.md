@@ -28,7 +28,9 @@ Positions from Overture places; ages from public pages, December 2026. No shop h
 Bikaner and Indian Bank at Gole Chowk were added because a resident asked for them; which side of the chowk they stand on is a guess. Their signs are plain, without logos.
 
 ## Quality levels
-Low has no rain sheen, leaves, shadows or picture effects and is for basic phones; mid is the phone default; high adds soft contact shadows. The game steps down by itself when it runs under 27 frames a second.
+Phones start on low: no rain sheen, leaves, shadows, mirror picture or picture effects. Mid and high can be picked in the menu; computers start on high. Basic is the last step down (no array textures, plain sky) and is never offered, only fallen back to. The game steps down by itself when it runs under 27 frames a second.
+
+When the graphics chip gives up, the browser shows a white page with only the buttons. `rescue()` in `main.js` catches that (and a picture of one flat colour), remembers one level lower and opens again at the same spot. `run` in the saved settings marks a visit that died before it ran well, and the next one starts a level lower. If 3D can't start at all, a button to open again is shown.
 
 ## Big shops, chowks and the gate
 

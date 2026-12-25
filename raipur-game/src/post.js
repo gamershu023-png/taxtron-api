@@ -29,7 +29,7 @@ export class Post {
     const R = this.ren, s = R.getDrawingBufferSize(new THREE.Vector2()); if (s.x !== this.w || s.y !== this.h) this.size(s.x, s.y); const { w, h } = this, sh = R.shadowMap.autoUpdate;
     R.setRenderTarget(this.main); R.render(scene, cam); this.calls = R.info.render.calls; this.tris = R.info.render.triangles; R.shadowMap.autoUpdate = false;
     if (this.ao) { const a = this.mAo.uniforms, t = Math.tan(cam.fov * Math.PI / 360); a.px.value.set(1 / w, 1 / h); a.nf.value.set(cam.near, cam.far); a.tn.value.set(t * cam.aspect, t); this.pass(this.mAo, this.a); this.mOut.uniforms.px.value.set(2 / w, 2 / h); }
-    this.mBr.uniforms.t.value = this.main.texture; this.mBr.uniforms.px.value.set(1 / w, 1 / h); this.pass(this.mBr, this.b2); this.blur(this.b2.texture, this.b1, this.b2, w >> 2, h >> 2); this.blur(this.b1.texture, this.c1, this.c2, w >> 4 || 1, h >> 4 || 1); this.blur(this.c1.texture, this.c1, this.c2, w >> 4 || 1, h >> 4 || 1);
+    this.mBr.uniforms.t.value = this.main.texture; this.mBr.uniforms.px.value.set(1 / w, 1 / h); this.pass(this.mBr, this.b1); this.blur(this.b1.texture, this.b1, this.b2, w >> 2, h >> 2); this.blur(this.b1.texture, this.c1, this.c2, w >> 4 || 1, h >> 4 || 1); this.blur(this.c1.texture, this.c1, this.c2, w >> 4 || 1, h >> 4 || 1);
     this.pass(this.mOut, null); R.shadowMap.autoUpdate = sh;
   }
 }
