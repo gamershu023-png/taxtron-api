@@ -119,6 +119,10 @@ The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of 
 
 The day button goes through `TIMES` in `sky.js`: morning, evening, night, rain, fog. `mist` on a time sets how far one can see.
 
+## Logo
+
+Our own: the head line of रइपुरिहा is a black and yellow kerb with an auto driving on it. `art/make.py` draws it (letters from Baloo 2, open font licence) as SVG; `#logo` and `#auto` in `index.html` are the same drawing; `art/og.js` makes the icons and the link picture. `src/icons.js` has the small drawings on the menu tiles.
+
 ## Folk dance
 
 `src/nacha.js`: a ring of dancers with two drummers at the fair, always there, and the job `nacha` (30 s): marks run along `#beat` to a ring, a tap within 0.085 s counts 2, within 0.17 s counts 1. Drums (`Sound.dhol`) and the tune are our own, made in code. Dancers are in `folk` (`dance: 1` is arm pose 4). Challenge link `?vs=nacha.N`.
