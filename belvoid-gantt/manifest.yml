@@ -1,0 +1,51 @@
+# Belvoid Gantt - Forge manifest (master spec section 3).
+# Runs on Atlassian: no permissions.external, no remotes, no Connect modules, no web triggers.
+modules:
+  jira:globalPage:
+    - key: belvoid-gantt-global
+      resource: gantt-ui
+      resolver:
+        function: kvs-resolver
+      title: Belvoid Gantt
+      icon: resource:gantt-icons;belvoid-gantt.svg
+  jira:projectPage:
+    - key: belvoid-gantt-project
+      resource: gantt-ui
+      resolver:
+        function: kvs-resolver
+      title: Belvoid Gantt
+      icon: resource:gantt-icons;belvoid-gantt.svg
+  jira:issuePanel:
+    - key: belvoid-gantt-issue-panel
+      resource: gantt-ui
+      resolver:
+        function: kvs-resolver
+      title: Belvoid Gantt
+      icon: resource:gantt-icons;belvoid-gantt.svg
+  function:
+    - key: kvs-resolver
+      handler: index.handler
+resources:
+  - key: gantt-ui
+    path: static/frontend/dist
+  - key: gantt-icons
+    path: static/icons
+app:
+  runtime:
+    name: nodejs22.x
+  licensing:
+    enabled: true
+  id: ari:cloud:ecosystem::app/79bf57a5-365f-49a6-8ded-84692fead79f
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:board-scope:jira-software
+    - read:project:jira
+    - read:sprint:jira-software
+    - read:field:jira
+    - storage:app
+  content:
+    styles:
+      - 'unsafe-inline'

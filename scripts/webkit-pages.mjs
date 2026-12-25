@@ -3,7 +3,7 @@
 import { FACTS } from "../api/_lib/webkit-content.js";
 import { KIT, REFUND_DAYS } from "../api/_lib/webkit-plans.js";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
-import { productHero } from "./site-products.mjs";
+import { productHero, sellerNote } from "./site-products.mjs";
 
 const MAIL = "bliss@belvoid.com", UPDATED = "24 December 2026", PRICE = KIT.price;
 const mail = (subject, text = MAIL) => `<a href="mailto:${MAIL}?subject=${encodeURIComponent(subject)}">${text}</a>`;
@@ -74,6 +74,7 @@ ${productHero("kit", {
   <p class="insta callout" id="insta" hidden>आप Instagram के अंदर हैं। भुगतान और डाउनलोड ठीक से चलें, इसके लिए ऊपर तीन बिंदु दबाकर <b>Open in external browser</b> चुनें।</p>
   <div class="again">${RESTORE}</div>
   <p class="note">ख़रीदने से पहले <a href="/website-kit/terms" lang="en">Terms and refunds</a> पढ़ लें।</p>
+  ${sellerNote(OPERATOR, true)}
 </div></section>
 <section id="questions"><div class="wrap narrow">
   <div class="sec-head"><h2>सवाल</h2></div>

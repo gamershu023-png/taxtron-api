@@ -1,6 +1,6 @@
 // Small living things: coins on the road, a flock of birds, and tyre marks.
 import * as THREE from 'three';
-import { MB, rgb, U } from './geo.js';
+import { LITE, MB, rgb, U } from './geo.js';
 
 /** Rows of gold coins on the roads near the player. */
 export class Coins {
@@ -33,13 +33,13 @@ export class Ground {
   constructor(world, scene, n) {
     const m = new MB(), D = rgb('#7d7a3c'), L = rgb('#c3b56e'); for (let i = 0; i < 7; i++) { const a = i * .9, r = .05 + (i % 3) * .06, h = .22 + (i % 4) * .07, x = Math.sin(a) * r, z = Math.cos(a) * r, c = Math.cos(a) * .035, s = -Math.sin(a) * .035; m.quad([x - c, 0, z - s], [x + c, 0, z + s], [x * 2.4 + c * .2, h, z * 2.4 + s * .2], [x * 2.4 - c * .2, h, z * 2.4 - s * .2], i % 2 ? D : L, [0, 1, 0]); }
     const st = new MB(); st.ball(0, .02, 0, .16, .1, .13, rgb('#a89c86'), rgb('#7c7264'), 6, 4); st.ball(.24, .01, .1, .08, .05, .07, rgb('#9a8f7b'), rgb('#7c7264'), 5, 3);
-    const gm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); gm.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', 'uniform float time;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph = instanceMatrix[3].x * .4 + instanceMatrix[3].z * .3; transformed.x += position.y * position.y * sin(time * 1.9 + ph) * .55; transformed.z += position.y * position.y * cos(time * 1.4 + ph) * .3;'); };
+    const gm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); if (!LITE.v) gm.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', 'uniform float time;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph = instanceMatrix[3].x * .4 + instanceMatrix[3].z * .3; transformed.x += position.y * position.y * sin(time * 1.9 + ph) * .55; transformed.z += position.y * position.y * cos(time * 1.4 + ph) * .3;'); };
     this.w = world; this.n = n; this.c = new Map(); this.q = []; this.o = new THREE.Object3D(); this.k = null; const mk = (g, mt) => { const i = new THREE.InstancedMesh(g, mt, n); i.count = 0; i.frustumCulled = false; scene.add(i); return i; }; this.g = mk(m.geo(), gm); this.s = mk(st.geo(), new THREE.MeshLambertMaterial({ vertexColors: true })); this.big = world.places.filter((p) => p.kind === 'big'); this.isl = world.places.filter((p) => ['gol', 'jai'].includes(p.id));
   }
   update(x, z) {
-    const S = 2.6, R = 15, cx = Math.floor(x / S), cz = Math.floor(z / S), k = cx + ',' + cz;
+    const S = 2.6, R = LITE.v ? 10 : 15, cx = Math.floor(x / S), cz = Math.floor(z / S), k = cx + ',' + cz;
     if (k !== this.k) { this.k = k; for (const [i, v] of this.c) if (Math.abs(v.i - cx) > R || Math.abs(v.j - cz) > R) this.c.delete(i); this.q.length = 0; for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const id = (cx + i) * 65536 + cz + j; if (i * i + j * j <= R * R && !this.c.has(id)) this.q.push([id, cx + i, cz + j]); } this.dirty = 1; }
-    if (this.q.length) { for (let n = 0; n < 70 && this.q.length; n++) { const [id, i, j] = this.q.pop(), h = (a) => { const v = Math.sin(i * 127.1 + j * 311.7 + a * 74.7) * 43758.5453; return v - Math.floor(v); }, px = (i + h(1)) * S, pz = (j + h(2)) * S, clump = Math.sin(px * .11) + Math.cos(pz * .13 + px * .05); const v = { i, j, x: px, z: pz, a: h(3) * 6.28, s: 0, t: 0 }; if (h(4) < .44 + clump * .3 && this.w.free(px, pz, .4, 3.3) && !this.big.some((b) => Math.hypot(b.x - px, b.z - pz) < 34) && !this.isl.some((b) => Math.hypot(b.x - px, b.z - pz) < 12)) { v.s = .9 + h(5) * 1.3; v.t = h(6) < .82 ? 1 : 2; } this.c.set(id, v); } this.dirty = 1; }
+    if (this.q.length) { for (let n = 0; n < (LITE.v ? 24 : 70) && this.q.length; n++) { const [id, i, j] = this.q.pop(), h = (a) => { const v = Math.sin(i * 127.1 + j * 311.7 + a * 74.7) * 43758.5453; return v - Math.floor(v); }, px = (i + h(1)) * S, pz = (j + h(2)) * S, clump = Math.sin(px * .11) + Math.cos(pz * .13 + px * .05); const v = { i, j, x: px, z: pz, a: h(3) * 6.28, s: 0, t: 0 }; if (h(4) < .44 + clump * .3 && this.w.free(px, pz, .4, 3.3) && !this.big.some((b) => Math.hypot(b.x - px, b.z - pz) < 34) && !this.isl.some((b) => Math.hypot(b.x - px, b.z - pz) < 12)) { v.s = .9 + h(5) * 1.3; v.t = h(6) < .82 ? 1 : 2; } this.c.set(id, v); } this.dirty = 1; }
     if (!this.dirty) return; this.dirty = 0; const o = this.o; let g = 0, s = 0; for (const v of this.c.values()) { if (!v.t || (v.t === 1 ? g : s) >= this.n) continue; o.position.set(v.x, .02, v.z); o.rotation.y = v.a; o.scale.setScalar(v.s); o.updateMatrix(); if (v.t === 1) this.g.setMatrixAt(g++, o.matrix); else this.s.setMatrixAt(s++, o.matrix); } this.g.count = g; this.s.count = s; this.g.instanceMatrix.needsUpdate = this.s.instanceMatrix.needsUpdate = true;
   }
 }

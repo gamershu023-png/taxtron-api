@@ -1,6 +1,6 @@
 // Sky, sun and the three times of day.
 import * as THREE from 'three';
-import { U } from './geo.js';
+import { LITE, U } from './geo.js';
 const T = {
   morning: { hi: 'बिहनिया', el: 38, az: 120, top: '#3f86c9', hor: '#d9e6ea', sun: '#fff1d8', si: 3.6, sky: '#bcd8f0', gr: '#a58c66', hi_: 1.6, fog: '#cfdde2', night: 0, exp: 1.08, cloud: .55 },
   evening: { hi: 'संझा', el: 21, az: 248, top: '#3f86d6', hor: '#ffd9a0', sun: '#ffd09a', si: 4.4, sky: '#b9d2f2', gr: '#c09a70', hi_: 1.5, fog: '#f3d0a2', night: 0, exp: 1.16, cloud: .6 },
@@ -20,13 +20,14 @@ export class Sky {
         if (v.y > .02) { vec2 p = v.xz / (v.y + .16) * 1.5 + time * .004; float f = n(p) * .55 + n(p * 2.3) * .28 + n(p * 5.1) * .17; float k = smoothstep(.52 - wet * .35, .86, f) * cl * smoothstep(.02, .2, v.y); c = mix(c, mix(hor * 1.05, vec3(1.) * (1. - night * .8) * (1. - wet * .72), .55) + sunc * pow(s, 4.) * .3, k); }
         if (night > .5 && v.y > .05) { vec2 g = floor(v.xz / (v.y + .3) * 130.); c += step(.9965, h(g)) * h(g + 3.) * .9; } gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
-    this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), this.mat); this.dome.frustumCulled = false; this.dome.renderOrder = -5; scene.add(this.dome); this.pm = new THREE.PMREMGenerator(ren);
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), this.mat); this.dome.frustumCulled = false; this.dome.renderOrder = -5; if (LITE.v < 2) scene.add(this.dome); else scene.background = new THREE.Color(); this.pm = q.shine ? new THREE.PMREMGenerator(ren) : null;
     scene.fog = new THREE.Fog(0xffffff, q.view * .28, q.view);
   }
   set(name, world) {
     const t = T[this.name = name], e = t.el * Math.PI / 180, a = t.az * Math.PI / 180; this.dir.set(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a)); const u = this.mat.uniforms; u.top.value.set(t.top); u.hor.value.set(t.hor); u.sunc.value.set(t.sun); u.cl.value = t.cloud; U.night.value = t.night; U.wet.value = t.wet || 0; U.hor.value.set(t.hor); U.top.value.set(t.top); U.sun.value.copy(this.dir); U.sunc.value.set(t.sun).multiplyScalar(t.wet ? 0 : 1); u.wet.value = t.wet || 0;
     this.sun.color.set(t.sun); this.sun.intensity = t.si; this.hemi.color.set(t.sky); this.hemi.groundColor.set(t.gr); this.hemi.intensity = t.hi_ * 1.5; this.scene.fog.color.set(t.fog); this.ren.toneMappingExposure = t.exp;
     if (world) { const w = world.waterMat.uniforms; w.sky.value.set(t.hor).lerp(new THREE.Color(t.top), .72); w.deep.value.set(t.night ? '#0a1220' : '#1f4a48'); w.sun.value.copy(this.dir); w.sunc.value.set(t.sun).multiplyScalar(t.night ? .25 : 1); world.boardMat.emissiveIntensity = t.night ? .8 : .1; }
+    if (this.scene.background) this.scene.background.set(t.fog); if (!this.pm) { this.env = null; return t.hi; } // no mirror picture on light phones
     const s = new THREE.Scene(), d = this.dome.clone(); d.material = this.mat; s.add(d); const g = new THREE.Mesh(new THREE.CircleGeometry(.98, 24).rotateX(-Math.PI / 2).translate(0, -.12, 0), new THREE.MeshBasicMaterial({ color: t.night ? '#141420' : '#8d7758' })); s.add(g); this.rt?.dispose(); this.rt = this.pm.fromScene(s, .02, .1, 5); this.scene.environment = null; this.env = this.rt.texture; if (world?.shiny.isMeshStandardMaterial) { world.shiny.envMap = this.env; world.shiny.needsUpdate = true; } return t.hi;
   }
   follow(x, y, z) { if (this.sun.castShadow) { const k = this.r * 2 / this.q.shadow * 8; x = Math.round(x / k) * k; z = Math.round(z / k) * k; } this.sun.target.position.set(x, y, z); this.sun.position.set(x, y, z).addScaledVector(this.dir, 210); }

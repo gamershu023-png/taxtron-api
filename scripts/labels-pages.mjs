@@ -1,7 +1,7 @@
 // Content of belvoid.com/labels. Built into guard/ by scripts/build-guard.mjs.
 // The label maker is guard/labels/make.js, its rules are guard/labels/core.js, its screen is scripts/labels-app.mjs.
 import { OPERATOR } from "./pdf-repair-pages.mjs";
-import { productHero } from "./site-products.mjs";
+import { productHero, sellerNote } from "./site-products.mjs";
 import { appBody } from "./labels-app.mjs";
 import { PLANS, REFUND_DAYS } from "../api/_lib/labels-plans.js";
 import { FREE_LABELS as FREE, IN, MM, SHEETS, inches, mm, perSheet, place, sizeText } from "../guard/labels/core.js";
@@ -38,7 +38,7 @@ export const diagram = (s, text = true) => `<svg class="sheet-pic" viewBox="-1 -
 const FAQ = [
   ["Will the labels line up with my sheet?", `The PDF is made to the exact measurements of the sheet, and it asks your printer not to change the size. Print at 100% or “Actual size”. If your own printer is a little off, print the test page, measure the difference and type it in.`],
   ["Do you see my list?", "No. The labels are made inside your browser, and your names and addresses are never sent to us. You don't sign in, and the Google Sheets version asks only for the one spreadsheet you open it in."],
-  [`What happens after ${FREE} labels?`, `Files of up to ${FREE} labels are free, as often as you like and with every feature. A plan takes the limit away: ${MONTH.inr} for 30 days or ${YEAR.inr} for a year in India. Outside India, there is no limit for now, because we can't take cards from abroad yet.`],
+  [`What happens after ${FREE} labels?`, `Files of up to ${FREE} labels are free, as often as you like and with every feature. A plan takes the limit away: ${MONTH.inr} for 30 days or ${YEAR.inr} for a year in India. Outside India, there is no limit for now, because we don't sell plans for Labels in other currencies yet.`],
   ["Does a plan renew by itself?", "No. You pay once, and it simply ends. There is nothing to cancel."],
   ["Can I print in Hindi and other languages?", "Yes. Any language and script that your computer can show will print, and one list can mix several."],
   ["Which barcodes can it make?", "QR codes, Code 128, EAN-13 and UPC-A. The last digit of an EAN or UPC number is checked, because a wrong one won't scan. To sell in most shops you need your own numbers from GS1. We don't sell or invent them."],
@@ -77,6 +77,7 @@ ${productHero("labels", { heading: "From a list to a sheet of labels.", lead: "P
   </table></div>
   <p class="note">One payment that never renews by itself. Full refund within ${REFUND_DAYS} days. Outside India there is no limit for now and nothing to pay.</p>
   <div class="cta"><a class="btn btn-line" href="/labels/make#plan">Get a plan</a></div>
+  ${sellerNote(OPERATOR)}
 </div></section>
 
 <section class="tint" id="questions"><div class="wrap narrow">

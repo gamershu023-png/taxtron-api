@@ -25,6 +25,7 @@
 .env
 .env.*
 /belvoid-guard
+/belvoid-gantt
 /belvoid-launch
 /belvoid-access
 /labels-addon

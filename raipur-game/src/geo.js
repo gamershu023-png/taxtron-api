@@ -3,6 +3,8 @@ import * as THREE from 'three';
 
 export const U = { time: { value: 0 }, night: { value: 0 }, wet: { value: 0 }, hor: { value: new THREE.Color() }, top: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunc: { value: new THREE.Color() } };
 const C = new THREE.Color();
+/** 0 full shaders, 1 light ones for phones, 2 the plainest that still show the city. Set once, before the world is built. */
+export const LITE = { v: 0 };
 const cache = {};
 export const rgb = (h) => cache[h] || (C.set(h), cache[h] = [C.r, C.g, C.b]);
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -98,10 +100,22 @@ const VSW = (s) => { Object.assign(s.uniforms, { hor: U.hor, top: U.top, sunD: U
 // Rain: roads darken, puddles form in the low spots and mirror the sky.
 const WET = `if (wet > .01) { vec3 V = normalize(cameraPosition - vW); float pd = smoothstep(.5, .66, n2(vW.xz * .28) * .65 + n2(vW.xz * 1.1) * .35) * wet; float t = time * 1.4; vec2 q = fract(vW.xz * .9) - .5; float id = h2(floor(vW.xz * .9)), rg = fract(t + id); float rr = sin((length(q) - rg * .5) * 40.) * exp(-14. * abs(length(q) - rg * .5)) * (1. - rg); vec3 N = normalize(vec3(rr * q.x * 1.2, 1., rr * q.y * 1.2)); float f = pow(1. - max(dot(N, V), 0.), 4.); totalEmissiveRadiance += skyAt(reflect(-V, N)) * (.03 + .8 * f) * mix(.28, 1., pd) * wet * (1. - night * .3); }`;
 /** Breaks up the repeating picture and adds rain to a plain ground material. */
-export function rich(m) { m.onBeforeCompile = (s) => { VSW(s); s.uniforms.time = U.time; s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform float time;\n#include <common>').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= (.8 + .4 * n2(vW.xz * .045)) * (.9 + .2 * n2(vW.xz * .31)) * mix(1., .62, wet);').replace('#include <emissivemap_fragment>', WET); }; return m; }
+export function rich(m) { if (LITE.v) return m; m.onBeforeCompile = (s) => { VSW(s); s.uniforms.time = U.time; s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform float time;\n#include <common>').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= (.8 + .4 * n2(vW.xz * .045)) * (.9 + .2 * n2(vW.xz * .31)) * mix(1., .62, wet);').replace('#include <emissivemap_fragment>', WET); }; return m; }
 /** Lambert material that reads its picture from an array texture through the `fuv` attribute. `wall` adds glass that mirrors the sky and relief. */
 export function arrayMat(tex, wall = false, relief = false) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.customProgramCacheKey = () => `city${LITE.v}${wall ? 'w' : 'r'}${relief ? 1 : 0}`; // walls and roads share this code, so they need their own names or they share one shader
+  if (LITE.v) {
+    // Phones: no noise, no mirrored sky. Level 2 also draws windows and road colours without the array texture.
+    m.onBeforeCompile = (s) => {
+      s.uniforms.night = U.night; s.uniforms.wet = U.wet; if (tex) s.uniforms.tA = { value: tex };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fuv; varying vec3 vF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvF = fuv;');
+      const pick = tex ? 'tx = texture(tA, vec3(vF.xy, floor(vF.z + .5)));' : wall ? 'vec2 c = fract(vF.xy * 2.); float shop = step(9.5, vF.z), w = shop > .5 ? step(.08, c.x) * step(c.x, .92) * step(.05, vF.y) * step(vF.y, .68) : step(.25, c.x) * step(c.x, .72) * step(.32, c.y) * step(c.y, .74); tx = vec4(mix(vec3(.9), shop > .5 ? vec3(.14, .09, .06) : vec3(.1, .15, .19), w), w);'
+        : 'float l = floor(vF.z + .5); tx = vec4(l < 3.5 ? vec3(.14) : l < 4.5 ? vec3(.42, .26, .19) : l < 5.5 ? vec3(.2, .17, .14) : l < 6.5 ? vec3(.32, .26, .08) : l < 7.5 ? vec3(.46, .44, .39) : vec3(.5), 0.);';
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${tex ? 'uniform highp sampler2DArray tA; ' : ''}uniform float night, wet; varying vec3 vF; vec4 tx;`).replace('#include <map_fragment>', `{ ${pick} } diffuseColor.rgb *= tx.rgb * mix(1., ${wall ? '.85' : '.7'}, wet);`);
+      if (wall) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'if (night > .01) { vec2 cell = floor(vF.xy * 2.) + floor(vF.z + .5) * 7.; totalEmissiveRadiance += mix(vec3(1., .8, .5) * .5, tx.rgb, .5) * tx.a * night * (.2 + 1.2 * step(.42, fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.5))); }');
+    };
+    return m;
+  }
   m.onBeforeCompile = (s) => {
     VSW(s); s.uniforms.tA = { value: tex }; s.uniforms.time = U.time;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fuv; varying vec3 vF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvF = fuv;');
