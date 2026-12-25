@@ -99,7 +99,7 @@ export class Metro {
   // ----- trains -----
   drive(t, dt) {
     if (t.wait > 0) { t.wait -= dt; if (t.wait <= 0) { t.i += t.dir; if (t.i < -1 || t.i >= this.stn.length) { t.dir *= -1; t.i += t.dir * 2; } } return; }
-    const to = this.stn[t.i]?.s ?? TURN, left = (to - t.s) * t.dir, want = Math.min(t.s < this.stn[0].s ? FAST : VMAX, Math.sqrt(Math.max(0, 2 * ACC * .8 * (left - .05)))); t.v += Math.max(-ACC * 1.6 * dt, Math.min(ACC * dt, want - t.v)); t.s += t.v * dt * t.dir; if (left < .5) { t.s = to; t.v = 0; t.wait = t.hold || 4; t.here = t.i; }
+    const to = this.stn[t.i]?.s ?? TURN, left = (to - t.s) * t.dir, want = Math.min(t.cap || (t.s < this.stn[0].s ? FAST : VMAX), Math.sqrt(Math.max(0, 2 * ACC * .8 * (left - .05)))); t.v += Math.max(-ACC * 1.6 * dt, Math.min(ACC * dt, want - t.v)); t.s += t.v * dt * t.dir; if (left < .5) { t.s = to; t.v = 0; t.wait = t.hold || 4; t.here = t.i; }
   }
   update(dt, P) {
     if (dt) for (const t of this.trains) this.drive(t, dt); const o = this.o; let c = 0, m = 0; const R = this.W.q.view + 40;

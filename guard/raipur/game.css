@@ -72,6 +72,9 @@ svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:r
 #mapbox{flex:1;min-height:0;overflow:auto;touch-action:pan-x pan-y;background:#e9dcc2}#mapc{display:block;cursor:pointer}
 #mapgo{display:flex;gap:8px;align-items:center;margin-top:8px}#mapgo b{flex:1;font-size:18px}.card #mapgo button{width:auto;margin:0;background:var(--yel);font-weight:700}
 .jobs button:first-child{grid-column:1/-1;background:var(--red);color:#fff}
+.day{margin-top:8px;padding:8px 10px 10px;background:var(--ink);color:var(--pap)}.day p{margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}.day p b{font-size:19px;color:var(--yel)}.day small{font-size:13px;opacity:.85;display:block;line-height:1.2}
+.day div{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #ffffff2b}.day div span{flex:1}.day div b{font-size:16px;line-height:1.15;display:block}.day i{font-style:normal;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}.day .ok{opacity:.72}.day .ok i{color:#7fdc9a}
+.card .pic{background:var(--yel);text-align:center;font-weight:700;font-size:19px}
 .two{display:flex;gap:8px;margin-top:8px}.two button{margin:0;flex:1;padding:10px;background:#d9e6d2}.two .main{background:var(--yel);font-size:20px}.two b{font-size:17px;line-height:1.1;display:block}.two .sel{background:var(--grn);color:#fff}
 #garage{justify-content:flex-end;background:linear-gradient(270deg,#1c1410a0,#1c141000 60%);padding-right:max(4vw,14px)}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tabs button{margin:0;text-align:center;padding:8px 4px;font-weight:700}.tabs .sel{background:var(--ink);color:#fff}
