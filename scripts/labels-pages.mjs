@@ -242,7 +242,7 @@ ${s.also.length ? `<h2 id="same">Sheets of the same size</h2>\n<p>The same layou
 <p>We're preparing an add-on for Google Sheets. It reads only the spreadsheet you open it in, while its window is open. The labels are made in your browser there too, and nothing from the spreadsheet is sent to us. Your design is saved with that spreadsheet and your key with your Google account's settings for the add-on. The add-on sends us the key by itself, to check that it is still good.</p>
 <p>The add-on's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 <h2 id="site">This website</h2>
-<p>These pages set no cookies and load no advertising or outside analytics. The payment window loads from Razorpay only when you press a plan. We count visits as daily totals that don't identify you. The <a href="/privacy#website">website privacy policy</a> has the details.</p>
+<p>These pages load Google Tag Manager, which can set cookies, only if you allow it. <a href="/privacy#cookies">See what it does and change your choice</a>. The label maker, where your list is open, never loads it. The payment window loads from Razorpay only when you press a plan. We count visits as daily totals that don't identify you. The <a href="/privacy#website">website privacy policy</a> has the details.</p>
 <h2 id="ask">Your questions</h2>
 <p>Write to ${mail("Belvoid Labels privacy")} to ask what we hold about a payment, or to have it corrected or deleted where the law lets us. If you're in India and we don't settle it, you can complain to the Data Protection Board of India.</p>`
   });

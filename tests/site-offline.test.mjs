@@ -260,14 +260,15 @@ for (const scope of ["read:jira-work", "write:jira-work", "manage:jira-configura
   assert.equal(OUTPUTS["docs.html"].includes("<code>" + scope + "</code></td>"), inApp, scope + " in docs matches manifest");
 }
 
-// Every page may run only belvoid.com's own scripts. The exceptions open Razorpay's payment window.
+// Every page may run only belvoid.com's own scripts and, after a yes, Google Tag Manager (tests/consent.test.mjs).
+// The exceptions open Razorpay's payment window.
 const OUTSIDE = ["/dpdp", "/labels/make", "/website-kit"];
 const RULES = JSON.parse(readFileSync(join(ROOT, "vercel.json"), "utf8")).headers.filter((h) => !h.has);
 for (const path of Object.keys(VENDOR).filter((p) => !/\.(txt|xml|html)$/.test(p))) {
   let csp = "";
   for (const h of RULES) if (new RegExp(`^${h.source}$`).test(path)) csp = h.headers.find((x) => x.key === "Content-Security-Policy")?.value || csp;
   assert.ok(csp.includes("frame-ancestors 'self'"), path);
-  assert.equal(csp.includes("script-src 'self';"), !OUTSIDE.includes(path), "script rule on " + path);
+  assert.equal(/script-src 'self'( https:\/\/www\.googletagmanager\.com)?;/.test(csp), !OUTSIDE.includes(path), "script rule on " + path);
 }
 
 function fakeRes() {

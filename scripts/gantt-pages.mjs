@@ -188,7 +188,7 @@ ${STATUS}
 <h2 id="rights">Your choices</h2>
 <p>You can ask to see, correct or delete what we hold about you. Write to ${mail("Belvoid Gantt privacy")} and we reply within 30 days.</p>
 <h2 id="site">This website</h2>
-<p>These pages set no cookies and load no advertising or outside analytics scripts. We count page visits and clicks on buy, email and phone links as daily totals, without cookies and without keeping anything that identifies you. <a href="/privacy#website">How the count works</a>. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>`
+<p>These pages load Google Tag Manager, which can set cookies, only if you allow it. <a href="/privacy#cookies">See what it does and change your choice</a>. We also count page visits and clicks on buy, email and phone links as daily totals, without cookies and without keeping anything that identifies you. <a href="/privacy#website">How the count works</a>. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>`
   });
 
   const terms = docPage(P.terms, {
