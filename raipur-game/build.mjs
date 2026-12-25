@@ -12,9 +12,10 @@ await build({ entryPoints: [join(here, 'src/main.js')], outfile: join(out, 'game
 const DATA = ['map.json', 'buildings.bin', 'roads.bin']; mkdirSync(join(out, 'bhilai'), { recursive: true }); for (const d of ['', 'bhilai']) for (const f of DATA) cpSync(join(here, 'data', d, f), join(out, d, f));
 const req = createRequire(process.env.NODE_PATH ? join(process.env.NODE_PATH, 'x.js') : import.meta.url), fonts = join(dirname(req.resolve('@fontsource/baloo-2/package.json')), 'files');
 for (const [a, b] of [['devanagari', 'dev'], ['latin', 'lat']]) cpSync(join(fonts, `baloo-2-${a}-700-normal.woff2`), join(out, `fonts/baloo-${b}.woff2`));
+const PIC = ['photo/photos.webp', 'photo/leaves.webp', 'photo/clouds.webp']; mkdirSync(join(out, 'photo'), { recursive: true }); for (const f of PIC) cpSync(join(here, 'data', f), join(out, f));
 cpSync(join(here, 'src/game.css'), join(out, 'game.css'));
 const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10);
-const dv = createHash('sha256').update(['', 'bhilai/'].flatMap((d) => DATA.map((f) => v(d + f))).join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
+const dv = createHash('sha256').update([...['', 'bhilai/'].flatMap((d) => DATA.map((f) => v(d + f))), ...PIC.map(v)].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
 let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}"`).replace('<link rel="stylesheet"', `${DATA.map((f) => `<link rel="preload" as="fetch" crossorigin href="${base}${f}?v=${dv}">`).join('')}\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./game.js', `${base}game.js?v=${v('game.js')}`);
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
   cpSync(join(here, 'src/og.jpg'), join(out, 'og.jpg'));

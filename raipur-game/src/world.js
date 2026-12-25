@@ -25,7 +25,7 @@ export class World {
     this.readRoads(roads); this.readBuildings(bin);
     this.water = map.water.flatMap(([n, ps]) => ps.map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { n, r, x0, x1, z0, z1 }; }));
     this.green = map.green.flatMap(([k, n, ps]) => ps.map((p) => ({ k, r: p.map((a) => a.map((v) => v / 5)) })));
-    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.road = arrayMat(q.tex ? roadTex(256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
+    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.road = arrayMat(q.tex ? roadTex(q.tex > 256 ? 512 : 256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
     this.wire = new THREE.LineBasicMaterial({ color: 0x1b1b1d, transparent: true, opacity: .75 });
     this.group = new THREE.Group(); scene.add(this.group);
     this.fixed(); this.instancers(); this.landmarks();

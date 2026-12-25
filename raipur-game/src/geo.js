@@ -76,6 +76,9 @@ export class MB {
 }
 
 // ---------- textures ----------
+/** Photographed surfaces (Poly Haven, CC0), one picture of 4 x 2 squares made by tools/atlas.py. Without them everything is painted as before. */
+export const PHOTO = { all: null, leaf: null, sky: null }; const PH = { road: 0, plaster: 1, brick: 2, shutter: 3, ground: 4, grass: 5, stones: 6, concrete: 7 };
+function photo(x, k, w = 256, X = 0, Y = 0, W = 256, H = 256) { if (!PHOTO.all) return false; const s = PHOTO.all.height / 2, i = PH[k]; x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); for (let b = Y; b < Y + H; b += w) for (let a = X; a < X + W; a += w) x.drawImage(PHOTO.all, i % 4 * s, (i >> 2) * s, s, s, a, b, w, w); x.restore(); return true; }
 export const FONT = '"Baloo 2","Noto Sans Devanagari",sans-serif';
 export function canvas(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d', { willReadFrequently: true }), w, h); return c; }
 export function ctex(c, rep) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
@@ -130,7 +133,7 @@ export function arrayMat(tex, wall = false, relief = false) {
 }
 const speck = (x, R, n, cols, a = .12, s = 3) => { x.globalAlpha = a; for (let i = 0; i < n; i++) { x.fillStyle = cols[i % cols.length]; x.fillRect(R() * 256, R() * 256, 1 + R() * s, 1 + R() * s); } x.globalAlpha = 1; };
 function plaster(x, R, base = '#f2ede2') {
-  x.fillStyle = base; x.fillRect(0, 0, 256, 256); speck(x, R, 500, ['#fff', '#b5a88f', '#8d8371'], .1, 5);
+  x.fillStyle = base; x.fillRect(0, 0, 256, 256); if (PHOTO.all) { x.globalCompositeOperation = 'multiply'; photo(x, 'plaster'); x.globalCompositeOperation = 'source-over'; } else speck(x, R, 500, ['#fff', '#b5a88f', '#8d8371'], .1, 5);
   for (let i = 0; i < 7; i++) { const u = R() * 256, g = x.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, 'rgba(70,58,42,.13)'); g.addColorStop(1, 'rgba(70,58,42,0)'); x.fillStyle = g; x.fillRect(u, 0, 4 + R() * 12, 90 + R() * 110); }
 }
 function win(x, g, a, b, w, h, o = {}) {
@@ -153,13 +156,13 @@ const upper = [
   (x, g, R) => { x.fillStyle = '#b9c2c6'; x.fillRect(0, 0, 256, 256); for (const b of [16, 144]) { for (let a = 0; a < 256; a += 32) { const q = x.createLinearGradient(a, b, a + 32, b + 86); q.addColorStop(0, '#6f97ab'); q.addColorStop(.5, '#36566a'); q.addColorStop(1, '#4d7487'); x.fillStyle = q; x.fillRect(a + 1, b, 30, 86); g.fillStyle = '#ddd'; g.fillRect(a + 1, b, 30, 86); } x.fillStyle = '#dfe3e4'; x.fillRect(0, b + 90, 256, 12); } },
   (x, g, R) => { plaster(x, R, '#efe3cc'); x.fillStyle = '#a4502f'; x.fillRect(0, 0, 256, 18); x.fillRect(0, 128, 256, 18); x.fillRect(120, 0, 14, 256); for (const b of [40, 168]) { win(x, g, 16, b, 88, 58, { frame: '#f4f4f0', grill: false }); win(x, g, 150, b, 88, 58, { frame: '#f4f4f0', grill: false }); } },
   (x, g, R) => { plaster(x, R, '#e6dfd0'); speck(x, R, 60, ['#8b8171', '#6f685a'], .05, 40); x.fillStyle = '#8b8f8e'; x.fillRect(200, 0, 5, 256); x.fillRect(196, 80, 13, 4); x.fillRect(196, 210, 13, 4); win(x, g, 70, 44, 34, 34, { chajja: false }); },
-  (x, g, R) => { x.fillStyle = '#a65a3a'; x.fillRect(0, 0, 256, 256); for (let j = 0; j < 32; j++) for (let i = -1; i < 16; i++) { x.fillStyle = ['#b4653f', '#9c4f31', '#a85c3b', '#bb7048'][R() * 4 | 0]; x.fillRect(i * 17 + (j % 2) * 8, j * 8, 15.5, 6.6); } x.fillStyle = '#a59c8d'; x.fillRect(0, 0, 256, 9); x.fillRect(0, 128, 256, 9); x.fillRect(0, 0, 10, 256); win(x, g, 90, 44, 60, 52, { chajja: false }); win(x, g, 90, 172, 60, 52, { chajja: false }); },
+  (x, g, R) => { if (!photo(x, 'brick', 128)) { x.fillStyle = '#a65a3a'; x.fillRect(0, 0, 256, 256); } for (let j = 0; j < 32 && !PHOTO.all; j++) for (let i = -1; i < 16; i++) { x.fillStyle = ['#b4653f', '#9c4f31', '#a85c3b', '#bb7048'][R() * 4 | 0]; x.fillRect(i * 17 + (j % 2) * 8, j * 8, 15.5, 6.6); } x.fillStyle = '#a59c8d'; x.fillRect(0, 0, 256, 9); x.fillRect(0, 128, 256, 9); x.fillRect(0, 0, 10, 256); win(x, g, 90, 44, 60, 52, { chajja: false }); win(x, g, 90, 172, 60, 52, { chajja: false }); },
 ];
 function shop(x, g, a, name, bg, fg, R, shut) {
   x.fillStyle = '#cfc7b6'; x.fillRect(a, 0, 128, 256);
   x.fillStyle = bg; x.fillRect(a + 3, 14, 122, 58); x.strokeStyle = fg; x.lineWidth = 2.5; x.strokeRect(a + 7, 18, 114, 50); g.fillStyle = '#999'; g.fillRect(a + 3, 14, 122, 58);
   x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = 34; do { x.font = `700 ${s}px ${FONT}`; s -= 2; } while (x.measureText(name).width > 104 && s > 10); x.fillText(name, a + 64, 46);
-  if (shut) { x.fillStyle = '#8f9aa0'; x.fillRect(a + 8, 80, 112, 164); x.fillStyle = 'rgba(30,40,46,.4)'; for (let i = 80; i < 244; i += 8) x.fillRect(a + 8, i, 112, 3); }
+  if (shut) { if (!photo(x, 'shutter', 112, a + 8, 80, 112, 164)) { x.fillStyle = '#8f9aa0'; x.fillRect(a + 8, 80, 112, 164); } x.fillStyle = 'rgba(30,40,46,.4)'; for (let i = 80; i < 244 && !PHOTO.all; i += 8) x.fillRect(a + 8, i, 112, 3); }
   else {
     const q = x.createLinearGradient(0, 80, 0, 244); q.addColorStop(0, '#5b4630'); q.addColorStop(1, '#2a2019'); x.fillStyle = q; x.fillRect(a + 8, 80, 112, 164); g.fillStyle = '#e8e8e8'; g.fillRect(a + 8, 80, 112, 130);
     const cl = ['#d6453d', '#f0b429', '#3f8f5f', '#3b78b5', '#eee', '#c96fa0', '#e67e35'], K = R() * 3 | 0, X = a + 8;
@@ -180,7 +183,7 @@ const ground = [
 /** Facade layers: 0-7 upper floors, 8-9 house ground floors, 10-15 shops, 16 arches. */
 export const facadeTex = (s) => arrayTex(s, [...upper, ...ground]);
 
-const asphalt = (x, R, base) => { x.fillStyle = base; x.fillRect(0, 0, 256, 256); speck(x, R, 2600, ['#2b2b2d', '#8d8a84', '#55534f', '#a8a29a'], .16, 2.4); x.strokeStyle = 'rgba(25,25,26,.28)'; x.lineWidth = 1.2; for (let i = 0; i < 4; i++) { x.beginPath(); let a = 40 + R() * 176, b = R() * 256; x.moveTo(a, b); for (let k = 0; k < 7; k++) x.lineTo(a += (R() - .5) * 34, b += R() * 22); x.stroke(); } x.fillStyle = 'rgba(35,35,37,.22)'; for (let i = 0; i < 3; i++) x.fillRect(30 + R() * 150, R() * 200, 26 + R() * 34, 20 + R() * 34); };
+const asphalt = (x, R, base) => { x.fillStyle = base; x.fillRect(0, 0, 256, 256); if (!photo(x, 'road')) speck(x, R, 2600, ['#2b2b2d', '#8d8a84', '#55534f', '#a8a29a'], .16, 2.4); x.strokeStyle = 'rgba(25,25,26,.28)'; x.lineWidth = 1.2; for (let i = 0; i < 4; i++) { x.beginPath(); let a = 40 + R() * 176, b = R() * 256; x.moveTo(a, b); for (let k = 0; k < 7; k++) x.lineTo(a += (R() - .5) * 34, b += R() * 22); x.stroke(); } x.fillStyle = 'rgba(35,35,37,.22)'; for (let i = 0; i < 3; i++) x.fillRect(30 + R() * 150, R() * 200, 26 + R() * 34, 20 + R() * 34); };
 const dusty = (x, w, a = .9) => { for (const s of [0, 1]) { const q = x.createLinearGradient(s ? 256 : 0, 0, s ? 256 - w : w, 0); q.addColorStop(0, `rgba(186,160,120,${a})`); q.addColorStop(1, 'rgba(186,160,120,0)'); x.fillStyle = q; x.fillRect(s ? 256 - w : 0, 0, w, 256); } };
 const wear = (x) => { for (const a of [70, 186]) { const q = x.createLinearGradient(a - 26, 0, a + 26, 0); q.addColorStop(0, 'rgba(30,30,32,0)'); q.addColorStop(.5, 'rgba(30,30,32,.2)'); q.addColorStop(1, 'rgba(30,30,32,0)'); x.fillStyle = q; x.fillRect(a - 26, 0, 52, 256); } };
 /** Road layers: 0 two-way main, 1 one-way main, 2 street, 3 plain asphalt, 4 paving, 5 railway, 6 kerb, 7 concrete, 8 zebra. */
@@ -190,13 +193,13 @@ export const roadTex = (s) => arrayTex(s, [
   (x, g, R) => { asphalt(x, R, '#6f6d69'); dusty(x, 26, .8); },
   (x, g, R) => asphalt(x, R, '#646362'),
   (x, g, R) => { x.fillStyle = '#b9a893'; x.fillRect(0, 0, 256, 256); for (let j = 0; j < 16; j++) for (let i = 0; i < 8; i++) { x.fillStyle = (i + j) % 2 ? ['#b8674a', '#ad5e43', '#c07152'][R() * 3 | 0] : ['#c3b7a2', '#b5a993'][R() * 2 | 0]; x.fillRect(i * 32 + 1, j * 16 + 1, 30, 14); } },
-  (x, g, R) => { x.fillStyle = '#8b8074'; x.fillRect(0, 0, 256, 256); speck(x, R, 4200, ['#5d554c', '#b5aa9b', '#75695c'], .5, 5); for (let j = 0; j < 10; j++) { x.fillStyle = '#b3aea4'; x.fillRect(48, j * 25.6 + 6, 160, 9); } for (const a of [76, 172]) { x.fillStyle = '#5b3a28'; x.fillRect(a, 0, 8, 256); x.fillStyle = '#d5d2cc'; x.fillRect(a + 2, 0, 3.4, 256); } },
+  (x, g, R) => { x.fillStyle = '#8b8074'; x.fillRect(0, 0, 256, 256); if (!photo(x, 'stones', 128)) speck(x, R, 4200, ['#5d554c', '#b5aa9b', '#75695c'], .5, 5); for (let j = 0; j < 10; j++) { x.fillStyle = '#b3aea4'; x.fillRect(48, j * 25.6 + 6, 160, 9); } for (const a of [76, 172]) { x.fillStyle = '#5b3a28'; x.fillRect(a, 0, 8, 256); x.fillStyle = '#d5d2cc'; x.fillRect(a + 2, 0, 3.4, 256); } },
   (x) => { for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#e8b81f' : '#26262a'; x.fillRect(0, i * 64, 256, 64); } },
-  (x, g, R) => { x.fillStyle = '#b9b4a9'; x.fillRect(0, 0, 256, 256); speck(x, R, 900, ['#8f8a80', '#d8d4ca', '#6d695f'], .16, 7); x.fillStyle = 'rgba(60,56,50,.4)'; x.fillRect(0, 0, 256, 2); },
+  (x, g, R) => { x.fillStyle = '#b9b4a9'; x.fillRect(0, 0, 256, 256); if (!photo(x, 'concrete')) speck(x, R, 900, ['#8f8a80', '#d8d4ca', '#6d695f'], .16, 7); x.fillStyle = 'rgba(60,56,50,.4)'; x.fillRect(0, 0, 256, 2); },
   (x, g, R) => { asphalt(x, R, '#646362'); x.fillStyle = '#efece2'; x.globalAlpha = .82; for (let i = 0; i < 8; i++) x.fillRect(i * 32 + 6, 0, 18, 256); x.globalAlpha = 1; },
 ]);
-export const groundTex = () => ctex(canvas(512, 512, (x) => { x.scale(2, 2); const R = rng(9); x.fillStyle = '#b8a283'; x.fillRect(0, 0, 256, 256); speck(x, R, 5200, ['#9b8566', '#cdb999', '#ab9474', '#857457'], .2, 1.8); for (let i = 0; i < 900; i++) { x.fillStyle = ['#8d9656', '#7d8748', '#a3a066'][R() * 3 | 0]; x.globalAlpha = .13; const a = R() * 256, b = R() * 256, s = 1 + R() * 13; x.beginPath(); x.arc(a, b, s, 0, 7); x.fill(); } x.globalAlpha = 1; }), true);
-export const grassTex = () => ctex(canvas(256, 256, (x) => { const R = rng(4); x.fillStyle = '#728a43'; x.fillRect(0, 0, 256, 256); speck(x, R, 5000, ['#4f6b2c', '#8fa556', '#a3a864', '#5f7a36'], .35, 4); }), true);
+export const groundTex = () => ctex(canvas(512, 512, (x) => { x.scale(2, 2); if (photo(x, 'ground')) return; const R = rng(9); x.fillStyle = '#b8a283'; x.fillRect(0, 0, 256, 256); speck(x, R, 5200, ['#9b8566', '#cdb999', '#ab9474', '#857457'], .2, 1.8); for (let i = 0; i < 900; i++) { x.fillStyle = ['#8d9656', '#7d8748', '#a3a066'][R() * 3 | 0]; x.globalAlpha = .13; const a = R() * 256, b = R() * 256, s = 1 + R() * 13; x.beginPath(); x.arc(a, b, s, 0, 7); x.fill(); } x.globalAlpha = 1; }), true);
+export const grassTex = () => ctex(canvas(PHOTO.all ? 512 : 256, PHOTO.all ? 512 : 256, (x, w) => { x.scale(w / 256, w / 256); if (photo(x, 'grass')) return; const R = rng(4); x.fillStyle = '#728a43'; x.fillRect(0, 0, 256, 256); speck(x, R, 5000, ['#4f6b2c', '#8fa556', '#a3a864', '#5f7a36'], .35, 4); }), true);
 
 /** Instance colours only change the parts that are painted pure white, so tyres, glass and lights stay as they are. */
 export function paintOnly(m, o = {}) {
@@ -206,10 +209,10 @@ if (min(color.r, min(color.g, color.b)) > .98) vColor.rgb *= instanceColor.rgb;
 #endif`); if (o.glow) { s.uniforms.night = U.night; s.uniforms.brake = o.brake || { value: 0 }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night, brake;').replace('#include <emissivemap_fragment>', 'if (vColor.r > .97 && vColor.b > .6 && vColor.b < .75) totalEmissiveRadiance += vec3(1., .84, .5) * night * 5.; else if (vColor.r > .6 && vColor.r < .66 && vColor.g < .012 && vColor.b < .012) totalEmissiveRadiance += vec3(1., .03, .02) * (.1 + night * 1.6 + brake * 3.);'); } }; return m;
 }
 
-/** Leaves on a clear background. The bottom left corner is solid white, for trunks. */
+/** Two bunches of leaves side by side on a clear background: feathery (neem, gulmohar) and broad. The bottom left corner of each is solid white, for trunks. */
 export function leafTex() {
-  const t = ctex(canvas(256, 256, (x) => { const R = rng(21); for (let i = 0; i < 230; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 104, v = 120 + R() * 135 | 0; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(R() * 6.283); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(0, 0, 15 + R() * 8, 6 + R() * 3, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,40,40,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-14, 0); x.lineTo(14, 0); x.stroke(); x.restore(); } x.fillStyle = '#fff'; x.fillRect(0, 226, 30, 30); }));
-  return t;
+  if (PHOTO.leaf) { const t = new THREE.Texture(PHOTO.leaf); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; }
+  const one = canvas(256, 256, (x) => { const R = rng(21); for (let i = 0; i < 230; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 104, v = 120 + R() * 135 | 0; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(R() * 6.283); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(0, 0, 15 + R() * 8, 6 + R() * 3, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,40,40,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-14, 0); x.lineTo(14, 0); x.stroke(); x.restore(); } x.fillStyle = '#fff'; x.fillRect(0, 226, 30, 30); }); return ctex(canvas(512, 256, (x) => { x.drawImage(one, 0, 0); x.drawImage(one, 256, 0); }));
 }
 export function leafMat() {
   const m = new THREE.MeshLambertMaterial({ map: leafTex(), alphaTest: .38, vertexColors: true });
