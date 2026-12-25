@@ -70,3 +70,20 @@ export class Signals {
   /** The red light the player has just driven through, if any. */
   jumped(P) { let hit = null; for (const a of this.ap) { const dx = P.x - a.x, dz = P.z - a.z; if (Math.abs(dx) > 25 || Math.abs(dz) > 25) { a.p = null; continue; } const f = dx * a.dx + dz * a.dz, l = dx * a.dz - dz * a.dx, was = a.p; a.p = f; if (was !== null && was !== undefined && was < 0 && f >= 0 && f - was < 3 && l > (a.two ? -.3 : -a.w / 2 - .5) && l < a.w / 2 + 1 && this.state(a) === 0) hit = a; } return hit; }
 }
+/** Fireworks at night over the lake front, and all over the town around New Year. One set of points, moved here. */
+export class Fireworks {
+  constructor(scene, at, party) {
+    this.at = at; this.party = party; this.N = 80; this.S = Array.from({ length: 5 }, (_, i) => ({ t: 9, wait: i * .9, p: [0, 0, 0], c: [1, 1, 1], v: Array.from({ length: this.N }, () => { const a = Math.random() * 6.283, y = Math.random() * 2 - 1, r = Math.sqrt(1 - y * y), k = 17 * (.86 + Math.random() * .2); return [Math.sin(a) * r * k, y * k, Math.cos(a) * r * k]; }) }));
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32; { const x = cv.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(.3, '#ffffffcc'); r.addColorStop(1, '#fff0'); x.fillStyle = r; x.fillRect(0, 0, 32, 32); } const dot = new THREE.CanvasTexture(cv);
+    const g = this.geo = new THREE.BufferGeometry(), n = this.N * 5; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    this.m = new THREE.Points(g, new THREE.PointsMaterial({ map: dot, size: 3, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })); this.m.frustumCulled = false; this.m.visible = false; scene.add(this.m);
+  }
+  update(dt, night, x, z) {
+    let [cx, cz] = this.at; const near = Math.hypot(cx - x, cz - z) < 900; const on = this.m.visible = night && (near || this.party); if (!on) return; if (!near) { cx = x; cz = z; }
+    const P = this.geo.attributes.position, C = this.geo.attributes.color, HUE = [[1, .32, .12], [1, .75, .2], [.3, 1, .4], [.35, .6, 1], [1, .35, .8], [1, .95, .8]];
+    this.S.forEach((s, i) => {
+      s.t += dt; if (s.t > 4.2) { s.wait -= dt; if (s.wait < 0) { const a = Math.random() * 6.283, r = near ? 25 + Math.random() * 60 : 130 + Math.random() * 110; s.t = 0; s.wait = Math.random() * 1.6; s.p = [cx + Math.sin(a) * r, 55 + Math.random() * 35, cz + Math.cos(a) * r]; s.c = HUE[Math.random() * HUE.length | 0]; } }
+      const up = 1.1, e = s.t - up, k = e > 0 ? (1 - Math.exp(-1.5 * e)) / 1.5 : 0, f = e > 0 ? Math.max(0, 1 - e / 2.9) ** 1.5 * 2.2 : s.t > 4 ? 0 : 1.2; for (let j = 0; j < this.N; j++) { const v = s.v[j], q = i * this.N + j, tw = e > 1.4 ? .45 + .55 * Math.random() : 1; if (e > 0) P.setXYZ(q, s.p[0] + v[0] * k, s.p[1] + v[1] * k - 2.2 * e * e, s.p[2] + v[2] * k); else P.setXYZ(q, s.p[0], s.p[1] * (1 - (1 - s.t / up) ** 2) - j * .06, s.p[2]); const g = e > 0 ? f * tw : j < 14 ? f * (1 - j / 14) : 0; C.setXYZ(q, s.c[0] * g, s.c[1] * g, s.c[2] * g); }
+    }); P.needsUpdate = C.needsUpdate = true;
+  }
+}
