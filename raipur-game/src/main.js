@@ -30,6 +30,7 @@ let level = Q[qs.get('q')] ? qs.get('q') : store.get('q', null); if (!Q[level]) 
 { const r = store.get('run', null); if (r?.l === level && Date.now() - r.t < 18e4 && !Q[qs.get('q')]) { level = drop1(level); store.set('q', level); } if (!qs.has('test')) store.set('run', { l: level, t: Date.now() }); }
 const q = { ...Q[level] }; LITE.v = level === 'basic' ? 2 : level === 'low' ? 1 : 0;
 const okRun = () => store.set('run', null); addEventListener('pagehide', okRun); document.addEventListener('visibilitychange', () => { if (document.hidden) okRun(); snd0.sleep(document.hidden); });
+for (const e of ['touchend', 'click', 'keydown']) addEventListener(e, () => snd0.wake(), { capture: true, passive: true });
 
 /** boot.js downloads the map. Letters and photo surfaces may miss the start: the game waits only a moment for them. */
 async function load() {
