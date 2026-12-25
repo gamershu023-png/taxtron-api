@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import { MB, rgb, rng } from './geo.js';
 const DK = rgb('#17181b'), GL = rgb('#1c2a33'), TY = rgb('#1a1a1c'), RIM = rgb('#b9bdc0'), WH = rgb('#ffffff'), RED = rgb('#d01818'), AMB = rgb('#ff9a1f'), HEAD = rgb('#fff6d8'), SK = rgb('#8a5a3c'), HAIR = rgb('#15100d');
-export function wheel(r = .31, w = .2) { const m = new MB(); m.cyl(-w / 2, 0, 0, r, w, TY, 14, 'x'); m.cyl(-w / 2 - .012, 0, 0, r * .62, w + .024, RIM, 10, 'x'); m.cyl(-w / 2 - .02, 0, 0, r * .2, w + .04, DK, 6, 'x'); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; m.box(0, Math.cos(a) * r * .4 - .03, Math.sin(a) * r * .4, w + .03, .06, .06, DK); } return m.geo(); }
-const wh = (m, x, y, z, r, w = .2) => { m.cyl(x - w / 2, y, z, r, w, TY, 12, 'x'); m.cyl(x - w / 2 - .012, y, z, r * .6, w + .024, RIM, 8, 'x'); };
+export function wheel(r = .31, w = .2) { const m = new MB(); if (w < .06) { thin(m, 0, 0, 0, r, w); return m.geo(); } m.cyl(-w / 2, 0, 0, r, w, TY, 14, 'x'); m.cyl(-w / 2 - .012, 0, 0, r * .62, w + .024, RIM, 10, 'x'); m.cyl(-w / 2 - .02, 0, 0, r * .2, w + .04, DK, 6, 'x'); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; m.box(0, Math.cos(a) * r * .4 - .03, Math.sin(a) * r * .4, w + .03, .06, .06, DK); } return m.geo(); }
+/** Cycle wheel: a tyre, a rim and spokes, open in between. */
+function thin(m, x, y, z, r, w) { const N = 18, P = (a, q, s) => [x + s, y + Math.cos(a) * q, z + Math.sin(a) * q]; for (let i = 0; i < N; i++) { const a = i / N * 6.283, b = (i + 1) / N * 6.283; for (const [q, h, c] of [[r, w / 2, TY], [r * .9, w * .3, RIM]]) { const i0 = q * .92; for (const s of [1, -1]) { const f = [P(a, q, s * h), P(b, q, s * h), P(b, i0, s * h), P(a, i0, s * h)]; if (s < 0) f.reverse(); m.quad(...f, c); } m.quad(P(a, q, -h), P(b, q, -h), P(b, q, h), P(a, q, h), c); m.quad(P(b, i0, -h), P(a, i0, -h), P(a, i0, h), P(b, i0, h), c); } if (i % 2) for (const s of [.004, -.004]) { const k = .006 / r, f = [P(a - k, r * .85, s), P(a + k, r * .85, s), P(a + .3, .02, s), P(a - .3, .02, s)]; if (s < 0) f.reverse(); m.quad(...f, RIM); } } m.cyl(x - .04, y, z, .028, .08, RIM, 6, 'x'); }
+const wh = (m, x, y, z, r, w = .2) => { if (w < .045) return thin(m, x, y, z, r, w); m.cyl(x - w / 2, y, z, r, w, TY, 12, 'x'); m.cyl(x - w / 2 - .012, y, z, r * .6, w + .024, RIM, 8, 'x'); };
 const sec = (hw, y0, y1, r = .1) => [[hw * .8, y0], [hw, y0 + r], [hw, (y0 + y1) / 2], [hw * .985, y1 - r], [hw * .88, y1]];
 const top = (h0, y0, h1, y1) => [[h0, y0], [h1 + (h0 - h1) * .12, y1 - .07], [h1 - .07, y1]];
 function person(m, x, y, z, shirt, o = {}) { // seated
@@ -50,12 +52,24 @@ const B = {
     m.quad([-.52, 1.06, .74], [.52, 1.06, .74], [.47, 1.6, .84], [-.47, 1.6, .84], GL); m.quad([.5, .9, -1.345], [-.5, .9, -1.345], [-.5, 1.35, -1.41], [.5, 1.35, -1.41], K);
     for (const s of [-1, 1]) { m.box(s * .56, 1.0, .75, .05, .62, .05, K, 0); m.box(s * .62, .84, -.36, .05, .78, .05, K); m.box(s * .62, .84, -1.24, .05, .72, .08, Y); m.box(s * .45, .5, -1.36, .16, .12, .05, RED); if (w) wh(m, s * .56, .23, -.95, .23, .14); }
     if (w) wh(m, 0, .23, 1.02, .23, .12); m.cyl(-.02, .86, 1.24, .12, .04, HEAD, 8, 'x'); m.box(0, .8, 1.27, .2, .16, .05, HEAD);
-    person(m, 0, .74, .18, rgb('#a8875a'), { pants: rgb('#8a7049') });
+    if (w) person(m, 0, .74, .18, rgb('#a8875a'), { pants: rgb('#8a7049') });
   },
   bike(m, w) {
     m.box(0, .5, .02, .22, .22, .55, DK); m.loft([[.42, sec(.1, .74, .98, .04)], [.15, sec(.17, .7, 1.02, .05)], [-.15, sec(.14, .72, .92, .04)]], WH); m.loft([[-.1, sec(.13, .76, .88, .03)], [-.85, sec(.11, .84, .97, .03)]], K2); m.loft([[-.35, sec(.12, .56, .78, .03)], [-.98, sec(.06, .78, .9, .03)]], WH);
-    m.box(0, .34, .62, .08, .7, .08, RIM, 0); m.box(0, 1.03, .5, .64, .05, .05, DK); m.box(0, .82, .7, .18, .2, .1, HEAD); m.box(0, .8, -1.0, .12, .08, .05, RED); m.cyl(-.17, .36, -.5, .055, .06, RIM, 8, 'x'); m.box(.16, .32, -.45, .08, .09, .7, RIM);
+    if (w) { m.box(0, .34, .62, .08, .7, .08, RIM, 0); m.box(0, 1.03, .5, .64, .05, .05, DK); m.box(0, .82, .7, .18, .2, .1, HEAD); } m.box(0, .8, -1.0, .12, .08, .05, RED); m.cyl(-.17, .36, -.5, .055, .06, RIM, 8, 'x'); m.box(.16, .32, -.45, .08, .09, .7, RIM);
     if (w) { wh(m, 0, .3, .68, .3, .1); wh(m, 0, .3, -.62, .3, .12); }
+  },
+  cycle(m, w) { // plain roadster with a carrier
+    const tube = (a, b, r, c) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), n = 6, o = [], u = [1, 0, 0], v = [0, d[2] / l, -d[1] / l]; for (let i = 0; i <= n; i++) { const t = i / n * 6.283, x = Math.cos(t), y = Math.sin(t), q = [u[0] * x, v[1] * y, v[2] * y]; for (const p of [a, b]) o.push(m.v(p[0] + q[0] * r, p[1] + q[1] * r, p[2] + q[2] * r, ...q, c)); } for (let i = 0; i < n; i++) { const k = i * 2; m.i.push(o[k], o[k + 1], o[k + 2], o[k + 1], o[k + 3], o[k + 2], o[k], o[k + 2], o[k + 1], o[k + 1], o[k + 2], o[k + 3]); } };
+    tube([0, .32, .02], [0, .86, -.24], .02, WH); tube([0, .32, .02], [0, .8, .42], .02, WH); tube([0, .82, -.22], [0, .84, .42], .02, WH); for (const s of [-1, 1]) { tube([s * .05, .32, .02], [s * .06, .33, -.52], .012, WH); tube([s * .04, .82, -.22], [s * .06, .33, -.52], .012, WH); m.box(s * .07, .68, -.62, .015, .02, .44, DK); } m.box(0, .69, -.62, .16, .02, .44, DK); m.box(0, .88, -.3, .15, .07, .26, DK, 0, .8, .8); m.box(0, .56, -.86, .07, .06, .03, RED); m.box(0, .64, -.52, .07, .02, .4, K2);
+    if (w) { wh(m, 0, .33, .56, .33, .04); wh(m, 0, .33, -.52, .33, .04); m.box(0, .33, .54, .05, .72, .05, RIM); m.box(0, 1.02, .4, .5, .03, .03, DK); person(m, 0, .94, -.28, rgb('#4f7f5a'), { pants: rgb('#c9bda0') }); }
+  },
+  jeep(m, w) { // open top
+    const hw = .84, L = 1.85, P = WH, C = rgb('#c9cdd0'), K = rgb('#1d1e20'), T = rgb('#6b4a34');
+    m.loft([[.62, sec(hw * .8, .42, 1.0, .06)], [.8, sec(hw * .8, .42, 1.04, .08)], [L - .1, sec(hw * .72, .42, .98, .08)], [L, sec(hw * .7, .46, .94, .06)]], P); m.box(0, .38, -.45, hw * 1.9, .1, 2.3, K);
+    for (const s of [-1, 1]) { m.box(s * (hw - .03), .46, -1.2, .07, .56, 1.2, P); m.box(s * (hw - .03), .46, -.32, .07, .3, .7, P); m.box(s * (hw - .03), .46, .34, .07, .56, .62, P); m.box(s * hw * .9, .8, 1.28, .34, .07, .92, P); m.box(s * hw * .9, .62, .84, .34, .24, .08, P); m.box(s * hw * .9, .84, -1.2, .3, .06, .95, P); m.cyl(s * .42 - .1, .78, L - .02, .12, .0, HEAD, 10, 'x'); m.box(s * .4, .68, L + .005, .2, .2, .04, HEAD); m.box(s * (hw - .1), .56, -L + .04, .16, .2, .06, RED); m.box(s * .72, 1.02, .6, .05, .56, .05, K); m.box(s * .72, 1.0, -.95, .06, .72, .06, K); m.box(s * .72, 1.36, -1.34, .06, .06, .84, K); m.box(s * .72, 1.0, -1.74, .06, .4, .06, K); m.box(s * .36, .48, -.32, .5, .24, .5, T); m.box(s * .36, .7, -.62, .5, .58, .13, T); if (w) for (const z of [1.18, -1.18]) wh(m, s * (hw - .06), .36, z, .36, .22); }
+    m.box(0, .46, -L + .06, hw * 1.9, .56, .07, P); m.box(0, .72, -1.5, 1.4, .1, .4, T); m.box(0, 1.55, .6, 1.49, .05, .05, K); m.box(0, 1.02, .6, 1.49, .05, .05, K); m.box(0, 1.67, -.95, 1.5, .06, .06, K); m.box(0, .96, .5, 1.44, .14, .26, K); for (let i = -3; i <= 3; i++) m.box(i * .08, .6, L + .005, .035, .26, .03, K); m.box(0, .4, L + .06, 1.5, .13, .1, C); m.box(0, .4, -L - .02, 1.5, .13, .1, C); m.cyl(-.09, .82, -L - .06, .33, .18, TY, 14, 'x');
+    if (w) person(m, -.36, .74, -.3, rgb('#e9e4d6'));
   },
   bus(m, w) {
     const hw = 1.2, L = 4.9, Bl = WH; m.loft([[-L, sec(hw * .97, .38, 2.95, .2)], [-L + .15, sec(hw, .34, 3.05, .2)], [L - .3, sec(hw, .34, 3.05, .2)], [L, sec(hw * .95, .4, 2.9, .25)]], Bl);
@@ -74,6 +88,8 @@ export const SPEC = {
   suv: { n: 'SUV', hw: .9, hl: 2.13, top: 36, acc: 8.6, grip: 6.6, wb: 2.64, r: .31, track: .81, ch: 1.5, cd: 6.9, tone: .85, cols: ['#f1f1ee', '#23262a', '#5a2d2d', '#4c5a48', '#a7adb2'] },
   auto: { n: 'Auto', hw: .65, hl: 1.33, top: 17.5, acc: 5.2, grip: 7, wb: 2, r: .23, track: .56, ch: 1.4, cd: 5.2, tone: 1.7, cols: ['#1f7a3d', '#1f7a3d', '#262729', '#2b6cb0'] },
   bike: { n: 'Bike', hw: .33, hl: 1.0, top: 35, acc: 11, grip: 9, wb: 1.3, r: .3, track: 0, ch: 1.35, cd: 4.6, tone: 1.5, cols: ['#b3201c', '#1d1f24', '#2353a5', '#e07b1a'] },
+  cycle: { n: 'Cycle', hw: .28, hl: .92, top: 9.5, acc: 4.2, grip: 10, wb: 1.08, r: .33, track: 0, ch: 1.4, cd: 4, tone: 0, cols: ['#1f2a36', '#a3231d', '#1f6a3d', '#2353a5'] },
+  jeep: { n: 'Jeep', hw: .84, hl: 1.9, top: 31, acc: 8, grip: 6.4, wb: 2.36, r: .36, track: .78, ch: 1.55, cd: 6, tone: .8, cols: ['#4c5a38', '#b03a26', '#e0a21c', '#d8d2c0', '#2b4f6e'] },
   bus: { n: 'City bus', hw: 1.2, hl: 4.95, top: 21, acc: 3.6, grip: 6, wb: 6, r: .48, track: 1.06, ch: 2.9, cd: 13, tone: .5, cols: ['#2f8fc4', '#c94436', '#3d8f5a'] },
   truck: { n: 'Truck', hw: 1.18, hl: 3.8, top: 20, acc: 3.4, grip: 6, wb: 4.6, r: .48, track: .95, ch: 2.6, cd: 11, tone: .45, cols: ['#e06a1f', '#c23a2a', '#d99a1c'] },
   ambulance: { n: 'Ambulance', hw: .95, hl: 2.45, top: 34, acc: 8, grip: 6.8, wb: 3, r: .34, track: .86, ch: 2, cd: 7.6, tone: .75, cols: ['#f7f7f5'] },
@@ -81,15 +97,13 @@ export const SPEC = {
 };
 const memo = {};
 export function vehicleGeo(t, wheels, parked) { const k = t + (wheels ? 1 : 0) + (parked ? 'p' : ''); if (!memo[k]) { const m = new MB(); B[t](m, wheels || t === 'truck'); if (t === 'bike' && wheels && !parked) person(m, 0, .92, -.3, rgb('#4a6a8a'), { helmet: rgb('#c9c9c9') }); memo[k] = m.geo(); } return memo[k]; }
-/** Rider without the bike, for the player's own bike. */
-export function riderGeo() { const m = new MB(); person(m, 0, .92, -.3, rgb('#d9482b'), { helmet: rgb('#20242c'), pants: rgb('#29405e') }); return m.geo(); }
 /** Walking person. White clothes take the instance colour. */
 export function walkerGeo(kind) {
   const m = new MB(false, true), pants = kind === 'sari' ? WH : rgb(kind === 'kurta' ? '#e6e0d2' : '#2b3345'), arm = kind === 'shirt' ? SK : WH;
-  if (kind === 'sari') { m.cyl(0, .05, 0, .25, 1.0, WH, 12, 'y', .165); } else for (const s of [-1, 1]) { m.lw = [s, .86]; m.cyl(s * .1, .1, 0, .062, .78, pants, 7, 'y', .098); m.box(s * .1, .02, .05, .12, .09, .26, DK); }
+  if (kind === 'sari') { m.cyl(0, .07, 0, .25, .42, WH, 12, 'y', .225); m.cyl(0, .49, 0, .225, .56, WH, 12, 'y', .165); for (const s of [-1, 1]) { m.lw = [s, .86]; m.box(s * .09, .02, .07, .1, .07, .24, SK); } } else for (const s of [-1, 1]) { m.lw = [s, .86]; m.cyl(s * .1, .1, 0, .058, .37, pants, 7, 'y', .078); m.cyl(s * .1, .47, 0, .078, .41, pants, 7, 'y', .1); m.ball(s * .1, .47, 0, .078, .07, .078, pants, pants, 7, 4); m.box(s * .1, .02, .05, .12, .09, .26, DK); }
   m.lw = [0, 0]; { const y = kind === 'kurta' ? .62 : kind === 'sari' ? .97 : .84; m.loft([[-.125, [[.1, y + .03], [.15, 1.2], [.1, 1.38]]], [-.09, [[.17, y], [.19, 1.18], [.15, 1.41]]], [.09, [[.17, y], [.19, 1.18], [.15, 1.41]]], [.125, [[.1, y + .03], [.15, 1.2], [.1, 1.38]]]], WH); } m.cyl(0, 1.38, 0, .05, .12, SK, 7);
   m.ball(0, 1.565, .012, .098, .135, .11, SK, SK, 9, 7); m.ball(0, 1.615, -.022, .108, .115, .115, HAIR, HAIR, 9, 6); m.box(0, 1.535, .112, .024, .045, .026, SK); for (const s of [-1, 1]) m.box(s * .04, 1.572, .103, .024, .014, .014, DK); m.box(0, 1.49, .098, .045, .01, .014, rgb('#5a2e22')); if (kind === 'sari') { m.ball(0, 1.6, -.06, .13, .16, .11, HAIR, HAIR, 7, 5); m.box(.08, .9, .13, .16, .52, .05, rgb('#f0c84a')); }
-  for (const s of [-1, 1]) { m.lw = [-s, 1.38]; m.cyl(s * .215, .84, 0, .036, .54, arm, 7, 'y', .058); m.ball(s * .2, 1.37, 0, .066, .05, .07, WH, WH, 7, 5); m.ball(s * .215, .81, 0, .042, .06, .045, SK, SK, 6, 4); if (kind === 'shirt') m.cyl(s * .215, 1.17, 0, .068, .22, WH, 7, 'y', .062); }
+  for (const s of [-1, 1]) { m.lw = [-s, 1.38]; m.cyl(s * .215, .84, 0, .036, .26, arm, 7, 'y', .046); m.cyl(s * .215, 1.1, 0, .046, .28, arm, 7, 'y', .058); m.ball(s * .2, 1.37, 0, .066, .05, .07, WH, WH, 7, 5); m.ball(s * .215, .81, 0, .042, .06, .045, SK, SK, 6, 4); if (kind === 'shirt') m.cyl(s * .215, 1.17, 0, .068, .22, WH, 7, 'y', .062); }
   return m.geo();
 }
 export function cowGeo() {

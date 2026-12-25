@@ -14,7 +14,7 @@ const req = createRequire(process.env.NODE_PATH ? join(process.env.NODE_PATH, 'x
 for (const [a, b] of [['devanagari', 'dev'], ['latin', 'lat']]) cpSync(join(fonts, `baloo-2-${a}-700-normal.woff2`), join(out, `fonts/baloo-${b}.woff2`));
 cpSync(join(here, 'src/game.css'), join(out, 'game.css'));
 const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10);
-let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./game.js', `${base}game.js?v=${v('game.js')}`);
+let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}"`).replace('<link rel="stylesheet"', `${['map.json', 'buildings.bin'].map((f) => `<link rel="preload" as="fetch" crossorigin href="${base}${f}">`).join('')}\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./game.js', `${base}game.js?v=${v('game.js')}`);
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
   cpSync(join(here, 'src/og.jpg'), join(out, 'og.jpg'));
   html = html.replace(/<meta name="claude:search"[^>]*>\n/, '').replace('</head>', `<link rel="canonical" href="https://belvoid.com/raipur">
