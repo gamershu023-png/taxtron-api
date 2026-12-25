@@ -1,7 +1,7 @@
 // Content of belvoid.com/launch-videos. Built into guard/ by scripts/build-guard.mjs.
 // The three videos and their covers come from belvoid-launch/ (see its README); all three show Belvoid's own products.
 import { OPERATOR } from "./pdf-repair-pages.mjs";
-import { productHero } from "./site-products.mjs";
+import { productHero, USD_OPEN } from "./site-products.mjs";
 
 const UPDATED = "23 December 2026";
 const MAIL = "bliss@belvoid.com";
@@ -27,7 +27,9 @@ const FAQ = [
   ["What if we don't like it?", "You get one round of changes, or two with the launch pack. If it still isn't right, you don't pay, and we delete it."],
   ["Who owns the video?", "You do, once it's paid for. Use it on your site, in ads and in app stores. The music is original, so there is nothing to license."],
   ["Will you show our video to other people?", "Only if you say yes. The three samples on this page are for Belvoid's own products."],
-  ["How do we pay?", "By card, through a payment link we email you when you approve the video. It's a one-time payment in US dollars, handled by Razorpay."]
+  ["How do we pay?", USD_OPEN
+    ? "By card, through a payment link we email you when you approve the video. It's a one-time payment in US dollars, handled by Razorpay."
+    : "We can't take payments in US dollars yet, because Razorpay, our payment company, is still reviewing our request. You can order now and owe nothing until you approve the video. The clean files come after payment, so if you have a launch date, tell us and we'll say before we start whether payment is open."]
 ];
 
 export function launchVideoPages({ layout, docPage, yantra }) {
@@ -45,7 +47,7 @@ ${productHero("video", {
   heading: "A launch video for your software, in 48 hours.",
   lead: "Thirty seconds that show the problem, your real product solving it, and what to do next. We write it, animate it and send you finished files.",
   cta: `<a class="btn btn-solid" href="#samples">Watch three samples</a><a class="btn btn-line" href="${ORDER}">Order by email</a>`,
-  note: "From $149. You pay after you approve the video."
+  note: USD_OPEN ? "From $149. You pay after you approve the video." : "From $149, paid after you approve the video. Payments in US dollars aren't open yet, but you can order now."
 })}
 
 <section class="tint" id="samples"><div class="wrap">
@@ -65,7 +67,8 @@ ${productHero("video", {
       <tr><td>Launch pack</td><td>One main video and three clips of 10 to 15 seconds for social posts. Two rounds of changes. Ready in 4 days.</td><td>$449</td></tr>
     </tbody>
   </table></div>
-  <p class="note">The three shapes fit your website and YouTube, LinkedIn and X posts, and Shorts, Reels and TikTok.</p>
+  ${USD_OPEN ? "" : `<p class="note"><strong>Payments in US dollars aren't open yet.</strong> <a href="${ORDER}">Send your order now</a> with your launch date. Before we start, we'll tell you whether you'll be able to pay in time.</p>
+  `}<p class="note">The three shapes fit your website and YouTube, LinkedIn and X posts, and Shorts, Reels and TikTok.</p>
 </div></section>
 
 <section class="tint" id="how"><div class="wrap">
@@ -74,7 +77,7 @@ ${productHero("video", {
     <li><strong>You send</strong> your logo, a few screens and one sentence about the product.</li>
     <li><strong>We send the video</strong> with a small watermark, within 48 hours.</li>
     <li><strong>You ask for changes,</strong> and we make them.</li>
-    <li><strong>You approve and pay,</strong> and we send the clean files within one business day.</li>
+    <li><strong>You approve and pay,</strong> and we send the clean files within one business day${USD_OPEN ? "" : " of the payment"}.</li>
   </ol></div>
 </div></section>
 
