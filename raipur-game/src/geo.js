@@ -46,6 +46,21 @@ export class MB {
       for (let k = 0; k < seg; k++) e ? this.i.push(m, ring[k], ring[k + 1]) : this.i.push(m, ring[k + 1], ring[k]);
     }
   }
+  /** Smooth body through rings [y, rx, rz, x, z, colour]. g(angle, ring) can push a point in or out, angle 0 is the front. */
+  tube(R, seg = 12, g = null) {
+    const S = seg + 1, P = R.map(([y, rx, rz, x = 0, z = 0], j) => Array.from({ length: S }, (_, k) => { const a = (k % seg) / seg * 6.28319, f = g ? g(a, j) : 1; return [x + Math.sin(a) * rx * f, y, z + Math.cos(a) * rz * f]; })), o = [];
+    for (let j = 0; j < R.length; j++) for (let k = 0; k < S; k++) {
+      const a = P[Math.max(0, j - 1)][k], b = P[Math.min(R.length - 1, j + 1)][k], c = P[j][(k + seg - 1) % seg], d = P[j][(k + 1) % seg], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]]; let n = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]]; const l = Math.hypot(...n);
+      n = l > 1e-7 ? n.map((q) => q / l) : [0, j ? 1 : -1, 0]; o.push(this.v(...P[j][k], ...n, R[j][5] || R[0][5]));
+    }
+    for (let j = 0; j < R.length - 1; j++) for (let k = 0; k < seg; k++) { const a = o[j * S + k], b = o[j * S + k + 1], c = o[j * S + S + k], d = o[j * S + S + k + 1]; this.i.push(a, b, c, b, d, c); }
+  }
+  /** Round rod from a to b. */
+  rod(a, b, r, col, r2 = r, seg = 6) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), t = d.map((q) => q / l), h = Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0], x = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; let u = x(h, t); const m = Math.hypot(...u); u = u.map((q) => q / m); const v = x(t, u), o = [];
+    for (let i = 0; i <= seg; i++) { const f = i / seg * 6.28319, c = Math.cos(f), s = Math.sin(f), n = [0, 1, 2].map((k) => u[k] * c + v[k] * s); o.push(this.v(a[0] + n[0] * r, a[1] + n[1] * r, a[2] + n[2] * r, ...n, col), this.v(b[0] + n[0] * r2, b[1] + n[1] * r2, b[2] + n[2] * r2, ...n, col)); }
+    for (let i = 0; i < seg; i++) { const k = i * 2; this.i.push(o[k], o[k + 2], o[k + 1], o[k + 1], o[k + 2], o[k + 3]); }
+  }
   /** Squashed ball. */
   ball(x, y, z, rx, ry, rz, col, col2 = col, seg = 7, rows = 5, jit = 0, R = Math.random) {
     const o = []; const J = [];
@@ -207,11 +222,21 @@ export function grain(m) {
   m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.uniforms.gT = { value: t }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 gV;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 a = abs(normal); gV = (a.y > .6 ? position.xz : a.x > a.z ? position.zy : position.xy) * .27; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gT; varying vec2 gV;').replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 g = texture2D(gT, gV).rgb / vec3(.84, .8, .72); diffuseColor.rgb *= clamp(mix(g, g * g, .5), .6, 1.2); }'); }; return m;
 }
 
+/** Paint and glass mirror the sky, the sun and a row of houses, worked out in the shader so that phones get it too. */
+function mirror(s) {
+  for (const k of ['top', 'hor', 'sun', 'sunc']) s.uniforms['m' + k] = U[k]; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 mtop, mhor, msun, msunc;').replace('#include <opaque_fragment>', `{
+  vec3 V = normalize(vViewPosition), R = (vec4(reflect(-V, normal), 0.) * viewMatrix).xyz; float gl = step(vColor.r * 1.3, vColor.b) * step(vColor.b, .05), lum = max(vColor.r, max(vColor.g, vColor.b)), pt = max(gl, smoothstep(.03, .12, lum));
+  float F = mix(.05, 1., pow(1. - clamp(dot(normal, V), 0., 1.), 4.)), a = atan(R.x, R.z) * 5., sky = .1 + .07 * sin(floor(a) * 12.9) + .05 * sin(floor(a * 2.3) * 7.1);
+  vec3 up = mix(mhor, mtop, sqrt(clamp(R.y, 0., 1.))) * 1.1, low = mix(mhor * .3, mhor * .16, smoothstep(0., -.5, R.y)), e = mix(low, up, smoothstep(sky - .03, sky + .03, R.y));
+  outgoingLight = mix(outgoingLight, e, pt * clamp(F * (.5 + gl * .3) + gl * .26 + .02, 0., .85)) + msunc * pow(max(dot(R, msun), 0.), 240.) * pt * 1.6; }
+#include <opaque_fragment>`);
+}
 /** Instance colours only change the parts that are painted pure white, so tyres, glass and lights stay as they are. */
 export function paintOnly(m, o = {}) {
-  const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;
+  const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); if (o.glow) mirror(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;
 #ifdef USE_INSTANCING_COLOR
 if (min(color.r, min(color.g, color.b)) > .98) vColor.rgb *= instanceColor.rgb;
+${o.mix ? `{ float h = fract(dot(instanceColor.rgb, vec3(37.1, 91.7, 53.3))); if (distance(color.rgb, vec3(${rgb('#8a5a3c').map((q) => q.toFixed(4))})) < .004) vColor.rgb *= mix(.62, 1.55, h); else if (distance(color.rgb, vec3(${rgb('#2b3345').map((q) => q.toFixed(4))})) < .004) vColor.rgb = h < .3 ? vec3(.012, .012, .014) : h < .55 ? vec3(.2, .15, .09) : h < .75 ? vec3(.03, .06, .13) : vec3(.07, .07, .075); }` : ''}
 #endif`); if (o.glow) { s.uniforms.night = U.night; s.uniforms.brake = o.brake || { value: 0 }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night, brake;').replace('#include <emissivemap_fragment>', 'if (vColor.r > .97 && vColor.b > .6 && vColor.b < .75) totalEmissiveRadiance += vec3(1., .84, .5) * night * 5.; else if (vColor.r > .6 && vColor.r < .66 && vColor.g < .012 && vColor.b < .012) totalEmissiveRadiance += vec3(1., .03, .02) * (.1 + night * 1.6 + brake * 3.);'); } }; return m;
 }
 
