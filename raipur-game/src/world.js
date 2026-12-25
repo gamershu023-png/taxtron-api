@@ -216,7 +216,8 @@ export class World {
     strip(-w, w, 0, 0, lay);
     const e0 = this.nodes[e.a].e.length > 2, e1 = this.nodes[e.b].e.length > 2, cut = (gap) => { const a = e0 ? Math.max(0, gap - e.s[i]) : 0, b = e1 ? Math.max(0, gap - (e.len - e.s[i + 1])) : 0; return a + b >= L - .5 ? null : [a / L, 1 - b / L]; }, high = e.y[i] > .3 || e.y[i + 1] > .3;
     if (e.k <= 2 && !high) {
-      const t = cut(6.5); if (t) for (const s of e.o ? [1] : [1, -1]) { const a = s * (w + .1), b = s * (w + 2); s > 0 ? strip(a, b, .14, .14, 4, t[0], t[1], 2) : strip(b, a, .14, .14, 4, t[0], t[1], 2); s > 0 ? strip(a - .2, a, -.05, .14, 6, t[0], t[1], 6) : strip(a, a + .2, .14, -.05, 6, t[0], t[1], 6); }
+      const g = cut(6.5), K = g ? Math.max(1, Math.ceil((g[1] - g[0]) * L / 9)) : 0; for (const s of e.o ? [1] : [1, -1]) for (let k = 0; k < K; k++) { // in short pieces, none where another road runs
+        const t = [g[0] + (g[1] - g[0]) * k / K, g[0] + (g[1] - g[0]) * (k + 1) / K], m = (t[0] + t[1]) / 2 * L, X = x0 + dx * m + dz * s * (w + 1), Z = z0 + dz * m - dx * s * (w + 1); if (this.onRoad(e, X, Z)) continue; const a = s * (w + .1), b = s * (w + 2); s > 0 ? strip(a, b, .14, .14, 4, t[0], t[1], 2) : strip(b, a, .14, .14, 4, t[0], t[1], 2); s > 0 ? strip(a - .2, a, -.05, .14, 6, t[0], t[1], 6) : strip(a, a + .2, .14, -.05, 6, t[0], t[1], 6); }
       if (e.o && e.k <= 1 && !this.twin(e, i, w, dx, dz)) { const m = cut(9); if (m) { strip(-w - .55, -w - .5, -.1, .32, 6, m[0], m[1], 6); strip(-w - .5, -w + .1, .32, .32, 6, m[0], m[1], 6); strip(-w + .1, -w + .15, .32, -.1, 6, m[0], m[1], 6); } }
       if (e.k <= 2) for (const [on, end, dist] of [[e0, i === 0, 0], [e1, i === e.N - 2, 1]]) if (on && end && L > 14) { const nd = this.nodes[dist ? e.b : e.a]; if (nd.e.some((q) => q.k <= 3 && q !== e && Math.abs(this.dirAt(q, nd)[0] * dx + this.dirAt(q, nd)[1] * dz) < .6)) { const a = 7 / L, b = 10 / L; const t = dist ? [1 - b, 1 - a] : [a, b]; const sv = y0; strip(-w + .3, w - .3, .015, .015, 8, t[0], t[1], 8); } }
     }
@@ -238,6 +239,8 @@ export class World {
     if (e.k <= 4) every(74, (x, z, s) => { if (s < 14 || s > e.len - 14 || R() > .5) return; const o = w + (e.k <= 2 ? 3 : 1.7), px = x + Lx * o, pz = z + Lz * o; if (this.free(px, pz, .9, .6)) { this.place(c, 'thela', px, pz, ang); c.solids.push(this.solid(px, pz, .8)); } }, 20);
     if (e.k >= 2) every(170, (x, z, s) => { if (s < 12 || s > e.len - 12 || R() > .5) return; const o = (R() < .5 ? -1 : 1) * e.w * (.38 + R() * .2), px = x + Lx * o, pz = z + Lz * o; if (this.hit(px, pz, .5)) return; this.place(c, 'cow', px, pz, R() * 6.3); c.solids.push(this.solid(px, pz, .75, 'cow')); }, 70);
   }
+  /** Does (x, z) lie on a road on the ground other than e? */
+  onRoad(e, x, z) { for (const [q, j] of this.near(x, z, 2)) if (q !== e && !q.br && this.proj(q, j, x, z).d < q.w / 2 + .4) return true; return false; }
   /** Two carriageways that nearly touch share one divider: the one with the lower number builds it. */
   twin(e, i, w, dx, dz) { const o = -w - .2, x = (e.x[i] + e.x[i + 1]) / 2 + dz * o, z = (e.z[i] + e.z[i + 1]) / 2 - dx * o; for (const [q, j] of this.near(x, z, 2)) if (q.id < e.id && q.o && q.k <= 1 && !q.br) { const p = this.proj(q, j, x, z); if (p.d < q.w / 2 + .9 && p.dx * dx + p.dz * dz < -.7) return true; } return false; }
   dirAt(e, n) { const a = this.nodes[e.a] === n; const i = a ? 0 : e.N - 1, j = a ? 1 : e.N - 2, dx = e.x[j] - e.x[i], dz = e.z[j] - e.z[i], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
