@@ -109,6 +109,10 @@ About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of 
 
 The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of `api/_lib/game-save.js`, or an online save would drop it) and keeps its speed off the road. `src/plough.js` is the job `plough`: 75 seconds on one stubble field of 25.5 by 16.5 m. Squares of 1.5 m under the tines turn into furrows (one instanced mesh). The score is the share ploughed; a whole field scores 100 plus the seconds left, which is also the number in the challenge link. It uses the free field next to the player, or `field` of the map in `src/places.js`.
 
+## Fair
+
+`src/fair.js` builds one made-up winter fair on each map (`mela` in `src/places.js`): gate, stalls, strings of lights, a merry-go-round and a giant wheel. `plot(..., hollow)` picks open ground that faces a road and leaves it open to walk on. The job `wheel` is one round on the wheel (27 s, no score); the camera sits just in front of the rim, inside a rail that is only drawn during the ride. The fair is not a real event, and the prompt says so.
+
 ## Shop forecourts
 
 `forecourt()` in `src/world.js` paves the ground from a shop front to the road (at most 15 m) and parks a few bikes there. `paved(x, z)` keeps grass, bushes and trees off it.
