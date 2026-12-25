@@ -52,8 +52,12 @@
       <button data-do="job" data-job="bus"><b>सिटी बस</b><small data-t="bus">टेसन ले मरीन ड्राइव</small></button>
       <button data-do="job" data-job="rescue"><b>एम्बुलेंस</b><small>मरीज ला अस्पताल</small></button>
       <button data-do="job" data-job="chase"><b>पुलिस ले भागव</b><small>90 सेकंड</small></button>
+      <button data-do="job" data-job="mrace"><b>मेट्रो ले दउड़</b><small>Beat the train</small></button>
+      <button data-do="job" data-job="paper"><b>अखबार फेंकव</b><small>8 घर, बिन रुके</small></button>
+      <button data-do="job" data-job="drift"><b>ड्रिफ्ट</b><small>60 सेकंड, जादा नंबर</small></button>
       <button data-do="travel"><b data-t="to">भिलाई-दुर्ग चलव</b><small data-t="toEn">Go to Bhilai-Durg</small></button>
     </div>
+    <div class="day"></div>
     <button class="mt" data-do="metro"><b>मेट्रो चढ़व</b><small>Raipur to Bhilai-Durg and back. Imagined: none runs here yet</small></button>
     <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
     <a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a>
@@ -64,6 +68,7 @@
   <div class="card">
     <h2>का करना हे?</h2>
     <button class="main" data-do="close">खेल चालू रखव</button>
+    <div class="day"></div>
     <div class="jobs">
       <button data-do="job" data-job="daily"><b>आज के दउड़</b><small>Same race for everyone today</small></button>
       <button data-do="job" data-job="poha"><b>फरा-चीला डिलीवरी</b><small>5 घर, ताते-तात</small></button>
@@ -72,6 +77,9 @@
       <button data-do="job" data-job="bus"><b>सिटी बस</b><small data-t="bus">टेसन ले मरीन ड्राइव</small></button>
       <button data-do="job" data-job="rescue"><b>एम्बुलेंस</b><small>मरीज ला अस्पताल</small></button>
       <button data-do="job" data-job="chase"><b>पुलिस ले भागव</b><small>90 सेकंड</small></button>
+      <button data-do="job" data-job="mrace"><b>मेट्रो ले दउड़</b><small>Beat the train</small></button>
+      <button data-do="job" data-job="paper"><b>अखबार फेंकव</b><small>8 घर, बिन रुके</small></button>
+      <button data-do="job" data-job="drift"><b>ड्रिफ्ट</b><small>60 सेकंड, जादा नंबर</small></button>
       <button data-do="travel"><b data-t="to">भिलाई-दुर्ग चलव</b><small data-t="toEn">Go to Bhilai-Durg</small></button>
     </div>
     <button class="mt" data-do="metro"><b>मेट्रो चढ़व</b><small>Raipur to Bhilai-Durg and back. Imagined: none runs here yet</small></button>
@@ -105,7 +113,7 @@
   <div class="card wide"><div class="hd"><h2 data-t="map">रइपुर के नक्सा</h2><button class="x" data-do="close" aria-label="बंद करव">बंद करव</button></div><div id="mapbox"><canvas id="mapc"></canvas></div><div id="mapgo" hidden><b></b><button data-do="gps">रद्दा देखावव</button><button data-do="jump">सीधा उहाँ चलव</button></div><p class="fine"><span lang="en">Tap any road or place.</span></p></div>
 </section>
 <section class="panel" id="end" hidden>
-  <div class="card"><h2></h2><p class="sub"></p><a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म चैलेंज भेजव</a><button data-do="copy" class="plain">मैसेज कॉपी करव</button><button class="main again" data-do="job">फेर खेलव</button><button class="plain" data-do="close">सहर घूमव</button><a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a></div>
+  <div class="card"><h2></h2><p class="sub"></p><a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म चैलेंज भेजव</a><button data-do="card" class="pic">फोटो संग भेजव<small>Share your score as a picture</small></button><button data-do="copy" class="plain">मैसेज कॉपी करव</button><button class="main again" data-do="job">फेर खेलव</button><button class="plain" data-do="close">सहर घूमव</button><a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a></div>
 </section>
 <script type="module" src="./game.js"></script>
 </body>

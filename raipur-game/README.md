@@ -55,6 +55,13 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 - Saving online is optional. `api/_lib/game-save.js` keeps the name, hero, coins and vehicles in Firestore (`game_saves`) under the hash of a 12-character code. Only the server reads or writes it, so no Firebase rule is needed. The privacy page says what is kept: change both together.
 - Coins have no value outside the game. A player can edit their own, so do not build a ranking or a prize on them.
 
+## Goals, jobs and sharing
+
+- `src/goals.js`: three goals a day, picked by the India date, the same for everybody. `did(key, n)` in `main.js` counts them. Progress and the run of days stay on the device.
+- Jobs are in `JOBS` in `main.js`. `mrace` slows its train with `cap` so that a good driver can win; `capped` lifts it when the job ends.
+- `card()` makes a square picture of the result with the game's link, for sharing.
+- Anand Coaching Centre (`LOCAL` in `places.js`) was asked for by a former student; its spot in DD Nagar is a guess.
+
 ## Photographs
 
 - `data/photo/`: `photos.webp` (asphalt, plaster, brick, shutter, ground, grass, stones, concrete), `leaves.webp` and `clouds.webp`. Made from Poly Haven textures, a leaf atlas and a sky, all CC0 (polyhaven.com/license). Made with `tools/atlas.py` and `tools/sky.py` in the project files.
