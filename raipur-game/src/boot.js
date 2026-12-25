@@ -32,5 +32,7 @@ function fail(e) {
   $('#load p').textContent = 'लोड नइ होइस। Check the internet and try again.'; $('#bar').hidden = true; const b = $('#retry'); b.hidden = false; b.addEventListener('click', () => location.reload());
 }
 const files = Promise.all(NAMES.map((f, i) => again(() => once(base + dir + f + ver, i + 1)))); files.catch(() => {}); window.RAIPUR = { city, files };
+// Chrome offers the home screen once, often before the game is there: kept for the button in the menu.
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.RAIPUR.app = e; }); addEventListener('appinstalled', () => { window.RAIPUR.app = null; });
 // The game itself is downloaded first and then opened from the browser's store, because an import that hangs can't be stopped.
 Promise.all([again(() => once(game, 0)).then(() => again(() => import(game))), files]).catch(fail);
