@@ -45,3 +45,10 @@ The gate stands on Ring Road past Tatibandh. Driving through it opens the Bhilai
 Positions come from Overture places. The gates with names at Radiant Way School, Samta Colony, Shankar Nagar, Brahmanpara, AIIMS, IIT Bhilai, CSVTU and others are our own invention, and so are the school, hospital and campus blocks behind them. The steel plant is an outline: chimneys, two furnaces and gas holders behind the main gate. Shree Ram Mandir is a simple shape too.
 
 Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tourism page](https://www.incredibleindia.gov.in/en/chhattisgarh/raipur/swami-vivekananda-sarovar). That page calls it standing, visitors describe it as sitting; the game shows it seated. Face, folds, base and footbridge are a simple likeness.
+
+## Hero, homes and online saving
+
+- The player picks a male or female hero (बुधारू, सुकवारो) and can change the name. `store` key `hero` = `{ g, n }`.
+- Each hero has a home in Raipur (`Sites.home`). Both homes are made up and stand on open ground. Never move one onto a real house, and never mark a real private home or its address.
+- Saving online is optional. `api/_lib/game-save.js` keeps the name, hero, coins and vehicles in Firestore (`game_saves`) under the hash of a 12-character code. Only the server reads or writes it, so no Firebase rule is needed. The privacy page says what is kept: change both together.
+- Coins have no value outside the game. A player can edit their own, so do not build a ranking or a prize on them.

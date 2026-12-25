@@ -10,7 +10,7 @@
  *     (noindex), with the assets those pages need.
  *   - Every other page (Studio, edit, create, explore, tools, books, proof, ...) answers 410 Gone with
  *     X-Robots-Tag: noindex, nofollow, so search engines drop the consumer pages.
- *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop), /api/labels (Belvoid Labels shop), /api/website-kit (Website Kit shop), /api/count (visit totals) and the Razorpay webhook, which must keep working so refunds
+ *   - Every /api/* call answers 503 JSON, except /api/dpdp (DPDP Pack shop), /api/labels (Belvoid Labels shop), /api/website-kit (Website Kit shop), /api/count (visit totals), /api/game-save (Raipur game) and the Razorpay webhook, which must keep working so refunds
  *     and auto-pay stop/cancel events from earlier Studio customers are still recorded.
  *
  * ENABLE_LEGACY_SITE=1 (Vercel env) switches back to the old behaviour: the consumer site, still paused by
@@ -191,6 +191,7 @@ function vendorSite(request) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (isWebhook(path, url)) return NEXT();
   if (path === "/api/count") return NEXT();  // visit totals (api/_lib/site-counts.js)
+  if (path === "/api/game-save") return NEXT(); // Raipur game, optional online save (api/_lib/game-save.js)
   if (path === "/api/labels") return NEXT(); // Belvoid Labels shop (api/_lib/labels-shop.js)
   if (path === "/api/website-kit") return NEXT(); // Website Kit shop (api/_lib/webkit-shop.js)
   if (path === "/api/dpdp") return NEXT();   // DPDP Pack shop (api/_lib/dpdp-shop.js)

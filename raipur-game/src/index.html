@@ -41,7 +41,7 @@
 <section class="panel" id="title" hidden>
   <div class="card">
     <h1>रइपुरिहा</h1>
-    <p class="sub">बुधारू संग DD नगर ले तेलीबांधा तक, असली सड़क म। अब भिलाई, दुर्ग घलो।<br><span lang="en">Drive the real roads of Raipur, Bhilai and Durg. Free, no download.</span></p>
+    <p class="sub"><span data-me>बुधारू</span> संग DD नगर ले तेलीबांधा तक, असली सड़क म। अब भिलाई, दुर्ग घलो।<br><span lang="en">Drive the real roads of Raipur, Bhilai and Durg. Free, no download.</span></p>
     <button class="main" data-do="free">सहर घूमव<small data-t="free">Free drive in Raipur</small></button>
     <div class="jobs">
       <button data-do="job" data-job="daily"><b>आज के दउड़</b><small>Same race for everyone today</small></button>
@@ -53,6 +53,7 @@
       <button data-do="job" data-job="chase"><b>पुलिस ले भागव</b><small>90 सेकंड</small></button>
       <button data-do="travel"><b data-t="to">भिलाई-दुर्ग चलव</b><small data-t="toEn">Go to Bhilai-Durg</small></button>
     </div>
+    <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
     <a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a>
     <p class="fine">A free game by <a href="https://belvoid.com" target="_blank" rel="noopener">Belvoid</a>. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps</a>, Google Open Buildings, Microsoft. <span lang="en">Roads and building positions are real. Building heights, colours, shops, trees and the landmark models are approximate.</span></p>
   </div>
@@ -71,6 +72,7 @@
       <button data-do="job" data-job="chase"><b>पुलिस ले भागव</b><small>90 सेकंड</small></button>
       <button data-do="travel"><b data-t="to">भिलाई-दुर्ग चलव</b><small data-t="toEn">Go to Bhilai-Durg</small></button>
     </div>
+    <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
     <div class="two"><button data-do="garage"><b>गैरेज</b><small>Buy, paint, tune</small></button><button data-do="photo"><b>फोटो</b><small>Take and share a picture</small></button><button data-do="radio"><b>रेडियो</b><small>Music on or off</small></button></div>
     <a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म संगवारी मन ला भेजव</a>
     <a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a>
@@ -79,6 +81,19 @@
 </section>
 <section class="panel" id="garage" hidden>
   <div class="card"><div class="hd"><h2>गैरेज</h2><button class="x" data-do="close">बंद करव</button></div><div id="gar"></div></div>
+</section>
+<section class="panel" id="hero" hidden>
+  <div class="card"><div class="hd"><h2>तैं कोन?</h2><button class="x" data-do="close">बंद करव</button></div>
+    <div class="tabs he"><button data-do="he" data-v="m">बुधारू<small>Male hero</small></button><button data-do="he" data-v="f">सुकवारो<small>Female hero</small></button></div>
+    <label class="nm">नाँव<small lang="en">Name. A nickname is best</small><input id="hname" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+    <button class="main" data-do="home">घर जावव<small>Go home</small></button>
+    <div class="cl"><b>ऑनलाइन बचावव <small lang="en">Save online, only if you want</small></b>
+      <div id="coff"><button data-do="cnew">बचावव<small>Save this game online</small></button><div class="row2"><input id="cin" placeholder="XXXX-XXXX-XXXX" maxlength="16" autocomplete="off" aria-label="Your code"><button data-do="cload">खोलव<small>Open with a code</small></button></div></div>
+      <div id="con" hidden><p class="code" id="ccode"></p><p class="fine" lang="en">This code opens your game on another phone. Anyone who has it can open it too.</p><div class="two"><button data-do="ccopy">कॉपी करव<small>Copy the code</small></button><button data-do="cdel">मेटावव<small>Delete the online copy</small></button></div></div>
+      <p class="fine" id="cmsg" role="status"></p>
+      <p class="fine" lang="en">Saved in Belvoid's Google Firebase: the name, the hero, coins and vehicles. No email, phone or location. Deleted after a year without play. The game works the same without it. <a href="https://belvoid.com/privacy#raipur-game" target="_blank" rel="noopener">Privacy</a></p>
+    </div>
+  </div>
 </section>
 <section class="panel" id="photo" hidden>
   <div class="bar"><button data-do="close">बंद करव</button><button data-do="time">दिन, रात, पानी</button><button class="snap" data-do="snap">फोटो लेवव</button></div>

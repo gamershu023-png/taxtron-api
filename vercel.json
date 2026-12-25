@@ -71,6 +71,10 @@
       "destination": "/api/export-payment?action=count"
     },
     {
+      "source": "/api/game-save",
+      "destination": "/api/export-payment?action=game"
+    },
+    {
       "source": "/api/transcribe",
       "destination": "/api/listen-analyze?action=transcribe"
     },
