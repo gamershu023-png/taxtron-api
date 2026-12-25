@@ -96,6 +96,15 @@ const B = {
     for (const z of [-2.6, 1.4]) m.box(0, 3.04, z, .9, .1, .9, CRM, 0, .9, .9); // hatches on the roof
     for (const z of [3.95, -4.05]) { m.box(hw + .012, .5, z, .03, 2.05, .86, GR); for (const k of [-.21, .21]) m.box(hw + .022, .62, z + k, .03, 1.8, .36, GL); } // doors on the left
   },
+  erick(m, w) { // electric rickshaw: driver in front, two benches face to face, a flat roof on thin posts
+    const K = rgb('#1f2124'), S = rgb('#c9cdd0'), Y = rgb('#f2c313'), hw = .5; m.loft([[.8, sec(.46, .34, 1.02)], [.86, sec(.46, .34, 1.1)], [1.14, sec(.36, .4, 1.08)], [1.3, sec(.2, .5, .98, .05)]], WH); m.box(0, .3, -.24, .98, .08, 2.16, K); m.box(0, .38, -.24, .96, .02, 2.1, S);
+    for (const s of [-1, 1]) {
+      m.box(s * hw, .38, -.9, .03, .42, .84, WH); m.box(s * hw, .38, .18, .03, .34, .5, WH); m.box(s * (hw + .012), .62, -.9, .012, .07, .8, Y); for (const z of [.78, -.42, -1.3]) m.rod([s * .47, z > 0 ? 1 : .4, z], [s * .47, 1.78, z > 0 ? .62 : z], .018, S, .018, 6);
+      m.box(s * .4, .5, -1.34, .12, .14, .05, RED); m.rod([s * .4, 1.02, .9], [s * .6, 1.2, .92], .012, K, .012, 4); m.box(s * .62, 1.14, .92, .1, .14, .03, K); m.rod([s * .47, .95, -.42], [s * .47, .95, -1.3], .015, S, .015, 5); if (w) wh(m, s * .43, .24, -.86, .24, .1);
+    }
+    m.box(0, 1.76, -.32, 1.1, .07, 2.12, WH, 0, .97, .98); m.box(0, 1.72, .72, 1.06, .1, .05, Y); m.box(0, 1.72, -1.37, 1.06, .1, .05, Y); for (const [z, h, d] of [[.22, .34, .34], [-.22, .3, .3], [-1.14, .3, .3]]) { m.box(0, .4, z, .84, h, d, K); m.box(0, .4 + h, z, .86, .08, d + .04, RED); } m.box(0, .86, -1.32, .92, .4, .06, RED); m.box(0, .8, .0, .9, .34, .05, RED);
+    m.quad([-.42, 1.08, .86], [.42, 1.08, .86], [.42, 1.68, .66], [-.42, 1.68, .66], GL); m.rod([0, .8, 1.06], [0, 1.14, .8], .025, K); m.rod([-.26, 1.14, .8], [.26, 1.14, .8], .02, K); m.cyl(0, .82, 1.24, .11, .1, HEAD, 12, 'y'); m.box(0, .5, 1.06, .16, .06, .42, WH); if (w) { wh(m, 0, .24, 1.04, .24, .09); person(m, 0, .8, .2, rgb('#7d8a96'), { pants: rgb('#4a4436') }); person(m, .22, .78, -1.08, rgb('#c04a8a')); person(m, -.22, .78, -1.08, rgb('#e8b53a')); }
+  },
   tractor(m, w) { // bonnet, open seat, big mudguards at the back
     const P = WH, K = rgb('#25272b'), G = rgb('#8e9296'), hw = .3; m.loft([[.3, sec(hw, .78, 1.42, .08)], [1.35, sec(hw, .78, 1.38, .1)], [1.62, sec(hw * .92, .8, 1.3, .1)], [1.68, sec(hw * .8, .84, 1.24, .08)]], P);
     m.box(0, .5, .2, .42, .36, 2.3, K); m.box(0, .42, 1.12, 1.1, .12, .14, K); m.box(0, .45, -.78, 1.0, .34, .34, K); m.box(0, .86, 1.69, .4, .3, .03, K); for (let i = 0; i < 5; i++) m.box(0, .88 + i * .06, 1.71, .36, .02, .02, G);
@@ -126,6 +135,8 @@ export const SPEC = {
   auto: { n: 'Auto', hw: .65, hl: 1.33, top: 17.5, acc: 5.2, grip: 7, wb: 2, r: .23, track: .56, ch: 1.4, cd: 5.2, tone: 1.7, cols: ['#1f7a3d', '#1f7a3d', '#262729', '#2b6cb0'] },
   bike: { n: 'Bike', hw: .33, hl: 1.0, top: 35, acc: 11, grip: 9, wb: 1.3, r: .3, track: 0, ch: 1.35, cd: 4.6, tone: 1.5, cols: ['#b3201c', '#1d1f24', '#2353a5', '#e07b1a'] },
   cycle: { n: 'Cycle', hw: .28, hl: .92, top: 9.5, acc: 4.2, grip: 10, wb: 1.08, r: .33, track: 0, ch: 1.4, cd: 4, tone: 0, cols: ['#1f2a36', '#a3231d', '#1f6a3d', '#2353a5'] },
+  erick: { n: 'E-rickshaw', hw: .55, hl: 1.36, top: 10.5, acc: 3.8, grip: 8, wb: 1.9, r: .24, track: .43, ch: 1.4, cd: 5.2, tone: 2.4, cols: ['#b3201c', '#1f6fae', '#2f8f4a', '#e8e6de'] },
+  bela: { n: 'Bullock cart', hw: .8, hl: 2.3, top: 3.4, acc: 1.2, grip: 8, wb: 2, r: .6, track: .7, ch: 1.6, cd: 7, tone: 0, cols: ['#ffffff'] }, // traffic only, see cartGeo()
   jeep: { n: 'Jeep', hw: .84, hl: 1.9, top: 31, acc: 8, grip: 6.4, wb: 2.36, r: .36, track: .78, ch: 1.55, cd: 6, tone: .8, cols: ['#4c5a38', '#b03a26', '#e0a21c', '#d8d2c0', '#2b4f6e'] },
   tractor: { n: 'Tractor', hw: .92, hl: 1.72, top: 13, acc: 5, grip: 9, wb: 1.9, r: .62, track: .72, ch: 1.9, cd: 6.4, tone: .42, cols: ['#c8321f', '#2563a8', '#2f7d3a', '#e0861c'] },
   bus: { n: 'City bus', hw: 1.2, hl: 4.95, top: 21, acc: 3.6, grip: 6, wb: 6, r: .48, track: 1.06, ch: 2.9, cd: 13, tone: .5, cols: ['#2f8fc4', '#c94436', '#3d8f5a'] },
@@ -147,6 +158,26 @@ export function walkerGeo(kind) {
   if (kind === 'kurti') { m.cyl(0, 1.02, -.15, .02, .5, HAIR, 6, 'y', .042); m.ball(0, 1.0, -.15, .034, .05, .034, Y, Y, 6, 4); for (const s of [-1, 1]) { m.box(s * .1, .92, .115, .08, .46, .03, Y, 0, .8, .6); m.box(s * .1, 1.37, .02, .08, .045, .18, Y); m.ball(s * .092, 1.51, .0, .014, .024, .014, rgb('#e8b53a'), rgb('#e8b53a'), 5, 4); } }
   for (const s of [-1, 1]) { m.lw = [-s, 1.38]; const x = s * .215; T([[.84, .031, .034, x], [.95, .038, .042, x], [1.06, .042, .046, x], [1.1, .043, .046, x], [1.22, .049, .054, x], [1.34, .055, .062, s * .207]], arm, 9); m.ball(s * .195, 1.36, 0, .066, .056, .068, WH, WH, 8, 6); m.ball(x, .8, .004, .03, .062, .042, SK, SK, 7, 5); m.ball(x - s * .02, .81, .035, .014, .036, .016, SK, SK, 5, 4); if (half || sari) T([[half ? 1.15 : 1.2, .064, .07, x], [1.25, .062, .068, x], [1.35, .06, .066, s * .205]], WH, 9); if (sari) T([[.86, .038, .04, x], [.885, .038, .04, x]], GO, 9); }
   return m.geo();
+}
+/** Two white bullocks under one yoke, a wooden cart with hay and its driver. The legs carry a limb mark, so that they can walk. */
+export function cartGeo() {
+  const m = new MB(false, true), W = rgb('#ebe4d6'), D = rgb('#c2b292'), H = rgb('#4a4038'), T = rgb('#8a5f38'), T2 = rgb('#6d4a2b'), HAY = rgb('#d2ab4e'), CL = rgb('#d9482b'), s = (w, a, b) => [[w * .5, a], [w, a + (b - a) * .3], [w, a + (b - a) * .7], [w * .45, b]];
+  for (const k of [-1, 1]) {
+    const st = m.p.length / 3; m.loft([[-.98, s(.1, .9, 1.2)], [-.85, s(.2, .74, 1.27)], [-.4, s(.24, .62, 1.27)], [.45, s(.23, .68, 1.34)], [.75, s(.16, .82, 1.26)]], W); m.ball(0, 1.36, .42, .12, .16, .2, W, W); m.loft([[.7, s(.13, .95, 1.34)], [1.05, s(.12, 1.1, 1.42)], [1.3, s(.08, 1.08, 1.27)]], W); m.box(0, 1.06, 1.32, .13, .13, .08, D);
+    for (const e of [-1, 1]) { m.rod([e * .07, 1.4, 1.02], [e * .16, 1.62, .98], .032, H, .02, 6); m.rod([e * .16, 1.62, .98], [e * .11, 1.8, 1.02], .02, H, .006, 6); m.box(e * .18, 1.3, 1.0, .16, .05, .09, D); m.box(e * .08, 1.26, 1.17, .03, .05, .04, DK); }
+    m.box(0, .5, -.98, .04, .7, .05, D); m.box(0, .4, -.98, .08, .15, .07, H); m.ball(0, 1.0, .82, .05, .06, .05, rgb('#d9a62e'), rgb('#8a6212'), 7, 5); for (let i = 0; i < 9; i++) { const t = (i - 4) * .42; m.ball(Math.sin(t) * .13, 1.18 - Math.cos(t) * .14, .82, .028, .028, .028, i % 2 ? CL : rgb('#e8b53a'), RED, 5, 3); }
+    for (const [e, z, w] of [[-1, .5, 1], [1, .5, -1], [-1, -.68, -1], [1, -.68, 1]]) { m.lw = [w * k, .8]; m.cyl(e * .12, .06, z, .045, .78, D, 7, 'y', .075); m.cyl(e * .12, 0, z, .055, .07, H, 7); } m.lw = [0, 0]; for (let i = st; i < m.p.length / 3; i++) { m.p[i * 3] += k * .42; m.p[i * 3 + 2] += 1; }
+    m.rod([k * .45, .78, -2.1], [k * .1, 1.2, 1.2], .04, T, .035, 6); const X = k * .74, at = (a, r) => [X, .62 + Math.cos(a) * r, -1.1 + Math.sin(a) * r]; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; m.rod(at(a, .57), at(a + .393, .57), .05, T2, .05, 6); if (i % 2) m.rod([X, .62, -1.1], at(a, .55), .025, T, .025, 5); } m.cyl(X - .08, .62, -1.1, .1, .16, T2, 10, 'x');
+    m.box(k * .56, .86, -1.1, .04, .34, 2, T); for (let i = 0; i < 5; i++) m.rod([k * .56, .84, -2 + i * .45], [k * .6, 1.42, -2 + i * .45], .022, T2, .02, 5); m.rod([k * .6, 1.4, -2.1], [k * .6, 1.4, -.1], .022, T2, .022, 5);
+  }
+  m.rod([-.8, 1.44, 1.72], [.8, 1.44, 1.72], .045, T2, .045, 7); m.rod([0, .72, -.3], [0, 1.38, 1.76], .05, T, .04, 7); m.cyl(-.7, .62, -1.1, .05, 1.4, T2, 7, 'x'); m.box(0, .82, -1.1, 1.14, .06, 2.1, T); m.ball(0, 1.18, -1.3, .54, .42, .85, HAY, rgb('#a8843a'), 12, 7); m.ball(.1, 1.36, -1.55, .4, .32, .5, HAY, rgb('#b8923f'), 10, 6);
+  person(m, 0, .96, -.28, rgb('#f0ece0'), { pants: rgb('#e6dfcf') }); m.tube([[1.72, .11, .12, 0, -.28, CL], [1.78, .125, .135, 0, -.28, CL], [1.84, .1, .11, 0, -.28, CL], [1.87, .03, .03, 0, -.28, CL]], 12); m.rod([.22, 1.24, .1], [.4, 1.6, 1], .012, T2, .008, 4); return m.geo();
+}
+/** A water buffalo that stands in a pond up to its belly. */
+export function buffaloGeo() {
+  const m = new MB(), W = rgb('#3a3637'), D = rgb('#262324'), H = rgb('#5a534c'), y = -.62, s = (w, a, b) => [[w * .5, a + y], [w, a + y + (b - a) * .3], [w, a + y + (b - a) * .7], [w * .45, b + y]];
+  m.loft([[-.98, s(.14, .85, 1.18)], [-.85, s(.32, .65, 1.26)], [-.4, s(.4, .5, 1.28)], [.45, s(.36, .55, 1.32)], [.75, s(.24, .7, 1.24)]], W); m.loft([[.7, s(.2, .85, 1.3)], [1.1, s(.16, .98, 1.32)], [1.42, s(.1, .98, 1.16)]], W); m.box(0, .97 + y, 1.44, .18, .15, .08, D);
+  for (const k of [-1, 1]) { m.rod([k * .12, 1.28 + y, 1.02], [k * .36, 1.3 + y, .86], .05, H, .035, 7); m.rod([k * .36, 1.3 + y, .86], [k * .34, 1.42 + y, .6], .035, H, .01, 7); m.box(k * .27, 1.16 + y, 1.04, .2, .06, .1, D); m.box(k * .1, 1.18 + y, 1.24, .04, .04, .04, DK); } return m.geo();
 }
 export function cowGeo() {
   const m = new MB(), W = rgb('#e9e0d0'), D = rgb('#bda88a'); const s = (w, a, b) => [[w * .5, a], [w, a + (b - a) * .3], [w, a + (b - a) * .7], [w * .45, b]];

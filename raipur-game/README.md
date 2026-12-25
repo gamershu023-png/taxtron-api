@@ -54,6 +54,12 @@ Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one ex
 
 Sources: descriptions on Wikipedia (Barfani Dham, Mata Kaushalya Temple), puratattva.in, patrika.com, inditales.com, indianetzone and pujasthan.com. No photograph was copied. Every inside is imagined and the game says so on the way in and on the board. Keep it a respectful place: no jobs, no vehicles, no jokes, no money; the radio and the horn are silent there. Pandit ji is made up and looks like nobody.
 
+At night strings of lamps hang from the big temples. `src/aarti.js` is the evening aarti at Mahadev Ghat: three made-up priests with lamp stands, small lamps on the water, a bell while you are near. It runs only after dark and only within 260 m.
+
+## Village traffic
+
+`cartGeo()` and `buffaloGeo()` in `src/models.js`. Bullock carts drive only on the two rural maps, on minor roads, three at most (`Traffic.spawn`); other vehicles may use the free oncoming lane to pass one. Nobody can take a cart. Buffaloes stand in ponds on the rural maps and in Rajnandgaon. The e-rickshaw (`erick`) is an ordinary vehicle: a new one also goes into `VEHICLES` in `api/_lib/game-save.js`. A vehicle that has stood still for 14 s behind something other than the player creeps on.
+
 ## Railway
 
 - `build-rail.py <overture folder> data` writes the lines and stations into every `map.json`; run it after `build-map.py` and `build-shops.py`. Lines are routes over the real joined tracks: Rajnandgaon to Tilda Neora, Raipur to Arang Mahanadi, Mandir Hasaud to Rajim, Durg to Risama, Durg to Marauda.

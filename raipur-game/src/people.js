@@ -47,6 +47,10 @@ export function cowMat() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.vertexShader = 'uniform float time;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position; { float k = instanceMatrix[3].x * .7 + instanceMatrix[3].z, h = smoothstep(.62, 1.15, position.z), t = step(position.z, -.94) * step(position.x * position.x, .003);
     transformed.y += h * (sin(time * .7 + k) * .1 - .05 + sin(time * 5. + k) * .008); transformed.x += h * sin(time * .45 + k) * .12; transformed.x += t * sin(time * 2.6 + k) * .32 * max(0., 1.3 - position.y); }`); }; return paintOnly(m);
 }
+/** Bullocks in front of a cart: the legs swing with act.x, act.y says how much, act.z sets the tails apart. */
+export function cartMat() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.vertexShader = 'attribute vec2 limb; attribute vec3 act; uniform float time;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position; if (limb.y > 0.) { float a = sin(act.x + (limb.x < 0. ? 3.1416 : 0.)) * .42 * act.y, d = limb.y - position.y; transformed.z += d * sin(a); transformed.y = limb.y - d * cos(a); } else if (position.z > 1.8) transformed.y += smoothstep(1.8, 2.3, position.z) * (sin(act.x * 2.) * .035 * act.y + sin(time * .8 + act.z) * .03);`); }; m.customProgramCacheKey = () => 'cart'; return paintOnly(m);
+}
 export function dogGeo() {
   const m = new MB(false, true), s = (w, a, b) => [[w * .5, a], [w, a + (b - a) * .35], [w, a + (b - a) * .7], [w * .45, b]];
   m.loft([[.3, s(.09, .34, .6)], [.12, s(.115, .3, .6)], [-.2, s(.09, .36, .58)], [-.34, s(.06, .42, .56)]], WH); m.loft([[.5, s(.075, .56, .76)], [.4, s(.085, .52, .78)], [.24, s(.07, .42, .64)]], WH); m.box(0, .57, .55, .075, .08, .16, WH); m.box(0, .62, .635, .04, .035, .03, DK);
@@ -64,6 +68,7 @@ export const SEAT = {
   bike: { hip: [0, .9, -.3], lean: .3, bar: [0, 1.04, .46], grip: [.31, .0, -.06], peg: [.17, .36, -.12], ground: 1, helmet: 1 },
   cycle: { hip: [0, .98, -.34], lean: .34, bar: [0, 1.02, .42], grip: [.24, .0, -.1], crank: [.12, .32, .02, .16], ground: 1 },
   auto: { hip: [0, .78, .14], lean: .12, bar: [0, 1.0, .66], grip: [.26, .0, -.06], peg: [.16, .4, .52] },
+  erick: { hip: [0, .84, .18], lean: .1, bar: [0, 1.14, .8], grip: [.24, .0, -.06], peg: [.15, .46, .66] },
   tractor: { hip: [0, 1.14, -.66], lean: .08, wheel: [0, 1.36, -.04, .2], peg: [.36, .54, .02] },
   jeep: { hip: [-.36, .72, -.22], lean: -.06, wheel: [-.36, 1.06, .32, .17], peg: [.12, .42, .52] },
 };
