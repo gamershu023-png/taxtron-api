@@ -62,7 +62,7 @@ assert.equal((await call("DELETE")).code, 405);
 { const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(d) { this.body = d; return this; }, end() { return this; } };
   await handler({ method: "GET", url: "/api/count", query: { action: "count" }, headers: {}, _adminDb }, res); assert.equal(res.code, 401); assert.equal(res.body.code, "BAD_KEY"); }
 
-// What the pages promise: no cookie, nothing kept on the device, tracking signals respected, no old "no analytics" claim.
+// What the pages promise about the counter (the cookie choice is in guard/consent.js): no cookie, nothing kept on the device, tracking signals respected, no old "no analytics" claim.
 const site = readFileSync(new URL("../guard/site.js", import.meta.url), "utf8");
 assert.doesNotMatch(site, /document\.cookie|setItem|sessionStorage|indexedDB|innerHTML/);
 assert.match(site, /globalPrivacyControl/); assert.match(site, /doNotTrack/);

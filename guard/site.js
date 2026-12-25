@@ -28,6 +28,9 @@
     return;
   }
 
+  // The cookie choice, and Google Tag Manager for visitors who allow it.
+  document.head.append(Object.assign(document.createElement("script"), { src: "/guard/consent.js" }));
+
   document.addEventListener("click", (e) => {
     const x = e.target.closest?.("a[href^='mailto:'], a[href^='tel:'], [data-buy]");
     if (x) count(x.dataset.buy ? "buy" : x.protocol === "tel:" ? "call" : "email");

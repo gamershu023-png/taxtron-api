@@ -169,7 +169,7 @@ ${productHero("pdf", {
 <h2 id="rights">Your choices</h2>
 <p>You can ask to see, correct or delete the information we hold about you. Write to ${mail("PDF repair privacy")} and we reply within 30 days. ${OPERATOR.name} handles privacy questions and complaints.</p>
 <h2 id="site">This website</h2>
-<p>These pages set no cookies and load no advertising or outside analytics scripts. We count page visits and clicks on buy, email and phone links as daily totals, without cookies and without keeping anything that identifies you. <a href="/privacy#website">How the count works</a>. The <a href="/pdf-repair/checker">free PDF checker</a> reads files inside your browser and doesn't send them to us. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>`
+<p>These pages load Google Tag Manager, which can set cookies, only if you allow it. <a href="/privacy#cookies">See what it does and change your choice</a>. We also count page visits and clicks on buy, email and phone links as daily totals, without cookies and without keeping anything that identifies you. <a href="/privacy#website">How the count works</a>. The <a href="/pdf-repair/checker">free PDF checker</a> reads files inside your browser and doesn't send them to us. Our hosting provider, Vercel, keeps standard server logs, which include IP addresses, to run and protect the site.</p>`
   });
 
   const refunds = docPage(P.refunds, {

@@ -1,6 +1,6 @@
 // Builds belvoid.com into guard/*.html; middleware.js maps the addresses. "/" is the Belvoid home page with every
 // product (home-page.mjs). Belvoid Guard lives at /guard, and its /security, /privacy, /terms, /docs, /support and
-// /pricing addresses are fixed: Atlassian's listing links to them. No external requests, cookies or analytics.
+// /pricing addresses are fixed: Atlassian's listing links to them. Nothing outside belvoid.com loads, except Google Tag Manager after a visitor allows it (guard/consent.js).
 //   node scripts/build-guard.mjs          write the pages
 //   node scripts/build-guard.mjs --check  fail if a page is out of date (CI / tests)
 import { createHash } from "node:crypto";
@@ -40,7 +40,7 @@ export const PAGES = [
   { key: "roadmap", file: "roadmap.html", path: "/roadmap", name: "Roadmap", title: "Roadmap | Belvoid Guard", description: "What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels." },
   { key: "changelog", file: "changelog.html", path: "/changelog", name: "Changelog", title: "Changelog | Belvoid Guard", description: "Every notable change to the Belvoid Guard app for Jira Cloud and to belvoid.com, newest first, with dates.", updated: "23 December 2026", lastmod: "2026-12-23" },
   { key: "support", file: "support.html", path: "/support", name: "Support", title: "Support | Belvoid Guard", description: "Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard." },
-  { key: "privacy", file: "privacy.html", path: "/privacy", name: "Privacy", updated: "25 December 2026", lastmod: "2026-12-25", title: "Privacy policy | Belvoid Guard", description: "Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app runtime. This website sets no cookies." },
+  { key: "privacy", file: "privacy.html", path: "/privacy", name: "Privacy", updated: "25 December 2026", lastmod: "2026-12-25", title: "Privacy policy | Belvoid Guard", description: "Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app. Website cookies only if you agree." },
   { key: "terms", file: "terms.html", path: "/terms", name: "Terms", title: "End user license agreement and terms | Belvoid Guard", description: "Terms for using Belvoid Guard on Jira Cloud and the belvoid.com website, alongside the Atlassian Marketplace Terms of Use." },
   ...PDF_PAGES,
   ...GANTT_PAGES,
@@ -49,6 +49,9 @@ export const PAGES = [
   ...LABELS_PAGES,
   ...KIT_PAGES
 ];
+// The cookie choice (guard/consent.js) changed these policies on 25 December 2026.
+for (const p of PAGES) if (/\/privacy\.html$|^launch-videos\/terms\.html$/.test(p.file)) Object.assign(p, { updated: "25 December 2026", lastmod: "2026-12-25" });
+
 const P = Object.fromEntries(PAGES.map((p) => [p.key, p]));
 const NOT_FOUND = { key: "404", path: "/404", name: "Not found", brand: "home", title: "Page not found | Belvoid", description: "This page doesn't exist on belvoid.com.", noindex: true };
 
@@ -311,6 +314,7 @@ ${body.trim()}
     <div class="fine">
       ${brand.fine.map((x) => `<span>${x}</span>`).join("\n      ")}
       ${key === "home" ? "" : '<span><a href="/">Belvoid home</a> · <a href="/about">About and contact</a></span>'}
+      <span><a href="/privacy#cookies">Cookies</a></span>
     </div>
   </div>
 </footer>
@@ -417,7 +421,7 @@ const guardHome = `${productHero("guard", {
       <div><b>${CHECK}Zero egress</b><span>No external domains in the app manifest. Nothing to send data to.</span></div>
       <div><b>${CHECK}Four scopes</b><span>Read and write Jira work, app storage, personal-data reporting. <a href="/docs#scopes">See why</a>.</span></div>
       <div><b>${CHECK}Encrypted originals</b><span>AES-256-GCM vault inside your site's Forge storage (Advanced).</span></div>
-      <div><b>${CHECK}No cookies here</b><span>This website loads no third-party scripts and counts visits as daily totals only.</span></div>
+      <div><b>${CHECK}Cookies only if you say yes</b><span>This website asks before it loads Google's visit statistics. The app has none.</span></div>
     </div>
   </div>
 </section>
@@ -696,8 +700,8 @@ ${PRE_RELEASE}
 const privacy = docPage(P.privacy, {
   eyebrow: "Privacy policy",
   heading: "Your Jira content stays inside Atlassian.",
-  intro: "This policy covers the Belvoid Guard app for Jira Cloud and this website, belvoid.com. In short: the app processes your Jira data only inside Atlassian's Forge platform, and this website sets no cookies.",
-  toc: [["who", "Who we are"], ["app", "The Guard app"], ["subprocessors", "Subprocessors"], ["marketplace", "Marketplace and billing data"], ["website", "This website"], ["support", "Support emails"], ["rights", "Your rights"], ["changes", "Changes"], ["studio", "Belvoid Studio customers"]],
+  intro: "This policy covers the Belvoid Guard app for Jira Cloud and this website, belvoid.com. In short: the app processes your Jira data only inside Atlassian's Forge platform, and this website uses Google cookies only if you allow them.",
+  toc: [["who", "Who we are"], ["app", "The Guard app"], ["subprocessors", "Subprocessors"], ["marketplace", "Marketplace and billing data"], ["website", "This website"], ["cookies", "Cookies and Google"], ["support", "Support emails"], ["rights", "Your rights"], ["changes", "Changes"], ["studio", "Belvoid Studio customers"]],
   content: `
 <h2 id="who">Who we are</h2>
 <p>Belvoid is an independent software vendor based in India. For questions about this policy or your data, email <a href="mailto:${SUPPORT}?subject=Privacy">${SUPPORT}</a>.</p>
@@ -719,6 +723,7 @@ const privacy = docPage(P.privacy, {
   <thead><tr><th>Provider</th><th>Purpose</th><th>Data</th></tr></thead>
   <tbody>
     <tr><td>Vercel</td><td>Hosts belvoid.com</td><td>Standard request logs such as IP address and browser type</td></tr>
+    <tr><td>Google (Tag Manager and Analytics)</td><td>Visit statistics, only if you allow it</td><td>Pages you open, IP address, browser and device details, cookie ID</td></tr>
     <tr><td>Our email provider</td><td>Receives and sends support email</td><td>What you write to us and your email address</td></tr>
   </tbody>
 </table></div>
@@ -727,8 +732,16 @@ const privacy = docPage(P.privacy, {
 <p>Once Guard is on the Atlassian Marketplace, Atlassian handles purchases and billing. Atlassian shares licensing details with vendors, such as your site address, license tier and the technical and billing contacts on the license. We use them only to provide the app, support and licensing, and to send essential notices about the app. We don't sell them or use them for advertising.</p>
 
 <h2 id="website">This website</h2>
-<p>belvoid.com sets no cookies and loads no advertising or outside analytics scripts. Fonts and styles are served from belvoid.com itself. Our host keeps standard server logs for security and reliability for a limited time.</p>
+<p>belvoid.com loads no outside analytics unless you allow it (see <a href="#cookies">Cookies and Google</a>). Fonts and styles are served from belvoid.com itself. Our host keeps standard server logs for security and reliability for a limited time.</p>
 <p>We count what happens on this site with our own small counter, to learn which pages are useful. For each day and page it stores totals: visits, pages opened, clicks on buy, email and phone links, videos played, and that a free tool was used. For a visit from another site it adds one to that site's name, such as Google, or to "other". It stores no IP address, device ID, browser details, file or typed text, so the totals can't be linked to you. To stop abuse, a scrambled form of your IP address is held briefly in memory and is not saved. The totals are kept in a Google Firebase database. If your browser sends a Do Not Track or Global Privacy Control signal, we don't count you at all.</p>
+
+<h2 id="cookies">Cookies and Google</h2>
+<p>On your first visit we ask whether we may use Google Tag Manager. Until you allow it, nothing is requested from Google for it and no cookie is set. Your answer is kept on your own device.</p>
+<p>If you allow it, Google's script loads on our pages and can run the statistics tools we set up there, such as Google Analytics. Google then receives the address of the page you open, the page you came from, your IP address and details of your browser and device, and can set cookies whose names start with <code>_ga</code>. It also learns that you scrolled, followed a link to another site, downloaded a file, or started or sent a form, but not what you typed. We tell Google that storage and use of your data for advertising is not allowed. Google may process this data outside your country. See <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">how Google uses data from sites like ours</a>.</p>
+<p>It never loads in the Belvoid Labels label maker or in the Website Kit reader, and it is not part of the Belvoid Guard or Belvoid Gantt apps. A Do Not Track or Global Privacy Control signal counts as "no", and we don't ask.</p>
+<p data-cookies-now></p>
+<div class="cta"><button type="button" class="btn btn-line" data-cookies="essential">Don't allow</button><button type="button" class="btn btn-line" data-cookies="analytics">Allow</button></div>
+<p>Changing to "Don't allow" also deletes the Google cookies on belvoid.com.</p>
 
 <h2 id="raipur-game">The Raipur game</h2>
 <p>The game at <a href="/raipur">belvoid.com/raipur</a> keeps your progress on your own device. Saving online is optional and off until you press the button for it. Then we store the hero's name you typed, which hero you chose, your coins and vehicles, and the day of the last change, in a Google Firebase database. We don't ask for an email address, phone number or account, and we don't store your IP address or location with the save. Use a nickname, not your full name.</p>
@@ -1159,8 +1172,14 @@ const changelog = docPage(P.changelog, {
   eyebrow: "Changelog",
   heading: "What changed, newest first.",
   intro: "Notable changes to Belvoid Guard and to this website. App release notes will also appear on the Atlassian Marketplace listing once it is approved.",
-  toc: [["2026-12-23", "23 December 2026"], ["2026-12-19", "19 December 2026"], ["2026-12-18", "18 December 2026"]],
+  toc: [["2026-12-25", "25 December 2026"], ["2026-12-23", "23 December 2026"], ["2026-12-19", "19 December 2026"], ["2026-12-18", "18 December 2026"]],
   content: `
+<h2 id="2026-12-25">25 December 2026</h2>
+<h3>Website</h3>
+<ul>
+  <li>The website now asks whether it may use Google Tag Manager for visit statistics. It loads only if you allow it. The <a href="/privacy#cookies">privacy policy</a> explains it. The Belvoid Guard app is not affected.</li>
+</ul>
+
 <h2 id="2026-12-23">23 December 2026</h2>
 <h3>Website</h3>
 <ul>
