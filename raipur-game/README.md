@@ -49,7 +49,9 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 ## Hero, homes and online saving
 
 - The player picks a male or female hero (बुधारू, सुकवारो) and can change the name. `store` key `hero` = `{ g, n }`.
-- Each hero has a home in Raipur (`Sites.home`). Both homes are made up and stand on open ground. Never move one onto a real house, and never mark a real private home or its address.
+- Each hero has a home in Raipur and a second one in Risali, on the Bhilai map (`Sites.home`). All four are made up and stand on open ground.
+- The rooms inside are in `src/inside.js`. They stand under the ground below the house, are built when somebody goes in and removed on the way out. While inside, the hero walks in `room` instead of the world (`P.w`).
+- Never move one onto a real house, and never mark a real private home or its address.
 - Saving online is optional. `api/_lib/game-save.js` keeps the name, hero, coins and vehicles in Firestore (`game_saves`) under the hash of a 12-character code. Only the server reads or writes it, so no Firebase rule is needed. The privacy page says what is kept: change both together.
 - Coins have no value outside the game. A player can edit their own, so do not build a ranking or a prize on them.
 
