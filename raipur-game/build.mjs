@@ -23,10 +23,10 @@ writeFileSync(join(out, 'game.css'), readFileSync(join(out, 'game.css'), 'utf8')
 const dv = createHash('sha256').update([...['', 'bhilai/'].flatMap((d) => DATA.map((f) => v(d + f))), ...PIC.map(v)].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
 let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}" data-game="game.js?v=${v('game.js')}"`).replace('<link rel="stylesheet"', `<link rel="preload" as="fetch" crossorigin href="${base}game.js?v=${v('game.js')}">\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./boot.js', `${base}boot.js?v=${v('boot.js')}`).replace('./again.js', `${base}again.js?v=${v('again.js')}`);
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
-  for (const f of ['og.jpg', 'icon-192.png', 'icon-512.png', 'app.webmanifest']) cpSync(join(here, 'src', f), join(out, f));
+  for (const f of ['og.jpg', 'icon-192.png', 'icon-512.png', 'icon-mask-512.png', 'app.webmanifest']) cpSync(join(here, 'src', f), join(out, f));
   html = html.replace(/<meta name="claude:search"[^>]*>\n/, '').replace('</head>', `<link rel="canonical" href="https://belvoid.com/raipur">
-<link rel="icon" type="image/png" href="/guard/raipur/icon-192.png">
-<link rel="apple-touch-icon" href="/guard/raipur/icon-192.png">
+<link rel="icon" type="image/png" href="/guard/raipur/icon-192.png?v=${v('icon-192.png')}">
+<link rel="apple-touch-icon" href="/guard/raipur/icon-192.png?v=${v('icon-192.png')}">
 <link rel="manifest" href="/guard/raipur/app.webmanifest">
 <meta property="og:type" content="website"><meta property="og:url" content="https://belvoid.com/raipur">
 <meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur, Bhilai and Durg. Free, in your browser.">
