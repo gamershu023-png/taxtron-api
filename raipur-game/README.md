@@ -62,7 +62,11 @@ Bodies are made of rings (`MB.tube`): `trunkOn` and `headOn` in `people.js` serv
 
 ## Challenge links and fireworks
 
-After cricket, the drift job and the race the shared link carries the score, `?vs=cricket.44` (race: tenths of a second). Whoever opens it gets a button to beat that score. The number is only shown and compared; nothing is stored. At night there are fireworks over Marine Drive or Civic Centre, and everywhere from 30 December to 2 January (`Fireworks` in `extra.js`).
+After cricket, gupchup, the drift job and the race the shared link carries the score, `?vs=cricket.44` (race: tenths of a second). Whoever opens it gets a button to beat that score. The number is only shown and compared; nothing is stored. At night there are fireworks over Marine Drive or Civic Centre, and everywhere from 30 December to 2 January (`Fireworks` in `extra.js`).
+
+## Gupchup
+
+The `gup` job in `main.js`: ten seconds at the nearest food cart, one gupchup per tap (at most 14 a second). It shares its one big button with cricket (`tapping()`, `bat()`).
 
 ## Cricket
 
