@@ -96,3 +96,7 @@ About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of 
 ## Gardens and lakes
 
 `src/parks.js`. `garden(S, p)` fills the open ground behind a named gate (Anupam Garden, Gandhi Udyan, Energy Park, Maitri Bagh) with a lawn, paths, a fountain, flower beds, benches, swings and a slide, in the largest free rectangle that reaches the gate. Oxyzone has buildings right behind its gate and gets none. `Lakes` puts up to three swan boats and six ducks on every lake over about 2,500 square metres; a lake is worked out only when the player comes within 420 m, so loading stays short. The real gardens are laid out in another way, and where boats really run was not checked.
+
+## Fields
+
+`fields()` in `src/world.js` covers open land in map squares with fewer than 20 buildings with plots of 27 by 19 m, as they look in December: green wheat and gram, yellow mustard, straw-coloured paddy stubble with haystacks, ploughed soil, low earth banks and a few scarecrows. They are made up, not map data. Plots keep clear of roads, rails, water, buildings, parks, named places, the steel plant and the airport. All plots of a square are one mesh.
