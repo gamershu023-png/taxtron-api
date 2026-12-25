@@ -35,7 +35,7 @@ const BIG = [
   ['dmart', 'डी मार्ट', 'D Mart, DD Nagar side of Ring Road', 81.59231, 21.23561], ['vishal1', 'विशाल मेगा मार्ट', 'Vishal Mega Mart, Guru Ghasidas Plaza', 81.62506, 21.24038, -1, 0],
   ['vishal2', 'विशाल मेगा मार्ट, पंडरी', 'Vishal Mega Mart, Pandri', 81.65325, 21.25676, 1, 0],
   ['magneto', 'मैग्नेटो मॉल', 'Magneto The Mall', 81.68421, 21.24067], ['mall36', 'सिटी मॉल 36', 'City Mall 36', 81.68575, 21.23645], ['ambuja', 'अंबुजा सिटी सेंटर', 'Ambuja City Centre', 81.68768, 21.2753],
-  ['zora', 'ज़ोरा मॉल', 'Zora The Mall', 81.71441, 21.23849], ['colors', 'कलर्स मॉल', 'Colors Mall', 81.65655, 21.21717], ['mela', 'मेला', 'Winter fair (made up), GE Road near NIT', 81.60501, 21.2470],
+  ['zora', 'ज़ोरा मॉल', 'Zora The Mall', 81.71441, 21.23849], ['colors', 'कलर्स मॉल', 'Colors Mall', 81.65655, 21.21717], ['haat', 'हफ्ता बजार', 'Weekly market (made up), Bhatagaon side', 81.6207, 21.2189], ['mela', 'मेला', 'Winter fair (made up), GE Road near NIT', 81.60501, 21.2470],
   ['gate', 'भिलाई-दुर्ग रद्दा', 'Ring Road, way to Bhilai and Durg', 81.5505, 21.2542],
 ];
 // The rest of Raipur: colonies, landmarks and the edges of the city.
@@ -55,7 +55,7 @@ const BHILAI = [
   ['hudco', 'हुडको', 'Hudco', 81.30801, 21.1865], ['bit', 'BIT दुर्ग', 'BIT Durg', 81.2988, 21.1924], ['durg', 'दुर्ग जंक्शन', 'Durg Junction', 81.29187, 21.19998], ['busdurg', 'दुर्ग बस स्टैंड', 'Durg Bus Stand', 81.28263, 21.18674],
   ['gandhid', 'गांधी चौक, दुर्ग', 'Gandhi Chowk, Durg', 81.27551, 21.18789], ['rungta', 'रूंगटा यूनिवर्सिटी', 'Rungta University', 81.3463, 21.23419], ['csvtu', 'CSVTU भिलाई', 'CSVTU, Newai', 81.36945, 21.1361], ['iit', 'IIT भिलाई', 'IIT Bhilai', 81.318, 21.2446],
 ];
-const BIGB = [['surya', 'सूर्या मॉल', 'Surya Treasure Island Mall', 81.32287, 21.21864], ['mela', 'मेला', 'Winter fair (made up), near Civic Centre', 81.3405, 21.1835], ['gate', 'रइपुर रद्दा', 'Way to Raipur', 81.4175, 21.2061]];
+const BIGB = [['surya', 'सूर्या मॉल', 'Surya Treasure Island Mall', 81.32287, 21.21864], ['haat', 'हफ्ता बजार', 'Weekly market (made up), Supela side', 81.35054, 21.20429], ['mela', 'मेला', 'Winter fair (made up), near Civic Centre', 81.3405, 21.1835], ['gate', 'रइपुर रद्दा', 'Way to Raipur', 81.4175, 21.2061]];
 /** The two maps. A gate on the main road leads from one to the other. */
 export const REGIONS = {
   raipur: { id: 'raipur', dir: '', hi: 'रइपुर', en: 'Raipur', to: 'bhilai', hub: 'gol', field: [-4845, -255], stn: 'station', rail: 'रायपुर जंक्शन  RAIPUR JN', hosp: 'mekahara', hospHi: 'अंबेडकर अस्पताल', hospEn: 'Ambedkar Hospital', taxi: 'station', race: ['jai', 'ghadi', 'gandhi', 'marine'], raceHi: 'जयस्तंभ ले मरीन ड्राइव', bus: ['station', 'fafadih', 'sharda', 'jai', 'ghadi', 'oxy', 'gandhi', 'marine'], busHi: 'टेसन ले मरीन ड्राइव', busEn: 'station to Marine Drive', gate: ['भिलाई - दुर्ग', 'BHILAI - DURG'], places: PLACES, more: MORE, shops: SHOPS, local: LOCAL, big: BIG },

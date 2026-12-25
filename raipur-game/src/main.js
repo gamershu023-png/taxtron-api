@@ -135,7 +135,7 @@ function bowled(k, n) {
 }
 const offWheel = () => { const n = fair.road; jump({ id: null, x: n.x, z: n.z, e: n.e, dx: n.dx, dz: n.dz }, ...fair.car); };
 function wheeling(dt) {
-  if (job?.type !== 'wheel') return offWheel(); const end = fair.step(dt); job.left = Math.max(0, RIDE_S - fair.t); P.x = fair.px; P.y = fair.py; P.z = fair.pz; P.h = fair.f.a; if (lookT > 0) lookT -= dt; if (end) { job = null; offWheel(); hud(); toast('मजा आ गे!', 'Your vehicle is at the gate of the fair', 2600); }
+  if (job?.type !== 'wheel') return offWheel(); const end = fair.step(dt); job.left = Math.max(0, RIDE_S - fair.t); P.x = fair.px; P.y = fair.py; P.z = fair.pz; P.h = fair.f.a; if (lookT > 0) lookT -= dt; if (end) { did('wheel'); job = null; offWheel(); hud(); toast('मजा आ गे!', 'Your vehicle is at the gate of the fair', 2600); }
 }
 function ashore() { jump(boat.road, ...boat.car); }
 function boating(dt) {
@@ -180,11 +180,11 @@ function jobs(dt) {
   if (job.type === 'chase') { job.t += dt; P.heat = Math.max(P.heat, job.t > 45 ? 3 : 2); if (job.t >= 90) { P.heat = 0; earn(700); finish(true, 'बाँच गेव!', '90 s, इनाम ₹700', `${REG.hi} पुलिस ले 90 सेकंड बाँच के भाग गेंव!`); } return; }
   if (job.go > 0) { const a = Math.ceil(job.go); job.go -= dt; P.vx = P.vz = 0; if (job.tr) job.tr.wait = Math.max(job.tr.wait, .3); if (Math.ceil(job.go) !== a) { if (job.go > 0) { toast(String(a - 1), '', 700); snd.tick(); } else { toast('चलव!', '', 900); snd.win(); } } return; }
   if (job.type === 'gup') { job.left -= dt; if (job.left > 0) return; const n = job.n, o = store.get('gup', 0), nb = n > o; if (nb) store.set('gup', n); earn(n * 4); lookT = 0; return finish(n > 0, nb && n ? 'नवा रिकॉर्ड!' : 'पेट भर गे!', `${n} गुपचुप, इनाम ₹${n * 4}. Best: ${Math.max(n, o)}`, `${REG.hi} म 10 सेकंड म ${n} गुपचुप खा डारेंव! तैं कर सकबे?`); }
-  if (job.type === 'boat') { job.left -= dt; if (job.left > 0) return; const n = job.n, o = store.get('boat', 0), nb = n > o; if (nb) store.set('boat', n); earn(n * 15); ashore(); return finish(n > 0, nb && n ? 'नवा रिकॉर्ड!' : 'डोंगा घाट म आ गे!', `${n} कमल, इनाम ₹${n * 15}. Best: ${Math.max(n, o)}`, `${REG.hi} म डोंगा चलाके 60 सेकंड म ${n} कमल टोरेंव! तैं कर सकबे?`); }
+  if (job.type === 'boat') { job.left -= dt; if (job.left > 0) return; const n = job.n, o = store.get('boat', 0), nb = n > o; if (nb) store.set('boat', n); earn(n * 15); did('boat', n); ashore(); return finish(n > 0, nb && n ? 'नवा रिकॉर्ड!' : 'डोंगा घाट म आ गे!', `${n} कमल, इनाम ₹${n * 15}. Best: ${Math.max(n, o)}`, `${REG.hi} म डोंगा चलाके 60 सेकंड म ${n} कमल टोरेंव! तैं कर सकबे?`); }
   if (job.type === 'plough') {
     if (P.type !== 'tractor' || P.onFoot || Math.hypot(P.x - plough.f[0], P.z - plough.f[1]) > 120) { plough.stop(); job = null; hud(); return; }
     job.left -= dt; if (plough.step(P)) { job.k = (job.k || 0) + 1; if (job.k % 3 === 0) snd.tone(180, .07, .08, 'triangle', 120); if (plough.part !== job.n) { job.n = plough.part; hud(); } } const all = job.n >= 97; if (job.left > 0 && !all) return;
-    if (all) job.n = 100 + Math.ceil(Math.max(0, job.left)); const n = job.n, o = store.get('plough', 0), nb = n > o, pr = Math.min(100, n) * 3 + Math.max(0, n - 100) * 10; if (nb) store.set('plough', n); earn(pr); return finish(n > 0, all ? 'पूरा खेत जोताय गे!' : nb && n ? 'नवा रिकॉर्ड!' : 'समे सिरागे!', `${foeTxt('plough', n)}, इनाम ₹${pr}. Best: ${foeTxt('plough', Math.max(n, o))}`, `${REG.hi} म ट्रैक्टर ले ${all ? 'पूरा' : n + '%'} खेत जोतेंव! तैं कर सकबे?`);
+    if (all) job.n = 100 + Math.ceil(Math.max(0, job.left)); const n = job.n, o = store.get('plough', 0), nb = n > o, pr = Math.min(100, n) * 3 + Math.max(0, n - 100) * 10; if (nb) store.set('plough', n); earn(pr); did('plough', Math.min(100, n)); return finish(n > 0, all ? 'पूरा खेत जोताय गे!' : nb && n ? 'नवा रिकॉर्ड!' : 'समे सिरागे!', `${foeTxt('plough', n)}, इनाम ₹${pr}. Best: ${foeTxt('plough', Math.max(n, o))}`, `${REG.hi} म ट्रैक्टर ले ${all ? 'पूरा' : n + '%'} खेत जोतेंव! तैं कर सकबे?`);
   }
   if (job.type === 'wheel') { if (!fair.on) { job = null; hud(); } return; }
   if (job.type === 'cricket') return;
