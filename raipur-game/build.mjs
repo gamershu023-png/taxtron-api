@@ -2,21 +2,24 @@
 // Needs: npm i three@0.188.0 esbuild @fontsource/baloo-2 (in this folder; not used by the rest of the site).
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), alone = process.argv[2], out = alone || join(here, '../guard/raipur'), base = alone ? './' : '/guard/raipur/';
 mkdirSync(join(out, 'fonts'), { recursive: true });
-await build({ entryPoints: [join(here, 'src/main.js')], outfile: join(out, 'game.js'), bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'inline', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
+const pack = (from, to, define = {}) => build({ entryPoints: [join(here, 'src', from)], outfile: join(out, to), define, bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'inline', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
+await pack('main.js', 'game.js');
 const DATA = ['map.json', 'buildings.bin', 'roads.bin']; mkdirSync(join(out, 'bhilai'), { recursive: true }); for (const d of ['', 'bhilai']) for (const f of DATA) cpSync(join(here, 'data', d, f), join(out, d, f));
+const size = (f) => statSync(join(out, f)).size;
+await pack('boot.js', 'boot.js', { SIZES: JSON.stringify({ game: size('game.js'), raipur: DATA.map(size), bhilai: DATA.map((f) => size('bhilai/' + f)) }) }); // boot.js brings in the rest, see there
 const req = createRequire(process.env.NODE_PATH ? join(process.env.NODE_PATH, 'x.js') : import.meta.url), fonts = join(dirname(req.resolve('@fontsource/baloo-2/package.json')), 'files');
 for (const [a, b] of [['devanagari', 'dev'], ['latin', 'lat']]) cpSync(join(fonts, `baloo-2-${a}-700-normal.woff2`), join(out, `fonts/baloo-${b}.woff2`));
 const PIC = ['photo/photos.webp', 'photo/leaves.webp', 'photo/clouds.webp']; mkdirSync(join(out, 'photo'), { recursive: true }); for (const f of PIC) cpSync(join(here, 'data', f), join(out, f));
 cpSync(join(here, 'src/game.css'), join(out, 'game.css'));
 const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10);
 const dv = createHash('sha256').update([...['', 'bhilai/'].flatMap((d) => DATA.map((f) => v(d + f))), ...PIC.map(v)].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
-let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}"`).replace('<link rel="stylesheet"', `${DATA.map((f) => `<link rel="preload" as="fetch" crossorigin href="${base}${f}?v=${dv}">`).join('')}\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./game.js', `${base}game.js?v=${v('game.js')}`);
+let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}" data-game="game.js?v=${v('game.js')}"`).replace('<link rel="stylesheet"', `<link rel="preload" as="fetch" crossorigin href="${base}game.js?v=${v('game.js')}">\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./boot.js', `${base}boot.js?v=${v('boot.js')}`);
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
   cpSync(join(here, 'src/og.jpg'), join(out, 'og.jpg'));
   html = html.replace(/<meta name="claude:search"[^>]*>\n/, '').replace('</head>', `<link rel="canonical" href="https://belvoid.com/raipur">
