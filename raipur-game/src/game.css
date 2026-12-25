@@ -112,3 +112,5 @@ html{-webkit-touch-callout:none} /* no menu when a pedal is held on an iPhone */
 @media(max-height:460px){.touch.mbar:not(.riding):not(.batting) #tools{top:max(64px,calc(var(--mb,0px) + 3px))}}
 /* balloon game: nothing that can be tapped or read lies over the board, only the menu button stays */
 .aiming #tools button:not([data-do=menu]),.aiming #speed{display:none}@media(max-height:460px){.touch.aiming #job{left:27%}.touch.aiming #toast:not(.mid){max-width:min(30vw,190px)}}@media(max-width:560px){.aiming #toast:not(.mid){top:auto;bottom:16px}}
+#beat{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:122px;width:min(92vw,440px);height:58px;pointer-events:none}.dancing #beat{display:block}.dancing #tools button:not([data-do=menu]){display:none}@media(max-height:460px){.dancing #beat{bottom:14px;left:16px;transform:none;width:min(56vw,440px)}}
+@media(max-width:560px){.dancing #toast{top:auto;bottom:192px}}
