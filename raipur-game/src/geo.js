@@ -189,7 +189,7 @@ export function paintOnly(m, o = {}) {
   const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;
 #ifdef USE_INSTANCING_COLOR
 if (min(color.r, min(color.g, color.b)) > .98) vColor.rgb *= instanceColor.rgb;
-#endif`); if (o.glow) { s.uniforms.night = U.night; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night;').replace('#include <emissivemap_fragment>', 'if (vColor.r > .97 && vColor.b > .6 && vColor.b < .75) totalEmissiveRadiance += vec3(1., .84, .5) * night * 5.; else if (vColor.r > .6 && vColor.r < .66 && vColor.g < .012 && vColor.b < .012) totalEmissiveRadiance += vec3(1., .03, .02) * (.1 + night * 1.6);'); } }; return m;
+#endif`); if (o.glow) { s.uniforms.night = U.night; s.uniforms.brake = o.brake || { value: 0 }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night, brake;').replace('#include <emissivemap_fragment>', 'if (vColor.r > .97 && vColor.b > .6 && vColor.b < .75) totalEmissiveRadiance += vec3(1., .84, .5) * night * 5.; else if (vColor.r > .6 && vColor.r < .66 && vColor.g < .012 && vColor.b < .012) totalEmissiveRadiance += vec3(1., .03, .02) * (.1 + night * 1.6 + brake * 3.);'); } }; return m;
 }
 
 /** Leaves on a clear background. The bottom left corner is solid white, for trunks. */

@@ -5,7 +5,7 @@ import { DOC_LIST } from "../api/_lib/dpdp-pack.js";
 import { PLANS, REFUND_DAYS, LICENCE_DAYS } from "../api/_lib/dpdp-plans.js";
 import { GUIDES } from "./dpdp-guides.mjs";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
-import { productHero } from "./site-products.mjs";
+import { productHero, sellerNote } from "./site-products.mjs";
 
 const MAIL = "bliss@belvoid.com";
 const mail = (subject) => `<a href="mailto:${MAIL}?subject=${encodeURIComponent(subject)}">${MAIL}</a>`;
@@ -72,7 +72,7 @@ const tool = () => {
     <div class="view">
       <label class="lab" for="doc">Your paper</label>
       <select id="doc"><option>Your notice appears here</option></select>
-      <div class="paper"><iframe id="paper" title="Preview of your paper" srcdoc="&lt;body style='font:16px sans-serif;color:#475467;padding:28px'&gt;Fill in the form and press Make my papers.&lt;/body&gt;"></iframe></div>
+      <div class="paper"><iframe id="paper" class="blank" title="Preview of your paper" srcdoc="&lt;body style='font:16px sans-serif;color:#475467;padding:28px'&gt;Fill in the form and press Make my papers.&lt;/body&gt;"></iframe></div>
       <p class="msgline" id="msg" role="status"></p>
       <div class="cta">
         <button class="btn btn-line" type="button" id="print">Print or save as PDF</button>
@@ -121,6 +121,7 @@ ${tool()}
     <div><label class="lab" for="again-contact">Phone or email you paid with</label><input id="again-contact" name="contact"></div><button class="btn btn-solid" type="submit">Open my pack</button></form>
     <p class="note" id="paid-id" hidden></p>
     <p class="msgline" id="again-msg" role="status"></p></details></div>
+  ${sellerNote(OPERATOR)}
 </div></section>
 <section class="tint" id="trades"><div class="wrap">
   <div class="sec-head"><h2>Read what applies to you</h2></div>

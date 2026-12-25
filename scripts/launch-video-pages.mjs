@@ -44,7 +44,7 @@ export function launchVideoPages({ layout, docPage, yantra }) {
 ${productHero("video", {
   heading: "A launch video for your software, in 48 hours.",
   lead: "Thirty seconds that show the problem, your real product solving it, and what to do next. We write it, animate it and send you finished files.",
-  cta: `<a class="btn btn-solid" href="${ORDER}">Order by email</a><a class="btn btn-line" href="#prices">See prices</a>`,
+  cta: `<a class="btn btn-solid" href="#samples">Watch three samples</a><a class="btn btn-line" href="${ORDER}">Order by email</a>`,
   note: "From $149. You pay after you approve the video."
 })}
 

@@ -59,7 +59,7 @@ function openClient(value) {
 const wrap = (list, style) => `<!DOCTYPE html><html lang="${list.length === 1 ? list[0].lang : "en"}"><head><meta charset="utf-8"><title>${list.length === 1 ? list[0].title : "DPDP Pack"}</title>${style}</head><body>${list.map((d) => `<article lang="${d.lang}">${d.html}${key ? "" : '<p class="made">Made free at belvoid.com/dpdp</p>'}</article>`).join("")}</body></html>`;
 const LINK = '<link rel="stylesheet" href="/guard/dpdp/doc.css">';
 const current = () => docs.find((d) => d.id === pick.value) || docs[0];
-function show() { if (docs.length) frame.srcdoc = wrap([current()], LINK); }
+function show() { frame.classList.toggle("blank", !docs.length); if (docs.length) frame.srcdoc = wrap([current()], LINK); }
 function paint() {
   const was = pick.value;
   pick.replaceChildren(...docs.map((d) => new Option(d.title, d.id)));
