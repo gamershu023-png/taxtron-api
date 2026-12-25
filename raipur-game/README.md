@@ -56,6 +56,10 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 - Saving online is optional. `api/_lib/game-save.js` keeps the name, hero, coins and vehicles in Firestore (`game_saves`) under the hash of a 12-character code. Only the server reads or writes it, so no Firebase rule is needed. The privacy page says what is kept: change both together.
 - Coins have no value outside the game. A player can edit their own, so do not build a ranking or a prize on them.
 
+## People and paint
+
+Bodies are made of rings (`MB.tube`): `trunkOn` and `headOn` in `people.js` serve walkers, riders and passengers. Skin and trouser colours differ per person in the shader (`mix` in `paintOnly`). `mirror()` in `geo.js` gives paint and glass a reflection of the sky, the sun and a row of houses, on phones too.
+
 ## Goals, jobs and sharing
 
 - `src/goals.js`: three goals a day, picked by the India date, the same for everybody. `did(key, n)` in `main.js` counts them. Progress and the run of days stay on the device.
