@@ -7,7 +7,7 @@
 <meta name="description" content="Free 3D driving game on the real roads of Raipur, Bhilai and Durg: DD Nagar, Jaistambh Chowk, Budha Talab, Marine Drive, IIT Bhilai. Play in the browser, no download.">
 <meta name="theme-color" content="#1c1410">
 <link rel="preload" as="fetch" crossorigin href="/guard/raipur/map.json?v=b4081d4e44"><link rel="preload" as="fetch" crossorigin href="/guard/raipur/buildings.bin?v=b4081d4e44"><link rel="preload" as="fetch" crossorigin href="/guard/raipur/roads.bin?v=b4081d4e44">
-<link rel="stylesheet" href="/guard/raipur/game.css?v=4fe9d807ab">
+<link rel="stylesheet" href="/guard/raipur/game.css?v=f4c633602b">
 <link rel="canonical" href="https://belvoid.com/raipur">
 <link rel="icon" type="image/png" href="/guard/favicon-192.png">
 <meta property="og:type" content="website"><meta property="og:url" content="https://belvoid.com/raipur">
@@ -38,6 +38,7 @@
       <button data-do="horn">हॉर्न</button><button data-do="exit">उतरव</button><button data-hold="hand">ड्रिफ्ट</button><button data-hold="brake" class="big">ब्रेक</button><button data-hold="gas" class="big go">रेस</button>
     </div>
   </div>
+  <div id="metro" hidden></div>
   <div id="coach" hidden><b></b><span></span></div>
   <div id="help">W A S D / arrows: drive, Space: drift, F: change vehicle, H: horn, C: camera, T: day, night, rain, G: photo, N: radio, M: map</div>
 </div>
@@ -59,6 +60,7 @@
       <button data-do="job" data-job="chase"><b>पुलिस ले भागव</b><small>90 सेकंड</small></button>
       <button data-do="travel"><b data-t="to">भिलाई-दुर्ग चलव</b><small data-t="toEn">Go to Bhilai-Durg</small></button>
     </div>
+    <button class="mt" data-do="metro"><b>मेट्रो चढ़व</b><small>Ride the metro. Imagined: none runs here yet</small></button>
     <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
     <a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a>
     <p class="fine">A free game by <a href="https://belvoid.com" target="_blank" rel="noopener">Belvoid</a>. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps</a>, Google Open Buildings, Microsoft. <span lang="en">Roads and building positions are real. Building heights, colours, shops, trees and the landmark models are approximate.</span></p>
@@ -78,6 +80,7 @@
       <button data-do="job" data-job="chase"><b>पुलिस ले भागव</b><small>90 सेकंड</small></button>
       <button data-do="travel"><b data-t="to">भिलाई-दुर्ग चलव</b><small data-t="toEn">Go to Bhilai-Durg</small></button>
     </div>
+    <button class="mt" data-do="metro"><b>मेट्रो चढ़व</b><small>Ride the metro. Imagined: none runs here yet</small></button>
     <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
     <div class="two"><button data-do="garage"><b>गैरेज</b><small>Buy, paint, tune</small></button><button data-do="photo"><b>फोटो</b><small>Take and share a picture</small></button><button data-do="radio"><b>रेडियो</b><small>Music on or off</small></button></div>
     <a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म संगवारी मन ला भेजव</a>
@@ -110,7 +113,7 @@
 <section class="panel" id="end" hidden>
   <div class="card"><h2></h2><p class="sub"></p><a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म चैलेंज भेजव</a><button data-do="copy" class="plain">मैसेज कॉपी करव</button><button class="main again" data-do="job">फेर खेलव</button><button class="plain" data-do="close">सहर घूमव</button><a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a></div>
 </section>
-<script type="module" src="/guard/raipur/game.js?v=0dbe76e65f"></script>
+<script type="module" src="/guard/raipur/game.js?v=80e9066386"></script>
 <script src="/guard/site.js" defer></script>
 </body>
 </html>

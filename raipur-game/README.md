@@ -52,3 +52,9 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 - Each hero has a home in Raipur (`Sites.home`). Both homes are made up and stand on open ground. Never move one onto a real house, and never mark a real private home or its address.
 - Saving online is optional. `api/_lib/game-save.js` keeps the name, hero, coins and vehicles in Firestore (`game_saves`) under the hash of a 12-character code. Only the server reads or writes it, so no Firebase rule is needed. The privacy page says what is kept: change both together.
 - Coins have no value outside the game. A player can edit their own, so do not build a ranking or a prize on them.
+
+## Metro
+
+- `src/metro.js`. The line is imagined: no metro runs in Raipur, Bhilai or Durg (one is planned). The station bar, the menu button, the boarding message and the station signs say so. Keep that wording until a real line opens.
+- `STOPS` lists the stations by place id. The course follows the main roads between them, moves to the middle of double roads and is smoothed when the game opens. Pillars stand off the road; where the middle is taken, two pillars carry a beam. Buildings that would touch the deck get fewer floors.
+- Deck, pillars and stations are made in 120 m pieces near the player. After changing `STOPS` or the map, check that no piece of the line meets a building and that every station has a stair tower (`tools/mt4.js` in the project files).
