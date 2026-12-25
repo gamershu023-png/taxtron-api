@@ -31,8 +31,8 @@ export class World {
   /** Surfaces and everything that never unloads, one part at a time, so that a slow phone never stands still for long. */
   async raise(pause) {
     const q = this.q; await pause();
-    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.crown = !q.leaf && q.tex ? crownMat() : this.plain; this.road = arrayMat(q.tex ? roadTex(q.tex > 256 ? 512 : 256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.still = grain(paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }))); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
-    await pause(); this.fixed(); await pause(); this.instancers(); await pause(); this.landmarks(); await pause();
+    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.road = arrayMat(q.tex ? roadTex(q.tex > 256 ? 512 : 256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.still = grain(paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }))); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
+    this.crown = !q.leaf && q.tex ? crownMat() : this.plain; await pause(); this.fixed(); await pause(); this.instancers(); await pause(); this.landmarks(); await pause();
   }
   at(lon, lat) { const m = this.map; return [(lon - m.lon0) * m.kx, -(lat - m.lat0) * m.kz]; }
 
