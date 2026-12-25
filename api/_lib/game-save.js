@@ -19,7 +19,7 @@ import { enforceRateLimit } from "./security.js";
 
 const COLLECTION = "game_saves", KEEP_DAYS = 365, MAX_COINS = 1e7;
 const LETTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 signs without 0, 1, I and O
-const VEHICLES = ["car", "cycle", "bike", "auto", "tractor", "jeep", "suv", "bus", "truck"];
+const VEHICLES = ["car", "cycle", "bike", "auto", "erick", "tractor", "jeep", "suv", "bus", "truck"];
 
 export const makeCode = () => [...crypto.randomBytes(12)].map((b) => LETTERS[b & 31]).join("").replace(/(.{4})(?=.)/g, "$1-");
 const idOf = (code) => crypto.createHash("sha256").update(`raipuriha:${code}`).digest("hex");
