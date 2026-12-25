@@ -1,6 +1,6 @@
 // belvoid.com home page: all products on one page. Built into guard/index.html by scripts/build-guard.mjs.
 import { sriYantraSvg } from "./guard-yantra.mjs";
-import { PRODUCTS, VISUALS, icon } from "./site-products.mjs";
+import { PRODUCTS, GANTT_LISTING, VISUALS, icon } from "./site-products.mjs";
 import { TRADES, START_DATE } from "../api/_lib/dpdp-content.js";
 import { DOC_LIST } from "../api/_lib/dpdp-pack.js";
 import { PLANS as LABEL_PLANS } from "../api/_lib/labels-plans.js";
@@ -51,6 +51,7 @@ const EVERYTHING = [
   ["dpdp", "DPDP guides", `What to do in ${TRADES.length} kinds of business`, "/dpdp#trades", "india free", "Free"],
   ["video", "Launch video", "30 seconds, ready in 48 hours", "/launch-videos", "software", "From $149"],
   ["video", "Launch pack", "One main video and three short clips", "/launch-videos#prices", "software", "$449"],
+  ...(GANTT_LISTING ? [["gantt", "Belvoid Gantt", "Timelines and critical path for Jira", "/gantt", "jira", "Free for 10 users"]] : []),
   ["labels", "Belvoid Labels", "Address, price and barcode labels from a spreadsheet", "/labels", "india business free", "Free to start"],
   ["kit", "Website Kit", "Build your first website with AI, in Hindi", "/website-kit", "india", KIT.price],
   ["kit", "First web page lesson", "Make a page on your phone, in Hindi", "/website-kit/first-page", "india free", "Free"]
@@ -62,7 +63,7 @@ export const homePage = ({ layout, operator }) => layout(HOME_PAGE, `
   <div class="wrap">
     <div>
       <h1>For the jobs that keep getting put off.</h1>
-      <p class="lead">Belvoid makes software and services for six of them: private data sitting in Jira, PDFs a screen reader can't read, India's new privacy paperwork, the video your launch still needs, labels for everything on a list, and your own first website.</p>
+      <p class="lead">Belvoid makes software and services for ${GANTT_LISTING ? "seven" : "six"} of them: private data sitting in Jira,${GANTT_LISTING ? " plans that slip without anyone noticing," : ""} PDFs a screen reader can't read, India's new privacy paperwork, the video your launch still needs, labels for everything on a list, and your own first website.</p>
     </div>
     <div class="gates" style="--n:${PRODUCTS.length}">
       ${sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" })}
@@ -74,7 +75,7 @@ export const homePage = ({ layout, operator }) => layout(HOME_PAGE, `
 <section class="panels" id="products" aria-label="Products">
   <div class="wrap">
     ${panel("guard", { cls: "wide", heading: "Private data out of Jira tickets.", text: "Customers paste card numbers and developers paste keys. Belvoid Guard masks them seconds after they're posted, and everything stays inside Atlassian.", facts: "In review at the Atlassian Marketplace. Free for up to 10 users once it's listed.", cta: '<a class="btn btn-solid" href="/guard#try">Try it on your text</a><a class="btn btn-line" href="/guard">About Belvoid Guard</a>' })}
-    ${panel("pdf", { heading: "PDFs that a screen reader can read.", text: "Agendas, budgets and forms can look fine on screen and still say nothing out loud. We add the structure they're missing, and a person checks every paid file.", facts: "$99 for the first 40 pages, then from $3 a page.", cta: '<a class="btn btn-solid" href="/pdf-repair/checker">Check a PDF free</a><a class="btn btn-line" href="/pdf-repair">About PDF repair</a>' })}
+${GANTT_LISTING ? "    " + panel("gantt", { cls: "wide flip", heading: "See what a delay does before it reaches Jira.", text: "Move one task and everything that waits for it moves too. You see every new date on one list, and nothing changes in Jira until you say so.", facts: "On the Atlassian Marketplace. Free for up to 10 users.", cta: `<a class="btn btn-solid" href="${GANTT_LISTING}">Get it on the Marketplace</a><a class="btn btn-line" href="/gantt">About Belvoid Gantt</a>` }) + "\n" : ""}    ${panel("pdf", { heading: "PDFs that a screen reader can read.", text: "Agendas, budgets and forms can look fine on screen and still say nothing out loud. We add the structure they're missing, and a person checks every paid file.", facts: "$99 for the first 40 pages, then from $3 a page.", cta: '<a class="btn btn-solid" href="/pdf-repair/checker">Check a PDF free</a><a class="btn btn-line" href="/pdf-repair">About PDF repair</a>' })}
     ${panel("dpdp", { heading: "DPDP papers, ready to print.", text: "Answer a few questions and get the notices, forms and messages India's data protection law asks for, with your business's name on them.", facts: `The English notice is free. All ${DOC_LIST.length} papers cost ${PLANS.single.price}, once.`, cta: '<a class="btn btn-solid" href="/dpdp#make">Make a free notice</a><a class="btn btn-line" href="/dpdp">About the DPDP Pack</a>' })}
     ${panel("video", { cls: "wide flip", heading: "A launch video in 48 hours.", text: "Thirty seconds that show your real product solving a real problem. We write it, animate it and send files for your site, LinkedIn and Shorts.", facts: "From $149. You pay after you approve it.", cta: '<a class="btn btn-solid" href="/launch-videos#samples">Watch three samples</a><a class="btn btn-line" href="/launch-videos">About launch videos</a>' })}
     ${panel("labels", { cls: "wide", heading: "From a list to a sheet of labels.", text: "Paste cells from Excel or Google Sheets, pick your label sheet and print. Addresses, prices, barcodes and QR codes, in any language. Your list stays on your computer.", facts: `Free for up to ${FREE_LABELS} labels a file. No limit for ${LABEL_PLANS.month.inr} a month or ${LABEL_PLANS.year.inr} a year.`, cta: '<a class="btn btn-solid" href="/labels/make">Make labels</a><a class="btn btn-line" href="/labels">About Belvoid Labels</a>' })}
@@ -99,8 +100,8 @@ export const homePage = ({ layout, operator }) => layout(HOME_PAGE, `
     <ul class="every">
       ${EVERYTHING.map(([key, name, what, href, groups, price]) => `<li data-in="${groups}"><a href="${href}">${icon(key, 40)}<span><b>${name}</b><span>${what}</span></span><em>${price}</em></a></li>`).join("\n      ")}
     </ul>
-    <p class="note">Next: Belvoid Gantt, project timelines for Jira. It isn't out yet.</p>
-  </div>
+${GANTT_LISTING ? "" : `    <p class="note">Next: Belvoid Gantt, project timelines for Jira. It isn't out yet.</p>
+`}  </div>
 </section>
 
 <section id="company">
@@ -136,7 +137,8 @@ export const aboutPage = ({ docPage, operator }) => docPage(ABOUT_PAGE, {
   <thead><tr><th scope="col">Product</th><th scope="col">Policies</th></tr></thead>
   <tbody>
     <tr><td>Belvoid Guard</td><td><a href="/terms">Terms</a>, <a href="/privacy">privacy</a>, <a href="/security">security</a>. Atlassian handles billing.</td></tr>
-    <tr><td>PDF repair</td><td><a href="/pdf-repair/terms">Terms</a>, <a href="/pdf-repair/privacy">privacy</a>, <a href="/pdf-repair/refunds">refunds</a>, <a href="/pdf-repair/delivery">delivery</a></td></tr>
+${GANTT_LISTING ? `    <tr><td>Belvoid Gantt</td><td><a href="/gantt/terms">Terms</a>, <a href="/gantt/privacy">privacy</a>. Atlassian handles billing.</td></tr>
+` : ""}    <tr><td>PDF repair</td><td><a href="/pdf-repair/terms">Terms</a>, <a href="/pdf-repair/privacy">privacy</a>, <a href="/pdf-repair/refunds">refunds</a>, <a href="/pdf-repair/delivery">delivery</a></td></tr>
     <tr><td>DPDP Pack</td><td><a href="/dpdp/terms">Terms</a>, <a href="/dpdp/privacy">privacy</a>, <a href="/dpdp/terms#refunds">refunds</a>, <a href="/dpdp/terms#delivery">delivery</a></td></tr>
     <tr><td>Launch videos</td><td><a href="/launch-videos/terms">Terms</a>, <a href="/launch-videos/terms#privacy">privacy</a>, <a href="/launch-videos/terms#refunds">refunds</a>, <a href="/launch-videos/terms#delivery">delivery</a></td></tr>
     <tr><td>Belvoid Labels</td><td><a href="/labels/terms">Terms</a>, <a href="/labels/privacy">privacy</a>, <a href="/labels/terms#refunds">refunds</a></td></tr>

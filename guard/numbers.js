@@ -3,7 +3,7 @@
 const $ = (s) => document.querySelector(s);
 const key = new URLSearchParams(location.hash.slice(1)).get("k") || "";
 const status = $("#n-status"), out = $("#n-out"), range = $("#n-range"), skip = $("#n-skip");
-const PRODUCTS = [["Home and about", (p) => p === "/" || p === "/about"], ["PDF repair", (p) => p.startsWith("/pdf-repair")], ["DPDP Pack", (p) => p.startsWith("/dpdp")], ["Launch videos", (p) => p.startsWith("/launch-videos")], ["Belvoid Labels", (p) => p.startsWith("/labels")], ["Website Kit", (p) => p.startsWith("/website-kit")], ["Belvoid Guard", () => true]];
+const PRODUCTS = [["Home and about", (p) => p === "/" || p === "/about"], ["PDF repair", (p) => p.startsWith("/pdf-repair")], ["DPDP Pack", (p) => p.startsWith("/dpdp")], ["Launch videos", (p) => p.startsWith("/launch-videos")], ["Belvoid Labels", (p) => p.startsWith("/labels")], ["Website Kit", (p) => p.startsWith("/website-kit")], ["Belvoid Gantt", (p) => p.startsWith("/gantt")], ["Belvoid Guard", () => true]];
 const COLUMNS = [["visit", "Visits"], ["view", "Pages opened"], ["tool", "Free tool used"], ["play", "Videos played"], ["buy", "Buy clicks"], ["email", "Email clicks"], ["call", "Phone clicks"]];
 let days = [];
 

@@ -24,7 +24,8 @@ for (const [path, file] of Object.entries({
   "/pdf-repair": "/guard/pdf-repair/index.html", "/pdf-repair/": "/guard/pdf-repair/index.html", "/pdf-repair/terms": "/guard/pdf-repair/terms.html",
   "/pdf-repair/checker": "/guard/pdf-repair/checker.html", "/pdf-repair/privacy": "/guard/pdf-repair/privacy.html", "/pdf-repair/refunds": "/guard/pdf-repair/refunds.html",
   "/launch-videos": "/guard/launch-videos/index.html", "/launch-videos/": "/guard/launch-videos/index.html", "/launch-videos/terms": "/guard/launch-videos/terms.html",
-  "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html", "/pdf-repair/contact": "/guard/pdf-repair/contact.html"
+  "/pdf-repair/delivery": "/guard/pdf-repair/delivery.html", "/pdf-repair/contact": "/guard/pdf-repair/contact.html",
+  "/gantt": "/guard/gantt/index.html", "/gantt/docs": "/guard/gantt/docs.html", "/gantt/privacy": "/guard/gantt/privacy.html", "/gantt/terms": "/guard/gantt/terms.html"
 })) {
   const r = req(path);
   assert.equal(target(r), file, path);
@@ -151,6 +152,28 @@ for (const price of ["$99", "$3 a page", "$6 a page"]) assert.ok(offer.includes(
 assert.match(OUTPUTS["pdf-repair/index.html"], /id="web-companies"[\s\S]*does not mention Belvoid/, "PDF repair page speaks to web companies");
 assert.doesNotMatch(readFileSync(join(ROOT, "belvoid-access/engine/deliver.py"), "utf8"), /belvoid/i, "the customer report stays unbranded, as the page promises");
 for (const f of ["sample-before.pdf", "sample-after.pdf"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)));
+// Belvoid Gantt: the guide explains exactly the app's scopes, the prices match the listing, and nothing claims a release.
+{
+  const scopes = [...readFileSync(join(ROOT, "belvoid-gantt/manifest.yml"), "utf8").matchAll(/^    - ([a-z]+:[a-z:-]+)$/gm)].map((m) => m[1]);
+  const table = OUTPUTS["gantt/docs.html"].match(/<h2 id="permissions">[\s\S]*?<\/table>/)[0];
+  assert.deepEqual([...table.matchAll(/<td><code>([^<]+)/g)].map((m) => m[1]).sort(), scopes.sort(), "gantt guide explains every scope");
+  const listing = JSON.parse(readFileSync(join(ROOT, "belvoid-gantt/listing/listing.json"), "utf8"));
+  const { GANTT_TIERS } = await import("../scripts/gantt-pages.mjs");
+  assert.deepEqual(GANTT_TIERS.map(([, price]) => (price === "Free" ? 0 : Number(price.slice(1)))), listing.pricingUsdPerUserPerMonth.map((tier) => tier.price), "gantt prices match the listing");
+  for (const [, src] of OUTPUTS["gantt/index.html"].matchAll(/<img src="(\/guard\/gantt\/[^"?]+)/g)) assert.ok(existsSync(join(ROOT, src)), src);
+}
+// The launch switch (GANTT_LISTING in site-products.mjs): with it on, every page links to the app and none says "not released".
+{
+  const url = "https://marketplace.atlassian.com/apps/test";
+  const run = (env) => JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `const { OUTPUTS, PAGES } = await import(${JSON.stringify(new URL("../scripts/build-guard.mjs", import.meta.url).href)}); process.stdout.write(JSON.stringify([OUTPUTS, PAGES.map((p) => p.file)]))`], { env: { ...process.env, ...env }, maxBuffer: 1 << 26 }));
+  const [on, files] = run({ GANTT_LISTING: url });
+  for (const f of files) {
+    assert.ok(on[f].includes('<a href="/gantt">'), f + " links Belvoid Gantt after the launch");
+    assert.doesNotMatch(on[f], /It isn't out yet|Not on the Atlassian Marketplace yet|Not released yet|Planned prices/, f + " is up to date after the launch");
+  }
+  for (const f of ["index.html", "gantt/index.html"]) assert.ok(on[f].includes(`href="${url}"`), f + " links the listing");
+  assert.match(on["index.html"], /id="gantt"/);
+}
 // Launch videos: samples, captions and prices are there, and the page is open about AI.
 for (const key of ["gantt", "guard", "pdf"]) for (const type of ["mp4", "jpg", "vtt"]) {
   assert.ok(OUTPUTS["launch-videos/index.html"].includes(`/guard/launch-videos/${key}.${type}`) && existsSync(join(ROOT, `guard/launch-videos/${key}.${type}`)), `${key}.${type} is on the page and in the repo`);
