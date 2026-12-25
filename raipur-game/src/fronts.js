@@ -92,7 +92,7 @@ function pump(f, s, i, pic) {
   const kw = 8.6; f.box(0, 0, -16, kw, 3.5, 4, rgb('#f0ebdf')); f.box(0, 3.5, -15.8, kw + .5, .3, 4.8, T); pic('kirana', -1.8, .2, -13.95, 4.4, 2.3); f.box(2.6, .1, -13.98, 2.4, 2.4, .1, GLASS); f.box(2.6, 1.1, -13.92, 2.3, .07, .06, ROOF); for (const u of [-3, -1, 1, 3]) f.solid(u, -15.6, 1.45);
   const v = 9.2; for (const e of [-1, 1]) f.cyl(v + e * 1.5, 0, -1.4, .1, 5.2, ST, 7); f.box(v, 1.7, -1.4, 3.1, .62, .12, ROOF); f.box(v, 2.4, -1.4, 3.1, .62, .12, T); f.solid(v - 1.5, -1.4, .2); f.solid(v + 1.5, -1.4, .2); s.sign = [v, 3.15, -1.4];
   { const u = -9; f.box(u, 0, -12.4, .5, 1.1, .4, RED); f.cyl(u, 1.1, -12.4, .22, .12, WT, 10); f.rod([u + .2, .7, -12.2], [u + 1, .1, -11.6], .03, DK); for (let k = 0; k < 3; k++) { f.cyl(u + .8 + k * .42, .85, -14.2, .15, .28, RED, 8, .18); } f.box(u + 1.2, 1.2, -14.4, 1.7, .08, .1, WOOD); for (const e of [-.8, .8]) f.box(u + 1.2 + e, 0, -14.4, .09, 1.3, .09, WOOD); f.solid(u, -12.4, .4); f.solid(u + 1.2, -14.4, .9); }
-  f.car(['car', 'suv', 'auto'][i % 3], 1.75, -6.6, i % 2 ? 0 : Math.PI); f.car('bike', -4.9, -6.2, 0); f.car('bike', -4.9, -8.6, 0); if (i % 2) f.car('auto', 5.2, -9, Math.PI); plant(f, -5.6, -13.4); plant(f, 5.4, -13.4);
+  f.car(['car', 'suv', 'auto'][i % 3], 5.5, -7.2, i % 2 ? 0 : Math.PI); f.car('bike', -4.9, -6.2, 0); f.car('bike', -4.9, -8.6, 0); plant(f, -5.6, -13.4); plant(f, 5.4, -13.4);
 }
 /** Small temple, gurdwara, church or mosque: a plain drawing, not the look of the real one. */
 function pray(f, s, i, pic) {

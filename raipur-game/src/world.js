@@ -256,7 +256,7 @@ export class World {
       return;
     }
     if (mod && e.o && e.k <= 3) median(this, e, i, c, P, dx, dz, every);
-    if (kk <= 2 && e.len > 30 && (town || mod)) every(36, (x, z, s) => { if (s < 10 || s > e.len - 10) return; const o = e.o && !mod ? -w - .25 : w + 1.5; const px = x + Lx * o, pz = z + Lz * o; if (this.hit(px, pz, .3) || this.byGate(px, pz)) return; this.place(c, 'lamp', px, pz, ang); c.solids.push(this.solid(px, pz, .14)); }, 12);
+    if (kk <= 2 && e.len > 30 && (town || mod)) every(36, (x, z, s) => { if (s < 10 || s > e.len - 10) return; const o = e.o && !mod ? -w - .25 : w + 1.5; const px = x + Lx * o, pz = z + Lz * o; if (this.hit(px, pz, .3) || this.byGate(px, pz) || this.inLot(px, pz, 1)) return; this.place(c, 'lamp', px, pz, ang); c.solids.push(this.solid(px, pz, .14)); }, 12);
     if (e.k >= 3 && !mod && e.len > 34) { let last = null; const o = w + .75; every(31, (x, z, s) => { const px = x + Lx * o, pz = z + Lz * o; if (s < 3 || s > e.len - 3 || this.hit(px, pz, .2) || this.byGate(px, pz) || this.inLot(px, pz, 1) || this.inWater(px, pz)) { last = null; return; } this.place(c, 'pole', px, pz, ang); c.solids.push(this.solid(px, pz, .14)); if (last && Math.hypot(last[0] - px, last[1] - pz) < 36) for (const [q, hh] of [[-.65, 7.2], [0, 7.2], [.65, 7.2], [-.4, 6.4]]) { const ax = last[0] + Lx * q, az = last[1] + Lz * q, bx = px + Lx * q, bz = pz + Lz * q; for (let k = 0; k < 5; k++) { const a = k / 5, b = (k + 1) / 5; W.push(ax + (bx - ax) * a, hh - 3 * a * (1 - a), az + (bz - az) * a, ax + (bx - ax) * b, hh - 3 * b * (1 - b), az + (bz - az) * b); } } last = [px, pz]; }, 6); }
     if (!mod && e.len > 40 && e.k <= 3) roadside(this, e, c, P, dx, dz, every, town);
     // parked vehicles, carts, cows
