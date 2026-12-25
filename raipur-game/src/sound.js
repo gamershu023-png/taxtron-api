@@ -15,6 +15,8 @@ export class Sound {
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .16, .12, 'triangle', f, i * .09)); }
   /** The town clock: a short tune of our own, then the bell. */
   chime() { [587, 659, 784, 880, 784, 659, 587].forEach((f, i) => this.tone(f, .26, .06, 'triangle', f, i * .24)); for (let i = 0; i < 3; i++) for (const [f, v] of [[392, .09], [784, .04], [1046, .025]]) this.tone(f, 1.5, v, 'sine', f, 2 + i * 1.5); }
+  /** Speaks a line with a Hindi voice that is on the device; without one there is only the bubble. */
+  say(s, pitch = 1) { try { const S = window.speechSynthesis; if (!this.on || !S) return; const v = S.getVoices().find((v) => v.localService && /^hi/i.test(v.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(s); u.voice = v; u.lang = v.lang; u.pitch = pitch; u.rate = 1.05; S.cancel(); S.speak(u); } catch { /* no voice */ } }
   ding() { [784, 659, 523].forEach((f, i) => this.tone(f, .5, .08, 'sine', f, i * .32)); }
   tick() { this.tone(880, .07, .09, 'triangle'); }
   lose() { this.tone(330, .22, .12, 'triangle', 300); this.tone(220, .4, .12, 'triangle', 180, .2); }
