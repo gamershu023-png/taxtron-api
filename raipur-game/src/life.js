@@ -52,3 +52,27 @@ export class Kites {
   }
   update(x, z) { this.m.visible = U.night.value < .3 && !U.wet.value; const S = 190, a = (Math.floor(x / S) + .5) * S, b = (Math.floor(z / S) + .5) * S; if (Math.abs(this.c.x - x) > S * .8 || Math.abs(this.c.z - z) > S * .8) this.c.set(a, 0, b); }
 }
+/** White egrets at the edge of ponds and rivers, sometimes on a buffalo's back. They fly off when the player comes near. */
+export class Egrets {
+  constructor(world, scene, n = LITE.v ? 6 : 14) {
+    this.w = world; this.n = n; this.a = []; this.t = 0; this.o = new THREE.Object3D(); const W = rgb('#f8f7f2'), Y = rgb('#e2a21f'), K = rgb('#34363a'), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), s = new MB(), f = new MB(), w = new MB();
+    s.ball(0, .36, -.02, .075, .085, .17, W, W, 8, 5); s.rod([0, .38, -.12], [0, .3, -.27], .05, W, .012, 6); s.rod([0, .4, .1], [0, .56, .16], .035, W, .026, 6); s.rod([0, .56, .16], [0, .7, .1], .026, W, .024, 6); s.ball(0, .72, .13, .03, .03, .05, W, W, 6, 4); s.rod([0, .72, .17], [0, .7, .28], .012, Y, .003, 5); for (const e of [-1, 1]) s.rod([e * .03, .3, 0], [e * .035, 0, .01], .008, K, .008, 4);
+    f.ball(0, 0, 0, .07, .07, .2, W, W, 8, 5); f.ball(0, .04, .2, .04, .045, .07, W, W, 6, 4); f.rod([0, .04, .26], [0, .03, .37], .012, Y, .003, 5); f.rod([0, 0, -.15], [0, -.02, -.5], .012, K, .008, 4); f.rod([0, 0, -.14], [0, 0, -.28], .05, W, .02, 6);
+    for (const [a, b, c, d] of [[[.05, 0, .1], [.3, .03, .13], [.3, .02, -.13], [.05, 0, -.12]], [[.3, .03, .13], [.62, 0, -.02], [.58, 0, -.1], [.3, .02, -.13]]]) w.quad(a, b, c, d, W);
+    const mk = (m, k) => { const i = new THREE.InstancedMesh(m.geo(), mat, k); i.count = 0; i.frustumCulled = false; scene.add(i); return i; }; this.s = mk(s, n); this.f = mk(f, n); this.l = mk(w, n * 2);
+  }
+  /** A place in the shallows, or on a buffalo. */
+  spot(P) {
+    const W = this.w; if (Math.random() < .3) for (const c of W.chunks.values()) for (const i of c.items) if (i.t === 'buff' && Math.hypot(i.x - P.x, i.z - P.z) < 120 && !this.a.some((q) => q.b === i)) return [i.x - Math.sin(i.a) * .25, .68, i.z - Math.cos(i.a) * .25, i];
+    const L = W.waterAt(P.x, P.z); if (!L?.length) return null; const r = L[Math.random() * L.length | 0].r[0], i = (Math.random() * (r.length / 2 - 1) | 0) * 2, t = Math.random(), a = Math.random() * 6.283, x = r[i] + (r[i + 2] - r[i]) * t, z = r[i + 1] + (r[i + 3] - r[i + 1]) * t; for (let k = 0; k < 8; k++) { const u = x + Math.sin(a + k * .785) * 1.5, v = z + Math.cos(a + k * .785) * 1.5; if (W.inWater(u, v) && !W.decks?.some((d) => Math.hypot(d[0] - u, d[1] - v) < d[2] + 1)) return [u, -.06, v]; } return null;
+  }
+  update(dt, P) {
+    const day = U.night.value < .5 && !U.wet.value, A = this.a, o = this.o; if (day && (this.t -= dt) < 0 && A.length < this.n) { this.t = .2; let s, d; for (let k = 0; k < 10 && !(d > 28 && d < 130); k++) { s = this.spot(P); if (!s) continue; d = Math.hypot(s[0] - P.x, s[2] - P.z); } if (s && d > 28 && d < 130 && !A.some((q) => Math.hypot(q.x - s[0], q.z - s[2]) < 1.6)) A.push({ x: s[0], y: s[1], z: s[2], b: s[3], h: Math.random() * 6.283, k: Math.random() * 9, f: 0 }); }
+    let n = 0, m = 0; const T = U.time.value; for (let i = A.length - 1; i >= 0; i--) {
+      const q = A[i], d = Math.hypot(q.x - P.x, q.z - P.z); if (d > 160 || q.f > 9) { A.splice(i, 1); continue; } if (!q.f && (!day || d < (P.onFoot ? 7 : 13))) { q.f = .01; q.h = Math.atan2(q.x - P.x, q.z - P.z) + (Math.random() - .5); }
+      if (q.f) { q.f += dt; const v = Math.min(8, q.f * 6); q.x += Math.sin(q.h) * v * dt; q.z += Math.cos(q.h) * v * dt; q.y += Math.min(2.6, .8 + q.f) * dt; q.h += Math.sin(q.k) * .15 * dt; o.scale.setScalar(1); o.rotation.set(-.12, q.h, 0); o.position.set(q.x, q.y + .4, q.z); o.updateMatrix(); this.f.setMatrixAt(m, o.matrix); const g = Math.sin(T * 13 + q.k) * .75 + .1; o.rotation.set(0, q.h, 0); for (const e of [1, -1]) { o.scale.set(e, 1, 1); o.rotation.z = e * g; o.updateMatrix(); this.l.setMatrixAt(m * 2 + (e < 0 ? 1 : 0), o.matrix); } m++; }
+      else { const p = Math.sin(T * .5 + q.k * 3); o.scale.setScalar(1); o.position.set(q.x, q.y, q.z); o.rotation.set(p > .8 ? (p - .8) * 2.2 : 0, q.h + Math.sin(T * .23 + q.k) * .5, 0); o.updateMatrix(); this.s.setMatrixAt(n++, o.matrix); }
+    }
+    this.s.count = n; this.f.count = m; this.l.count = m * 2; for (const g of [this.s, this.f, this.l]) g.instanceMatrix.needsUpdate = true;
+  }
+}

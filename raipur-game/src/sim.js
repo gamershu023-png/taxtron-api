@@ -14,7 +14,9 @@ export class Player {
     this.walkMat = bodyMat(); this.man = new THREE.Mesh(walkerGeo('shirt'), this.walkMat.m); this.man.customDepthMaterial = this.walkMat.depth; this.man.visible = false; this.man.castShadow = true; scene.add(this.man); this.phase = 0; this.hero = 'm'; this.setHero('m'); this.setVehicle('car', '#c5342b');
   }
   /** Budharu or Sukwaro: the body on foot and on open vehicles. */
-  setHero(k) { this.hero = k; const g = walkerGeo(k === 'f' ? 'kurti' : 'shirt'), c = g.attributes.color, p = rgb(HERO[k]); for (let i = 0; i < c.count; i++) if (c.getX(i) > .98 && c.getY(i) > .98 && c.getZ(i) > .98) c.setXYZ(i, ...p); this.man.geometry.dispose(); this.man.geometry = g; if (this.rider) this.setVehicle(this.type, this.col); }
+  setHero(k) { this.hero = k; this.barefoot(this.bare); if (this.rider) this.setVehicle(this.type, this.col); }
+  /** Shoes off in a temple, and on again outside. */
+  barefoot(on) { this.bare = !!on; const k = this.hero, g = walkerGeo(k === 'f' ? 'kurti' : 'shirt', this.bare), c = g.attributes.color, p = rgb(HERO[k]); for (let i = 0; i < c.count; i++) if (c.getX(i) > .98 && c.getY(i) > .98 && c.getZ(i) > .98) c.setXYZ(i, ...p); this.man.geometry.dispose(); this.man.geometry = g; }
   setVehicle(t, col) {
     this.type = t; this.col = col; const S = this.S = SPEC[t]; this.root.traverse((o) => o.geometry?.dispose()); this.body.clear(); this.root.children.filter((o) => o !== this.body).forEach((o) => this.root.remove(o)); this.wheels = [];
     // Paint: multiply only the white parts, so glass, tyres and lights keep their own colours.
