@@ -110,3 +110,5 @@ html{-webkit-touch-callout:none} /* no menu when a pedal is held on an iPhone */
 /* Small tablets and folding phones: the metro bar covers no button. */
 @media(min-width:561px) and (min-height:461px){.touch:not(.riding):not(.batting) #metro{bottom:auto;top:136px;left:calc(max(12px,env(safe-area-inset-left)) + 160px);transform:none;max-width:calc(100vw - 190px)}.touch.mbar #toast{top:216px}}
 @media(max-height:460px){.touch.mbar:not(.riding):not(.batting) #tools{top:max(64px,calc(var(--mb,0px) + 3px))}}
+/* balloon game: nothing that can be tapped or read lies over the board, only the menu button stays */
+.aiming #tools button:not([data-do=menu]),.aiming #speed{display:none}@media(max-height:460px){.touch.aiming #job{left:27%}.touch.aiming #toast:not(.mid){max-width:min(30vw,190px)}}@media(max-width:560px){.aiming #toast:not(.mid){top:auto;bottom:16px}}
