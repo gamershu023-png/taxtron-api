@@ -104,7 +104,7 @@ for (const name of [...PAGES.map((p) => p.file), "404.html"]) {
 }
 assert.match(OUTPUTS["guard.html"], /Submitted to the Atlassian Marketplace\. Pending review\./);
 // The home page shows every product, and every page links to all of them.
-const { PRODUCTS } = await import("../scripts/site-products.mjs");
+const { PRODUCTS, USD_OPEN } = await import("../scripts/site-products.mjs");
 assert.deepEqual(PRODUCTS.map((p) => p.path), ["/labels", "/website-kit", "/dpdp", "/pdf-repair", "/launch-videos", "/guard"]);
 for (const p of PRODUCTS) assert.ok(OUTPUTS["index.html"].includes(`<li><a href="${p.path}"><span>${p.need}</span>`), p.name + " is in the short list at the top of the home page");
 for (const f of ["dpdp/index.html", "labels/index.html", "website-kit/index.html"]) assert.match(OUTPUTS[f], /Raghav Shukla, Belvoid[\s\S]{0,160}bliss@belvoid\.com/, f + " says who sells it, next to the price");
@@ -182,6 +182,11 @@ for (const key of ["gantt", "guard", "pdf"]) for (const type of ["mp4", "jpg", "
 }
 for (const price of ["$149", "$249", "$449"]) assert.ok(OUTPUTS["launch-videos/index.html"].includes(`<td>${price}</td>`), price);
 assert.match(OUTPUTS["launch-videos/index.html"], /the voice is computer made/);
+// Until Razorpay approves international cards (USD_OPEN in site-products.mjs), both dollar products say so near the prices.
+for (const f of ["pdf-repair/index.html", "launch-videos/index.html"]) {
+  assert.equal(OUTPUTS[f].includes("Payments in US dollars aren't open yet"), !USD_OPEN, f + " tells the truth about dollar payments");
+  assert.equal(OUTPUTS[f].includes("We can't take payments in US dollars yet"), !USD_OPEN, f + " answers how to pay");
+}
 // PDF checker: runs in the browser with our own copy of pdf.js, sends nothing, and its prices are the ones on the page.
 {
   for (const f of ["checker.js", "checker-core.js", "vendor/pdfjs-3.11.174.min.js", "vendor/pdfjs-3.11.174.worker.min.js", "vendor/pdf-lib-1.17.1.min.js"]) assert.ok(existsSync(join(ROOT, "guard/pdf-repair", f)), f);
