@@ -56,9 +56,11 @@ Sources: descriptions on Wikipedia (Barfani Dham, Mata Kaushalya Temple), purata
 
 At night strings of lamps hang from the big temples. `src/aarti.js` is the evening aarti at Mahadev Ghat: three made-up priests with lamp stands, small lamps on the water, a bell while you are near. It runs only after dark and only within 260 m.
 
+Nobody wears shoes inside: `Player.barefoot()` swaps the hero's feet at the door, the shoes stand by the entrance.
+
 ## Village traffic
 
-`cartGeo()` and `buffaloGeo()` in `src/models.js`. Bullock carts drive only on the two rural maps, on minor roads, three at most (`Traffic.spawn`); other vehicles may use the free oncoming lane to pass one. Nobody can take a cart. Buffaloes stand in ponds on the rural maps and in Rajnandgaon. The e-rickshaw (`erick`) is an ordinary vehicle: a new one also goes into `VEHICLES` in `api/_lib/game-save.js`. A vehicle that has stood still for 14 s behind something other than the player creeps on.
+`cartGeo()` and `buffaloGeo()` in `src/models.js`. Bullock carts drive only on the two rural maps, on minor roads, three at most (`Traffic.spawn`); other vehicles may use the free oncoming lane to pass one. Nobody can take a cart. Buffaloes stand in ponds on the rural maps and in Rajnandgaon. White egrets (`Egrets` in `src/life.js`) stand in the shallows on all maps and fly off when the player comes near. The e-rickshaw (`erick`) is an ordinary vehicle: a new one also goes into `VEHICLES` in `api/_lib/game-save.js`. A vehicle that has stood still for 14 s behind something other than the player creeps on.
 
 ## Railway
 

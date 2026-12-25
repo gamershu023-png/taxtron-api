@@ -147,10 +147,11 @@ export const SPEC = {
 const memo = {};
 export function vehicleGeo(t, wheels, parked) { const k = t + (wheels ? 1 : 0) + (parked ? 'p' : ''); if (!memo[k]) { const m = new MB(); B[t](m, wheels || t === 'truck'); if (t === 'bike' && wheels && !parked) person(m, 0, .92, -.3, rgb('#4a6a8a'), { helmet: rgb('#c9c9c9') }); memo[k] = m.geo(); } return memo[k]; }
 /** Walking person. White clothes take the instance colour. */
-export function walkerGeo(kind) {
+/** `bare`: without shoes, for the inside of a temple. */
+export function walkerGeo(kind, bare) {
   const m = new MB(false, true), sari = kind === 'sari', she = sari || kind === 'kurti', Y = rgb('#f2c14e'), GO = rgb('#f0c84a'), pants = rgb({ kurta: '#e6e0d2', kurti: '#f2c14e' }[kind] || '#2b3345'), arm = kind === 'shirt' ? SK : WH, half = kind === 'shirt', T = (rings, col, seg = 10, g) => m.tube(rings.map(([y, a, b, x = 0, z = 0]) => [y, a, b, x, z, col]), seg, g);
   if (sari) { T([[.05, .235, .25], [.075, .24, .255], [.3, .215, .225], [.6, .195, .19], [.8, .185, .165], [.95, .162, .125]], WH, 26, (a, j) => 1 + Math.cos(a * 11) * [.05, .05, .045, .03, .012, 0][j]); T([[.05, .242, .257], [.1, .24, .254]], GO, 26, (a) => 1 + Math.cos(a * 11) * .05); for (const s of [-1, 1]) { m.lw = [s, .86]; m.ball(s * .09, .045, .13, .045, .035, .12, SK, SK, 7, 5); } }
-  else { for (const s of [-1, 1]) { m.lw = [s, .86]; const x = s * .095; T([[.085, .062, .066, x], [.13, .06, .064, x], [.3, .068, .076, x, -.006], [.47, .072, .078, x], [.62, .085, .092, x], [.78, .098, .108, s * .09], [.9, .09, .1, s * .085]], pants); m.ball(x, .052, .045, .052, .048, .135, DK, DK, 8, 6); m.ball(x, .06, -.035, .048, .058, .055, DK, DK, 8, 5); m.box(x, .004, .035, .078, .02, .2, rgb('#3a2c22')); } m.lw = [0, 0]; T([[.78, .1, .09], [.84, .155, .112], [.92, .15, .105]], pants); }
+  else { for (const s of [-1, 1]) { m.lw = [s, .86]; const x = s * .095; T([[.085, .062, .066, x], [.13, .06, .064, x], [.3, .068, .076, x, -.006], [.47, .072, .078, x], [.62, .085, .092, x], [.78, .098, .108, s * .09], [.9, .09, .1, s * .085]], pants); if (bare) foot(m, x, 0, 0, s); else { m.ball(x, .052, .045, .052, .048, .135, DK, DK, 8, 6); m.ball(x, .06, -.035, .048, .058, .055, DK, DK, 8, 5); m.box(x, .004, .035, .078, .02, .2, rgb('#3a2c22')); } } m.lw = [0, 0]; T([[.78, .1, .09], [.84, .155, .112], [.92, .15, .105]], pants); }
   m.lw = [0, 0]; const y = .9, long = kind === 'kurta' || kind === 'kurti'; trunkOn(m, y, WH, { she, hem: long ? .28 : sari ? .0 : .07, fold: long });
   if (half) { for (const [h, z] of [[.93, .11], [1.02, .105], [1.11, .11], [1.2, .117], [1.29, .114]]) m.ball(0, h, z, .008, .008, .006, DK, DK, 5, 3); for (const s of [-1, 1]) m.box(s * .03, 1.385, .055, .05, .035, .03, WH, s * .5); m.box(.085, 1.2, .108, .07, .075, .01, WH); } if (kind === 'kurta') m.box(0, 1.16, .112, .03, .24, .012, rgb('#8d8878'));
   headOn(m, 1.43, she ? 2 : 1, { mo: kind === 'kurta' }); if (she) m.ball(0, 1.602, .118, .009, .009, .006, rgb('#b3201c'), rgb('#b3201c'), 5, 4);
@@ -179,6 +180,8 @@ export function buffaloGeo() {
   m.loft([[-.98, s(.14, .85, 1.18)], [-.85, s(.32, .65, 1.26)], [-.4, s(.4, .5, 1.28)], [.45, s(.36, .55, 1.32)], [.75, s(.24, .7, 1.24)]], W); m.loft([[.7, s(.2, .85, 1.3)], [1.1, s(.16, .98, 1.32)], [1.42, s(.1, .98, 1.16)]], W); m.box(0, .97 + y, 1.44, .18, .15, .08, D);
   for (const k of [-1, 1]) { m.rod([k * .12, 1.28 + y, 1.02], [k * .36, 1.3 + y, .86], .05, H, .035, 7); m.rod([k * .36, 1.3 + y, .86], [k * .34, 1.42 + y, .6], .035, H, .01, 7); m.box(k * .27, 1.16 + y, 1.04, .2, .06, .1, D); m.box(k * .1, 1.18 + y, 1.24, .04, .04, .04, DK); } return m.geo();
 }
+/** A bare foot with toes, s: 1 left, -1 right. */
+export function foot(m, x, y, z, s) { m.rod([x, y + .05, z - .02], [x, y + .16, z - .015], .036, SK, .04, 8); m.ball(x, y + .038, z - .035, .038, .038, .045, SK, SK, 8, 5); m.ball(x, y + .036, z + .05, .042, .032, .09, SK, SK, 8, 6); for (let i = 0; i < 5; i++) m.ball(x - s * (.032 - i * .0165), y + .018, z + .142 - i * i * .003, i ? .009 : .014, i ? .011 : .015, i ? .017 : .021, SK, SK, 6, 4); }
 export function cowGeo() {
   const m = new MB(), W = rgb('#e9e0d0'), D = rgb('#bda88a'); const s = (w, a, b) => [[w * .5, a], [w, a + (b - a) * .3], [w, a + (b - a) * .7], [w * .45, b]];
   m.loft([[.75, s(.2, .85, 1.35)], [.45, s(.3, .68, 1.42)], [-.4, s(.32, .62, 1.36)], [-.85, s(.26, .74, 1.36)], [-.98, s(.12, .95, 1.3)]], W); m.ball(0, 1.42, .4, .16, .17, .22, W, W);
