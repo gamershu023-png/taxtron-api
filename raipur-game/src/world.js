@@ -25,10 +25,14 @@ export class World {
     this.readRoads(roads); this.readBuildings(bin);
     this.water = map.water.flatMap(([n, ps]) => ps.map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { n, r, x0, x1, z0, z1 }; }));
     this.green = map.green.flatMap(([k, n, ps]) => ps.map((p) => ({ k, r: p.map((a) => a.map((v) => v / 5)) })));
-    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.crown = !q.leaf && q.tex ? crownMat() : this.plain; this.road = arrayMat(q.tex ? roadTex(q.tex > 256 ? 512 : 256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.still = grain(paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }))); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
     this.wire = new THREE.LineBasicMaterial({ color: 0x1b1b1d, transparent: true, opacity: .75 });
     this.group = new THREE.Group(); scene.add(this.group);
-    this.fixed(); this.instancers(); this.landmarks();
+  }
+  /** Surfaces and everything that never unloads, one part at a time, so that a slow phone never stands still for long. */
+  async raise(pause) {
+    const q = this.q; await pause();
+    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.crown = !q.leaf && q.tex ? crownMat() : this.plain; this.road = arrayMat(q.tex ? roadTex(q.tex > 256 ? 512 : 256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.still = grain(paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }))); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
+    await pause(); this.fixed(); await pause(); this.instancers(); await pause(); this.landmarks(); await pause();
   }
   at(lon, lat) { const m = this.map; return [(lon - m.lon0) * m.kx, -(lat - m.lat0) * m.kz]; }
 
@@ -117,8 +121,8 @@ export class World {
   addPlain(m, cast = false) { this.split(m.geo(), this.still, cast); }
   /** Things that never unload are cut into 600 m squares, and only the near ones are drawn. */
   split(g, mat, cast = false) {
-    const at = Object.entries(g.attributes), pos = g.attributes.position.array, I = g.index.array, S = 600, B = new Map(); for (let i = 0; i < I.length; i += 3) { const k = Math.floor(pos[I[i] * 3] / S) * 4096 + Math.floor(pos[I[i] * 3 + 2] / S); let b = B.get(k); if (!b) B.set(k, b = []); b.push(I[i], I[i + 1], I[i + 2]); }
-    for (const b of B.values()) { const map = new Map(), src = [], ix = b.map((v) => { let n = map.get(v); if (n === undefined) { map.set(v, n = src.length); src.push(v); } return n; }), G = new THREE.BufferGeometry(); for (const [name, A] of at) { const n = A.itemSize, o = new A.array.constructor(src.length * n); src.forEach((v, i) => { for (let j = 0; j < n; j++) o[i * n + j] = A.array[v * n + j]; }); G.setAttribute(name, new THREE.BufferAttribute(o, n, A.normalized)); } G.setIndex(ix); G.computeBoundingSphere(); const o = new THREE.Mesh(G, mat); o.receiveShadow = true; o.castShadow = cast && this.q.shadow > 0; const c = G.boundingSphere; this.scene.add(o); this.tiles.push([o, c.center.x, c.center.z, c.radius]); }
+    const at = Object.entries(g.attributes), pos = g.attributes.position.array, I = g.index.array, S = 600, B = new Map(), at1 = new Int32Array(pos.length / 3).fill(-1); for (let i = 0; i < I.length; i += 3) { const k = Math.floor(pos[I[i] * 3] / S) * 4096 + Math.floor(pos[I[i] * 3 + 2] / S); let b = B.get(k); if (!b) B.set(k, b = []); b.push(I[i], I[i + 1], I[i + 2]); }
+    for (const b of B.values()) { const src = [], ix = b.map((v) => { let n = at1[v]; if (n < 0) { at1[v] = n = src.length; src.push(v); } return n; }), G = new THREE.BufferGeometry(); for (const [name, A] of at) { const n = A.itemSize, o = new A.array.constructor(src.length * n); for (let i = 0; i < src.length; i++) for (let j = 0, f = src[i] * n; j < n; j++) o[i * n + j] = A.array[f + j]; G.setAttribute(name, new THREE.BufferAttribute(o, n, A.normalized)); } for (const v of src) at1[v] = -1; G.setIndex(ix); G.computeBoundingSphere(); const o = new THREE.Mesh(G, mat); o.receiveShadow = true; o.castShadow = cast && this.q.shadow > 0; const c = G.boundingSphere; this.scene.add(o); this.tiles.push([o, c.center.x, c.center.z, c.radius]); }
     g.dispose();
   }
   ribbon(m, f, w, y, layer, per) { let s = 0; for (let i = 0; i < f.length - 2; i += 2) { const dx = f[i + 2] - f[i], dz = f[i + 3] - f[i + 1], L = Math.hypot(dx, dz); if (L < .01) continue; const nx = dz / L * w / 2, nz = -dx / L * w / 2, W = [1, 1, 1]; const a = m.v(f[i] - nx, y, f[i + 1] - nz, 0, 1, 0, W, 1, s / per, layer), b = m.v(f[i] + nx, y, f[i + 1] + nz, 0, 1, 0, W, 0, s / per, layer), c = m.v(f[i + 2] + nx, y, f[i + 3] + nz, 0, 1, 0, W, 0, (s + L) / per, layer), d = m.v(f[i + 2] - nx, y, f[i + 3] - nz, 0, 1, 0, W, 1, (s + L) / per, layer); m.i.push(a, d, b, b, d, c); s += L; } }
