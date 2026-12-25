@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { FONT, LITE, MB, U, canvas, ctex, rgb } from './geo.js';
 import { SPEC } from './models.js';
+import { Bhurri, cold } from './bhurri.js';
 import { Festive, season } from './festive.js';
 import { fairGround } from './fair.js';
 import { haat } from './haat.js';
@@ -30,7 +31,7 @@ export class Sites {
       { const t = this.spot(P.globe, 3.2); if (t) this.globe(...t); } { const t = P.supela.tower = this.spot(P.supela, 2.8); if (t) { this.clock(P.supela); W.solid(...t, 2.5); } }
     }
     this.gardens = ['anupam', 'gandhi', 'energy', 'maitri'].filter((i) => P[i] && garden(this, P[i])); this.water = new Jets(this); this.lakes = new Lakes(W, W.scene);
-    this.gate(P.gate); this.fair = fairGround(this, P.mela, S('रइपुरिहा मेला', 'WINTER FAIR', '#8a1450', '#ffe08a')); haat(this, P.haat, S('हफ्ता बजार', 'WEEKLY MARKET', '#1f6a4a', '#fff6b0')); { const y = season(); this.fest = y ? new Festive(this, P, S(`नवा साल ${y}`, 'के जोहार', '#c22a24', '#ffe08a')) : null; } W.homes = W.reg.id === 'raipur' ? [this.home('m', 81.5985, 21.2212), this.home('f', 81.6632, 21.2398)] : [this.home('m', 81.3325, 21.1600, 1), this.home('f', 81.3385, 21.1570, 1)];
+    this.gate(P.gate); this.fair = fairGround(this, P.mela, S('रइपुरिहा मेला', 'WINTER FAIR', '#8a1450', '#ffe08a')); haat(this, P.haat, S('हफ्ता बजार', 'WEEKLY MARKET', '#1f6a4a', '#fff6b0')); { const y = season(); this.fires = cold() ? new Bhurri(this, P, ['gol', 'raipura', 'tatya', 'jai', 'ghadi', 'fafadih', 'shankar', 'devendra', 'mowa', 'pachpedi', 'bhatagaon', 'civic', 'globe', 'power', 'khursipar', 'supela', 'gandhid']) : null; this.fest = y ? new Festive(this, P, S(`नवा साल ${y}`, 'के जोहार', '#c22a24', '#ffe08a')) : null; } W.homes = W.reg.id === 'raipur' ? [this.home('m', 81.5985, 21.2212), this.home('f', 81.6632, 21.2398)] : [this.home('m', 81.3325, 21.1600, 1), this.home('f', 81.3385, 21.1570, 1)];
     const sc = LITE.v ? .5 : 1; this.tex = ctex(canvas(1024 * sc, TH * sc, (x) => { x.scale(sc, sc); this.paint(x); })); this.tex.anisotropy = 8;
     W.addPlain(this.m, true); this.pane = new THREE.MeshLambertMaterial({ vertexColors: true }); if (!LITE.v) this.pane.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uh: U.hor, ut: U.top, un: U.night }); s.fragmentShader = 'uniform vec3 uh, ut; uniform float un;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'vec3 rv = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float fr = .16 + .5 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.); outgoingLight += mix(uh, ut, smoothstep(.02, .55, rv.y)) * (rv.y < 0. ? .45 : 1.) * fr * (1. - un * .85);\n#include <opaque_fragment>'); }; this.pane.emissive = new THREE.Color('#ffd890'); W.split(this.g.geo(), this.pane);
     this.ink = new THREE.MeshLambertMaterial({ map: this.tex, emissive: 0xffffff, emissiveMap: this.tex, emissiveIntensity: .3 }); W.split(W.flatGeo(this.q), this.ink);
@@ -238,7 +239,7 @@ export class Sites {
     for (const u of [-10, 55]) put(u, 20, 9, (x, z) => { m.cyl(x, 0, z, 8, 14, R2, 16, 'y', 6.5); m.cyl(x, 14, z, 6.5, 16, G1, 16, 'y', 4.2); m.cyl(x, 30, z, 3, 8, R2, 12); for (let i = 0; i < 3; i++) m.cyl(x + 12, 0, z - 9 + i * 9, 3.2, 26, G1, 14); m.box(x + 6, 27, z, 16, 1.6, 2.4, R2, a); m.box(x - 9, 0, z, 3, 36, 3, G1, a); }); for (const u of [-110, 125]) put(u, 0, 16, (x, z) => { m.cyl(x, 0, z, 15, 18, rgb('#a9b0ad'), 24); m.ball(x, 18, z, 15, 4, 15, rgb('#b9c0bd'), G1, 24, 6); });
   }
   update(time, P) {
-    this.water.update(time, P); this.lakes.update(time, P); this.fest?.update(time);
+    this.water.update(time, P); this.lakes.update(time, P); this.fest?.update(time); this.fires?.update(P);
     const n = U.night.value; this.pane.emissiveIntensity = n * .8; this.ink.emissiveIntensity = .3 + n * .45; const d = new Date(Date.now() + 198e5), mi = d.getUTCMinutes(); if (mi === this.min || !this.hands) return; this.min = mi; const h = (d.getUTCHours() % 12) + mi / 60; this.faces.forEach(([x, y, z, a], i) => { [[h / 12, .52, .09], [mi / 60, .76, .06]].forEach(([t, l, w], j) => { const o = this.o; o.position.set(x + Math.sin(a) * j * .01, y, z + Math.cos(a) * j * .01); o.rotation.set(0, a, -t * 6.283); o.scale.set(w, l, 1); o.updateMatrix(); this.hands.setMatrixAt(i * 2 + j, o.matrix); }); }); this.hands.instanceMatrix.needsUpdate = true;
   }
 }
