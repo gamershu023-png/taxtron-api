@@ -35,7 +35,9 @@ Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one ex
 
 ## Shops along the main roads
 
-`build-shops.py` picks up to three shops per kilometre of main road from Overture Places (open data) and puts the names on the nearest houses as plain signs. Which house is a guess; where the data lists no shop the road stays without. `src/shops.js` draws the signs and the marks on the map (from a certain zoom).
+`build-shops.py` picks up to three shops per kilometre of main road from Overture Places (open data) and puts the names on the nearest houses as plain signs. Which house is a guess; where the data lists no shop the road stays without. The same script adds schools, hospitals, police stations and places of worship from the same data, further apart. `src/shops.js` draws the signs and the marks on the map (from a certain zoom).
+
+`src/fronts.js` makes a shop look like what it sells: `lookOf()` reads the name first and the listing type second, `src/goods.js` holds one drawn picture per trade, `PROP` the things outside (tyres, cots, sacks, bikes). `arrange()` runs once at the start: shops keep their house; petrol pumps, temples and shops without a house get free ground beside the same road, at most 90 to 120 m from the listed spot, and a pump may take the place of up to five small houses. All looks are ours: no logos, no company colours. Schools and the like are left out where the game has its own model within 110 m.
 
 ## Railway
 
