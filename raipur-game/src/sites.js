@@ -1,7 +1,7 @@
 // Big shops, the town clock, Jaistambh and the locked gate towards Bhilai and Durg.
 // Names and positions come from map data; the fronts are drawn from imagination and carry plain letters, no logos.
 import * as THREE from 'three';
-import { FONT, MB, U, canvas, ctex, rgb } from './geo.js';
+import { FONT, LITE, MB, U, canvas, ctex, rgb } from './geo.js';
 import { SPEC } from './models.js';
 
 const CR = rgb('#efe6d2'), WT = rgb('#f4f1ea'), DK = rgb('#22262a'), ST = rgb('#b9b2a4'), GL = rgb('#1c2f3b'), FR = rgb('#c9cdd0'), LIT = rgb('#fff6d8'), GOLD = rgb('#d9a62e'), RED = rgb('#b3201c'), GR = rgb('#1f7a46');
@@ -11,9 +11,9 @@ const POSTERS = [['सेल', '50% तक छूट', '#e4572e', '#fff3d0'], ['
 
 export class Sites {
   constructor(W, P) {
-    this.W = W; this.m = new MB(); this.g = new MB(); this.q = { p: [], uv: [], ix: [] }; this.folk = []; W.parked = []; this.tex = ctex(canvas(1024, 1024, (x) => this.paint(x))); this.tex.anisotropy = 8;
+    this.W = W; this.m = new MB(); this.g = new MB(); this.q = { p: [], uv: [], ix: [] }; this.folk = []; W.parked = []; this.tex = ctex(LITE.v ? canvas(512, 512, (x) => { x.scale(.5, .5); this.paint(x); }) : canvas(1024, 1024, (x) => this.paint(x))); this.tex.anisotropy = 8;
     this.mall(P.citymall, 0, { w: 58, h: 17, bay: 24, trim: '#a3323a' }); this.mall(P.lalganga, 1, { w: 36, h: 14.5, bay: 14, trim: '#2f5f8e' }); this.dmart(P.dmart); this.vishal(P.vishal1); this.vishal(P.vishal2); this.jai(P.jai); this.clock(P.ghadi); this.gate(P.gate);
-    W.addPlain(this.m, true); const g = new THREE.Mesh(this.g.geo(), this.pane = W.shiny.clone()); this.pane.onBeforeCompile = W.shiny.onBeforeCompile; this.pane.emissive = new THREE.Color('#ffd890'); W.scene.add(g); const q = this.q, b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2)); b.setIndex(q.ix); b.computeVertexNormals(); W.scene.add(new THREE.Mesh(b, this.ink = new THREE.MeshLambertMaterial({ map: this.tex, emissive: 0xffffff, emissiveMap: this.tex, emissiveIntensity: .3 })));
+    W.addPlain(this.m, true); const g = new THREE.Mesh(this.g.geo(), this.pane = new THREE.MeshLambertMaterial({ vertexColors: true })); if (!LITE.v) this.pane.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uh: U.hor, ut: U.top, un: U.night }); s.fragmentShader = 'uniform vec3 uh, ut; uniform float un;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'vec3 rv = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float fr = .16 + .5 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.); outgoingLight += mix(uh, ut, smoothstep(.02, .55, rv.y)) * (rv.y < 0. ? .45 : 1.) * fr * (1. - un * .85);\n#include <opaque_fragment>'); }; this.pane.emissive = new THREE.Color('#ffd890'); W.scene.add(g); const q = this.q, b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2)); b.setIndex(q.ix); b.computeVertexNormals(); W.scene.add(new THREE.Mesh(b, this.ink = new THREE.MeshLambertMaterial({ map: this.tex, emissive: 0xffffff, emissiveMap: this.tex, emissiveIntensity: .3 })));
   }
   paint(x) {
     x.textAlign = 'center'; x.textBaseline = 'middle'; const fit = (s, t, w, k = 700) => { do { x.font = `${k} ${s--}px ${FONT}`; } while (x.measureText(t).width > w); };
