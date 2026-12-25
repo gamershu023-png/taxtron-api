@@ -118,11 +118,11 @@ Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Manageme
 
 ## Raipuriha (रइपुरिहा), a free driving game set in Raipur, Chhattisgarh
 
-Raipuriha is a free 3D open-world driving game that runs in the browser, on phones and computers. It uses the real road map of Raipur, Naya Raipur, Bhilai, Durg, Rajnandgaon, Dhamtari district and the villages around them. Chhattisgarhi and English. Released on 24 December 2026. No download, no account, no APK. Building looks are approximate and all metro lines are imagined. It is Belvoid's own game and has no connection with Grand Theft Auto.
+Raipuriha is a free 3D open-world driving game that runs in the browser, on phones and computers. It uses the real road map of Raipur, Naya Raipur, Bhilai, Durg, Rajnandgaon, the districts of Dhamtari, Baloda Bazar-Bhatapara, Bemetara, Mungeli and Bilaspur, and the villages around them. Chhattisgarhi and English. Released on 24 December 2026. No download, no account, no APK. Building looks are approximate and all metro lines are imagined. It is Belvoid's own game and has no connection with Grand Theft Auto.
 
-- [Play Raipuriha](https://belvoid.com/raipur): Raipuriha is a free 3D driving game on the real roads of Raipur, Bhilai, Durg, Rajnandgaon and Dhamtari. Play in the browser on phone or computer, no download.
+- [Play Raipuriha](https://belvoid.com/raipur): Raipuriha is a free 3D driving game on the real roads of Raipur, Bhilai, Durg, Dhamtari, Bilaspur and more. Play in the browser on phone or computer, no download.
 - [How to play Raipuriha, the free Raipur driving game](https://belvoid.com/raipur/about): What Raipuriha is, how to play it on a phone or computer, which cities and villages are in it, what is real and what is made up. Free, no download.
-- [रायपुर का गेम रइपुरिहा: फ़ोन पर मुफ़्त खेलें](https://belvoid.com/raipur/hindi): रायपुर, भिलाई, दुर्ग, राजनांदगांव और धमतरी की असली सड़कों पर गाड़ी चलाने का मुफ़्त 3D गेम। फ़ोन या कंप्यूटर के ब्राउज़र में खुलता है, डाउनलोड नहीं करना पड़ता।
-- [Places in the Raipur game: Raipur, Durg, Dhamtari, villages](https://belvoid.com/raipur/places): Every chowk, lake, mall, campus, temple and village you can drive to in Raipuriha, in Raipur, Bhilai, Durg, Rajnandgaon and Dhamtari district.
+- [रायपुर का गेम रइपुरिहा: फ़ोन पर मुफ़्त खेलें](https://belvoid.com/raipur/hindi): रायपुर, भिलाई, दुर्ग, धमतरी, बेमेतरा, मुंगेली और बिलासपुर की असली सड़कों पर गाड़ी चलाने का मुफ़्त 3D गेम। फ़ोन या कंप्यूटर के ब्राउज़र में खुलता है, डाउनलोड नहीं करना पड़ता।
+- [Places in the Raipur game: Raipur, Durg, Bilaspur, villages](https://belvoid.com/raipur/places): Every chowk, lake, mall, campus, temple and village you can drive to in Raipuriha, from Rajnandgaon and Dhamtari to Raipur, Durg, Bemetara, Mungeli and Bilaspur.
 
 Contact: bliss@belvoid.com

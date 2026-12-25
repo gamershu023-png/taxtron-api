@@ -31,13 +31,17 @@ Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one ex
 
 ## More districts
 
-`src/more.js` holds every district after Raipur and Durg: Dhamtari (Dhamtari, Kurud and Magarlod, Nagri and Sihawa). places.js, sites.js, temples.js and metro.js read it. A new district needs:
+`src/more.js` holds every district after Raipur and Durg: Dhamtari (Dhamtari, Kurud, Nagri), Baloda Bazar-Bhatapara (Baloda, Bhatapara, Kasdol), Bemetara (Bemetara, Saja, Nawagarh), Mungeli (Mungeli, Lormi, Pathariya) and Bilaspur (Bilaspur, Ratanpur, Masturi). places.js, sites.js, temples.js and metro.js read it. A new district needs:
 
 1. Outlines in `areas.json` (maps meet at the lines that are already there), then `build-map.py`, `build-shops.py` and `build-rail.py`.
 2. One block per map in `MORE_REGIONS`, the district in `MORE_DISTRICTS`, its temples in `MORE_SHRINES` and the map id in `build.mjs`.
 3. A line per map in `MAP_NOTES` and the Hindi list in `scripts/raipur-pages.mjs`.
 
-The menu folds by district, the current one is open. `rural: 1` marks a map with village traffic. `wood` in map.json gives the tree cover of each 200 m square (0 to 9, from ESA WorldCover); maps with it get real forest and no fields inside it. `src/dam.js` draws the dams and hills: the line of a dam is real, its gates, height and the shape of hills are a sketch. A road on top of a dam is listed in `CREST` in build-map.py and built like a bridge, so vehicles can drive over it.
+The menu folds by district, the current one is open. `rural: 1` marks a map with village traffic. `wood` in map.json gives the tree cover of each 200 m square (0 to 9, from ESA WorldCover); maps with it get real forest and no fields inside it. `src/dam.js` draws the dams and hills: the line of a dam is real, its gates, height and the shape of hills are a sketch. A dam's slope ends before a road that runs along its foot. A road on top of a dam is listed in `CREST` in build-map.py and built like a bridge, so vehicles can drive over it.
+
+`src/marks.js` holds the single landmarks of these maps: Jaitkham, the Kabir ashram gate, cement works, the lookout at the bird lake, the power station at Seepat and the fort gate of Ratanpur. `src/temples.js` has shared builders for old temples: `old()` (tower of bands, Palari and Deorbija), `pillared()` (Narayanpur, Ratanpur), `ruin()` (Tala, Malhar) and `rows()` (Madku Dweep). All of them are sketches. Every main temple in `MORE_SHRINES` needs either its own builder or a line in `temples` of its map, otherwise it cannot be entered.
+
+Guessed spots: the hospitals of Saja, Nawagarh, Pathariya and Masturi, and the High Court at Bodri. A place needs a road within 4 km, or the map does not start.
 
 ## Rivers
 
@@ -76,7 +80,7 @@ Parked vehicles stand beside narrow roads, not on them, and the way shown to a b
 
 ## Railway
 
-- `build-rail.py <overture folder> data` writes the lines and stations into every `map.json`; run it after `build-map.py` and `build-shops.py`. Lines are routes over the real joined tracks: Rajnandgaon to Tilda Neora, Raipur to Arang Mahanadi, Mandir Hasaud to Rajim, Durg to Risama, Durg to Marauda.
+- `build-rail.py <overture folder> data` writes the lines and stations into every `map.json`; run it after `build-map.py` and `build-shops.py`. Lines are routes over the real joined tracks: Rajnandgaon to Bilaspur, Raipur to Arang Mahanadi, Mandir Hasaud to Rajim and Kurud, Durg to Risama, Durg to Marauda, Bilaspur to Belgahna, Bilaspur to Jairamnagar.
 - `src/railway.js` has the class `Railway`: platforms, name boards, "next train" boards, masts, girders over rivers, level crossings (gates close about 9 s before a train) and the trains. `Line` has the same interface as the metro, so `getOn`, `entrain` and the station bar in `main.js` serve both. A trip goes on over the map border.
 - Station places and names are real; how they look and when trains run is made up. A waiting passenger never waits much longer than a minute (`soon`). Tests: `tools/rl1.js` to `rl3.js`, `tools/rx.js`.
 
@@ -165,7 +169,7 @@ About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of 
 
 - `src/metro.js`. The line is imagined: no metro runs in Raipur, Bhilai or Durg (one is planned). The station bar, the menu button, the boarding message and the station signs say so. Keep that wording until a real line opens.
 - `STOPS` lists the stations by place id. The course follows the main roads between them, moves to the middle of double roads and is smoothed when the game opens. Pillars stand off the road; where the middle is taken, two pillars carry a beam. Buildings that would touch the deck get fewer floors.
-- The line runs through the maps of Raipur and Durg; Kurud, Dhamtari and Nagri have a line of their own. Where it leaves a map, the track goes on about 900 m past the border, so its end is never seen. When a passenger's train passes the gate, `travel()` keeps the ride in `sessionStorage.metro`, the page opens the other map, and `Metro.arrive()` brings the train in over the gate there.
+- The line runs through the maps of Raipur and Durg; Kurud, Dhamtari and Nagri have a line of their own. Saja to Masturi (through Bemetara, Nawagarh, Mungeli, Pathariya and Bilaspur) is one line, Bhatapara to Kasdol another; Lormi and Ratanpur have one each inside their map. Where it leaves a map, the track goes on about 900 m past the border, so its end is never seen. When a passenger's train passes the gate, `travel()` keeps the ride in `sessionStorage.metro`, the page opens the other map, and `Metro.arrive()` brings the train in over the gate there.
 - Deck, pillars and stations are made in 120 m pieces near the player. After changing `STOPS` or the map, check that no piece of the line meets a building and that every station has a stair tower (`tools/mt4.js` in the project files).
 
 ## Gardens and lakes
