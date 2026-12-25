@@ -13,3 +13,5 @@ export function logo(x, X, Y, w, col) {
   const put = (id, c) => { for (const e of document.querySelectorAll(`#${id} *`)) { const a = (n) => +e.getAttribute(n); x.fillStyle = e.getAttribute('fill') || c; if (e.tagName === 'path') x.fill(new Path2D(e.getAttribute('d'))); else if (e.tagName === 'rect') x.fillRect(a('x'), a('y'), a('width'), a('height')); else if (e.tagName === 'circle') { x.fillStyle = e.getAttribute('fill') || e.parentNode.getAttribute('fill'); x.beginPath(); x.arc(a('cx'), a('cy'), a('r'), 0, 7); x.fill(); } } };
   x.save(); x.translate(X, Y); x.scale(w / 3380, w / 3380); x.translate(140, 1070); put('logo', col); x.translate(560, -634); x.scale(.92, .92); put('auto', col); x.restore();
 }
+/** A black and yellow kerb, w long and h high. */
+export function kerb(x, X, Y, w, h) { x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.fillStyle = '#1c1410'; x.fillRect(X, Y, w, h); x.fillStyle = '#ffc21a'; for (let i = -h; i < w; i += h * 2.2) { x.beginPath(); x.moveTo(X + i, Y + h); x.lineTo(X + i + h * .6, Y); x.lineTo(X + i + h * 1.7, Y); x.lineTo(X + i + h * 1.1, Y + h); x.fill(); } x.restore(); }

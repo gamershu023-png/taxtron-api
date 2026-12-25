@@ -26,8 +26,8 @@ const SHOPS = [
 const LOCAL = [
   ['bikaner', 'बीकानेर', 'Bikaner, Gole Chowk', 25, 11, 'मिठाई, नमकीन', '#c22a1e', '#fff3cf', 'sweet'],
   ['ibank', 'इंडियन बैंक', 'Indian Bank, Gole Chowk', 25, -1.5, 'DD नगर शाखा', '#f4f1e6', '#1d3f7a', 'bank'],
-  // Asked for by a former student. No listing says where in DD Nagar it is, so this spot is a guess.
-  ['anand', 'आनंद कोचिंग सेंटर', 'Anand Coaching Centre, DD Nagar', -62, 48, '9th-12th, JEE', '#16386b', '#ffd84a', 'class', 'ANAND COACHING CENTRE'],
+  // Asked for by a former student. No listing says where in DD Nagar it is, so this spot, in view from where the game starts, is a guess.
+  ['anand', 'आनंद कोचिंग सेंटर', 'Anand Coaching Centre, DD Nagar', -14.3, 23.3, '9th-12th, JEE', '#16386b', '#ffd84a', 'class', 'ANAND COACHING CENTRE'],
 ];
 // Big shops. `side` and `along` pick the building when the point lies on the road.
 const BIG = [

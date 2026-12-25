@@ -122,3 +122,4 @@ html{-webkit-touch-callout:none} /* no menu when a pedal is held on an iPhone */
 .card button,.wa,.home{border-radius:6px}.card .main{box-shadow:inset 0 -4px #0000001f}.jobs button{box-shadow:inset 0 -3px #0000000f}
 .ic{display:block;width:30px;height:30px;stroke:var(--red);stroke-width:1.9;margin:0 0 5px}.jobs button:first-child .ic{stroke:#fff;float:left;margin:1px 12px 0 0;width:34px;height:34px}.two .ic{width:26px;height:26px;stroke:var(--grn)}.two .sel .ic{stroke:#fff}.mt .ic{float:left;width:34px;height:34px;margin:3px 12px 0 0;stroke:#fff}.jobs{margin-top:8px}.jobs button{margin:0;display:flex;flex-direction:column;justify-content:flex-start}.jobs button:first-child{display:block}.jobs button:last-child{grid-column:span 2}
 @media(max-height:460px){#title .brand .logo{width:230px}#title .brand{padding:10px 22px 2px}#load h1{width:min(380px,60vw)}#bar{margin-top:44px}}
+.card .sw button{border-radius:50%}
