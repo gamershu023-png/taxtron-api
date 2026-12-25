@@ -1,13 +1,13 @@
 """Builds the game's map files from Overture Maps extracts (see README.md).
-usage: python3 build-map.py <folder with *.parquet> <out folder>"""
+usage: python3 build-map.py <folder with *.parquet> <out folder> <west,south,east,north>"""
 import sys, json, math, collections
 import shapely.ops
-import numpy as np, shapely, pyarrow.parquet as pq
+import numpy as np, shapely, pyarrow.parquet as pq, pyarrow.compute as pc
 from shapely import STRtree
 from shapely.geometry import LineString, Polygon, box, Point
 from shapely.affinity import rotate, translate
 SRC, OUT = sys.argv[1:3]
-W, S, E, N = 81.586, 21.2255, 81.6665, 21.2585
+W, S, E, N = map(float, sys.argv[3].split(","))
 LON0, LAT0 = (W+E)/2, (S+N)/2
 KX, KZ = 111320*math.cos(math.radians(LAT0)), 110700
 def loc(a):  # lon/lat -> metres, x east, z south
@@ -17,7 +17,7 @@ def geom(wkb): return shapely.transform(shapely.from_wkb(wkb), loc)
 HX, HZ = (E-W)/2*KX, (N-S)/2*KZ
 area = box(-HX, -HZ, HX, HZ)
 def rows(t): 
-    for r in pq.read_table(f'{SRC}/{t}.parquet').to_pylist():
+    for r in pq.read_table(f'{SRC}/{t}.parquet', filters=(pc.field('bbox','xmin') < E) & (pc.field('bbox','xmax') > W) & (pc.field('bbox','ymin') < N) & (pc.field('bbox','ymax') > S)).to_pylist():
         r['g'] = geom(r['geometry']); r['n'] = (r['names'] or {}).get('primary')
         yield r
 rnd = np.random.default_rng(7)
@@ -247,5 +247,13 @@ with open(f'{OUT}/buildings.bin', 'wb') as fo:
     for c in cols: fo.write((c & 255).astype('u1').tobytes()); fo.write((c >> 8).astype('u1').tobytes())
     fo.write(dims[:, 0].tobytes()); fo.write(dims[:, 1].tobytes()); fo.write((np.round(an/math.pi*256).astype(int) % 256).astype('u1').tobytes())
     fo.write((a[:, 5].astype('u1') | (a[:, 6].astype('u1') << 4)).tobytes())
-json.dump(dict(hx=round(HX, 2), hz=round(HZ, 2), ch=CH, nx=nx, nz=nz, lon0=LON0, lat0=LAT0, kx=round(KX, 2), kz=KZ, names=names,
-    nodes=[int(round(v*5)) for p in NN for v in p], edges=EO, water=water, green=green, rail=RL), open(f'{OUT}/map.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+# roads.bin: counts, nodes, one row per road, then all points as steps from the point before (the first from node a), in 1/5 m
+nn, ne = len(NN), len(EO); fx = np.array([[round(v*5) for v in p] for p in NN]); st, hs = [], []
+for e in EO:
+    f = np.array(e[6]).reshape(-1, 2); f[0] -= fx[e[0]]; st.append(f); hs += e[7] if len(e) > 7 else []
+P = np.concatenate(st); assert nn < 65536 and abs(P).max() < 32768 and max(map(len, st)) < 256
+with open(f'{OUT}/roads.bin', 'wb') as fo:
+    w = lambda a, t: fo.write(np.asarray(a).astype(t).tobytes())
+    w([nn, ne, len(P), len(hs)], '<u4'); w(fx[:, 0], '<i4'); w(fx[:, 1], '<i4'); w([e[0] for e in EO], '<u2'); w([e[1] for e in EO], '<u2'); w([e[5] for e in EO], '<u2')
+    w(P[:, 0], '<i2'); w(P[:, 1], '<i2'); w([e[2] | e[4] << 3 | (len(e) > 7) << 4 for e in EO], 'u1'); w([e[3] for e in EO], 'u1'); w(list(map(len, st)), 'u1'); w(hs, 'u1')
+json.dump(dict(hx=round(HX, 2), hz=round(HZ, 2), ch=CH, nx=nx, nz=nz, lon0=LON0, lat0=LAT0, kx=round(KX, 2), kz=KZ, names=names, water=water, green=green, rail=RL), open(f'{OUT}/map.json', 'w'), separators=(',', ':'), ensure_ascii=False)

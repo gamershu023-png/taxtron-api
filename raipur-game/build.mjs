@@ -9,18 +9,19 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), alone = process.argv[2], out = alone || join(here, '../guard/raipur'), base = alone ? './' : '/guard/raipur/';
 mkdirSync(join(out, 'fonts'), { recursive: true });
 await build({ entryPoints: [join(here, 'src/main.js')], outfile: join(out, 'game.js'), bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'inline', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
-for (const f of ['map.json', 'buildings.bin']) cpSync(join(here, 'data', f), join(out, f));
+const DATA = ['map.json', 'buildings.bin', 'roads.bin']; mkdirSync(join(out, 'bhilai'), { recursive: true }); for (const d of ['', 'bhilai']) for (const f of DATA) cpSync(join(here, 'data', d, f), join(out, d, f));
 const req = createRequire(process.env.NODE_PATH ? join(process.env.NODE_PATH, 'x.js') : import.meta.url), fonts = join(dirname(req.resolve('@fontsource/baloo-2/package.json')), 'files');
 for (const [a, b] of [['devanagari', 'dev'], ['latin', 'lat']]) cpSync(join(fonts, `baloo-2-${a}-700-normal.woff2`), join(out, `fonts/baloo-${b}.woff2`));
 cpSync(join(here, 'src/game.css'), join(out, 'game.css'));
 const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10);
-let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}"`).replace('<link rel="stylesheet"', `${['map.json', 'buildings.bin'].map((f) => `<link rel="preload" as="fetch" crossorigin href="${base}${f}">`).join('')}\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./game.js', `${base}game.js?v=${v('game.js')}`);
+const dv = createHash('sha256').update(['', 'bhilai/'].flatMap((d) => DATA.map((f) => v(d + f))).join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
+let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}"`).replace('<link rel="stylesheet"', `${DATA.map((f) => `<link rel="preload" as="fetch" crossorigin href="${base}${f}?v=${dv}">`).join('')}\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./game.js', `${base}game.js?v=${v('game.js')}`);
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
   cpSync(join(here, 'src/og.jpg'), join(out, 'og.jpg'));
   html = html.replace(/<meta name="claude:search"[^>]*>\n/, '').replace('</head>', `<link rel="canonical" href="https://belvoid.com/raipur">
 <link rel="icon" type="image/png" href="/guard/favicon-192.png">
 <meta property="og:type" content="website"><meta property="og:url" content="https://belvoid.com/raipur">
-<meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur, from DD Nagar to Marine Drive. Free, in your browser.">
+<meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur, Bhilai and Durg. Free, in your browser.">
 <meta property="og:image" content="https://belvoid.com/guard/raipur/og.jpg?v=${v('og.jpg')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 </head>`).replace('</body>', '<script src="/guard/site.js" defer></script>\n</body>');
