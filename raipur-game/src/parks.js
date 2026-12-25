@@ -46,7 +46,7 @@ export class Jets {
   }
 }
 
-function swan() { // a pedal boat for two in the shape of a swan
+export function swan() { // a pedal boat for two in the shape of a swan
   const m = new MB(), F = rgb('#dfe6ea'); m.tube([[-.1, .75, 1.35, 0, 0, F], [.12, .98, 1.7, 0, 0, WHITE], [.5, 1.02, 1.78, 0, 0, WHITE], [.62, .85, 1.55, 0, 0, F]], 16); m.box(0, .5, -.25, 1.3, .1, 1.5, rgb('#2f6fae')); m.box(0, .6, -.95, 1.3, .55, .12, rgb('#c4342b'));
   for (const s of [-1, 1]) { m.ball(s * .98, .72, -.35, .2, .42, 1.15, WHITE, F, 8, 6); m.ball(s * 1.06, .86, -.85, .14, .3, .8, F, WHITE, 7, 5); for (const z of [-1, .55]) m.rod([s * .62, .55, z], [s * .62, 1.95, z], .03, rgb('#aeb6ba')); } m.box(0, 1.95, -.22, 1.6, .1, 1.9, rgb('#f2b91d'), 0, .9, .9, true);
   const N = [[.5, 1.5], [1, 1.78], [1.5, 1.72], [1.95, 1.55], [2.3, 1.6]]; for (let i = 0; i < 4; i++) m.rod([0, N[i][0], N[i][1]], [0, N[i + 1][0], N[i + 1][1]], .22 - i * .025, WHITE, .195 - i * .025, 9); for (const [y, z] of N.slice(1, 4)) m.ball(0, y, z, .18, .18, .18, WHITE, WHITE, 8, 5); m.ball(0, 2.38, 1.7, .22, .21, .3, WHITE, F, 9, 6); m.rod([0, 2.36, 1.95], [0, 2.26, 2.3], .085, ORANGE, .03); for (const s of [-1, 1]) m.ball(s * .18, 2.44, 1.82, .045, .05, .05, DARK, DARK, 5, 4);
@@ -64,9 +64,14 @@ export class Lakes {
       const got = []; for (const q of c) { if (q[2] < 17 || got.length > 2 || got.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 40)) continue; got.push(q); this.at.b.push({ x: q[0], z: q[1], r: Math.min(18, q[2] - 5), a: q[0], k: got.length % 2 ? 1 : -1 }); } const e = c.find((q) => q[2] < 15); if (e) for (let i = 0; i < 6; i++) this.at.d.push({ x: e[0] + (i % 3) * 1.1 - 1, z: e[1] + (i >> 1) * 1.2 - 1, a: i * 1.3 }); }; // a lake is worked out when the player comes near it
     const mk = (g, n) => { const o = new THREE.InstancedMesh(g, W.plain, n); o.frustumCulled = false; o.count = 0; scene.add(o); return o; }; this.b = mk(swan(), 6); this.d = mk(duck(), 12); this.o = new THREE.Object3D();
   }
+  /** The boat place nearest to (x, z). */
+  close(x, z) {
+    const out = ({ w }) => Math.hypot(Math.max(w.x0 - x, 0, x - w.x1), Math.max(w.z0 - z, 0, z - w.z1)); this.todo.sort((a, b) => out(a) - out(b)); while (this.todo.length && (!this.at.b.length || out(this.todo[0]) < 300)) this.fill(this.todo.shift());
+    return this.at.b.reduce((b, q) => { const d = Math.hypot(q.x - x, q.z - z); return !b || d < b[0] ? [d, q] : b; }, null)?.[1] || null;
+  }
   update(t, P) {
     const near = this.todo.findIndex(({ w }) => Math.hypot(Math.max(w.x0 - P.x, 0, P.x - w.x1), Math.max(w.z0 - P.z, 0, P.z - w.z1)) < 420); if (near >= 0) this.fill(this.todo.splice(near, 1)[0]);
-    const o = this.o; let n = 0; for (const b of this.at.b) { if (n >= 6 || Math.hypot(b.x - P.x, b.z - P.z) > 330) continue; const a = b.a + t * 1.1 / b.r * b.k; o.position.set(b.x + Math.sin(a) * b.r, .1 + Math.sin(t * 1.3 + b.a) * .04, b.z + Math.cos(a) * b.r); o.rotation.set(Math.sin(t * 1.1 + b.a) * .02, a + 1.571 * b.k, Math.sin(t * .9 + b.a) * .03); o.scale.setScalar(1); o.updateMatrix(); this.b.setMatrixAt(n++, o.matrix); } this.b.count = n; this.b.visible = n > 0; if (n) this.b.instanceMatrix.needsUpdate = true;
+    const o = this.o; let n = 0; for (const b of this.at.b) { if (n >= 6 || b === this.mine || Math.hypot(b.x - P.x, b.z - P.z) > 330) continue; const a = b.a + t * 1.1 / b.r * b.k; o.position.set(b.x + Math.sin(a) * b.r, .1 + Math.sin(t * 1.3 + b.a) * .04, b.z + Math.cos(a) * b.r); o.rotation.set(Math.sin(t * 1.1 + b.a) * .02, a + 1.571 * b.k, Math.sin(t * .9 + b.a) * .03); o.scale.setScalar(1); o.updateMatrix(); this.b.setMatrixAt(n++, o.matrix); } this.b.count = n; this.b.visible = n > 0; if (n) this.b.instanceMatrix.needsUpdate = true;
     n = 0; for (const b of this.at.d) { if (n >= 12 || Math.hypot(b.x - P.x, b.z - P.z) > 90) continue; const a = b.a + t * .12; o.position.set(b.x + Math.sin(a) * 2.2, .05 + Math.sin(t * 2 + b.a) * .015, b.z + Math.cos(a) * 2.2); o.rotation.set(0, a + 1.571, 0); o.scale.setScalar(1.15); o.updateMatrix(); this.d.setMatrixAt(n++, o.matrix); } this.d.count = n; this.d.visible = n > 0; if (n) this.d.instanceMatrix.needsUpdate = true;
   }
 }
