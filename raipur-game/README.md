@@ -100,3 +100,7 @@ About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of 
 ## Fields
 
 `fields()` in `src/world.js` covers open land in map squares with fewer than 20 buildings with plots of 27 by 19 m, as they look in December: green wheat and gram, yellow mustard, straw-coloured paddy stubble with haystacks, ploughed soil, low earth banks and a few scarecrows. They are made up, not map data. Plots keep clear of roads, rails, water, buildings, parks, named places, the steel plant and the airport. All plots of a square are one mesh.
+
+## Boat
+
+`src/boat.js`, job `boat`: 60 seconds in a swan boat, steer over the lotus flowers, ₹15 for each. It starts on the lake next to the player (a prompt shows within 80 m of a boat) or else at Marine Drive. While `boat.on`, `boating()` moves the player instead of `P.step()`, and `ashore()` puts them back on the road in the vehicle they came with, also when they start another job or tap उतरव. The best score stays on the device; challenge links use `?vs=boat.N`.
