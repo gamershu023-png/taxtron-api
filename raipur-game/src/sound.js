@@ -13,6 +13,7 @@ export class Sound {
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .16, .12, 'triangle', f, i * .09)); }
   /** The town clock: a short tune of our own, then the bell. */
   chime() { [587, 659, 784, 880, 784, 659, 587].forEach((f, i) => this.tone(f, .26, .06, 'triangle', f, i * .24)); for (let i = 0; i < 3; i++) for (const [f, v] of [[392, .09], [784, .04], [1046, .025]]) this.tone(f, 1.5, v, 'sine', f, 2 + i * 1.5); }
+  ding() { [784, 659, 523].forEach((f, i) => this.tone(f, .5, .08, 'sine', f, i * .32)); }
   tick() { this.tone(880, .07, .09, 'triangle'); }
   lose() { this.tone(330, .22, .12, 'triangle', 300); this.tone(220, .4, .12, 'triangle', 180, .2); }
 }
