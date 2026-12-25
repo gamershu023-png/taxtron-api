@@ -208,7 +208,11 @@ const music = () => { radio.toggle(); document.querySelectorAll('[data-do=radio]
 let inHome = false; function atHome() { const h = home(); if (!h) return; const d = Math.hypot(P.x - h.yx, P.z - h.yz); if (d > 40) inHome = false; if (d < 28 && P.speed < 7 && !inHome) { inHome = true; if (job) return; const w = P.heat > 0; P.heat = 0; T.cops.length = 0; snd.win(); toast(`घर आ गेव, ${who()}!`, w ? 'Home. The police have given up' : 'Welcome home', 3200); push1(); } }
 // The online copy is optional. The code is the only key to it, so nobody has to give an email or a phone number.
 let code = store.get('code', ''), sent = '', pushT = 0; const state1 = () => ({ n: me.n, g: me.g, c: cash, own: [...own], ups, cols });
-async function api(o) { const r = await fetch('/api/game-save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'No answer'), { code: j.code }); return j; }
+/** Asks the server. A page from the network instead of an answer, or none within 20 seconds, counts as "did not work". */
+async function api(o) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 2e4);
+  try { const r = await fetch('/api/game-save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o), signal: c.signal }), j = await r.json().catch(() => null); if (!r.ok || !(j?.code || j?.d || j?.ok)) throw Object.assign(new Error(j?.error || 'No answer'), { code: j?.code }); return j; } finally { clearTimeout(t); }
+}
 function cloudUi(msg = '') { const on = !!code; $('#con').hidden = !on; $('#coff').hidden = on; $('#ccode').textContent = code; $('#cmsg').textContent = msg; }
 /** Sends the newest state now and then, only after the player has turned it on. */
 function push1(now) { if (!code || (pushT && !now)) return; const go = async () => { pushT = 0; const s = JSON.stringify(state1()); if (s === sent || !code) return; try { await api({ do: 'put', code, d: JSON.parse(s) }); sent = s; } catch (e) { if (e.code === 'NO_SAVE') { code = ''; store.set('code', ''); } } }; if (now) return go(); pushT = setTimeout(go, 20000); }
