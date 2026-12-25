@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { FONT, LITE, MB, U, canvas, ctex, rgb } from './geo.js';
 import { SPEC } from './models.js';
+import { fairGround } from './fair.js';
 import { garden, Jets, Lakes } from './parks.js';
 
 const CR = rgb('#efe6d2'), WT = rgb('#f4f1ea'), DK = rgb('#22262a'), ST = rgb('#b9b2a4'), GL = rgb('#1c2f3b'), FR = rgb('#c9cdd0'), LIT = rgb('#fff6d8'), GOLD = rgb('#d9a62e'), RED = rgb('#b3201c'), GR = rgb('#1f7a46');
@@ -27,7 +28,7 @@ export class Sites {
       { const t = this.spot(P.globe, 3.2); if (t) this.globe(...t); } { const t = P.supela.tower = this.spot(P.supela, 2.8); if (t) { this.clock(P.supela); W.solid(...t, 2.5); } }
     }
     this.gardens = ['anupam', 'gandhi', 'energy', 'maitri'].filter((i) => P[i] && garden(this, P[i])); this.water = new Jets(this); this.lakes = new Lakes(W, W.scene);
-    this.gate(P.gate); W.homes = W.reg.id === 'raipur' ? [this.home('m', 81.5985, 21.2212), this.home('f', 81.6632, 21.2398)] : [this.home('m', 81.3325, 21.1600, 1), this.home('f', 81.3385, 21.1570, 1)];
+    this.gate(P.gate); this.fair = fairGround(this, P.mela, S('रइपुरिहा मेला', 'WINTER FAIR', '#8a1450', '#ffe08a')); W.homes = W.reg.id === 'raipur' ? [this.home('m', 81.5985, 21.2212), this.home('f', 81.6632, 21.2398)] : [this.home('m', 81.3325, 21.1600, 1), this.home('f', 81.3385, 21.1570, 1)];
     const sc = LITE.v ? .5 : 1; this.tex = ctex(canvas(1024 * sc, TH * sc, (x) => { x.scale(sc, sc); this.paint(x); })); this.tex.anisotropy = 8;
     W.addPlain(this.m, true); this.pane = new THREE.MeshLambertMaterial({ vertexColors: true }); if (!LITE.v) this.pane.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uh: U.hor, ut: U.top, un: U.night }); s.fragmentShader = 'uniform vec3 uh, ut; uniform float un;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'vec3 rv = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float fr = .16 + .5 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.); outgoingLight += mix(uh, ut, smoothstep(.02, .55, rv.y)) * (rv.y < 0. ? .45 : 1.) * fr * (1. - un * .85);\n#include <opaque_fragment>'); }; this.pane.emissive = new THREE.Color('#ffd890'); W.split(this.g.geo(), this.pane);
     this.ink = new THREE.MeshLambertMaterial({ map: this.tex, emissive: 0xffffff, emissiveMap: this.tex, emissiveIntensity: .3 }); W.split(W.flatGeo(this.q), this.ink);
@@ -48,7 +49,7 @@ export class Sites {
     const nx = h[0], nz = h[1], a = Math.atan2(nx, nz), tx = Math.cos(a), tz = -Math.sin(a); let fx = ox + ux * t + nx * h[2], fz = oz + uz * t + nz * h[2]; const on = (u) => W.hit(fx + tx * u - nx * .7, fz + tz * u - nz * .7, .05) && !W.hit(fx + tx * u + nx * 1.6, fz + tz * u + nz * 1.6, .05); let lo = 0, hi = 0; while (lo > -70 && on(lo - 1)) lo--; while (hi < 70 && on(hi + 1)) hi++;
     const w = Math.min(want, hi - lo - .4), c = Math.max(lo + w / 2 + .2, Math.min(hi - w / 2 - .2, 0)); fx += tx * c; fz += tz * c; return this.frame(p, fx, fz, a, w, n);
   }
-  frame(p, fx, fz, a, w, n) { const nx = Math.sin(a), nz = Math.cos(a), tx = Math.cos(a), tz = -Math.sin(a), at = (u, o) => [fx + tx * u + nx * o, fz + tz * u + nz * o], f = { at, a, w, nx, nz, box: (u, y, o, bw, h, d, c, g, ...r) => { const [x, z] = at(u, o); (g ? this.g : this.m).box(x, y, z, bw, h, d, c, a, ...r); }, pic: (u, y, o, bw, h, r) => { const [x, z] = at(u, o); this.pic(x, y, z, bw, h, a, r); }, man: (u, o, k, c, h = 0) => { const [x, z] = at(u, o); if (!this.W.hit(x, z, .3)) this.folk.push({ x, z, k, c, h: a + h, ph: u * 3, sv: 0, talk: 1, jump: 0 }); }, car: (t, u, o, h = 0) => { const [x, z] = at(u, o); if (!this.W.free(x, z, 1.2, .4)) return; const C = SPEC[t].cols; this.W.place({ items: this.W.parked }, t, x, z, a + h, 1, 0, C[Math.abs(Math.round(u * 7)) % C.length]); this.W.solid(x, z, 1); } }; p.x = fx + nx * 4; p.z = fz + nz * 4; p.rx = n.x; p.rz = n.z; p.dx = n.dx; p.dz = n.dz; p.e = n.e; p.w = n.e.w; for (let u = -w / 2; u <= w / 2; u += 1.6) { const [x, z] = at(u, .5); this.W.solid(x, z, .9); } return f; }
+  frame(p, fx, fz, a, w, n, hollow) { const nx = Math.sin(a), nz = Math.cos(a), tx = Math.cos(a), tz = -Math.sin(a), at = (u, o) => [fx + tx * u + nx * o, fz + tz * u + nz * o], f = { at, a, w, nx, nz, box: (u, y, o, bw, h, d, c, g, ...r) => { const [x, z] = at(u, o); (g ? this.g : this.m).box(x, y, z, bw, h, d, c, a, ...r); }, pic: (u, y, o, bw, h, r) => { const [x, z] = at(u, o); this.pic(x, y, z, bw, h, a, r); }, man: (u, o, k, c, h = 0) => { const [x, z] = at(u, o); if (!this.W.hit(x, z, .3)) this.folk.push({ x, z, k, c, h: a + h, ph: u * 3, sv: 0, talk: 1, jump: 0 }); }, car: (t, u, o, h = 0) => { const [x, z] = at(u, o); if (!this.W.free(x, z, 1.2, .4)) return; const C = SPEC[t].cols; this.W.place({ items: this.W.parked }, t, x, z, a + h, 1, 0, C[Math.abs(Math.round(u * 7)) % C.length]); this.W.solid(x, z, 1); } }; p.x = fx + nx * 4; p.z = fz + nz * 4; p.rx = n.x; p.rz = n.z; p.dx = n.dx; p.dz = n.dz; p.e = n.e; p.w = n.e.w; if (!hollow) for (let u = -w / 2; u <= w / 2; u += 1.6) { const [x, z] = at(u, .5); this.W.solid(x, z, .9); } return f; }
   glass(f, u, y, o, w, h, n, k) { f.box(u, y, o, w, h, .16, GL, 1); for (let i = 0; i <= n; i++) f.box(u - w / 2 + w * i / n, y, o + .08, .1, h, .12, FR); for (let j = 0; j <= k; j++) f.box(u, y + (h - .1) * j / k, o + .08, w, .1, .12, FR); }
   /** The wall of the building on the map, or open ground next to it, with the old front and shops covered. */
   front(p, want, H) {
@@ -187,10 +188,10 @@ export class Sites {
     tower(0, -4, 6.6, 21); tower(-5.6, -5, 3.4, 11); tower(5.6, -5, 3.4, 11); bx(0, 1.4, 4.4, 11, 4.4, 8.4, C); bx(0, 5.8, 4.4, 12, .4, 9.4, D); bx(0, 6.2, 4.4, 9, 2.4, 7, WHT, .3, .3); for (const u of [-5, -2.6, 2.6, 5]) m.cyl(x + (c * u + s * 9) * K, 1.4 * K, z + (c * 9 - s * u) * K, .32 * K, 4.2 * K, WHT, 10); this.g.box(x + s * 8.62 * K, 1.6 * K, z + c * 8.62 * K, 2.6 * K, 3 * K, .1, LIT, a); for (let i = 0; i < 4; i++) bx(0, 0, 10.4 + i * .5, 7, 1.4 - i * .35, .5, ST); this.pic(x + s * 9.42 * K, 4.95 * K, z + c * 9.42 * K, 9.6 * K, .8 * K, a, this.sign(hi, en, bg, '#ffe7b0')); for (const u of [-6, 0, 6]) for (const o of [-6, 0, 6]) W.solid(x + (c * u + s * o) * K, z + (c * o - s * u) * K, 4.4 * K); p.x = x; p.z = z;
   }
   /** The nearest open ground of w by d that faces a road, with front metres of yard and nothing between it and the road. */
-  plot(p, w, d, front) {
+  plot(p, w, d, front, hollow) {
     const W = this.W; for (let i = 0; i < 1500; i++) { const r = Math.sqrt(i) * 4, t = i * 2.4, x = p.x + Math.sin(t) * r, z = p.z + Math.cos(t) * r, n = W.nearest(x, z, 60); if (!n || n.e.w < 4.5 || n.d < front + n.e.w / 2 + 1) continue; const a = Math.atan2(n.x - x, n.z - z), c = Math.cos(a), s = Math.sin(a); let ok = true;
       for (let u = -w / 2 - 1; u <= w / 2 + 1 && ok; u += 4) for (let o = -d - 1; o < n.d; o += 4) { const X = x + c * u + s * o, Z = z - s * u + c * o, q = o <= front && W.nearest(X, Z, 14); if ((o <= front || Math.abs(u) < w * .3) && W.hit(X, Z, 1.2) || o <= front && W.inWater(X, Z) || q && q.d < q.e.w / 2 + 1.5) { ok = false; break; } }
-      if (ok) { const f = this.frame(p, x, z, a, w, n); for (let u = -w / 2 + 2; u < w / 2; u += 3.4) for (let o = -d + 2; o < 0; o += 3.4) { const [X, Z] = f.at(u, o); W.solid(X, Z, 2.5); } return f; } }
+      if (ok) { const f = this.frame(p, x, z, a, w, n, hollow); if (!hollow) for (let u = -w / 2 + 2; u < w / 2; u += 3.4) for (let o = -d + 2; o < 0; o += 3.4) { const [X, Z] = f.at(u, o); W.solid(X, Z, 2.5); } return f; } }
     return this.stand(p, w, d);
   }
   /** A bus stand: hall, long roof over the bays with the towns written above them, buses with the nose in. The look is a guess. */
