@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="hne" data-base="/guard/raipur/" data-v="8616137601" data-game="game.js?v=60eb0be7b1">
+<html lang="hne" data-base="/guard/raipur/" data-v="8616137601" data-game="game.js?v=e72ac919cd">
 <head>
 <meta charset="utf-8">
 <title>Raipuriha: Raipur driving game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Free 3D driving game on the real roads of Raipur, Bhilai and Durg: DD Nagar, Jaistambh Chowk, Budha Talab, Marine Drive, IIT Bhilai. Play in the browser, no download.">
 <meta name="theme-color" content="#1c1410">
-<link rel="preload" as="fetch" crossorigin href="/guard/raipur/game.js?v=60eb0be7b1">
+<link rel="preload" as="fetch" crossorigin href="/guard/raipur/game.js?v=e72ac919cd">
 <link rel="stylesheet" href="/guard/raipur/game.css?v=9e38ea686d">
 <style>#stuck{color:#1c1410;font-weight:700;visibility:hidden;animation:stuck 1s 12s forwards}@keyframes stuck{to{visibility:visible}}[data-boot] #stuck{display:none}</style>
 <link rel="canonical" href="https://belvoid.com/raipur">
@@ -32,7 +32,7 @@
     <button data-do="map" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.3-7-11a7 7 0 0 1 14 0c0 4.7-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></button>
     <button data-do="cam" aria-label="Camera"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     <button data-do="photo" aria-label="Photo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M4 18l5-4 3 2 5-5 3 3"/></svg></button>
-    <button data-do="time" aria-label="Day, night or rain"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
+    <button data-do="time" aria-label="Day, night, rain or fog"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
     <button data-do="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
   </div>
   <div id="pads">
@@ -43,7 +43,7 @@
   </div>
   <div id="metro" hidden></div>
   <div id="coach" hidden><b></b><span></span></div>
-  <div id="help">W A S D / arrows: drive, Space: drift, F: change vehicle, H: horn, C: camera, T: day, night, rain, G: photo, N: radio, M: map</div>
+  <div id="help">W A S D / arrows: drive, Space: drift, F: change vehicle, H: horn, C: camera, T: time, weather, G: photo, N: radio, M: map</div>
 </div>
 <div id="toast" role="status"><b></b><span></span></div>
 <div id="bubble"></div><div id="fps" hidden></div>
@@ -141,7 +141,7 @@
   <div class="card"><h2></h2><p class="sub"></p><a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म चैलेंज भेजव</a><button data-do="card" class="pic">फोटो संग भेजव<small>Share your score as a picture</small></button><button data-do="copy" class="plain">मैसेज कॉपी करव</button><button class="main again" data-do="job">फेर खेलव</button><button class="plain" data-do="close">सहर घूमव</button><a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a></div>
 </section>
 <div id="pic" hidden><img alt="रइपुरिहा"><p>फोटो ला दबा के रखव, या स्क्रीनशॉट लेवव<br><span lang="en">Hold the picture to save it, or take a screenshot</span></p><button data-do="unpic">बंद करव</button></div>
-<script type="module" src="/guard/raipur/boot.js?v=62f9b07771"></script>
+<script type="module" src="/guard/raipur/boot.js?v=652ba78300"></script>
 <script type="module" src="/guard/raipur/again.js?v=85107e6549"></script>
 <script src="/guard/site.js" defer></script>
 </body>
