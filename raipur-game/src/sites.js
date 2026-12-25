@@ -5,10 +5,11 @@ import { FONT, LITE, MB, U, canvas, ctex, rgb } from './geo.js';
 import { SPEC } from './models.js';
 import { Festive, season } from './festive.js';
 import { fairGround } from './fair.js';
+import { haat } from './haat.js';
 import { garden, Jets, Lakes } from './parks.js';
 
 const CR = rgb('#efe6d2'), WT = rgb('#f4f1ea'), DK = rgb('#22262a'), ST = rgb('#b9b2a4'), GL = rgb('#1c2f3b'), FR = rgb('#c9cdd0'), LIT = rgb('#fff6d8'), GOLD = rgb('#d9a62e'), RED = rgb('#b3201c'), GR = rgb('#1f7a46');
-const PINK = rgb('#e3a08a'), WHT = rgb('#fbf7ee'), TER = rgb('#b5563a'), BZ = rgb('#a5793a'), BD = rgb('#6b4a20'), ROW0 = 336, RH = 76, TH = 3376; // height of the picture with all the signs
+const PINK = rgb('#e3a08a'), WHT = rgb('#fbf7ee'), TER = rgb('#b5563a'), BZ = rgb('#a5793a'), BD = rgb('#6b4a20'), ROW0 = 336, RH = 76, TH = 3528; // height of the picture with all the signs
 const POSTERS = [['सेल', '50% तक छूट', '#e4572e', '#fff3d0'], ['नवा सिनेमा', 'रोज 4 शो', '#2b2350', '#ffd27a'], ['फूड कोर्ट', 'फरा, चीला, डोसा', '#1f7a46', '#fff6dc'], ['belvoid.com', 'रइपुर म बने हे', '#0f2a3f', '#ffd27a']];
 
 export class Sites {
@@ -29,7 +30,7 @@ export class Sites {
       { const t = this.spot(P.globe, 3.2); if (t) this.globe(...t); } { const t = P.supela.tower = this.spot(P.supela, 2.8); if (t) { this.clock(P.supela); W.solid(...t, 2.5); } }
     }
     this.gardens = ['anupam', 'gandhi', 'energy', 'maitri'].filter((i) => P[i] && garden(this, P[i])); this.water = new Jets(this); this.lakes = new Lakes(W, W.scene);
-    this.gate(P.gate); this.fair = fairGround(this, P.mela, S('रइपुरिहा मेला', 'WINTER FAIR', '#8a1450', '#ffe08a')); { const y = season(); this.fest = y ? new Festive(this, P, S(`नवा साल ${y}`, 'के जोहार', '#c22a24', '#ffe08a')) : null; } W.homes = W.reg.id === 'raipur' ? [this.home('m', 81.5985, 21.2212), this.home('f', 81.6632, 21.2398)] : [this.home('m', 81.3325, 21.1600, 1), this.home('f', 81.3385, 21.1570, 1)];
+    this.gate(P.gate); this.fair = fairGround(this, P.mela, S('रइपुरिहा मेला', 'WINTER FAIR', '#8a1450', '#ffe08a')); haat(this, P.haat, S('हफ्ता बजार', 'WEEKLY MARKET', '#1f6a4a', '#fff6b0')); { const y = season(); this.fest = y ? new Festive(this, P, S(`नवा साल ${y}`, 'के जोहार', '#c22a24', '#ffe08a')) : null; } W.homes = W.reg.id === 'raipur' ? [this.home('m', 81.5985, 21.2212), this.home('f', 81.6632, 21.2398)] : [this.home('m', 81.3325, 21.1600, 1), this.home('f', 81.3385, 21.1570, 1)];
     const sc = LITE.v ? .5 : 1; this.tex = ctex(canvas(1024 * sc, TH * sc, (x) => { x.scale(sc, sc); this.paint(x); })); this.tex.anisotropy = 8;
     W.addPlain(this.m, true); this.pane = new THREE.MeshLambertMaterial({ vertexColors: true }); if (!LITE.v) this.pane.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uh: U.hor, ut: U.top, un: U.night }); s.fragmentShader = 'uniform vec3 uh, ut; uniform float un;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'vec3 rv = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float fr = .16 + .5 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.); outgoingLight += mix(uh, ut, smoothstep(.02, .55, rv.y)) * (rv.y < 0. ? .45 : 1.) * fr * (1. - un * .85);\n#include <opaque_fragment>'); }; this.pane.emissive = new THREE.Color('#ffd890'); W.split(this.g.geo(), this.pane);
     this.ink = new THREE.MeshLambertMaterial({ map: this.tex, emissive: 0xffffff, emissiveMap: this.tex, emissiveIntensity: .3 }); W.split(W.flatGeo(this.q), this.ink);
@@ -188,10 +189,13 @@ export class Sites {
     const tower = (u, o, w, h) => { let y = 1.4; const n = 9; bx(u, y, o, w, h * .28, w, C); y += h * .28; for (let i = 0; i < n; i++) { const t0 = 1 - (i / n) ** 1.7 * .8, t1 = 1 - ((i + 1) / n) ** 1.7 * .8, q = h * .62 / n; bx(u, y, o, w * t0, q, w * t0, i % 2 ? C : WHT, t1 / t0, t1 / t0); bx(u, y, o, w * t0 * .5, q, w * t0 * 1.1, D, t1 / t0, t1 / t0); bx(u, y, o, w * t0 * 1.1, q, w * t0 * .5, D, t1 / t0, t1 / t0); y += q; } const X = x + (c * u + s * o) * K, Z = z + (c * o - s * u) * K; w *= K; h *= K; y *= K; m.ball(X, y + .3 * K, Z, w * .17, w * .1, w * .17, GOLD, GOLD, 12, 6); m.cyl(X, y + .4 * K, Z, .12 * K, h * .12, GOLD, 6); m.box(X + .7 * K, y + h * .1, Z, 1.4 * K, .8 * K, .05, rgb('#e8751a'), 0, .4); };
     tower(0, -4, 6.6, 21); tower(-5.6, -5, 3.4, 11); tower(5.6, -5, 3.4, 11); bx(0, 1.4, 4.4, 11, 4.4, 8.4, C); bx(0, 5.8, 4.4, 12, .4, 9.4, D); bx(0, 6.2, 4.4, 9, 2.4, 7, WHT, .3, .3); for (const u of [-5, -2.6, 2.6, 5]) m.cyl(x + (c * u + s * 9) * K, 1.4 * K, z + (c * 9 - s * u) * K, .32 * K, 4.2 * K, WHT, 10); this.g.box(x + s * 8.62 * K, 1.6 * K, z + c * 8.62 * K, 2.6 * K, 3 * K, .1, LIT, a); for (let i = 0; i < 4; i++) bx(0, 0, 10.4 + i * .5, 7, 1.4 - i * .35, .5, ST); this.pic(x + s * 9.42 * K, 4.95 * K, z + c * 9.42 * K, 9.6 * K, .8 * K, a, this.sign(hi, en, bg, '#ffe7b0')); for (const u of [-6, 0, 6]) for (const o of [-6, 0, 6]) W.solid(x + (c * u + s * o) * K, z + (c * o - s * u) * K, 4.4 * K); p.x = x; p.z = z;
   }
+  /** Is a railway line nearer than r? The map keeps rails in fifths of a metre. */
+  byRail(x, z, r) { return this.W.map.rail.some((f) => { for (let i = 0; i < f.length - 2; i += 2) { const ax = f[i] / 5, az = f[i + 1] / 5, dx = f[i + 2] / 5 - ax, dz = f[i + 3] / 5 - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < r) return true; } return false; }); }
   /** The nearest open ground of w by d that faces a road, with front metres of yard and nothing between it and the road. */
   plot(p, w, d, front, hollow) {
     const W = this.W; for (let i = 0; i < 1500; i++) { const r = Math.sqrt(i) * 4, t = i * 2.4, x = p.x + Math.sin(t) * r, z = p.z + Math.cos(t) * r, n = W.nearest(x, z, 60); if (!n || n.e.w < 4.5 || n.d < front + n.e.w / 2 + 1) continue; const a = Math.atan2(n.x - x, n.z - z), c = Math.cos(a), s = Math.sin(a); let ok = true;
       for (let u = -w / 2 - 1; u <= w / 2 + 1 && ok; u += 4) for (let o = -d - 1; o < n.d; o += 4) { const X = x + c * u + s * o, Z = z - s * u + c * o, q = o <= front && W.nearest(X, Z, 14); if ((o <= front || Math.abs(u) < w * .3) && W.hit(X, Z, 1.2) || o <= front && W.inWater(X, Z) || q && q.d < q.e.w / 2 + 1.5) { ok = false; break; } }
+      if (ok && this.byRail(x - s * d / 2, z - c * d / 2, Math.hypot(w, d) / 2 + 3)) ok = false;
       if (ok) { const f = this.frame(p, x, z, a, w, n, hollow); if (!hollow) for (let u = -w / 2 + 2; u < w / 2; u += 3.4) for (let o = -d + 2; o < 0; o += 3.4) { const [X, Z] = f.at(u, o); W.solid(X, Z, 2.5); } return f; } }
     return this.stand(p, w, d);
   }

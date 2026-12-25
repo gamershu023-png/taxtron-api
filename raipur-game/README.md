@@ -117,6 +117,10 @@ The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of 
 
 `src/festive.js` is only built from 20 December to 5 January (India's date, `season()`): strings of lamps on the malls and big shops, a tree in front of each, lamps round Jaistambh and the clock towers, and cloth arches over some roads that wish a happy new year. Two materials take turns to twinkle.
 
+## Weekly market
+
+`src/haat.js`: 24 vegetable stalls under tarpaulins on open ground, one market on each map (`haat` in `src/places.js`). Made up, not a real market.
+
 ## Shop forecourts
 
 `forecourt()` in `src/world.js` paves the ground from a shop front to the road (at most 15 m) and parks a few bikes there. `paved(x, z)` keeps grass, bushes and trees off it.
