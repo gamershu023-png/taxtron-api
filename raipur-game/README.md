@@ -104,3 +104,7 @@ About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of 
 ## Boat
 
 `src/boat.js`, job `boat`: 60 seconds in a swan boat, steer over the lotus flowers, ₹15 for each. It starts on the lake next to the player (a prompt shows within 80 m of a boat) or else at Marine Drive. While `boat.on`, `boating()` moves the player instead of `P.step()`, and `ashore()` puts them back on the road in the vehicle they came with, also when they start another job or tap उतरव. The best score stays on the device; challenge links use `?vs=boat.N`.
+
+## Shop forecourts
+
+`forecourt()` in `src/world.js` paves the ground from a shop front to the road (at most 15 m) and parks a few bikes there. `paved(x, z)` keeps grass, bushes and trees off it.
