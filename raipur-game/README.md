@@ -55,6 +55,11 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 - Saving online is optional. `api/_lib/game-save.js` keeps the name, hero, coins and vehicles in Firestore (`game_saves`) under the hash of a 12-character code. Only the server reads or writes it, so no Firebase rule is needed. The privacy page says what is kept: change both together.
 - Coins have no value outside the game. A player can edit their own, so do not build a ranking or a prize on them.
 
+## Photographs
+
+- `data/photo/`: `photos.webp` (asphalt, plaster, brick, shutter, ground, grass, stones, concrete), `leaves.webp` and `clouds.webp`. Made from Poly Haven textures, a leaf atlas and a sky, all CC0 (polyhaven.com/license). Made with `tools/atlas.py` and `tools/sky.py` in the project files.
+- `PHOTO` in `geo.js` holds them while the world is made; the painters draw them into the same small textures as before, so a phone's graphics chip has no more to hold. If a picture doesn't arrive in 12 seconds the old painted surface is used. Level `basic` doesn't load them.
+
 ## Metro
 
 - `src/metro.js`. The line is imagined: no metro runs in Raipur, Bhilai or Durg (one is planned). The station bar, the menu button, the boarding message and the station signs say so. Keep that wording until a real line opens.
