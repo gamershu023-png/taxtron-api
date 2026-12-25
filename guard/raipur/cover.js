@@ -1,1 +1,0 @@
-try{let s=sessionStorage.pic;if(s){sessionStorage.removeItem("pic");let e=document.getElementById("load");e.classList.add("pic"),e.style.backgroundImage=`url(${s})`,e.querySelector("p").textContent=sessionStorage.say||"",sessionStorage.removeItem("say")}}catch{}

@@ -14,7 +14,7 @@ await pack('main.js', 'game.js');
 const DATA = ['map.json', 'buildings.bin', 'roads.bin'], MAPS = ['bhilai', 'naya', 'rraipur', 'nandgaon', 'rdurg']; for (const d of MAPS) mkdirSync(join(out, d), { recursive: true }); for (const d of ['', ...MAPS]) for (const f of DATA) cpSync(join(here, 'data', d, f), join(out, d, f));
 const size = (f) => statSync(join(out, f)).size;
 await pack('boot.js', 'boot.js', { SIZES: JSON.stringify({ game: size('game.js'), raipur: DATA.map(size), ...Object.fromEntries(MAPS.map((d) => [d, DATA.map((f) => size(d + '/' + f))])) }) }); // boot.js brings in the rest, see there
-await pack('again.js', 'again.js'); await pack('cover.js', 'cover.js');
+await pack('again.js', 'again.js');
 const req = createRequire(process.env.NODE_PATH ? join(process.env.NODE_PATH, 'x.js') : import.meta.url), fonts = join(dirname(req.resolve('@fontsource/baloo-2/package.json')), 'files');
 for (const [a, b] of [['devanagari', 'dev'], ['latin', 'lat']]) cpSync(join(fonts, `baloo-2-${a}-700-normal.woff2`), join(out, `fonts/baloo-${b}.woff2`));
 const PIC = ['photo/photos.webp', 'photo/leaves.webp', 'photo/clouds.webp']; mkdirSync(join(out, 'photo'), { recursive: true }); for (const f of PIC) cpSync(join(here, 'data', f), join(out, f));
@@ -22,7 +22,7 @@ cpSync(join(here, 'src/game.css'), join(out, 'game.css'));
 const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10);
 writeFileSync(join(out, 'game.css'), readFileSync(join(out, 'game.css'), 'utf8').replace(/fonts\/baloo-\w+\.woff2/g, (f) => `${f}?v=${v(f)}`)); // so that a phone keeps the letters and doesn't ask for them on every visit
 const dv = createHash('sha256').update([...['', ...MAPS.map((d) => d + '/')].flatMap((d) => DATA.map((f) => v(d + f))), ...PIC.map(v)].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
-let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}" data-game="game.js?v=${v('game.js')}"`).replace('<link rel="stylesheet"', `<link rel="preload" as="fetch" crossorigin href="${base}game.js?v=${v('game.js')}">\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./boot.js', `${base}boot.js?v=${v('boot.js')}`).replace('./again.js', `${base}again.js?v=${v('again.js')}`).replace('./cover.js', `${base}cover.js?v=${v('cover.js')}`);
+let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}" data-game="game.js?v=${v('game.js')}"`).replace('<link rel="stylesheet"', `<link rel="preload" as="fetch" crossorigin href="${base}game.js?v=${v('game.js')}">\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./boot.js', `${base}boot.js?v=${v('boot.js')}`).replace('./again.js', `${base}again.js?v=${v('again.js')}`);
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
   for (const f of ['og.jpg', 'icon-192.png', 'icon-512.png', 'icon-mask-512.png', 'app.webmanifest']) cpSync(join(here, 'src', f), join(out, f));
   html = html.replace(/<title>.*?<\/title>/, `<title>${GAME.title}</title>`).replace(/(<meta name="description" content=")[^"]*/, `$1${GAME.description}`).replace(/<meta name="claude:search"[^>]*>\n/, '').replace('</head>', `<link rel="canonical" href="https://belvoid.com/raipur">
