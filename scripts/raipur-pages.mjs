@@ -101,6 +101,7 @@ export function raipurPages({ layout }) {
     ["Drive jobs", "Deliver farra and chila, carry auto passengers, run a city bus, take a patient to hospital in an ambulance, throw newspapers"],
     ["Race", "Chowk to chowk, against the metro, away from the police, or the daily race that is the same for everyone"],
     ["Play", "Lane cricket, a gupchup eating contest, popping balloons, a karma folk dance, ploughing a field, a swan boat on the lake"],
+    ["Visit a temple", "Go into twelve temples, one large one on each map, from Hatkeshwar Mahadev at Mahadev Ghat to Mata Kaushalya at Chandkhuri, and take prasad"],
     ["Look around", "Day, evening, night, rain or fog, a photo mode, a made-up winter fair and weekly markets, two imagined metro lines"],
     ["Take the train", "29 real railway stations from Rajnandgaon to Tilda Neora, Arang and Rajim, on the real tracks, with level crossings and boards for the next train. The times are made up"]
   ], "You can", "For example")}
@@ -117,7 +118,7 @@ export function raipurPages({ layout }) {
 <section><div class="wrap prose g-prose">
   <h2 id="real">What is real and what is made up</h2>
   <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 800 shops, petrol pumps, banks, schools, hospitals and places of worship along the main roads. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
-  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, both metro lines, the fair and the markets. The heroes and their homes are invented.</p>
+  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, both metro lines, the fair and the markets. The heroes, their homes and the inside of every temple are invented.</p>
   <h2 id="questions">Questions</h2>
   <div>${faq(FAQ)}</div>
   <h2 id="press">For newspapers, pages and creators</h2>

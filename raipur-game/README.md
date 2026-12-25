@@ -39,6 +39,21 @@ Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one ex
 
 `src/fronts.js` makes a shop look like what it sells: `lookOf()` reads the name first and the listing type second, `src/goods.js` holds one drawn picture per trade, `PROP` the things outside (tyres, cots, sacks, bikes). `arrange()` runs once at the start: shops keep their house; petrol pumps, temples and shops without a house get free ground beside the same road, at most 90 to 120 m from the listed spot, and a pump may take the place of up to five small houses. All looks are ours: no logos, no company colours. Schools and the like are left out where the game has its own model within 110 m.
 
+## Temples
+
+`src/temples.js` builds one large temple on each map, `src/shrine.js` the inside, which a player enters on foot (the bar, or "मंदिर दर्शन" in the menu, `toShrine()` in main.js). Six smaller temples (Ram Mandir, Mahamaya and Kalibadi in Raipur, Bageshwarnath in Arang, Sheetla in Rajnandgaon, Mahamaya in Patan) use the same inside with another figure.
+
+- Hatkeshwar Mahadev, Mahadev Ghat: tall tower, painted figures on the walls, a yard wall with three round domes, steps to the Kharun. Built 1402 by Hajiraj Naik. Position from Overture; colours are a guess.
+- Deobaloda: Kalachuri, 13th century, faces east, half walls with pillars, tower never finished, tank to the north.
+- Bhoramdeo replica in Purkhauti Muktangan: the board, the map and the list all call it a replica.
+- Mata Kaushalya, Chandkhuri: in the pond of the map data, with the bridge and Hanuman. `W.decks` are the round pieces of ground on the water, `W.ghats` the bank without reeds.
+- Barfani Dham, Rajnandgaon: three levels, the large Shivling and Nandi on the roof.
+- Trimurti Mahamaya, Dhamdha: only the three goddesses are known, the building is a sketch.
+
+`jhula()` hangs Laxman Jhula, the footbridge at Mahadev Ghat, over the Kharun. A decks entry is `[x, z, radius, height]`: no water there, and the hero stands that high. Only for walking, bollards keep vehicles out.
+
+Sources: descriptions on Wikipedia (Barfani Dham, Mata Kaushalya Temple), puratattva.in, patrika.com, inditales.com, indianetzone and pujasthan.com. No photograph was copied. Every inside is imagined and the game says so on the way in and on the board. Keep it a respectful place: no jobs, no vehicles, no jokes, no money; the radio and the horn are silent there. Pandit ji is made up and looks like nobody.
+
 ## Railway
 
 - `build-rail.py <overture folder> data` writes the lines and stations into every `map.json`; run it after `build-map.py` and `build-shops.py`. Lines are routes over the real joined tracks: Rajnandgaon to Tilda Neora, Raipur to Arang Mahanadi, Mandir Hasaud to Rajim, Durg to Risama, Durg to Marauda.

@@ -26,7 +26,7 @@ class Edge {
 
 export class World {
   constructor(map, bin, roads, scene, q, reg) {
-    Object.assign(this, { map, scene, q, reg, hx: map.hx, hz: map.hz, chunks: new Map(), items: {}, tiles: [], open: [], parked: [], solids: new Map(), queue: [] });
+    Object.assign(this, { map, scene, q, reg, hx: map.hx, hz: map.hz, chunks: new Map(), items: {}, tiles: [], open: [], decks: [], ghats: [], parked: [], solids: new Map(), queue: [] });
     this.readRoads(roads); this.readBuildings(bin); this.shops = readShops(this);
     this.water = map.water.flatMap(([n, ps, river]) => ps.filter((p) => p[0].length > 5).map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { n, r, x0, x1, z0, z1, river }; })); this.waterAt = this.grid(this.water);
     this.green = map.green.flatMap(([k, n, ps]) => ps.filter((p) => p[0].length > 5).map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { k, r, x0, x1, z0, z1 }; })); this.greenAt = this.grid(this.green);
@@ -69,7 +69,7 @@ export class World {
   proj(e, i, x, z) { const ax = e.x[i], az = e.z[i], dx = e.x[i + 1] - ax, dz = e.z[i + 1] - az, L = dx * dx + dz * dz || 1e-6, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)), px = ax + dx * t, pz = az + dz * t, l = Math.sqrt(L); return { e, i, t, x: px, z: pz, d: Math.hypot(x - px, z - pz), dx: dx / l, dz: dz / l, y: e.y[i] + (e.y[i + 1] - e.y[i]) * t, s: e.s[i] + l * t }; }
   nearest(x, z, r = 40, kmax = 9, y = null) { let b = null; for (const [e, i] of this.near(x, z, r)) { if (e.k > kmax) continue; const p = this.proj(e, i, x, z); if (y !== null && Math.abs(p.y - y) > 2.2) continue; const sc = p.d - e.w * .3; if (p.d < r && (!b || sc < b.sc)) { p.sc = sc; b = p; } } return b; }
   /** Height of the drivable surface under (x, z) for something that is at height y now. */
-  height(x, z, y) { let h = 0; const l = this.seg(Math.floor(x / SC), Math.floor(z / SC)); if (l) for (let i = 0; i < l.length; i += 2) if (l[i].br) { const p = this.proj(l[i], l[i + 1], x, z); if (p.d < l[i].w / 2 + .7 && p.y < y + 1.5 && p.y > h) h = p.y; } return h; }
+  height(x, z, y) { let h = 0; const l = this.seg(Math.floor(x / SC), Math.floor(z / SC)); if (l) for (let i = 0; i < l.length; i += 2) if (l[i].br) { const p = this.proj(l[i], l[i + 1], x, z); if (p.d < l[i].w / 2 + .7 && p.y < y + 1.5 && p.y > h) h = p.y; } for (const d of this.decks) if (d[3] > h && d[3] < (y || 0) + 1.5 && Math.hypot(d[0] - x, d[1] - z) < d[2]) h = d[3]; return h; }
 
   /** Nearest road that is not a path across a lake. */
   dry(x, z, r, k) { let b = null; for (const [e, i] of this.near(x, z, r)) { if (e.k > k || e.br) continue; const p = this.proj(e, i, x, z); if (p.d < r && (!b || p.d < b.d) && !this.inWater(p.x, p.z)) b = p; } return b; }
@@ -105,10 +105,10 @@ export class World {
   byGate(x, z) { for (const o of this.open) if (Math.hypot(o[0] - x, o[1] - z) < o[2]) return true; const g = this.sites?.gateAt; return g && Math.hypot(g.x - g.dx * 12 - x, g.z - g.dz * 12 - z) < 34; }
   solid(x, z, r, tag) { const a = [x, z, r, tag]; a.in = []; for (let c = Math.floor((x - r) / SC); c <= Math.floor((x + r) / SC); c++) for (let d = Math.floor((z - r) / SC); d <= Math.floor((z + r) / SC); d++) { const k = c * 4096 + d; let l = this.solids.get(k); if (!l) this.solids.set(k, l = []); l.push(a); a.in.push(l); } return a; }
   static pip(r, x, z) { let c = false; for (const p of r) for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }
-  inWater(x, z) { for (const w of this.waterAt(x, z)) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && World.pip(w.r, x, z)) return w; return null; }
+  inWater(x, z) { if (this.decks.length && this.decks.some((d) => Math.hypot(d[0] - x, d[1] - z) < d[2])) return null; for (const w of this.waterAt(x, z)) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && World.pip(w.r, x, z)) return w; return null; }
   /** Ground that belongs to a shop: pumps, temples, small houses and what stands in front. */
   inLot(x, z, r = 0) { return this.shops.lots.some((l) => { const s = l.s, dx = x - s.x, dz = z - s.z; if (Math.abs(dx) + Math.abs(dz) > 60) return false; const S = Math.sin(s.a), C = Math.cos(s.a), o = dx * S + dz * C; return Math.abs(dx * C - dz * S) < s.size[0] / 2 + r && o < 4 + r && o > -s.size[1] - r; }); }
-  free(x, z, r, road = 1) { if (this.byGate(x, z) || this.inLot(x, z, r) || this.hit(x, z, r)) return false; const n = this.nearest(x, z, 14); if (n && n.d < n.e.w / 2 + road) return false; return !this.inWater(x, z); }
+  free(x, z, r, road = 1) { if (this.decks.some((d) => Math.hypot(d[0] - x, d[1] - z) < d[2] + r) || this.byGate(x, z) || this.inLot(x, z, r) || this.hit(x, z, r)) return false; const n = this.nearest(x, z, 14); if (n && n.d < n.e.w / 2 + road) return false; return !this.inWater(x, z); }
 
   // ----- things that never unload -----
   fixed() {
@@ -131,7 +131,7 @@ export class World {
   banks(c, wx, wz, H, s, R) {
     const S1 = rgb('#c9b79a'), S2 = rgb('#a8583c'), G = [rgb('#7d8f45'), rgb('#a39a55'), rgb('#5f7a3a')], seen = new Set(); for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const w of this.waterAt(wx + i * H, wz + j * H)) { if (seen.has(w)) continue; seen.add(w); if (w.x1 < wx - H || w.x0 > wx + H || w.z1 < wz - H || w.z0 > wz + H) continue;
       for (const r of w.r) for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, ax = r[i], az = r[i + 1], bx = r[j], bz = r[j + 1], L = Math.hypot(bx - ax, bz - az); if (L < .5) continue; if (w.river && (Math.abs(ax - bx) < .3 && Math.abs(ax / 600 - Math.round(ax / 600)) < .001 || Math.abs(az - bz) < .3 && Math.abs(az / 600 - Math.round(az / 600)) < .001)) continue; // a cut between two pieces of the river, not a bank
-        const a = Math.atan2(-(bz - az), bx - ax), n = Math.ceil(L / 6); for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (Math.abs(x - wx) > H || Math.abs(z - wz) > H) continue; const nr = this.nearest(x, z, 8); if (nr && nr.d < nr.e.w / 2 + .6) continue;
+        const a = Math.atan2(-(bz - az), bx - ax), n = Math.ceil(L / 6); for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (Math.abs(x - wx) > H || Math.abs(z - wz) > H) continue; const nr = this.nearest(x, z, 8); if (nr && nr.d < nr.e.w / 2 + .6 || this.ghats.some((g) => Math.hypot(g[0] - x, g[1] - z) < 7)) continue;
           if (!w.river) { s.box(x, 0, z, L / n + .1, .3, 1.5, S1, a); s.box(x, .3, z, L / n + .1, .42, .22, S2, a); } else if (R() < (LITE.v ? .3 : .55)) for (let q = 0; q < 5; q++) { const u = x + (R() - .5) * 5, v = z + (R() - .5) * 3.4, h = .7 + R() * 1.1; s.cyl(u, 0, v, .16, h, G[q % 3], 4, 'y', .02); } } } }
   }
   addPlain(m, cast = false) { this.split(m.geo(), this.still, cast); }
