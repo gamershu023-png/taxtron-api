@@ -115,6 +115,7 @@ The `gup` job in `main.js`: ten seconds at the nearest food cart, one gupchup pe
 
 - `src/goals.js`: three goals a day, picked by the India date, the same for everybody. `did(key, n)` in `main.js` counts them. Progress and the run of days stay on the device.
 - Jobs are in `JOBS` in `main.js`. `mrace` slows its train with `cap` so that a good driver can win; `capped` lifts it when the job ends.
+- `daily` outside Raipur draws many sets of places and takes the first that is short enough by road (`cap`). `wedged` in `main.js` puts a vehicle that is jammed against something for five seconds back on the road, except while the police are after it. `Traffic.route` may start against a one-way road, at a price, so a missed turning does not lead kilometres round.
 - `card()` makes a square picture of the result with the game's link, for sharing.
 - Anand Coaching Centre (`LOCAL` in `places.js`) was asked for by a former student; its spot, beside the road the game starts on near Gole Chowk, is a guess chosen so that players see it. `coaching()` in `sites.js` builds it: three floors, boards on three sides, a porch, pupils and a board by the road. The look is ours, and no teacher is shown. The full map lists every place by name (`#mapls`, filled in `fullMap()`).
 
