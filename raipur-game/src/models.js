@@ -189,3 +189,5 @@ export function thelaGeo() { // street cart with an umbrella
   const R = rng(3), c = ['#e8b53a', '#d9682c', '#7fae3d', '#c93b32', '#f0e3c0'].map(rgb); for (let i = 0; i < 24; i++) m.ball((i % 4 - 1.5) * .25, .88 + R() * .06, (Math.floor(i / 4) - 2.5) * .29, .12, .11, .12, c[(i / 5) | 0], undefined, 5, 4); m.cyl(0, .8, 0, .025, 1.6, RIM, 5);
   for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, b = (k + 1) / 8 * 6.283, q = rgb(k % 2 ? '#f6f0e0' : '#e2632b'), P = (t, r, y) => [Math.sin(t) * r, y, Math.cos(t) * r]; m.quad(P(a, 1.35, 2.05), P(b, 1.35, 2.05), P(b, .02, 2.5), P(a, .02, 2.5), WH.map((v, i) => q[i])); m.quad(P(b, 1.35, 2.05), P(a, 1.35, 2.05), P(a, .02, 2.48), P(b, .02, 2.48), q.map((v) => v * .6)); } return m.geo();
 }
+
+export { HEAD };

@@ -21,6 +21,10 @@ export class Sound {
   chime() { [587, 659, 784, 880, 784, 659, 587].forEach((f, i) => this.tone(f, .26, .06, 'triangle', f, i * .24)); for (let i = 0; i < 3; i++) for (const [f, v] of [[392, .09], [784, .04], [1046, .025]]) this.tone(f, 1.5, v, 'sine', f, 2 + i * 1.5); }
   /** Speaks a line with a Hindi voice that is on the device; without one there is only the bubble. */
   say(s, pitch = 1) { try { const S = window.speechSynthesis; if (!this.on || !S) return; const v = S.getVoices().find((v) => v.localService && /^hi/i.test(v.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(s); u.voice = v; u.lang = v.lang; u.pitch = pitch; u.rate = 1.05; S.cancel(); S.speak(u); } catch { /* no voice */ } }
+  /** The three notes before an announcement at a railway station, the bell of a level crossing, the horn of a locomotive. */
+  jingle() { [523, 659, 784].forEach((f, i) => { this.tone(f, .55, .08, 'sine', f, i * .26); this.tone(f * 2, .4, .025, 'sine', f * 2, i * .26); }); }
+  bell() { this.tone(1180, .3, .05, 'triangle', 1170); this.tone(2360, .18, .02, 'sine', 2350); }
+  hoot(v = 1) { for (const [f, t, d] of [[311, 0, .9], [370, 0, .9]]) this.tone(f, d, .06 * v, 'sawtooth', f, t); }
   ding() { [784, 659, 523].forEach((f, i) => this.tone(f, .5, .08, 'sine', f, i * .32)); }
   tick() { this.tone(880, .07, .09, 'triangle'); }
   lose() { this.tone(330, .22, .12, 'triangle', 300); this.tone(220, .4, .12, 'triangle', 180, .2); }

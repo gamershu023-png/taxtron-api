@@ -12,24 +12,6 @@ export class Rain {
 }
 
 /** A blue passenger train that runs along the longest track in the map. */
-export class Train {
-  constructor(world, scene) {
-    // Join pieces of track that touch, then keep the longest line.
-    let L = world.map.rail.map((f) => { const o = []; for (let i = 0; i < f.length; i += 2) o.push([f[i] / 5, f[i + 1] / 5]); return o; }); const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-    for (let go = true; go;) { go = false; L.sort((a, b) => b.length - a.length); outer: for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) for (const [p, q] of [[0, 0], [0, 1], [1, 0], [1, 1]]) { let A = L[i], B = L[j]; const a = p ? A[A.length - 1] : A[0], b = q ? B[B.length - 1] : B[0]; if (Math.abs(a[0] - b[0]) > 1 || d(a, b) > 1) continue; const a0 = p ? A[A.length - 2] : A[1], b1 = q ? B[B.length - 2] : B[1]; const c = ((a[0] - a0[0]) * (b1[0] - b[0]) + (a[1] - a0[1]) * (b1[1] - b[1])) / (d(a, a0) * d(b, b1) || 1); if (c < .8) continue; if (!p) A = A.slice().reverse(); if (q) B = B.slice().reverse(); L.splice(j, 1); L[i] = [...A, ...B.slice(1)]; go = true; break outer; } }
-    const len = (l) => l.reduce((s, p, i) => s + (i ? d(p, l[i - 1]) : 0), 0); this.l = L.sort((a, b) => len(b) - len(a))[0]; this.s = [0]; for (let i = 1; i < this.l.length; i++) this.s.push(this.s[i - 1] + d(this.l[i], this.l[i - 1])); this.len = this.s[this.s.length - 1]; this.p = this.len * .35; this.v = 17; this.n = Math.max(4, Math.min(11, Math.floor(this.len / 60)));
-    const mk = (loco) => { const m = new MB(), B = rgb(loco ? '#c4452e' : '#2c5fa3'), Y = rgb('#e9c84a'), D = rgb('#1b1d20'), G = rgb('#22303a'), W = rgb('#dfe5ea'); m.box(0, .75, 0, 2.9, 2.6, 20, B); m.box(0, 3.35, 0, 2.9, .5, 20, W, 0, .7, .99); m.box(0, 1.35, 0, 2.94, .14, 20.02, Y); m.box(0, .35, 0, 2.2, .45, 18, D); for (const z of [-7.4, -5, 5, 7.4]) for (const s of [-.75, .75]) m.cyl(s - .06, .48, z, .46, .12, D, 10, 'x'); if (loco) { for (const f of [1, -1]) { m.box(0, 2.1, f * 10, 2.3, .95, .06, G); m.box(0, 3.2, f * 10.02, .5, .25, .06, rgb('#fff6d8')); } for (const s of [-1, 1]) for (const z of [-4, 0, 4]) m.box(s * 1.46, 1.9, z, .03, .9, 2.6, D); } else for (const s of [-1, 1]) { for (let z = -8; z <= 8; z += 1.6) m.box(s * 1.46, 2.05, z, .03, .78, 1.0, G); for (const z of [-9.2, 9.2]) m.box(s * 1.46, 1.0, z, .03, 2.1, .8, rgb('#1d4276')); } return m.geo(); };
-    this.loco = new THREE.Mesh(mk(true), world.shiny); this.co = new THREE.InstancedMesh(mk(false), world.shiny, this.n); for (const o of [this.loco, this.co]) { o.frustumCulled = false; o.castShadow = world.q.shadow > 0; scene.add(o); } this.o = new THREE.Object3D(); this.cars = [];
-  }
-  at(s) { const S = this.s, n = S.length; s = Math.max(0, Math.min(this.len, s)); let i = 0; while (i < n - 2 && S[i + 1] < s) i++; const a = this.l[i], b = this.l[i + 1], t = (s - S[i]) / (S[i + 1] - S[i] || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
-  update(dt) {
-    const T = 21, full = this.n * T; this.p += this.v * dt; if (this.p > this.len + 260) this.p = full + 20; // the next train comes in from the edge of the map
-    this.cars.length = 0; const o = this.o; for (let k = 0; k <= this.n; k++) { const s = this.p - k * T, a = this.at(s + 8), b = this.at(s - 8), ok = s > 10 && s < this.len - 10, x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; o.position.set(x, ok ? .12 : -60, z); o.rotation.set(0, Math.atan2(a[0] - b[0], a[1] - b[1]), 0); o.updateMatrix(); if (ok) this.cars.push([x, z, o.rotation.y]); if (k) this.co.setMatrixAt(k - 1, o.matrix); else { this.loco.position.copy(o.position); this.loco.rotation.copy(o.rotation); } } this.co.instanceMatrix.needsUpdate = true;
-  }
-  /** Moves the player out of the way of a coach. Returns the force of the knock. */
-  push(P) { if (P.y > 3) return 0; for (const [x, z, h] of this.cars) { const dx = P.x - x, dz = P.z - z; if (dx * dx + dz * dz > 200) continue; const f = Math.sin(h) * dx + Math.cos(h) * dz, l = Math.cos(h) * dx - Math.sin(h) * dz, w = 1.6 + (P.onFoot ? .4 : P.S.hw); if (Math.abs(f) < 10.5 + w && Math.abs(l) < w) { const s = l >= 0 ? 1 : -1, k = (w - Math.abs(l)) * s + s * .1; P.x += Math.cos(h) * k; P.z -= Math.sin(h) * k; P.vx = Math.cos(h) * s * 4; P.vz = -Math.sin(h) * s * 4; return 7; } } return 0; }
-}
-
 // Radio: an original loop with a dholak-like beat, a drone and a flute that makes up its own phrases.
 const SC = [0, 2, 4, 7, 9, 12, 14, 16];
 export class Radio {

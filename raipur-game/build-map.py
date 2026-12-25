@@ -8,6 +8,8 @@ import numpy as np, shapely, pyarrow.parquet as pq, pyarrow.compute as pc
 from shapely import STRtree
 from shapely.geometry import LineString, Polygon, box, Point
 from shapely.affinity import rotate, translate
+from rasterio.features import shapes
+from rasterio.transform import Affine
 SRC, OUT, ID = sys.argv[1:4]; AREAS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "areas.json"))); ME = AREAS[ID]
 W, S, E, N = ME["b"]; WIDE = "poly" in ME; os.makedirs(OUT, exist_ok=True)
 LON0, LAT0 = (W+E)/2, (S+N)/2
@@ -29,22 +31,39 @@ def rows(t):
 rnd = np.random.default_rng(7)
 
 # ---------- rivers ----------
-# The map data has most rivers as a line only. WID: metres of water, and of sand from bank to bank.
-WID = {'Kharun River': (92, 124), 'Shivnath': (120, 168), 'Mahanadi': (330, 860), 'Pairi': (150, 380)}
+# The course of a river is its line in the map data. Its width comes from the satellite land cover (ESA WorldCover 2021,
+# 10 m squares, water = 80, get-water.py), so bends, islands and narrow places are the real ones. BED: metres of sand from bank to bank.
+BED = {'Mahanadi': 860, 'Pairi': 380}
+Z = np.load(f'{SRC}/wc.npz'); zw, zs, ze, zn = Z['b']; ZR = 12000; PAD = .006
+r0, r1, c0, c1 = max(0, round((zn-N-PAD)*ZR)), round((zn-S+PAD)*ZR), max(0, round((W-PAD-zw)*ZR)), round((E+PAD-zw)*ZR)
+wet = (Z['a'][r0:r1, c0:c1] == 80).astype('uint8')
+seen = [geom(shapely.to_wkb(shapely.geometry.shape(g))) for g, v in shapes(wet, mask=wet == 1, connectivity=8, transform=Affine(1/ZR, 0, zw+c0/ZR, 0, -1/ZR, zn-r0/ZR)) if v]
+seen = [g for g in seen if g.area > 900]
 cut = lambda g, st=600: [q for i in range(math.floor(g.bounds[0]/st), math.ceil(g.bounds[2]/st)) for j in range(math.floor(g.bounds[1]/st), math.ceil(g.bounds[3]/st)) for z in [g.intersection(box(i*st, j*st, i*st+st, j*st+st))] for q in getattr(z, 'geoms', [z]) if q.geom_type == 'Polygon' and q.area > 60]
 wat = list(rows('water')); rv, sand = [], []
+flow = [r['g'] for r in wat if r['class'] == 'river' and r['g'].intersects(area.buffer(900))]; ft = STRtree(flow); inriver, ponds = [], []
+for g in seen:
+    near = [flow[i] for i in ft.query(g, 'dwithin', 25)]; run = sum(g.buffer(25).intersection(f).length if f.geom_type.endswith('String') else 400 for f in near)
+    (inriver if near and (run > .35*math.sqrt(g.area) or g.area/g.length < 22) else ponds).append(g)
+soft = lambda g: g.buffer(9, quad_segs=3).buffer(-15, quad_segs=3).buffer(6, quad_segs=3)
+run = shapely.union_all(inriver or [Polygon()]); shapely.prepare(run)
 for r in wat:
     if not r['g'].intersects(area.buffer(300)): continue
     if r['g'].geom_type in ('Polygon', 'MultiPolygon'):
-        if r['subtype'] == 'river': (sand if r['g'].area/(r['g'].length/2) > 500 else rv).append(r['g']) # the Mahanadi's bed is mostly sand in winter
+        if r['subtype'] == 'river' and not r['g'].buffer(30).intersects(run): (sand if r['g'].area/(r['g'].length/2) > 500 else rv).append(r['g'])
+        elif r['subtype'] == 'river' and r['g'].area/(r['g'].length/2) > 500: sand.append(r['g']) # the Mahanadi's bed is mostly sand in winter
         continue
-    if r['g'].geom_type != 'LineString' or r['class'] not in ('river', 'canal'): continue
-    w, b = WID.get(r['n'], (16, 22) if r['class'] == 'river' else (8, 8)); g = r['g'].simplify(4)
-    if w > 40: # never quite the same width
-        n = max(2, int(g.length/90)); pt = [g.interpolate(i/n, normalized=True) for i in range(n+1)]; ws = [w/2*(1+.16*math.sin(p.x/310+p.y/170)+.09*math.sin(p.x/97-p.y/140)) for p in pt]
-        rv.append(shapely.union_all([shapely.union_all([a.buffer(x), c.buffer(y)]).convex_hull for a, c, x, y in zip(pt, pt[1:], ws, ws[1:])]))
-    else: rv.append(g.buffer(w/2))
-    if b > w: sand.append(g.buffer(b/2))
+    if r['g'].geom_type != 'LineString' or r['class'] not in ('river', 'canal', 'stream'): continue
+    g = r['g'].simplify(4); least = {'river': 13, 'canal': 8, 'stream': 5}[r['class']]
+    if r['class'] == 'river' and run.intersects(g.buffer(40)):
+        n = max(2, int(g.length/80)); pt = [g.interpolate(i/n, normalized=True) for i in range(n+1)]; ws = [run.intersection(p.buffer(140)).area/280 for p in pt]
+        ws = [max(least, .8*sum(ws[max(0, i-2):i+3])/len(ws[max(0, i-2):i+3])) for i in range(n+1)]
+        if r['n'] in BED: ws = [min(60, w) for w in ws]
+        rv.append(shapely.union_all([shapely.union_all([a.buffer(x/2), c.buffer(y/2)]).convex_hull for a, c, x, y in zip(pt, pt[1:], ws, ws[1:])]))
+        if r['n'] in BED: sand.append(g.buffer(BED[r['n']]/2))
+    else: rv.append(g.buffer(least/2)); 
+    if r['class'] == 'river' and r['n'] not in BED: sand.append(rv[-1].buffer(3 if least*g.length > .7*rv[-1].area else 11))
+rv += [soft(g) for g in inriver if g.intersects(area.buffer(300))]
 still = shapely.union_all([r['g'] for r in wat if r['subtype'] != 'river' and r['g'].geom_type in ('Polygon', 'MultiPolygon') and r['class'] != 'swimming_pool'] or [Polygon()])
 river = shapely.union_all(rv or [Polygon()]).difference(still.buffer(1)); shapely.prepare(river); deep = river.buffer(9); shapely.prepare(deep)
 
@@ -193,6 +212,22 @@ for r in wat:
     if r['subtype'] != 'river' and r['g'].geom_type in ('Polygon', 'MultiPolygon') and r['g'].intersects(area) and r['class'] != 'swimming_pool':
         water.append([r['n'] or '', poly(r['g'])]); wg.append(r['g'])
 for q in cut(river.intersection(area.buffer(150)).simplify(2)): water.append(['', poly(q, .5), 1])
+# ponds the satellite shows and the map data lacks, clear of roads and houses
+have = STRtree(wg) if wg else None; dry = STRtree([l.buffer(w/2+4) for l, w, *_ in lines]); hs = STRtree([r['g'] for r in rows('building')]); extra = 0
+for g in ponds:
+    g = soft(g)
+    if g.area < 1500 or not g.intersects(area) or g.intersects(river) or (have and len(have.query(g, 'intersects'))) or len(dry.query(g, 'intersects')) or len(hs.query(g, 'intersects')): continue
+    for q in getattr(g, 'geoms', [g]):
+        if q.area > (3000 if WIDE else 1200): water.append(['', poly(q, 2)]); wg.append(q); extra += 1
+print('ponds from the satellite', extra)
+# names of the rivers: a point on the course every 1.5 km, for the map and the boards at bridges
+RN = {'Kharun River': 'खारुन नदी|Kharun river', 'Shivnath': 'शिवनाथ नदी|Shivnath river', 'Mahanadi': 'महानदी|Mahanadi', 'Pairi': 'पैरी नदी|Pairi river', 'Kulhan': 'कुल्हान नाला|Kulhan nala', 'Tandula': 'तांदुला नहर|Tandula canal', 'Parri Nala': 'पर्री नाला|Parri nala', 'mujgahan Naala': 'मुजगहन नाला|Mujgahan nala', 'Kurar': 'कुरार नदी|Kurar river', 'Golda': 'गोल्दा नदी|Golda river'}
+flows = []
+for r in wat:
+    if r['n'] in RN and r['g'].geom_type == 'LineString':
+        for i in range(max(1, int(r['g'].length/1500))):
+            p = r['g'].interpolate(700+i*1500)
+            if area.contains(p): flows.append([RN[r['n']], round(p.x), round(p.y)])
 green, gg = [], []
 for q in cut(shapely.union_all(sand or [Polygon()]).intersection(area.buffer(150)).simplify(2)): green.append([3, '', poly(q, .5)])
 KIND = {'park':0,'garden':0,'horticulture':0,'recreation':1,'education':2,'medical':2,'cemetery':0,'grass':0}
@@ -297,4 +332,4 @@ with open(f'{OUT}/roads.bin', 'wb') as fo:
     w = lambda a, t: fo.write(np.asarray(a).astype(t).tobytes())
     w([nn, ne, len(P), len(hs)], '<u4'); w(fx[:, 0], '<i4'); w(fx[:, 1], '<i4'); w([e[0] for e in EO], '<u2'); w([e[1] for e in EO], '<u2'); w([e[5] for e in EO], '<u2')
     w(P[:, 0], '<i2'); w(P[:, 1], '<i2'); w([e[2] | e[4] << 3 | (len(e) > 7) << 4 for e in EO], 'u1'); w([e[3] for e in EO], 'u1'); w(list(map(len, st)), 'u1'); w(hs, 'u1')
-json.dump(dict(**({'rel': 1} if WIDE else {}), hx=round(HX, 2), hz=round(HZ, 2), ch=CH, nx=nx, nz=nz, lon0=LON0, lat0=LAT0, kx=round(KX, 2), kz=KZ, names=names, water=water, green=green, rail=RL), open(f'{OUT}/map.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump(dict(**({'rel': 1} if WIDE else {}), hx=round(HX, 2), hz=round(HZ, 2), ch=CH, nx=nx, nz=nz, lon0=LON0, lat0=LAT0, kx=round(KX, 2), kz=KZ, names=names, water=water, flow=flows, green=green, rail=RL), open(f'{OUT}/map.json', 'w'), separators=(',', ':'), ensure_ascii=False)

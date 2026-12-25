@@ -8,10 +8,11 @@ def bar(x0,x1,y0=-634,y1=-494,step=150,sl=70):
 def auto(x,y,k):
     return f'''<g transform="translate({x} {y}) scale({k})"><path fill="#f7b500" d="M34-92V-246H336V-128H436V-250L522-254C574-232 598-176 592-108L560-84H60Z"/><path fill="{INK}" d="M34-236C30-372 48-446 128-452H404C452-450 474-428 490-392L540-250H492L446-388H214V-236Z"/><path fill="{INK}" d="M34-176H336V-152H34ZM336-140H440V-84H336Z"/><path fill="#12714a" d="M296-236C292-306 324-326 366-322C404-318 414-290 424-262L486-238L478-206L398-220L396-140H296Z"/><circle cx="372" cy="-354" r="36" fill="#8a5230"/><path fill="{INK}" d="M336-352A37 37 0 0 1 409-358L372-362Z"/><circle cx="574" cy="-190" r="21" fill="{P}"/><g fill="{INK}"><circle cx="136" cy="-66" r="68"/><circle cx="502" cy="-62" r="64"/></g><g fill="{P}"><circle cx="136" cy="-66" r="29"/><circle cx="502" cy="-62" r="27"/></g></g>'''
 word=f'<g fill="currentColor">{glyphs("word")}</g>'+bar(-130,3230)+auto(560,-634,.92)
-VB='-140 -1070 3380 1410'
-sym=f'<symbol id="logo" viewBox="{VB}">{word}</symbol>'; open('logo-symbol.svg','w').write(sym.replace(auto(560,-634,.92),'<use href="#auto" x="560" y="-1052.5" width="578" height="418.5"/>')+f'<symbol id="auto" viewBox="0 -455 628 455">{auto(0,0,1)}</symbol>')
+SUB=lambda c: f'<g fill="{c}" class="l2">{glyphs("sub")}</g>' # the second name
+VB='-140 -1070 3380 1920'
+sym=f'<symbol id="logo" viewBox="{VB}">{word}{SUB("currentColor")}</symbol>'; open('logo-symbol.svg','w').write(sym.replace(auto(560,-634,.92),'<use href="#auto" x="560" y="-1052.5" width="578" height="418.5"/>')+f'<symbol id="auto" viewBox="0 -455 628 455">{auto(0,0,1)}</symbol>')
 def svg(vb,b,extra=''): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" {extra}>{b}</svg>'
-open('logo.svg','w').write(svg(VB,word,f'color="{R}"')); open('logo-light.svg','w').write(svg(VB,word,f'color="{P}"'))
+open('logo.svg','w').write(svg(VB,word+SUB(INK),f'color="{R}"')); open('logo-light.svg','w').write(svg(VB,word+SUB(Y),f'color="{P}"'))
 icon=f'<rect width="512" height="512" fill="{R}"/><path d="M0 0H512V236H0Z" fill="#ffc21a"/><g transform="translate(118 508) scale(.44)"><g transform="translate(116 0)"/></g>'
 # letter hangs from the road
 k=.43; bx=256-213*k
