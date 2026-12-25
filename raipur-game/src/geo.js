@@ -201,6 +201,12 @@ export const roadTex = (s) => arrayTex(s, [
 export const groundTex = () => ctex(canvas(512, 512, (x) => { x.scale(2, 2); if (photo(x, 'ground')) return; const R = rng(9); x.fillStyle = '#b8a283'; x.fillRect(0, 0, 256, 256); speck(x, R, 5200, ['#9b8566', '#cdb999', '#ab9474', '#857457'], .2, 1.8); for (let i = 0; i < 900; i++) { x.fillStyle = ['#8d9656', '#7d8748', '#a3a066'][R() * 3 | 0]; x.globalAlpha = .13; const a = R() * 256, b = R() * 256, s = 1 + R() * 13; x.beginPath(); x.arc(a, b, s, 0, 7); x.fill(); } x.globalAlpha = 1; }), true);
 export const grassTex = () => ctex(canvas(PHOTO.all ? 512 : 256, PHOTO.all ? 512 : 256, (x, w) => { x.scale(w / 256, w / 256); if (photo(x, 'grass')) return; const R = rng(4); x.fillStyle = '#728a43'; x.fillRect(0, 0, 256, 256); speck(x, R, 5000, ['#4f6b2c', '#8fa556', '#a3a864', '#5f7a36'], .35, 4); }), true);
 
+/** Plain painted things that stand still get the grain of photographed plaster, laid on from the side they face. */
+export function grain(m) {
+  if (!PHOTO.all) return m; const t = ctex(canvas(256, 256, (x) => photo(x, 'plaster')), true), old = m.onBeforeCompile; m.customProgramCacheKey = () => 'grain';
+  m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.uniforms.gT = { value: t }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 gV;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 a = abs(normal); gV = (a.y > .6 ? position.xz : a.x > a.z ? position.zy : position.xy) * .27; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gT; varying vec2 gV;').replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 g = texture2D(gT, gV).rgb / vec3(.84, .8, .72); diffuseColor.rgb *= clamp(mix(g, g * g, .5), .6, 1.2); }'); }; return m;
+}
+
 /** Instance colours only change the parts that are painted pure white, so tyres, glass and lights stay as they are. */
 export function paintOnly(m, o = {}) {
   const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;

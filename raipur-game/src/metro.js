@@ -78,7 +78,7 @@ export class Metro {
     for (const t of [-TRACK, TRACK]) { band(t - .95, Y + .04, t + .95, Y + .04, R); for (const g of [-.75, .75]) band(t + g - .06, Y + .13, t + g + .06, Y + .13, S); }
     for (let j = Math.ceil((s0 - 15) / 30); j * 30 + 15 < s1; j++) { const r = this.pier(j); if (!r) continue; const [x, z, dx, dz] = r.q, a = Math.atan2(dx, dz); if (r.o.length === 1) { const o = r.o[0], X = x + dz * o, Z = z - dx * o; m.cyl(X, 0, Z, .8, yb - 1.5, C, LITE.v ? 8 : 12); m.box(X, 0, Z, 2, .5, 2, C2, a); m.box(x + dz * o / 2, yb - 1.5, z - dx * o / 2, 2.4 + Math.abs(o), 1.5, 1.7, C, a); m.box(x, yb - .5, z, 5.4, .5, 1.7, C, a); } else { for (const o of r.o) m.cyl(x + dz * o, 0, z - dx * o, .72, yb - 1.4, C, LITE.v ? 8 : 12); const o = (r.o[0] + r.o[1]) / 2; m.box(x + dz * o, yb - 1.4, z - dx * o, r.o[0] - r.o[1] + 1.7, 1.4, 1.6, C, a); } }
     const g = { p: [], u: [], i: [] }; this.stn.forEach((n, i) => { if (n.s >= s0 && n.s < s0 + SEG * DS / 2) this.station(m, g, n, i, T); });
-    const me = new THREE.Mesh(m.geo(), this.W.plain); me.castShadow = me.receiveShadow = this.W.q.shadow > 0; const G = new THREE.Group(); G.add(me);
+    const me = new THREE.Mesh(m.geo(), this.W.still); me.castShadow = me.receiveShadow = this.W.q.shadow > 0; const G = new THREE.Group(); G.add(me);
     if (g.i.length) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); b.setIndex(g.i); G.add(new THREE.Mesh(b, this.ink)); } this.scene.add(G); return G;
   }
   station(m, g, n, i, T) {

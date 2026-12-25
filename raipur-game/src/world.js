@@ -1,6 +1,6 @@
 // The city: reads the map files, answers "what is here?" and builds what is near the player.
 import * as THREE from 'three';
-import { MB, U, rgb, rng, paintOnly, canvas, ctex, LITE, facadeTex, roadTex, groundTex, grassTex, arrayMat, rich, leafMat, FONT } from './geo.js';
+import { MB, U, rgb, rng, paintOnly, canvas, ctex, LITE, facadeTex, roadTex, groundTex, grassTex, arrayMat, rich, grain, leafMat, FONT } from './geo.js';
 import * as M from './models.js';
 import { cowMat } from './people.js';
 import { Sites } from './sites.js';
@@ -25,7 +25,7 @@ export class World {
     this.readRoads(roads); this.readBuildings(bin);
     this.water = map.water.flatMap(([n, ps]) => ps.map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { n, r, x0, x1, z0, z1 }; }));
     this.green = map.green.flatMap(([k, n, ps]) => ps.map((p) => ({ k, r: p.map((a) => a.map((v) => v / 5)) })));
-    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.road = arrayMat(q.tex ? roadTex(q.tex > 256 ? 512 : 256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
+    this.fac = arrayMat(q.tex ? facadeTex(q.tex) : null, true, q.tex > 200); this.leaf = q.leaf ? leafMat() : null; this.road = arrayMat(q.tex ? roadTex(q.tex > 256 ? 512 : 256) : null); this.plain = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })); this.still = grain(paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }))); this.shiny = q.shine ? paintOnly(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .12, envMapIntensity: .8 }), { glow: true }) : paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true }), { glow: true });
     this.wire = new THREE.LineBasicMaterial({ color: 0x1b1b1d, transparent: true, opacity: .75 });
     this.group = new THREE.Group(); scene.add(this.group);
     this.fixed(); this.instancers(); this.landmarks();
@@ -114,7 +114,7 @@ export class World {
     this.addPlain(s);
     const rl = new MB(true); for (const f of this.map.rail) this.ribbon(rl, f.map((v) => v / 5), 3.2, .06, 5, 5); this.split(rl.geo(), this.road);
   }
-  addPlain(m, cast = false) { this.split(m.geo(), this.plain, cast); }
+  addPlain(m, cast = false) { this.split(m.geo(), this.still, cast); }
   /** Things that never unload are cut into 600 m squares, and only the near ones are drawn. */
   split(g, mat, cast = false) {
     const at = Object.entries(g.attributes), pos = g.attributes.position.array, I = g.index.array, S = 600, B = new Map(); for (let i = 0; i < I.length; i += 3) { const k = Math.floor(pos[I[i] * 3] / S) * 4096 + Math.floor(pos[I[i] * 3 + 2] / S); let b = B.get(k); if (!b) B.set(k, b = []); b.push(I[i], I[i + 1], I[i + 2]); }
@@ -166,7 +166,7 @@ export class World {
     this.nature(c, wx, wz, H, R);
     const add = (m, mat, cast) => { if (!m.p.length) return; const o = new THREE.Mesh(m.geo(), mat); o.castShadow = cast && this.q.shadow > 0; o.receiveShadow = true; o.geometry.computeBoundingSphere(); this.group.add(o); c.meshes.push(o); };
     if (A.p.length) { const o = new THREE.Mesh(this.flatGeo(A), this.boardMat); this.group.add(o); c.meshes.push(o); }
-    add(F, this.fac, true); add(P, this.plain, true); add(D, this.road, false);
+    add(F, this.fac, true); add(P, this.still, true); add(D, this.road, false);
     if (W.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W, 3)); const o = new THREE.LineSegments(g, this.wire); this.group.add(o); c.meshes.push(o); }
     return c;
   }

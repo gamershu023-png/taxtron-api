@@ -63,6 +63,8 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 - `card()` makes a square picture of the result with the game's link, for sharing.
 - Anand Coaching Centre (`LOCAL` in `places.js`) was asked for by a former student; its spot in DD Nagar is a guess.
 
+About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of a named place. When the hero comes near, `tipsy()` in `main.js` shows the shout and the answer; a Hindi voice on the device speaks the shout. Nobody drinks in the game.
+
 ## Photographs
 
 - `data/photo/`: `photos.webp` (asphalt, plaster, brick, shutter, ground, grass, stones, concrete), `leaves.webp` and `clouds.webp`. Made from Poly Haven textures, a leaf atlas and a sky, all CC0 (polyhaven.com/license). Made with `tools/atlas.py` and `tools/sky.py` in the project files.
