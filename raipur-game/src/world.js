@@ -109,10 +109,10 @@ export class World {
       vertexShader: '#include <common>\n#include <fog_pars_vertex>\nvarying vec3 w; void main(){ vec4 q = modelMatrix * vec4(position,1.); w = q.xyz; vec4 mvPosition = viewMatrix * q; gl_Position = projectionMatrix * mvPosition; #include <fog_vertex>\n}'.replace('; #include <fog', ';\n#include <fog'),
       fragmentShader: `#include <common>\n#include <fog_pars_fragment>\nuniform float time; uniform vec3 sky, deep, sun, sunc; varying vec3 w;
         vec2 rip(vec2 p, float t){ return vec2(sin(p.x*1.1+t+sin(p.y*.7+t*.6)*1.4), cos(p.y*1.3-t*.8+cos(p.x*.6-t*.5)*1.5)); }
-        void main(){ vec3 v = normalize(cameraPosition - w); float d = length(cameraPosition - w); vec2 r = (rip(w.xz, time) * .5 + rip(w.zx*2.7+3., time*1.6) * .35 + rip(w.xz*6.1, time*2.3) * .15) * .07 / (1. + d*.006);
+        void main(){ vec3 v = normalize(cameraPosition - w); float d = length(cameraPosition - w); vec2 r = (rip(w.xz, time) * .5 + rip(w.zx*2.7+3., time*1.6) * .35 ${LITE.v ? '' : '+ rip(w.xz*6.1, time*2.3) * .15'}) * .07 / (1. + d*.006);
         vec3 n = normalize(vec3(r.x, 1., r.y)); float f = .06 + .94 * pow(1. - max(dot(n, v), 0.), 4.); vec3 c = mix(deep, sky, clamp(f, 0., .62)); vec3 h = normalize(v + sun); c += sunc * pow(max(dot(n, h), 0.), 260.) * 2.5; gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` });
-    this.waterLite = LITE.v ? new THREE.MeshLambertMaterial({ color: '#3f7f8c' }) : null; // the mirror of the sky costs too much on phones
+    this.waterLite = LITE.v > 1 ? new THREE.MeshLambertMaterial({ color: '#3f7f8c' }) : null; // the mirror of the sky costs too much on phones
     this.scene.add(new THREE.Mesh(flat(this.water, .05, () => [1, 1, 1]), this.waterLite || this.waterMat));
     const s = new MB(), S1 = rgb('#c9b79a'), S2 = rgb('#a8583c'); for (const w of this.water) for (const r of w.r) for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, ax = r[i], az = r[i + 1], bx = r[j], bz = r[j + 1], L = Math.hypot(bx - ax, bz - az); if (L < .5) continue; const a = Math.atan2(-(bz - az), bx - ax); const n = Math.ceil(L / 6); for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, nr = this.nearest(x, z, 8); if (nr && nr.d < nr.e.w / 2 + .6) continue; s.box(x, 0, z, L / n + .1, .3, 1.5, S1, a); s.box(x, .3, z, L / n + .1, .42, .22, S2, a); } }
     this.addPlain(s);
