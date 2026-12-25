@@ -1,6 +1,7 @@
 // A made-up winter fair: a giant wheel you can ride, a merry-go-round, stalls and strings of lights.
 import * as THREE from 'three';
 import { board } from './balloons.js';
+import { Dance } from './nacha.js';
 import { MB, U, rgb, rng } from './geo.js';
 
 const N = 12, R = 10, HUB = 12, SPEED = .23, W0 = 40, D0 = 34, WU = -9, WO = -23, CU = 11, CO = -22;
@@ -25,7 +26,7 @@ export function fairGround(S, p, sign) {
     for (let k = 0; k < 7; k++) { const z = o - 1.65 + (k + .5) * 3.3 / 7, a = f.at(u + s * 1.4, z - .236), b = f.at(u + s * 1.4, z + .236), d = f.at(u - s * 1.7, z + .236), e = f.at(u - s * 1.7, z - .236), C = k % 2 ? WT : c, Q = [[a[0], 3, a[1]], [b[0], 3, b[1]], [d[0], 2.45, d[1]], [e[0], 2.45, e[1]]]; m.quad(...Q, C); m.quad(...Q.reverse(), C); }
     for (let k = 0; k < 14; k++) { const [x, z] = f.at(u - s * (.7 + (k % 2) * .4), o - 1.4 + (k >> 1) * .46), C = COL[(k * 5 + i) % 6]; if (i === 0) m.ball(x, 1.12, z, .13, .1, .13, C, C, 6, 4); else if (i === 1) m.cyl(x, 1.03, z, .1, .1 + (k % 3) * .1, C, 7); else m.box(x, 1.03, z, .24, .2, .2, C, f.a + k); } bulb(u - s * .4, 2.3, o, WT, .2); solid(u, o - 1, 1.5); solid(u, o + 1, 1.5);
   }
-  board(S, f);
+  board(S, f); Dance.build(S, f);
   // balloon seller
   { const [x, z] = f.at(4, -5.5); m.rod([x, 0, z], [x, 2.7, z], .03, WOOD); for (let i = 0; i < 13; i++) { const t = i * 2.4, k = .16 + (i % 3) * .17; m.ball(x + Math.sin(t) * k, 2.1 + (i % 5) * .22, z + Math.cos(t) * k, .15, .18, .15, COL[i % 6], COL[i % 6], 7, 5); } }
   // legs of the wheel

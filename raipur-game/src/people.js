@@ -26,7 +26,7 @@ void walk(inout vec3 p, inout vec3 n, bool nrm) {
     bool leg = limb.y < 1.; float q = ph + (limb.x < 0. ? 3.1416 : 0.), hip = .5 * sin(q) * am, knee = 0., j = leg ? .47 : 1.1;
     if (leg) knee = (.08 + .85 * max(0., cos(q))) * min(am, 1.4);
     else { hip *= .85; knee = -(.18 + .12 * am + run * 2.2 + .25 * am * max(0., sin(q)));
-      if (pose > 2.5 || pose > .5 && limb.x > 0.) { if (pose > 2.5) { hip = .62 + .06 * sin(time * 1.3 + ph); knee = -.75; } else if (pose < 1.5) { float g = sin(time * 1.1 + ph) * .5 + .5; hip = .15 + .5 * g; knee = -(.5 + g * (1. + .35 * sin(time * 5. + ph))); } else { hip = 2.75; knee = -.25; } } }
+      if (pose > 2.5 || pose > .5 && limb.x > 0.) { if (pose > 3.5) { hip = 2.15 + .55 * sin(ph); knee = -.55; } else if (pose > 2.5) { hip = .62 + .06 * sin(time * 1.3 + ph); knee = -.75; } else if (pose < 1.5) { float g = sin(time * 1.1 + ph) * .5 + .5; hip = .15 + .5 * g; knee = -(.5 + g * (1. + .35 * sin(time * 5. + ph))); } else { hip = 2.75; knee = -.25; } } }
     vec2 v = p.zy, m = n.zy; if (y0 < j - .001) { v -= vec2(0., j); v = turn(-knee) * v; m = turn(-knee) * m; v += vec2(0., j); }
     v -= vec2(0., limb.y); v = turn(hip) * v; m = turn(hip) * m; v += vec2(0., limb.y); p.zy = v; n.zy = m;
     if (pose > 1.5 && pose < 2.5 && limb.x > 0. && !leg) p.x += sin(time * 7.) * .16 * max(0., p.y - 1.5);

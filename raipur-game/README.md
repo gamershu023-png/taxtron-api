@@ -119,6 +119,10 @@ The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of 
 
 The day button goes through `TIMES` in `sky.js`: morning, evening, night, rain, fog. `mist` on a time sets how far one can see.
 
+## Folk dance
+
+`src/nacha.js`: a ring of dancers with two drummers at the fair, always there, and the job `nacha` (30 s): marks run along `#beat` to a ring, a tap within 0.085 s counts 2, within 0.17 s counts 1. Drums (`Sound.dhol`) and the tune are our own, made in code. Dancers are in `folk` (`dance: 1` is arm pose 4). Challenge link `?vs=nacha.N`.
+
 ## Roadside fires
 
 `src/bhurri.js`: भुर्री, small fires with people warming their hands, after dark from 15 November to 15 February (India date), near the crossings listed in `sites.js`. The men join `folk` only at night (`warm: 1` picks arm pose 3 in `people.js`). One flame mesh is moved to the nearest fire.
