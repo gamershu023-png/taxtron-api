@@ -14,6 +14,11 @@ export { siteIcon as icon } from "./logo-marks.mjs";
 // To look at the result first: GANTT_LISTING=https://marketplace.atlassian.com/ node scripts/build-guard.mjs
 export const GANTT_LISTING = process.env.GANTT_LISTING || "";
 
+// Payments in US dollars. Razorpay hasn't approved international cards yet, so PDF repair and Launch videos say so and
+// take orders by email. Once it has, change false to true and run scripts/build-guard.mjs. The terms already describe the
+// normal way to pay. To look at the result first: USD_OPEN=1 node scripts/build-guard.mjs
+export const USD_OPEN = process.env.USD_OPEN ? process.env.USD_OPEN === "1" : false;
+
 // What people can use today comes first; an app still in review comes last. "need" and "price" make the short list at the
 // top of the home page.
 export const PRODUCTS = [

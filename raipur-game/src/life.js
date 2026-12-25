@@ -1,6 +1,6 @@
 // Small living things: coins on the road, a flock of birds, and tyre marks.
 import * as THREE from 'three';
-import { MB, rgb, U } from './geo.js';
+import { LITE, MB, rgb, U } from './geo.js';
 
 /** Rows of gold coins on the roads near the player. */
 export class Coins {
@@ -27,4 +27,28 @@ export class Marks {
     if (!(P.slip > .28) || P.onFoot || P.off) { this.last.length = 0; return; } const s = Math.sin(P.h), c = Math.cos(P.h), b = -P.S.wb / 2, a = this.g.attributes.position; let w = 0;
     for (const t of P.S.track ? [P.S.track, -P.S.track] : [0]) { const x = P.x + s * b + c * t, z = P.z + c * b - s * t, l = this.last[w]; if (l) { const dx = x - l[0], dz = z - l[1], d = Math.hypot(dx, dz); if (d < .35) { w++; continue; } if (d < 4) { const nx = dz / d * .09, nz = -dx / d * .09, k = this.i * 4, y = P.y + .2, o = l[2] || [l[0] + nx, l[3], l[1] + nz, l[0] - nx, l[3], l[1] - nz], e = [x + nx, y, z + nz, x - nx, y, z - nz]; a.array.set(o, k * 3); a.array.set(e, k * 3 + 6); this.i = (this.i + 1) % this.n; a.needsUpdate = true; this.last[w++] = [x, z, e, y]; continue; } } this.last[w++] = [x, z, null, P.y + .2]; }
   }
+}
+/** Dry grass and stones on open ground close to the camera. Spots come from a fixed grid, so the same corner always looks the same. */
+export class Ground {
+  constructor(world, scene, n) {
+    const m = new MB(), D = rgb('#7d7a3c'), L = rgb('#c3b56e'); for (let i = 0; i < 7; i++) { const a = i * .9, r = .05 + (i % 3) * .06, h = .22 + (i % 4) * .07, x = Math.sin(a) * r, z = Math.cos(a) * r, c = Math.cos(a) * .035, s = -Math.sin(a) * .035; m.quad([x - c, 0, z - s], [x + c, 0, z + s], [x * 2.4 + c * .2, h, z * 2.4 + s * .2], [x * 2.4 - c * .2, h, z * 2.4 - s * .2], i % 2 ? D : L, [0, 1, 0]); }
+    const st = new MB(); st.ball(0, .02, 0, .16, .1, .13, rgb('#a89c86'), rgb('#7c7264'), 6, 4); st.ball(.24, .01, .1, .08, .05, .07, rgb('#9a8f7b'), rgb('#7c7264'), 5, 3);
+    const gm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); if (!LITE.v) gm.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', 'uniform float time;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph = instanceMatrix[3].x * .4 + instanceMatrix[3].z * .3; transformed.x += position.y * position.y * sin(time * 1.9 + ph) * .55; transformed.z += position.y * position.y * cos(time * 1.4 + ph) * .3;'); };
+    this.w = world; this.n = n; this.c = new Map(); this.q = []; this.o = new THREE.Object3D(); this.k = null; const mk = (g, mt) => { const i = new THREE.InstancedMesh(g, mt, n); i.count = 0; i.frustumCulled = false; scene.add(i); return i; }; this.g = mk(m.geo(), gm); this.s = mk(st.geo(), new THREE.MeshLambertMaterial({ vertexColors: true })); this.big = world.places.filter((p) => p.kind === 'big'); this.isl = world.places.filter((p) => ['gol', 'jai'].includes(p.id));
+  }
+  update(x, z) {
+    const S = 2.6, R = LITE.v ? 10 : 15, cx = Math.floor(x / S), cz = Math.floor(z / S), k = cx + ',' + cz;
+    if (k !== this.k) { this.k = k; for (const [i, v] of this.c) if (Math.abs(v.i - cx) > R || Math.abs(v.j - cz) > R) this.c.delete(i); this.q.length = 0; for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const id = (cx + i) * 65536 + cz + j; if (i * i + j * j <= R * R && !this.c.has(id)) this.q.push([id, cx + i, cz + j]); } this.dirty = 1; }
+    if (this.q.length) { for (let n = 0; n < (LITE.v ? 24 : 70) && this.q.length; n++) { const [id, i, j] = this.q.pop(), h = (a) => { const v = Math.sin(i * 127.1 + j * 311.7 + a * 74.7) * 43758.5453; return v - Math.floor(v); }, px = (i + h(1)) * S, pz = (j + h(2)) * S, clump = Math.sin(px * .11) + Math.cos(pz * .13 + px * .05); const v = { i, j, x: px, z: pz, a: h(3) * 6.28, s: 0, t: 0 }; if (h(4) < .44 + clump * .3 && this.w.free(px, pz, .4, 3.3) && !this.big.some((b) => Math.hypot(b.x - px, b.z - pz) < 34) && !this.isl.some((b) => Math.hypot(b.x - px, b.z - pz) < 12)) { v.s = .9 + h(5) * 1.3; v.t = h(6) < .82 ? 1 : 2; } this.c.set(id, v); } this.dirty = 1; }
+    if (!this.dirty) return; this.dirty = 0; const o = this.o; let g = 0, s = 0; for (const v of this.c.values()) { if (!v.t || (v.t === 1 ? g : s) >= this.n) continue; o.position.set(v.x, .02, v.z); o.rotation.y = v.a; o.scale.setScalar(v.s); o.updateMatrix(); if (v.t === 1) this.g.setMatrixAt(g++, o.matrix); else this.s.setMatrixAt(s++, o.matrix); } this.g.count = g; this.s.count = s; this.g.instanceMatrix.needsUpdate = this.s.instanceMatrix.needsUpdate = true;
+  }
+}
+/** Paper kites over the rooftops in daylight, moved by the graphics card. */
+export class Kites {
+  constructor(scene) {
+    const p = [], c = [], k = [], C = ['#e4572e', '#f3c62c', '#2f6fae', '#d8436a', '#3f8f5f'].map((v) => rgb(v)), W = rgb('#fff6dc'); for (let i = 0; i < 5; i++) { const a = C[i], tri = (t, col) => { for (const v of t) { p.push(...v); c.push(...col); k.push(i); } }; tri([[0, 1, 0], [-.8, .1, 0], [0, .1, .06]], a); tri([[0, 1, 0], [0, .1, .06], [.8, .1, 0]], W); tri([[-.8, .1, 0], [0, -.9, 0], [0, .1, .06]], W); tri([[0, .1, .06], [0, -.9, 0], [.8, .1, 0]], a); for (let j = 0; j < 4; j++) tri([[-.12, -.95 - j * .45, 0], [.12, -.95 - j * .45, 0], [0, -1.3 - j * .45, 0]], j % 2 ? W : a); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('c', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(k, 1)); this.c = new THREE.Vector3();
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { time: U.time, c: { value: this.c }, hor: U.hor }, vertexShader: 'attribute vec3 c; attribute float k; uniform float time; uniform vec3 hor; varying vec3 v; varying float d; void main(){ float t = time * .5 + k * 2.1, a = k * 1.257 + .5; vec3 p = position * 2.6; if (p.y < -2.4) p.x += sin(time * 5. + p.y * 1.6 + k) * .28; float r = sin(t * 1.7) * .45, q = cos(r), s = sin(r); p.xy = vec2(p.x * q - p.y * s, p.x * s + p.y * q); vec3 o = cc + vec3(cos(a) * (70. + k * 9.) + sin(t) * 7., 34. + k * 4. + sin(t * 1.3) * 3.5, sin(a) * (70. + k * 9.) + cos(t * .8) * 5.); vec3 right = normalize(vec3(viewMatrix[0][0], 0., viewMatrix[2][0])); vec4 m = viewMatrix * vec4(o + right * p.x + vec3(0., p.y, 0.), 1.); v = c; d = clamp(-m.z / 320., 0., .7); gl_Position = projectionMatrix * m; }'.replace('uniform vec3 hor;', 'uniform vec3 cc;'), fragmentShader: 'uniform vec3 hor; varying vec3 v; varying float d; void main(){ gl_FragColor = vec4(mix(v, hor, d), 1.);\n#include <colorspace_fragment>\n}' })); this.m.material.uniforms.cc = { value: this.c }; delete this.m.material.uniforms.c; this.m.frustumCulled = false; scene.add(this.m);
+  }
+  update(x, z) { this.m.visible = U.night.value < .3 && !U.wet.value; const S = 190, a = (Math.floor(x / S) + .5) * S, b = (Math.floor(z / S) + .5) * S; if (Math.abs(this.c.x - x) > S * .8 || Math.abs(this.c.z - z) > S * .8) this.c.set(a, 0, b); }
 }

@@ -1,6 +1,6 @@
 // Content of belvoid.com/pdf-repair and its policies. Built into guard/ by scripts/build-guard.mjs.
 // Prices must match belvoid-access/sales/build_offer.mjs.
-import { productHero } from "./site-products.mjs";
+import { productHero, USD_OPEN } from "./site-products.mjs";
 import { GUIDES } from "./pdf-repair-guides.mjs";
 
 export const OPERATOR = {
@@ -29,7 +29,9 @@ const FAQ = [
   ["Does this make our website legally compliant?", "We can't promise that, and nor can any tool or vendor. We repair the files you send. Your own lawyer or accessibility lead should decide what the law asks of you."],
   ["Do you use AI?", "Software does the first pass, and it can include AI, for example to draft a picture description. A person then checks the headings, tables, scanned text and picture descriptions before you get the file."],
   ["What can't you repair?", "Locked files, until the owner sends an unlocked copy. Damaged files, and files where the original program lost some letters, may need a new copy from the owner. We tell you before you pay for them."],
-  ["How do I pay?", "We email you a payment link in US dollars, handled by Razorpay. There is no subscription and nothing renews by itself."]
+  ["How do I pay?", USD_OPEN
+    ? "We email you a payment link in US dollars, handled by Razorpay. There is no subscription and nothing renews by itself."
+    : "We can't take payments in US dollars yet, because Razorpay, our payment company, is still reviewing our request. You can send your files now. We do the free test and reply with the page count and price, and we email you when you can pay. Paid work starts after that. There is no subscription."]
 ];
 
 const CHECKER_FAQ = [
@@ -81,14 +83,15 @@ ${productHero("pdf", {
       <tr><td>Special files</td><td>Fillable forms, large drawings and very complex tables are quoted after we see them</td><td>Date agreed before you pay</td></tr>
     </tbody>
   </table></div>
-  <p class="note">Not happy with the pilot? You get the $99 back. See the <a href="/pdf-repair/refunds">refund policy</a>.</p>
+  ${USD_OPEN ? "" : `<p class="note"><strong>Payments in US dollars aren't open yet.</strong> The checker and the free test work today. <a href="mailto:${MAIL}?subject=${encodeURIComponent("PDF repair order")}">Send us your files</a> and we'll reply with a price, then email you when you can pay. Paid work starts after that.</p>
+  `}<p class="note">Not happy with the pilot? You get the $99 back. See the <a href="/pdf-repair/refunds">refund policy</a>.</p>
 </div></section>
 
 <section class="tint" id="how"><div class="wrap">
   <div class="sec-head"><h2>How a job runs</h2></div>
   <div class="prose"><ol>
     <li><strong>You send the PDFs,</strong> or a link to the page that lists them. We reply with the page count and the exact price.</li>
-    <li><strong>You pay</strong> through a payment link we email you.</li>
+    <li><strong>You pay</strong> through a payment link we email you${USD_OPEN ? "" : " once payments in US dollars open"}.</li>
     <li><strong>Software does the first pass.</strong> It reads scanned pages, adds tags and repairs fonts.</li>
     <li><strong>A person checks</strong> the headings, tables, scanned text and picture descriptions.</li>
     <li><strong>You get the repaired files and a report</strong> that shows what each file had before and after. If you find a mistake, we fix it free.</li>
