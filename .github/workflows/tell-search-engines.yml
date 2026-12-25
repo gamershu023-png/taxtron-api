@@ -1,0 +1,36 @@
+name: Tell search engines about changed pages
+
+# IndexNow (Bing, Yandex and others; Google doesn't take part). After a release that changes the sitemap, this waits
+# until the new sitemap is live and sends the addresses whose line in it is new or has a new date.
+# The key is not a secret: it is served at belvoid.com/<key>.txt to show that the message comes from the site's owner.
+on:
+  push:
+    branches: [main]
+    paths: ["guard/sitemap.xml"]
+
+permissions:
+  contents: read
+
+jobs:
+  tell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Send the changed addresses
+        env:
+          KEY: 8cdbe4667b972288a544ef54387011a2
+        run: |
+          set -euo pipefail
+          urls=$(git diff -U0 HEAD^ HEAD -- guard/sitemap.xml | grep '^+ ' | grep -o 'https://belvoid.com[^<]*' || true)
+          [ -n "$urls" ] || { echo "Nothing new."; exit 0; }
+          for i in $(seq 40); do
+            if curl -sf "https://belvoid.com/sitemap.xml?t=$i" | cmp -s - guard/sitemap.xml; then live=1; break; fi
+            sleep 20
+          done
+          [ "${live:-}" ] || { echo "The new sitemap is not live, so nothing was sent."; exit 1; }
+          jq -n --arg k "$KEY" --arg u "$urls" '{host: "belvoid.com", key: $k, keyLocation: "https://belvoid.com/\($k).txt", urlList: ($u | split("\n"))}' > body.json
+          cat body.json
+          curl -sS --fail-with-body -w '\nanswer %{http_code}\n' -H 'Content-Type: application/json; charset=utf-8' --data-binary @body.json https://api.indexnow.org/indexnow

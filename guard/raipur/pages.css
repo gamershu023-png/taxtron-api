@@ -1,0 +1,13 @@
+/* Pages about the Raipur game */
+.c-game { --c: #c1272d; --t: #fff3d6; }
+.g-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: center; }
+.g-head figure, .g-shots figure { margin: 0; }
+.g-head img, .g-shots img { width: 100%; height: auto; border-radius: var(--radius); }
+.c-game .btn-solid { background: var(--c); border-color: var(--c); }
+.g-prose { max-width: 820px; }
+.g-maps { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px 40px; }
+.g-maps a { font-weight: 600; font-size: 18px; } .g-maps p { margin: 4px 0 0; color: var(--muted); }
+.g-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 40px; }
+.g-shots figcaption { margin-top: 8px; font-size: 14.5px; color: var(--muted); }
+.g-places ul { columns: 2 260px; column-gap: 32px; list-style: none; padding: 0; } .g-places li { break-inside: avoid; margin: 0; padding: 5px 0; } .g-places li span, .g-places h2 span { color: var(--dim); font-weight: 400; }
+@media (max-width: 860px) { .g-head { grid-template-columns: minmax(0, 1fr); gap: 28px; } }

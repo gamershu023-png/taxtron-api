@@ -67,13 +67,15 @@ export const VENDOR = {
   "/website-kit": "/guard/website-kit/index.html",
   ...Object.fromEntries(["first-page", "read", "terms", "privacy"].map((p) => [`/website-kit/${p}`, `/guard/website-kit/${p}.html`])),
   "/raipur": "/guard/raipur/index.html", // the Raipur driving game (raipur-game/)
+  ...Object.fromEntries(["about", "hindi", "places"].map((p) => [`/raipur/${p}`, `/guard/raipur/${p}.html`])),
   "/numbers": "/guard/numbers.html",
+  "/8cdbe4667b972288a544ef54387011a2.txt": "/guard/8cdbe4667b972288a544ef54387011a2.txt", // shows search engines that IndexNow messages (.github/workflows/tell-search-engines.yml) are ours
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
   "/llms.txt": "/guard/llms.txt"
 };
 // Short addresses people type.
-const REDIRECTS = { "/products": "/#products", "/contact": "/about#contact", "/raipuriha": "/raipur", "/game": "/raipur" };
+const REDIRECTS = { "/products": "/#products", "/contact": "/about#contact", "/raipuriha": "/raipur", "/raipur-game": "/raipur", "/game": "/raipur" };
 const LEGACY_LEGAL = {
   "/legacy/studio-terms": "/terms/index.html",
   "/legacy/studio-privacy": "/privacy/index.html",
