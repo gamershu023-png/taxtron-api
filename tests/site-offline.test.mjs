@@ -33,6 +33,9 @@ for (const [path, file] of Object.entries({
 }
 assert.ok(pass(req("/guard/guard.css")));
 for (const [from, to] of [["/products", "/#products"], ["/contact", "/about#contact"]]) { assert.equal(req(from).status, 308); assert.equal(req(from).headers.get("location"), to); }
+// as phones type them: capital first letter, a full stop taken along, query kept
+for (const [from, to] of [["/Raipur", "/raipur"], ["/RAIPUR/?vs=boat.90", "/raipur?vs=boat.90"], ["/raipur.", "/raipur"], ["/raipur।", "/raipur"], ["/Labels/Make", "/labels/make"], ["/Raipuriha", "/raipur"], ["/game", "/raipur"]]) { assert.equal(req(from).status, 308, from); assert.equal(req(from).headers.get("location"), to); }
+for (const p of ["/Raipurx", "/."]) assert.notEqual(req(p).status, 308, p);
 assert.ok(pass(req("/guard/fonts/geist-latin-wght-normal.woff2")));
 // Old Studio policies stay reachable for existing customers, noindex.
 const legal = req("/legacy/studio-refunds");
