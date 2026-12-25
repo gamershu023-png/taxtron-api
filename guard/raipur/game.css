@@ -100,3 +100,4 @@ body::after{content:'';position:fixed;inset:0;background:#0b0806;opacity:0;point
 @media(max-height:460px){.touch #metro{max-width:calc(100vw - 270px)}.touch #metro p{min-width:0}.touch #metro button{white-space:nowrap}.touch.riding #speed{left:max(16px,env(safe-area-inset-left));transform:none}.touch #toast:not(.mid){max-width:min(38vw,240px)}}
 .batting #speed,.batting #tl{display:none}.batting #metro button{min-width:170px;min-height:64px;font-size:24px;touch-action:none}.batting #metro b{font-size:26px}
 @media(max-height:460px){.batting #metro,.touch.batting #metro{left:auto;right:max(12px,env(safe-area-inset-right));bottom:12px;transform:none}}
+.card .foe{display:block;width:100%;margin-bottom:8px;padding:12px 14px;border:0;background:#c1272d;color:#fff;text-align:left;font:inherit;cursor:pointer}.card .foe[hidden]{display:none}.foe b{display:block;font-size:22px;line-height:1.2}.foe small{font-size:14px}
