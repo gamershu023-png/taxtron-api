@@ -174,7 +174,7 @@ function onward() { if (job || !gps?.auto) return; gps = null; route = null; if 
 /** Today's three goals. */
 const goals = new Goals(store, today, (g, all, run) => { earn(EACH + (all ? ALL : 0)); snd.win(); setTimeout(() => { toast(all ? 'आज के जम्मो काम पूरा!' : `काम पूरा: ${g[2]}`, all ? `All 3 goals done, +₹${EACH + ALL}${run > 1 ? `. ${run} days in a row` : ''}` : `${g[3]}, +₹${EACH}. ${goals.done}/3 today`, 4200); goalUi(); }, 1400); }), did = (k, n) => goals.did(k, n);
 function goalUi() { document.querySelectorAll('.day').forEach((e) => { e.innerHTML = goals.html(); }); }
-let t0 = 0; function begin(k) { hint(''); coachT = 0; t0 = JOBS[k] ? time : -9; share.text = share.vs = ''; panel(); state = 'play'; guard(); document.body.classList.add('play'); snd.start(); gps = null; job = null; plough.stop(); if (JOBS[k]) JOBS[k](); setRoute(); hud(); }
+let t0 = 0; function begin(k) { hint(''); coachT = 0; t0 = JOBS[k] ? time : -9; share.text = share.vs = ''; panel(); state = 'play'; guard(); document.body.classList.add('play'); snd.start(); gps = null; job = null; plough.stop(); if (fair.on) offWheel(); else if (pop.on) offPop(); if (JOBS[k]) JOBS[k](); setRoute(); hud(); }
 /** A friend's score from a shared link, ?vs=job.number. Only the number is taken from it. */
 const foe = (() => { const m = /^(cricket|drift|race|gup|boat|plough|pop)\.(\d{1,5})$/.exec(qs.get('vs') || ''); return m && +m[2] > 0 ? { t: m[1], n: +m[2] } : null; })();
 const foeTxt = (t, n) => (t === 'cricket' ? `${n} रन` : t === 'gup' ? `${n} गुपचुप` : t === 'boat' ? `${n} कमल` : t === 'pop' ? `${n} फुग्गा` : t === 'plough' ? (n > 100 ? `पूरा खेत, ${n - 100} s बाँचे` : `${n}% खेत`) : t === 'drift' ? `${n} नंबर` : mmss(n / 10));
