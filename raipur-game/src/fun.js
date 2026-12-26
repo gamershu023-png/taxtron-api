@@ -1,6 +1,7 @@
 // Things to do at places, each where it belongs: hockey in Rajnandgaon, stilts in the villages, fish at the lakes, questions at
 // the colleges, tea at the crossings. A stall stands in the street; the game itself is drawn in a panel. All stalls are made up.
 import { LITE, rgb } from './geo.js';
+import { LESSON } from './campus.js';
 
 /** Which game stands at which place of a map. */
 export const SPOTS = {
@@ -33,6 +34,8 @@ export const GAMES = {
   goal: ['फुटबॉल पेनाल्टी', 'Football penalties', 'Tap to shoot when the mark is away from the keeper', 'Press Space when the mark is away from the keeper', '#1f7a46', '#ffffff', 30],
   hockey: ['हॉकी पेनाल्टी', 'Hockey penalties', 'Tap to shoot when the mark is away from the keeper', 'Press Space when the mark is away from the keeper', '#14407a', '#ffffff', 30],
   fish: ['मछरी ला मुर्रा', 'Feed the fish', 'Tap near a fish to throw puffed rice', 'Click near a fish to throw puffed rice', '#12707a', '#ffffff', 8],
+  klass: ['कक्षा', 'A class at the campus', 'Tap the right answer. 6 questions', 'Click the right answer, or press 1, 2, 3', '', '', 25],
+  mclass: ['बिजनेस कक्षा', 'A business class', 'Tap the right answer. 6 questions', 'Click the right answer, or press 1, 2, 3', '', '', 25],
   chai: ['चाय टपरी', 'Pour the tea', 'Hold to pour, let go at the line', 'Hold Space to pour, let go at the line', '#8a1c2c', '#ffe08a', 12],
 };
 const N0 = 6;
@@ -64,7 +67,7 @@ const oval = (x, a, b, u, v, col, r = 0) => { x.fillStyle = col; x.beginPath(); 
 function person(x, a, b, s, c, t, stilts = 0) { const up = stilts * s, k = Math.sin(t) * .32 * s; x.lineCap = 'round'; x.lineWidth = s * .13; if (stilts) { x.strokeStyle = '#b98a4a'; for (const q of [-1, 1]) { x.beginPath(); x.moveTo(a + q * k, b); x.lineTo(a + q * k * .5 + s * .12, b - up - s * 1.05); x.stroke(); x.fillStyle = '#7a4a20'; x.fillRect(a + q * k * .8 - s * .02, b - up, s * .26, s * .08); } } x.strokeStyle = '#f0ece0'; x.lineWidth = s * .17; for (const q of [-1, 1]) { x.beginPath(); x.moveTo(a, b - up - s * .75); x.lineTo(a + q * k * .8, b - up - s * .05); x.stroke(); } x.fillStyle = c; x.beginPath(); x.ellipse(a, b - up - s * 1.05, s * .2, s * .36, .06, 0, 7); x.fill(); x.strokeStyle = '#8a5a3a'; x.lineWidth = s * .1; x.beginPath(); x.moveTo(a, b - up - s * 1.25); x.lineTo(a + s * .22, b - up - s * .95); x.stroke(); oval(x, a + s * .02, b - up - s * 1.56, s * .15, s * .18, '#8a5a3a'); x.fillStyle = '#2a201a'; x.beginPath(); x.arc(a, b - up - s * 1.62, s * .17, 3, 6.3); x.fill(); }
 
 class Quiz {
-  constructor() { this.l = mix(ASK.slice()).slice(0, N0).map((q) => ({ q: q[0], e: q[1], a: mix([q[2], q[3], q[4]]), r: q[2] })); this.i = this.n = 0; this.w = 0; this.pick = null; }
+  constructor(ask = ASK) { this.l = mix(ask.slice()).slice(0, N0).map((q) => ({ q: q[0], e: q[1], a: mix([q[2], q[3], q[4]]), r: q[2] })); this.i = this.n = 0; this.w = 0; this.pick = null; }
   step(dt) { if (this.pick !== null && (this.w -= dt) <= 0) { this.i++; this.pick = null; if (this.i >= N0) this.over = true; } }
   rows(w, h) { const y = h * .4, k = Math.min(64, (h - y - 10) / 3); return [0, 1, 2].map((i) => [w * .08, y + i * k, w * .84, k - 8]); }
   choose(j, snd) { const q = this.l[this.i]; if (this.pick !== null || !q) return; this.pick = j; const ok = q.a[j] === q.r; if (ok) this.n++; this.w = ok ? .8 : 1.8; ok ? snd.win() : snd.lose(); }
@@ -132,7 +135,7 @@ class Chai {
     const px = c + Math.min(h * .34, w * .33), py = h * .2; x.save(); x.translate(px, py); x.rotate(this.on ? -.62 : -.08); x.fillStyle = '#9aa3a8'; x.beginPath(); x.ellipse(0, 0, h * .13, h * .1, 0, 0, 7); x.fill(); x.fillStyle = '#7d868b'; x.fillRect(-h * .07, -h * .13, h * .14, h * .05); x.strokeStyle = '#9aa3a8'; x.lineWidth = h * .035; x.lineCap = 'round'; x.beginPath(); x.moveTo(-h * .1, h * .01); x.lineTo(-h * .22, -h * .07); x.stroke(); x.strokeStyle = '#3a2a20'; x.lineWidth = h * .02; x.beginPath(); x.arc(0, -h * .07, h * .12, 3.5, 5.9); x.stroke(); x.restore(); if (this.on) { x.strokeStyle = '#a8622a'; x.lineWidth = h * .02; x.beginPath(); x.moveTo(px - h * .225, py + h * .07); x.quadraticCurveTo(c + h * .02, py + h * .1, c, y(level)); x.stroke(); }
     x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 3; if (level > .3) for (const q of [-1, 0, 1]) { x.beginPath(); x.moveTo(c + q * 14, y(level) - 14); x.quadraticCurveTo(c + q * 14 + steam * 9, y(level) - 34, c + q * 14, y(level) - 54); x.stroke(); } if (this.w > 0) say(x, this.word, c, h * .21, h * .1, this.res.at(-1) > 1 ? '#1f7a46' : '#c8321f', 'center', '#fff'); }
 }
-export const make = (k) => k === 'quiz' ? new Quiz() : k === 'gedi' ? new Gedi() : k === 'fish' ? new Fish() : k === 'chai' ? new Chai() : new Goal(k === 'hockey');
+export const make = (k) => LESSON[k] ? new Quiz(LESSON[k]) : k === 'quiz' ? new Quiz() : k === 'gedi' ? new Gedi() : k === 'fish' ? new Fish() : k === 'chai' ? new Chai() : new Goal(k === 'hockey');
 
 /** The stalls in the street: a coloured awning with the name, a man behind the table and something that shows what waits there. */
 export function stalls(S, P, sign) {

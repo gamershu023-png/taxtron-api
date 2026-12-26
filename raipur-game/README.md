@@ -271,3 +271,15 @@ Our own, with the second name छत्तीसगढ़िया सफर bel
 - `src/mapview.js`: drag, pinch, wheel, double tap, keys for the big map and the map of all maps. `paintFull()` in `main.js` paints one window; `fullMap.v` is `[left, top, scale]` of the last picture. Close up it draws the houses. The chips (`lay`, kept on the device) hide kinds of places.
 - `src/fun.js`: stalls and five kinds of games. `SPOTS` says which game stands at which place of a map; every map has its own list, and a map without one has no stalls. A new game is a class with `step, draw, down, key, top` and `over`, `n` when it ends; add it to `GAMES` and `make()`. The stalls are made up. Questions of the quiz: facts from school books only, the right answer first.
 
+## Campuses
+
+`src/campus.js`: 18 buildings of eight colleges and universities on four maps (`BUILD`). Position, outline and most names are from open map data; floors and facts from the colleges' own pages and Wikipedia. The rooms, the people, the colours of most buildings and the porches are made up, and the game says so on the way in. No logos.
+
+- `campuses()` picks the map building nearest to the coordinates, colours it and the pieces that touch it (`W.campus`), looks for the wall with the most open ground and puts a porch, a name, a flag and students there. A last number in a `BUILD` row forces a wall when the best one lies in a closed yard. A pond before the door gets a paved way (`W.dryland`).
+- `Campus` is the inside, one plan for all: reception, a corridor and five rooms. Kinds of rooms: `klass, hall, lib, pc, chem, can, office, draw, work`, written as `kind:Hindi:English` to give one its own name. A new kind needs a line in `ROOM`, its furniture in `open()` and, for a button, a line in `DO` and an answer in `study()` in `main.js`.
+- The classes are the quiz of `fun.js` with the questions in `LESSON`; the right answer stands first.
+- Seen campuses are kept on the device (`campus`).
+
+## Food carts
+
+`crush()` in `src/loose.js`: a vehicle faster than 2.4 m/s flattens a food cart (`thela`), its load, boards and wheels fly as loose things. Vehicles of friends do it too, on each player's own screen. The flat cart lies there until the player is 170 m away. Only pure white parts of a loose thing take the colour of the piece (`paintOnly`).
