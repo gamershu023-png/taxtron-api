@@ -88,7 +88,7 @@ export class Room {
   }
   /** The maker's connection to our server, open only while a friend needs it. */
   hub(run) {
-    if (this.ws && this.ws.readyState < 2) return; const ws = this.ws = socket({ room: this.code, key: this.key }), l = new Map(); ws.t = performance.now();
+    /* A friend who asks again didn't find this connection: a new one, unless somebody plays through it. */ const was = this.ws; if (was && was.readyState < 2 && (was.l.size || performance.now() - was.t0 < 8000)) return; const ws = this.ws = socket({ room: this.code, key: this.key }), l = ws.l = new Map(); ws.t0 = ws.t = performance.now(); was?.close();
     ws.onmessage = (e) => { const s = String(e.data), id = s.slice(1); if (s[0] === '+') { const x = new Passed(this.wire(), (t) => { if (ws.readyState === 1 && ws.bufferedAmount < 1e5) ws.send(`${id}|${t}`); }, () => { l.delete(id); if (ws.readyState === 1) ws.send('-' + id); }); l.set(id, x); this.lines.add(x); setTimeout(() => { if (!x.f) x.end(); }, 2e4); } else if (s[0] === '-') l.get(id)?.end(); else { const i = s.indexOf('|'), x = i > 0 && l.get(s.slice(0, i)); if (x) take(x, s.slice(i + 1)); } };
     ws.onclose = () => { for (const x of [...l.values()]) x.end(); if (this.ws === ws) this.ws = null; }; const idle = setInterval(() => { if (run !== this.run || (!l.size && performance.now() - ws.t > 9e4)) ws.close(); if (ws.readyState > 1) clearInterval(idle); else if (l.size) ws.t = performance.now(); }, 5000);
   }
@@ -104,25 +104,27 @@ export class Room {
 
   // ---------- joining ----------
   async join(code, lan, again) {
-    if (this.busy) return; this.busy = true; if (!again) { this.id = null; this.secret = null; this.far = false; } const run = again && this.on ? this.run : this.start(code, null, lan), ends = Date.now() + (again ? 15e4 : 9e4); this.set(again ? 'back' : 'call');
+    if (this.busy) return; this.busy = true; if (!again) { this.id = null; this.secret = null; this.far = false; } const run = again && this.on ? this.run : this.start(code, null, lan), ends = Date.now() + (again ? 15e4 : 9e4); this.busy = true; /* start() ends what was going on, and with it busy */ this.set(again ? 'back' : 'call');
     let why = 'nobody'; try {
       while (run === this.run && Date.now() < ends) {
-        const r = await this.knock(code, run); if (run !== this.run) return; if (r === 'in') return; why = r; if (['full', 'shut', 'off', 'lan'].includes(r) || (r === 'direct' && this.lan && !again) || (r === 'none' && !again)) break; await wait(r === 'nobody' ? 200 : 2500);
+        const r = await this.knock(code, run); if (run !== this.run || r === 'in') return; why = r; if (['full', 'shut', 'off', 'lan'].includes(r) || (r === 'direct' && this.lan && !again) || (r === 'none' && !again)) break; await wait(r === 'nobody' ? 200 : 2500);
       }
-    } catch { why = 'net'; } finally { this.busy = false; }
+    } catch { why = 'net'; } finally { if (run === this.run) this.busy = false; }
     if (run === this.run) { this.stop(); this.set(why); }
   }
   /** Rooms on the same Wi-Fi: their codes. */
   async near() { try { const r = await ask({ do: 'near' }); return Array.isArray(r.rooms) ? r.rooms.filter(isCode) : []; } catch { return null; } }
+  /** Leaves an offer. The one of the try before is taken back, so that they don't pile up in front of the maker. */
+  async request(code, o) { const { id } = await ask({ do: 'ask', code, o, ...(this.asked?.code === code && { old: this.asked.id }) }); this.asked = { code, id }; return id; }
   /** One try: leave an offer, wait for the answer, then wait until the phones have found each other. */
   async knock(code, run) {
     if (this.far && !this.lan) return this.viaServer(code, run); const l = this.line(), live = () => run === this.run && !l.over; let open; const up = new Promise((r) => { open = r; }); this.up = (x) => { if (x === l) open(true); }; const drop = (r) => { l.end(); return r; };
-    try { const { id } = await ask({ do: 'ask', code, o: await l.offer() }), t0 = Date.now(); let a = null; while (live() && Date.now() - t0 < 55e3) { await wait(Date.now() - t0 < 2e4 ? 1300 : 2500); if (!live()) break; const r = await ask({ do: 'look', code, id }); if (r.no) return drop(r.no); if (r.a) { a = r.a; break; } if (Date.now() - t0 > 7000 && this.status === 'call') this.set('ring'); } if (!live()) return drop('nobody'); if (!a) return drop('nobody'); await l.pc.setRemoteDescription({ type: 'answer', sdp: a }); return await Promise.race([up, wait(this.lan ? 16e3 : 11e3)]) && !l.over ? 'in' : (drop('direct'), this.lan ? 'direct' : this.viaServer(code, run)); } catch (e) { return drop(e.code === 'NO_ROOM' ? 'none' : e.code === 'ROOMS_OFF' ? 'off' : 'net'); }
+    try { const o = await l.offer(); if (!live()) return drop('nobody'); const id = await this.request(code, o), t0 = Date.now(); let a = null; while (live() && Date.now() - t0 < 55e3) { await wait(Date.now() - t0 < 2e4 ? 1300 : 2500); if (!live()) break; const r = await ask({ do: 'look', code, id }); if (r.no) return drop(r.no); if (r.a) { a = r.a; break; } if (Date.now() - t0 > 7000 && this.status === 'call') this.set('ring'); } if (!live()) return drop('nobody'); if (!a) return drop('nobody'); await l.pc.setRemoteDescription({ type: 'answer', sdp: a }); return await Promise.race([up, wait(this.lan ? 16e3 : 11e3)]) && !l.over ? 'in' : (drop('direct'), this.lan ? 'direct' : this.viaServer(code, run)); } catch (e) { return drop(e.code === 'NO_ROOM' ? 'none' : e.code === 'ROOMS_OFF' ? 'off' : 'net'); }
   }
 
   /** The phones can't reach each other: ask again, now over our server. The room remembers it for the next map. */
   async viaServer(code, run) {
-    this.far = true; if (this.status === 'call' || this.status === 'ring') this.set('far'); try { const { id } = await ask({ do: 'ask', code, o: 'relay' }), t0 = Date.now(); while (run === this.run && Date.now() - t0 < 55e3) { await wait(1500); if (run !== this.run) break; const r = await ask({ do: 'look', code, id }); if (r.no) return r.no; if (r.a) return this.over(id, run); } return 'nobody'; } catch (e) { return e.code === 'NO_ROOM' ? 'none' : e.code === 'ROOMS_OFF' ? 'off' : 'net'; }
+    this.far = true; if (this.status === 'call' || this.status === 'ring') this.set('far'); try { const id = await this.request(code, 'relay'), t0 = Date.now(); while (run === this.run && Date.now() - t0 < 55e3) { await wait(1500); if (run !== this.run) break; const r = await ask({ do: 'look', code, id }); if (r.no) return r.no; if (r.a) return this.over(id, run); } return 'nobody'; } catch (e) { return e.code === 'NO_ROOM' ? 'none' : e.code === 'ROOMS_OFF' ? 'off' : 'net'; }
   }
 
   // ---------- messages ----------
