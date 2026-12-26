@@ -55,7 +55,7 @@ Guessed spots: the hospitals of Saja, Nawagarh, Pathariya and Masturi, and the H
 
 ## Temples
 
-`src/temples.js` builds one large temple on each map, `src/shrine.js` the inside, which a player enters on foot (the bar, or "मंदिर दर्शन" in the menu, `toShrine()` in main.js). Six smaller temples (Ram Mandir, Mahamaya and Kalibadi in Raipur, Bageshwarnath in Arang, Sheetla in Rajnandgaon, Mahamaya in Patan) use the same inside with another figure.
+`src/temples.js` builds one large temple on each map, `src/shrine.js` the inside, which a player enters on foot (the bar, or "Visit a temple" in the menu, `toShrine()` in main.js). Six smaller temples (Ram Mandir, Mahamaya and Kalibadi in Raipur, Bageshwarnath in Arang, Sheetla in Rajnandgaon, Mahamaya in Patan) use the same inside with another figure.
 
 - Hatkeshwar Mahadev, Mahadev Ghat: tall tower, painted figures on the walls, a yard wall with three round domes, steps to the Kharun. Built 1402 by Hajiraj Naik. Position from Overture; colours are a guess.
 - Deobaloda: Kalachuri, 13th century, faces east, half walls with pillars, tower never finished, tank to the north.
@@ -87,7 +87,7 @@ and height of the hills (a little lower than the usual figure), the course of th
 
 `src/sirwe.js`, asked for by a player. The village near Bhakhara is real, its name is not in the open map data. Its spot (81.6342 E, 20.9402 N) was worked out from the published distances to ten villages round it, which fit one group of houses only. The metro of the Kurud map now goes by Sirwe and Bhakhara. Its made-up shops were taken out again on request. Five places were named by the player and have buildings of their own (`own()` in `src/sirwe.js`): doctor dukan, Hari Chakradhari dukan, Bhagaiya (Chainu) cycle store, Yuvraj gaming centre and Muktidham cricket stadium. Nothing about them was found on the internet, so looks, goods and exact spots are guesses. The shops can be walked into, the gaming centre plays `goal` of `src/fun.js`, and the cricket of the Kurud map is played in the stadium (`W.oval`).
 
-Four more places came later (`src/gaon.js`, the mandir is in `temples` of the Kurud region): the mandir of Sitla Mata, to go into; the Gaura-Gauri chowk, where the player can light 21 lamps; the Panna brick kiln with the game "ईंटा बनावव" (press when the mould is over the mark, 32 bricks in 40 seconds); and Kuldeep Tower with a lift to its roof. Spots and looks are guesses, and the tower is imagined altogether: it is a landmark and must not be called a home. True: Gaura rides a bull and Gauri a tortoise, both made of clay ([source](https://cgplaces.blogspot.com/2017/10/goura-gouri-worship-chhattisgarhi-festival-deepawali.html)). A board beside the road into the village says that Kuldeep Sahu lives in this village; a friend of theirs asked for it. It stands at least 25 m from every house on purpose: never move it to a house. To take it away, delete `board: [...]` from the Kurud region in `src/more.js`.
+Four more places came later (`src/gaon.js`, the mandir is in `temples` of the Kurud region): the mandir of Sitla Mata, to go into; the Gaura-Gauri chowk, where the player can light 21 lamps; the Panna brick kiln with the game "Make bricks" (press when the mould is over the mark, 32 bricks in 40 seconds); and Kuldeep Tower with a lift to its roof. Spots and looks are guesses, and the tower is imagined altogether: it is a landmark and must not be called a home. True: Gaura rides a bull and Gauri a tortoise, both made of clay ([source](https://cgplaces.blogspot.com/2017/10/goura-gouri-worship-chhattisgarhi-festival-deepawali.html)). A board beside the road into the village says that Kuldeep Sahu lives in this village; a friend of theirs asked for it. It stands at least 25 m from every house on purpose: never move it to a house. To take it away, delete `board: [...]` from the Kurud region in `src/more.js`.
 
 ## Village traffic
 
@@ -276,7 +276,7 @@ The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of 
 
 `src/jubilee.js`, Bhilai map, place `jubilee`. Asked for by a player. **Real:** where the park is (Sector 6, on Central Avenue beside a stream) and its outline, from the open map data; that it has a fountain, a flower garden and shady trees (joharcg.com). **Made up:** the gate, the paths and beds, the play corner, the butterflies and the fountain show. A travel page that gives it a lake, a zoo and 225 acres describes the park of the same name in Jamshedpur, so none of that was used.
 
-What the player can do: swing (one push each time it goes forward), push the roundabout, go down the slide, find eight butterflies on foot, start the fountain show. The buttons appear by themselves near the play corner and the fountain; "जुबली पार्क" in the menu starts the butterfly hunt from anywhere on the map.
+What the player can do: swing (one push each time it goes forward), push the roundabout, go down the slide, find eight butterflies on foot, start the fountain show. The buttons appear by themselves near the play corner and the fountain; "Jubilee Park" in the menu starts the butterfly hunt from anywhere on the map.
 
 ## Fair
 
@@ -334,3 +334,7 @@ Our own, with the second name छत्तीसगढ़िया सफर bel
 ## Food carts
 
 `crush()` in `src/loose.js`: a vehicle faster than 2.4 m/s flattens a food cart (`thela`), its load, boards and wheels fly as loose things. Vehicles of friends do it too, on each player's own screen. The flat cart lies there until the player is 170 m away. Only pure white parts of a loose thing take the colour of the piece (`paintOnly`).
+
+## Words on buttons
+
+Buttons and menu controls are in English first, with a small Chhattisgarhi line under it where there is room (asked for on 27 December 2026). Names of places, signs, what people say, temple words and the game's name stay in Chhattisgarhi. `mBtn(do, value, chhattisgarhi, english)` in `main.js` puts the two in that order.

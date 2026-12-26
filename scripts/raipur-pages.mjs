@@ -137,7 +137,7 @@ export function raipurPages({ layout }) {
     ["Take the train", `${STATIONS} real railway stations from Dongargarh to Raipur, Bhatapara and Bilaspur, with branches to Balod and Dalli Rajhara, Rajim, Kurud and Belgahna, on the real tracks, with level crossings and boards for the next train. The times are made up`]
   ], "You can", "For example")}
   <h2 id="start">How to start</h2>
-  <ol><li>Open <a href="${PLAY}">belvoid.com/raipur</a> in Chrome, Safari or another current browser.</li><li>Wait for the map to load, then tap सहर घूमव (free drive) or choose a job.</li><li>To visit another city, choose it in the menu or drive over the edge of the map.</li></ol>
+  <ol><li>Open <a href="${PLAY}">belvoid.com/raipur</a> in Chrome, Safari or another current browser.</li><li>Wait for the map to load, then tap Free drive or choose a job.</li><li>To visit another city, choose it in the menu or drive over the edge of the map.</li></ol>
   <p>On a phone, use the steering pad on the left and the pedals on the right. If the link opened inside Instagram, open it in your browser to get the full screen.</p>
   ${table([["W A S D or arrow keys", "Drive"], ["Space", "Drift"], ["F", "Change vehicle"], ["C", "Camera"], ["T", "Time of day and weather"], ["M", "Map"], ["G", "Photo"], ["H", "Horn"], ["N", "Radio"]], "Key on a computer", "What it does")}
 </div></section>
@@ -168,7 +168,7 @@ export function raipurPages({ layout }) {
   <p>बुधारू या सुकवारो को चुनें और कार, बाइक, साइकिल, ऑटो, जीप, बस, ट्रक या ट्रैक्टर से जहाँ मन करे जाएँ। छत्तीसगढ़ी में रइपुरिहा का मतलब है रायपुर का रहने वाला।</p>
   <ul><li><strong>काम:</strong> फरा-चीला पहुँचाना, ऑटो की सवारी, सिटी बस, एम्बुलेंस और अख़बार फेंकना</li><li><strong>दौड़:</strong> एक चौक से दूसरे चौक तक, मेट्रो से, पुलिस से बचकर, और रोज़ की एक दौड़ जो सबके लिए एक जैसी होती है</li><li><strong>खेल:</strong> गली क्रिकेट, गुपचुप, फुग्गा, करमा नाच, खेत की जुताई और तालाब में नाव</li><li><strong>घूमना:</strong> दिन, शाम, रात, बारिश या कोहरा, फ़ोटो, मेला, हफ़्ता बाज़ार, काल्पनिक मेट्रो और बुलेट ट्रेन</li><li><strong>रेलगाड़ी:</strong> राजनांदगांव से रायपुर, भाटापारा और बिलासपुर तक, और राजिम, कुरूद व बेलगहना की ओर, असली पटरियों पर ${STATIONS} असली स्टेशन। गाड़ियों का समय काल्पनिक है</li></ul>
   <h2 id="kaise">कैसे खेलें</h2>
-  <ol><li>Chrome, Safari या किसी नए ब्राउज़र में <a href="${PLAY}">belvoid.com/raipur</a> खोलें।</li><li>नक्शा लोड होने दें, फिर “सहर घूमव” दबाएँ या कोई काम चुनें।</li><li>दूसरे शहर जाने के लिए मेनू से शहर चुनें, या सड़क से नक्शे के किनारे के पार निकल जाएँ।</li></ol>
+  <ol><li>Chrome, Safari या किसी नए ब्राउज़र में <a href="${PLAY}">belvoid.com/raipur</a> खोलें।</li><li>नक्शा लोड होने दें, फिर “Free drive” दबाएँ या कोई काम चुनें।</li><li>दूसरे शहर जाने के लिए मेनू से शहर चुनें, या सड़क से नक्शे के किनारे के पार निकल जाएँ।</li></ol>
   <p>फ़ोन पर बाईं ओर मोड़ने का पैड है और दाईं ओर ब्रेक और रेस। लिंक Instagram के अंदर खुला हो तो पूरी स्क्रीन के लिए उसे अपने ब्राउज़र में खोलें।</p>
 </div></section>
 <section class="tint"><div class="wrap"><div class="sec-head"><h2 id="kahan">कहाँ-कहाँ जा सकते हैं</h2><p class="lead">${MAPS.length} नक्शे हैं, सब सड़क से जुड़े हुए। मेट्रो सब में है, रेल ज़्यादातर में। नाम दबाएँ, गेम वहीं खुलेगा।</p></div>
