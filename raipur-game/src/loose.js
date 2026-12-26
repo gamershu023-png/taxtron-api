@@ -2,7 +2,7 @@
 // Every one is a box with weight that falls, tumbles, slides and comes to rest. What stands where is made up, not map data.
 import * as THREE from 'three';
 import { MB, rgb } from './geo.js';
-import { SPEC, vehicleGeo } from './models.js';
+import { SPEC, thelaGeo, vehicleGeo } from './models.js';
 
 const WEIGHT = { cycle: 90, bike: 190, auto: 450, erick: 380, car: 1000, suv: 1600, jeep: 1300, tractor: 2200, police: 1600, ambulance: 2300, bus: 9000, truck: 8000, bela: 700 };
 const GY = rgb('#8d9499'), WT = rgb('#f2f0ea'), DK = rgb('#23262a'), OR = rgb('#e8611c'), RED = rgb('#c4342b'), TERRA = rgb('#b5563a'), TER2 = rgb('#8f4029');
@@ -16,6 +16,8 @@ const KIND = {
   tyre: [.31, .1, .31, 9, .45, (m) => { for (let i = 0; i < 14; i++) { const a = i * .4488 - .04, b = a + .53; m.rod([Math.sin(a) * .23, .1, Math.cos(a) * .23], [Math.sin(b) * .23, .1, Math.cos(b) * .23], .1, DK, .1, 7); } }],
   can: [.14, .24, .14, 4, .3, (m) => { const c = rgb('#7fb6d6'); m.cyl(0, 0, 0, .14, .36, c, 12); m.cyl(0, .36, 0, .14, .07, rgb('#a8d2e6'), 12, 'y', .05); m.cyl(0, .42, 0, .05, .06, rgb('#2f5f9e'), 8); for (const y of [.08, .18, .28]) m.cyl(0, y, 0, .147, .02, rgb('#a8d2e6'), 12); }],
   gate: [.75, .5, .16, 15, .15, (m) => { for (const s of [-1, 1]) { m.box(s * .6, 0, 0, .07, .95, .07, GY, 0, 1, 1, true); m.box(s * .6, 0, 0, .1, .05, .5, DK, 0, 1, 1, true); } for (const y of [.42, .72]) for (let i = 0; i < 6; i++) m.box((i - 2.5) * .25, y, 0, .25, .2, .06, i % 2 ? WT : RED, 0, 1, 1, true); }],
+  veg: [.075, .07, .075, .3, .42, (m) => m.ball(0, .07, 0, .08, .075, .08, [1, 1, 1], [1, 1, 1], 8, 5)],
+  plank: [.55, .03, .09, 3, .2, (m) => m.box(0, 0, 0, 1.1, .05, .18, [1, 1, 1], 0, 1, 1, true)],
   ball: [.17, .17, .17, .6, .68, (m) => { m.ball(0, .17, 0, .17, .17, .17, WT, WT, 12, 8); for (const [x, y, z] of [[0, 1, 0], [0, -1, 0], [.9, .4, 0], [-.9, .4, 0], [0, .4, .9], [0, .4, -.9], [.6, -.45, .65], [-.6, -.45, -.65], [.65, -.45, -.6], [-.65, -.45, .6]]) m.ball(x * .135, .17 + y * .135, z * .135, .055, .055, .055, DK, DK, 6, 4); }],
 };
 for (const [k, h] of [['bike', .52], ['auto', .75], ['car', .66], ['suv', .74]]) KIND[k] = [SPEC[k].hw * .92, h, SPEC[k].hl * .95, WEIGHT[k] * .9, .12, null];
@@ -39,6 +41,7 @@ export class Loose {
   constructor(world, scene, lite) {
     this.w = world; this.b = []; this.sets = new Map(); this.humps = []; this.t = 0; this.most = lite > 1 ? 5 : lite ? 8 : 16; this.cand = []; this.m = {};
     for (const k in KIND) { let g; const V = !KIND[k][5]; if (V) g = vehicleGeo(k, true, true); else { const m = new MB(); KIND[k][5](m); g = m.geo(); } const n = V ? 14 : 70, o = new THREE.InstancedMesh(g, V ? world.shiny : world.plain, n); o.frustumCulled = false; o.count = 0; o.castShadow = world.q.shadow > 0; o.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(o); this.m[k] = o; }
+    this.flat = []; { const o = this.fm = new THREE.InstancedMesh(thelaGeo(), world.plain, 10); o.frustumCulled = false; o.count = 0; o.receiveShadow = true; scene.add(o); }
     const h = new MB(), Y = rgb('#e8b820'); for (let i = 0; i < 12; i++) { const c = i % 2 ? Y : DK; h.box((i - 5.5) / 12, 0, 0, 1 / 12, .05, 1.1, c, 0, 1, .8); h.box((i - 5.5) / 12, .05, 0, 1 / 12, .045, .86, c, 0, 1, .5); } this.hm = new THREE.InstancedMesh(h.geo(), world.plain, 40); this.hm.frustumCulled = false; this.hm.count = 0; this.hm.receiveShadow = true; scene.add(this.hm);
   }
   body(k, x, y, z, h, col, set) { const [a, b, c, m, e] = KIND[k], o = { k, a, b, c, m, e, I: (a * a + b * b + c * c) * .3, x, y: y + b, z, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, q: new THREE.Quaternion().setFromAxisAngle(UP, h), col: col || ONE, set, rest: 9, r: Math.min(a, c), l: Math.max(0, c - a) }; this.b.push(o); return o; }
@@ -62,13 +65,19 @@ export class Loose {
     for (const [id, set] of this.sets) if (!keep.has(id)) { if (set.some((o) => Math.hypot(o.x - P.x, o.z - P.z) < 125)) continue; this.sets.delete(id); this.b = this.b.filter((o) => o.set !== set); }
     this.b = this.b.filter((o) => o.set || Math.hypot(o.x - P.x, o.z - P.z) < 170); this.t0 = 1;
     hump.sort((a, b) => a[0] - b[0]); this.humps = hump.slice(0, 40); this.humps.forEach(([, q, e], i) => { Q.setFromAxisAngle(UP, Math.atan2(q[2], q[3])); M4.compose(OF.set(q[0], q[4] + .07, q[1]), Q, SC.set(e.w - .3, 1, 1)); this.hm.setMatrixAt(i, M4); }); SC.set(1, 1, 1); this.hm.count = this.humps.length; this.hm.instanceMatrix.needsUpdate = true;
-    this.cand.length = 0; for (const c of W.chunks.values()) if (Math.abs(c.cx - P.x) < 160 && Math.abs(c.cz - P.z) < 160) for (const i of c.items) if (i.solid && !i.gone && KIND[i.t] && Math.hypot(i.x - P.x, i.z - P.z) < 60) this.cand.push(i);
+    this.cand.length = 0; for (const c of W.chunks.values()) if (Math.abs(c.cx - P.x) < 160 && Math.abs(c.cz - P.z) < 160) for (const i of c.items) if (i.solid && !i.gone && (KIND[i.t] || i.t === 'thela') && Math.hypot(i.x - P.x, i.z - P.z) < 60) this.cand.push(i);
   }
   /** Before the player moves: a parked bike or car that is about to be hit stops being a wall and becomes a loose thing. */
-  ahead(P, dt) {
+  ahead(P, dt, ev) {
     if (P.onFoot || P.speed < 2.4) return false; let any = false; const x = P.x + P.vx * dt, z = P.z + P.vz * dt;
-    for (const i of this.cand) { if (i.gone || P.y > 1) continue; const K = KIND[i.t]; if (!touch(x, z, P.h, P.S.hw + .3, P.S.hl + .3, i.x, i.z, Math.min(K[0], K[2]) + .25) && !touch(x, z, P.h, P.S.hw + .2, P.S.hl + .2, i.x, i.z, K[2])) continue; i.gone = true; any = true; for (const l of i.solid.in) { const k = l.indexOf(i.solid); if (k >= 0) l.splice(k, 1); } this.body(i.t, i.x, i.y + .02, i.z, i.a, i.col, null).rest = 0; if (this.b.length > 130) { const f = this.b.findIndex((o) => !o.set); if (f >= 0) this.b.splice(f, 1); } }
+    for (const i of this.cand) { if (i.gone || P.y > 1) continue; if (i.t === 'thela') { if (touch(x, z, P.h, P.S.hw, P.S.hl, i.x, i.z, .85)) { this.crush(i, P.vx, P.vz); const k = 1 - Math.min(.25, 180 / (WEIGHT[P.type] || 1000)); P.vx *= k; P.vz *= k; ev?.cart?.(P.speed); any = true; } continue; } const K = KIND[i.t]; if (!touch(x, z, P.h, P.S.hw + .3, P.S.hl + .3, i.x, i.z, Math.min(K[0], K[2]) + .25) && !touch(x, z, P.h, P.S.hw + .2, P.S.hl + .2, i.x, i.z, K[2])) continue; i.gone = true; any = true; for (const l of i.solid.in) { const k = l.indexOf(i.solid); if (k >= 0) l.splice(k, 1); } this.body(i.t, i.x, i.y + .02, i.z, i.a, i.col, null).rest = 0; if (this.b.length > 130) { const f = this.b.findIndex((o) => !o.set); if (f >= 0) this.b.splice(f, 1); } }
     return any;
+  }
+  /** A food cart under a car: it goes down flat, and what was on it flies. The man has jumped aside; nobody is hurt in this game. */
+  crush(i, vx, vz) {
+    i.gone = true; for (const l of i.solid.in) { const k = l.indexOf(i.solid); if (k >= 0) l.splice(k, 1); } if (this.flat.length > 9) this.flat.shift(); this.flat.push({ i, t: 0, y: this.w.height(i.x, i.z, 0) }); const v = Math.min(14, Math.hypot(vx, vz)), C = ['#e8b53a', '#d9682c', '#7fae3d', '#c93b32', '#f0e3c0'].map(rgb), R = Math.random;
+    const fly = (k, y, col, f) => { const o = this.body(k, i.x + (R() - .5) * .9, i.y + y, i.z + (R() - .5) * 1.4, R() * 6, col, null); o.rest = 0; o.vx = vx * f + (R() - .5) * v * .45; o.vz = vz * f + (R() - .5) * v * .45; o.vy = 1.5 + R() * (1.5 + v * .22); o.wx = (R() - .5) * 14; o.wy = (R() - .5) * 8; o.wz = (R() - .5) * 14; };
+    for (let n = 0; n < 16; n++) fly('veg', .9 + R() * .3, C[n % 5], .3 + R() * .6); for (let n = 0; n < 5; n++) fly('plank', .7, rgb(n % 2 ? '#9a6a3c' : '#c23a2a'), n * .12); for (const f of [.1, .3, .7]) fly('tyre', .5, ONE, f); while (this.b.length > 130) { const f = this.b.findIndex((o) => !o.set); if (f < 0) break; this.b.splice(f, 1); }
   }
   /** A vehicle or a person against one thing. `M`: weight; true when it hit. */
   push(o, v, M, ev) {
@@ -107,6 +116,9 @@ export class Loose {
     // Two loose things push each other apart and pass their speed on.
     const L = this.b; for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.rest >= 9) continue; for (const o of L) { if (o === p || (o.rest < 9 && o.x < p.x)) continue; const dx = o.x - p.x, dy = o.y - p.y, dz = o.z - p.z, rr = (p.r + p.b + o.r + o.b) * .5; if (Math.abs(dx) > rr || Math.abs(dz) > rr || Math.abs(dy) > p.b + o.b) continue; const l = Math.hypot(dx, dy, dz) || .01; if (l >= rr) continue; const nx = dx / l, ny = dy / l, nz = dz / l, vn = (p.vx - o.vx) * nx + (p.vy - o.vy) * ny + (p.vz - o.vz) * nz; if (o.rest >= 9 && vn < .7) continue; this.wake(o); const k = p.m / (p.m + o.m), s = (rr - l) * .3; o.x += nx * s * k; o.z += nz * s * k; p.x -= nx * s * (1 - k); p.z -= nz * s * (1 - k); if (vn > 0) { const j = 1.2 * vn; o.vx += nx * j * k; o.vy += ny * j * k; o.vz += nz * j * k; p.vx -= nx * j * (1 - k); p.vy -= ny * j * (1 - k); p.vz -= nz * j * (1 - k); } } }
     if (P.road && !P.onFoot && P.road.e.hump !== undefined) { const e = P.road.e, s = P.road.s - e.hump; if (this.he === e && this.hs * s < 0 && Math.abs(s - this.hs) < 4 && P.y < .6) { const v = Math.abs(P.vf); P.hv = (P.hv || 0) + Math.min(1.5, v * .12); P.pv = (P.pv || 0) - Math.min(.9, v * .06) * Math.sign(P.vf); if (v > 12.5 && !(P.vy > 0)) { P.y += .34; P.vy = Math.min(4.6, v * .17); } if (v > 5) ev.hump?.(v); } this.he = e; this.hs = s; } else this.he = null;
+    for (const f of friends) if (Math.abs(f.v) > 2.4) for (const i of this.cand) if (i.t === 'thela' && !i.gone && touch(f.x, f.z, f.h, f.S.hw, f.S.hl, i.x, i.z, .85)) this.crush(i, Math.sin(f.h) * f.v, Math.cos(f.h) * f.v);
+    this.flat = this.flat.filter((q) => (q.t += dt) < 1 || Math.hypot(q.i.x - P.x, q.i.z - P.z) < 170); this.fm.count = this.flat.length; this.fm.visible = this.flat.length > 0;
+    if (this.fm.visible) { this.flat.forEach((q, n) => { const k = Math.min(1, q.t / .2), y = 1 - .93 * k * k + (q.t > .2 ? Math.max(0, .5 - q.t) * .12 * Math.abs(Math.sin(q.t * 22)) : 0), w = 1 + .28 * k; Q.setFromAxisAngle(UP, q.i.a + k * .25); M4.compose(OF.set(q.i.x, q.y + .035, q.i.z), Q, SC.set(w, y, w * .94)); this.fm.setMatrixAt(n, M4); }); SC.set(1, 1, 1); this.fm.instanceMatrix.needsUpdate = true; }
     this.draw(P);
   }
   draw(P) {
