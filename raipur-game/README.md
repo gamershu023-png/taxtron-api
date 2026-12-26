@@ -264,3 +264,10 @@ Our own, with the second name छत्तीसगढ़िया सफर bel
 ## On the home screen
 
 `src/app.webmanifest` and the two icons let a phone keep the game like an app (only in the site's own copy). Chrome tells `boot.js` when that is possible; the menu then shows a button for it. On an iPhone it is Share, then Add to Home Screen; Safari has no button for this, and the game starts there with its own, empty progress.
+
+## Prettier streets, the map under the fingers, games at places
+
+- `src/bloom.js`: `avenue()` plants rows along roads (each street has its own pair of trees, picked from its name), bougainvillea and benches between them; `porch()` puts rangoli and pots in front of houses, `mural()` a painting of dancers on side walls, `Flutter` butterflies near shrubs. `median()` in `modern.js` now also plants towns. `earth()` in `geo.js` mixes grass into the open ground; on phones the ground picture is only tinted. All of it is placed by chance. After changes compare triangles on `q=mid`: pots and paintings are inside every house square, so a few triangles more there cost a lot.
+- `src/mapview.js`: drag, pinch, wheel, double tap, keys for the big map and the map of all maps. `paintFull()` in `main.js` paints one window; `fullMap.v` is `[left, top, scale]` of the last picture. Close up it draws the houses. The chips (`lay`, kept on the device) hide kinds of places.
+- `src/fun.js`: stalls and five kinds of games. `SPOTS` says which game stands at which place of a map; every map has its own list, and a map without one has no stalls. A new game is a class with `step, draw, down, key, top` and `over`, `n` when it ends; add it to `GAMES` and `make()`. The stalls are made up. Questions of the quiz: facts from school books only, the right answer first.
+

@@ -79,12 +79,13 @@ export class Modern {
 }
 
 // ----- streets of the planned city, called by world.js for each piece of road -----
-const HEDGE = [rgb('#4f8a37'), rgb('#3f6f2c')], BLOOM = ['#e85fa0', '#f2b91d', '#f7f2e6', '#e0342b'].map(rgb);
+const HEDGE = [rgb('#4d7a38'), rgb('#406630')], BLOOM = ['#e85fa0', '#f2b91d', '#f7f2e6', '#e0342b'].map(rgb);
 /** Grass, hedge, flowers and palms between the two roadways, and once in a while a smart bus shelter or a solar tree. */
 export function median(W, e, i, c, P, dx, dz, every) {
-  const Rx = -dz, Rz = dx, w = e.w / 2, a = Math.atan2(dx, dz); every(8, (x, z, s) => {
-    if (s < 12 || s > e.len - 12) return; let gap = 0, tw = null; for (let o = 2; o <= 26; o += 2) { const n = W.nearest(x + Rx * (w + o), z + Rz * (w + o), 5, 3); if (n && n.e !== e && n.d < n.e.w / 2 + 1) { if (n.dx * dx + n.dz * dz < -.7) { gap = o - 1; tw = n.e; } break; } } if (!tw) { const X = x + Rx * (w + 1.6), Z = z + Rz * (w + 1.6); if (W.free(X, Z, 1, .3)) { P.box(X, 0, Z, 1.1, .7, 7.4, HEDGE[(s / 8 | 0) % 2], a, .94, .99); for (let k = -1; k <= 1; k++) P.box(X + Rx * 1.3 + dx * k * 2.4, .02, Z + Rz * 1.3 + dz * k * 2.4, 1, .42, 2, BLOOM[((s / 8 | 0) + k + 1) % 4], a, .7, .85); } return; } if (gap < 1.5 || tw.id < e.id) return; /* one of the two roadways plants it */ const o = w + gap / 2, X = x + Rx * o, Z = z + Rz * o;
+  const Rx = -dz, Rz = dx, w = e.w / 2, a = Math.atan2(dx, dz), spots = W.places.filter((p) => !p.kind && Math.hypot(p.x - c.cx, p.z - c.cz) < 200); every(8, (x, z, s) => {
+    if (s < 12 || s > e.len - 12 || spots.some((p) => Math.hypot(p.x - x, p.z - z) < 34)) return; let gap = 0, tw = null; for (let o = 2; o <= 26; o += 2) { const n = W.nearest(x + Rx * (w + o), z + Rz * (w + o), 5, 3); if (n && n.e !== e && n.d < n.e.w / 2 + 1) { if (n.dx * dx + n.dz * dz < -.7) { gap = o - 1; tw = n.e; } break; } } if (!tw) { const X = x + Rx * (w + 1.6), Z = z + Rz * (w + 1.6); if (W.free(X, Z, 1, .3)) { P.box(X, 0, Z, 1.1, .7, 7.4, HEDGE[(s / 8 | 0) % 2], a, .94, .99); for (let k = -1; k <= 1; k++) P.box(X + Rx * 1.3 + dx * k * 2.4, .02, Z + Rz * 1.3 + dz * k * 2.4, 1, .42, 2, BLOOM[((s / 8 | 0) + k + 1) % 4], a, .7, .85); } return; } if (gap < 1.5 || tw.id < e.id) return; /* one of the two roadways plants it */ const o = w + gap / 2, X = x + Rx * o, Z = z + Rz * o;
     const H = gap > 5 ? [-gap / 2 + 1, gap / 2 - 1] : [0]; for (const q of H) P.box(X + Rx * q, 0, Z + Rz * q, .9, .75, 7.4, HEDGE[(s / 8 | 0) % 2], a, .94, .99); if (gap > 3) for (let k = -1; k <= 1; k++) { const X1 = X + dx * k * 2.4, Z1 = Z + dz * k * 2.4; P.box(X1, .02, Z1, 1.5, .3, 1.9, HEDGE[1], a, .9, .9); P.box(X1, .3, Z1, 1.4, .18, 1.8, BLOOM[((s / 8 | 0) + k + 1) % 4], a, .7, .8); }
+    if (!planned(W, x, z)) W.place(c, (s / 8 | 0) % 2 ? 'fl' : 'bush', X, Z, s, .8, .25);
     if ((s / 8 | 0) % 3 === 0 && !W.deck?.(X, Z)) { W.place(c, (s / 24 | 0) % 2 ? 't2' : 't1', X + dx * 4, Z + dz * 4, s, .8); c.solids.push(W.solid(X + dx * 4, Z + dz * 4, .25)); }
   }, 4);
   every(260, (x, z, s) => { if (s < 40 || s > e.len - 40) return; const o = w + 6.2, X = x - Rx * o, Z = z - Rz * o; if (!W.free(X, Z, 2.6, .5)) return; const b = (u, y, q, bw, h, d, col) => P.box(X + dx * u - Rx * q, y, Z + dz * u - Rz * q, d, h, bw, col, a);
