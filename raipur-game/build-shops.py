@@ -8,7 +8,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point, box
 from shapely.affinity import rotate, translate
 SRC, OUT, ID = sys.argv[1:4]; M = json.load(open(f'{OUT}/map.json')); HX, HZ, CH, nx, nz = (M[k] for k in ('hx', 'hz', 'ch', 'nx', 'nz')); WIDE = 'rel' in M
-GAP = 170; DENSE = {'bhilai': [(81.3035, 21.1795, 81.3130, 21.1950)]}  # HUDCO, ward 70 (asked for by players): lon/lat boxes where shops on the lanes count too, 45 m apart
+GAP = 170; DENSE = {'bhilai': [(81.3035, 21.1795, 81.3130, 21.1950), (81.3515, 21.2090, 81.3640, 21.2225)]}  # HUDCO, ward 70, and Ramnagar (asked for by players): lon/lat boxes where shops on the lanes count too, 45 m apart
 # GAP: metres between two shops: with both sides of a road and listings missing here and there that makes up to about three to a kilometre and side
 TYPE = {}
 for t, l in {'food': 'restaurant casual_eatery fast_food_restaurant food_and_drink cafe coffee_shop non_alcoholic_beverage_venue smoothie_juice_bar', 'sweet': 'food_and_beverage_store convenience_store', 'cloth': 'fashion_and_apparel_store', 'tech': 'electronics_store telecommunications_service', 'med': 'pharmacy_and_drug_store', 'home': 'hardware_home_and_garden_store', 'fuel': 'gas_station fueling_station', 'bank': 'bank_or_credit_union', 'book': 'books_music_and_video_store printing_service', 'auto': 'auto_dealer vehicle_dealer vehicle_parts_store automotive_service', 'shop': 'shopping department_store warehouse_club_store flowers_and_gifts_store toys_and_games_store sporting_goods_store specialty_store arts_crafts_and_hobby_store personal_care_and_beauty_store', 'stay': 'hotel lodging', 'show': 'movie_theater shopping_mall', 'farm': 'agricultural_service animal_and_pet_store'}.items():
