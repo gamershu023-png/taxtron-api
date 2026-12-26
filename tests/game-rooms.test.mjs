@@ -7,7 +7,9 @@ const saved = new Map(); let n = 0, reads = 0;
 const ref = (id) => ({ id, async get() { reads++; return { exists: saved.has(id), data: () => structuredClone(saved.get(id)) }; }, async set(d, o) { saved.set(id, o?.merge ? { ...saved.get(id), ...d } : d); }, async delete() { saved.delete(id); } });
 const _adminDb = { runTransaction() { throw new Error("no hashed IP address may be saved"); }, collection(c) { assert.equal(c, "game_rooms"); return { doc: ref, where: (f, op, v) => ({ limit: (k) => ({ get: async () => ({ docs: [...saved].filter(([, d]) => (f in d) && (op === "==" ? d[f] === v : d[f] < v)).slice(0, k).map(([id, d]) => ({ ref: ref(id), data: () => structuredClone(d) })) }) }) }) }; } };
 const now = Date.parse("2026-12-26T10:00:00Z"), HOUR = 3600e3;
+const word = (c) => String(++n + 1e5).replace(/[01]/g, "Z").padStart(20, c), rooms = () => [...saved.keys()].filter((k) => !k.startsWith("w_")).length;
 async function call(body, { origin = "https://belvoid.com", ip = `10.2.0.${n++ & 255}`, at = now, via } = {}) {
+  if (body?.do === "open" && !body.lan && !("code" in body) && !("who" in body)) body = { ...body, who: word("A") };
   const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(d) { this.body = d; return this; }, end() { return this; } }, req = { method: "POST", url: "/api/game-room", query: { action: "room" }, body, headers: { origin, "x-forwarded-for": ip }, _adminDb };
   await (via ? via(req, res) : handleGameRoom(req, body, res, { now: at })); return res;
 }
@@ -15,13 +17,13 @@ const sdp = (x) => `v=0\r\no=- ${x} 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=grou
 
 // A room is made, a player asks, the maker answers, the player picks the answer up once.
 const { code, key } = (await call({ do: "open" }, { via: handler })).body; assert.match(code, /^[2-9A-HJ-NP-Z]{6}$/); assert.match(key, /^[2-9A-HJ-NP-Z]{20}$/); saved.clear();
-const R = (await call({ do: "open" })).body, A = { code: R.code, key: R.key }; assert.ok(!JSON.stringify([...saved]).includes(R.key) && !JSON.stringify([...saved]).includes(R.code), "code and key are not stored");
+const R = (await call({ do: "open" })).body, { left, until } = R, A = { code: R.code, key: R.key }; assert.ok(!JSON.stringify([...saved]).includes(R.key) && !JSON.stringify([...saved]).includes(R.code), "code and key are not stored");
 assert.deepEqual((await call({ do: "wait", ...A, since: 0 })).body, { asks: [], since: 0 });
 const { id } = (await call({ do: "ask", code: R.code, o: sdp(1) })).body; assert.deepEqual((await call({ do: "look", code: R.code, id })).body, {});
 const w = (await call({ do: "wait", ...A, since: 0 })).body; assert.deepEqual(w.asks, [{ id, o: sdp(1) }]);
 reads = 0; assert.deepEqual((await call({ do: "wait", ...A, since: w.since })).body.asks, []); assert.equal(reads, 1, "waiting costs one read when nobody is new");
 assert.equal((await call({ do: "say", ...A, id, a: sdp(2) })).code, 200); assert.deepEqual((await call({ do: "wait", ...A })).body.asks, [], "an answered player is not listed again");
-assert.deepEqual((await call({ do: "look", code: R.code, id })).body, { a: sdp(2) }); assert.equal((await call({ do: "look", code: R.code, id })).code, 404); assert.equal(saved.size, 1, "the offer is gone after the answer is picked up");
+assert.deepEqual((await call({ do: "look", code: R.code, id })).body, { a: sdp(2) }); assert.equal((await call({ do: "look", code: R.code, id })).code, 404); assert.equal(rooms(), 1, "the offer is gone after the answer is picked up");
 const two = (await call({ do: "ask", code: R.code, o: sdp(3) }, { at: now })).body.id; assert.equal((await call({ do: "wait", ...A, since: w.since })).body.asks.length, 1, "two players in the same millisecond are both seen");
 await call({ do: "say", ...A, id: two, no: "full" }); assert.deepEqual((await call({ do: "look", code: R.code, id: two })).body, { no: "full" });
 
@@ -35,11 +37,15 @@ assert.equal((await call({ do: "drop" })).code, 400); assert.equal((await call(n
 assert.ok(isSdp(sdp(1))); for (const o of [null, 5, "", "hello", "v=0\r\n" + "x".repeat(100), sdp(1) + "x".repeat(8000), sdp(1) + "m=audio 9 RTP\r\n", sdp(1) + "\u0928", sdp(1) + "\u0000", { v: 0 }]) { assert.ok(!isSdp(o)); assert.equal((await call({ do: "ask", code: R.code, o })).code, 400); }
 for (let i = 0; i < 12; i++) assert.equal((await call({ do: "ask", code: R.code, o: sdp(i) })).code, 200); assert.equal((await call({ do: "ask", code: R.code, o: sdp(1) })).code, 429, "a room can't be flooded");
 
-// Time: rooms run out, the maker can renew (also after everything was swept), closing removes everything.
-assert.equal((await call({ do: "ask", code: R.code, o: sdp(1) }, { at: now + 3 * HOUR })).code, 404); assert.equal((await call({ do: "wait", ...A }, { at: now + 3 * HOUR })).code, 404);
-assert.deepEqual((await call({ do: "open", ...A }, { at: now + 3 * HOUR })).body, A); assert.equal((await call({ do: "ask", code: R.code, o: sdp(1) }, { at: now + 3 * HOUR })).code, 200, "old offers are swept, so there is room again");
-assert.equal((await call({ do: "close", ...A }, { at: now + 9 * HOUR })).code, 200); assert.equal(saved.size, 0, "nothing is left of a closed room"); assert.equal((await call({ do: "open", ...A })).code, 200);
-await call({ do: "open" }, { at: now + 5 * HOUR }); assert.equal(saved.size, 1, "rooms past their time are removed");
+// Time: an online room is its maker's for seven days, open while the maker plays, and can't be had for longer.
+const DAY = 24 * HOUR; assert.equal(left, 2); assert.equal(until, now + 7 * DAY); assert.equal((await call({ do: "ask", code: R.code, o: sdp(1) }, { at: now + 3 * HOUR })).body.code, "AWAY"); assert.equal((await call({ do: "wait", ...A }, { at: now + 3 * HOUR })).code, 200);
+assert.deepEqual((await call({ do: "open", ...A }, { at: now + 3 * HOUR })).body, { ...A, until }); assert.equal((await call({ do: "ask", code: R.code, o: sdp(1) }, { at: now + 3 * HOUR })).code, 200, "old offers are swept, so there is room again");
+assert.equal((await call({ do: "close", ...A, keep: true }, { at: now + 4 * HOUR })).code, 200); assert.equal(rooms(), 1, "no offers are left"); assert.equal((await call({ do: "ask", code: R.code, o: sdp(1) }, { at: now + 4 * HOUR })).body.code, "AWAY"); assert.deepEqual((await call({ do: "open", ...A }, { at: now + 6 * DAY })).body, { ...A, until }, "opened again on the sixth day, for no longer");
+assert.equal((await call({ do: "open", ...A }, { at: until + 1 })).code, 404); assert.equal((await call({ do: "open", ...A, lan: true }, { at: now })).code, 200); assert.equal((await call({ do: "close", ...A })).code, 200); assert.equal(rooms(), 0, "nothing is left of a closed room"); assert.equal((await call({ do: "open", ...A })).code, 404, "a code can't be made up");
+{ // Three servers in seven days for one device; same Wi-Fi without a limit.
+  saved.clear(); const who = word("B"), made = []; for (let i = 0; i < 3; i++) { const x = await call({ do: "open", who }, { at: now + i * DAY }); assert.equal(x.body.left, 2 - i); made.push(x.body); } const no = await call({ do: "open", who }, { at: now + 3 * DAY }); assert.equal(no.code, 429); assert.deepEqual([no.body.code, no.body.next], ["WEEK", now + 7 * DAY]); assert.ok(!JSON.stringify([...saved]).includes(who));
+  for (let i = 0; i < 5; i++) assert.equal((await call({ do: "open", lan: true, who })).code, 200); assert.equal((await call({ do: "open" })).body.left, 2, "others are not affected"); for (const m of made) assert.equal((await call({ do: "open", code: m.code, key: m.key }, { at: now + 3 * DAY })).code, 200); assert.equal((await call({ do: "open", who }, { at: now + 7 * DAY + 1 })).body.left, 0); for (const w of [undefined, "", "x".repeat(20), 5]) assert.equal((await call({ do: "open", who: w })).code, 400); saved.clear(); }
+await call({ do: "open" }, { at: now }); await call({ do: "open" }, { at: now + 8 * DAY }); assert.equal(rooms(), 1, "rooms past their time are removed");
 // Same Wi-Fi: codes of rooms behind the same address, nothing about others, no readable address, shorter life.
 saved.clear(); const H = "49.36.1.2", L = (await call({ do: "open", lan: true }, { ip: H })).body, near = async (ip, at) => (await call({ do: "near" }, { ip, at })).body.rooms;
 assert.deepEqual(await near(H), [L.code]); assert.deepEqual(await near("49.36.1.3"), []); assert.ok(!JSON.stringify([...saved]).includes(H)); await call({ do: "open" }, { ip: H }); assert.deepEqual(await near(H), [L.code], "online rooms are not listed");

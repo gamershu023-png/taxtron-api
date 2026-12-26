@@ -9,19 +9,23 @@
  *
  * ?room=CODE&key=KEY   the maker. Receives "+id", "-id" and "id|text"; sends "id|text", or "-id" to let somebody go.
  * ?room=CODE&id=ID     a friend, with the id that /api/game-room gave when asking to join. Sends and receives plain text.
+ * ?open=1              the open world, see game-open.js.
  */
 import { isAllowedOrigin } from "./cors.js";
 import { getAdminDb } from "./firebase-admin.js";
+import { openWorld } from "./game-open.js";
 import { roomOf } from "./game-rooms.js";
 import { clientIp } from "./security.js";
 
 const MAX_TEXT = 3000, PER_SECOND = 60, MAX_GUESTS = 6, MAX_SOCKETS = 400, MAX_PER_ADDRESS = 60, QUIET_MS = 60e3;
 
 /** Gives a WebSocketServer (package ws) the behaviour above. */
-export function relay(wss, { db = getAdminDb, quiet = QUIET_MS } = {}) {
+export function relay(wss, { db = getAdminDb, quiet = QUIET_MS, open = {} } = {}) {
+  const world = openWorld({ db, ...open });
   const makers = new Map(), addresses = new Map(); let sockets = 0;
   wss.on("connection", async (ws, req) => {
     const ip = clientIp(req), q = new URL(req.url, "http://x").searchParams, code = q.get("room"), id = q.get("id"), key = q.get("key"); let seen = Date.now(), n = 0, n0 = 0, room = null, ready = null, early = [];
+    if (q.get("open") === "1") return world.join(ws, req, ip, isAllowedOrigin(req.headers.origin) && sockets < MAX_SOCKETS);
     sockets++; addresses.set(ip, (addresses.get(ip) || 0) + 1); const clock = setInterval(() => { if (Date.now() - seen > quiet) ws.close(4408, "quiet"); }, Math.min(quiet, 10e3)); clock.unref?.();
     ws.on("error", () => {});
     ws.on("close", () => { clearInterval(clock); sockets--; const left = addresses.get(ip) - 1; left > 0 ? addresses.set(ip, left) : addresses.delete(ip); if (!room) return; if (key) { if (makers.get(room.id) === ws) makers.delete(room.id); for (const g of ws.guests.values()) g.close(4404, "maker gone"); } else { const m = makers.get(room.id); if (m?.guests.get(id) === ws) { m.guests.delete(id); m.send(`-${id}`); } } });
@@ -33,5 +37,5 @@ export function relay(wss, { db = getAdminDb, quiet = QUIET_MS } = {}) {
     else { const m = makers.get(found.id); if (!m || m.readyState !== 1) return ws.close(4404, "maker not here"); if (m.guests.size >= MAX_GUESTS || m.guests.has(id)) return ws.close(4429, "full"); room = found; m.guests.set(id, ws); m.send(`+${id}`); ready = (s) => { const k = makers.get(room.id); if (k?.readyState === 1 && k.bufferedAmount < 1e6) k.send(`${id}|${s}`); }; ws.send("ready"); }
     for (const s of early) ready(s); early = null;
   });
-  return { makers };
+  return { makers, world };
 }

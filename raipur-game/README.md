@@ -153,6 +153,14 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 - Positions go out about fifteen times a second (ten over our server) with the sender's clock in them. `move()` in `room.js` works out how the two clocks differ and how long a message was on its way; `where()` in `friends.js` carries the last position on along its bend for that time, and a difference melts away instead of jumping. Measured with 40 to 140 ms of delay: a friend is seen 0.4 m from the true place (2.5 m before).
 - Friends' vehicles push each other softly: every phone moves only its own player (`Loose.friendly`). No typed chat, no rooms with strangers, no photos: children play this. The privacy page says what is sent and kept: change both together.
 
+## Open world and own servers
+
+- Three ways to play together, all free: the open world (everybody, no code, up to 40), your own server (friends with the code, up to 6; three a week for each device, each open for seven days) and the same Wi-Fi (no limit).
+- Open world: `src/open.js` (`Open` is a `Room` whose friends are strangers) and `api/_lib/game-open.js`, on the same address as the relay with `?open=1`. Positions are 24 bytes, five times a second to players within 150 m, less often further away. Raise `V` and `VERSION` together when the bytes, the list of maps or the vehicles change.
+- Safety: no typed text gets in. The name is three numbers that pick from the lists in `open.js`; the server sends no address and no typed name. One shout in three seconds, strangers pass through each other, "Hide" removes a player for oneself, and four hides from different addresses remove them for everybody. Nobody is shown inside a house or temple.
+- Cost: the server counts memory, processor time and data in Firestore (`game_rooms/open-<day>`) and closes the open world for the rest of the day (India time) at `BELVOID_OPEN_CENTS` US cents, 20 by default, so at most about 6 dollars a month. Measured with test players: about 3 cents an hour with 10 players, up to 14 with 40. `BELVOID_OPEN_OFF=1` closes it.
+- Own servers: `on` in the room's document says until when it is open, `t` until when it belongs to its maker. The codes and keys are kept in the browser (`raftaar_srv`), the random number for the weekly count in `raftaar_dev`. Clearing the browser's data gives three new ones; that is accepted. Tests: `tests/game-open.test.mjs`, `tests/game-rooms.test.mjs`.
+
 ## Things that can be knocked about
 
 - `src/loose.js`: crates, cones, drums, boxes, pots, tyres, water cans, barriers and footballs beside the roads near the player, and the parked bikes, cars and autos. Each is a box with a weight that falls, tumbles, slides and comes to rest; resting things cost next to nothing. What stands where follows from the number of the road, so it is the same for everybody, and it is made up, not map data. Nothing is put within 38 m of a temple.

@@ -10,12 +10,13 @@ export const MAX = 6;
 /** Ready-made shouts instead of typed chat: children play this too. Only the number travels. */
 export const SHOUTS = [['जय जोहार!', 'Hello'], ['एती आवव!', 'Come here'], ['चलव!', "Let's go"], ['मोर पाछू आवव', 'Follow me'], ['दउड़ लगाबो?', 'Race?'], ['रुकव!', 'Wait'], ['बने हे!', 'Great'], ['हा हा हा!', 'Ha ha'], ['मैं जात हंव', 'I have to go']];
 const V = 2, ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }], LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const word = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => LETTERS[b & 31]).join(''), wait = (ms) => new Promise((r) => setTimeout(r, ms)), fail = (code) => Object.assign(new Error(code), { code });
+const word = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => LETTERS[b & 31]).join(''), WHY = { NO_ROOM: 'none', ROOMS_OFF: 'off', AWAY: 'away' }, wait = (ms) => new Promise((r) => setTimeout(r, ms)), fail = (code) => Object.assign(new Error(code), { code });
+export const newId = () => word(20);
 export const isCode = (c) => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{6}$/.test(c);
 export const canPlay = () => typeof RTCPeerConnection === 'function';
 
 /** Asks our server. No answer within 15 seconds counts as "did not work". */
-async function ask(o) {
+export async function ask(o) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 15e3);
   try { const r = await fetch('/api/game-room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o), signal: c.signal }), j = await r.json().catch(() => null); if (!r.ok || !j) throw fail(j?.code || 'NET'); return j; } catch (e) { throw e.code && typeof e.code === 'string' ? e : fail('NET'); } finally { clearTimeout(t); }
 }
@@ -31,7 +32,7 @@ export function state(d, maps) {
 /** Leaves only addresses inside the home network in a description. */
 export const homeOnly = (sdp) => sdp.split('\r\n').filter((l) => !l.startsWith('a=candidate:') || (/ typ host/.test(l) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|f[cde][0-9a-f]{2}:|[\w-]+\.local$)/i.test(l.split(' ')[4]))).join('\r\n');
 /** One message from a phone: not too many, not too long, and readable. */
-function take(l, s) { const t = performance.now(); if (t - (l.n0 || -1e9) > 1000) { l.n0 = t; l.n = 0; } if (++l.n > 150 || typeof s !== 'string' || s.length > 3000) return; l.seen = t; let m; try { m = JSON.parse(s); } catch { return; } if (!m || typeof m !== 'object') return;
+export function take(l, s) { const t = performance.now(); if (t - (l.n0 || -1e9) > 1000) { l.n0 = t; l.n = 0; } if (++l.n > 150 || typeof s !== 'string' || s.length > 3000) return; l.seen = t; let m; try { m = JSON.parse(s); } catch { return; } if (!m || typeof m !== 'object') return;
   // How long a message takes: the other phone sends the number straight back.
   if (m.k === 'q') { if (num(m.t, 1e11)) l.say({ k: 'a', t: m.t }); } else if (m.k === 'a') { const d = t - m.t; if (d >= 0 && d < 5000) l.rtt = l.rtt === undefined ? d : l.rtt + (Math.min(d, l.rtt * 3) - l.rtt) * .25; } else l.on.message(l, m); }
 
@@ -42,7 +43,7 @@ class Passed {
   quick(s) { const t = performance.now(); if (t - (this.q0 || 0) > 1000) { this.q0 = t; this.q = 0; } if (++this.q < 90) this.out(s); }
   end() { if (this.over) return; this.over = true; this.cut(); this.on.close(this); }
 }
-const socket = (q) => new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/game-relay?${new URLSearchParams(q)}`);
+export const socket = (q) => new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/game-relay?${new URLSearchParams(q)}`);
 
 /** One connection to one phone. `r` is the sure channel (names, shouts), `u` the quick one, where a lost position doesn't matter. */
 class Line {
@@ -66,7 +67,7 @@ class Line {
  * me(): {n, g, f}; now(): the state array to send, or null in the menu before the game.
  */
 export class Room {
-  constructor({ tell, me, now, name, maps }) { Object.assign(this, { tell, me, now, name, maps }); this.friends = new Map(); this.lines = new Set(); this.on = false; this.status = ''; this.run = 0; setInterval(() => this.beat(), 33); addEventListener('visibilitychange', () => { if (!document.hidden) this.hot = performance.now(); }); }
+  constructor({ tell, me, now, name, maps, who }) { Object.assign(this, { tell, me, now, name, maps, who }); this.friends = new Map(); this.lines = new Set(); this.on = false; this.status = ''; this.run = 0; setInterval(() => this.beat(), 33); addEventListener('visibilitychange', () => { if (!document.hidden) this.hot = performance.now(); }); }
   get count() { return this.on ? this.friends.size + 1 : 0; }
   keep() { try { if (this.on) sessionStorage.sang = JSON.stringify({ l: !!this.lan, c: this.code, k: this.key || '', i: this.id, s: this.secret, x: !!this.shut, r: !!this.far, t: Date.now() }); else sessionStorage.removeItem('sang'); } catch { /* no storage: the room ends with the page */ } }
   set(status) { this.status = status; this.tell('change'); }
@@ -74,12 +75,12 @@ export class Room {
 
   // ---------- making a room ----------
   async open(lan, old) {
-    if (this.busy) return; this.busy = true; if (!old) this.id = this.secret = this.out = null; this.set('wait'); try { const { code, key } = await ask({ do: 'open', lan: !!lan, ...(old && { code: old.code, key: old.key }) }); const run = this.start(code, key, lan); this.shut = !!old?.shut; this.opened = Date.now(); this.set('open'); this.keep(); this.listen(run); } catch (e) { if (old && e.code === 'NET') { this.busy = false; await wait(3000); if ((this.tries = (this.tries || 0) + 1) < 6) return this.open(lan, old); } this.on = false; this.keep(); this.set(e.code === 'ROOMS_OFF' ? 'off' : 'net'); } finally { this.busy = false; }
+    if (this.busy) return; this.busy = true; if (!old) this.id = this.secret = this.out = null; this.set('wait'); try { const { code, key, until } = await ask({ do: 'open', lan: !!lan, ...(old ? { code: old.code, key: old.key } : !lan && { who: this.who() }) }); this.until = until; const run = this.start(code, key, lan); this.shut = !!old?.shut; this.opened = Date.now(); this.set('open'); this.keep(); this.listen(run); } catch (e) { if (old && e.code === 'NET') { this.busy = false; await wait(3000); if ((this.tries = (this.tries || 0) + 1) < 6) return this.open(lan, old); } this.on = false; this.keep(); this.set({ ROOMS_OFF: 'off', WEEK: 'week', NO_ROOM: 'none' }[e.code] || 'net'); if (old && e.code === 'NO_ROOM') this.tell('ended', { code: old.code }); } finally { this.busy = false; }
   }
   /** Looks for new players: often while somebody may be on the way, seldom later. */
   async listen(run) {
     let since; while (run === this.run) {
-      try { if (Date.now() - this.opened > (this.lan ? 5e5 : 36e5)) { await ask({ do: 'open', lan: this.lan, code: this.code, key: this.key }); this.opened = Date.now(); } const w = await ask({ do: 'wait', code: this.code, key: this.key, since }); since = w.since; if (run !== this.run) return; for (const a of Array.isArray(w.asks) ? w.asks : []) this.admit(a, run); } catch (e) { if (run !== this.run) return; if (e.code === 'NO_ROOM') { this.opened = 0; since = undefined; } if (e.code === 'ROOMS_OFF') return; }
+      try { if (Date.now() - this.opened > (this.lan ? 5e5 : 36e5)) { await ask({ do: 'open', lan: this.lan, code: this.code, key: this.key }); this.opened = Date.now(); } const w = await ask({ do: 'wait', code: this.code, key: this.key, since }); since = w.since; if (run !== this.run) return; for (const a of Array.isArray(w.asks) ? w.asks : []) this.admit(a, run); } catch (e) { if (run !== this.run) return; if (e.code === 'NO_ROOM') { if (!this.lan) { this.tell('ended', { code: this.code }); this.leave(); this.set('none'); return; } this.opened = 0; since = undefined; } if (e.code === 'ROOMS_OFF') return; }
       const idle = performance.now() - this.hot; await wait(this.shut || this.count >= MAX ? 2e4 : idle < 18e4 ? 2000 : idle < 6e5 ? 8000 : 2e4);
     }
   }
@@ -109,7 +110,7 @@ export class Room {
     if (this.busy) return; this.busy = true; if (!again) { this.id = null; this.secret = null; this.far = false; } const run = again && this.on ? this.run : this.start(code, null, lan), ends = Date.now() + (again ? 15e4 : 9e4); this.busy = true; /* start() ends what was going on, and with it busy */ this.set(again ? 'back' : 'call');
     let why = 'nobody'; try {
       while (run === this.run && Date.now() < ends) {
-        const r = await this.knock(code, run); if (run !== this.run || r === 'in') return; why = r; if (['full', 'shut', 'off', 'lan'].includes(r) || (r === 'direct' && this.lan && !again) || (r === 'none' && !again)) break; await wait(r === 'nobody' ? 200 : 2500);
+        const r = await this.knock(code, run); if (run !== this.run || r === 'in') return; why = r; if (['full', 'shut', 'off', 'lan', 'away'].includes(r) || (r === 'direct' && this.lan && !again) || (r === 'none' && !again)) break; await wait(r === 'nobody' ? 200 : 2500);
       }
     } catch { why = 'net'; } finally { if (run === this.run) this.busy = false; }
     if (run === this.run) { this.stop(); this.set(why); }
@@ -121,12 +122,12 @@ export class Room {
   /** One try: leave an offer, wait for the answer, then wait until the phones have found each other. */
   async knock(code, run) {
     if (this.far && !this.lan) return this.viaServer(code, run); const l = this.line(), live = () => run === this.run && !l.over; let open; const up = new Promise((r) => { open = r; }); this.up = (x) => { if (x === l) open(true); }; const drop = (r) => { l.end(); return r; };
-    try { const o = await l.offer(); if (!live()) return drop('nobody'); const id = await this.request(code, o), t0 = Date.now(); let a = null; while (live() && Date.now() - t0 < 55e3) { await wait(Date.now() - t0 < 2e4 ? 900 : 2500); if (!live()) break; const r = await ask({ do: 'look', code, id }); if (r.no) return drop(r.no); if (r.a) { a = r.a; break; } if (Date.now() - t0 > 7000 && this.status === 'call') this.set('ring'); } if (!live()) return drop('nobody'); if (!a) return drop('nobody'); await l.pc.setRemoteDescription({ type: 'answer', sdp: a }); return await Promise.race([up, wait(this.lan ? 16e3 : 8e3)]) && !l.over ? 'in' : (drop('direct'), this.lan ? 'direct' : this.viaServer(code, run)); } catch (e) { return drop(e.code === 'NO_ROOM' ? 'none' : e.code === 'ROOMS_OFF' ? 'off' : 'net'); }
+    try { const o = await l.offer(); if (!live()) return drop('nobody'); const id = await this.request(code, o), t0 = Date.now(); let a = null; while (live() && Date.now() - t0 < 55e3) { await wait(Date.now() - t0 < 2e4 ? 900 : 2500); if (!live()) break; const r = await ask({ do: 'look', code, id }); if (r.no) return drop(r.no); if (r.a) { a = r.a; break; } if (Date.now() - t0 > 7000 && this.status === 'call') this.set('ring'); } if (!live()) return drop('nobody'); if (!a) return drop('nobody'); await l.pc.setRemoteDescription({ type: 'answer', sdp: a }); return await Promise.race([up, wait(this.lan ? 16e3 : 8e3)]) && !l.over ? 'in' : (drop('direct'), this.lan ? 'direct' : this.viaServer(code, run)); } catch (e) { return drop(WHY[e.code] || 'net'); }
   }
 
   /** The phones can't reach each other: ask again, now over our server. The room remembers it for the next map. */
   async viaServer(code, run) {
-    this.far = true; if (this.status === 'call' || this.status === 'ring') this.set('far'); try { const id = await this.request(code, 'relay'), t0 = Date.now(); while (run === this.run && Date.now() - t0 < 55e3) { await wait(1500); if (run !== this.run) break; const r = await ask({ do: 'look', code, id }); if (r.no) return r.no; if (r.a) return this.over(id, run); } return 'nobody'; } catch (e) { return e.code === 'NO_ROOM' ? 'none' : e.code === 'ROOMS_OFF' ? 'off' : 'net'; }
+    this.far = true; if (this.status === 'call' || this.status === 'ring') this.set('far'); try { const id = await this.request(code, 'relay'), t0 = Date.now(); while (run === this.run && Date.now() - t0 < 55e3) { await wait(1500); if (run !== this.run) break; const r = await ask({ do: 'look', code, id }); if (r.no) return r.no; if (r.a) return this.over(id, run); } return 'nobody'; } catch (e) { return WHY[e.code] || 'net'; }
   }
 
   // ---------- messages ----------
@@ -171,7 +172,7 @@ export class Room {
   remove(id) { const f = this.friends.get(id); if (!this.host || !f) return; (this.out ||= new Set()).add(f.secret); f.l.say({ k: 'out' }); setTimeout(() => f.l.end(), 300); this.door(true); }
   /** The page is about to open another map; the room goes on there. */
   hop() { if (!this.on) return; this.keep(); if (this.host) for (const f of this.friends.values()) f.l?.say({ k: 'brb' }); }
-  leave() { if (!this.on) return; if (this.host) { for (const f of this.friends.values()) f.l?.say({ k: 'end' }); ask({ do: 'close', code: this.code, key: this.key }).catch(() => {}); } else this.link?.say({ k: 'bye' }); this.run++; this.busy = false; this.on = false; this.keep(); const l = [...this.lines]; setTimeout(() => l.forEach((x) => x.end()), 300); this.friends.clear(); this.out = null; this.link = null; this.set(''); }
+  leave() { if (!this.on) return; if (this.host) { for (const f of this.friends.values()) f.l?.say({ k: 'end' }); ask({ do: 'close', code: this.code, key: this.key, keep: !this.lan }).catch(() => {}); } else this.link?.say({ k: 'bye' }); this.run++; this.busy = false; this.on = false; this.keep(); const l = [...this.lines]; setTimeout(() => l.forEach((x) => x.end()), 300); this.friends.clear(); this.out = null; this.link = null; this.set(''); }
   stop() { this.run++; this.busy = false; const was = this.on; this.on = false; this.link = null; for (const l of [...this.lines]) l.end(); for (const f of this.friends.values()) this.tell('out', { ...f, quiet: true }); this.friends.clear(); if (was) this.keep(); }
   /** Back in the room after the page opened another map (or was loaded again). */
   resume() { let a = null; try { a = JSON.parse(sessionStorage.sang || 'null'); } catch { /* no storage */ } if (!a || !isCode(a.c) || Date.now() - a.t > 72e5) return false; this.id = a.i; this.secret = a.s; this.on = true; this.lan = !!a.l; this.far = !!a.r; if (a.k) this.open(a.l, { code: a.c, key: a.k, shut: a.x }); else { this.run++; this.code = a.c; this.host = false; this.hot = performance.now(); this.join(a.c, a.l, true); } return true; }

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="hne" data-base="/guard/raipur/" data-v="3b99843ef3" data-game="game.js?v=e948cccc59">
+<html lang="hne" data-base="/guard/raipur/" data-v="3b99843ef3" data-game="game.js?v=6b90428e0c">
 <head>
 <meta charset="utf-8">
 <title>Raipur Game: free 3D driving on real roads | रइपुरिहा</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Raipuriha is a free 3D driving game on the real roads of Raipur, Bhilai, Durg, Dhamtari, Bilaspur and more. Play in the browser on a phone or PC, no download.">
 <meta name="theme-color" content="#1c1410">
-<link rel="preload" as="fetch" crossorigin href="/guard/raipur/game.js?v=e948cccc59">
-<link rel="stylesheet" href="/guard/raipur/game.css?v=7b160feea0">
+<link rel="preload" as="fetch" crossorigin href="/guard/raipur/game.js?v=6b90428e0c">
+<link rel="stylesheet" href="/guard/raipur/game.css?v=8776dbcd05">
 <style>#stuck{color:#1c1410;font-weight:700;visibility:hidden;animation:stuck 1s 12s forwards}@keyframes stuck{to{visibility:visible}}[data-boot] #stuck{display:none}</style>
 <link rel="canonical" href="https://belvoid.com/raipur">
 <link rel="icon" type="image/png" href="/guard/raipur/icon-192.png?v=1ecab91a66">
@@ -62,7 +62,7 @@
     <button class="foe" id="sangb" data-do="sang" hidden><b>संगवारी बलावत हे!</b><small>Your friend is calling. Tap to play together</small></button>
     <button class="foe" id="foe" data-do="job" hidden><b></b><small></small></button>
     <button class="main" data-do="free">सहर घूमव<small data-t="free">Free drive in Raipur</small></button>
-    <button class="mt sg" data-do="room"><b>संगवारी संग खेलव</b><small>Play with friends: online or on the same Wi-Fi</small></button>
+    <button class="mt sg" data-do="room"><b>सब संग खेलव</b><small>Play together: open world, own server or same Wi-Fi. Free</small></button>
     <p class="fine" id="app" hidden>पूरा स्क्रीन बर: ऊपर <b>⋮</b> या <b>…</b> ला दबावव अउ ब्राउज़र म खोलव। <span lang="en">For the full screen, tap ⋮ or … above and open this page in your browser.</span></p>
     <div class="areas" id="areas1"></div>
     <div class="jobs">
@@ -98,7 +98,7 @@
   <div class="card">
     <h2>का करना हे?</h2>
     <button class="main" data-do="close">खेल चालू रखव</button>
-    <button class="mt sg" data-do="room"><b>संगवारी संग खेलव</b><small>Play with friends: online or on the same Wi-Fi</small></button>
+    <button class="mt sg" data-do="room"><b>सब संग खेलव</b><small>Play together: open world, own server or same Wi-Fi. Free</small></button>
     <div class="day"></div>
     <button id="quit" data-do="quit" hidden>काम छोड़व<small>Stop this job, drive free</small></button>
     <div class="areas" id="areas2"></div>
@@ -150,15 +150,17 @@
   </div>
 </section>
 <section class="panel" id="room" hidden>
-  <div class="card"><div class="hd"><h2>संगवारी संग खेलव<small lang="en">Play with friends</small></h2><button class="x" data-do="close">बंद करव</button></div>
+  <div class="card"><div class="hd"><h2>सब संग खेलव<small lang="en">Play together</small></h2><button class="x" data-do="close">बंद करव</button></div>
     <p class="msg" id="rmsg" role="status" hidden></p>
     <div id="ron" hidden></div>
     <div id="roff">
-      <label class="nm">तोर नाँव<small lang="en">Your name, friends see it. A nickname is best</small><input id="rname" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
-      <div class="cl"><b>1. ऑनलाइन <small lang="en">Friends anywhere, through our server</small></b><button data-do="mk" data-v="0">खोली बनावव<small>Make a room, then send the link on WhatsApp</small></button></div>
-      <div class="cl"><b>2. एके वाई-फाई <small lang="en">Same Wi-Fi or hotspot, phone to phone</small></b><button data-do="mk" data-v="1">खोली बनावव<small>Make a room for this Wi-Fi. It shows up on the other phones here</small></button><div id="rnear"></div><button class="plain" data-do="near">फेर खोजव<small>Look for rooms on this Wi-Fi</small></button></div>
-      <div class="cl"><b>कोड हे? <small lang="en">Got a code?</small></b><div class="row2"><input id="rcode" placeholder="ABC234" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button data-do="rjoin">जावव<small>Join</small></button></div></div>
-      <p class="fine" lang="en">Up to 6 players, each on any map. No typed chat, only ready-made shouts. Give the code only to people you know. While you play together, your name, face and place in the game go to your friends, and the phones see each other's internet address. <a href="https://belvoid.com/privacy#raipur-game" target="_blank" rel="noopener">Privacy</a></p>
+      <p class="safe"><b>सब फ्री हे, कोनो पइसा नइ लगय।</b> <span lang="en">Everything is free, nothing to pay. No sign-up, no phone number, no typed chat, no voice or photos.</span></p>
+      <div class="cl"><b>1. खुला संसार <small lang="en">Open world: everybody, no code</small></b><button class="go" data-do="open">भीतरी आवव<small>Go in and meet players from everywhere</small></button><p class="fine" lang="en">The game gives you a made-up name, so nobody learns yours. Other players see only that name, your hero and where you are in the game. Up to 40 players at a time.</p></div>
+      <div class="cl"><b>2. अपन सर्वर <small lang="en">Your own server: only friends with your code</small></b><div id="rmine"></div><button data-do="mk" data-v="0">नवा सर्वर बनावव<small>Make a server, then send the link on WhatsApp</small></button><p class="fine" lang="en">3 new servers a week. Each is yours for 7 days: play as long and as often as you like, up to 6 players. It is open while you are playing.</p></div>
+      <div class="cl"><b>3. एके वाई-फाई <small lang="en">Same Wi-Fi or hotspot, phone to phone</small></b><button data-do="mk" data-v="1">खोली बनावव<small>Make a room. It shows up on the other phones here</small></button><div id="rnear"></div><button class="plain" data-do="near">फेर खोजव<small>Look for rooms on this Wi-Fi</small></button><p class="fine" lang="en">No limit. Up to 6 players.</p></div>
+      <div class="cl"><b>कोड हे? <small lang="en">Got a code from a friend?</small></b><div class="row2"><input id="rcode" placeholder="ABC234" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Server code"><button data-do="rjoin">जावव<small>Join</small></button></div></div>
+      <label class="nm">तोर नाँव <small lang="en">Only friends in 2 and 3 see it. A nickname is best</small><input id="rname" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+      <p class="fine" lang="en">Everyone can be on a different map. Give a code only to people you know: in 2 and 3 the phones connect to each other and see each other's internet address. In the open world they don't. <a href="https://belvoid.com/privacy#raipur-game" target="_blank" rel="noopener">Privacy</a></p>
     </div>
   </div>
 </section>
@@ -172,7 +174,7 @@
   <div class="card"><h2></h2><p class="sub"></p><a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म चैलेंज भेजव</a><button data-do="card" class="pic">फोटो संग भेजव<small>Share your score as a picture</small></button><button data-do="copy" class="plain">मैसेज कॉपी करव</button><button class="main again" data-do="job">फेर खेलव</button><button class="plain" data-do="close">सहर घूमव</button><a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a></div>
 </section>
 <div id="pic" hidden><img alt="रइपुरिहा"><p>फोटो ला दबा के रखव, या स्क्रीनशॉट लेवव<br><span lang="en">Hold the picture to save it, or take a screenshot</span></p><button data-do="unpic">बंद करव</button></div>
-<script type="module" src="/guard/raipur/boot.js?v=38718a201e"></script>
+<script type="module" src="/guard/raipur/boot.js?v=79c28f6f6c"></script>
 <script type="module" src="/guard/raipur/again.js?v=85107e6549"></script>
 <script src="/guard/site.js" defer></script>
 </body>
