@@ -1,6 +1,6 @@
 // Only for the Android app (raipur-game/android), which opens the page with ?app=1. In a browser nothing here happens.
 // It marks the page with the class "app", keeps links to Belvoid's shops out of the app, and turns on sw.js, so that
-// the game also opens without internet. MAPS is filled in by build.mjs from places.js, so a new district shows up by itself:
+// the game also opens without internet. MAPS and DIVS are filled in by build.mjs from places.js, so a new district shows up by itself:
 // the app needs no new version for it.
 
 /** The look a phone starts with in the app, from the name of its graphics chip: strong phones get the full one. */
@@ -38,9 +38,14 @@ function look0() {
   }
   function draw() {
     const open = new Set([...box.querySelectorAll('details[open]')].map((d) => d.dataset.k)); // stays as it was
-    box.innerHTML = `<h3>नक्सा फोन म रखव<small>Maps on this phone. They open without internet</small></h3><p class="fine" lang="en">${note || 'A map you play is kept by itself. New districts appear here on their own.'}</p>` + MAPS.map(([hi, en, l], k) => {
+    const row = ([hi, en, l], k) => {
       const left = l.filter(([id]) => !got[id]), size = left.reduce((n, m) => n + m[3], 0);
-      return `<details data-k="${k}"${open.has(String(k)) ? ' open' : ''}><summary><b>${hi}</b><small>${en}. ${l.length - left.length} of ${l.length} maps here</small></summary><div class="two">${left.length ? `<button data-keep="${k}"${busy ? ' disabled' : ''}><b>${busy === 'k' + k ? 'Downloading…' : 'Download'}</b><small>डाउनलोड करव, ${mb(size)}</small></button>` : ''}${left.length < l.length ? `<button data-drop="${k}"${busy ? ' disabled' : ''}><b>Remove</b><small>फोन ले हटावव</small></button>` : ''}</div></details>`;
+      return `<h4>${en.replace(' district', '')}<small>${hi}. ${l.length - left.length} of ${l.length} ${l.length > 1 ? 'maps' : 'map'} here</small></h4><div>${left.length ? `<button data-keep="${k}"${busy ? ' disabled' : ''}><b>${busy === 'k' + k ? 'Downloading…' : 'Download'}</b><small>डाउनलोड करव, ${mb(size)}</small></button>` : ''}${left.length < l.length ? `<button data-drop="${k}"${busy ? ' disabled' : ''}><b>Remove</b><small>फोन ले हटावव</small></button>` : ''}</div>`;
+    };
+    // By division, as the list of maps above it. k stays the district's place in MAPS.
+    box.innerHTML = `<h3>Maps on this phone<small>नक्सा फोन म रखव. They open without internet</small></h3><p class="fine" lang="en">${note || 'A map you play is kept by itself. New districts appear here on their own.'}</p>` + DIVS.map(([hi, en], n) => {
+      const l = MAPS.map((d, k) => [d, k]).filter(([d]) => d[3] === n), here = l.flatMap(([d]) => d[2]).filter(([id]) => got[id]).length; if (!l.length) return '';
+      return `<details data-k="${n}"${open.has(String(n)) ? ' open' : ''}><summary><b>${en}</b><small>${hi}, ${here} of ${l.flatMap(([d]) => d[2]).length} maps here</small></summary>${l.map(([d, k]) => row(d, k)).join('')}</details>`;
     }).join('');
   }
   async function keep(k) {
