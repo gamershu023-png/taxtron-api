@@ -14,7 +14,7 @@ Full description:
 
 > रइपुरिहा: छत्तीसगढ़िया सफर
 >
-> Drive an auto, a car, a bus or a tractor on the real roads of Chhattisgarh. The maps cover Raipur, Naya Raipur, Bhilai, Durg, Rajnandgaon, Dhamtari, Baloda Bazar, Bemetara, Mungeli and Bilaspur, with the villages in between.
+> Drive an auto, a car, a bus or a tractor on the real roads of Chhattisgarh. The maps cover Raipur, Naya Raipur, Bhilai, Durg, Rajnandgaon with Dongargarh, Dhamtari, Baloda Bazar, Bemetara, Mungeli and Bilaspur, with the villages in between.
 >
 > • Real road maps, lakes, rivers and railway lines
 > • Jobs: auto rides, city bus, ambulance, deliveries, street races
@@ -24,13 +24,13 @@ Full description:
 > • Play with friends: open world, your own server, or the same Wi-Fi
 > • People on the website and in the app play together
 > • Download a district and play without internet
-> • New districts arrive by themselves
+> • 24 maps in 8 districts, and new ones arrive by themselves
 >
 > Free. No ads, nothing to buy, no sign-up.
 >
 > Roads and building positions come from open map data (© OpenStreetMap contributors, Overture Maps). Building heights, colours, most shops and the insides of temples are drawn from imagination. This is an independent game and is not connected with any government, temple, railway or company shown in it.
 
-"No ads" is true only once the hoardings that name belvoid.com are left out in the app.
+"No ads" is true because the app leaves out the hoardings that name belvoid.com (`APP` in `src/geo.js`). Keep it so.
 
 ## Forms in Play Console
 

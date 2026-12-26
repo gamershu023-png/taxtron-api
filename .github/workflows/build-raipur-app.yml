@@ -7,6 +7,7 @@ on:
   push:
     paths:
       - "raipur-game/android/**"
+      - "!raipur-game/android/**/*.md"
       - ".github/workflows/build-raipur-app.yml"
 
 permissions:
