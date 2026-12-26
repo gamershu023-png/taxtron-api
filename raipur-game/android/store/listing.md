@@ -14,7 +14,7 @@ Full description:
 
 > रइपुरिहा: छत्तीसगढ़िया सफर
 >
-> Drive an auto, a car, a bus or a tractor on the real roads of Chhattisgarh. The maps cover Raipur, Naya Raipur, Bhilai, Durg, Rajnandgaon with Dongargarh, Dhamtari, Baloda Bazar, Bemetara, Mungeli and Bilaspur, with the villages in between.
+> Drive an auto, a car, a bus or a tractor on the real roads of Chhattisgarh. The maps go across Chhattisgarh, from Raipur, Naya Raipur, Bhilai and Durg to Dongargarh and Bilaspur, with the villages in between.
 >
 > • Real road maps, lakes, rivers and railway lines
 > • Jobs: auto rides, city bus, ambulance, deliveries, street races
@@ -24,7 +24,7 @@ Full description:
 > • Play with friends: open world, your own server, or the same Wi-Fi
 > • People on the website and in the app play together
 > • Download a district and play without internet
-> • 24 maps in 8 districts, and new ones arrive by themselves
+> • Many districts to drive in, and new ones arrive by themselves
 >
 > Free. No ads, nothing to buy, no sign-up.
 >
