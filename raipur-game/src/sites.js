@@ -13,6 +13,7 @@ import { haat } from './haat.js';
 import { kendra } from './dhan.js';
 import { oreYard } from './ore.js';
 import { jubilee } from './jubilee.js';
+import { gaon } from './gaon.js';
 import { garden, Jets, Lakes } from './parks.js';
 import { LINE, mouth } from './under.js';
 import { roadSigns } from './links.js';
@@ -50,7 +51,7 @@ export class Sites {
       { const t = this.spot(P.globe, 3.2); if (t) this.globe(...t); } { const t = P.supela.tower = this.spot(P.supela, 2.8); if (t) { this.clock(P.supela); W.solid(...t, 2.5); } }
     }
     temples(this, P, S);
-    this.jub = P.jubilee ? jubilee(this, P.jubilee, S('जुबली पार्क', 'JUBILEE PARK', '#1f6a3c', '#fff6c8')) : null; if (W.reg.board) own(this); this.gardens = ['anupam', 'gandhi', 'energy', 'maitri', 'cpark', 'mukt', 'energyn'].filter((i) => P[i] && garden(this, P[i])); this.water = new Jets(this); this.lakes = new Lakes(W, W.scene);
+    this.jub = P.jubilee ? jubilee(this, P.jubilee, S('जुबली पार्क', 'JUBILEE PARK', '#1f6a3c', '#fff6c8')) : null; if (W.reg.board) { own(this); this.gaon = gaon(this, P, S); } this.gardens = ['anupam', 'gandhi', 'energy', 'maitri', 'cpark', 'mukt', 'energyn'].filter((i) => P[i] && garden(this, P[i])); this.water = new Jets(this); this.lakes = new Lakes(W, W.scene);
     this.mouths = LINE.filter((l) => l.reg === W.reg.id).map((l) => mouth(this, l, S(l.hi + ' मेट्रो', l.en.toUpperCase().split(',')[0], l.c, '#ffffff')));
     roadSigns(this, S); villages(this, W.places.filter((p) => VILL.has(p.id)));
     if (P.gate) this.gate(P.gate); this.fair = fairGround(this, P.mela, S('रइपुरिहा मेला', 'WINTER FAIR', '#8a1450', '#ffe08a')); haat(this, P.haat, S('हफ्ता बजार', 'WEEKLY MARKET', '#1f6a4a', '#fff6b0')); if (P.oreyard) oreYard(this, P.oreyard, S('लोहा लदाई साइडिंग', 'ORE LOADING SIDING', '#7a2a1a', '#ffe08a')); if (P.kendra) kendra(this, P.kendra, S('धान खरीदी केंद्र', 'PADDY BUYING CENTRE', '#1f6a4a', '#ffe08a')); { const y = season(); this.fires = cold() ? new Bhurri(this, P, ['gol', 'raipura', 'tatya', 'jai', 'ghadi', 'fafadih', 'shankar', 'devendra', 'mowa', 'pachpedi', 'bhatagaon', 'civic', 'globe', 'power', 'khursipar', 'supela', 'gandhid', 'arang', 'abhanpur', 'kharora', 'patan', 'dhamdha', 'kumhari', 'manav', 'ganj', 'mandirhasaud', 'makai', 'bathena', 'kurud', 'nagri', 'sihawa']) : null; this.fest = y ? new Festive(this, P, S(`नवा साल ${y}`, 'के जोहार', '#c22a24', '#ffe08a')) : null; } W.homes = !W.reg.gate ? [] : W.reg.id === 'raipur' ? [this.home('m', 81.5985, 21.2212), this.home('f', 81.6632, 21.2398)] : [this.home('m', 81.3325, 21.1600, 1), this.home('f', 81.3385, 21.1570, 1)];
