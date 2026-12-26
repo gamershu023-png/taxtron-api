@@ -30,7 +30,7 @@ Full description:
 >
 > Roads and building positions come from open map data (© OpenStreetMap contributors, Overture Maps). Building heights, colours, most shops and the insides of temples are drawn from imagination. This is an independent game and is not connected with any government, temple, railway or company shown in it.
 
-"No ads" is true only once the hoardings that name belvoid.com are left out in the app. Mention Rajnandgaon's whole district once it is live.
+"No ads" is true only once the hoardings that name belvoid.com are left out in the app.
 
 ## Forms in Play Console
 
