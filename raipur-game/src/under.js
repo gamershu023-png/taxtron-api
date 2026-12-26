@@ -1,4 +1,4 @@
-// The underground metro, three imagined lines. One: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur, Kurud, Dhamtari, Balod. Two: Raipur,
+// The underground metro, three imagined lines. One: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur, Kurud, Dhamtari, Balod, Kanker, Kondagaon, Jagdalpur, Dantewada. Two: Raipur,
 // Tilda, Bhatapara, Bilaspur, Ratanpur, Lormi, Mungeli, which joins the metro of Raipur and that of Bilaspur. Three: Bilaspur, Janjgir, Korba, Raigarh. Nothing like them is
 // built, and the game says so. The way in stands on open ground near the real place. Hall, tunnel and train are far below
 // the ground, like the rooms in inside.js: only the hall you stand in exists, and the tunnel moves along with the train.
@@ -18,6 +18,9 @@ export const LINE = [
   { id: 'u_dh', reg: 'dhamtari', hi: 'धमतरी', en: 'Dhamtari', lon: 81.5515, lat: 20.7133, c: '#8a3a12' },
   { id: 'u_ba', reg: 'balod', hi: 'बालोद', en: 'Balod', lon: 81.2045, lat: 20.7285, c: '#5a2f8a' },
   { id: 'u_kk', reg: 'kanker', hi: 'कांकेर', en: 'Kanker', lon: 81.4931, lat: 20.2690, c: '#1f6a4a' },
+  { id: 'u_kg', reg: 'kondagaon', hi: 'कोंडागांव', en: 'Kondagaon', lon: 81.6638, lat: 19.5915, c: '#b3401c' },
+  { id: 'u_jd', reg: 'jagdalpur', hi: 'जगदलपुर', en: 'Jagdalpur', lon: 82.0195, lat: 19.0890, c: '#5a2f8a' },
+  { id: 'u_dw', reg: 'dantewada', hi: 'दंतेवाड़ा', en: 'Dantewada', lon: 81.3482, lat: 18.8960, c: '#8a1450' },
   { l: 1, id: 'u_jc', reg: 'raipur', hi: 'जयस्तंभ चौक', en: 'Jaistambh Chowk', lon: 81.6368, lat: 21.2426, c: '#a3341c' },
   { l: 1, id: 'u_rs', reg: 'raipur', hi: 'रइपुर टेसन', en: 'Raipur Station', lon: 81.6322, lat: 21.2538, c: '#14407a' },
   { l: 1, id: 'u_ti', reg: 'rraipur', hi: 'तिल्दा नेवरा', en: 'Tilda Neora', lon: 81.7960, lat: 21.5490, c: '#1f6a4a' },
@@ -36,7 +39,7 @@ export const LINE = [
 export const endsOf = (i) => { const L = LINE.filter((s) => s.l === LINE[i].l); return [L[0], L[L.length - 1]]; };
 export const NETS = [['रइपुर कैपिटल मेट्रो', 'Raipur Capital Metro'], ['रइपुर-बिलासपुर मेट्रो', 'Raipur-Bilaspur Metro'], ['बिलासपुर-रायगढ़ मेट्रो', 'Bilaspur-Raigarh Metro']];
 /** What lies above the tunnel between station i and i + 1. */
-const OVER = [['शिवनाथ नदी के तरी!', 'Under the Shivnath river'], ['दुर्ग सहर के तरी', 'Under the town of Durg'], ['खेत खार के तरी', 'Under fields and villages'], ['खारुन नदी के तरी!', 'Under the Kharun river'], ['रइपुर सहर के तरी', 'Under the city of Raipur'], ['अभनपुर के खेत के तरी', 'Under the fields of Abhanpur'], ['धान के खेत के तरी', 'Under the paddy fields of Kurud'], ['गंगरेल तीर के जंगल के तरी', 'Under the woods near Gangrel'], ['दल्ली राजहरा के पहाड़ी के तरी', 'Under the hills near Dalli'], [],
+const OVER = [['शिवनाथ नदी के तरी!', 'Under the Shivnath river'], ['दुर्ग सहर के तरी', 'Under the town of Durg'], ['खेत खार के तरी', 'Under fields and villages'], ['खारुन नदी के तरी!', 'Under the Kharun river'], ['रइपुर सहर के तरी', 'Under the city of Raipur'], ['अभनपुर के खेत के तरी', 'Under the fields of Abhanpur'], ['धान के खेत के तरी', 'Under the paddy fields of Kurud'], ['गंगरेल तीर के जंगल के तरी', 'Under the woods near Gangrel'], ['दल्ली राजहरा के पहाड़ी के तरी', 'Under the hills near Dalli'], ['केशकाल घाटी के तरी!', 'Under Keshkal ghat'], ['सरगी जंगल के तरी', 'Under the sal forest of Bastar'], ['बस्तर के पहाड़ी के तरी', 'Under the hills of Bastar'], [],
   ['मालवीय रोड के तरी', 'Under Malviya Road'], ['धरसींवा के खेत के तरी', 'Under the fields of Dharsiwa'], ['तिल्दा ले आघू, खेत के तरी', 'Under the fields past Tilda'], ['शिवनाथ नदी के तरी!', 'Under the Shivnath river'], ['अरपा के कछार के तरी', 'Along the Arpa valley'], ['कोटा के जंगल के तरी', 'Under the woods of Kota'], ['मनियारी के कछार के तरी', 'Along the Maniyari valley'], ['मैकल पहाड़ डहर, खेत के तरी', 'Under the fields before the Maikal hills'], [],
   ['अकलतरा के खेत के तरी', 'Under the fields of Akaltara'], ['हसदेव नदी के तरी!', 'Under the Hasdeo river'], ['मांड नदी के तरी!', 'Under the Mand river']];
 const KM = LINE.slice(1).map((b, i) => { const a = LINE[i]; return Math.hypot((b.lon - a.lon) * 103.8, (b.lat - a.lat) * 110.7); });

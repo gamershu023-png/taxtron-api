@@ -45,7 +45,7 @@ ROUTES = [
  ('korba', ['cpa', 'blpr', 'ktrd', 'mwri', 'sgbn', 'urga', 'krba', 'gad']),
  ('ambik', ['brnd', 'udlk', 'ngpr', 'drtl', 'ngar', 'bkpr', 'ktra', 'spng', 'srjr', 'krnj', 'bspr', 'kmlp', 'abkp']),
  ('chirmiri', ['brnd', 'mdgr', 'prdl', 'chrm']),
- ('kk', ['krdl', 'bchl', 'bhns', 'kmlr', 'dntw', 'gdam', 'dbpl', 'kwrg', 'kklr', 'kmsd', 'slkj', 'dlml', 'bdar', 'tkpl', 'kmmr', 'jdb', 'nktm', 'amgr', 'J'])]
+ ('kk', ['krdl', 'bchl', 'bhns', 'dntw', 'gdam', 'dbpl', 'kwrg', 'kklr', 'kmsd', 'slkj', 'dlml', 'bdar', 'tkpl', 'kmmr', 'jdb', 'nktm', 'amgr', 'J'])]
 EDGE = {'W': lambda x, y: x < 80.58, 'N': lambda x, y: y > 21.62, 'E': lambda x, y: x > 82.52 and y < 21.2, 'S': lambda x, y: y < 20.40, 'K': lambda x, y: y > 22.86, 'H': lambda x, y: x > 83.6 and y > 21.6, 'J': lambda x, y: x > 82.2 and y < 19.5}
 KX, KY = 111320*math.cos(math.radians(21.2)), 110700; m = lambda p: (p[0]*KX, p[1]*KY)
 rows = [r for r in pq.read_table(f'{SRC}/segment.parquet', filters=[('subtype', '=', 'rail')]).to_pylist()]

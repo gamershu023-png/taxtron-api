@@ -1,6 +1,6 @@
 // Places of the districts read by cg.js. One line each, first a letter for the kind:
 //   @map|code|Hindi|English    then: x crossing or area, h hospital, c college, s school, o office, b bus stand, r station, p palace,
-//   t temple, l lake or dam, f waterfall, w forest, k rocks, g garden, m mine (coal), e power station, T town with a gate, V villages, ~ the way of the race and the bus.
+//   t temple, l lake or dam, f waterfall, w forest, k rocks, g garden, m mine (coal, or iron with |iron), e power station, T town with a gate, V villages, ~ the way of the race and the bus.
 //   temple: |god,look,size,builder|fact in Hindi~fact in English;;...
 // Spots are from open map data unless the English name says "(spot guessed)". Every map needs one h and at least one t.
 export const LIST = [
@@ -428,4 +428,198 @@ T marwahi|मरवाही|Marwahi|82.0572,23.0044
 T kotmi|कोटमी|Kotmi|82.0693,22.8165
 V खोडरी,Khodri,81.9348,22.6690;मदना,Madana,81.8993,22.7249;हर्री,Harri,81.8800,22.8300;मटियाडांड,Matiyadand,82.1027,22.8823;सेमरदर्री,Semardarri,82.1686,22.9277;बिजुरी,Bijuri,81.8049,22.6353;जोगीसार,Jogisar,82.0439,22.7347;कोमो घाट,Komo Ghat,82.0567,22.5912
 ~ chowk hosp stn poly pendra`] },
+{ hi: 'कोंडागांव जिला', en: 'Kondagaon district', div: 3, net: 0, maps: [`
+@kondagaon|kn|कोंडागांव|Kondagaon and Mardapal
+x chowk|कोंडागांव चौक|Kondagaon Chowk|81.6640,19.5925
+b bus|कोंडागांव बस स्टैंड|Kondagaon Bus Stand|81.6629,19.5904|जगदलपुर,नारायणपुर;केशकाल,रइपुर
+h hosp|कोंडागांव अस्पताल|Hospital, Kondagaon|81.6616,19.5892
+c gund|गुंडाधुर कॉलेज|Government Gundadhur PG College, Kondagaon|81.6683,19.5762
+s kv|केंद्रीय विद्यालय|Kendriya Vidyalaya, Kondagaon|81.6613,19.5866
+s navod|नवोदय विद्यालय|Navodaya Vidyalaya, Kondagaon|81.6676,19.5893
+t shiv|शिव मंदिर, कोपाबेड़ा|Shiv Mandir, Kopabeda (spot guessed)|81.6790,19.5990|linga,white,.9|नारंगी नदी के तीर, सरगी के रूख मन के मंझ म~Among old sal trees near the Narangi river
+t ram|राम मंदिर|Ram Mandir, Kondagaon|81.6639,19.5949|ram,white,.7
+t shiv2|शिव मंदिर|Shiv Mandir, Kondagaon|81.6707,19.5893|linga,paint,.6
+x shilp|शिल्प ग्राम|Craft village: bell metal, iron and clay (spot guessed)|81.6680,19.5830
+k dhankul|धनकुल बाग|Dhankul, south of Kondagaon|81.6413,19.4684
+l narangi|नारंगी नदी घाट|Narangi river bank (spot guessed)|81.6800,19.6030
+V मसोरा,Masora,81.6616,19.6444;चिखलपुटी,Chikhalputi,81.6773,19.5603;चिपावंड,Chipawand,81.7831,19.6099;शामपुर,Shampur,81.7653,19.7114;बड़गई,Badgai,81.7558,19.4030;हीरापुर,Hirapur,82.0313,19.7335
+~ chowk bus shiv2 gund`, `
+@keshkal|ke|केशकाल-फरसगांव|Keshkal ghat and Farasgaon
+x chowk|केशकाल चौक|Keshkal Chowk|81.5882,20.0844
+b bus|केशकाल बस स्टैंड|Keshkal Bus Stand|81.5886,20.0841|कांकेर,रइपुर;कोंडागांव,जगदलपुर
+h hosp|विश्रामपुरी अस्पताल|Community Health Centre, Vishrampuri|81.7696,20.0768
+c gund|फरसगांव कॉलेज|Government College, Farasgaon|81.6391,19.8671
+s sur|सुरडोंगर स्कूल|Higher Secondary School, Surdongar|81.6463,20.0740
+t telin|तेलिन सती माता, केशकाल घाटी|Telin Sati Mata, Keshkal ghat|81.5862,20.1040|devi,red,.8|केशकाल घाटी के बीचोबीच, ट्रक वाला मन इहां माथा नवाथें~In the middle of the ghat road; drivers stop here to bow
+t bade|दंतेश्वरी मंदिर, बड़े डोंगर|Danteshwari Mandir, Bade Dongar|81.5349,19.8072|devi,white,.9,hill|डोंगरी ऊपर, बस्तर के जुन्ना राजधानी म~On the hill, in an old capital of Bastar
+t ram|राम मंदिर, बहीगांव|Ram Mandir, Bahigaon|81.4711,19.9800|ram,white,.6
+w ghat|केशकाल घाटी|Keshkal ghat, the bends down to Kanker|81.5880,20.1090
+w tata|टाटामारी|Tatamari viewpoint (spot guessed)|81.5745,20.0960
+g stad|मिनी स्टेडियम|Mini Stadium, Farasgaon|81.6340,19.8659
+T faras|फरसगांव|Farasgaon|81.6363,19.8587
+T makdi|माकड़ी|Makdi|81.9053,19.7745
+V सिंगनपुर,Singanpur,81.5867,20.0223;हिर्री,Hirri,81.5848,19.8298;बड़ेराजपुर,Baderajpur,81.7235,19.9622;विश्रामपुरी,Vishrampuri,81.7707,20.0780;डाभरा,Dabhara,81.4746,19.9424;बांसकोट,Banskot,81.8465,19.9979
+~ chowk telin singanpur sur faras`] },
+{ hi: 'नारायणपुर जिला', en: 'Narayanpur district', div: 3, net: 0, maps: [`
+@narayanpur|np|नारायणपुर-अबूझमाड़|Narayanpur and Abujhmad
+x chowk|नारायणपुर चौक|Narayanpur Chowk|81.2467,19.7201
+b bus|नारायणपुर बस स्टैंड|Narayanpur Bus Stand (spot guessed)|81.2485,19.7222|कोंडागांव,जगदलपुर;अंतागढ़,रइपुर
+h hosp|विवेकानंद आरोग्य धाम|Vivekananda Arogya Dham, Narayanpur|81.2311,19.7180
+c coll|नारायणपुर कॉलेज|College of Education, Narayanpur|81.2470,19.7192
+t mavli|माता मावली मंदिर|Mata Mavli Mandir, Narayanpur (spot guessed)|81.2440,19.7165|devi,red,.9|मावली मेला इहां के बड़का मेला आय, दूरिहा-दूरिहा के देव आथें~The Mavli fair is held here, and village gods are carried to it from far away
+t ashram|रामकृष्ण आश्रम मंदिर|Ramakrishna Ashram temple, Narayanpur|81.2293,19.7166|vishnu,white,.6
+t shiv|शिव मंदिर|Shiv Mandir, Narayanpur (spot guessed)|81.2520,19.7260|linga,white,.6
+x shilp|शिल्प केंद्र|Bamboo and wood craft centre (spot guessed)|81.2380,19.7210
+w abujh|अबूझमाड़ के जंगल|Forest of Abujhmad|81.0704,19.6519
+T orchha|ओरछा|Orchha|81.1809,19.3641
+V गढ़बेंगाल,Garh Bengal,81.2758,19.7073;कोहकामेटा,Kohkameta,81.0704,19.6519;बेनूर,Benoor,81.4290,19.6619
+~ chowk bus hosp ashram`] },
+{ hi: 'बस्तर जिला', en: 'Bastar district', div: 3, net: 0, maps: [`
+@jagdalpur|jd|जगदलपुर|Jagdalpur and Kanger Valley
+x sirha|सिरहासार चौक|Sirhasar Chowk, Jagdalpur|82.0225,19.0905
+r stn|जगदलपुर टेसन|Jagdalpur Station|82.0139,19.0666|jdb
+b bus|जगदलपुर बस स्टैंड|Jagdalpur Bus Stand|82.0173,19.0757|रइपुर,कोंडागांव;दंतेवाड़ा,बीजापुर
+h hosp|महारानी अस्पताल|Maharani Hospital, Jagdalpur|82.0237,19.0852
+c univ|बस्तर विश्वविद्यालय|Bastar University, Jagdalpur|81.9820,19.0988
+c gec|इंजीनियरिंग कॉलेज|Government Engineering College, Jagdalpur|81.9818,19.1008
+c med|मेडिकल कॉलेज, डिमरापाल|Medical College, Dimrapal|81.9482,19.0507
+c poly|पॉलीटेक्निक|Government Polytechnic, Jagdalpur|82.0706,19.0655
+p mahal|बस्तर महल|Bastar Palace, Jagdalpur|82.0223,19.0922
+t dant|दंतेश्वरी मंदिर, जगदलपुर|Maa Danteshwari Mandir, Jagdalpur|82.0222,19.0915|devi,white,1|बस्तर दसहरा 75 दिन चलथे, अउ इहां के देवी के मान म होथे~Bastar Dussehra lasts 75 days and honours this goddess;;दसहरा के लकड़ी के रथ ला लोगन हाथ ले खींचथें~People pull the great wooden chariot by hand
+t jagan|जगन्नाथ मंदिर|Jagannath Mandir, Jagdalpur|82.0233,19.0906|jag,paint,.8|इहां गोंचा तिहार म बांस के तुपकी चलाथें~At the Goncha festival people play with bamboo tubes called tupki
+t balaji|बालाजी मंदिर|Balaji Mandir, Jagdalpur|82.0102,19.0908|vishnu,paint,.8
+t laxmi|लक्ष्मीनारायण मंदिर|Laxminarayan Mandir, Jagdalpur|82.0239,19.0993|vishnu,white,.6
+t hing|हिंगलाजिन मंदिर|Hinglajin Mandir, Jagdalpur|82.0247,19.0805|devi,red,.6
+t bhang|भंगाराम शिव मंदिर|Bhangaram Shiv Mandir, Jagdalpur|82.0310,19.0884|linga,white,.6
+t hanu|राम हनुमान मंदिर|Ram and Hanuman Mandir, Jagdalpur|82.0170,19.0705|ram,red,.5
+t krish|कृष्ण मंदिर, आसना|Krishna Mandir, Asna|82.0241,19.1179|krishna,white,.7
+l dalpat|दलपत सागर|Dalpat Sagar, the great lake of Jagdalpur|82.01191,19.09894
+l ganga|गंगामुंडा तरिया|Gangamunda Talab, Jagdalpur|82.01267,19.07536
+f tirath|तीरथगढ़ झरना|Tirathgarh Falls|81.86497,18.91482
+f kdhara|कांगेर धारा|Kanger Dhara|81.92298,18.87542
+k kutum|कुटुमसर गुफा|Kutumsar Cave|81.9341,18.8715
+w kanger|कांगेर घाटी|Kanger Valley National Park|81.8895,18.9187
+l kosar|कोसारटेडा बांध|Kosarteda reservoir|81.85784,19.48487
+g stad|इंदिरा स्टेडियम|Indira Stadium, Jagdalpur|82.0177,19.0797
+x sanjay|संजय बजार|Sanjay Market, Jagdalpur|82.0198,19.0878
+T bastar|बस्तर|Bastar|81.9340,19.2050
+T bhanp|भानपुरी|Bhanpuri|81.8352,19.3289
+T bakaw|बकावंड|Bakawand|82.0971,19.2771
+T darbha|दरभा|Darbha|81.8720,18.9139
+V उपनपाल,Upanpal,81.8880,19.2268;बालेंगा,Balenga,81.8971,19.2541;आड़ावाल,Adawal,82.0647,19.0680;तारापुर,Tarapur,82.1581,19.1677;नेगानार,Neganar,81.9071,18.9429;तेलीमारेंगा,Telimarenga,81.9266,19.0299;कुम्हरावंड,Kumhrawand,81.9772,19.0859;बेलर,Belar,81.8152,19.1335;नगरनार,Nagarnar,82.1600,19.0850;तोकापाल,Tokapal,81.8784,19.0071
+~ sirha sanjay bus gec univ`, `
+@chitrakot|ck|चित्रकोट-लोहंडीगुड़ा|Chitrakote Falls and Lohandiguda
+f chitra|चित्रकोट झरना|Chitrakote Falls on the Indravati|81.69927,19.20539
+b bus|लोहंडीगुड़ा बस स्टैंड|Lohandiguda Bus Stand (spot guessed)|81.7570,19.1710|जगदलपुर,बस्तर;बारसूर,दंतेवाड़ा
+r stn|दिलमिली टेसन|Dilmili Station|81.7375,18.9881|dlml
+h hosp|लोहंडीगुड़ा अस्पताल|Hospital, Lohandiguda (spot guessed)|81.7600,19.1735
+s school|लोहंडीगुड़ा स्कूल|School, Lohandiguda (spot guessed)|81.7615,19.1700
+t naray|विष्णु मंदिर, नारायणपाल|Vishnu Temple, Narayanpal|81.7403,19.1997|vishnu,stone,1,stone|1111 ईस्वी म रानी मुमुंडा देवी बनवाय रिहिस~Queen Mumunda Devi had it built in the year 1111;;छिंदक नाग राजा मन के जमाना के~From the time of the Chhindak Nag kings
+t shiv|शिव मंदिर, चित्रकोट|Shiv Mandir beside the Chitrakote Falls (spot guessed)|81.6965,19.2045|linga,white,.7|झरना के तीर म~Beside the falls
+f tamda|तामड़ा घूमर|Tamda Ghumar Waterfall (spot guessed)|81.6480,19.1760
+T lohan|लोहंडीगुड़ा|Lohandiguda|81.7589,19.1723
+r kkl|काकलूर टेसन|Kaklur Station|81.6202,18.8831|kklr
+V मारडूम,Mardum,81.6184,19.1449;इरिकपाल,Irikpal,81.7331,19.2076;कुम्हार साड़रा,Kumhar Sadra,81.6862,18.9210;सिलकझोड़ी,Silakjhori,81.6720,18.9790
+~ chitra naray lohan bus`] },
+{ hi: 'दंतेवाड़ा जिला', en: 'Dantewada district', div: 3, net: 0, maps: [`
+@dantewada|dw|दंतेवाड़ा-बारसूर|Dantewada, Barsur and Bailadila
+x chowk|दंतेवाड़ा चौक|Dantewada Chowk|81.3478,18.8990
+r stn|दंतेवाड़ा टेसन|Dantewara Station|81.3558,18.9081|dntw
+b bus|दंतेवाड़ा बस स्टैंड|New Bus Stand, Dantewada|81.3477,18.8898|जगदलपुर,गीदम;किरंदुल,बचेली
+h hosp|जिला अस्पताल|District Hospital, Dantewada|81.3506,18.8932
+c karma|कन्या कॉलेज|Government Girls College, Dantewada|81.3482,18.9020
+c poly|पॉलीटेक्निक|Polytechnic, near Gidam|81.4267,18.9729
+s kv|केंद्रीय विद्यालय|Kendriya Vidyalaya, Dantewada|81.3433,18.9299
+o coll|कलेक्टोरेट|Collectorate, Dantewada|81.3435,18.9096
+t dant|दंतेश्वरी मंदिर, दंतेवाड़ा|Danteshwari Mandir, Dantewada|81.3451,18.8966|devi,stone,1,stone|शंखिनी अउ डंकिनी नदी के संगम म~Where the Shankhini and Dankini rivers meet;;लोगन एला शक्तिपीठ मानथें, माता सती के दांत इहां गिरे रिहिस~People hold it to be a Shakti Peeth, where a tooth of Mata Sati fell;;लकड़ी के खंभा वाला मंडप~A hall with carved wooden pillars
+t ganesh|गणेश मंदिर, बारसूर|Twin Ganesh, Barsur|81.3738,19.1340|ganesh,stone,.7,ruin|एके पथरा ले बने दू बड़का गणेश~Two large Ganesh figures, each carved from one stone
+t mama|मामा भांजा मंदिर, बारसूर|Mama Bhanja Temple, Barsur|81.3730,19.1382|linga,stone,.9,pil|कहिथें के मामा अउ भांजा एक दिन म बनाइन~People say an uncle and his nephew built it in one day
+t battis|बत्तीसा मंदिर, बारसूर|Battisa Temple, Barsur|81.3822,19.1349|linga,stone,.8,stone|बत्तीस पथरा खंभा, दू गर्भगृह~Thirty-two stone pillars and two shrines
+t dhol|ढोलकल गणेश|Dholkal Ganesh, on the hill (foot of the climb guessed)|81.2560,18.9230|ganesh,stone,.6,hill|असल म गणेश खुला अगास तरी पथरा ऊपर बइठे हे, मंदिर इहां कल्पना हे~In reality Ganesh sits on a bare rock under the open sky; the temple here is imagined;;ढोलक जइसन पहाड़ी, तेकर सेती ढोलकल~The peak is shaped like a drum, a dholak
+t bhair|भैरव बाबा मंदिर|Bhairav Baba Mandir, Dantewada|81.3412,18.9005|linga,red,.5
+t gayat|गायत्री मंदिर|Gayatri Mandir, Dantewada|81.3490,18.8950|devi,white,.5
+t narma|नर्मदेश्वर महादेव|Narmadeshwar Mahadev, near Faraspal|81.2758,18.9304|linga,white,.6
+t pirta|पिरता माता, कुम्हाररास|Pirta Mata Mandir, Kumharras|81.3470,18.8523|devi,red,.6
+t sona|सोनादाई मंदिर, बारसूर|Sonadai Mandir, Barsur|81.3821,19.1300|devi,red,.5
+t ragh|राघव मंदिर, किरंदुल|Raghav Mandir, Kirandul|81.2516,18.6336|ram,white,.7
+l budha|बूढ़ा तरिया, बारसूर|Budha Talab, Barsur|81.38386,19.13856
+m loha|लोहा खदान, बैलाडीला|Iron ore mine, Bailadila|81.2280,18.6900|iron
+g park|अंबेडकर पार्क|Park, Bacheli|81.2514,18.7067
+g mill|मिलेनियम पार्क|Millennium Park, Kirandul|81.2603,18.6303
+r gstn|गीदम टेसन|Gidam Station|81.4119,18.9367|gdam
+r bstn|बचेली टेसन|Bacheli Station|81.2387,18.7039|bchl
+r kstn|किरंदुल टेसन|Kirandul Station|81.2599,18.6389|krdl
+T gidam|गीदम|Gidam|81.3995,18.9745
+T barsur|बारसूर|Barsur|81.3865,19.1355
+T bach|बचेली|Bacheli|81.2492,18.7028
+T kiran|किरंदुल|Kirandul|81.2535,18.6350
+T naku|नकुलनार|Nakulnar|81.4095,18.7292
+V फरसपाल,Faraspal,81.2820,18.9322;तुमनार,Tumnar,81.2624,19.0302;भांसी,Bhansi,81.2746,18.7843;धुरली,Dhurli,81.3007,18.7662;गमावाड़ा,Gamawada,81.3316,18.8196;चितालंका,Chitalanka,81.3443,18.9108;पोंदुम,Pondum,81.4133,18.8850;कटेकल्याण,Katekalyan,81.6229,18.7982;मैलावाड़ा,Mailawada,81.4483,18.6949;पालनार,Palnar,81.3488,18.6849
+~ chowk bus stn karma gidam`] },
+{ hi: 'बीजापुर जिला', en: 'Bijapur district', div: 3, net: 0, maps: [`
+@bijapur|bj|बीजापुर-भैरमगढ़|Bijapur and Bhairamgarh
+x chowk|बीजापुर चौक|Bijapur Chowk|80.8149,18.7976
+b bus|बीजापुर बस स्टैंड|Bijapur Bus Stand (spot guessed)|80.8172,18.7939|दंतेवाड़ा,जगदलपुर;भोपालपट्टनम,आवापल्ली
+h hosp|जिला अस्पताल|District Hospital, Bijapur|80.8125,18.7954
+s kv|केंद्रीय विद्यालय|Kendriya Vidyalaya, Bijapur|80.7941,18.8216
+t bhair|भैरमबाबा मंदिर, भैरमगढ़|Bhairambaba Mandir, Bhairamgarh|81.0577,18.9953|linga,stone,.9,stone|पथरा म खुदे जुन्ना भैरव बाबा~Old Bhairav Baba carved in the rock
+t durga|दुर्गा मंदिर, भैरमगढ़|Durga Mandir, Bhairamgarh|81.0580,19.0059|devi,red,.7
+t shiv|शिव मंदिर, बीजापुर|Shiv Mandir, Bijapur (spot guessed)|80.82023,18.79143|linga,white,.6
+l mahad|महादेव तरिया|Mahadev Talab, Bijapur|80.81967,18.79155
+w bws|भैरमगढ़ अभयारण्य|Edge of the Bhairamgarh wildlife sanctuary|80.9276,19.0426
+T bhairam|भैरमगढ़|Bhairamgarh|81.0584,19.0062
+V नैमेड़,Naimed,80.8391,18.9038;कुटरू,Kutru,80.7904,19.0932;चेरपाल,Cherpal,80.9503,18.7687;तोयनार,Toynar,80.7342,18.9181;दरभा,Darbha Bijapur,80.8602,19.0669
+~ chowk hosp kv bus`, `
+@awapalli|aw|आवापल्ली|Awapalli and its waterfalls
+x chowk|आवापल्ली चौक|Awapalli Chowk|80.7659,18.5846
+b bus|आवापल्ली बस स्टैंड|Awapalli Bus Stand (spot guessed)|80.7676,18.5820|बीजापुर,भोपालपट्टनम;उसूर,चेरामंगी
+h hosp|आवापल्ली अस्पताल|Hospital, Awapalli (spot guessed)|80.7690,18.5865
+s school|आवापल्ली स्कूल|School, Awapalli (spot guessed)|80.7640,18.5870
+t mata|शीतला मंदिर, आवापल्ली|Sheetla Mandir, Awapalli (spot guessed)|80.7720,18.5800|devi,red,.8
+f neelam|नीलम सरई झरना|Neelam Sarai Waterfall|80.8600,18.4556
+f nambi|नंबी झरना|Nambi Waterfall (spot guessed)|80.7700,18.4000
+V चेरामंगी,Cheramangi,80.8544,18.5380;पुसबाका,Pusbaka,80.9029,18.4865
+~ chowk bus hosp school`, `
+@bhopalpatnam|bo|भोपालपट्टनम-मद्देड़|Bhopalpatnam and the Indravati reserve
+x chowk|भोपालपट्टनम चौक|Bhopalpatnam Chowk|80.3836,18.8632
+b bus|भोपालपट्टनम बस स्टैंड|Bhopalpatnam Bus Stand|80.3833,18.8608|बीजापुर,जगदलपुर;तिमेड़,मद्देड़
+h hosp|भोपालपट्टनम अस्पताल|Hospital, Bhopalpatnam (spot guessed)|80.3872,18.8613
+s school|भोपालपट्टनम स्कूल|School, Bhopalpatnam (spot guessed)|80.3805,18.8640
+t bhadra|भद्रकाली मंदिर|Bhadrakali Mandir (spot guessed)|80.3157,18.7112|kali,red,.9|इंद्रावती अउ गोदावरी के संगम तीर, बसंत पंचमी म मेला~Near the meeting of the Indravati and the Godavari, with a fair at Basant Panchami
+t sakal|सकल नारायण मंदिर|Sakal Narayan cave temple (spot guessed)|80.4350,18.8480|krishna,stone,.8,hill|असल म पहाड़ी के गुफा म श्री कृष्ण~In reality Shri Krishna stands in a cave of the hill
+l indra|इंद्रावती घाट, तिमेड़|Indravati river bank, Timed|80.3511,18.8513
+w itr|इंद्रावती बाघ अभयारण्य|Edge of the Indravati Tiger Reserve|80.4716,19.1128
+T madded|मद्देड़|Madded|80.5346,18.7763
+V संगमपल्ली,Sangampalli,80.5587,18.7697;फरसेगढ़,Farsegarh,80.6644,19.0430;कोत्तूरु,Kotturu,80.3667,18.6167;अदपल्ली,Adapalli,80.4481,19.1550
+~ chowk bus hosp madded`] },
+{ hi: 'सुकमा जिला', en: 'Sukma district', div: 3, net: 0, maps: [`
+@sukma|su|सुकमा-छिंदगढ़|Sukma and Chhindgarh
+x chowk|सुकमा चौक|Sukma Chowk|81.6590,18.3950
+b bus|सुकमा बस स्टैंड|Sukma Bus Stand|81.6593,18.3926|जगदलपुर,दंतेवाड़ा;दोरनापाल,कोंटा
+h hosp|जिला अस्पताल|District Hospital, Sukma|81.6813,18.3886
+c nurs|नर्सिंग कॉलेज|Government Nursing College, Sukma|81.6571,18.3935
+c iti|आईटीआई सुकमा|ITI, Sukma|81.6819,18.3856
+o coll|कलेक्टोरेट|Collectorate, Sukma|81.6835,18.3890
+t chit|चिटमिटिन माता, रामाराम|Chitmitin Mata Mandir, Ramaram (spot guessed)|81.6350,18.3300|devi,red,.9|कहिथें के श्री राम इहां भुइयां के पूजा करिन~People say Shri Ram worshipped the earth here;;हर बछर बड़का मेला~A large fair every year
+t durga|दुर्गा मंदिर|Durga Mandir, north of Sukma|81.6827,18.4516|devi,white,.7
+t ashram|शिव मंदिर, सुकमा|Shiv Mandir, Sukma (spot guessed)|81.6530,18.3870|linga,white,.6
+f durma|दुरमा झरना|Durma Falls|81.69751,18.54308
+l tungal|तुंगल बांध|Tungal Dam (spot guessed)|81.6480,18.4080
+g stad|मिनी स्टेडियम|Mini Stadium, Sukma|81.6572,18.3905
+x bazar|हफ्ता बजार ठउर|Market ground, Sukma|81.6604,18.3867
+T chhind|छिंदगढ़|Chhindgarh|81.7538,18.5232
+T tong|तोंगपाल|Tongpal|81.8101,18.7335
+V गादीरास,Gadiras,81.5432,18.4899;केरलापाल,Kerlapal,81.5537,18.2885;कूकानार,Kukanar,81.7317,18.6348;पटनमपारा,Patnampara,81.6553,18.3995
+~ chowk bus bazar hosp`, `
+@konta|ko|कोंटा-दोरनापाल|Konta and Dornapal on the Sabari
+x chowk|कोंटा चौक|Konta Chowk|81.3830,17.8110
+b bus|कोंटा बस स्टैंड|Konta Bus Stand|81.3815,17.8096|सुकमा,जगदलपुर;दोरनापाल,सबरी घाट
+h hosp|दोरनापाल अस्पताल|Hospital, Dornapal|81.5021,18.1569
+s navod|नवोदय विद्यालय|Navodaya Vidyalaya, near Dornapal|81.4965,18.1191
+t ram|राम मंदिर, इंजरम|Ram Mandir, Injaram (spot guessed)|81.4150,17.8750|ram,stone,.9,ruin|कहिथें के श्री राम वनवास म इहां ले निकलिन~People say Shri Ram passed here during his exile
+t mata|शीतला मंदिर, दोरनापाल|Sheetla Mandir, Dornapal (spot guessed)|81.5070,18.1590|devi,red,.6
+l sabari|सबरी नदी घाट, कोंटा|Sabari river bank, Konta (spot guessed)|81.3860,17.8050
+T dorna|दोरनापाल|Dornapal|81.5085,18.1542
+V दुब्बाटोटा,Dubbatota,81.4988,18.2048;पोलमपल्ली,Polampalli,81.3916,18.1908
+~ dorna hosp mata navod`] },
 ];
