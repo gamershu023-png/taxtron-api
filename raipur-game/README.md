@@ -266,6 +266,16 @@ The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of 
 
 `src/dhan.js`: the job `dhan`. Forty sacks are loaded at a village 800 m to 3.6 km from the buying centre, then a tractor with a trolley takes them there. A crash (`ev.crash`) or a bend taken too fast (`Trolley.step`) costs sacks; ₹15 for each that arrives, ₹3 for each second left (60 at most), ₹200 more for all forty. The trolley only follows the hitch: it does not push or hit anything. `PADDY` in `src/places.js` names the village beside which each centre (`kendra`) stands: 21 maps have one, and the tile is hidden on the others (Raipur, Bhilai-Durg, Naya Raipur). The centres are made up, so no price, quota or rule of the real purchase is shown. Challenge link `?vs=dhan.N`.
 
+## Iron ore
+
+`src/ore.js`: the job "लोहा ढोवव" on the Dalli map only. A truck is loaded with 20 tonnes in the yard at the mines and taken to a made-up siding at Dalli Rajhara station. Fast bends, driving off the road and crashes cost ore (at most 2 tonnes for one crash). The yard, the loader and the siding are made up. The mines are real.
+
+## Jubilee Park
+
+`src/jubilee.js`, Bhilai map, place `jubilee`. Asked for by a player. **Real:** where the park is (Sector 6, on Central Avenue beside a stream) and its outline, from the open map data; that it has a fountain, a flower garden and shady trees (joharcg.com). **Made up:** the gate, the paths and beds, the play corner, the butterflies and the fountain show. A travel page that gives it a lake, a zoo and 225 acres describes the park of the same name in Jamshedpur, so none of that was used.
+
+What the player can do: swing (one push each time it goes forward), push the roundabout, go down the slide, find eight butterflies on foot, start the fountain show. The buttons appear by themselves near the play corner and the fountain; "जुबली पार्क" in the menu starts the butterfly hunt from anywhere on the map.
+
 ## Fair
 
 `src/fair.js` builds one made-up winter fair on each map (`mela` in `src/places.js`): gate, stalls, strings of lights, a merry-go-round and a giant wheel. `plot(..., hollow)` picks open ground that faces a road and leaves it open to walk on. The job `wheel` is one round on the wheel (27 s, no score); the camera sits just in front of the rim, inside a rail that is only drawn during the ride. The fair is not a real event, and the prompt says so.
