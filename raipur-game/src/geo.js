@@ -18,7 +18,7 @@ export class MB {
     return this.p.length / 3 - 1;
   }
   quad(a, b, c, d, col, n) {
-    if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = n.map((q) => q / l); }
+    if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; let l = Math.hypot(...n); if (l < 1e-9) { const e = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], g = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]; n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]]; l = Math.hypot(...n); } n = l < 1e-9 ? [0, 1, 0] : n.map((q) => q / l); } // two corners in one place: take the diagonals, a normal of length 0 shines white
     const k = [a, b, c, d].map((p) => this.v(p[0], p[1], p[2], n[0], n[1], n[2], col));
     this.i.push(k[0], k[1], k[2], k[0], k[2], k[3]);
   }
@@ -45,6 +45,21 @@ export class MB {
       for (let k = 0; k <= seg; k++) { const a = k / seg * Math.PI * 2, ca = Math.cos(a) * R, sa = Math.sin(a) * R; ring.push(X ? this.v(x + e * h, y + ca, z + sa, ...n, cap) : this.v(x + sa, y + h, z + ca, ...n, cap)); }
       for (let k = 0; k < seg; k++) e ? this.i.push(m, ring[k], ring[k + 1]) : this.i.push(m, ring[k + 1], ring[k]);
     }
+  }
+  /** Smooth body through rings [y, rx, rz, x, z, colour]. g(angle, ring) can push a point in or out, angle 0 is the front. */
+  tube(R, seg = 12, g = null) {
+    const S = seg + 1, P = R.map(([y, rx, rz, x = 0, z = 0], j) => Array.from({ length: S }, (_, k) => { const a = (k % seg) / seg * 6.28319, f = g ? g(a, j) : 1; return [x + Math.sin(a) * rx * f, y, z + Math.cos(a) * rz * f]; })), o = [];
+    for (let j = 0; j < R.length; j++) for (let k = 0; k < S; k++) {
+      const a = P[Math.max(0, j - 1)][k], b = P[Math.min(R.length - 1, j + 1)][k], c = P[j][(k + seg - 1) % seg], d = P[j][(k + 1) % seg], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]]; let n = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]]; const l = Math.hypot(...n);
+      n = l > 1e-7 ? n.map((q) => q / l) : [0, j ? 1 : -1, 0]; o.push(this.v(...P[j][k], ...n, R[j][5] || R[0][5]));
+    }
+    for (let j = 0; j < R.length - 1; j++) for (let k = 0; k < seg; k++) { const a = o[j * S + k], b = o[j * S + k + 1], c = o[j * S + S + k], d = o[j * S + S + k + 1]; this.i.push(a, b, c, b, d, c); }
+  }
+  /** Round rod from a to b. */
+  rod(a, b, r, col, r2 = r, seg = 6) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), t = d.map((q) => q / l), h = Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0], x = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; let u = x(h, t); const m = Math.hypot(...u); u = u.map((q) => q / m); const v = x(t, u), o = [];
+    for (let i = 0; i <= seg; i++) { const f = i / seg * 6.28319, c = Math.cos(f), s = Math.sin(f), n = [0, 1, 2].map((k) => u[k] * c + v[k] * s); o.push(this.v(a[0] + n[0] * r, a[1] + n[1] * r, a[2] + n[2] * r, ...n, col), this.v(b[0] + n[0] * r2, b[1] + n[1] * r2, b[2] + n[2] * r2, ...n, col)); }
+    for (let i = 0; i < seg; i++) { const k = i * 2; this.i.push(o[k], o[k + 2], o[k + 1], o[k + 1], o[k + 2], o[k + 3]); }
   }
   /** Squashed ball. */
   ball(x, y, z, rx, ry, rz, col, col2 = col, seg = 7, rows = 5, jit = 0, R = Math.random) {
@@ -76,6 +91,9 @@ export class MB {
 }
 
 // ---------- textures ----------
+/** Photographed surfaces (Poly Haven, CC0), one picture of 4 x 2 squares made by tools/atlas.py. Without them everything is painted as before. */
+export const PHOTO = { all: null, leaf: null, sky: null }; const PH = { road: 0, plaster: 1, brick: 2, shutter: 3, ground: 4, grass: 5, stones: 6, concrete: 7 };
+function photo(x, k, w = 256, X = 0, Y = 0, W = 256, H = 256) { if (!PHOTO.all) return false; const s = PHOTO.all.height / 2, i = PH[k]; x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); for (let b = Y; b < Y + H; b += w) for (let a = X; a < X + W; a += w) x.drawImage(PHOTO.all, i % 4 * s, (i >> 2) * s, s, s, a, b, w, w); x.restore(); return true; }
 export const FONT = '"Baloo 2","Noto Sans Devanagari",sans-serif';
 export function canvas(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d', { willReadFrequently: true }), w, h); return c; }
 export function ctex(c, rep) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
@@ -101,26 +119,29 @@ const VSW = (s) => { Object.assign(s.uniforms, { hor: U.hor, top: U.top, sunD: U
 const WET = `if (wet > .01) { vec3 V = normalize(cameraPosition - vW); float pd = smoothstep(.5, .66, n2(vW.xz * .28) * .65 + n2(vW.xz * 1.1) * .35) * wet; float t = time * 1.4; vec2 q = fract(vW.xz * .9) - .5; float id = h2(floor(vW.xz * .9)), rg = fract(t + id); float rr = sin((length(q) - rg * .5) * 40.) * exp(-14. * abs(length(q) - rg * .5)) * (1. - rg); vec3 N = normalize(vec3(rr * q.x * 1.2, 1., rr * q.y * 1.2)); float f = pow(1. - max(dot(N, V), 0.), 4.); totalEmissiveRadiance += skyAt(reflect(-V, N)) * (.03 + .8 * f) * mix(.28, 1., pd) * wet * (1. - night * .3); }`;
 /** Breaks up the repeating picture and adds rain to a plain ground material. */
 export function rich(m) { if (LITE.v) return m; m.onBeforeCompile = (s) => { VSW(s); s.uniforms.time = U.time; s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform float time;\n#include <common>').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= (.8 + .4 * n2(vW.xz * .045)) * (.9 + .2 * n2(vW.xz * .31)) * mix(1., .62, wet);').replace('#include <emissivemap_fragment>', WET); }; return m; }
+/** Safari's engine can lose the plain textures (black ground, number plates and clouds) when one texture unit serves an array texture in one
+ * shader and a plain texture in another. This white dot is asked for first, so it takes unit 0 and the array texture never does. */
+let dot0; const dot = () => dot0 ||= Object.assign(new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), { needsUpdate: true });
 /** Lambert material that reads its picture from an array texture through the `fuv` attribute. `wall` adds glass that mirrors the sky and relief. */
 export function arrayMat(tex, wall = false, relief = false) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.customProgramCacheKey = () => `city${LITE.v}${wall ? 'w' : 'r'}${relief ? 1 : 0}`; // walls and roads share this code, so they need their own names or they share one shader
   if (LITE.v) {
     // Phones: no noise, no mirrored sky. Level 2 also draws windows and road colours without the array texture.
     m.onBeforeCompile = (s) => {
-      s.uniforms.night = U.night; s.uniforms.wet = U.wet; if (tex) s.uniforms.tA = { value: tex };
+      s.uniforms.night = U.night; s.uniforms.wet = U.wet; if (tex) { s.uniforms.t0 = { value: dot() }; s.uniforms.tA = { value: tex }; }
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fuv; varying vec3 vF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvF = fuv;');
-      const pick = tex ? 'tx = texture(tA, vec3(vF.xy, floor(vF.z + .5)));' : wall ? 'vec2 c = fract(vF.xy * 2.); float shop = step(9.5, vF.z), w = shop > .5 ? step(.08, c.x) * step(c.x, .92) * step(.05, vF.y) * step(vF.y, .68) : step(.25, c.x) * step(c.x, .72) * step(.32, c.y) * step(c.y, .74); tx = vec4(mix(vec3(.9), shop > .5 ? vec3(.14, .09, .06) : vec3(.1, .15, .19), w), w);'
-        : 'float l = floor(vF.z + .5); tx = vec4(l < 3.5 ? vec3(.14) : l < 4.5 ? vec3(.42, .26, .19) : l < 5.5 ? vec3(.2, .17, .14) : l < 6.5 ? vec3(.32, .26, .08) : l < 7.5 ? vec3(.46, .44, .39) : vec3(.5), 0.);';
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${tex ? 'uniform highp sampler2DArray tA; ' : ''}uniform float night, wet; varying vec3 vF; vec4 tx;`).replace('#include <map_fragment>', `{ ${pick} } diffuseColor.rgb *= tx.rgb * mix(1., ${wall ? '.85' : '.7'}, wet);`);
+      const pick = tex ? 'tx = texture(t0, vec2(.5)).r * texture(tA, vec3(vF.xy, floor(vF.z + .5)));' : wall ? 'vec2 c = fract(vF.xy * 2.); float shop = step(9.5, vF.z), w = shop > .5 ? step(.08, c.x) * step(c.x, .92) * step(.05, vF.y) * step(vF.y, .68) : step(.25, c.x) * step(c.x, .72) * step(.32, c.y) * step(c.y, .74); tx = vec4(mix(vec3(.9), shop > .5 ? vec3(.14, .09, .06) : vec3(.1, .15, .19), w), w);'
+        : 'float l = floor(vF.z + .5); tx = vec4(l < 3.5 ? vec3(.14) : l < 4.5 ? vec3(.42, .26, .19) : l < 5.5 ? vec3(.2, .17, .14) : l < 6.5 ? vec3(.32, .26, .08) : l < 7.5 ? vec3(.46, .44, .39) : l < 8.5 ? vec3(.5) : vec3(.1), 0.);';
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${tex ? 'uniform sampler2D t0; uniform highp sampler2DArray tA; ' : ''}uniform float night, wet; varying vec3 vF; vec4 tx;`).replace('#include <map_fragment>', `{ ${pick} } diffuseColor.rgb *= tx.rgb * mix(1., ${wall ? '.85' : '.7'}, wet);`);
       if (wall) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'if (night > .01) { vec2 cell = floor(vF.xy * 2.) + floor(vF.z + .5) * 7.; totalEmissiveRadiance += mix(vec3(1., .8, .5) * .5, tx.rgb, .5) * tx.a * night * (.2 + 1.2 * step(.42, fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.5))); }');
     };
     return m;
   }
   m.onBeforeCompile = (s) => {
-    VSW(s); s.uniforms.tA = { value: tex }; s.uniforms.time = U.time;
+    VSW(s); s.uniforms.t0 = { value: dot() }; s.uniforms.tA = { value: tex }; s.uniforms.time = U.time;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fuv; varying vec3 vF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvF = fuv;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray tA; uniform float time; varying vec3 vF; vec4 tx;')
-      .replace('#include <map_fragment>', 'tx = texture(tA, vec3(vF.xy, floor(vF.z + .5))); diffuseColor.rgb *= tx.rgb; ' + (wall ? `{ float g = n2(vec2(vW.x + vW.z, vW.y) * vec2(.55, .16)), g2 = n2(vec2(vW.x - vW.z, vW.y * .5) * 1.7); diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .75, .67), smoothstep(.5, .95, g) * .55) * (.92 + .16 * g2) * mix(1., .8, wet); }` : 'diffuseColor.rgb *= (.84 + .32 * n2(vW.xz * .07)) * (.93 + .14 * n2(vW.xz * .8)) * mix(1., .5, wet);'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D t0; uniform highp sampler2DArray tA; uniform float time; varying vec3 vF; vec4 tx;')
+      .replace('#include <map_fragment>', 'tx = texture(t0, vec2(.5)).r * texture(tA, vec3(vF.xy, floor(vF.z + .5))); diffuseColor.rgb *= tx.rgb; ' + (wall ? `{ float g = n2(vec2(vW.x + vW.z, vW.y) * vec2(.55, .16)), g2 = n2(vec2(vW.x - vW.z, vW.y * .5) * 1.7); diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .75, .67), smoothstep(.5, .95, g) * .55) * (.92 + .16 * g2) * mix(1., .8, wet); }` : 'diffuseColor.rgb *= (.84 + .32 * n2(vW.xz * .07)) * (.93 + .14 * n2(vW.xz * .8)) * mix(1., .5, wet);'))
       .replace('#include <normal_fragment_maps>', wall && relief ? `{ vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); float l = dot(tx.rgb, vec3(.33)); vec2 dl = vec2(dFdx(l), dFdy(l)) * .1 * (1. - smoothstep(25., 60., length(vViewPosition))); vec3 r1 = cross(dp2, normal), r2 = cross(normal, dp1); float dt = dot(dp1, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dl.x * r1 + dl.y * r2)); }` : '')
       .replace('#include <emissivemap_fragment>', wall ? `vec2 cell = floor(vF.xy * 2.) + floor(vF.z + .5) * 7.; float on = step(.42, fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.5));
         totalEmissiveRadiance += tx.rgb * tx.a * night * (.25 + 1.9 * on);
@@ -130,7 +151,7 @@ export function arrayMat(tex, wall = false, relief = false) {
 }
 const speck = (x, R, n, cols, a = .12, s = 3) => { x.globalAlpha = a; for (let i = 0; i < n; i++) { x.fillStyle = cols[i % cols.length]; x.fillRect(R() * 256, R() * 256, 1 + R() * s, 1 + R() * s); } x.globalAlpha = 1; };
 function plaster(x, R, base = '#f2ede2') {
-  x.fillStyle = base; x.fillRect(0, 0, 256, 256); speck(x, R, 500, ['#fff', '#b5a88f', '#8d8371'], .1, 5);
+  x.fillStyle = base; x.fillRect(0, 0, 256, 256); if (PHOTO.all) { x.globalCompositeOperation = 'multiply'; photo(x, 'plaster'); x.globalCompositeOperation = 'source-over'; } else speck(x, R, 500, ['#fff', '#b5a88f', '#8d8371'], .1, 5);
   for (let i = 0; i < 7; i++) { const u = R() * 256, g = x.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, 'rgba(70,58,42,.13)'); g.addColorStop(1, 'rgba(70,58,42,0)'); x.fillStyle = g; x.fillRect(u, 0, 4 + R() * 12, 90 + R() * 110); }
 }
 function win(x, g, a, b, w, h, o = {}) {
@@ -153,13 +174,13 @@ const upper = [
   (x, g, R) => { x.fillStyle = '#b9c2c6'; x.fillRect(0, 0, 256, 256); for (const b of [16, 144]) { for (let a = 0; a < 256; a += 32) { const q = x.createLinearGradient(a, b, a + 32, b + 86); q.addColorStop(0, '#6f97ab'); q.addColorStop(.5, '#36566a'); q.addColorStop(1, '#4d7487'); x.fillStyle = q; x.fillRect(a + 1, b, 30, 86); g.fillStyle = '#ddd'; g.fillRect(a + 1, b, 30, 86); } x.fillStyle = '#dfe3e4'; x.fillRect(0, b + 90, 256, 12); } },
   (x, g, R) => { plaster(x, R, '#efe3cc'); x.fillStyle = '#a4502f'; x.fillRect(0, 0, 256, 18); x.fillRect(0, 128, 256, 18); x.fillRect(120, 0, 14, 256); for (const b of [40, 168]) { win(x, g, 16, b, 88, 58, { frame: '#f4f4f0', grill: false }); win(x, g, 150, b, 88, 58, { frame: '#f4f4f0', grill: false }); } },
   (x, g, R) => { plaster(x, R, '#e6dfd0'); speck(x, R, 60, ['#8b8171', '#6f685a'], .05, 40); x.fillStyle = '#8b8f8e'; x.fillRect(200, 0, 5, 256); x.fillRect(196, 80, 13, 4); x.fillRect(196, 210, 13, 4); win(x, g, 70, 44, 34, 34, { chajja: false }); },
-  (x, g, R) => { x.fillStyle = '#a65a3a'; x.fillRect(0, 0, 256, 256); for (let j = 0; j < 32; j++) for (let i = -1; i < 16; i++) { x.fillStyle = ['#b4653f', '#9c4f31', '#a85c3b', '#bb7048'][R() * 4 | 0]; x.fillRect(i * 17 + (j % 2) * 8, j * 8, 15.5, 6.6); } x.fillStyle = '#a59c8d'; x.fillRect(0, 0, 256, 9); x.fillRect(0, 128, 256, 9); x.fillRect(0, 0, 10, 256); win(x, g, 90, 44, 60, 52, { chajja: false }); win(x, g, 90, 172, 60, 52, { chajja: false }); },
+  (x, g, R) => { if (!photo(x, 'brick', 128)) { x.fillStyle = '#a65a3a'; x.fillRect(0, 0, 256, 256); } for (let j = 0; j < 32 && !PHOTO.all; j++) for (let i = -1; i < 16; i++) { x.fillStyle = ['#b4653f', '#9c4f31', '#a85c3b', '#bb7048'][R() * 4 | 0]; x.fillRect(i * 17 + (j % 2) * 8, j * 8, 15.5, 6.6); } x.fillStyle = '#a59c8d'; x.fillRect(0, 0, 256, 9); x.fillRect(0, 128, 256, 9); x.fillRect(0, 0, 10, 256); win(x, g, 90, 44, 60, 52, { chajja: false }); win(x, g, 90, 172, 60, 52, { chajja: false }); },
 ];
 function shop(x, g, a, name, bg, fg, R, shut) {
   x.fillStyle = '#cfc7b6'; x.fillRect(a, 0, 128, 256);
   x.fillStyle = bg; x.fillRect(a + 3, 14, 122, 58); x.strokeStyle = fg; x.lineWidth = 2.5; x.strokeRect(a + 7, 18, 114, 50); g.fillStyle = '#999'; g.fillRect(a + 3, 14, 122, 58);
   x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = 34; do { x.font = `700 ${s}px ${FONT}`; s -= 2; } while (x.measureText(name).width > 104 && s > 10); x.fillText(name, a + 64, 46);
-  if (shut) { x.fillStyle = '#8f9aa0'; x.fillRect(a + 8, 80, 112, 164); x.fillStyle = 'rgba(30,40,46,.4)'; for (let i = 80; i < 244; i += 8) x.fillRect(a + 8, i, 112, 3); }
+  if (shut) { if (!photo(x, 'shutter', 112, a + 8, 80, 112, 164)) { x.fillStyle = '#8f9aa0'; x.fillRect(a + 8, 80, 112, 164); } x.fillStyle = 'rgba(30,40,46,.4)'; for (let i = 80; i < 244 && !PHOTO.all; i += 8) x.fillRect(a + 8, i, 112, 3); }
   else {
     const q = x.createLinearGradient(0, 80, 0, 244); q.addColorStop(0, '#5b4630'); q.addColorStop(1, '#2a2019'); x.fillStyle = q; x.fillRect(a + 8, 80, 112, 164); g.fillStyle = '#e8e8e8'; g.fillRect(a + 8, 80, 112, 130);
     const cl = ['#d6453d', '#f0b429', '#3f8f5f', '#3b78b5', '#eee', '#c96fa0', '#e67e35'], K = R() * 3 | 0, X = a + 8;
@@ -180,38 +201,70 @@ const ground = [
 /** Facade layers: 0-7 upper floors, 8-9 house ground floors, 10-15 shops, 16 arches. */
 export const facadeTex = (s) => arrayTex(s, [...upper, ...ground]);
 
-const asphalt = (x, R, base) => { x.fillStyle = base; x.fillRect(0, 0, 256, 256); speck(x, R, 2600, ['#2b2b2d', '#8d8a84', '#55534f', '#a8a29a'], .16, 2.4); x.strokeStyle = 'rgba(25,25,26,.28)'; x.lineWidth = 1.2; for (let i = 0; i < 4; i++) { x.beginPath(); let a = 40 + R() * 176, b = R() * 256; x.moveTo(a, b); for (let k = 0; k < 7; k++) x.lineTo(a += (R() - .5) * 34, b += R() * 22); x.stroke(); } x.fillStyle = 'rgba(35,35,37,.22)'; for (let i = 0; i < 3; i++) x.fillRect(30 + R() * 150, R() * 200, 26 + R() * 34, 20 + R() * 34); };
+const asphalt = (x, R, base) => { x.fillStyle = base; x.fillRect(0, 0, 256, 256); if (!photo(x, 'road')) speck(x, R, 2600, ['#2b2b2d', '#8d8a84', '#55534f', '#a8a29a'], .16, 2.4); x.strokeStyle = 'rgba(25,25,26,.28)'; x.lineWidth = 1.2; for (let i = 0; i < 4; i++) { x.beginPath(); let a = 40 + R() * 176, b = R() * 256; x.moveTo(a, b); for (let k = 0; k < 7; k++) x.lineTo(a += (R() - .5) * 34, b += R() * 22); x.stroke(); } x.fillStyle = 'rgba(35,35,37,.22)'; for (let i = 0; i < 3; i++) x.fillRect(30 + R() * 150, R() * 200, 26 + R() * 34, 20 + R() * 34); };
 const dusty = (x, w, a = .9) => { for (const s of [0, 1]) { const q = x.createLinearGradient(s ? 256 : 0, 0, s ? 256 - w : w, 0); q.addColorStop(0, `rgba(186,160,120,${a})`); q.addColorStop(1, 'rgba(186,160,120,0)'); x.fillStyle = q; x.fillRect(s ? 256 - w : 0, 0, w, 256); } };
 const wear = (x) => { for (const a of [70, 186]) { const q = x.createLinearGradient(a - 26, 0, a + 26, 0); q.addColorStop(0, 'rgba(30,30,32,0)'); q.addColorStop(.5, 'rgba(30,30,32,.2)'); q.addColorStop(1, 'rgba(30,30,32,0)'); x.fillStyle = q; x.fillRect(a - 26, 0, 52, 256); } };
-/** Road layers: 0 two-way main, 1 one-way main, 2 street, 3 plain asphalt, 4 paving, 5 railway, 6 kerb, 7 concrete, 8 zebra. */
+/** Road layers: 0 two-way main, 1 one-way main, 2 street, 3 plain asphalt, 4 paving, 5 railway, 6 kerb, 7 concrete, 8 zebra, 9 new one-way main, 10 new street. */
 export const roadTex = (s) => arrayTex(s, [
   (x, g, R) => { asphalt(x, R, '#6a6967'); wear(x); dusty(x, 16); x.fillStyle = '#e9dfb8'; x.globalAlpha = .85; x.fillRect(124, 0, 7, 128); x.fillStyle = '#efece2'; x.fillRect(12, 0, 4, 256); x.fillRect(240, 0, 4, 256); x.globalAlpha = 1; },
   (x, g, R) => { asphalt(x, R, '#646362'); wear(x); dusty(x, 12); x.fillStyle = '#efece2'; x.globalAlpha = .85; x.fillRect(125, 0, 6, 100); x.fillRect(10, 0, 5, 256); x.fillStyle = '#e8c34a'; x.fillRect(241, 0, 5, 256); x.globalAlpha = 1; },
   (x, g, R) => { asphalt(x, R, '#6f6d69'); dusty(x, 26, .8); },
   (x, g, R) => asphalt(x, R, '#646362'),
   (x, g, R) => { x.fillStyle = '#b9a893'; x.fillRect(0, 0, 256, 256); for (let j = 0; j < 16; j++) for (let i = 0; i < 8; i++) { x.fillStyle = (i + j) % 2 ? ['#b8674a', '#ad5e43', '#c07152'][R() * 3 | 0] : ['#c3b7a2', '#b5a993'][R() * 2 | 0]; x.fillRect(i * 32 + 1, j * 16 + 1, 30, 14); } },
-  (x, g, R) => { x.fillStyle = '#8b8074'; x.fillRect(0, 0, 256, 256); speck(x, R, 4200, ['#5d554c', '#b5aa9b', '#75695c'], .5, 5); for (let j = 0; j < 10; j++) { x.fillStyle = '#b3aea4'; x.fillRect(48, j * 25.6 + 6, 160, 9); } for (const a of [76, 172]) { x.fillStyle = '#5b3a28'; x.fillRect(a, 0, 8, 256); x.fillStyle = '#d5d2cc'; x.fillRect(a + 2, 0, 3.4, 256); } },
+  (x, g, R) => { x.fillStyle = '#8b8074'; x.fillRect(0, 0, 256, 256); if (!photo(x, 'stones', 128)) speck(x, R, 4200, ['#5d554c', '#b5aa9b', '#75695c'], .5, 5); for (let j = 0; j < 10; j++) { x.fillStyle = '#b3aea4'; x.fillRect(48, j * 25.6 + 6, 160, 9); } for (const a of [76, 172]) { x.fillStyle = '#5b3a28'; x.fillRect(a, 0, 8, 256); x.fillStyle = '#d5d2cc'; x.fillRect(a + 2, 0, 3.4, 256); } },
   (x) => { for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#e8b81f' : '#26262a'; x.fillRect(0, i * 64, 256, 64); } },
-  (x, g, R) => { x.fillStyle = '#b9b4a9'; x.fillRect(0, 0, 256, 256); speck(x, R, 900, ['#8f8a80', '#d8d4ca', '#6d695f'], .16, 7); x.fillStyle = 'rgba(60,56,50,.4)'; x.fillRect(0, 0, 256, 2); },
+  (x, g, R) => { x.fillStyle = '#b9b4a9'; x.fillRect(0, 0, 256, 256); if (!photo(x, 'concrete')) speck(x, R, 900, ['#8f8a80', '#d8d4ca', '#6d695f'], .16, 7); x.fillStyle = 'rgba(60,56,50,.4)'; x.fillRect(0, 0, 256, 2); },
   (x, g, R) => { asphalt(x, R, '#646362'); x.fillStyle = '#efece2'; x.globalAlpha = .82; for (let i = 0; i < 8; i++) x.fillRect(i * 32 + 6, 0, 18, 256); x.globalAlpha = 1; },
+  (x, g, R) => { x.fillStyle = '#4b4d51'; x.fillRect(0, 0, 256, 256); speck(x, R, 1500, ['#3a3c40', '#6a6c70'], .14, 1.6); x.fillStyle = '#f6f7f5'; x.fillRect(123, 0, 9, 128); x.fillRect(9, 0, 7, 256); x.fillStyle = '#f2c437'; x.fillRect(240, 0, 7, 256); },
+  (x, g, R) => { x.fillStyle = '#55575b'; x.fillRect(0, 0, 256, 256); speck(x, R, 1500, ['#44464a', '#74767a'], .14, 1.6); x.fillStyle = '#e9ebe9'; x.fillRect(8, 0, 6, 256); x.fillRect(242, 0, 6, 256); },
 ]);
-export const groundTex = () => ctex(canvas(512, 512, (x) => { x.scale(2, 2); const R = rng(9); x.fillStyle = '#b8a283'; x.fillRect(0, 0, 256, 256); speck(x, R, 5200, ['#9b8566', '#cdb999', '#ab9474', '#857457'], .2, 1.8); for (let i = 0; i < 900; i++) { x.fillStyle = ['#8d9656', '#7d8748', '#a3a066'][R() * 3 | 0]; x.globalAlpha = .13; const a = R() * 256, b = R() * 256, s = 1 + R() * 13; x.beginPath(); x.arc(a, b, s, 0, 7); x.fill(); } x.globalAlpha = 1; }), true);
-export const grassTex = () => ctex(canvas(256, 256, (x) => { const R = rng(4); x.fillStyle = '#728a43'; x.fillRect(0, 0, 256, 256); speck(x, R, 5000, ['#4f6b2c', '#8fa556', '#a3a864', '#5f7a36'], .35, 4); }), true);
+export const groundTex = () => ctex(canvas(512, 512, (x) => { x.scale(2, 2); if (photo(x, 'ground')) return; const R = rng(9); x.fillStyle = '#b8a283'; x.fillRect(0, 0, 256, 256); speck(x, R, 5200, ['#9b8566', '#cdb999', '#ab9474', '#857457'], .2, 1.8); for (let i = 0; i < 900; i++) { x.fillStyle = ['#8d9656', '#7d8748', '#a3a066'][R() * 3 | 0]; x.globalAlpha = .13; const a = R() * 256, b = R() * 256, s = 1 + R() * 13; x.beginPath(); x.arc(a, b, s, 0, 7); x.fill(); } x.globalAlpha = 1; }), true);
+export const grassTex = () => ctex(canvas(PHOTO.all ? 512 : 256, PHOTO.all ? 512 : 256, (x, w) => { x.scale(w / 256, w / 256); if (photo(x, 'grass')) return; const R = rng(4); x.fillStyle = '#728a43'; x.fillRect(0, 0, 256, 256); speck(x, R, 5000, ['#4f6b2c', '#8fa556', '#a3a864', '#5f7a36'], .35, 4); }), true);
 
+/** Plain painted things that stand still get the grain of photographed plaster, laid on from the side they face. */
+export function grain(m) {
+  if (!PHOTO.all) return m; const t = ctex(canvas(256, 256, (x) => photo(x, 'plaster')), true), old = m.onBeforeCompile; m.customProgramCacheKey = () => 'grain';
+  m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.uniforms.gT = { value: t }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 gV;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 a = abs(normal); gV = vec3((a.y > .6 ? position.xz : a.x > a.z ? position.zy : position.xy) * .27, step(normal.y, -.6)); }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gT; varying vec3 gV;').replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 g = texture2D(gT, gV.xy).rgb / vec3(.84, .8, .72); diffuseColor.rgb *= clamp(mix(g, g * g, .5), .6, 1.2); if (gV.z > .5) diffuseColor.rgb *= vec3(.82, 1.02, 1.35); }'); }; return m;
+}
+
+/** Paint and glass mirror the sky, the sun and a row of houses, worked out in the shader so that phones get it too. */
+function mirror(s) {
+  for (const k of ['top', 'hor', 'sun', 'sunc']) s.uniforms['m' + k] = U[k]; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 mtop, mhor, msun, msunc;').replace('#include <opaque_fragment>', `{
+  vec3 V = normalize(vViewPosition), R = (vec4(reflect(-V, normal), 0.) * viewMatrix).xyz; float gl = step(vColor.r * 1.3, vColor.b) * step(vColor.b, .05), lum = max(vColor.r, max(vColor.g, vColor.b)), pt = max(gl, smoothstep(.03, .12, lum));
+  float F = mix(.05, 1., pow(1. - clamp(dot(normal, V), 0., 1.), 4.)), a = atan(R.x, R.z) * 5., sky = .1 + .07 * sin(floor(a) * 12.9) + .05 * sin(floor(a * 2.3) * 7.1);
+  vec3 up = mix(mhor, mtop, sqrt(clamp(R.y, 0., 1.))) * 1.1, low = mix(mhor * .3, mhor * .16, smoothstep(0., -.5, R.y)), e = mix(low, up, smoothstep(sky - .03, sky + .03, R.y));
+  outgoingLight = mix(outgoingLight, e, pt * clamp(F * (.5 + gl * .3) + gl * .26 + .02, 0., .85)) + msunc * pow(max(dot(R, msun), 0.), 240.) * pt * 1.6; }
+#include <opaque_fragment>`);
+}
 /** Instance colours only change the parts that are painted pure white, so tyres, glass and lights stay as they are. */
 export function paintOnly(m, o = {}) {
-  const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;
+  // The text of this function is the same for every material, so without a key of its own a car could get the plain shader.
+  const key = `${m.customProgramCacheKey()}|${o.glow ? 'glow' : ''}${o.mix ? 'mix' : ''}`; m.customProgramCacheKey = () => key;
+  const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); if (o.glow) mirror(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;
 #ifdef USE_INSTANCING_COLOR
 if (min(color.r, min(color.g, color.b)) > .98) vColor.rgb *= instanceColor.rgb;
+${o.mix ? `{ float h = fract(dot(instanceColor.rgb, vec3(37.1, 91.7, 53.3))); if (distance(color.rgb, vec3(${rgb('#8a5a3c').map((q) => q.toFixed(4))})) < .004) vColor.rgb *= mix(.62, 1.55, h); else if (distance(color.rgb, vec3(${rgb('#2b3345').map((q) => q.toFixed(4))})) < .004) vColor.rgb = h < .3 ? vec3(.012, .012, .014) : h < .55 ? vec3(.2, .15, .09) : h < .75 ? vec3(.03, .06, .13) : vec3(.07, .07, .075); }` : ''}
 #endif`); if (o.glow) { s.uniforms.night = U.night; s.uniforms.brake = o.brake || { value: 0 }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night, brake;').replace('#include <emissivemap_fragment>', 'if (vColor.r > .97 && vColor.b > .6 && vColor.b < .75) totalEmissiveRadiance += vec3(1., .84, .5) * night * 5.; else if (vColor.r > .6 && vColor.r < .66 && vColor.g < .012 && vColor.b < .012) totalEmissiveRadiance += vec3(1., .03, .02) * (.1 + night * 1.6 + brake * 3.);'); } }; return m;
 }
 
-/** Leaves on a clear background. The bottom left corner is solid white, for trunks. */
+/** Two bunches of leaves side by side on a clear background: feathery (neem, gulmohar) and broad. The bottom left corner of each is solid white, for trunks. */
 export function leafTex() {
-  const t = ctex(canvas(256, 256, (x) => { const R = rng(21); for (let i = 0; i < 230; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 104, v = 120 + R() * 135 | 0; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(R() * 6.283); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(0, 0, 15 + R() * 8, 6 + R() * 3, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,40,40,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-14, 0); x.lineTo(14, 0); x.stroke(); x.restore(); } x.fillStyle = '#fff'; x.fillRect(0, 226, 30, 30); }));
-  return t;
+  if (PHOTO.leaf) { const t = new THREE.Texture(PHOTO.leaf); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; }
+  const one = canvas(256, 256, (x) => { const R = rng(21); for (let i = 0; i < 230; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 104, v = 120 + R() * 135 | 0; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(R() * 6.283); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(0, 0, 15 + R() * 8, 6 + R() * 3, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,40,40,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-14, 0); x.lineTo(14, 0); x.stroke(); x.restore(); } x.fillStyle = '#fff'; x.fillRect(0, 226, 30, 30); }); return ctex(canvas(512, 256, (x) => { x.drawImage(one, 0, 0); x.drawImage(one, 256, 0); }));
+}
+/** Round tree crowns for phones: a tile of painted leaves laid over the balls, with a ragged edge. No see-through layers, so it stays quick. */
+/** A tree goes away while the camera is inside its crown, or the leaves would fill the picture. */
+const HOLE = `#include <project_vertex>
+#ifdef USE_INSTANCING
+{ vec4 q = modelViewMatrix * (instanceMatrix * vec4(0., 4., 0., 1.)); if (length(q.xyz) < 3.5 * length(instanceMatrix[1].xyz)) gl_Position = vec4(2., 2., 2., 1.); }
+#endif`;
+export function crownMat() {
+  const t = ctex(canvas(256, 256, (x) => { const R = rng(5); x.fillStyle = '#4a4a4a'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { const v = 70 + i / 900 * 130 + R() * 55 | 0, a = R() * 6.283, px = R() * 256, py = R() * 256, l = 9 + R() * 7; x.fillStyle = `rgb(${v},${v},${v})`; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { if (Math.abs(px + ox - 128) > 150 || Math.abs(py + oy - 128) > 150) continue; x.beginPath(); x.ellipse(px + ox, py + oy, l, l * .42, a, 0, 7); x.fill(); } } }), true), T = rgb('#5d4632').map((q) => q.toFixed(4));
+  const m = paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })), old = m.onBeforeCompile; m.customProgramCacheKey = () => 'crown';
+  m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.uniforms.lT = { value: t }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lV;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ vec3 a = abs(normal); lV = vec3((a.y > .6 ? position.xz : a.x > a.z ? position.zy : position.xy) * .62, step(.004, distance(color.rgb, vec3(${T})))); }`).replace('#include <project_vertex>', HOLE);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D lT; varying vec3 lV;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (lV.z > .5) { float g = texture2D(lT, lV.xy).r; if (g < .62 - dot(normal, normalize(vViewPosition)) * 1.7) discard; diffuseColor.rgb *= .35 + g * 1.5; }'); }; return m;
 }
 export function leafMat() {
   const m = new THREE.MeshLambertMaterial({ map: leafTex(), alphaTest: .38, vertexColors: true });
-  m.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.uniforms.wet = U.wet; s.vertexShader = 'uniform float time, wet;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; { float k = max(0., position.y - 1.6) * (.012 + wet * .02), p = time * 1.7 + instanceMatrix[3].x + position.y * .8; transformed.x += sin(p) * k; transformed.z += cos(p * .83) * k; }'); }; return m;
+  m.onBeforeCompile = (s) => { s.uniforms.time = U.time; s.uniforms.wet = U.wet; s.vertexShader = 'uniform float time, wet;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; { float k = max(0., position.y - 1.6) * (.012 + wet * .02), p = time * 1.7 + instanceMatrix[3].x + position.y * .8; transformed.x += sin(p) * k; transformed.z += cos(p * .83) * k; }').replace('#include <project_vertex>', HOLE); }; return m;
 }

@@ -67,13 +67,15 @@ export const VENDOR = {
   "/website-kit": "/guard/website-kit/index.html",
   ...Object.fromEntries(["first-page", "read", "terms", "privacy"].map((p) => [`/website-kit/${p}`, `/guard/website-kit/${p}.html`])),
   "/raipur": "/guard/raipur/index.html", // the Raipur driving game (raipur-game/)
+  ...Object.fromEntries(["about", "hindi", "places"].map((p) => [`/raipur/${p}`, `/guard/raipur/${p}.html`])),
   "/numbers": "/guard/numbers.html",
+  "/8cdbe4667b972288a544ef54387011a2.txt": "/guard/8cdbe4667b972288a544ef54387011a2.txt", // shows search engines that IndexNow messages (.github/workflows/tell-search-engines.yml) are ours
   "/robots.txt": "/guard/robots.txt",
   "/sitemap.xml": "/guard/sitemap.xml",
   "/llms.txt": "/guard/llms.txt"
 };
 // Short addresses people type.
-const REDIRECTS = { "/products": "/#products", "/contact": "/about#contact" };
+const REDIRECTS = { "/products": "/#products", "/contact": "/about#contact", "/raipuriha": "/raipur", "/raipur-game": "/raipur", "/game": "/raipur" };
 const LEGACY_LEGAL = {
   "/legacy/studio-terms": "/terms/index.html",
   "/legacy/studio-privacy": "/privacy/index.html",
@@ -198,6 +200,9 @@ function vendorSite(request) {
   if (path === "/api" || path.startsWith("/api/")) return apiPaused(request);
   if (REDIRECTS[path]) return new Response(null, { status: 308, headers: { Location: REDIRECTS[path] } });
   if (VENDOR[path]) return rewrite(request, VENDOR[path]);
+  // Phone keyboards type /Raipur, and chat apps take the full stop after a link along.
+  const typed = path.toLowerCase().replace(/(?:[.,;:!?)'"*]|%22|%e0%a5%a4)+$/, "");
+  if (typed !== path && typed.length > 1 && (VENDOR[typed] || REDIRECTS[typed])) return new Response(null, { status: 308, headers: { Location: REDIRECTS[typed] || typed + url.search } });
   if (LEGACY_LEGAL[path]) return rewrite(request, LEGACY_LEGAL[path], { "X-Robots-Tag": NOINDEX });
   if (PASS_FILES.has(path) || PASS_PREFIXES.some((p) => url.pathname.startsWith(p))) return NEXT();
   let first = "";

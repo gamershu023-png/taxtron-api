@@ -15,6 +15,7 @@ import { LABELS_PAGES, labelsPages } from "./labels-pages.mjs";
 import { PLANS as LABEL_PLANS } from "../api/_lib/labels-plans.js";
 import { KIT_PAGES, webkitPages } from "./webkit-pages.mjs";
 import { KIT } from "../api/_lib/webkit-plans.js";
+import { GAME, GAME_PAGES, raipurPages } from "./raipur-pages.mjs";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
 import { PRODUCTS, GANTT_LISTING, productHero, icon } from "./site-products.mjs";
 import { HOME_PAGE, ABOUT_PAGE, homePage, aboutPage } from "./home-page.mjs";
@@ -47,7 +48,8 @@ export const PAGES = [
   ...DPDP_PAGES,
   ...VIDEO_PAGES,
   ...LABELS_PAGES,
-  ...KIT_PAGES
+  ...KIT_PAGES,
+  ...GAME_PAGES
 ];
 // The cookie choice (guard/consent.js) changed these policies on 25 December 2026.
 for (const p of PAGES) if (/\/privacy\.html$|^launch-videos\/terms\.html$/.test(p.file)) Object.assign(p, { updated: "25 December 2026", lastmod: "2026-12-25" });
@@ -75,7 +77,7 @@ const BRANDS = {
     cta: null,
     intro: `Software and services for the jobs that keep getting put off. An independent business in India.`,
     columns: [
-      `<div><p class="foot-h">Free to use</p><a href="/guard#try">Ticket text tester</a><a href="/pdf-repair/checker">PDF checker</a><a href="/dpdp#make">Privacy notice maker</a></div>`,
+      `<div><p class="foot-h">Free to use</p><a href="/guard#try">Ticket text tester</a><a href="/pdf-repair/checker">PDF checker</a><a href="/dpdp#make">Privacy notice maker</a><a href="/raipur">Raipur driving game</a></div>`,
       `<div><p class="foot-h">Company</p><a href="/about">About and contact</a><a href="/about#policies">Policies by product</a><a href="/support">Belvoid Guard support</a></div>`,
       `<div><p class="foot-h">Write to us</p><a href="mailto:${SUPPORT}">${SUPPORT}</a><a href="/about#contact">Phone and address</a></div>`
     ],
@@ -202,6 +204,24 @@ const BRANDS = {
       `© 2026 Belvoid. Avery, Excel and Google Sheets are trademarks of their owners, who have nothing to do with this product.`
     ]
   },
+  game: {
+    site: "Raipuriha", root: "/raipur",
+    nav: [
+      ["/raipur/about", "About"],
+      ["/raipur/places", "Places"],
+      ["/raipur/hindi", "हिन्दी"]
+    ],
+    cta: ["/raipur", "Play"],
+    intro: `A free driving game on the real roads of Raipur and its neighbours. Made by Belvoid, an independent business in Raipur.`,
+    columns: [
+      `<div><p class="foot-h">Game</p><a href="/raipur">Play</a><a href="/raipur/about">About the game</a><a href="/raipur/places">Places</a><a href="/raipur/hindi" lang="hi">हिन्दी</a></div>`,
+      `<div><p class="foot-h">Help</p><a href="/raipur/about#start">How to start</a><a href="/raipur/about#questions">Questions</a><a href="/privacy#raipur-game">Privacy</a></div>`,
+      `<div><p class="foot-h">Write to us</p><a href="mailto:${SUPPORT}">${SUPPORT}</a></div>`
+    ],
+    fine: [
+      `© 2026 Belvoid. Map © OpenStreetMap contributors, Overture Maps. Named places and businesses have nothing to do with this game.`
+    ]
+  },
   kit: {
     site: "Belvoid Website Kit", root: "/website-kit",
     nav: [
@@ -224,7 +244,7 @@ const BRANDS = {
 
 const productLinks = (size) => PRODUCTS.map((p) => `<a href="${p.path}">${icon(p.key, size)}<span><b>${p.name}</b><span>${p.what}</span></span></a>`).join("");
 const APPS = `<details class="apps"><summary aria-label="All Belvoid products"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => `<circle cx="${x}" cy="${y}" r="2"/>`)).join("")}</svg></summary><div class="apps-menu">${productLinks(36)}<a class="apps-all" href="/">Belvoid home</a></div></details>`;
-const OG = { gantt: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720], labels: ["home/og-labels.png", "Belvoid Labels: from a list to a sheet of labels."], kit: ["home/og-kit.png", "Belvoid Website Kit: अपनी पहली वेबसाइट, अपने फ़ोन पर।"] };
+const OG = { gantt: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], guard: ["og-belvoid-guard.png", "Belvoid Guard: redact PII and secrets in Jira. Your data never leaves Atlassian."], home: ["home/og-belvoid.png", "Belvoid: for the jobs that keep getting put off."], pdf: ["home/og-pdf.png", "Belvoid PDF repair: PDFs that a screen reader can read."], dpdp: ["home/og-dpdp.png", "Belvoid DPDP Pack: DPDP papers for your business, ready to print."], video: ["launch-videos/gantt.jpg", "A frame from a Belvoid launch video.", 1280, 720], labels: ["home/og-labels.png", "Belvoid Labels: from a list to a sheet of labels."], kit: ["home/og-kit.png", "Belvoid Website Kit: अपनी पहली वेबसाइट, अपने फ़ोन पर।"], game: ["raipur/og.jpg", "रइपुरिहा: an auto on a Raipur road in the free driving game."] };
 
 function layout(page, body, { faq } = {}) {
   const key = page.brand || "guard", brand = BRANDS[key], { site, root } = brand;
@@ -256,6 +276,7 @@ function layout(page, body, { faq } = {}) {
       { "@type": "ListItem", position: 2, name: page.name, item: SITE + page.path }
     ] });
   }
+  if (page.ld) graph.push(page.ld);
   if (faq) graph.push({ "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") } })) });
   const ld = `\n<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph })}</script>`;
   return `<!DOCTYPE html>
@@ -265,7 +286,7 @@ function layout(page, body, { faq } = {}) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(page.title)}</title>
 <meta name="description" content="${esc(page.description)}">
-${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}${page.path}">`}
+${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}${page.path}">`}${key === "game" ? '\n<meta name="robots" content="max-image-preview:large">' : ""}${Object.entries(page.alt || {}).map(([l, p]) => `\n<link rel="alternate" hreflang="${l}" href="${SITE}${p}">`).join("")}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${site}">
 <meta property="og:title" content="${esc(page.title)}">
@@ -284,7 +305,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonica
 <link rel="apple-touch-icon" href="/guard/apple-touch-icon.png">
 <link rel="preload" href="/guard/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/guard/guard.css">
-<script defer src="/guard/site.js"></script>${page.key === "guard" ? '\n<link rel="modulepreload" href="/guard/engine/detector.js">\n<script type="module" src="/guard/home.js"></script>' : ""}${(page.scripts || []).map((x) => `\n<script defer src="${x}"></script>`).join("")}${page.module ? `\n<script type="module" src="${page.module}"></script>` : ""}${key === "dpdp" ? '\n<link rel="stylesheet" href="/guard/dpdp/dpdp.css">' : key === "kit" ? '\n<link rel="stylesheet" href="/guard/website-kit/kit.css">' : ""}${ld}
+<script defer src="/guard/site.js"></script>${page.key === "guard" ? '\n<link rel="modulepreload" href="/guard/engine/detector.js">\n<script type="module" src="/guard/home.js"></script>' : ""}${(page.scripts || []).map((x) => `\n<script defer src="${x}"></script>`).join("")}${page.module ? `\n<script type="module" src="${page.module}"></script>` : ""}${key === "game" ? '\n<link rel="stylesheet" href="/guard/raipur/pages.css">' : ""}${key === "dpdp" ? '\n<link rel="stylesheet" href="/guard/dpdp/dpdp.css">' : key === "kit" ? '\n<link rel="stylesheet" href="/guard/website-kit/kit.css">' : ""}${ld}
 </head>
 <body class="c-${key}">
 <a class="skip" href="#main">Skip to content</a>
@@ -1285,8 +1306,8 @@ Sitemap: ${SITE}/sitemap.xml
 
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${p.lastmod || "2026-12-20"}</lastmod></url>`).join("\n")}
-  <url><loc>${SITE}/raipur</loc><lastmod>2026-12-25</lastmod></url>
+${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${p.lastmod || "2026-12-19"}</lastmod></url>`).join("\n")}
+  <url><loc>${SITE}/raipur</loc><lastmod>2026-12-26</lastmod></url>
 </urlset>
 `;
 
@@ -1295,7 +1316,6 @@ const LLMS = `# Belvoid
 > Belvoid is an independent business in India. It makes Belvoid Guard for Jira Cloud, a PDF repair service, the DPDP Pack, launch videos, Belvoid Labels, a label maker for spreadsheets, and the Website Kit, a Hindi course in building a first website.
 
 ${[HOME_PAGE, ABOUT_PAGE].map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
-- [Raipuriha](${SITE}/raipur): a free 3D driving game on the real roads of Raipur, in Chhattisgarhi and English.
 
 ## Belvoid Guard, an app for Jira Cloud
 
@@ -1326,6 +1346,13 @@ ${LABELS_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).
 ## Website Kit, build your first website with AI, in Hindi
 
 ${KIT_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
+
+## Raipuriha (रइपुरिहा), a free driving game set in Raipur, Chhattisgarh
+
+Raipuriha is a free 3D open-world driving game that runs in the browser, on phones and computers. It uses the real road map of Raipur, Naya Raipur, Bhilai, Durg, Rajnandgaon, the districts of Dhamtari, Baloda Bazar-Bhatapara, Bemetara, Mungeli and Bilaspur, and the villages around them. Chhattisgarhi and English. Released on 24 December 2026. No download, no account, no APK. Building looks are approximate and all metro lines are imagined. It is Belvoid's own game and has no connection with Grand Theft Auto.
+
+- [Play Raipuriha](${SITE}/raipur): ${GAME.description}
+${GAME_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
 
 Contact: ${SUPPORT}
 `;
@@ -1366,6 +1393,7 @@ const RAW = {
   ...dpdpPages({ layout, docPage, yantra: sriYantraSvg({ label: "Sri Yantra, the Belvoid emblem" }) }),
   ...labelsPages({ layout, docPage }),
   ...webkitPages({ layout, docPage }),
+  ...raipurPages({ layout }),
   "robots.txt": ROBOTS,
   "sitemap.xml": SITEMAP,
   "llms.txt": LLMS

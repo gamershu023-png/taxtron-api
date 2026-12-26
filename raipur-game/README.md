@@ -2,16 +2,95 @@
 
 A free 3D driving game on the real roads of Raipur, Bhilai and Durg. Runs in the browser, no server code.
 
-- `src/` the game (Three.js). `world.js` builds the city near the player, `sim.js` drives everything, `main.js` holds jobs, screens and the loop, `places.js` the two maps (`REGIONS`) with their places, shops, bus stops and race, `sites.js` builds the malls, gates, school, statue, temple, steel plant and the gate between the maps, `people.js` riders, walkers and animals, `life.js` coins, birds and tyre marks, `extra.js` the rain, the train, the radio and the traffic lights, `post.js` the last picture step on stronger devices.
-- `data/` the map of Raipur (21 x 14 km) and `data/bhilai/` the map of Bhilai and Durg (16 x 14 km). Each has `map.json` (names, water, parks, railway), `roads.bin` and `buildings.bin` (8 bytes a box). Only one map is loaded at a time. The files stay packed in memory: streets and buildings are unpacked in 200 m squares when the player comes near, and squares far behind are dropped.
-- `build-map.py <parquet folder> <out folder> <west,south,east,north>` makes them from Overture Maps extracts (release 2026-12-16.0: segment, building, water, land_use, land), taken from the public `overturemaps-us-west-2` bucket for 81.20-81.80 E, 21.12-21.34 N. Raipur is `81.548,21.177,81.752,21.302`, Bhilai and Durg `81.262,21.131,81.42,21.256`. Needs pyarrow, shapely, numpy.
+- `src/` the game (Three.js). `world.js` builds the city near the player, `sim.js` drives everything, `main.js` holds jobs, screens and the loop, `places.js` the six maps (`REGIONS`) with their places, shops, bus stops and race, `sites.js` builds the malls, gates, school, statue, temple, steel plant and the gate between the maps, `people.js` riders, walkers and animals, `life.js` coins, birds and tyre marks, `extra.js` the rain, the train, the radio and the traffic lights, `post.js` the last picture step on stronger devices.
+- `data/` the map of Raipur (21 x 14 km), and one folder for each other map: `bhilai/`, `naya/` (Naya Raipur), `nandgaon/` (Rajnandgaon), `rraipur/` and `rdurg/` (the rest of the two districts, about 70 x 77 km each). Each has `map.json` (names, water, parks, railway), `roads.bin` and `buildings.bin` (8 bytes a box). Only one map is loaded at a time. The files stay packed in memory: streets and buildings are unpacked in 200 m squares when the player comes near, and squares far behind are dropped.
+- `areas.json` has the bounds of the maps and the outlines of the two districts. The game (`src/areas.js`) and the map builder both read it.
+- `build-map.py <parquet folder> <out folder> <area id>` makes the maps from Overture Maps extracts (release 2026-12-16.0: segment, building, water, land_use, land), taken from the public `overturemaps-us-west-2` bucket for 80.9-82.2 E, 20.75-21.8 N. Needs pyarrow, shapely, numpy.
+- `src/boot.js` runs first: it picks the map, downloads game and map (tries again when a download breaks or hangs, waits when there is no network), then opens `main.js`, which takes the files from `window.RAIPUR`. `src/again.js` starts `boot.js` or the stylesheet again if one of these was refused.
 - `build.mjs` writes `guard/raipur/`; with a folder name it writes a stand-alone copy there.
 
 What is real: road shapes, names and one-way directions, where buildings stand, lakes, parks, the railway, the named places, the names and areas of the 6 old shops.
-What is a guess: most building heights, all colours, shops, trees, parked vehicles, cows, which lanes are concrete, where the traffic lights stand, and the exact spot and shape of the clock tower, NIT gate, station board, lake flag and statue. The old shops' fronts, colours and signs are made up; no logo is copied. Building outlines are simplified to rectangles and trimmed where they overlap a road.
+What is a guess: most building heights, all colours, shops, trees, parked vehicles, cows, which lanes are concrete, where the traffic lights stand, and the exact spot and shape of the clock tower, NIT gate, station board, lake flag and statue. The fronts of the three railway stations (`rail()` in `src/sites.js`) are a usual Indian station front, not copies: the real ones look different. The same goes for the bus terminal at Bhatagaon and Durg Bus Stand (`buses()`): `plot()` puts them on the nearest open ground that faces a road. The old shops' fronts, colours and signs are made up; no logo is copied. Building outlines are simplified to rectangles and trimmed where they overlap a road.
 
 Map data © OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings, Microsoft. The files in `data/` are a database derived from it and are available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 Font: Baloo 2, SIL Open Font License. No brand logos, no real people (the one exception is the public bust of Deendayal Upadhyaya at Gole Chowk, DD Nagar: 3 m round, 1 m high platform with grass, as described by a local), nothing taken from another game.
+
+## Found in search
+
+`scripts/raipur-pages.mjs` holds the title, description and structured data of the game page (`build.mjs` puts them in) and makes /raipur/about, /raipur/hindi and /raipur/places. The list of places is read from `src/places.js`, so run `node scripts/build-guard.mjs` after changing a place. A new map, job or vehicle should also be mentioned there.
+
+## Six maps
+
+- The menu shows two districts with three areas each (`DISTRICTS`): Raipur, Naya Raipur, rural Raipur; Bhilai-Durg, Rajnandgaon, rural Durg. Rajnandgaon is a district of its own; it is listed under Durg because the owner asked for it.
+- `zone()` in `main.js` asks `areaAt()` which map a point belongs to. When that changes on the road, `travel(to, 'drive')` keeps the position in degrees, heading, speed and vehicle in `sessionStorage.go`, and the other map puts the player on the same road. The rural maps keep a 700 m rim inside each town for this. Test: `tools/xo.js`.
+- In the rural maps building positions count from the corner of their 200 m square (`rel` in `map.json`), houses are low, small ones get tiled roofs, and footpaths and lamps are only built where houses stand close together (`town()`).
+- Village names are only used where the name stands in the map data at that place. The gates with the towns' names, temples and hospital blocks are our own drawings.
+
+- `areas.json` holds the borders. Greater Raipur (Kumhari, Amleshwar, Birgaon) is on the Raipur map; Bhilai 3, Charoda and Utai are on the Bhilai map; Naya Raipur has its own planning area. Checked against Wikipedia's pages on the Raipur Metropolitan Region, Bhilai, Nava Raipur and the urban local bodies of Chhattisgarh.
+- Between two maps the loading screen with the logo and the moving auto is shown (`travel()` in `main.js`). A still picture of the last view was tried in PR 129 and taken out: it looked as if the game had frozen. `fetchOn()` downloads the next map's files when the player comes near its border, so the wait is short.
+
+## More districts
+
+`src/more.js` holds every district after Raipur and Durg: Dhamtari (Dhamtari, Kurud, Nagri), Baloda Bazar-Bhatapara (Baloda, Bhatapara, Kasdol), Bemetara (Bemetara, Saja, Nawagarh), Mungeli (Mungeli, Lormi, Pathariya) and Bilaspur (Bilaspur, Ratanpur, Masturi). places.js, sites.js, temples.js and metro.js read it. A new district needs:
+
+1. Outlines in `areas.json` (maps meet at the lines that are already there), then `build-map.py`, `build-shops.py` and `build-rail.py`.
+2. One block per map in `MORE_REGIONS`, the district in `MORE_DISTRICTS`, its temples in `MORE_SHRINES` and the map id in `build.mjs`.
+3. A line per map in `MAP_NOTES` and the Hindi list in `scripts/raipur-pages.mjs`.
+
+The menu folds by district, the current one is open. `rural: 1` marks a map with village traffic. `wood` in map.json gives the tree cover of each 200 m square (0 to 9, from ESA WorldCover); maps with it get real forest and no fields inside it. `src/dam.js` draws the dams and hills: the line of a dam is real, its gates, height and the shape of hills are a sketch. A dam's slope ends before a road that runs along its foot. A road on top of a dam is listed in `CREST` in build-map.py and built like a bridge, so vehicles can drive over it.
+
+`src/marks.js` holds the single landmarks of these maps: Jaitkham, the Kabir ashram gate, cement works, the lookout at the bird lake, the power station at Seepat and the fort gate of Ratanpur. `src/temples.js` has shared builders for old temples: `old()` (tower of bands, Palari and Deorbija), `pillared()` (Narayanpur, Ratanpur), `ruin()` (Tala, Malhar) and `rows()` (Madku Dweep). All of them are sketches. Every main temple in `MORE_SHRINES` needs either its own builder or a line in `temples` of its map, otherwise it cannot be entered.
+
+Guessed spots: the hospitals of Saja, Nawagarh, Pathariya and Masturi, and the High Court at Bodri. A place needs a road within 4 km, or the map does not start.
+
+## Rivers
+
+`get-water.py` takes the real course and width of the Kharun, Shivnath, Mahanadi and the smaller rivers from ESA WorldCover 2021 (© ESA WorldCover project, CC BY 4.0, contains modified Copernicus Sentinel data); `build-map.py` turns it into water and banks and falls back to a guessed width where the picture shows no water. A road that crosses gets a bridge also where the data has none; paths end at the bank. Rivers get reeds, ponds get steps (`banks()`).
+
+## Shops along the main roads
+
+`build-shops.py` picks up to three shops per kilometre of main road from Overture Places (open data) and puts the names on the nearest houses as plain signs. Which house is a guess; where the data lists no shop the road stays without. The same script adds schools, hospitals, police stations and places of worship from the same data, further apart. `src/shops.js` draws the signs and the marks on the map (from a certain zoom).
+
+`src/fronts.js` makes a shop look like what it sells: `lookOf()` reads the name first and the listing type second, `src/goods.js` holds one drawn picture per trade, `PROP` the things outside (tyres, cots, sacks, bikes). `arrange()` runs once at the start: shops keep their house; petrol pumps, temples and shops without a house get free ground beside the same road, at most 90 to 120 m from the listed spot, and a pump may take the place of up to five small houses. All looks are ours: no logos, no company colours. Schools and the like are left out where the game has its own model within 110 m.
+
+## Temples
+
+`src/temples.js` builds one large temple on each map, `src/shrine.js` the inside, which a player enters on foot (the bar, or "मंदिर दर्शन" in the menu, `toShrine()` in main.js). Six smaller temples (Ram Mandir, Mahamaya and Kalibadi in Raipur, Bageshwarnath in Arang, Sheetla in Rajnandgaon, Mahamaya in Patan) use the same inside with another figure.
+
+- Hatkeshwar Mahadev, Mahadev Ghat: tall tower, painted figures on the walls, a yard wall with three round domes, steps to the Kharun. Built 1402 by Hajiraj Naik. Position from Overture; colours are a guess.
+- Deobaloda: Kalachuri, 13th century, faces east, half walls with pillars, tower never finished, tank to the north.
+- Bhoramdeo replica in Purkhauti Muktangan: the board, the map and the list all call it a replica.
+- Mata Kaushalya, Chandkhuri: in the pond of the map data, with the bridge and Hanuman. `W.decks` are the round pieces of ground on the water, `W.ghats` the bank without reeds.
+- Barfani Dham, Rajnandgaon: three levels, the large Shivling and Nandi on the roof.
+- Trimurti Mahamaya, Dhamdha: only the three goddesses are known, the building is a sketch.
+
+`jhula()` hangs Laxman Jhula, the footbridge at Mahadev Ghat, over the Kharun. A decks entry is `[x, z, radius, height]`: no water there, and the hero stands that high. Only for walking, bollards keep vehicles out.
+
+Sources: descriptions on Wikipedia (Barfani Dham, Mata Kaushalya Temple), puratattva.in, patrika.com, inditales.com, indianetzone and pujasthan.com. No photograph was copied. Every inside is imagined and the game says so on the way in and on the board. Keep it a respectful place: no jobs, no vehicles, no jokes, no money; the radio and the horn are silent there. Pandit ji is made up and looks like nobody.
+
+At night strings of lamps hang from the big temples. `src/aarti.js` is the evening aarti at Mahadev Ghat: three made-up priests with lamp stands, small lamps on the water, a bell while you are near. It runs only after dark and only within 260 m.
+
+Nobody wears shoes inside: `Player.barefoot()` swaps the hero's feet at the door, the shoes stand by the entrance.
+
+## Village traffic
+
+`cartGeo()` and `buffaloGeo()` in `src/models.js`. Bullock carts drive only on the two rural maps, on minor roads, three at most (`Traffic.spawn`); other vehicles may use the free oncoming lane to pass one. Nobody can take a cart. Buffaloes stand in ponds on the rural maps and in Rajnandgaon. White egrets (`Egrets` in `src/life.js`) stand in the shallows on all maps and fly off when the player comes near. The e-rickshaw (`erick`) is an ordinary vehicle: a new one also goes into `VEHICLES` in `api/_lib/game-save.js`. A vehicle that has stood still for 14 s behind something other than the player creeps on.
+
+Parked vehicles stand beside narrow roads, not on them, and the way shown to a bus or truck avoids lanes under 6 m where it can (`Traffic.route`).
+
+## Railway
+
+- `build-rail.py <overture folder> data` writes the lines and stations into every `map.json`; run it after `build-map.py` and `build-shops.py`. Lines are routes over the real joined tracks: Rajnandgaon to Bilaspur, Raipur to Arang Mahanadi, Mandir Hasaud to Rajim and Kurud, Durg to Risama, Durg to Marauda, Bilaspur to Belgahna, Bilaspur to Jairamnagar.
+- `src/railway.js` has the class `Railway`: platforms, name boards, "next train" boards, masts, girders over rivers, level crossings (gates close about 9 s before a train) and the trains. `Line` has the same interface as the metro, so `getOn`, `entrain` and the station bar in `main.js` serve both. A trip goes on over the map border.
+- Station places and names are real; how they look and when trains run is made up. A waiting passenger never waits much longer than a minute (`soon`). Tests: `tools/rl1.js` to `rl3.js`, `tools/rx.js`.
+
+## Villages and Naya Raipur
+
+`src/village.js`: temples, ponds, wells, squares and name boards in the villages. `src/modern.js`: Naya Raipur's wide roads, glass offices, bus lanes; its towers are imagined. `src/details.js`: small things on all six maps.
+
+## Underground metro
+
+`src/under.js`, an imagined line like the one above the road: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur (`LINE`). `mouth()` builds the way in; hall, tunnel and train are far below the ground and only exist while the hero is there. A leg of the line is always 840 m long in the game; half way the hall behind is taken away and the next one built, or the next map opens (`sessionStorage.under`). The wall paintings are our own. Test: `tools/ux.js`.
 
 ## Old shops
 Positions from Overture places; ages from public pages, December 2026. No shop has paid for or asked for this.
@@ -38,7 +117,7 @@ Positions of City Center Mall (Pandri), Lalganga Shopping Mall, D Mart and two V
 
 Jaistambh follows [Jaistambh Chowk, Raipur 2018](https://commons.wikimedia.org/wiki/File:Jaistambh_Chowk,_Raipur_2018.png) on Wikimedia Commons, used only to look at; the picture is not in the game. The town clock at Ghadi Chowk follows its description on Wikipedia (about 50 feet, a six-foot clock, a bell turret); its colours are a guess. Its hands show India time and its tune is our own.
 
-The gate stands on Ring Road past Tatibandh. Driving through it opens the Bhilai-Durg map at its Raipur side, and the other way round. The stretch between the two maps (Charoda, Kumhari) is left out.
+The gate stands on Ring Road past Tatibandh. The road behind it leads to Kumhari, Charoda and Bhilai on the rural map of Durg.
 
 ## Colonies, campuses and the statue
 
@@ -49,6 +128,100 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 ## Hero, homes and online saving
 
 - The player picks a male or female hero (बुधारू, सुकवारो) and can change the name. `store` key `hero` = `{ g, n }`.
-- Each hero has a home in Raipur (`Sites.home`). Both homes are made up and stand on open ground. Never move one onto a real house, and never mark a real private home or its address.
+- Each hero has a home in Raipur and a second one in Risali, on the Bhilai map (`Sites.home`). All four are made up and stand on open ground.
+- The rooms inside are in `src/inside.js`. They stand under the ground below the house, are built when somebody goes in and removed on the way out. While inside, the hero walks in `room` instead of the world (`P.w`).
+- Never move one onto a real house, and never mark a real private home or its address.
 - Saving online is optional. `api/_lib/game-save.js` keeps the name, hero, coins and vehicles in Firestore (`game_saves`) under the hash of a 12-character code. Only the server reads or writes it, so no Firebase rule is needed. The privacy page says what is kept: change both together.
 - Coins have no value outside the game. A player can edit their own, so do not build a ranking or a prize on them.
+
+## People and paint
+
+Bodies are made of rings (`MB.tube`): `trunkOn` and `headOn` in `people.js` serve walkers, riders and passengers. Skin and trouser colours differ per person in the shader (`mix` in `paintOnly`). `mirror()` in `geo.js` gives paint and glass a reflection of the sky, the sun and a row of houses, on phones too.
+
+## Challenge links and fireworks
+
+After cricket, gupchup, the drift job and the race the shared link carries the score, `?vs=cricket.44` (race: tenths of a second). Whoever opens it gets a button to beat that score. The number is only shown and compared; nothing is stored. At night there are fireworks over Marine Drive or Civic Centre, and everywhere from 30 December to 2 January (`Fireworks` in `extra.js`).
+
+## Gupchup
+
+The `gup` job in `main.js`: ten seconds at the nearest food cart, one gupchup per tap (at most 14 a second). It shares its one big button with cricket (`tapping()`, `bat()`).
+
+## Cricket
+
+`cricket.js` finds an open round of 17 to 23 m near the hub before any chunk is built, keeps trees off it through `W.open`, and lays a pitch with seven players there. While `cric.on` is true it moves the hero, the bat, the ball and the camera, and `step()` in `main.js` leaves the walking code out. One button: under 0.055 s from the right moment is a six, 0.11 a four, 0.19 a run or two, later than that an edge. Trees on phones use `crownMat()` in `geo.js`: painted leaves on the round crowns with a ragged edge.
+
+## Goals, jobs and sharing
+
+- `src/goals.js`: three goals a day, picked by the India date, the same for everybody. `did(key, n)` in `main.js` counts them. Progress and the run of days stay on the device.
+- Jobs are in `JOBS` in `main.js`. `mrace` slows its train with `cap` so that a good driver can win; `capped` lifts it when the job ends.
+- `daily` outside Raipur draws many sets of places and takes the first that is short enough by road (`cap`). `wedged` in `main.js` puts a vehicle that is jammed against something for five seconds back on the road, except while the police are after it. `Traffic.route` may start against a one-way road, at a price, so a missed turning does not lead kilometres round.
+- `card()` makes a square picture of the result with the game's link, for sharing.
+- Anand Coaching Centre (`LOCAL` in `places.js`) was asked for by a former student; its spot, beside the road the game starts on near Gole Chowk, is a guess chosen so that players see it. `coaching()` in `sites.js` builds it: three floors, boards on three sides, a porch, pupils and a board by the road. The look is ours, and no teacher is shown. The full map lists every place by name (`#mapls`, filled in `fullMap()`).
+
+About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of a named place. When the hero comes near, `tipsy()` in `main.js` shows the shout and the answer; a Hindi voice on the device speaks the shout. Nobody drinks in the game.
+
+## Photographs
+
+- `data/photo/`: `photos.webp` (asphalt, plaster, brick, shutter, ground, grass, stones, concrete), `leaves.webp` and `clouds.webp`. Made from Poly Haven textures, a leaf atlas and a sky, all CC0 (polyhaven.com/license). Made with `tools/atlas.py` and `tools/sky.py` in the project files.
+- `PHOTO` in `geo.js` holds them while the world is made; the painters draw them into the same small textures as before, so a phone's graphics chip has no more to hold. If a picture doesn't arrive in 12 seconds the old painted surface is used. Level `basic` doesn't load them.
+
+## Metro
+
+- `src/metro.js`. The line is imagined: no metro runs in Raipur, Bhilai or Durg (one is planned). The station bar, the menu button, the boarding message and the station signs say so. Keep that wording until a real line opens.
+- `STOPS` lists the stations by place id. The course follows the main roads between them, moves to the middle of double roads and is smoothed when the game opens. Pillars stand off the road; where the middle is taken, two pillars carry a beam. Buildings that would touch the deck get fewer floors.
+- The line runs through the maps of Raipur and Durg; Kurud, Dhamtari and Nagri have a line of their own. Saja to Masturi (through Bemetara, Nawagarh, Mungeli, Pathariya and Bilaspur) is one line, Bhatapara to Kasdol another; Lormi and Ratanpur have one each inside their map. Where it leaves a map, the track goes on about 900 m past the border, so its end is never seen. When a passenger's train passes the gate, `travel()` keeps the ride in `sessionStorage.metro`, the page opens the other map, and `Metro.arrive()` brings the train in over the gate there.
+- Deck, pillars and stations are made in 120 m pieces near the player. After changing `STOPS` or the map, check that no piece of the line meets a building and that every station has a stair tower (`tools/mt4.js` in the project files).
+
+## Gardens and lakes
+
+`src/parks.js`. `garden(S, p)` fills the open ground behind a named gate (Anupam Garden, Gandhi Udyan, Energy Park, Maitri Bagh) with a lawn, paths, a fountain, flower beds, benches, swings and a slide, in the largest free rectangle that reaches the gate. Oxyzone has buildings right behind its gate and gets none. `Lakes` puts up to three swan boats and six ducks on every lake over about 2,500 square metres; a lake is worked out only when the player comes within 420 m, so loading stays short. The real gardens are laid out in another way, and where boats really run was not checked.
+
+## Fields
+
+`fields()` in `src/world.js` covers open land in map squares with fewer than 20 buildings with plots of 27 by 19 m, as they look in December: green wheat and gram, yellow mustard, straw-coloured paddy stubble with haystacks, ploughed soil, low earth banks and a few scarecrows. They are made up, not map data. Plots keep clear of roads, rails, water, buildings, parks, named places, the steel plant and the airport. All plots of a square are one mesh.
+
+## Boat
+
+`src/boat.js`, job `boat`: 60 seconds in a swan boat, steer over the lotus flowers, ₹15 for each. It starts on the lake next to the player (a prompt shows within 80 m of a boat) or else at Marine Drive. While `boat.on`, `boating()` moves the player instead of `P.step()`, and `ashore()` puts them back on the road in the vehicle they came with, also when they start another job or tap उतरव. The best score stays on the device; challenge links use `?vs=boat.N`.
+
+## Tractor and ploughing
+
+The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of `api/_lib/game-save.js`, or an online save would drop it) and keeps its speed off the road. `src/plough.js` is the job `plough`: 75 seconds on one stubble field of 25.5 by 16.5 m. Squares of 1.5 m under the tines turn into furrows (one instanced mesh). The score is the share ploughed; a whole field scores 100 plus the seconds left, which is also the number in the challenge link. It uses the free field next to the player, or `field` of the map in `src/places.js`.
+
+## Fair
+
+`src/fair.js` builds one made-up winter fair on each map (`mela` in `src/places.js`): gate, stalls, strings of lights, a merry-go-round and a giant wheel. `plot(..., hollow)` picks open ground that faces a road and leaves it open to walk on. The job `wheel` is one round on the wheel (27 s, no score); the camera sits just in front of the rim, inside a rail that is only drawn during the ride. The fair is not a real event, and the prompt says so.
+
+## Balloons
+
+`src/balloons.js`: the board at the fair and the job `pop` (20 s). Sixteen places, balloons come up at random and go away again; gold ones are quicker and count 3. A tap is matched to the nearest balloon on the screen, with some room round it for thumbs. Challenge link `?vs=pop.N`.
+
+The day button goes through `TIMES` in `sky.js`: morning, evening, night, rain, fog. `mist` on a time sets how far one can see.
+
+## Logo
+
+Our own, with the second name छत्तीसगढ़िया सफर below: the head line of रइपुरिहा is a black and yellow kerb with an auto driving on it. `art/make.py` draws it (letters from Baloo 2, open font licence) as SVG; `#logo` and `#auto` in `index.html` are the same drawing; `art/og.js` makes the icons and the link picture. `src/icons.js` has the small drawings on the menu tiles.
+
+## Folk dance
+
+`src/nacha.js`: a ring of dancers with two drummers at the fair, always there, and the job `nacha` (30 s): marks run along `#beat` to a ring, a tap within 0.085 s counts 2, within 0.17 s counts 1. Drums (`Sound.dhol`) and the tune are our own, made in code. Dancers are in `folk` (`dance: 1` is arm pose 4). Challenge link `?vs=nacha.N`.
+
+## Roadside fires
+
+`src/bhurri.js`: भुर्री, small fires with people warming their hands, after dark from 15 November to 15 February (India date), near the crossings listed in `sites.js`. The men join `folk` only at night (`warm: 1` picks arm pose 3 in `people.js`). One flame mesh is moved to the nearest fire.
+
+## Christmas and New Year
+
+`src/festive.js` is only built from 20 December to 5 January (India's date, `season()`): strings of lamps on the malls and big shops, a tree in front of each, lamps round Jaistambh and the clock towers, and cloth arches over some roads that wish a happy new year. Two materials take turns to twinkle.
+
+## Weekly market
+
+`src/haat.js`: 24 vegetable stalls under tarpaulins on open ground, one market on each map (`haat` in `src/places.js`). Made up, not a real market.
+
+## Shop forecourts
+
+`forecourt()` in `src/world.js` paves the ground from a shop front to the road (at most 15 m) and parks a few bikes there. `paved(x, z)` keeps grass, bushes and trees off it.
+
+## On the home screen
+
+`src/app.webmanifest` and the two icons let a phone keep the game like an app (only in the site's own copy). Chrome tells `boot.js` when that is possible; the menu then shows a button for it. On an iPhone it is Share, then Add to Home Screen; Safari has no button for this, and the game starts there with its own, empty progress.

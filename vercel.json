@@ -151,7 +151,7 @@
       ]
     },
     {
-      "source": "/(about|guard|security|privacy|terms|docs|support|pricing|compare|roadmap|changelog|raipur)",
+      "source": "/(about|guard|security|privacy|terms|docs|support|pricing|compare|roadmap|changelog|raipur|raipur/about|raipur/hindi|raipur/places)",
       "headers": [
         {
           "key": "Content-Security-Policy",
