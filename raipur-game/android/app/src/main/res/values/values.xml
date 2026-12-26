@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">रइपुरिहा</string>
+    <string name="host" translatable="false">belvoid.com</string>
+    <string name="launch_url" translatable="false">https://belvoid.com/raipur?app=1</string>
+    <string name="provider" translatable="false">com.belvoid.raipuriha.files</string>
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://belvoid.com\"}}]</string>
+    <color name="splash">#ffc21a</color>
+    <color name="bar">#1c1410</color>
+</resources>

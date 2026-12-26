@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.belvoid.raipuriha",
+      "sha256_cert_fingerprints": [
+        "84:C9:42:DE:48:0C:AE:FF:40:67:11:6D:36:3E:C5:17:30:5B:4D:3C:1D:0D:A8:E7:62:2F:A6:27:66:46:5D:69"
+      ]
+    }
+  }
+]

@@ -3,6 +3,8 @@
 // data-cookies on /privacy#cookies change it later. A Do Not Track or Global Privacy Control signal means "no", unasked.
 // vercel.json must allow Google's addresses on each page (tests/consent.test.mjs checks).
 (() => {
+  // The Raipur game's Android app has no Google cookies, whatever was chosen in the browser, so nothing is asked there.
+  try { if (sessionStorage.getItem("app") === "1") return; } catch { /* no storage */ }
   const GTM_ID = "GTM-WS9N5LGR", KEY = "belvoid_consent_v1"; // the older Studio pages use the same key
   // No tag where the address can hold a private key, or where a customer's own list is open on the screen.
   const PRIVATE = ["/numbers", "/labels/make", "/website-kit/read"];

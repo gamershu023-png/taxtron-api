@@ -68,6 +68,7 @@ export const VENDOR = {
   ...Object.fromEntries(["first-page", "read", "terms", "privacy"].map((p) => [`/website-kit/${p}`, `/guard/website-kit/${p}.html`])),
   "/raipur": "/guard/raipur/index.html", // the Raipur driving game (raipur-game/)
   ...Object.fromEntries(["about", "hindi", "places"].map((p) => [`/raipur/${p}`, `/guard/raipur/${p}.html`])),
+  "/.well-known/assetlinks.json": "/guard/raipur/assetlinks.json", // tells Android that the Raipur game's app (raipur-game/android) is ours
   "/numbers": "/guard/numbers.html",
   "/8cdbe4667b972288a544ef54387011a2.txt": "/guard/8cdbe4667b972288a544ef54387011a2.txt", // shows search engines that IndexNow messages (.github/workflows/tell-search-engines.yml) are ours
   "/robots.txt": "/guard/robots.txt",
