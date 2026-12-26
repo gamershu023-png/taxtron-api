@@ -1,4 +1,4 @@
-// Which of the six maps a point of the earth belongs to. Towns are rectangles, the two districts are everything round them.
+// Which of the maps a point of the earth belongs to. Towns are rectangles, the districts are everything round them.
 import AREAS from '../areas.json';
 
 const M = 104000, inB = (b, x, y, m) => x > b[0] + m / M && x < b[2] - m / M && y > b[1] + m / M && y < b[3] - m / M;

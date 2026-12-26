@@ -16,14 +16,21 @@ ST = {
  'wrs': ('WRS Colony', 'डब्ल्यूआरएस कॉलोनी', 81.6394, 21.2783), 'urk': ('Urkura', 'उरकुरा', 81.6509, 21.2973), 'mdh': ('Mandhar', 'मांढर', 81.7047, 21.3376), 'sli': ('Silyari', 'सिलयारी', 81.7554, 21.4261),
  'bknt': ('Baikunth', 'बैकुंठ', 81.7801, 21.4978), 'tld': ('Tilda Neora', 'तिल्दा नेवरा', 81.7949, 21.5507), 'mndh': ('Mandir Hasaud', 'मंदिर हसौद', 81.7738, 21.226), 'nrp': ('Naya Raipur', 'नवा रायपुर', 81.8009, 21.2179),
  'kdri': ('Kendri', 'केंद्री', 81.7411, 21.1021), 'abm': ('Abhanpur Junction', 'अभनपुर जंक्शन', 81.7455, 21.052), 'mcq': ('Manikchowree', 'मानिकचौरी', 81.7836, 21.005), 'rim': ('Rajim', 'राजिम', 81.8683, 20.9699),
- 'lae': ('Lakholi', 'लखोली', 81.8886, 21.2015), 'anmd': ('Arang Mahanadi', 'आरंग महानदी', 81.9555, 21.1896), 'mxa': ('Marauda', 'मरोदा', 81.3596, 21.1594), 'rsd': ('Risama', 'रिसामा', 81.3249, 21.0589), 'gdz': ('Gundardehi', 'गुंडरदेही', 81.3028, 20.9488)}
+ 'lae': ('Lakholi', 'लखोली', 81.8886, 21.2015), 'anmd': ('Arang Mahanadi', 'आरंग महानदी', 81.9555, 21.1896), 'mxa': ('Marauda', 'मरोदा', 81.3596, 21.1594), 'rsd': ('Risama', 'रिसामा', 81.3249, 21.0589), 'cht': ('Chataud', 'चटौद', 81.7317, 20.9906), 'sry': ('Sirri', 'सिर्री', 81.7226, 20.9496), 'krx': ('Kurud', 'कुरूद', 81.7006, 20.8497),
+ 'hn': ('Hathbandh', 'हथबंध', 81.8458, 21.6314), 'byt': ('Bhatapara', 'भाटापारा', 81.9458, 21.7321), 'npi': ('Nipania', 'निपनिया', 82.0447, 21.8262), 'dgs': ('Dagori', 'दगोरी', 82.0693, 21.9058), 'byl': ('Bilha', 'बिल्हा', 82.0767, 21.9611),
+ 'chbt': ('Chakarbhatha', 'चकरभाठा', 82.1114, 22.0027), 'dph': ('Dadhapara', 'दाधापारा', 82.1233, 22.028), 'bsp': ('Bilaspur Junction', 'बिलासपुर जंक्शन', 82.1708, 22.0561), 'usl': ('Uslapur', 'उसलापुर', 82.1124, 22.1023), 'gtk': ('Ghutku', 'घुटकू', 82.086, 22.1665), 'klt': ('Kalmitar', 'कलमीटार', 82.0577, 22.2348), 'kgb': ('Kargi Road', 'करगी रोड', 82.0265, 22.2976), 'skd': ('Salka Road', 'सलका रोड', 82.0104, 22.3662),
+ 'blga': ('Belgahna', 'बेलगहना', 82.0324, 22.4312), 'tgd': ('Tenganmada', 'टेंगनमाड़ा', 81.9956, 22.5076), 'kgs': ('Khongsara', 'खोंगसरा', 81.9347, 22.5513), 'gto': ('Gatora', 'गतौरा', 82.2276, 22.0532), 'jrm': ('Jairamnagar', 'जयरामनगर', 82.2973, 22.0337),
+ 'gdz': ('Gundardehi', 'गुंडरदेही', 81.3028, 20.9488)}
 ROUTES = [
- ('main', ['W', 'rjn', 'pmks', 'mup', 'rsm', 'durg', 'bqr', 'bph', 'bia', 'dbec', 'kmi', 'srna', 'srwn', 'r', 'wrs', 'urk', 'mdh', 'sli', 'bknt', 'tld', 'N']),
+ ('main', ['W', 'rjn', 'pmks', 'mup', 'rsm', 'durg', 'bqr', 'bph', 'bia', 'dbec', 'kmi', 'srna', 'srwn', 'r', 'wrs', 'urk', 'mdh', 'sli', 'bknt', 'tld', 'hn', 'byt', 'npi', 'dgs', 'byl', 'chbt', 'dph', 'bsp']),
  ('rajim', ['mndh', 'kdri', 'abm', 'mcq', 'rim']), # the map has no way round from Raipur without turning back: change at Mandir Hasaud
+ ('kurud', ['mndh', 'kdri', 'abm', 'cht', 'sry', 'krx']), # broad gauge, passenger trains since 20 October 2026; Kurud to Dhamtari is still being rebuilt
  ('arang', ['r', 'mndh', 'nrp', 'lae', 'anmd', 'E']),
  ('dalli', ['durg', 'rsd', 'gdz', 'S']), # passes Marauda by on the curve
- ('maroda', ['durg', 'mxa'])]
-EDGE = {'W': lambda x, y: x < 80.98, 'N': lambda x, y: y > 21.62, 'E': lambda x, y: x > 81.97, 'S': lambda x, y: y < 20.92}
+ ('maroda', ['durg', 'mxa']),
+ ('katni', ['bsp', 'usl', 'gtk', 'klt', 'kgb', 'skd', 'blga', 'K']), # the map has no road near Tenganmada and Khongsara: the ride ends at Belgahna,
+ ('howrah', ['bsp', 'gto', 'jrm', 'H'])]
+EDGE = {'W': lambda x, y: x < 80.98, 'N': lambda x, y: y > 21.62, 'E': lambda x, y: x > 81.97, 'S': lambda x, y: y < 20.92, 'K': lambda x, y: y > 22.6, 'H': lambda x, y: x > 82.42}
 KX, KY = 111320*math.cos(math.radians(21.2)), 110700; m = lambda p: (p[0]*KX, p[1]*KY)
 rows = [r for r in pq.read_table(f'{SRC}/segment.parquet', filters=[('subtype', '=', 'rail')]).to_pylist()]
 pos, adj = {}, collections.defaultdict(list)
@@ -108,7 +115,9 @@ for me, A in AREAS.items():
             q = ll(b); u0, u1 = sorted([q.project(Point(p.coords[0])), q.project(Point(p.coords[-1]))]); q = shapely.ops.substring(q, u0, u1)
             ends = []
             for t, last in ((t0, t0 < 1e-6), (t1, t1 > ll(a).length-1e-6)):
-                x = ll(a).interpolate(max(0, t-.004) if t == t0 else t+.004); ends.append('' if last else outside(x.x, x.y, me))
+                # the map of the next station on the line; a map that the line only cuts through is skipped
+                on = sorted((ll(a).project(Point(ST[i][2:])), i) for i in ids if i in ST); beyond = [i for u, i in on if u < t][::-1] if t == t0 else [i for u, i in on if u > t]
+                k = next((k for k in (outside(*ST[i][2:], me) for i in beyond)), ''); ends.append('' if last else k)
             I = lambda l: [int(round(v*5)) for x, z in l.coords for v in ((x-lon0)*kx, -(z-lat0)*110700)]
             two = LineString(q.coords).hausdorff_distance(p) < .01 and p.difference(q.buffer(1.2e-5)).length > .35*p.length
             out.append({'id': name, 'a': I(p), 'b': I(q) if two else None, 'ends': ends, 'st': [[i, ST[i][1], ST[i][0], round((ST[i][2]-lon0)*kx), round(-(ST[i][3]-lat0)*110700)] for _, i in sorted(at)]})
