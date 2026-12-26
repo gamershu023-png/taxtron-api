@@ -40,7 +40,7 @@ function look0() {
     const open = new Set([...box.querySelectorAll('details[open]')].map((d) => d.dataset.k)); // stays as it was
     box.innerHTML = `<h3>नक्सा फोन म रखव<small>Maps on this phone. They open without internet</small></h3><p class="fine" lang="en">${note || 'A map you play is kept by itself. New districts appear here on their own.'}</p>` + MAPS.map(([hi, en, l], k) => {
       const left = l.filter(([id]) => !got[id]), size = left.reduce((n, m) => n + m[3], 0);
-      return `<details data-k="${k}"${open.has(String(k)) ? ' open' : ''}><summary><b>${hi}</b><small>${en}. ${l.length - left.length} of ${l.length} maps here</small></summary><div class="two">${left.length ? `<button data-keep="${k}"${busy ? ' disabled' : ''}><b>${busy === 'k' + k ? 'आवत हे…' : 'डाउनलोड करव'}</b><small>Download, about ${mb(size)}</small></button>` : ''}${left.length < l.length ? `<button data-drop="${k}"${busy ? ' disabled' : ''}><b>हटावव</b><small>Remove from this phone</small></button>` : ''}</div></details>`;
+      return `<details data-k="${k}"${open.has(String(k)) ? ' open' : ''}><summary><b>${hi}</b><small>${en}. ${l.length - left.length} of ${l.length} maps here</small></summary><div class="two">${left.length ? `<button data-keep="${k}"${busy ? ' disabled' : ''}><b>${busy === 'k' + k ? 'Downloading…' : 'Download'}</b><small>डाउनलोड करव, ${mb(size)}</small></button>` : ''}${left.length < l.length ? `<button data-drop="${k}"${busy ? ' disabled' : ''}><b>Remove</b><small>फोन ले हटावव</small></button>` : ''}</div></details>`;
     }).join('');
   }
   async function keep(k) {
