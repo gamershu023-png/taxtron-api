@@ -2,7 +2,7 @@
 import { rng } from './geo.js';
 /** [key, how many, Chhattisgarhi, English]. main.js calls did(key) when something happens. */
 const POOL = [
-  ['coin', 15, '15 सिक्का बटोरव', 'Collect 15 coins'], ['km', 5, '5 km गाड़ी चलावव', 'Drive 5 km'], ['new', 2, '2 नवा जगा खोजव', 'Find 2 new places'],
+  ['coin', 15, '15 सिक्का बटोरव', 'Collect 15 coins'], ['km', 5, '5 km गाड़ी चलावव', 'Drive 5 km'], ['new', 2, '2 नवा जगा खोजव', 'Find 2 new places'], ['play', 2, 'जगा के 2 खेल खेलव', 'Play 2 games at places'],
   ['stop', 3, 'मेट्रो म 3 टेसन घूमव', 'Ride the metro for 3 stations'], ['fare', 3, '3 सवारी ला पहुँचावव', 'Drop 3 auto passengers'], ['poha', 4, '4 घर फरा पहुँचावव', 'Deliver to 4 homes'],
   ['paper', 8, '8 घर अखबार फेंकव', 'Throw 8 newspapers'], ['drift', 200, 'ड्रिफ्ट म 200 नंबर लावव', 'Score 200 in the drift job'], ['mrace', 1, 'मेट्रो ला हरावव', 'Beat the metro once'], ['race', 1, 'एक दउड़ पूरा करव', 'Finish a race'],
   ['save', 1, 'एक मरीज ला अस्पताल पहुँचावव', 'Bring a patient to hospital'], ['bus', 3, 'बस म 3 स्टॉप करव', 'Make 3 bus stops'], ['free', 1, 'पुलिस ले बाँचव', 'Get away from the police once'],
