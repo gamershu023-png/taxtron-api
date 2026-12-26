@@ -5,6 +5,8 @@ export const U = { time: { value: 0 }, night: { value: 0 }, wet: { value: 0 }, h
 const C = new THREE.Color();
 /** 0 full shaders, 1 light ones for phones, 2 the plainest that still show the city. Set once, before the world is built. */
 export const LITE = { v: 0 };
+/** True in the Android app: no hoardings for our other products there. */
+export const APP = typeof document !== 'undefined' && document.documentElement.classList.contains('app');
 const cache = {};
 export const rgb = (h) => cache[h] || (C.set(h), cache[h] = [C.r, C.g, C.b]);
 export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }

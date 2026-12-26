@@ -13,7 +13,7 @@ export const linksOf = (id) => LINKS[id];
 /** Signs shortly before the end of the map: a gantry over main roads, a board on a post beside smaller ones. */
 export function roadSigns(S, sign) {
   const W = S.W, m = S.m, ST = rgb('#7c868c'), BK = rgb('#0b5a3c'), row = {}; S.links = [];
-  for (const [lon, lat, a, w, k, to] of LINKS[W.reg.id]) {
+  for (const [lon, lat, a, w, k, to] of LINKS[W.reg.id] || []) {
     const R = REGIONS[to], [x, z] = W.at(lon, lat), dx = Math.sin(a), dz = Math.cos(a), at = (o, u = 0) => [x + dz * o + dx * u, z - dx * o + dz * u], sg = row[to] ||= sign('↑ ' + R.hi, R.en.toUpperCase(), '#0b5a3c', '#ffffff'); // o: metres to the left of the road's middle
     const ok = (o) => { const [X, Z] = at(o); return !W.hit(X, Z, .5) && !W.inWater(X, Z) && !W.onRoad(null, X, Z, .5); }, side = (s) => { for (let o = w / 2 + 1.1; o < w / 2 + 5; o += .6) if (ok(o * s)) return o * s; return null; }, l = side(1), r = side(-1); if (l === null) continue;
     const post = (o, h) => { const [X, Z] = at(o); m.cyl(X, 0, Z, .17, h, ST, 8); m.box(X, 0, Z, .7, .3, .7, rgb('#c9c2b2'), a); W.solid(X, Z, .3); };

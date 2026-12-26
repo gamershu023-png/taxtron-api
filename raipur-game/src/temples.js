@@ -14,7 +14,7 @@ export function put(q, m, x, y, z, a = 0, k = 1) {
   for (const t of q.i) m.i.push(t + st);
 }
 /** The pot, the pin and the flag on top. */
-function finial(q, u, y, o, r, flag = 0) {
+export function finial(q, u, y, o, r, flag = 0) {
   q.ball(u, y + r * .5, o, r * .62, r * .5, r * .62, GOLD, G2, 12, 7); q.cyl(u, y + r * .9, o, r * .22, r * .5, GOLD, 8, 'y', r * .34); q.ball(u, y + r * 1.6, o, r * .26, r * .42, r * .26, GOLD, G2, 8, 6);
   if (flag) { q.cyl(u + r * .7, y - r, o, .06, r + 3.4, GOLD, 6); const p = [[u + r * .7, y + 3.2, o], [u + r * .7, y + 1.7, o], [u + r * .7 + 2.1, y + 2.45, o + .3]]; q.quad(p[0], p[1], p[2], p[2], SAF); q.quad(p[2], p[2], p[1], p[0], SAF); }
 }
@@ -30,18 +30,18 @@ export function tower(q, u, y, o, w, h, C, D, { bands = 11, flag = 0, top = 1, w
 }
 /** A hall roof: steps that get smaller, or a dome. */
 function pyramid(q, u, y, o, w, d, h, C, D, n = 6) { for (let i = 0; i < n; i++) { const t = 1 - i / n * .82; q.box(u, y + h * i / n, o, w * t, h / n * .62, d * t, i % 2 ? D : C, 0, .97, .97); q.box(u, y + h * (i + .6) / n, o, w * t * .9, h / n * .42, d * t * .9, D); } finial(q, u, y + h, o, w * .07); }
-function dome(q, u, y, o, r, C, D) { q.cyl(u, y, o, r * 1.06, r * .22, D, 24); q.tube([[y + r * .2, r, r, u, o, C], [y + r * .5, r * 1.03, r * 1.03, u, o, C], [y + r * .8, r * .86, r * .86, u, o, C], [y + r * 1.05, r * .55, r * .55, u, o, C], [y + r * 1.2, r * .16, r * .16, u, o, C]], 24, (a) => 1 + .012 * Math.cos(a * 16)); finial(q, u, y + r * 1.16, o, r * .26); }
+export function dome(q, u, y, o, r, C, D) { q.cyl(u, y, o, r * 1.06, r * .22, D, 24); q.tube([[y + r * .2, r, r, u, o, C], [y + r * .5, r * 1.03, r * 1.03, u, o, C], [y + r * .8, r * .86, r * .86, u, o, C], [y + r * 1.05, r * .55, r * .55, u, o, C], [y + r * 1.2, r * .16, r * .16, u, o, C]], 24, (a) => 1 + .012 * Math.cos(a * 16)); finial(q, u, y + r * 1.16, o, r * .26); }
 /** A carved pillar with a square foot and head. */
-function post(q, u, y, o, h, C, D, r = .32) { q.box(u, y, o, r * 2.7, h * .12, r * 2.7, D); q.cyl(u, y + h * .12, o, r, h * .3, C, 8); q.cyl(u, y + h * .4, o, r * 1.2, h * .05, D, 12); q.cyl(u, y + h * .45, o, r * .92, h * .36, C, 14); q.cyl(u, y + h * .78, o, r * 1.2, h * .04, D, 12); q.box(u, y + h * .82, o, r * 1.9, h * .09, r * 1.9, C, 0, 1.35, 1.35); q.box(u, y + h * .91, o, r * 3.2, h * .09, r * 2.4, D); }
+export function post(q, u, y, o, h, C, D, r = .32) { q.box(u, y, o, r * 2.7, h * .12, r * 2.7, D); q.cyl(u, y + h * .12, o, r, h * .3, C, 8); q.cyl(u, y + h * .4, o, r * 1.2, h * .05, D, 12); q.cyl(u, y + h * .45, o, r * .92, h * .36, C, 14); q.cyl(u, y + h * .78, o, r * 1.2, h * .04, D, 12); q.box(u, y + h * .82, o, r * 1.9, h * .09, r * 1.9, C, 0, 1.35, 1.35); q.box(u, y + h * .91, o, r * 3.2, h * .09, r * 2.4, D); }
 /** A row of small carved figures along a wall from (u0, o0) to (u1, o1); the wall looks towards (nu, no). */
-function frieze(q, u0, o0, u1, o1, nu, no, y, h, n, cols, back) {
+export function frieze(q, u0, o0, u1, o1, nu, no, y, h, n, cols, back) {
   if (LITE.v > 1) n = Math.ceil(n / 2); const a = Math.atan2(nu, no), tu = Math.cos(a), to = -Math.sin(a); for (let i = 0; i < n; i++) { const t = (i + .5) / n, u = u0 + (u1 - u0) * t, o = o0 + (o1 - o0) * t, w = Math.hypot(u1 - u0, o1 - o0) / n, c = cols[(i * 5 + Math.round(y * 3)) % cols.length], at = (d, e) => [u + tu * d + nu * e, o + to * d + no * e], f = Math.min(w * .36, h * .3), B = (d, e, yy, W, H, D, col, tx = 1) => { const [U, O] = at(d, e); q.box(U, y + yy, O, W, H, D, col, a, tx, 1); };
     B(0, .02, 0, w * .82, h, .06, back); B(0, .09, 0, w * .9, h * .07, .2, mul(back, 1.25)); B(0, .13, h * .07, f * .8, h * .34, .12, mul(c, .8), .7); B(0, .14, h * .4, f * .62, h * .26, .14, c, 1.35); const [U, O] = at((i % 3 - 1) * f * .12, .16); q.ball(U, y + h * .76, O, f * .2, h * .085, f * .2, c, mul(c, .7), 7, 5); B(0, .15, h * .82, f * .3, h * .09, .1, mul(c, 1.15), .4);
     const s = i % 2 ? 1 : -1; for (const k of [-1, 1]) { const up = k === s; B(k * f * .55, .15, up ? h * .56 : h * .36, f * .16, h * .25, .1, c); } }
 }
 /** Straight walls behind the carved rows of a tower, so that no figure hangs in the air. */
-const core = (q, u, y, o, e, w, h, C) => { q.box(u, y, o, e * 2, h, w * 2, C); q.box(u, y, o, w * 2, h, e * 2, C); };
-const steps = (q, u, o, w, n, H, C, d = .42) => { for (let i = 0; i < n; i++) q.box(u, 0, o + d * (n - i - .5), w, H * (i + 1) / n, d, i % 2 ? C : mul(C, .93)); };
+export const core = (q, u, y, o, e, w, h, C) => { q.box(u, y, o, e * 2, h, w * 2, C); q.box(u, y, o, w * 2, h, e * 2, C); };
+export const steps = (q, u, o, w, n, H, C, d = .42) => { for (let i = 0; i < n; i++) q.box(u, 0, o + d * (n - i - .5), w, H * (i + 1) / n, d, i % 2 ? C : mul(C, .93)); };
 /** The bull that looks at Shiva, lying down, nose towards +z. */
 export function nandi(C = rgb('#e9e4d8'), D = rgb('#8d877a')) {
   const q = new MB(), b = (x, y, z, a, c, d) => q.ball(x, y, z, a, c, d, C, D, 14, 9); b(0, .5, -.25, .5, .46, .86); b(0, .92, .22, .24, .24, .3); q.rod([0, .7, .4], [0, 1.18, .72], .27, C, .2); b(0, 1.24, .82, .2, .2, .25); b(0, 1.13, 1.04, .14, .13, .17);
@@ -54,7 +54,7 @@ export function linga(r, h, C = rgb('#2b2a2e'), B = rgb('#57524e')) {
   for (const k of [0, 1, 2]) for (let i = -5; i <= 5; i++) { const a = i * .12, R = r * 1.012, Y = y + h * .56 + k * r * .19; q.quad([Math.sin(a - .062) * R, Y, Math.cos(a - .062) * R], [Math.sin(a + .062) * R, Y, Math.cos(a + .062) * R], [Math.sin(a + .062) * R, Y + r * .09, Math.cos(a + .062) * R], [Math.sin(a - .062) * R, Y + r * .09, Math.cos(a - .062) * R], WH); } q.ball(0, y + h * .56 + r * .24, r, r * .1, r * .14, r * .05, RED, RED, 8, 6); return q;
 }
 
-const CARVE = ['#e8b53a', '#c8553a', '#4f86a8', '#e9dcc0', '#6f9a5a', '#d98a6a', '#b0628a'].map(rgb);
+export const CARVE = ['#e8b53a', '#c8553a', '#4f86a8', '#e9dcc0', '#6f9a5a', '#d98a6a', '#b0628a'].map(rgb);
 /** What stands inside and what the board says. Facts only where a source gives them. */
 export const SHRINE = {
   hatk: { main: 1, hi: 'हटकेश्वर महादेव', en: 'Hatkeshwar Mahadev', reg: 'raipur', god: 'linga', look: 'paint', jai: ['हर हर महादेव', 'Har Har Mahadev'], facts: [['1402 म हाजीराज नाइक ह बनवाय रिहिस', 'Built in 1402 by Hajiraj Naik, in the time of King Brahmadeo Rai'], ['खारुन नदी के तीर, महादेव घाट म', 'On the bank of the Kharun, at Mahadev Ghat'], ['दीवार म रामायण अउ महाभारत के कथा', 'Its outer walls show scenes from the Ramayana and the Mahabharata']] },
@@ -71,15 +71,15 @@ export const SHRINE = {
 export function doorOf(S, id, x, z, a, d, far) { const s = SHRINE[id]; if (!s) return; S.shrines.push({ id, shrine: 1, ...s, x, z, yx: x + Math.sin(a) * d, yz: z + Math.cos(a) * d, face: [Math.sin(a), Math.cos(a)], far }); }
 
 /** Clears the ground, builds the pieces in their own directions (u to the right, o to the front) and puts them on the map. */
-function raise(S, p, id, x, z, a, w, d, sign, build, o = {}) {
-  const W = S.W, B = W.b, C = Math.cos(a), N = Math.sin(a), q = new MB(), at = (u, v) => [x + C * u + N * v, z - N * u + C * v]; for (let i = 0; i < B.n; i++) { const X = B.x[i] - x, Z = B.z[i] - z, u = Math.abs(C * X - N * Z), v = Math.abs(N * X + C * Z), r = Math.max(B.w[i], B.d[i]) * .8; if (u < w / 2 + r && v < d / 2 + 2 + r) B.w[i] = B.d[i] = .01; }
+export function raise(S, p, id, x, z, a, w, d, sign, build, o = {}) {
+  const W = S.W, B = W.b, C = Math.cos(a), N = Math.sin(a), Y = W.solidY = o.y || 0, q = new MB(), at = (u, v) => [x + C * u + N * v, z - N * u + C * v]; for (let i = 0; i < B.n; i++) { const X = B.x[i] - x, Z = B.z[i] - z, u = Math.abs(C * X - N * Z), v = Math.abs(N * X + C * Z), r = Math.max(B.w[i], B.d[i]) * .8; if (u < w / 2 + r && v < d / 2 + 2 + r) B.w[i] = B.d[i] = .01; }
   const wall = (u0, v0, u1, v1, r = .8) => { const n = Math.max(1, Math.ceil(Math.hypot(u1 - u0, v1 - v0) / (r * 1.3))); for (let i = 0; i <= n; i++) W.solid(...at(u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * i / n), r); }, room = (u0, v0, u1, v1, r = .8) => { wall(u0 + r, v0 + r, u1 - r, v0 + r, r); wall(u0 + r, v1 - r, u1 - r, v1 - r, r); wall(u0 + r, v0 + r, u0 + r, v1 - r, r); wall(u1 - r, v0 + r, u1 - r, v1 - r, r); };
-  const lit = (u, y, v, w, h) => { const [X, Z] = at(u, v); S.g.box(X, y, Z, w, h, .08, LIT, a); }, pic = (u, y, v, w, h) => { const [X, Z] = at(u, v); S.pic(X, y, Z, w, h, a, sign); }; build({ q, at, wall, room, lit, pic, W, S }); if (LITE.v < 2) for (const u of [-1, 1]) for (const v of [-1, 1]) { const [tu, ty, tv] = o.top || [0, 12, 0]; let q0; for (let i = 0; i < 17; i++) { const t = i / 16, [X, Z] = at(tu + (u * w * .46 - tu) * t, tv + (v * d * .46 - tv) * t), y = ty + (3.4 - ty) * t - Math.sin(t * 3.14) * 1.5; if (i && i < 16) S.g.ball(X, y, Z, .11, .13, .11, LIT, LIT, 6, 4); if (q0) S.m.rod(q0, [X, y + .12, Z], .018, DK, .018, 3); q0 = [X, y + .12, Z]; } } put(q, S.m, x, 0, z, a); W.open.push([x, z, Math.max(w, d) / 2 + 3]); p.x = x; p.z = z; p.tall = 1; doorOf(S, id, x, z, a, o.door || d / 2 + 2.4, o.far); return at;
+  const lit = (u, y, v, w, h) => { const [X, Z] = at(u, v); S.g.box(X, Y + y, Z, w, h, .08, LIT, a); }, pic = (u, y, v, w, h) => { const [X, Z] = at(u, v); S.pic(X, Y + y, Z, w, h, a, sign); }; build({ q, at, wall, room, lit, pic, W, S }); if (LITE.v < 2) for (const u of [-1, 1]) for (const v of [-1, 1]) { const [tu, ty, tv] = o.top || [0, 12, 0]; let q0; for (let i = 0; i < 17; i++) { const t = i / 16, [X, Z] = at(tu + (u * w * .46 - tu) * t, tv + (v * d * .46 - tv) * t), y = Y + ty + (3.4 - ty) * t - Math.sin(t * 3.14) * 1.5; if (i && i < 16) S.g.ball(X, y, Z, .11, .13, .11, LIT, LIT, 6, 4); if (q0) S.m.rod(q0, [X, y + .12, Z], .018, DK, .018, 3); q0 = [X, y + .12, Z]; } } put(q, S.m, x, Y, z, a); W.solidY = 0; W.open.push([x, z, Math.max(w, d) / 2 + 3]); p.x = x; p.z = z; p.tall = 1; doorOf(S, id, x, z, a, o.door || d / 2 + 2.4, o.far); if (Y) S.shrines.at(-1).y = Y; return at;
 }
 /** People who sell flowers, or walk up to the temple. */
-const crowd = (S, at, L) => { for (const [u, v, k, c, h] of L) { const [x, z] = at(u, v); if (!S.W.hit(x, z, .3) && (S.W.nearest(x, z, 12)?.d ?? 99) > 3.4) S.folk.push({ x, z, up: S.W.height(x, z, 1), k, c, h, ph: u * 3, sv: 0, talk: 1, jump: 0 }); } };
+export const crowd = (S, at, L) => { for (const [u, v, k, c, h] of L) { const [x, z] = at(u, v); if (!S.W.hit(x, z, .3) && (S.W.nearest(x, z, 12)?.d ?? 99) > 3.4) S.folk.push({ x, z, up: S.W.height(x, z, 1), k, c, h, ph: u * 3, sv: 0, talk: 1, jump: 0 }); } };
 /** A small stall with marigolds, coconuts and lamps. */
-function stall(c, u, o, cloth) { const q = c.q; q.box(u, 0, o, 2.2, .75, 1, mul(cloth, .7)); q.box(u, .75, o, 2.3, .06, 1.1, WH); for (const e of [-1, 1]) for (const f of [-.45, .45]) q.cyl(u + e * 1.08, 0, o + f, .04, 2.35, DK, 5); q.box(u, 2.3, o + .15, 2.6, .28, 1.7, cloth, 0, .92, .5); for (let i = 0; i < 12; i++) q.ball(u - .9 + (i % 6) * .36, .88, o - .2 + Math.floor(i / 6) * .4, .14, .1, .14, i % 3 ? SAF : rgb('#f0c02e'), SAF, 6, 4); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) q.ball(u - .9 + i * .6, 2.18 - j * .13, o + .92, .07, .07, .07, i % 2 ? SAF : rgb('#f0c02e'), SAF, 5, 3); c.W.solid(...c.at(u, o), 1.1); }
+export function stall(c, u, o, cloth) { const q = c.q; q.box(u, 0, o, 2.2, .75, 1, mul(cloth, .7)); q.box(u, .75, o, 2.3, .06, 1.1, WH); for (const e of [-1, 1]) for (const f of [-.45, .45]) q.cyl(u + e * 1.08, 0, o + f, .04, 2.35, DK, 5); q.box(u, 2.3, o + .15, 2.6, .28, 1.7, cloth, 0, .92, .5); for (let i = 0; i < 12; i++) q.ball(u - .9 + (i % 6) * .36, .88, o - .2 + Math.floor(i / 6) * .4, .14, .1, .14, i % 3 ? SAF : rgb('#f0c02e'), SAF, 6, 4); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) q.ball(u - .9 + i * .6, 2.18 - j * .13, o + .92, .07, .07, .07, i % 2 ? SAF : rgb('#f0c02e'), SAF, 5, 3); c.W.solid(...c.at(u, o), 1.1); }
 
 /** A small old temple with a tall curved tower and an open porch: the brick one of Palari, the sandstone one of Deorbija. face: where the door looks, bands: levels of the tower. */
 function old(S, p, sign, id, face, [C, D, E, F, ST, ...K], bands, H, tiers) {

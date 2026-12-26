@@ -1,7 +1,7 @@
 // The city: reads the map files, answers "what is here?" and builds what is near the player.
 import * as THREE from 'three';
 import { boards, openShops, readShops } from './shops.js';
-import { MB, U, rgb, rng, paintOnly, canvas, ctex, LITE, facadeTex, roadTex, groundTex, grassTex, arrayMat, earth, rich, settle, grain, leafMat, crownMat, FONT } from './geo.js';
+import { APP, MB, U, rgb, rng, paintOnly, canvas, ctex, LITE, facadeTex, roadTex, groundTex, grassTex, arrayMat, earth, rich, settle, grain, leafMat, crownMat, FONT } from './geo.js';
 import * as M from './models.js';
 import { cowMat } from './people.js';
 import { Sites } from './sites.js';
@@ -27,7 +27,7 @@ class Edge {
 
 export class World {
   constructor(map, bin, roads, scene, q, reg) {
-    Object.assign(this, { map, scene, q, reg, hx: map.hx, hz: map.hz, chunks: new Map(), items: {}, tiles: [], open: [], decks: [], ghats: [], parked: [], solids: new Map(), queue: [] });
+    Object.assign(this, { map, scene, q, reg, hx: map.hx, hz: map.hz, chunks: new Map(), items: {}, tiles: [], open: [], decks: [], hills: [], solidY: 0, ghats: [], parked: [], solids: new Map(), queue: [] });
     this.readRoads(roads); this.readBuildings(bin); this.shops = readShops(this);
     this.water = map.water.flatMap(([n, ps, river]) => ps.filter((p) => p[0].length > 5).map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { n, r, x0, x1, z0, z1, river }; })); this.waterAt = this.grid(this.water);
     this.green = map.green.flatMap(([k, n, ps]) => ps.filter((p) => p[0].length > 5).map((p) => { const r = p.map((a) => a.map((v) => v / 5)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r[0].length; i += 2) { x0 = Math.min(x0, r[0][i]); x1 = Math.max(x1, r[0][i]); z0 = Math.min(z0, r[0][i + 1]); z1 = Math.max(z1, r[0][i + 1]); } return { k, r, x0, x1, z0, z1 }; })); this.greenAt = this.grid(this.green);
@@ -70,7 +70,11 @@ export class World {
   proj(e, i, x, z) { const ax = e.x[i], az = e.z[i], dx = e.x[i + 1] - ax, dz = e.z[i + 1] - az, L = dx * dx + dz * dz || 1e-6, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)), px = ax + dx * t, pz = az + dz * t, l = Math.sqrt(L); return { e, i, t, x: px, z: pz, d: Math.hypot(x - px, z - pz), dx: dx / l, dz: dz / l, y: e.y[i] + (e.y[i + 1] - e.y[i]) * t, s: e.s[i] + l * t }; }
   nearest(x, z, r = 40, kmax = 9, y = null) { let b = null; for (const [e, i] of this.near(x, z, r)) { if (e.k > kmax) continue; const p = this.proj(e, i, x, z); if (y !== null && Math.abs(p.y - y) > 2.2) continue; const sc = p.d - e.w * .3; if (p.d < r && (!b || sc < b.sc)) { p.sc = sc; b = p; } } return b; }
   /** Height of the drivable surface under (x, z) for something that is at height y now. */
-  height(x, z, y) { let h = 0; const l = this.seg(Math.floor(x / SC), Math.floor(z / SC)); if (l) for (let i = 0; i < l.length; i += 2) if (l[i].br) { const p = this.proj(l[i], l[i + 1], x, z); if (p.d < l[i].w / 2 + .7 && p.y < y + 1.5 && p.y > h) h = p.y; } for (const d of this.decks) if (d[3] > h && d[3] < (y || 0) + 1.5 && Math.hypot(d[0] - x, d[1] - z) < d[2]) h = d[3]; return h; }
+  height(x, z, y) { let h = 0; const l = this.seg(Math.floor(x / SC), Math.floor(z / SC)); if (l) for (let i = 0; i < l.length; i += 2) if (l[i].br) { const p = this.proj(l[i], l[i + 1], x, z); if (p.d < l[i].w / 2 + .7 && p.y < y + 1.5 && p.y > h) h = p.y; } for (const d of this.decks) if (d[3] > h && d[3] < (y || 0) + 1.5 && Math.hypot(d[0] - x, d[1] - z) < d[2]) h = d[3]; for (const q of this.hills) { const e = q.step(x, z); if (e > h && e < (y || 0) + 1.5) h = e; } return h; }
+  /** Height of a hill with steps at (x, z), 0 on the plain. */
+  mound(x, z) { let h = 0; for (const q of this.hills) h = Math.max(h, q.y(x, z)); return h; }
+  /** Is (x, z) on the slope of a hill, where only the steps lead up? */
+  barred(x, z, y) { return this.hills.some((q) => q.y(x, z) > .5 && !(Math.abs(q.step(x, z) - y) < 2)); }
 
   /** Nearest road that is not a path across a lake. */
   dry(x, z, r, k) { let b = null; for (const [e, i] of this.near(x, z, r)) { if (e.k > k || e.br) continue; const p = this.proj(e, i, x, z); if (p.d < r && (!b || p.d < b.d) && !this.inWater(p.x, p.z)) b = p; } return b; }
@@ -98,18 +102,18 @@ export class World {
         const cu = Math.max(-w, Math.min(w, u)), cv = Math.max(-h, Math.min(h, v)); let nu = u - cu, nv = v - cv, l = Math.hypot(nu, nv), dep;
         if (l > r) continue; if (l > 1e-4) { dep = r - l; nu /= l; nv /= l; } else { const a = w - Math.abs(u), b = h - Math.abs(v); if (a < b) { nu = Math.sign(u) || 1; nv = 0; dep = a + r; } else { nu = 0; nv = Math.sign(v) || 1; dep = b + r; } }
         if (!best || dep > best[2]) best = [nu * B.c[i] - nv * B.s[i], nu * B.s[i] + nv * B.c[i], dep]; }
-      if (y < 1.5) for (const s of this.solids.get(c * 4096 + d) || []) { const dx = x - s[0], dz = z - s[1], l = Math.hypot(dx, dz), dep = r + s[2] - l; if (dep > 0 && (!best || dep > best[2])) best = [dx / (l || 1), dz / (l || 1), dep, s[3]]; }
+      if (y < 1.5 || this.hills.length) for (const s of this.solids.get(c * 4096 + d) || []) { const b = s.y || 0; if (y >= b + 1.5 || y < b - 2) continue; const dx = x - s[0], dz = z - s[1], l = Math.hypot(dx, dz), dep = r + s[2] - l; if (dep > 0 && (!best || dep > best[2])) best = [dx / (l || 1), dz / (l || 1), dep, s[3]]; }
     }
     return best;
   }
   /** Keeps lamps and poles out of the view of the gates and landmarks. */
   byGate(x, z) { for (const o of this.open) if (Math.hypot(o[0] - x, o[1] - z) < o[2]) return true; const g = this.sites?.gateAt; return g && Math.hypot(g.x - g.dx * 12 - x, g.z - g.dz * 12 - z) < 34; }
-  solid(x, z, r, tag) { const a = [x, z, r, tag]; a.in = []; for (let c = Math.floor((x - r) / SC); c <= Math.floor((x + r) / SC); c++) for (let d = Math.floor((z - r) / SC); d <= Math.floor((z + r) / SC); d++) { const k = c * 4096 + d; let l = this.solids.get(k); if (!l) this.solids.set(k, l = []); l.push(a); a.in.push(l); } return a; }
+  solid(x, z, r, tag) { const a = [x, z, r, tag]; a.in = []; if (this.solidY) a.y = this.solidY; for (let c = Math.floor((x - r) / SC); c <= Math.floor((x + r) / SC); c++) for (let d = Math.floor((z - r) / SC); d <= Math.floor((z + r) / SC); d++) { const k = c * 4096 + d; let l = this.solids.get(k); if (!l) this.solids.set(k, l = []); l.push(a); a.in.push(l); } return a; }
   static pip(r, x, z) { let c = false; for (const p of r) for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }
   inWater(x, z) { if (this.dryland?.some(([a, b, c, s, w, l]) => Math.abs((x - a) * c - (z - b) * s) < w && Math.abs((x - a) * s + (z - b) * c) < l)) return null; if (this.decks.length && this.decks.some((d) => Math.hypot(d[0] - x, d[1] - z) < d[2])) return null; for (const w of this.waterAt(x, z)) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && World.pip(w.r, x, z)) return w; return null; }
   /** Ground that belongs to a shop: pumps, temples, small houses and what stands in front. */
   inLot(x, z, r = 0) { return this.shops.lots.some((l) => { const s = l.s, dx = x - s.x, dz = z - s.z; if (Math.abs(dx) + Math.abs(dz) > 60) return false; const S = Math.sin(s.a), C = Math.cos(s.a), o = dx * S + dz * C; return Math.abs(dx * C - dz * S) < s.size[0] / 2 + r && o < 4 + r && o > -s.size[1] - r; }); }
-  free(x, z, r, road = 1) { if (this.decks.some((d) => Math.hypot(d[0] - x, d[1] - z) < d[2] + r) || this.byGate(x, z) || this.inLot(x, z, r) || this.hit(x, z, r)) return false; const n = this.nearest(x, z, 14); if (n && n.d < n.e.w / 2 + road) return false; return !this.inWater(x, z); }
+  free(x, z, r, road = 1) { if (this.hills.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r) || this.decks.some((d) => Math.hypot(d[0] - x, d[1] - z) < d[2] + r) || this.byGate(x, z) || this.inLot(x, z, r) || this.hit(x, z, r)) return false; const n = this.nearest(x, z, 14); if (n && n.d < n.e.w / 2 + road) return false; return !this.inWater(x, z); }
 
   // ----- things that never unload -----
   fixed() {
@@ -377,7 +381,7 @@ export class World {
   boards(P) {
     // Name boards for the places, plus hoardings.
     const AH = 2048, sc = LITE.v ? .5 : 1, pub = this.places.filter((p) => !p.kind), cv = canvas(1024 * sc, AH * sc, (x) => { x.scale(sc, sc); pub.forEach((p, i) => { const a = (i % 4) * 256, b = Math.floor(i / 4) * 96; x.fillStyle = '#0b5a3c'; x.fillRect(a, b, 256, 96); x.strokeStyle = '#fff'; x.lineWidth = 4; x.strokeRect(a + 6, b + 6, 244, 84); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = 38; do { x.font = `700 ${s--}px ${FONT}`; } while (x.measureText(p.hi).width > 226); x.fillText(p.hi, a + 128, b + 36); s = 23; do { x.font = `600 ${s--}px ${FONT}`; } while (x.measureText(p.en).width > 226); x.fillText(p.en, a + 128, b + 70); });
-      const ad = [['हॉर्न धीरे बजावव', 'गाय सुतत हे', '#f7c62f', '#3a1a10'], ['फरा चीला खावव', 'रइपुर घूमव', '#e4572e', '#fff6dc'], ['belvoid.com', 'रइपुर म बने हे', '#0f2a3f', '#ffd27a'], ['Excel ले लेबल छापव', 'belvoid.com/labels', '#fff3dc', '#8a2a16'], ['पहिली वेबसाइट, ₹199', 'belvoid.com/website-kit', '#234f3c', '#ffe9a8'], ['छत्तीसगढ़िया', 'सबले बढ़िया', '#2d4b8e', '#ffffff']];
+      const ad = [['हॉर्न धीरे बजावव', 'गाय सुतत हे', '#f7c62f', '#3a1a10'], ['फरा चीला खावव', 'रइपुर घूमव', '#e4572e', '#fff6dc'], ...(APP ? [['जोहार!', 'बने बने जावव', '#0f2a3f', '#ffd27a'], ['सीट बेल्ट लगावव', 'हेलमेट पहिनव', '#fff3dc', '#8a2a16'], ['रुख लगावव', 'छाँव पावव', '#234f3c', '#ffe9a8']] : [['belvoid.com', 'रइपुर म बने हे', '#0f2a3f', '#ffd27a'], ['Excel ले लेबल छापव', 'belvoid.com/labels', '#fff3dc', '#8a2a16'], ['पहिली वेबसाइट, ₹199', 'belvoid.com/website-kit', '#234f3c', '#ffe9a8']]), ['छत्तीसगढ़िया', 'सबले बढ़िया', '#2d4b8e', '#ffffff']];
       ad.forEach((d, i) => { const a = (i % 3) * 341, b = 1600 + Math.floor(i / 3) * 190; x.fillStyle = d[2]; x.fillRect(a, b, 341, 188); x.strokeStyle = d[3]; x.lineWidth = 5; x.strokeRect(a + 10, b + 10, 321, 168); x.fillStyle = d[3]; let s = 60; do { x.font = `700 ${s--}px ${FONT}`; } while (x.measureText(d[0]).width > 290); x.fillText(d[0], a + 170, b + 72); s = 34; do { x.font = `600 ${s--}px ${FONT}`; } while (x.measureText(d[1]).width > 290); x.fillText(d[1], a + 170, b + 130); });
       x.fillStyle = '#f5c51c'; x.fillRect(0, 1984, 700, 40); x.fillStyle = '#111'; x.font = `700 30px ${FONT}`; x.fillText(this.reg.rail, 350, 2005); x.fillStyle = '#f1e6cc'; x.fillRect(700, 1984, 324, 40); x.fillStyle = '#7a2a18'; x.font = `700 28px ${FONT}`; x.fillText('NIT रायपुर', 862, 2005); });
     const A = { p: [], uv: [], ix: [] }, m = new MB(), St = rgb('#6c7378');
