@@ -90,7 +90,16 @@ Parked vehicles stand beside narrow roads, not on them, and the way shown to a b
 
 ## Underground metro
 
-`src/under.js`, an imagined line like the one above the road: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur (`LINE`). `mouth()` builds the way in; hall, tunnel and train are far below the ground and only exist while the hero is there. A leg of the line is always 840 m long in the game; half way the hall behind is taken away and the next one built, or the next map opens (`sessionStorage.under`). The wall paintings are our own. Test: `tools/ux.js`.
+`src/under.js`, an imagined line like the one above the road: `LINE` holds two lines. The first: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur, Kurud, Dhamtari. The second (`l: 1`): Jaistambh Chowk, Raipur station, Tilda, Bhatapara, Bilaspur, Ratanpur, Lormi, Mungeli. `NETS` has their names. `mouth()` builds the way in; hall, tunnel and train are far below the ground and only exist while the hero is there. A leg of the line is always 840 m long in the game; half way the hall behind is taken away and the next one built, or the next map opens (`sessionStorage.under`). The wall paintings are our own. Test: `tools/ux.js` and `tools/uy.js`.
+
+## How the maps hang together
+
+- `build-links.cjs` looks at every map in a browser and writes `src/links.json` (where main roads cross into the next map) and `data/world.json` (roads, railway, metro and bullet train of all maps in few points). Run it again after changing borders, roads, `STOPS`, railway lines or `LINE`; the test checks that all maps are joined.
+- `src/links.js`: `roadSigns()` puts a gantry over main roads and a board beside smaller ones, naming the next map. `worldMap()` draws the map of all maps; it is loaded only when somebody opens it.
+
+## Bullet train
+
+`src/bullet.js`, a `Metro` of its own with three stations: Durg, Raipur, Bilaspur. Imagined, and the game says so: keep that. It runs about 23 m above the ground along the real main railway line, at up to about 300 km/h, and goes from the Raipur map straight to the Bilaspur map. Test: `tools/bt.js`.
 
 ## Old shops
 Positions from Overture places; ages from public pages, December 2026. No shop has paid for or asked for this.
@@ -168,6 +177,7 @@ About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of 
 ## Metro
 
 - `src/metro.js`. The line is imagined: no metro runs in Raipur, Bhilai or Durg (one is planned). The station bar, the menu button, the boarding message and the station signs say so. Keep that wording until a real line opens.
+- Names asked for by the owner: Raipur Capital Metro on the six oldest maps (and, chosen by us, in Dhamtari and Baloda Bazar districts), Bilaspur Metro on the maps around Bilaspur (`netOf()`).
 - `STOPS` lists the stations by place id. The course follows the main roads between them, moves to the middle of double roads and is smoothed when the game opens. Pillars stand off the road; where the middle is taken, two pillars carry a beam. Buildings that would touch the deck get fewer floors.
 - The line runs through the maps of Raipur and Durg; Kurud, Dhamtari and Nagri have a line of their own. Saja to Masturi (through Bemetara, Nawagarh, Mungeli, Pathariya and Bilaspur) is one line, Bhatapara to Kasdol another; Lormi and Ratanpur have one each inside their map. Where it leaves a map, the track goes on about 900 m past the border, so its end is never seen. When a passenger's train passes the gate, `travel()` keeps the ride in `sessionStorage.metro`, the page opens the other map, and `Metro.arrive()` brings the train in over the gate there.
 - Deck, pillars and stations are made in 120 m pieces near the player. After changing `STOPS` or the map, check that no piece of the line meets a building and that every station has a stair tower (`tools/mt4.js` in the project files).

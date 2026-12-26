@@ -12,6 +12,7 @@ mkdirSync(join(out, 'fonts'), { recursive: true });
 const pack = (from, to, define = {}) => build({ entryPoints: [join(here, 'src', from)], outfile: join(out, to), define, bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'inline', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
 await pack('main.js', 'game.js');
 const DATA = ['map.json', 'buildings.bin', 'roads.bin'], MAPS = ['bhilai', 'naya', 'rraipur', 'nandgaon', 'rdurg', 'dhamtari', 'kurud', 'nagri', 'baloda', 'bhatapara', 'kasdol', 'bemetara', 'saja', 'nawagarh', 'mungeli', 'lormi', 'pathariya', 'bilaspur', 'ratanpur', 'masturi']; for (const d of MAPS) mkdirSync(join(out, d), { recursive: true }); for (const d of ['', ...MAPS]) for (const f of DATA) cpSync(join(here, 'data', d, f), join(out, d, f));
+cpSync(join(here, 'data/world.json'), join(out, 'world.json')); // the map of all maps
 const size = (f) => statSync(join(out, f)).size;
 await pack('boot.js', 'boot.js', { SIZES: JSON.stringify({ game: size('game.js'), raipur: DATA.map(size), ...Object.fromEntries(MAPS.map((d) => [d, DATA.map((f) => size(d + '/' + f))])) }) }); // boot.js brings in the rest, see there
 await pack('again.js', 'again.js');
@@ -21,7 +22,7 @@ const PIC = ['photo/photos.webp', 'photo/leaves.webp', 'photo/clouds.webp']; mkd
 cpSync(join(here, 'src/game.css'), join(out, 'game.css'));
 const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10);
 writeFileSync(join(out, 'game.css'), readFileSync(join(out, 'game.css'), 'utf8').replace(/fonts\/baloo-\w+\.woff2/g, (f) => `${f}?v=${v(f)}`)); // so that a phone keeps the letters and doesn't ask for them on every visit
-const dv = createHash('sha256').update([...['', ...MAPS.map((d) => d + '/')].flatMap((d) => DATA.map((f) => v(d + f))), ...PIC.map(v)].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
+const dv = createHash('sha256').update([...['', ...MAPS.map((d) => d + '/')].flatMap((d) => DATA.map((f) => v(d + f))), ...PIC.map(v), v('world.json')].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
 let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}" data-game="game.js?v=${v('game.js')}"`).replace('<link rel="stylesheet"', `<link rel="preload" as="fetch" crossorigin href="${base}game.js?v=${v('game.js')}">\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./boot.js', `${base}boot.js?v=${v('boot.js')}`).replace('./again.js', `${base}again.js?v=${v('again.js')}`);
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
   for (const f of ['og.jpg', 'icon-192.png', 'icon-512.png', 'icon-mask-512.png', 'app.webmanifest']) cpSync(join(here, 'src', f), join(out, f));

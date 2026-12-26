@@ -9,6 +9,7 @@ import { fairGround } from './fair.js';
 import { haat } from './haat.js';
 import { garden, Jets, Lakes } from './parks.js';
 import { LINE, mouth } from './under.js';
+import { roadSigns } from './links.js';
 import { villages } from './village.js';
 import { VILL } from './places.js';
 import { Modern } from './modern.js';
@@ -17,7 +18,7 @@ import { marks } from './marks.js';
 import { doorOf, temples } from './temples.js';
 
 const CR = rgb('#efe6d2'), WT = rgb('#f4f1ea'), DK = rgb('#22262a'), ST = rgb('#b9b2a4'), GL = rgb('#1c2f3b'), FR = rgb('#c9cdd0'), LIT = rgb('#fff6d8'), GOLD = rgb('#d9a62e'), RED = rgb('#b3201c'), GR = rgb('#1f7a46');
-const PINK = rgb('#e3a08a'), WHT = rgb('#fbf7ee'), TER = rgb('#b5563a'), BZ = rgb('#a5793a'), BD = rgb('#6b4a20'), ROW0 = 336, RH = 76, TH = 4840; // height of the picture with all the signs
+const PINK = rgb('#e3a08a'), WHT = rgb('#fbf7ee'), TER = rgb('#b5563a'), BZ = rgb('#a5793a'), BD = rgb('#6b4a20'), ROW0 = 336, RH = 76, TH = 5600; // height of the picture with all the signs
 const POSTERS = [['सेल', '50% तक छूट', '#e4572e', '#fff3d0'], ['नवा सिनेमा', 'रोज 4 शो', '#2b2350', '#ffd27a'], ['फूड कोर्ट', 'फरा, चीला, डोसा', '#1f7a46', '#fff6dc'], ['belvoid.com', 'रइपुर म बने हे', '#0f2a3f', '#ffd27a']];
 
 export class Sites {
@@ -35,6 +36,7 @@ export class Sites {
       for (const [id, hi, en] of [['kumhari', 'कुम्हारी', 'KUMHARI'], ['birgaon', 'बिरगांव', 'BIRGAON'], ['urla', 'उरला औद्योगिक क्षेत्र', 'URLA INDUSTRIAL'], ['amles', 'अमलेश्वर', 'AMLESHWAR']]) this.portal(P[id], S(hi, en, '#1f6a4a', wh), '#efe6d2', '#1f6a4a');
     } else if (W.reg.id !== 'bhilai') this.district(P, S); else {
       for (const [id, hi, en] of [['charoda', 'चरोदा', 'CHARODA'], ['bhilai3', 'भिलाई 3', 'BHILAI 3'], ['utai', 'उतई', 'UTAI']]) this.portal(P[id], S(hi, en, '#1f6a4a', '#ffffff'), '#efe6d2', '#1f6a4a');
+      this.portal(P.hudco, S('हुडको, वार्ड 70', 'HUDCO, WARD 70', '#8a3a12', '#ffffff'), '#f4ead6', '#8a3a12', 1.15); this.portal(P.shriramc, S('श्रीराम चौक', 'SHRIRAM CHOWK', '#7a1450', '#ffe7b0'), '#f4ead6', '#7a1450', .8); this.portal(P.amdi, S('अमदी नगर', 'AMDI NAGAR', '#14407a', '#ffffff'), '#efe6d2', '#14407a');
       this.rail(P.durg, S('दुर्ग जंक्शन', 'DURG JUNCTION', '#f5c51c', '#17181a'), { w: 60, wall: '#efe0c4', trim: '#8a3a2a' }); this.rail(P.bhstn, S('भिलाई नगर', 'BHILAI NAGAR', '#f5c51c', '#17181a'), { w: 40, h: 9.4, wall: '#e9dcc0', trim: '#2f6a7a' });
       this.buses(P.busdurg, S('दुर्ग बस स्टैंड', 'DURG BUS STAND', '#8a3a12', '#ffffff'), [S('रइपुर', 'राजनांदगांव', '#17181a', '#ffc21a'), S('बालोद', 'बेमेतरा', '#17181a', '#ffc21a'), S('कवर्धा', 'धमतरी', '#17181a', '#ffc21a')], '#8a3a12');
       this.mall(P.surya, S('सूर्या मॉल', 'SURYA TREASURE ISLAND', '#8a3a12', '#ffe9a8'), { w: 60, h: 18, bay: 26, trim: '#d98a2e' }); this.portal(P.bsp, S('भिलाई स्टील प्लांट', 'BHILAI STEEL PLANT', '#1c3f6a', '#ffffff'), '#d9d2c4', '#1c3f6a', 1.5, [.77, .63]); this.works(P.bsp); { const g = S('आईआईटी भिलाई', 'IIT BHILAI', '#5a1f2a', '#ffffff'); this.portal(P.iit, g, '#c9805a', '#5a1f2a', 1.5); this.block(P.iit, { w: 56, d: 15, floors: 4, wall: '#d9a27c', trim: '#5a1f2a', sign: g, far: 110 }); } { const g = S('सीएसवीटीयू भिलाई', 'CSVTU BHILAI', '#7a1420', '#ffe7b0'); this.portal(P.csvtu, g, '#efe6d2', '#7a1420', 1.3); this.block(P.csvtu, { w: 54, d: 15, floors: 3, wall: '#ead9b8', trim: '#7a1420', sign: g, far: 110 }); } this.portal(P.maitri, S('मैत्री बाग', 'MAITRI BAGH ZOO', '#2f6a2f', '#fff6b0'), '#e8d9b0', '#2f6a2f'); this.portal(P.bit, S('BIT दुर्ग', 'BIT DURG', '#14407a', '#ffffff'), '#efe6d2', '#14407a'); this.portal(P.rungta, S('रूंगटा यूनिवर्सिटी', 'RUNGTA UNIVERSITY', '#7a1420', '#ffffff'), '#efe6d2', '#7a1420'); { const g = S('सेक्टर 9 अस्पताल', 'SECTOR 9 HOSPITAL', '#b3201c', '#ffffff'); this.portal(P.sector9, g, '#f4f1ea', '#b3201c'); this.block(P.sector9, { w: 52, floors: 4, wall: '#f4f1ea', trim: '#b3201c', sign: g }); } this.portal(P.jayanti, S('जयंती स्टेडियम', 'JAYANTI STADIUM', '#1f5a7a', '#ffffff'), '#efe6d2', '#1f5a7a');
@@ -43,7 +45,7 @@ export class Sites {
     temples(this, P, S);
     this.gardens = ['anupam', 'gandhi', 'energy', 'maitri', 'cpark', 'mukt', 'energyn'].filter((i) => P[i] && garden(this, P[i])); this.water = new Jets(this); this.lakes = new Lakes(W, W.scene);
     this.mouths = LINE.filter((l) => l.reg === W.reg.id).map((l) => mouth(this, l, S(l.hi + ' मेट्रो', l.en.toUpperCase().split(',')[0], l.c, '#ffffff')));
-    villages(this, W.places.filter((p) => VILL.has(p.id)));
+    roadSigns(this, S); villages(this, W.places.filter((p) => VILL.has(p.id)));
     if (P.gate) this.gate(P.gate); this.fair = fairGround(this, P.mela, S('रइपुरिहा मेला', 'WINTER FAIR', '#8a1450', '#ffe08a')); haat(this, P.haat, S('हफ्ता बजार', 'WEEKLY MARKET', '#1f6a4a', '#fff6b0')); { const y = season(); this.fires = cold() ? new Bhurri(this, P, ['gol', 'raipura', 'tatya', 'jai', 'ghadi', 'fafadih', 'shankar', 'devendra', 'mowa', 'pachpedi', 'bhatagaon', 'civic', 'globe', 'power', 'khursipar', 'supela', 'gandhid', 'arang', 'abhanpur', 'kharora', 'patan', 'dhamdha', 'kumhari', 'manav', 'ganj', 'mandirhasaud', 'makai', 'bathena', 'kurud', 'nagri', 'sihawa']) : null; this.fest = y ? new Festive(this, P, S(`नवा साल ${y}`, 'के जोहार', '#c22a24', '#ffe08a')) : null; } W.homes = !W.reg.gate ? [] : W.reg.id === 'raipur' ? [this.home('m', 81.5985, 21.2212), this.home('f', 81.6632, 21.2398)] : [this.home('m', 81.3325, 21.1600, 1), this.home('f', 81.3385, 21.1570, 1)];
     if (W.reg.id === 'naya') this.modern = new Modern(this);
     const sc = LITE.v ? .5 : 1; this.tex = ctex(canvas(1024 * sc, TH * sc, (x) => { x.scale(sc, sc); this.paint(x); })); this.tex.anisotropy = 8;

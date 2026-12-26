@@ -1,10 +1,12 @@
-// The underground metro, an imagined line: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur, Kurud, Dhamtari. Nothing like it is
+// The underground metro, two imagined lines. One: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur, Kurud, Dhamtari. Two: Raipur,
+// Tilda, Bhatapara, Bilaspur, Ratanpur, Lormi, Mungeli, which joins the metro of Raipur and that of Bilaspur. Nothing like them is
 // built, and the game says so. The way in stands on open ground near the real place. Hall, tunnel and train are far below
 // the ground, like the rooms in inside.js: only the hall you stand in exists, and the tunnel moves along with the train.
 import * as THREE from 'three';
 import { FONT, LITE, MB, rgb, rng } from './geo.js';
 import { walkerGeo } from './models.js';
 
+/** The stations of all lines, one line after the other. l: the line; stations with the same l are neighbours. */
 export const LINE = [
   { id: 'u_ng', reg: 'nandgaon', hi: 'राजनांदगांव', en: 'Rajnandgaon', lon: 81.0372, lat: 21.0995, c: '#b3401c' },
   { id: 'u_du', reg: 'bhilai', hi: 'दुर्ग', en: 'Durg', lon: 81.2835, lat: 21.1880, c: '#8a1450' },
@@ -13,10 +15,22 @@ export const LINE = [
   { id: 'u_gc', reg: 'raipur', hi: 'गोल चौक', en: 'Gole Chowk', lon: 81.6012, lat: 21.2368, c: '#14407a' },
   { id: 'u_nr', reg: 'naya', hi: 'नवा रइपुर', en: 'Naya Raipur', lon: 81.7900, lat: 21.1575, c: '#5a2f8a' },
   { id: 'u_ku', reg: 'kurud', hi: 'कुरूद', en: 'Kurud', lon: 81.7090, lat: 20.8312, c: '#1f6a4a' },
-  { id: 'u_dh', reg: 'dhamtari', hi: 'धमतरी', en: 'Dhamtari', lon: 81.5515, lat: 20.7133, c: '#8a3a12' }
+  { id: 'u_dh', reg: 'dhamtari', hi: 'धमतरी', en: 'Dhamtari', lon: 81.5515, lat: 20.7133, c: '#8a3a12' },
+  { l: 1, id: 'u_jc', reg: 'raipur', hi: 'जयस्तंभ चौक', en: 'Jaistambh Chowk', lon: 81.6368, lat: 21.2426, c: '#a3341c' },
+  { l: 1, id: 'u_rs', reg: 'raipur', hi: 'रइपुर टेसन', en: 'Raipur Station', lon: 81.6322, lat: 21.2538, c: '#14407a' },
+  { l: 1, id: 'u_ti', reg: 'rraipur', hi: 'तिल्दा नेवरा', en: 'Tilda Neora', lon: 81.7960, lat: 21.5490, c: '#1f6a4a' },
+  { l: 1, id: 'u_bh', reg: 'bhatapara', hi: 'भाटापारा', en: 'Bhatapara', lon: 81.9446, lat: 21.7344, c: '#8a3a12' },
+  { l: 1, id: 'u_bi', reg: 'bilaspur', hi: 'बिलासपुर', en: 'Bilaspur, Nehru Chowk', lon: 82.1443, lat: 22.0858, c: '#5a2f8a' },
+  { l: 1, id: 'u_ra', reg: 'ratanpur', hi: 'रतनपुर', en: 'Ratanpur', lon: 82.1655, lat: 22.2878, c: '#b3401c' },
+  { l: 1, id: 'u_lo', reg: 'lormi', hi: 'लोरमी', en: 'Lormi', lon: 81.6995, lat: 22.2745, c: '#1f6a4a' },
+  { l: 1, id: 'u_mu', reg: 'mungeli', hi: 'मुंगेली', en: 'Mungeli', lon: 81.6862, lat: 22.0670, c: '#8a1450' }
 ];
+/** The first and the last station of the line that station i lies on. */
+export const endsOf = (i) => { const L = LINE.filter((s) => s.l === LINE[i].l); return [L[0], L[L.length - 1]]; };
+export const NETS = [['रइपुर कैपिटल मेट्रो', 'Raipur Capital Metro'], ['रइपुर-बिलासपुर मेट्रो', 'Raipur-Bilaspur Metro']];
 /** What lies above the tunnel between station i and i + 1. */
-const OVER = [['शिवनाथ नदी के तरी!', 'Under the Shivnath river'], ['दुर्ग सहर के तरी', 'Under the town of Durg'], ['खेत खार के तरी', 'Under fields and villages'], ['खारुन नदी के तरी!', 'Under the Kharun river'], ['रइपुर सहर के तरी', 'Under the city of Raipur'], ['अभनपुर के खेत के तरी', 'Under the fields of Abhanpur'], ['धान के खेत के तरी', 'Under the paddy fields of Kurud']];
+const OVER = [['शिवनाथ नदी के तरी!', 'Under the Shivnath river'], ['दुर्ग सहर के तरी', 'Under the town of Durg'], ['खेत खार के तरी', 'Under fields and villages'], ['खारुन नदी के तरी!', 'Under the Kharun river'], ['रइपुर सहर के तरी', 'Under the city of Raipur'], ['अभनपुर के खेत के तरी', 'Under the fields of Abhanpur'], ['धान के खेत के तरी', 'Under the paddy fields of Kurud'], [],
+  ['मालवीय रोड के तरी', 'Under Malviya Road'], ['धरसींवा के खेत के तरी', 'Under the fields of Dharsiwa'], ['तिल्दा ले आघू, खेत के तरी', 'Under the fields past Tilda'], ['शिवनाथ नदी के तरी!', 'Under the Shivnath river'], ['अरपा के कछार के तरी', 'Along the Arpa valley'], ['कोटा के जंगल के तरी', 'Under the woods of Kota'], ['मनियारी के कछार के तरी', 'Along the Maniyari valley']];
 const KM = LINE.slice(1).map((b, i) => { const a = LINE[i]; return Math.hypot((b.lon - a.lon) * 103.8, (b.lat - a.lat) * 110.7); });
 export const DEEP = -40;
 const HL = 33, HW = 11.4, PW = 4.6, TV = 7, LEG = 840, RING = 6, VMAX = 34, ACC = 5, BED = -1.15, WHT = rgb('#f3f1ea'), DK = rgb('#20242a'), ST = rgb('#b9bec2'), YL = rgb('#f2c21c');
@@ -70,8 +84,8 @@ export class Under {
   signs(G, i) {
     const s = LINE[i], k = LITE.v ? .5 : 1, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1024 * k; c.height = 768 * k; x.scale(k, k); mural(x, 1024, 256, s.c, i + 3); x.textAlign = 'center'; x.textBaseline = 'middle'; const fit = (t, w, z) => { do x.font = `700 ${z--}px ${FONT}`; while (x.measureText(t).width > w); };
     x.fillStyle = '#fbf8f0'; x.fillRect(0, 256, 1024, 128); x.fillStyle = s.c; x.fillRect(0, 256, 1024, 14); x.fillRect(0, 370, 1024, 14); fit(s.hi, 470, 74); x.fillText(s.hi, 262, 326); fit(s.en, 470, 58); x.fillStyle = '#22262a'; x.fillText(s.en, 764, 324);
-    [[i + 1, 384], [i - 1, 512]].forEach(([n, y]) => { x.fillStyle = '#14181d'; x.fillRect(0, y, 1024, 128); const o = LINE[n], e = LINE[n > i ? LINE.length - 1 : 0]; x.fillStyle = '#ffc93a'; const t = o ? `${n > i ? '' : '← '}${e.hi} डहर · To ${e.en}${n > i ? ' →' : ''}` : 'आखिरी टेसन · End of the line'; fit(t, 970, 54); x.fillText(t, 512, y + 42); if (o) { x.fillStyle = '#e9ecef'; const u = `अगला: ${o.hi} · Next: ${o.en}, ${KM[Math.min(n, i)].toFixed(0)} km`; fit(u, 970, 36); x.fillText(u, 512, y + 95); } });
-    x.fillStyle = s.c; x.fillRect(0, 640, 1024, 128); const X = (n) => 80 + n * 864 / (LINE.length - 1); x.strokeStyle = '#fff'; x.lineWidth = 8; x.beginPath(); x.moveTo(X(0), 716); x.lineTo(X(LINE.length - 1), 716); x.stroke(); LINE.forEach((l, n) => { x.fillStyle = n === i ? '#ffc93a' : '#fff'; x.beginPath(); x.arc(X(n), 716, n === i ? 17 : 11, 0, 7); x.fill(); x.fillStyle = '#fff'; fit(l.hi, 850 / (LINE.length - 1), 27); x.fillText(l.hi, X(n), 676); }); x.font = `600 18px ${FONT}`; x.fillText('कल्पना के लाइन · An imagined line, not built', 512, 752);
+    [[i + 1, 384], [i - 1, 512]].forEach(([n, y]) => { x.fillStyle = '#14181d'; x.fillRect(0, y, 1024, 128); const o = this.next(i, n - i), e = endsOf(i)[n > i ? 1 : 0]; x.fillStyle = '#ffc93a'; const t = o ? `${n > i ? '' : '← '}${e.hi} डहर · To ${e.en}${n > i ? ' →' : ''}` : 'आखिरी टेसन · End of the line'; fit(t, 970, 54); x.fillText(t, 512, y + 42); if (o) { x.fillStyle = '#e9ecef'; const u = `अगला: ${o.hi} · Next: ${o.en}, ${KM[Math.min(n, i)].toFixed(0)} km`; fit(u, 970, 36); x.fillText(u, 512, y + 95); } });
+    x.fillStyle = s.c; x.fillRect(0, 640, 1024, 128); const M = LINE.filter((l) => l.l === s.l), X = (n) => 80 + n * 864 / (M.length - 1); x.strokeStyle = '#fff'; x.lineWidth = 8; x.beginPath(); x.moveTo(X(0), 716); x.lineTo(X(M.length - 1), 716); x.stroke(); M.forEach((l, n) => { x.fillStyle = l === s ? '#ffc93a' : '#fff'; x.beginPath(); x.arc(X(n), 716, l === s ? 17 : 11, 0, 7); x.fill(); x.fillStyle = '#fff'; fit(l.hi, 850 / (M.length - 1), 27); x.fillText(l.hi, X(n), 676); }); x.font = `600 18px ${FONT}`; x.fillText(`${NETS[s.l | 0].join(' · ')} · कल्पना के लाइन, an imagined line`, 512, 752);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const mt = new THREE.MeshBasicMaterial({ map: t, fog: false }), P = [], U = [], I = [], pic = (u, y, v, w, h, a, r0, r1) => { const C = Math.cos(a), S = Math.sin(a), b = P.length / 3; for (const [p, q] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(u + C * p * w / 2, y + q * h, v - S * p * w / 2); U.push((p + 1) / 2, 1 - (q ? r0 : r1) / 768); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
     for (const q of [1, -1]) { const a = q > 0 ? Math.PI : 0, v = q * (HW - .06); for (const u of [-22, 0, 22]) pic(u, 1.5, v, 11, 2.75, a, 0, 256); for (const u of [-11, 11]) { pic(u, 2.9, v, 9, 1.12, a, 256, 384); pic(u, 1.45, v, 9, 1.12, a, 640, 768); } for (const u of [-17, -2, 13]) for (const e of [0, Math.PI]) pic(u, 3.5, q * 2.9 + (e ? -.05 : .05), 5.6, .7, e, q > 0 ? 384 : 512, q > 0 ? 512 : 640); }
     pic(HL - .1, 5.2, 0, 8, 1, -Math.PI / 2, 256, 384); pic(-HL + .1, 2.2, 0, 8.6, 2.15, Math.PI / 2, 0, 256); pic(-HL + .1, 4.7, 0, 8.6, 1.07, Math.PI / 2, 256, 384); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); G.add(new THREE.Mesh(g, mt));
@@ -101,7 +115,8 @@ export class Under {
   open(h) { this.h = h; this.on = null; this.show(h.i, h); return [h.x + 21.6, h.z]; }
   close() { this.dispose(this.g); this.dispose(this.t); this.dispose(this.c); this.g = this.t = this.c = null; this.on = null; }
   near(P) { return this.on ? null : P.x - this.o.x > 20.6 && Math.abs(P.z - this.o.z) < 2.5 ? 'up' : null; }
-  can(d) { return !!LINE[this.at + d]; }
+  can(d) { return !!this.next(this.at, d); }
+  next(i, d) { const n = LINE[i + d]; return n && n.l === LINE[i].l ? n : null; }
   name(i) { return LINE[i]; }
   over(i, d) { return OVER[d > 0 ? i : i - 1]; }
   leg(i, d) { return KM[d > 0 ? i : i - 1]; }

@@ -40,6 +40,7 @@ const PLAY = "/raipur", FAQ = [
   ["Is this GTA Raipur?", "No. People call it that because you drive freely around a city, but Raipuriha is our own game. It uses nothing from Grand Theft Auto and has no connection with its makers."],
   ["Is my colony or village in it?", `The roads and buildings come from open map data, so most colonies are there even when they have no name board. The <a href="/raipur/places">list of places</a> shows every place with a name, and the map inside the game lets you search them.`],
   ["Does Raipur really have a metro?", "No metro was running in any of these cities when we made the game in December 2026. Every metro line in it, above the road and underground, is imagined, and the game says so."],
+  ["How are the maps joined?", "Real roads run from every map into its neighbours, with a sign shortly before the border. Raipur Capital Metro runs above the road on the maps of Raipur, Durg, Dhamtari and Baloda Bazar districts, Bilaspur Metro around Bilaspur. Two underground lines join towns further apart, among them Raipur and Bilaspur, and a bullet train goes from Durg through Raipur to Bilaspur. The metro lines and the bullet train are imagined. The game has one map that shows them all."],
   ["Which language is it in?", "Chhattisgarhi first, with short English lines under it."],
   ["Does it keep my personal details?", `Your progress stays on your own device. Saving online is optional and needs no email or phone number. The <a href="/privacy#raipur-game">privacy page</a> lists what is kept.`]
 ];
@@ -78,7 +79,7 @@ const MAP_NOTES = {
   raipur: "The city from Kumhari and Amleshwar on the Kharun to the airport, with Birgaon and Urla. You start at Gole Chowk in DD Nagar. GE Road, Jaistambh Chowk, Budha Talab, Marine Drive, the railway station and the malls are all on this map.",
   naya: "The planned capital: wide roads, the Secretariat, the cricket stadium, Jungle Safari and the villages between the sectors.",
   rraipur: "The rest of Raipur district: Arang, Abhanpur, Tilda Neora, Kharora, Champaran and the industrial belt at Siltara, with fields in between.",
-  bhilai: "The twin cities: Civic Centre, the steel plant gate, Supela, Nehru Nagar, IIT Bhilai, CSVTU, Bhilai 3, Charoda, Utai and Durg Junction, up to the Shivnath bridge.",
+  bhilai: "The twin cities: Civic Centre, the steel plant gate, Supela, Nehru Nagar, HUDCO (ward 70), IIT Bhilai, CSVTU, Bhilai 3, Charoda, Utai and Durg Junction, up to the Shivnath bridge.",
   nandgaon: "Rajnandgaon, which people here call Nandgaon, with Rani Sagar, Budha Sagar and the hockey stadium. It is a district of its own; the game's menu shows it beside Durg.",
   dhamtari: "Dhamtari town with the Bilai Mata temple, and the road to Gangrel dam on the Mahanadi. You can drive over the dam.",
   kurud: "The north of Dhamtari district: Kurud, where trains from Raipur have come since October 2026, Magarlod, Bhakhara and the villages on the Mahanadi.",
@@ -120,7 +121,7 @@ export function raipurPages({ layout }) {
     ["Race", "Chowk to chowk, against the metro, away from the police, or the daily race that is the same for everyone"],
     ["Play", "Lane cricket, a gupchup eating contest, popping balloons, a karma folk dance, ploughing a field, a swan boat on the lake"],
     ["Visit a temple", `Go into ${TEMPLES} temples, one large one on each map, from Hatkeshwar Mahadev at Mahadev Ghat to Bilai Mata in Dhamtari and Mahamaya in Ratanpur, and take prasad`],
-    ["Look around", "Day, evening, night, rain or fog, a photo mode, a made-up winter fair and weekly markets, imagined metro lines"],
+    ["Look around", "Day, evening, night, rain or fog, a photo mode, a made-up winter fair and weekly markets, imagined metro lines and an imagined bullet train"],
     ["Take the train", `${STATIONS} real railway stations from Rajnandgaon to Raipur, Bhatapara and Bilaspur, with branches to Rajim, Kurud and Belgahna, on the real tracks, with level crossings and boards for the next train. The times are made up`]
   ], "You can", "For example")}
   <h2 id="start">How to start</h2>
@@ -128,7 +129,7 @@ export function raipurPages({ layout }) {
   <p>On a phone, use the steering pad on the left and the pedals on the right. If the link opened inside Instagram, open it in your browser to get the full screen.</p>
   ${table([["W A S D or arrow keys", "Drive"], ["Space", "Drift"], ["F", "Change vehicle"], ["C", "Camera"], ["T", "Time of day and weather"], ["M", "Map"], ["G", "Photo"], ["H", "Horn"], ["N", "Radio"]], "Key on a computer", "What it does")}
 </div></section>
-<section class="tint"><div class="wrap"><div class="sec-head"><h2 id="where">Where you can go</h2><p class="lead">${MAPS.length} maps, joined by road. Most have a railway station and a metro too. Each link opens the game there.</p></div>
+<section class="tint"><div class="wrap"><div class="sec-head"><h2 id="where">Where you can go</h2><p class="lead">${MAPS.length} maps, joined by road. Most have a railway station, and all have a metro. Each link opens the game there.</p></div>
   <ul class="g-maps">${MAPS.map((m) => `<li><a href="${PLAY}?city=${m.id}">${m.en}</a><p>${MAP_NOTES[m.id] || ""}</p></li>`).join("")}</ul>
   <p><a href="/raipur/places">See every named place</a></p>
   ${shots(false)}
@@ -136,7 +137,7 @@ export function raipurPages({ layout }) {
 <section><div class="wrap prose g-prose">
   <h2 id="real">What is real and what is made up</h2>
   <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 1,500 shops, petrol pumps, banks, schools, hospitals and places of worship along the main roads. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
-  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the fair and the markets. The heroes, their homes and the inside of every temple are invented.</p>
+  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the bullet train, the fair and the markets. The heroes, their homes and the inside of every temple are invented.</p>
   <h2 id="questions">Questions</h2>
   <div>${faq(FAQ)}</div>
   <h2 id="press">For newspapers, pages and creators</h2>
@@ -153,12 +154,12 @@ export function raipurPages({ layout }) {
 <section><div class="wrap prose g-prose">
   <h2 id="kya">गेम में क्या-क्या है</h2>
   <p>बुधारू या सुकवारो को चुनें और कार, बाइक, साइकिल, ऑटो, जीप, बस, ट्रक या ट्रैक्टर से जहाँ मन करे जाएँ। छत्तीसगढ़ी में रइपुरिहा का मतलब है रायपुर का रहने वाला।</p>
-  <ul><li><strong>काम:</strong> फरा-चीला पहुँचाना, ऑटो की सवारी, सिटी बस, एम्बुलेंस और अख़बार फेंकना</li><li><strong>दौड़:</strong> एक चौक से दूसरे चौक तक, मेट्रो से, पुलिस से बचकर, और रोज़ की एक दौड़ जो सबके लिए एक जैसी होती है</li><li><strong>खेल:</strong> गली क्रिकेट, गुपचुप, फुग्गा, करमा नाच, खेत की जुताई और तालाब में नाव</li><li><strong>घूमना:</strong> दिन, शाम, रात, बारिश या कोहरा, फ़ोटो, मेला, हफ़्ता बाज़ार और काल्पनिक मेट्रो</li><li><strong>रेलगाड़ी:</strong> राजनांदगांव से रायपुर, भाटापारा और बिलासपुर तक, और राजिम, कुरूद व बेलगहना की ओर, असली पटरियों पर ${STATIONS} असली स्टेशन। गाड़ियों का समय काल्पनिक है</li></ul>
+  <ul><li><strong>काम:</strong> फरा-चीला पहुँचाना, ऑटो की सवारी, सिटी बस, एम्बुलेंस और अख़बार फेंकना</li><li><strong>दौड़:</strong> एक चौक से दूसरे चौक तक, मेट्रो से, पुलिस से बचकर, और रोज़ की एक दौड़ जो सबके लिए एक जैसी होती है</li><li><strong>खेल:</strong> गली क्रिकेट, गुपचुप, फुग्गा, करमा नाच, खेत की जुताई और तालाब में नाव</li><li><strong>घूमना:</strong> दिन, शाम, रात, बारिश या कोहरा, फ़ोटो, मेला, हफ़्ता बाज़ार, काल्पनिक मेट्रो और बुलेट ट्रेन</li><li><strong>रेलगाड़ी:</strong> राजनांदगांव से रायपुर, भाटापारा और बिलासपुर तक, और राजिम, कुरूद व बेलगहना की ओर, असली पटरियों पर ${STATIONS} असली स्टेशन। गाड़ियों का समय काल्पनिक है</li></ul>
   <h2 id="kaise">कैसे खेलें</h2>
   <ol><li>Chrome, Safari या किसी नए ब्राउज़र में <a href="${PLAY}">belvoid.com/raipur</a> खोलें।</li><li>नक्शा लोड होने दें, फिर “सहर घूमव” दबाएँ या कोई काम चुनें।</li><li>दूसरे शहर जाने के लिए मेनू से शहर चुनें, या सड़क से नक्शे के किनारे के पार निकल जाएँ।</li></ol>
   <p>फ़ोन पर बाईं ओर मोड़ने का पैड है और दाईं ओर ब्रेक और रेस। लिंक Instagram के अंदर खुला हो तो पूरी स्क्रीन के लिए उसे अपने ब्राउज़र में खोलें।</p>
 </div></section>
-<section class="tint"><div class="wrap"><div class="sec-head"><h2 id="kahan">कहाँ-कहाँ जा सकते हैं</h2><p class="lead">${MAPS.length} नक्शे हैं, सब सड़क से जुड़े हुए। ज़्यादातर में रेल और मेट्रो भी है। नाम दबाएँ, गेम वहीं खुलेगा।</p></div>
+<section class="tint"><div class="wrap"><div class="sec-head"><h2 id="kahan">कहाँ-कहाँ जा सकते हैं</h2><p class="lead">${MAPS.length} नक्शे हैं, सब सड़क से जुड़े हुए। मेट्रो सब में है, रेल ज़्यादातर में। नाम दबाएँ, गेम वहीं खुलेगा।</p></div>
   <ul class="g-maps">${[["raipur", "रायपुर शहर", "DD नगर का गोल चौक, जयस्तंभ चौक, बूढ़ा तालाब, मरीन ड्राइव, स्टेशन, मॉल और एयरपोर्ट"], ["naya", "नवा रायपुर", "मंत्रालय, क्रिकेट स्टेडियम, जंगल सफारी और आसपास के गाँव"], ["rraipur", "रायपुर ज़िले के गाँव-कस्बे", "आरंग, अभनपुर, तिल्दा नेवरा, खरोरा, चंपारण, सिलतरा"], ["bhilai", "भिलाई और दुर्ग", "सिविक सेंटर, स्टील प्लांट, सुपेला, नेहरू नगर, IIT भिलाई, दुर्ग जंक्शन"], ["nandgaon", "राजनांदगांव", "रानी सागर, बूढ़ा सागर, हॉकी स्टेडियम, मोहारा"], ["rdurg", "दुर्ग ज़िले के गाँव-कस्बे", "पाटन, धमधा, अंजोरा, अहिवारा, शिवनाथ और खारुन के पुल"], ["dhamtari", "धमतरी", "बिलाई माता मंदिर, महानदी पर गंगरेल बाँध और बाँध के ऊपर की सड़क"], ["kurud", "कुरूद और मगरलोड", "कुरूद स्टेशन, मगरलोड, भखारा और महानदी किनारे के गाँव"], ["nagri", "नगरी-सिहावा", "महानदी का उद्गम, जंगल के रास्ते, कर्णेश्वर मंदिर, सोंढुर और दुधावा बाँध"], ["baloda", "बलौदाबाज़ार", "बलौदाबाज़ार शहर, पलारी का ईंटों का सिद्धेश्वर मंदिर और बालसमुंद तालाब"], ["bhatapara", "भाटापारा", "भाटापारा शहर और स्टेशन, सिमगा, दामाखेड़ा और शिवनाथ किनारे के गाँव"], ["kasdol", "कसडोल", "गिरौदपुरी का जैतखाम, नारायणपुर के पुराने मंदिर और बारनवापारा का जंगल"], ["bemetara", "बेमेतरा", "बेमेतरा शहर, भद्रकाली मंदिर, बेरला और शिवनाथ किनारे के खेत"], ["saja", "साजा", "साजा, थान खम्हरिया, परपोड़ी और देवरबीजा का पुराना पत्थर का मंदिर"], ["nawagarh", "नवागढ़", "नवागढ़, मारो और गिधवा-परसदा की चिड़ियों वाली झील"], ["mungeli", "मुंगेली", "मुंगेली शहर, पड़ाव चौक और सेतगंगा का श्री राम जानकी मंदिर"], ["lormi", "लोरमी", "लोरमी, खुड़िया बाँध और अचानकमार की ओर की सड़क"], ["pathariya", "पथरिया", "पथरिया, सरगांव और शिवनाथ के बीच मदकू द्वीप के पुराने मंदिर"], ["bilaspur", "बिलासपुर", "बिलासपुर जंक्शन, नेहरू चौक, गोल बाज़ार, हाई कोर्ट, कानन पेंडारी और ताला गाँव के मंदिर"], ["ratanpur", "रतनपुर", "महामाया मंदिर, रतनपुर का किला, खूंटाघाट बाँध, कोटा और बेलगहना"], ["masturi", "मस्तूरी", "मल्हार का पातालेश्वर मंदिर, जयरामनगर स्टेशन और सीपत का बिजली घर"]].map(([id, a, b]) => `<li><a href="${PLAY}?city=${id}">${a}</a><p>${b}</p></li>`).join("")}</ul>
   <p><a href="/raipur/places">नाम वाली सारी जगहों की सूची</a></p>
   ${shots(true)}
@@ -166,7 +167,7 @@ export function raipurPages({ layout }) {
 <section><div class="wrap prose g-prose">
   <h2 id="asli">क्या असली है, क्या नहीं</h2>
   <p><strong>असली:</strong> सड़कें और उनके नाम, मकानों की जगह, तालाब, नदियों का रास्ता, रेल लाइन, स्टेशन, नाम वाली जगहें और क़रीब 1,500 दुकानों के नाम। ये खुले नक्शों से ली गई हैं।</p>
-  <p><strong>अंदाज़ा या कल्पना:</strong> मकानों की ऊँचाई और रंग, ज़्यादातर दुकानें, मशहूर जगहों का रूप, पेड़, खेत, पहाड़ियाँ, बाँधों का रूप, सारी मेट्रो, मेला और बाज़ार।</p>
+  <p><strong>अंदाज़ा या कल्पना:</strong> मकानों की ऊँचाई और रंग, ज़्यादातर दुकानें, मशहूर जगहों का रूप, पेड़, खेत, पहाड़ियाँ, बाँधों का रूप, सारी मेट्रो, बुलेट ट्रेन, मेला और बाज़ार।</p>
   <h2 id="sawal">सवाल</h2>
   <div>${faq(FAQ_HI)}</div>
   <h2 id="kisne">किसने बनाया</h2>

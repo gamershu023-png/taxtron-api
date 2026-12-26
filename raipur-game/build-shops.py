@@ -8,7 +8,8 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point, box
 from shapely.affinity import rotate, translate
 SRC, OUT, ID = sys.argv[1:4]; M = json.load(open(f'{OUT}/map.json')); HX, HZ, CH, nx, nz = (M[k] for k in ('hx', 'hz', 'ch', 'nx', 'nz')); WIDE = 'rel' in M
-GAP = 170  # metres between two shops: with both sides of a road and listings missing here and there that makes up to about three to a kilometre and side
+GAP = 170; DENSE = {'bhilai': [(81.3035, 21.1795, 81.3130, 21.1950)]}  # HUDCO, ward 70 (asked for by players): lon/lat boxes where shops on the lanes count too, 45 m apart
+# GAP: metres between two shops: with both sides of a road and listings missing here and there that makes up to about three to a kilometre and side
 TYPE = {}
 for t, l in {'food': 'restaurant casual_eatery fast_food_restaurant food_and_drink cafe coffee_shop non_alcoholic_beverage_venue smoothie_juice_bar', 'sweet': 'food_and_beverage_store convenience_store', 'cloth': 'fashion_and_apparel_store', 'tech': 'electronics_store telecommunications_service', 'med': 'pharmacy_and_drug_store', 'home': 'hardware_home_and_garden_store', 'fuel': 'gas_station fueling_station', 'bank': 'bank_or_credit_union', 'book': 'books_music_and_video_store printing_service', 'auto': 'auto_dealer vehicle_dealer vehicle_parts_store automotive_service', 'shop': 'shopping department_store warehouse_club_store flowers_and_gifts_store toys_and_games_store sporting_goods_store specialty_store arts_crafts_and_hobby_store personal_care_and_beauty_store', 'stay': 'hotel lodging', 'show': 'movie_theater shopping_mall', 'farm': 'agricultural_service animal_and_pet_store'}.items():
     for c in l.split(): TYPE[c] = t
@@ -79,33 +80,39 @@ def public():
     return sorted(out, key=lambda c: (c[4] not in ('gurud', 'masjid', 'church', 'police'), -c[0], c[1]))
 cand.sort(key=lambda c: (-c[0], c[1])); got = []; chain = collections.Counter(); used = set(); cell = collections.defaultdict(list); spots = []
 key = lambda n: ' '.join(re.sub(r'[^a-z ]', '', n.lower()).split()[:2]) or n
-for sc, n, x, z, t in cand + public():
-    p = Point(x, z); i = min(mt.query(p, 'dwithin', 60 if t in PUB else 48), key=lambda i: main[i][0].distance(p)-main[i][3]/20, default=None) if len(mt.query(p, 'dwithin', 60 if t in PUB else 48)) else None
-    if i is None: continue
-    l, k, _, w = main[i]; q = l.interpolate(l.project(p)); c = (int(q.x//GAP), int(q.y//GAP))
-    if t in PUB:
-        if any(math.hypot(q.x-a, q.y-b) < (PUB[t][1] if k == t else PUB[t][1]*.35 if k in PUB else 55) for a, b, k in spots): continue
-    elif any(math.hypot(q.x-a, q.y-b) < GAP for u in (-1, 0, 1) for v in (-1, 0, 1) for a, b in cell[c[0]+u, c[1]+v]): continue
-    if chain[key(n)] >= (9 if t in PUB else 3 if t in ('fuel', 'bank') else 2): continue
-    best = None
-    for h in [] if t in PRAY else ht.query(p, 'dwithin', 24):
-        if h in used: continue
-        X, Z, W, D, a = H[h]; ca, sa = math.cos(a), math.sin(a)
-        for nx_, nz_, half, L in ((ca, sa, W/2, D), (-ca, -sa, W/2, D), (-sa, ca, D/2, W), (sa, -ca, D/2, W)):
-            fx, fz = X+nx_*half, Z+nz_*half; f = Point(fx, fz); j = l.interpolate(l.project(f)); d = f.distance(j)
-            if d < 1 or L < 3.2: continue
-            face = ((j.x-fx)*nx_+(j.y-fz)*nz_)/d
-            if face < .72 or d > 38: continue
-            ray = LineString([(fx+nx_*.4, fz+nz_*.4), (j.x, j.y)])
-            if len(ht.query(ray, 'intersects')): continue
-            s = p.distance(hs[h])+d*.35-min(L, 8)*.6-(1.5 if W*D > 60 else 0)
-            if best is None or s < best[0]: best = (s, h, fx, fz, math.atan2(nx_, nz_), L)
-    if best: used.add(best[1]); o = [n, round(best[2], 1), round(best[3], 1), round(best[4], 2), round(min(best[5], 40), 1), t]
-    else: # no house there on our map: a name board beside the road
-        d = q.distance(p) or 1; sx, sz = (x-q.x)/d, (z-q.y)/d; r = w/20+3.4; bx, bz = q.x+sx*r, q.y+sz*r
-        if d < 2 or any(R[m][0].distance(Point(bx, bz)) < R[m][3]/20+1 for m in allr.query(Point(bx, bz), 'dwithin', 12)) or len(ht.query(Point(bx, bz), 'dwithin', 1.6)): continue
-        o = [n, round(bx, 1), round(bz, 1), round(math.atan2(-sx, -sz), 2), 0, t]
-    chain[key(n)] += 1; spots.append((q.x, q.y, t)); got.append(o)
-    if t not in PUB: cell[c].append((q.x, q.y))
+def place(items, main, mt, GAP, pub):
+    for sc, n, x, z, t in items:
+        p = Point(x, z); i = min(mt.query(p, 'dwithin', 60 if t in PUB else 48), key=lambda i: main[i][0].distance(p)-main[i][3]/20, default=None) if len(mt.query(p, 'dwithin', 60 if t in PUB else 48)) else None
+        if i is None: continue
+        l, k, _, w = main[i]; q = l.interpolate(l.project(p)); c = (int(q.x//GAP), int(q.y//GAP))
+        if t in PUB:
+            if any(math.hypot(q.x-a, q.y-b) < (PUB[t][1] *pub if k == t else PUB[t][1]*.35*pub if k in PUB else 55) for a, b, k in spots): continue
+        elif any(math.hypot(q.x-a, q.y-b) < GAP for u in (-1, 0, 1) for v in (-1, 0, 1) for a, b in cell[c[0]+u, c[1]+v]): continue
+        if chain[key(n)] >= (9 if t in PUB else 3 if t in ('fuel', 'bank') else 2): continue
+        best = None
+        for h in [] if t in PRAY else ht.query(p, 'dwithin', 24):
+            if h in used: continue
+            X, Z, W, D, a = H[h]; ca, sa = math.cos(a), math.sin(a)
+            for nx_, nz_, half, L in ((ca, sa, W/2, D), (-ca, -sa, W/2, D), (-sa, ca, D/2, W), (sa, -ca, D/2, W)):
+                fx, fz = X+nx_*half, Z+nz_*half; f = Point(fx, fz); j = l.interpolate(l.project(f)); d = f.distance(j)
+                if d < 1 or L < 3.2: continue
+                face = ((j.x-fx)*nx_+(j.y-fz)*nz_)/d
+                if face < .72 or d > 38: continue
+                ray = LineString([(fx+nx_*.4, fz+nz_*.4), (j.x, j.y)])
+                if len(ht.query(ray, 'intersects')): continue
+                s = p.distance(hs[h])+d*.35-min(L, 8)*.6-(1.5 if W*D > 60 else 0)
+                if best is None or s < best[0]: best = (s, h, fx, fz, math.atan2(nx_, nz_), L)
+        if best: used.add(best[1]); o = [n, round(best[2], 1), round(best[3], 1), round(best[4], 2), round(min(best[5], 40), 1), t]
+        else: # no house there on our map: a name board beside the road
+            d = q.distance(p) or 1; sx, sz = (x-q.x)/d, (z-q.y)/d; r = w/20+3.4; bx, bz = q.x+sx*r, q.y+sz*r
+            if d < 2 or any(R[m][0].distance(Point(bx, bz)) < R[m][3]/20+1 for m in allr.query(Point(bx, bz), 'dwithin', 12)) or len(ht.query(Point(bx, bz), 'dwithin', 1.6)): continue
+            o = [n, round(bx, 1), round(bz, 1), round(math.atan2(-sx, -sz), 2), 0, t]
+        chain[key(n)] += 1; spots.append((q.x, q.y, t)); got.append(o)
+        if t not in PUB: cell[c].append((q.x, q.y))
+cand += public(); place(cand, main, mt, GAP, 1)
+for a, b, c, d in DENSE.get(ID, []):
+    (x0, z1), (x1, z0) = at(a, b), at(c, d); lanes = [r for r in R if not r[2]]; have = {o[0] for o in got}; cell.clear()
+    for q in spots: cell[int(q[0]//45), int(q[1]//45)].append(q[:2])
+    n = len(got); place([c for c in cand if x0 < c[2] < x1 and z0 < c[3] < z1 and c[1] not in have], lanes, STRtree([r[0] for r in lanes]), 45, .3); print('dense', [o[0] for o in got[n:]])
 km = sum(r[0].length for r in main)/1000; M['shops'] = sorted(got, key=lambda o: (o[1]//CH, o[2])); json.dump(M, open(f'{OUT}/map.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 near = sum(1 for o in got if o[4]); print(ID, 'shops', len(got), 'on houses', near, 'main road km', round(km), collections.Counter(o[5] for o in got))
