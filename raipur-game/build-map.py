@@ -128,6 +128,11 @@ for r in rows('segment'):
             pts = list(l.coords)
             if one < 0: A, B, pts = B, A, pts[::-1]
             raw.append(dict(a=A, b=B, p=pts, k=k, w=w, o=int(bool(one)), n=r['n'] or '', br=isb))
+# short lanes to a temple that the map data does not have; their course is a guess: from the nearest crossing to the points given
+LANE = {'dongargarh': [[(80.7569, 21.1800), (80.7540, 21.1796)], [(80.8452, 21.2797)]]}
+for pts in LANE.get(ID, []):
+    ends = {v for e in raw if e['k'] <= 5 and not e['br'] for v in (e['a'], e['b'])}; pts = [tuple(loc([p])[0]) for p in pts]; a = min(ends, key=lambda v: math.hypot(npos[v][0]-pts[0][0], npos[v][1]-pts[0][1]))
+    print('lane', round(math.hypot(npos[a][0]-pts[0][0], npos[a][1]-pts[0][1])), 'm to the first point'); raw.append(dict(a=a, b=nid(('lane', pts[-1]), pts[-1]), p=[tuple(npos[a])]+pts, k=5, w=5.6, o=0, n='', br=False))
 print('edges', len(raw))
 # largest connected part only (in a district every part with more than 6 km of road)
 par = list(range(len(npos)))

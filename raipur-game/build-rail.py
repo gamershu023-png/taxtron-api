@@ -10,6 +10,7 @@ SRC, DATA = sys.argv[1:3]; AREAS = json.load(open(os.path.join(os.path.dirname(o
 # id: English, Hindi, lon, lat. The map data has the point; the Hindi spelling is the usual one.
 ST = {
  'rjn': ('Rajnandgaon', 'राजनांदगांव', 81.038, 21.1015), 'pmks': ('Parmalkasa', 'परमालकसा', 81.0994, 21.1407), 'mup': ('Murhipar', 'मुड़ीपार', 81.149, 21.1832),
+ 'btl': ('Bortalao', 'बोरतलाव', 80.6261, 21.2181), 'pjb': ('Paniajob', 'पनियाजोब', 80.6941, 21.1838), 'dgg': ('Dongargarh', 'डोंगरगढ़', 80.7612, 21.1852), 'jkn': ('Jatkanhar', 'जटकनहार', 80.8218, 21.1792), 'mua': ('Musra', 'मुसरा', 80.8784, 21.154), 'bkl': ('Bakal', 'बाकल', 80.9421, 21.1241),
  'rsm': ('Rasmara', 'रसमड़ा', 81.2184, 21.2048), 'durg': ('Durg Junction', 'दुर्ग जंक्शन', 81.2916, 21.2001), 'bqr': ('Bhilai Nagar', 'भिलाई नगर', 81.3352, 21.2012),
  'bph': ('Bhilai Power House', 'भिलाई पावर हाउस', 81.3758, 21.2082), 'bia': ('Bhilai', 'भिलाई', 81.4211, 21.2029), 'dbec': ('Devbaloda Charoda', 'देवबलोदा चरोदा', 81.4547, 21.216),
  'kmi': ('Kumhari', 'कुम्हारी', 81.5165, 21.244), 'srna': ('Sarona', 'सरोना', 81.5739, 21.2532), 'srwn': ('Saraswati Nagar', 'सरस्वती नगर', 81.6042, 21.2522), 'r': ('Raipur Junction', 'रायपुर जंक्शन', 81.6303, 21.2578),
@@ -22,7 +23,7 @@ ST = {
  'blga': ('Belgahna', 'बेलगहना', 82.0324, 22.4312), 'tgd': ('Tenganmada', 'टेंगनमाड़ा', 81.9956, 22.5076), 'kgs': ('Khongsara', 'खोंगसरा', 81.9347, 22.5513), 'gto': ('Gatora', 'गतौरा', 82.2276, 22.0532), 'jrm': ('Jairamnagar', 'जयरामनगर', 82.2973, 22.0337),
  'gdz': ('Gundardehi', 'गुंडरदेही', 81.3028, 20.9488)}
 ROUTES = [
- ('main', ['W', 'rjn', 'pmks', 'mup', 'rsm', 'durg', 'bqr', 'bph', 'bia', 'dbec', 'kmi', 'srna', 'srwn', 'r', 'wrs', 'urk', 'mdh', 'sli', 'bknt', 'tld', 'hn', 'byt', 'npi', 'dgs', 'byl', 'chbt', 'dph', 'bsp']),
+ ('main', ['W', 'btl', 'pjb', 'dgg', 'jkn', 'mua', 'bkl', 'rjn', 'pmks', 'mup', 'rsm', 'durg', 'bqr', 'bph', 'bia', 'dbec', 'kmi', 'srna', 'srwn', 'r', 'wrs', 'urk', 'mdh', 'sli', 'bknt', 'tld', 'hn', 'byt', 'npi', 'dgs', 'byl', 'chbt', 'dph', 'bsp']),
  ('rajim', ['mndh', 'kdri', 'abm', 'mcq', 'rim']), # the map has no way round from Raipur without turning back: change at Mandir Hasaud
  ('kurud', ['mndh', 'kdri', 'abm', 'cht', 'sry', 'krx']), # broad gauge, passenger trains since 20 October 2026; Kurud to Dhamtari is still being rebuilt
  ('arang', ['r', 'mndh', 'nrp', 'lae', 'anmd', 'E']),
@@ -30,7 +31,7 @@ ROUTES = [
  ('maroda', ['durg', 'mxa']),
  ('katni', ['bsp', 'usl', 'gtk', 'klt', 'kgb', 'skd', 'blga', 'K']), # the map has no road near Tenganmada and Khongsara: the ride ends at Belgahna,
  ('howrah', ['bsp', 'gto', 'jrm', 'H'])]
-EDGE = {'W': lambda x, y: x < 80.98, 'N': lambda x, y: y > 21.62, 'E': lambda x, y: x > 81.97, 'S': lambda x, y: y < 20.92, 'K': lambda x, y: y > 22.6, 'H': lambda x, y: x > 82.42}
+EDGE = {'W': lambda x, y: x < 80.58, 'N': lambda x, y: y > 21.62, 'E': lambda x, y: x > 81.97, 'S': lambda x, y: y < 20.92, 'K': lambda x, y: y > 22.6, 'H': lambda x, y: x > 82.42}
 KX, KY = 111320*math.cos(math.radians(21.2)), 110700; m = lambda p: (p[0]*KX, p[1]*KY)
 rows = [r for r in pq.read_table(f'{SRC}/segment.parquet', filters=[('subtype', '=', 'rail')]).to_pylist()]
 pos, adj = {}, collections.defaultdict(list)
