@@ -578,7 +578,7 @@ s school|आवापल्ली स्कूल|School, Awapalli (spot guessed
 t mata|शीतला मंदिर, आवापल्ली|Sheetla Mandir, Awapalli (spot guessed)|80.7720,18.5800|devi,red,.8
 f neelam|नीलम सरई झरना|Neelam Sarai Waterfall|80.8600,18.4556
 f nambi|नंबी झरना|Nambi Waterfall (spot guessed)|80.7700,18.4000
-V चेरामंगी,Cheramangi,80.8544,18.5380;पुसबाका,Pusbaka,80.9029,18.4865
+V पुसबाका,Pusbaka,80.9029,18.4865
 ~ chowk bus hosp school`, `
 @bhopalpatnam|bo|भोपालपट्टनम-मद्देड़|Bhopalpatnam and the Indravati reserve
 x chowk|भोपालपट्टनम चौक|Bhopalpatnam Chowk|80.3836,18.8632
@@ -609,7 +609,7 @@ g stad|मिनी स्टेडियम|Mini Stadium, Sukma|81.6572,18.3905
 x bazar|हफ्ता बजार ठउर|Market ground, Sukma|81.6604,18.3867
 T chhind|छिंदगढ़|Chhindgarh|81.7538,18.5232
 T tong|तोंगपाल|Tongpal|81.8101,18.7335
-V गादीरास,Gadiras,81.5432,18.4899;केरलापाल,Kerlapal,81.5537,18.2885;कूकानार,Kukanar,81.7317,18.6348;पटनमपारा,Patnampara,81.6553,18.3995
+V गादीरास,Gadiras,81.5432,18.4899;केरलापाल,Kerlapal,81.5537,18.2885;पटनमपारा,Patnampara,81.6553,18.3995
 ~ chowk bus bazar hosp`, `
 @konta|ko|कोंटा-दोरनापाल|Konta and Dornapal on the Sabari
 x chowk|कोंटा चौक|Konta Chowk|81.3830,17.8110
