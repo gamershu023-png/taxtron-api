@@ -251,6 +251,10 @@ About one walker at a time is tipsy (`drunk` in `sim.js`), never within 90 m of 
 
 The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of `api/_lib/game-save.js`, or an online save would drop it) and keeps its speed off the road. `src/plough.js` is the job `plough`: 75 seconds on one stubble field of 25.5 by 16.5 m. Squares of 1.5 m under the tines turn into furrows (one instanced mesh). The score is the share ploughed; a whole field scores 100 plus the seconds left, which is also the number in the challenge link. It uses the free field next to the player, or `field` of the map in `src/places.js`.
 
+## Paddy
+
+`src/dhan.js`: the job `dhan`. Forty sacks are loaded at a village 800 m to 3.6 km from the buying centre, then a tractor with a trolley takes them there. A crash (`ev.crash`) or a bend taken too fast (`Trolley.step`) costs sacks; ₹15 for each that arrives, ₹3 for each second left (60 at most), ₹200 more for all forty. The trolley only follows the hitch: it does not push or hit anything. `PADDY` in `src/places.js` names the village beside which each centre (`kendra`) stands: 21 maps have one, and the tile is hidden on the others (Raipur, Bhilai-Durg, Naya Raipur). The centres are made up, so no price, quota or rule of the real purchase is shown. Challenge link `?vs=dhan.N`.
+
 ## Fair
 
 `src/fair.js` builds one made-up winter fair on each map (`mela` in `src/places.js`): gate, stalls, strings of lights, a merry-go-round and a giant wheel. `plot(..., hollow)` picks open ground that faces a road and leaves it open to walk on. The job `wheel` is one round on the wheel (27 s, no score); the camera sits just in front of the rim, inside a rail that is only drawn during the ride. The fair is not a real event, and the prompt says so.
