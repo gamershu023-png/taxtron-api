@@ -1,6 +1,7 @@
 // The dams of Dhamtari, Balod, Mungeli and Bilaspur districts. Their lines are real map data (Kharkhara: the straight shore in the satellite picture); height, gates, colours and the falling water are a sketch.
 // The road over Gangrel dam is built like a bridge (CREST in build-map.py), and the wall here follows its height.
 import { LITE, rgb } from './geo.js';
+import { CG_DAMS } from './cg.js';
 
 /** line: lon, lat from one end to the other. gates: where along it (0 to 1) the spillway lies, and how many gates. h: height where no road runs on top. */
 export const DAMS = {
@@ -15,7 +16,8 @@ export const DAMS = {
     { id: 'khark', line: [[80.9893, 20.8370], [80.9970, 20.8060]], h: 5.6, gates: [.4, .46, 8], hi: 'खरखरा बांध', en: 'KHARKHARA DAM' }],
   lormi: [{ id: 'khudiya', line: [[81.5884, 22.3927], [81.5895, 22.3916], [81.6000, 22.3891], [81.6070, 22.3909]], h: 5.6, gates: [.3, .36, 6], hi: 'खुड़िया बांध', en: 'KHUDIYA DAM' }],
   ratanpur: [{ id: 'khuta', line: [[82.2130, 22.2945], [82.2168, 22.2935], [82.2173, 22.2910], [82.2196, 22.2882], [82.2280, 22.2871]], h: 5.6, gates: [.42, .5, 7], hi: 'खूंटाघाट बांध', en: 'KHUTAGHAT DAM' },
-    { id: 'ghongha', line: [[81.9745, 22.3048], [81.9802, 22.3053], [81.9835, 22.3072]], h: 5, gates: [.45, .55, 5], hi: 'घोंघा बांध', en: 'GHONGHA DAM' }]
+    { id: 'ghongha', line: [[81.9745, 22.3048], [81.9802, 22.3053], [81.9835, 22.3072]], h: 5, gates: [.45, .55, 5], hi: 'घोंघा बांध', en: 'GHONGHA DAM' }],
+  ...CG_DAMS
 };
 const mul = (c, k) => c.map((v) => v * k);
 const CON = rgb('#b9b6ac'), CON2 = rgb('#9c988d'), PITCH = rgb('#8f8270'), GRASS = rgb('#7f8f4a'), GATE = rgb('#3f6f8f'), HOIST = rgb('#e0b23a'), WAT = rgb('#e9f4f6'), WAT2 = rgb('#b7d6df'), CREST = rgb('#a89b84');

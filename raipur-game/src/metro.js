@@ -14,14 +14,14 @@ const LINES = {
   raipur: { ends: ['bhilai', 'naya'], from: 'gate', to: [81.7503, 21.2352], stops: ['kumhari', 'tatibandh', 'aiims', 'nit', 'ashram', 'jai', 'ghadi', 'marine', 'telibandha', 'magneto', 'zora'] },
   bhilai: { ends: ['raipur', 'rdurg'], from: 'gate', to: [81.2285, 21.164], stops: ['charoda', 'bhilai3', 'khursipar', 'power', 'supela', 'nehru', 'bit', 'busdurg', 'shivnath'] },
   naya: { ends: ['raipur', 'rraipur'], from: [81.7603, 21.2031], stops: ['cbd', 'cpark', 'mantra', 'kotni', 'paloud', ['stadium', 81.8201, 21.1999]], k: 3, v: 50 },
-  rraipur: { ends: ['naya', null], from: [81.859, 21.211], stops: ['lakholi', 'rasni', 'arang', 'mahanadi'], v: 58 },
+  rraipur: { ends: ['naya', 'mahasamund'], from: [81.859, 21.211], to: [82.0142, 21.1637], stops: ['lakholi', 'rasni', 'arang', 'mahanadi'], v: 58 },
   rdurg: { ends: ['bhilai', 'rnandgaon'], from: [81.2225, 21.1602], to: [81.2110, 21.1535], stops: ['anjora'], v: 58 },
   nandgaon: { ends: ['rnandgaon', 'dongargarh'], from: [81.087, 21.1072], to: [80.9785, 21.0929], stops: ['kanchanbagh', 'nstn', 'newbus', 'stadium', 'barfani', 'pendri'] }
 };
 const DS = 10, SEG = 24, TRACK = 1.95, HALF = 4.3, COACH = 18.6, VMAX = 38, FAST = 48, OUT = 900, TURN = 40;
 /** The two networks, named by Raghav: the older maps and everything on the Raipur side, and the maps round Bilaspur. */
 const RAIPUR = ['रइपुर कैपिटल मेट्रो', 'Raipur Capital Metro'], BILASPUR = ['बिलासपुर मेट्रो', 'Bilaspur Metro'], WITH_BILASPUR = ['bemetara', 'saja', 'nawagarh', 'mungeli', 'lormi', 'pathariya', 'bilaspur', 'ratanpur', 'masturi'];
-export const netOf = (id) => (WITH_BILASPUR.includes(id) ? BILASPUR : RAIPUR);
+export const netOf = (id) => (WITH_BILASPUR.includes(id) || REGIONS[id]?.net ? BILASPUR : RAIPUR);
 const FONT = '"Baloo 2", "Noto Sans Devanagari", system-ui, sans-serif', TEAL = '#12707a', lerp = (a, b, t) => a + (b - a) * t;
 
 /** The same line with a point every DS metres. */

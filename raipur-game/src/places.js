@@ -115,3 +115,7 @@ for (const [k, id] of Object.entries(PADDY)) { const R = REGIONS[k], p = [...R.p
 REGIONS.dalli.big = [...REGIONS.dalli.big, ['oreyard', 'लोहा लदाई साइडिंग', 'Ore loading siding (made up), Dalli Rajhara', 81.0782, 20.5755]];
 /** What the menu shows: the districts, three areas each. */
 export const DISTRICTS = [['रइपुर जिला', 'Raipur district', ['raipur', 'naya', 'rraipur']], ['दुर्ग जिला', 'Durg district', ['bhilai', 'rdurg']], ...MORE_DISTRICTS];
+/** The five revenue divisions of the state, in the order of the menu. A district's own number is the fourth entry of its line above; the older ones are listed here. */
+export const DIVISIONS = [['रइपुर संभाग', 'Raipur division'], ['दुर्ग संभाग', 'Durg division'], ['बिलासपुर संभाग', 'Bilaspur division'], ['बस्तर संभाग', 'Bastar division'], ['सरगुजा संभाग', 'Surguja division']];
+const DIV = { 'Durg district': 1, 'Rajnandgaon district': 1, 'Balod district': 1, 'Bemetara district': 1, 'Mungeli district': 2, 'Bilaspur district': 2 };
+export const divOf = (d) => d[3] ?? DIV[d[1]] ?? 0;

@@ -15,7 +15,7 @@ import { LABELS_PAGES, labelsPages } from "./labels-pages.mjs";
 import { PLANS as LABEL_PLANS } from "../api/_lib/labels-plans.js";
 import { KIT_PAGES, webkitPages } from "./webkit-pages.mjs";
 import { KIT } from "../api/_lib/webkit-plans.js";
-import { GAME, GAME_PAGES, raipurPages } from "./raipur-pages.mjs";
+import { GAME, GAME_PAGES, NAMES as GAME_DISTRICTS, raipurPages } from "./raipur-pages.mjs";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
 import { PRODUCTS, GANTT_LISTING, productHero, icon } from "./site-products.mjs";
 import { HOME_PAGE, ABOUT_PAGE, homePage, aboutPage } from "./home-page.mjs";
@@ -1326,7 +1326,7 @@ ${KIT_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).joi
 
 ## Raipuriha (रइपुरिहा), a free driving game set in Raipur, Chhattisgarh
 
-Raipuriha is a free 3D open-world driving game that runs in the browser, on phones and computers. It uses the real road map of Raipur, Naya Raipur, Bhilai, Durg, Rajnandgaon, the districts of Balod, Dhamtari, Baloda Bazar-Bhatapara, Bemetara, Mungeli and Bilaspur, and the villages around them. Chhattisgarhi and English. Released on 24 December 2026. No download, no account, no APK. Building looks are approximate and all metro lines and the bullet train are imagined. It is Belvoid's own game and has no connection with Grand Theft Auto.
+Raipuriha is a free 3D open-world driving game that runs in the browser, on phones and computers. It uses the real road map of Raipur, Naya Raipur, Bhilai and ${GAME_DISTRICTS.length} districts of Chhattisgarh with their villages: ${GAME_DISTRICTS.join(", ")}. Chhattisgarhi and English. Released on 24 December 2026. No download, no account, no APK. Building looks are approximate and all metro lines and the bullet train are imagined. It is Belvoid's own game and has no connection with Grand Theft Auto.
 
 - [Play Raipuriha](${SITE}/raipur): ${GAME.description}
 ${GAME_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}

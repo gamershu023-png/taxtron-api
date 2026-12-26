@@ -1,6 +1,8 @@
 // The districts that came after Raipur and Durg. Each map is described here in one go: places, boards, temples, metro.
 // places.js, sites.js, temples.js and metro.js read it, so a new district needs its data, its entry in areas.json and one block here.
+// The other 24 districts: cg.js. They are added at the end of this file.
 // Village names stand only where the name is in the map data. Colours, gates, blocks and the insides of temples are our own sketches.
+import { CG_DISTRICTS, CG_REGIONS, CG_SHRINES } from './cg.js';
 
 /** [hindi, english, lon, lat] of villages; the id comes from the English name. */
 const v = (l) => l.map((a) => ({ v: 1, a }));
@@ -251,7 +253,7 @@ export const MORE_REGIONS = {
     buses: ['dgnbus', 'डोंगरगांव बस स्टैंड', 'DONGARGAON BUS STAND', [['राजनांदगांव', 'छुरिया'], ['अंबागढ़ चौकी', 'दुर्ग']], '#14407a'],
     gates: [['dgnhosp', 'सरकारी अस्पताल', 'GOVT HOSPITAL', '#b3201c', '#f4f1ea', { w: 42, floors: 2 }], ['dgncoll', 'डोंगरगांव कॉलेज', 'COLLEGE DONGARGAON', '#14407a', '#efe6d2', { w: 46, floors: 2 }], ['chcoll', 'छुरिया कॉलेज', 'COLLEGE CHHURIYA', '#1f5a7a', '#efe6d2', { w: 40, floors: 2 }], ['agric', 'कृषि महाविद्यालय', 'AGRICULTURE COLLEGE', '#2f7a2f', '#f0ead8', { w: 46, floors: 2 }], ['dgaon', 'डोंगरगांव', 'DONGARGAON', '#8a3a12', '#d9b48a', null, 1.2], ['chhuriya', 'छुरिया', 'CHHURIYA', '#1f6a4a'], ['kabirm', 'कबीर मठ', 'KABIR MATH', '#8a8478', '#f4f1ea'], ['gaindatola', 'गैंदाटोला', 'GAINDATOLA', '#1f6a4a']],
     temples: [['mahakal', 'महाकाल राजेश्वर मंदिर', 'MAHAKAL RAJESHWAR', '#8a4a12', .95, '#fbf6ea', '#d9a62e']],
-    metro: { ends: ['dongargarh', null], from: [80.6549, 21.0370], stops: ['chhuriya', 'dgaon', 'arjuni'], v: 90, k: 3 },
+    metro: { ends: ['dongargarh', 'mohla'], from: [80.6549, 21.0370], to: [80.7553, 20.8558], stops: ['chhuriya', 'dgaon', 'arjuni'], v: 90, k: 3 },
     hills: [[80.6153, 21.0331, 220, 56], [80.7797, 20.9983, 210, 52], [80.5900, 20.9550, 220, 54], [80.6000, 20.9050, 210, 50]] },
   balod: { id: 'balod', dir: 'balod/', hi: 'बालोद-गुरूर', en: 'Balod and Gurur', rural: 1, hub: 'bljai', field: [0, 0], stn: 'blstn', rail: 'बालोद  BALOD', hosp: 'blhosp', hospHi: 'जिला अस्पताल', hospEn: 'the District Hospital, Balod', taxi: 'blbus', taxiHi: 'बस स्टैंड ले सुरू', view: 'tandula', race: ['bljai', 'blbus', 'blganj', 'gmaiya'], raceHi: 'जयस्तंभ ले गंगा मैया', bus: ['blstn', 'bljai', 'blbus', 'blganj', 'gmaiya', 'jhalmala'], busHi: 'टेसन ले झलमला', busEn: 'the station to Jhalmala', places: BALOD,
     big: [['haat', 'हफ्ता बजार', 'Weekly market (made up), Balod', 81.2125, 20.7325], ['mela', 'मेला', 'Navratri fair (made up), Jhalmala', 81.2300, 20.7180]],
@@ -327,3 +329,4 @@ export const MORE_SHRINES = {
   angar: { hi: 'अंगारमोती माता', en: 'Angarmoti Mata, Gangrel', god: 'devi', look: 'red', jai: ['जय अंगारमोती माता', 'Jai Angarmoti Mata'], facts: [['बिलाई माता के बहिनी, अइसन मानथें', 'People call her the sister of Bilai Mata'], ['ऋषि अंगिरा के बेटी माने जाथे', 'She is said to be a daughter of the sage Angira']] },
   sheetn: { hi: 'शीतला मंदिर, सिहावा', en: 'Sheetla Mandir, Sihawa', god: 'devi', look: 'red', jai: ['जय शीतला दाई', 'Jai Sheetla Mata'] }
 };
+Object.assign(MORE_REGIONS, CG_REGIONS); MORE_DISTRICTS.push(...CG_DISTRICTS); Object.assign(MORE_SHRINES, CG_SHRINES);

@@ -48,7 +48,7 @@ export class Signals {
   }
   /** 0 red, 1 amber, 2 green */
   state(a) { let t = (this.now + a.g.off) % 30; if (a.ph) t = (t + 15) % 30; return t < 12.5 ? 2 : t < 14.5 ? 1 : 0; }
-  update(now) { this.now = now; if (now - this.t < .25 && now >= this.t) return; this.t = now; const C = this.C ||= [[2.6, .12, .06], [2.4, 1.2, .08], [.1, 2.2, .55]].map((c) => new THREE.Color(...c)), D = this.D ||= [[.16, .02, .02], [.14, .08, .01], [.01, .12, .04]].map((c) => new THREE.Color(...c)); let i = 0; for (const a of this.ap) { const s = this.state(a); for (let q = 0; q < 2; q++) for (let k = 0; k < 3; k++) this.I.setColorAt(i++, k === s ? C[k] : D[k]); } this.I.instanceColor.needsUpdate = true; }
+  update(now) { this.now = now; if (now - this.t < .25 && now >= this.t) return; this.t = now; const C = this.C ||= [[2.6, .12, .06], [2.4, 1.2, .08], [.1, 2.2, .55]].map((c) => new THREE.Color(...c)), D = this.D ||= [[.16, .02, .02], [.14, .08, .01], [.01, .12, .04]].map((c) => new THREE.Color(...c)); let i = 0; for (const a of this.ap) { const s = this.state(a); for (let q = 0; q < 2; q++) for (let k = 0; k < 3; k++) this.I.setColorAt(i++, k === s ? C[k] : D[k]); } if (this.I.instanceColor) this.I.instanceColor.needsUpdate = true; }
   /** The red light the player has just driven through, if any. */
   jumped(P) { let hit = null; for (const a of this.ap) { const dx = P.x - a.x, dz = P.z - a.z; if (Math.abs(dx) > 25 || Math.abs(dz) > 25) { a.p = null; continue; } const f = dx * a.dx + dz * a.dz, l = dx * a.dz - dz * a.dx, was = a.p; a.p = f; if (was !== null && was !== undefined && was < 0 && f >= 0 && f - was < 3 && l > (a.two ? -.3 : -a.w / 2 - .5) && l < a.w / 2 + 1 && this.state(a) === 0) hit = a; } return hit; }
 }
