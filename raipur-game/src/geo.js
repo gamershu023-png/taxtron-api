@@ -94,6 +94,9 @@ export class MB {
 /** Photographed surfaces (Poly Haven, CC0), one picture of 4 x 2 squares made by tools/atlas.py. Without them everything is painted as before. */
 export const PHOTO = { all: null, leaf: null, sky: null }; const PH = { road: 0, plaster: 1, brick: 2, shutter: 3, ground: 4, grass: 5, stones: 6, concrete: 7 };
 function photo(x, k, w = 256, X = 0, Y = 0, W = 256, H = 256) { if (!PHOTO.all) return false; const s = PHOTO.all.height / 2, i = PH[k]; x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); for (let b = Y; b < Y + H; b += w) for (let a = X; a < X + W; a += w) x.drawImage(PHOTO.all, i % 4 * s, (i >> 2) * s, s, s, a, b, w, w); x.restore(); return true; }
+/** Moves the numbers of a mesh near zero and the mesh to its place. A graphics chip counts in 24 bits: 18 km from the middle of a map
+ *  that is a few millimetres, and flat things that lie just above each other would flicker. In steps of 100 m, so that patterns still fit. */
+export function settle(o) { const g = o.geometry, p = g.attributes.position; g.computeBoundingSphere(); const c = g.boundingSphere.center, x = Math.round(c.x / 100) * 100, z = Math.round(c.z / 100) * 100; if (!x && !z) return o; const a = p.array; for (let i = 0; i < a.length; i += 3) { a[i] -= x; a[i + 2] -= z; } c.x -= x; c.z -= z; g.boundingBox = null; o.position.set(x, 0, z); return o; }
 export const FONT = '"Baloo 2","Noto Sans Devanagari",sans-serif';
 export function canvas(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d', { willReadFrequently: true }), w, h); return c; }
 export function ctex(c, rep) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }

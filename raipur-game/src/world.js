@@ -1,7 +1,7 @@
 // The city: reads the map files, answers "what is here?" and builds what is near the player.
 import * as THREE from 'three';
 import { boards, openShops, readShops } from './shops.js';
-import { MB, U, rgb, rng, paintOnly, canvas, ctex, LITE, facadeTex, roadTex, groundTex, grassTex, arrayMat, rich, grain, leafMat, crownMat, FONT } from './geo.js';
+import { MB, U, rgb, rng, paintOnly, canvas, ctex, LITE, facadeTex, roadTex, groundTex, grassTex, arrayMat, rich, settle, grain, leafMat, crownMat, FONT } from './geo.js';
 import * as M from './models.js';
 import { cowMat } from './people.js';
 import { Sites } from './sites.js';
@@ -138,7 +138,7 @@ export class World {
   /** Things that never unload are cut into 600 m squares, and only the near ones are drawn. */
   split(g, mat, cast = false) {
     const at = Object.entries(g.attributes), pos = g.attributes.position.array, I = g.index.array, S = 600, B = new Map(), at1 = new Int32Array(pos.length / 3).fill(-1); for (let i = 0; i < I.length; i += 3) { const k = Math.floor(pos[I[i] * 3] / S) * 4096 + Math.floor(pos[I[i] * 3 + 2] / S); let b = B.get(k); if (!b) B.set(k, b = []); b.push(I[i], I[i + 1], I[i + 2]); }
-    for (const b of B.values()) { const src = [], ix = b.map((v) => { let n = at1[v]; if (n < 0) { at1[v] = n = src.length; src.push(v); } return n; }), G = new THREE.BufferGeometry(); for (const [name, A] of at) { const n = A.itemSize, o = new A.array.constructor(src.length * n); for (let i = 0; i < src.length; i++) for (let j = 0, f = src[i] * n; j < n; j++) o[i * n + j] = A.array[f + j]; G.setAttribute(name, new THREE.BufferAttribute(o, n, A.normalized)); } for (const v of src) at1[v] = -1; G.setIndex(ix); G.computeBoundingSphere(); const o = new THREE.Mesh(G, mat); o.receiveShadow = true; o.castShadow = cast && this.q.shadow > 0; const c = G.boundingSphere; this.scene.add(o); this.tiles.push([o, c.center.x, c.center.z, c.radius]); }
+    for (const b of B.values()) { const src = [], ix = b.map((v) => { let n = at1[v]; if (n < 0) { at1[v] = n = src.length; src.push(v); } return n; }), G = new THREE.BufferGeometry(); for (const [name, A] of at) { const n = A.itemSize, o = new A.array.constructor(src.length * n); for (let i = 0; i < src.length; i++) for (let j = 0, f = src[i] * n; j < n; j++) o[i * n + j] = A.array[f + j]; G.setAttribute(name, new THREE.BufferAttribute(o, n, A.normalized)); } for (const v of src) at1[v] = -1; G.setIndex(ix); G.computeBoundingSphere(); const o = new THREE.Mesh(G, mat); o.receiveShadow = true; o.castShadow = cast && this.q.shadow > 0; const c = G.boundingSphere, X = c.center.x, Z = c.center.z; this.scene.add(settle(o)); this.tiles.push([o, X, Z, c.radius]); }
     g.dispose();
   }
   ribbon(m, f, w, y, layer, per) { let s = 0; for (let i = 0; i < f.length - 2; i += 2) { const dx = f[i + 2] - f[i], dz = f[i + 3] - f[i + 1], L = Math.hypot(dx, dz); if (L < .01) continue; const nx = dz / L * w / 2, nz = -dx / L * w / 2, W = [1, 1, 1]; const a = m.v(f[i] - nx, y, f[i + 1] - nz, 0, 1, 0, W, 1, s / per, layer), b = m.v(f[i] + nx, y, f[i + 1] + nz, 0, 1, 0, W, 0, s / per, layer), c = m.v(f[i + 2] + nx, y, f[i + 3] + nz, 0, 1, 0, W, 0, (s + L) / per, layer), d = m.v(f[i + 2] - nx, y, f[i + 3] - nz, 0, 1, 0, W, 1, (s + L) / per, layer); m.i.push(a, d, b, b, d, c); s += L; } }
@@ -185,10 +185,10 @@ export class World {
     const seen = new Set();
     for (const [e, i] of this.near(wx, wz, H)) { const mx = (e.x[i] + e.x[i + 1]) / 2, mz = (e.z[i] + e.z[i + 1]) / 2; if (Math.abs(mx - wx) <= H && Math.abs(mz - wz) <= H) { this.roadSeg(e, i, D, P, c, R, W); if (e.k <= 1 && !e.br && e.len > 90 && i === Math.floor(e.N / 2) - 1 && (e.id * 7) % 5 < 2) this.hoarding(e, P, c, A); } for (const n of [e.a, e.b]) if (!seen.has(n)) { seen.add(n); const q = this.nodes[n]; if (Math.abs(q.x - wx) <= H && Math.abs(q.z - wz) <= H) this.junction(q, D); } }
     this.banks(c, wx, wz, H, P, R); this.nature(c, wx, wz, H, R, this.start[id + 1] - this.start[id] < 20 && P); boards(this, id, c, P, D);
-    const add = (m, mat, cast) => { if (!m.p.length) return; const o = new THREE.Mesh(m.geo(), mat); o.castShadow = cast && this.q.shadow > 0; o.receiveShadow = true; o.geometry.computeBoundingSphere(); this.group.add(o); c.meshes.push(o); };
-    if (A.p.length) { const o = new THREE.Mesh(this.flatGeo(A), this.boardMat); this.group.add(o); c.meshes.push(o); }
+    const add = (m, mat, cast) => { if (!m.p.length) return; const o = new THREE.Mesh(m.geo(), mat); o.castShadow = cast && this.q.shadow > 0; o.receiveShadow = true; this.group.add(settle(o)); c.meshes.push(o); };
+    if (A.p.length) { const o = new THREE.Mesh(this.flatGeo(A), this.boardMat); this.group.add(settle(o)); c.meshes.push(o); }
     add(F, this.fac, true); add(P, this.still, true); add(D, this.road, false);
-    if (W.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W, 3)); const o = new THREE.LineSegments(g, this.wire); this.group.add(o); c.meshes.push(o); }
+    if (W.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W, 3)); const o = new THREE.LineSegments(g, this.wire); this.group.add(settle(o)); c.meshes.push(o); }
     return c;
   }
   paved(x, z, c) { const t = (k) => k.pav.some((q) => World.pip([q], x, z)); if (c && t(c)) return true; for (const k of this.chunks.values()) if (Math.abs(k.cx - x) < 130 && Math.abs(k.cz - z) < 130 && t(k)) return true; return false; }
@@ -230,10 +230,10 @@ export class World {
     }
   }
   roadSeg(e, i, D, P, c, R, W) {
-    const x0 = e.x[i], z0 = e.z[i], x1 = e.x[i + 1], z1 = e.z[i + 1], L = e.s[i + 1] - e.s[i]; if (L < .01) return; const dx = (x1 - x0) / L, dz = (z1 - z0) / L, w = e.w / 2, yo = YR[e.k], mod = !e.br && planned(this, (x0 + x1) / 2, (z0 + z1) / 2), kk = mod && e.k === 3 ? 2 : e.k;
+    const x0 = e.x[i], z0 = e.z[i], x1 = e.x[i + 1], z1 = e.z[i + 1], L = e.s[i + 1] - e.s[i]; if (L < .01) return; const dx = (x1 - x0) / L, dz = (z1 - z0) / L, w = e.w / 2, yo = YR[e.k] + this.level(e) * .0012, mod = !e.br && planned(this, (x0 + x1) / 2, (z0 + z1) / 2), kk = mod && e.k === 3 ? 2 : e.k;
     const J = (j) => { if (j <= 0 || j >= e.N - 1) return [j <= 0 ? dz : dz, -dx]; const a = Math.hypot(e.x[j] - e.x[j - 1], e.z[j] - e.z[j - 1]) || 1, b = Math.hypot(e.x[j + 1] - e.x[j], e.z[j + 1] - e.z[j]) || 1; let nx = (e.z[j] - e.z[j - 1]) / a + (e.z[j + 1] - e.z[j]) / b, nz = -(e.x[j] - e.x[j - 1]) / a - (e.x[j + 1] - e.x[j]) / b; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; const k = Math.min(1.8, 1 / Math.max(.4, nx * dz - nz * dx)); return [nx * k, nz * k]; };
     const n0 = J(i), n1 = J(i + 1), y0 = e.y[i] + yo, y1 = e.y[i + 1] + yo, lay = mod && e.k <= 3 && e.o ? 9 : mod ? 10 : e.k <= 3 ? (e.o ? 1 : 0) : e.k === 5 && this.concrete(e.x[0], e.z[0]) ? 7 : 2, cl0 = lay === 7 ? [.92, .88, .82] : [1, 1, 1], per = 8;
-    const strip = (o0, o1, ya, yb, la, t0 = 0, t1 = 1, pv = per, u0 = 1, u1 = 0, cl = cl0) => { const q = (t, o) => { const n = [n0[0] + (n1[0] - n0[0]) * t, n0[1] + (n1[1] - n0[1]) * t]; return [x0 + (x1 - x0) * t + n[0] * o, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t + n[1] * o]; }; const a = q(t0, o0), b = q(t0, o1), d = q(t1, o1), f = q(t1, o0), s0 = (e.s[i] + L * t0) / pv, s1 = (e.s[i] + L * t1) / pv, V = (p, y, u, v) => D.v(p[0], p[1] + y, p[2], 0, 1, 0, cl, u, v, la); const A = V(a, ya, u0, s0), Bb = V(b, yb, u1, s0), Dd = V(d, yb, u1, s1), Ff = V(f, ya, u0, s1); D.i.push(A, Ff, Bb, Bb, Ff, Dd); };
+    const in0 = this.inner(e, i), in1 = this.inner(e, i + 1), strip = (o0, o1, ya, yb, la, t0 = 0, t1 = 1, pv = per, u0 = 1, u1 = 0, cl = cl0) => { const q = (t, o) => { if (o < .35 - w) o += in0 + (in1 - in0) * t; const n = [n0[0] + (n1[0] - n0[0]) * t, n0[1] + (n1[1] - n0[1]) * t]; return [x0 + (x1 - x0) * t + n[0] * o, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t + n[1] * o]; }; const a = q(t0, o0), b = q(t0, o1), d = q(t1, o1), f = q(t1, o0), s0 = (e.s[i] + L * t0) / pv, s1 = (e.s[i] + L * t1) / pv, V = (p, y, u, v) => D.v(p[0], p[1] + y, p[2], 0, 1, 0, cl, u, v, la); const A = V(a, ya, u0, s0), Bb = V(b, yb, u1, s0), Dd = V(d, yb, u1, s1), Ff = V(f, ya, u0, s1); D.i.push(A, Ff, Bb, Bb, Ff, Dd); };
     // offsets grow to the left of travel: o0 is the right edge, o1 the left
     strip(-w, w, 0, 0, lay);
     const e0 = this.nodes[e.a].e.length > 2, e1 = this.nodes[e.b].e.length > 2, cut = (gap) => { const a = e0 ? Math.max(0, gap - e.s[i]) : 0, b = e1 ? Math.max(0, gap - (e.len - e.s[i + 1])) : 0; return a + b >= L - .5 ? null : [a / L, 1 - b / L]; }, high = e.y[i] > .3 || e.y[i + 1] > .3;
@@ -271,12 +271,21 @@ export class World {
   onRoad(e, x, z, m = .4) { for (const [q, j] of this.near(x, z, 2)) if (!q.br && this.proj(q, j, x, z).d < q.w / 2 + (q === e ? .1 : m)) return true; return false; }
   /** Two carriageways that nearly touch share one divider: the one with the lower number builds it. */
   twin(e, i, w, dx, dz) { const o = -w - .2, x = (e.x[i] + e.x[i + 1]) / 2 + dz * o, z = (e.z[i] + e.z[i + 1]) / 2 - dx * o; for (const [q, j] of this.near(x, z, 2)) if (q.id < e.id && q.o && q.k <= 1 && !q.br) { const p = this.proj(q, j, x, z); if (p.d < q.w / 2 + .9 && p.dx * dx + p.dz * dz < -.7) return true; } return false; }
+  /** Roads of one kind that cover each other, at a crossing or side by side, lie on different levels, a hair apart. Otherwise they would flicker. */
+  level(e) { if (e.lv !== undefined) return e.lv; const on = new Set(); for (let i = 0; i + 1 < e.N; i++) { const L = e.s[i + 1] - e.s[i], n = Math.ceil(L / 12) || 1; for (let k = 0; k <= n; k++) { const x = e.x[i] + (e.x[i + 1] - e.x[i]) * k / n, z = e.z[i] + (e.z[i + 1] - e.z[i]) * k / n; for (const [q, j] of this.near(x, z, e.w)) if (q !== e && q.k === e.k && q.lv !== undefined && !on.has(q.lv) && this.proj(q, j, x, z).d < (q.w + e.w) / 2 + 1) on.add(q.lv); } } let l = 0; while (l < 5 && on.has(l)) l++; return e.lv = l; }
+  /** The same for the discs in the middle of junctions that stand close together. */
+  discLevel(q) { if (q.lv !== undefined) return q.lv; const on = new Set(); for (const [e] of this.near(q.x, q.z, 24)) for (const n of [this.nodes[e.a], this.nodes[e.b]]) if (n !== q && n.lv !== undefined && Math.hypot(n.x - q.x, n.z - q.z) < 24) on.add(n.lv); let l = 0; while (l < 3 && on.has(l)) l++; return q.lv = l; }
+  /** Two carriageways drawn wider than the map has them apart meet in the middle: so much is taken off the inner side of road e at its point j. */
+  inner(e, j) {
+    if (!e.o || e.br) return 0; const l = e.inn ||= []; if (l[j] !== undefined) return l[j]; const x = e.x[j], z = e.z[j], a = Math.max(0, j - 1), b = Math.min(e.N - 1, j + 1), L = Math.hypot(e.x[b] - e.x[a], e.z[b] - e.z[a]) || 1, dx = (e.x[b] - e.x[a]) / L, dz = (e.z[b] - e.z[a]) / L; let m = e.w / 2;
+    for (const [q, i] of this.near(x, z, e.w)) { if (q === e || !q.o || q.br) continue; const p = this.proj(q, i, x, z), o = (p.x - x) * dz - (p.z - z) * dx; if (p.dx * dx + p.dz * dz < -.85 && o < -1 && Math.abs((p.x - x) * dx + (p.z - z) * dz) < 1.5) m = Math.min(m, p.d * e.w / (e.w + q.w)); } return l[j] = e.w / 2 - Math.max(m, e.w * .2);
+  }
   dirAt(e, n) { const a = this.nodes[e.a] === n; const i = a ? 0 : e.N - 1, j = a ? 1 : e.N - 2, dx = e.x[j] - e.x[i], dz = e.z[j] - e.z[i], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
   /** Whole neighbourhoods have concrete lanes, others asphalt. A guess, not map data. */
   concrete(x, z) { const s = Math.sin(Math.floor(x / 420) * 12.9 + Math.floor(z / 420) * 78.2) * 43758.5; return s - Math.floor(s) < .4; }
   junction(q, D) {
     if (q.e.length < 3) return; const s = q.e.slice().sort((a, b) => a.k - b.k); if (s[2].k > s[0].k + 1 && s[2].k > 3 || s[0].br) return; if (q.e.some((e) => e.br)) return;
-    const r = s[Math.min(2, s.length - 1)].w * .52, y = YR[s[0].k] + .008, ly = s[0].k === 5 ? (this.concrete(s[0].x[0], s[0].z[0]) ? 7 : 2) : 3, cc = ly === 7 ? [.92, .88, .82] : [1, 1, 1], m = D.v(q.x, y, q.z, 0, 1, 0, cc, .5, .5, ly), ring = []; for (let k = 0; k <= 12; k++) { const a = k / 12 * 6.2832; ring.push(D.v(q.x + Math.sin(a) * r, y, q.z + Math.cos(a) * r, 0, 1, 0, cc, .5 + Math.sin(a) * .3, .5 + Math.cos(a) * .3, ly)); } for (let k = 0; k < 12; k++) D.i.push(m, ring[k], ring[k + 1]);
+    const r = s[Math.min(2, s.length - 1)].w * .52, y = YR[s[0].k] + .007 + this.discLevel(q) * .0009, ly = s[0].k === 5 ? (this.concrete(s[0].x[0], s[0].z[0]) ? 7 : 2) : 3, cc = ly === 7 ? [.92, .88, .82] : [1, 1, 1], m = D.v(q.x, y, q.z, 0, 1, 0, cc, .5, .5, ly), ring = []; for (let k = 0; k <= 12; k++) { const a = k / 12 * 6.2832; ring.push(D.v(q.x + Math.sin(a) * r, y, q.z + Math.cos(a) * r, 0, 1, 0, cc, .5 + Math.sin(a) * .3, .5 + Math.cos(a) * .3, ly)); } for (let k = 0; k < 12; k++) D.i.push(m, ring[k], ring[k + 1]);
   }
   /** Fields on open land outside the city, as in December: wheat and gram, mustard in flower, paddy stubble with haystacks, ploughed soil. Made up, not map data. */
   fields(c, wx, wz, H, P, skip) {

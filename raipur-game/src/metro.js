@@ -5,7 +5,7 @@
 // opens; pillars, deck and trains are only made near the player. `ends` names the maps before the first and after the
 // last station: there the line runs on out of the map, and main.js opens the next one on the way.
 import * as THREE from 'three';
-import { LITE, MB, rgb } from './geo.js';
+import { LITE, MB, rgb, settle } from './geo.js';
 import { waiting } from './details.js';
 import { REGIONS } from './places.js';
 
@@ -90,8 +90,8 @@ export class Metro {
     for (const t of [-TRACK, TRACK]) { band(t - .95, Y + .04, t + .95, Y + .04, R); for (const g of [-.75, .75]) band(t + g - .06, Y + .13, t + g + .06, Y + .13, S); }
     for (let j = Math.ceil((s0 - 15) / 30); j * 30 + 15 < s1; j++) { const r = this.pier(j); if (!r) continue; const [x, z, dx, dz] = r.q, a = Math.atan2(dx, dz); if (r.o.length === 1) { const o = r.o[0], X = x + dz * o, Z = z - dx * o; m.cyl(X, 0, Z, .8, yb - 1.5, C, LITE.v ? 8 : 12); this.paint(m, X, Z, .8, j); m.box(X, 0, Z, 2, .5, 2, C2, a); m.box(x + dz * o / 2, yb - 1.5, z - dx * o / 2, 2.4 + Math.abs(o), 1.5, 1.7, C, a); m.box(x, yb - .5, z, 5.4, .5, 1.7, C, a); } else { for (const o of r.o) { m.cyl(x + dz * o, 0, z - dx * o, .72, yb - 1.4, C, LITE.v ? 8 : 12); this.paint(m, x + dz * o, z - dx * o, .72, j); } const o = (r.o[0] + r.o[1]) / 2; m.box(x + dz * o, yb - 1.4, z - dx * o, r.o[0] - r.o[1] + 1.7, 1.4, 1.6, C, a); } }
     const g = { p: [], u: [], i: [] }; this.stn.forEach((n, i) => { if (n.s >= s0 && n.s < s0 + SEG * DS / 2) this.station(m, g, n, i, T); });
-    const me = new THREE.Mesh(m.geo(), this.W.still); me.castShadow = me.receiveShadow = this.W.q.shadow > 0; const G = new THREE.Group(); G.add(me);
-    if (g.i.length) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); b.setIndex(g.i); G.add(new THREE.Mesh(b, this.ink)); } this.scene.add(G); return G;
+    const me = new THREE.Mesh(m.geo(), this.W.still); me.castShadow = me.receiveShadow = this.W.q.shadow > 0; const G = new THREE.Group(); G.add(settle(me));
+    if (g.i.length) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); b.setIndex(g.i); G.add(settle(new THREE.Mesh(b, this.ink))); } this.scene.add(G); return G;
   }
   station(m, g, n, i, T) {
     const [x, z, dx, dz] = n.m, a = n.h, A = (u, o) => [x + dx * u + dz * o, z + dz * u - dx * o], C = rgb('#d5d1c6'), C2 = rgb('#b4b0a6'), F = rgb('#c9b48c'), Y2 = rgb('#f0c22e'), S = rgb('#dfe6e8'), St = rgb('#5d6a70'), GL = rgb('#35535c'), top = Y + 5.6, B = (u, y, o, w, h, d, c, tx = 1) => { const [X, Z] = A(u, o); m.box(X, y, Z, w, h, d, c, a, tx, 1, true); };
