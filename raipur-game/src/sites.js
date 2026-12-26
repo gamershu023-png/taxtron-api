@@ -7,6 +7,7 @@ import { Bhurri, cold } from './bhurri.js';
 import { Festive, season } from './festive.js';
 import { fairGround } from './fair.js';
 import { stalls } from './fun.js';
+import { own } from './sirwe.js';
 import { campuses } from './campus.js';
 import { haat } from './haat.js';
 import { kendra } from './dhan.js';
@@ -47,12 +48,12 @@ export class Sites {
       { const t = this.spot(P.globe, 3.2); if (t) this.globe(...t); } { const t = P.supela.tower = this.spot(P.supela, 2.8); if (t) { this.clock(P.supela); W.solid(...t, 2.5); } }
     }
     temples(this, P, S);
-    this.gardens = ['anupam', 'gandhi', 'energy', 'maitri', 'cpark', 'mukt', 'energyn'].filter((i) => P[i] && garden(this, P[i])); this.water = new Jets(this); this.lakes = new Lakes(W, W.scene);
+    if (W.reg.board) own(this); this.gardens = ['anupam', 'gandhi', 'energy', 'maitri', 'cpark', 'mukt', 'energyn'].filter((i) => P[i] && garden(this, P[i])); this.water = new Jets(this); this.lakes = new Lakes(W, W.scene);
     this.mouths = LINE.filter((l) => l.reg === W.reg.id).map((l) => mouth(this, l, S(l.hi + ' मेट्रो', l.en.toUpperCase().split(',')[0], l.c, '#ffffff')));
     roadSigns(this, S); villages(this, W.places.filter((p) => VILL.has(p.id)));
     if (P.gate) this.gate(P.gate); this.fair = fairGround(this, P.mela, S('रइपुरिहा मेला', 'WINTER FAIR', '#8a1450', '#ffe08a')); haat(this, P.haat, S('हफ्ता बजार', 'WEEKLY MARKET', '#1f6a4a', '#fff6b0')); if (P.kendra) kendra(this, P.kendra, S('धान खरीदी केंद्र', 'PADDY BUYING CENTRE', '#1f6a4a', '#ffe08a')); { const y = season(); this.fires = cold() ? new Bhurri(this, P, ['gol', 'raipura', 'tatya', 'jai', 'ghadi', 'fafadih', 'shankar', 'devendra', 'mowa', 'pachpedi', 'bhatagaon', 'civic', 'globe', 'power', 'khursipar', 'supela', 'gandhid', 'arang', 'abhanpur', 'kharora', 'patan', 'dhamdha', 'kumhari', 'manav', 'ganj', 'mandirhasaud', 'makai', 'bathena', 'kurud', 'nagri', 'sihawa']) : null; this.fest = y ? new Festive(this, P, S(`नवा साल ${y}`, 'के जोहार', '#c22a24', '#ffe08a')) : null; } W.homes = !W.reg.gate ? [] : W.reg.id === 'raipur' ? [this.home('m', 81.5985, 21.2212), this.home('f', 81.6632, 21.2398)] : [this.home('m', 81.3325, 21.1600, 1), this.home('f', 81.3385, 21.1570, 1)];
     if (W.reg.id === 'naya') this.modern = new Modern(this);
-    this.campus = campuses(this); this.games = stalls(this, P, S);
+    this.campus = campuses(this); this.games = stalls(this, P, S).concat(this.arcades || []);
     const sc = LITE.v ? .5 : 1; this.tex = ctex(canvas(1024 * sc, TH * sc, (x) => { x.scale(sc, sc); this.paint(x); })); this.tex.anisotropy = 8;
     W.addPlain(this.m, true); this.pane = new THREE.MeshLambertMaterial({ vertexColors: true }); if (!LITE.v) this.pane.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uh: U.hor, ut: U.top, un: U.night }); s.fragmentShader = 'uniform vec3 uh, ut; uniform float un;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'vec3 rv = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float fr = .16 + .5 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.); outgoingLight += mix(uh, ut, smoothstep(.02, .55, rv.y)) * (rv.y < 0. ? .45 : 1.) * fr * (1. - un * .85);\n#include <opaque_fragment>'); }; this.pane.emissive = new THREE.Color('#ffd890'); W.split(this.g.geo(), this.pane);
     this.ink = new THREE.MeshLambertMaterial({ map: this.tex, emissive: 0xffffff, emissiveMap: this.tex, emissiveIntensity: .3 }); W.split(W.flatGeo(this.q), this.ink);
