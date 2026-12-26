@@ -1,7 +1,7 @@
 /**
  * Optional online save for the Raipur game (POST /api/game-save, routed through export-payment.js).
  *
- * One Firestore document per save, game_saves/<SHA-256 of the code>: the hero's name and kind, coins and vehicles, and
+ * One Firestore document per save, game_saves/<SHA-256 of the code>: the hero's name, kind and face, coins and vehicles, and
  * the day of the last change. No account, email, IP address or place. The 12-character code is made here, shown once to
  * the player and never stored, so without it nobody can find a save. The server is the only one that touches this
  * collection; the browser never talks to Firestore, so no security rule has to change. The privacy page promises all
@@ -31,7 +31,7 @@ export function clean(d) {
   const o = d && typeof d === "object" ? d : {}, pick = (from, f) => Object.fromEntries(VEHICLES.filter((k) => from && typeof from === "object" && Object.hasOwn(from, k) && f(from[k])).map((k) => [k, from[k]]));
   const name = typeof o.n === "string" ? o.n.slice(0, 80).normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'\u200c\u200d-]/gu, "").replace(/\s+/g, " ").trim() : "";
   return {
-    n: [...name].slice(0, 16).join(""), g: o.g === "f" ? "f" : "m",
+    n: [...name].slice(0, 16).join(""), g: o.g === "f" ? "f" : "m", f: typeof o.f === "string" && /^\d{7}$/.test(o.f) ? o.f : "",
     c: Math.min(MAX_COINS, Math.max(0, Math.floor(Number(o.c)) || 0)),
     own: VEHICLES.filter((k) => k === "car" || (Array.isArray(o.own) && o.own.includes(k))),
     ups: pick(o.ups, (v) => Number.isInteger(v) && v >= 0 && v <= 3),

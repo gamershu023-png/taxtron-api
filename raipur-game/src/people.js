@@ -1,5 +1,6 @@
 // How bodies move: the walk, standing gestures, dogs and cows, and the jointed rider on bikes, cycles, the auto and the jeep.
 import * as THREE from 'three';
+import { SHIRT, faceOf, faceOn, recolour } from './face.js';
 import { MB, U, rgb, paintOnly } from './geo.js';
 
 const DK = rgb('#17181b'), WH = rgb('#ffffff'), SK = rgb('#8a5a3c'), HAIR = rgb('#15100d'), RIM = rgb('#b9bdc0');
@@ -72,12 +73,11 @@ export const SEAT = {
   tractor: { hip: [0, 1.14, -.66], lean: .08, wheel: [0, 1.36, -.04, .2], peg: [.36, .54, .02] },
   jeep: { hip: [-.36, .72, -.22], lean: -.06, wheel: [-.36, 1.06, .32, .17], peg: [.12, .42, .52] },
 };
-export const HERO = { m: '#d9482b', f: '#c21f7a' };
 export class Rider {
-  constructor(t, mat, shadow, hero = 'm') {
-    const S = this.s = SEAT[t]; this.g = new THREE.Group(); this.t = 0; this.crank = 0; this.stand = 0; this.ax = 0; const M = (g) => { const o = new THREE.Mesh(g, mat); o.castShadow = shadow; return o; }, she = hero === 'f', shirt = rgb(HERO[hero]), pants = rgb(she ? '#f2c14e' : '#29405e');
-    { const m = new MB(); trunkOn(m, 0, shirt, { she, hem: she ? .12 : .06 }); m.tube([[-.1, .13, .1, 0, 0, pants], [.02, .145, .102, 0, 0, pants]], 12); if (she) { m.cyl(0, .16, -.17, .02, .46, HAIR, 6, 'y', .04); m.ball(0, .14, -.17, .032, .05, .032, pants, pants, 6, 4); for (const s of [-1, 1]) m.box(s * .1, .12, .115, .08, .38, .03, pants, 0, .8, .6); } this.torso = M(m.geo()); }
-    { const m = new MB(), H = rgb('#e8b53a'); headOn(m, .0, S.helmet ? 0 : she ? 2 : 1); if (S.helmet) { m.tube([[.05, .118, .132], [.1, .128, .145], [.17, .134, .152], [.23, .122, .138], [.28, .085, .098], [.305, .04, .046], [.312, .004, .004]].map(([a, b, c]) => [a, b, c, 0, -.008, H]), 14, (a, j) => (j < 2 && Math.cos(a) > .45 ? .7 : 1)); m.tube([[.168, .137, .156], [.186, .137, .156]].map(([a, b, c]) => [a, b, c, 0, -.008, DK]), 14); m.box(0, .19, .14, .2, .014, .07, DK, 0, .8, .8); } this.head = M(m.geo()); this.head.position.y = .57; this.torso.add(this.head); }
+  constructor(t, mat, shadow, hero = 'm', face = faceOf(null, hero)) {
+    const S = this.s = SEAT[t]; this.g = new THREE.Group(); this.t = 0; this.crank = 0; this.stand = 0; this.ax = 0; const M = (g) => { const o = new THREE.Mesh(recolour(g, face, false), mat); o.castShadow = shadow; return o; }, she = hero === 'f', shirt = rgb(SHIRT[face.t]), pants = rgb(she ? '#f2c14e' : '#29405e');
+    { const m = new MB(); trunkOn(m, 0, shirt, { she, hem: she ? .12 : .06 }); m.tube([[-.1, .13, .1, 0, 0, pants], [.02, .145, .102, 0, 0, pants]], 12); if (she) { for (const s of [-1, 1]) m.box(s * .1, .12, .115, .08, .38, .03, pants, 0, .8, .6); } this.torso = M(m.geo()); }
+    { const m = new MB(), H = rgb('#e8b53a'); faceOn(m, 0, face, { helmet: S.helmet, z: .012 }); if (S.helmet) { m.tube([[.05, .118, .132], [.1, .128, .145], [.17, .134, .152], [.23, .122, .138], [.28, .085, .098], [.305, .04, .046], [.312, .004, .004]].map(([a, b, c]) => [a, b, c, 0, -.008, H]), 14, (a, j) => (j < 2 && Math.cos(a) > .45 ? .7 : 1)); m.tube([[.168, .137, .156], [.186, .137, .156]].map(([a, b, c]) => [a, b, c, 0, -.008, DK]), 14); m.box(0, .19, .14, .2, .014, .07, DK, 0, .8, .8); } this.head = M(m.geo()); this.head.position.y = .57; this.torso.add(this.head); }
     this.torso.rotation.order = this.head.rotation.order = 'YXZ'; this.g.add(this.torso); const ua = seg(.29, .058, .046, shirt), fa = seg(.27, .043, .034, SK, hand), th = seg(.42, .092, .068, pants), sh = seg(.42, .066, .05, pants, shoe);
     this.limbs = [1, -1].flatMap((s) => [{ s, arm: 1, a: M(ua), b: M(fa), l: .29, k: .29 }, { s, arm: 0, a: M(th), b: M(sh), l: .42, k: .42 }]); for (const q of this.limbs) this.g.add(q.a, q.b);
     // Handlebar or steering wheel, and the pedals.

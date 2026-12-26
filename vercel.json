@@ -75,6 +75,10 @@
       "destination": "/api/export-payment?action=game"
     },
     {
+      "source": "/api/game-room",
+      "destination": "/api/export-payment?action=room"
+    },
+    {
       "source": "/api/transcribe",
       "destination": "/api/listen-analyze?action=transcribe"
     },
@@ -101,6 +105,12 @@
     },
     "api/upload-url.js": {
       "maxDuration": 60
+    },
+    "api/game-relay.js": {
+      "maxDuration": 800,
+      "regions": [
+        "bom1"
+      ]
     }
   },
   "headers": [

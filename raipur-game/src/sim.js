@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { U, canvas, ctex, rgb, paintOnly } from './geo.js';
 import { SPEC, cartGeo, vehicleGeo, walkerGeo, wheel } from './models.js';
-import { HERO, bodyMat, cartMat, dogGeo, passengerGeo, Rider, SEAT } from './people.js';
+import { faceOf, recolour } from './face.js';
+import { bodyMat, cartMat, dogGeo, passengerGeo, Rider, SEAT } from './people.js';
 
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 export { cl, wrap };
@@ -11,17 +12,17 @@ export class Player {
   constructor(world, scene, env) {
     this.w = world; this.scene = scene; this.x = this.z = this.y = this.h = this.vx = this.vz = this.vy = 0; this.steer = 0; this.onFoot = false; this.roll = this.pitch = 0; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); scene.add(this.root);
     this.mat = world.q.shine ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .15, envMapIntensity: 1 }) : new THREE.MeshLambertMaterial({ vertexColors: true }); this.brake = { value: 0 }; paintOnly(this.mat, { glow: true, brake: this.brake }); this.shadow = world.q.shadow > 0;
-    this.walkMat = bodyMat(); this.man = new THREE.Mesh(walkerGeo('shirt'), this.walkMat.m); this.man.customDepthMaterial = this.walkMat.depth; this.man.visible = false; this.man.castShadow = true; scene.add(this.man); this.phase = 0; this.hero = 'm'; this.setHero('m'); this.setVehicle('car', '#c5342b');
+    this.walkMat = bodyMat(); this.man = new THREE.Mesh(walkerGeo('shirt'), this.walkMat.m); this.man.customDepthMaterial = this.walkMat.depth; this.man.visible = false; this.man.castShadow = true; scene.add(this.man); this.phase = 0; this.setHero('m'); this.setVehicle('car', '#c5342b');
   }
   /** Budharu or Sukwaro: the body on foot and on open vehicles. */
-  setHero(k) { this.hero = k; this.barefoot(this.bare); if (this.rider) this.setVehicle(this.type, this.col); }
+  setHero(k, face) { this.hero = k; this.face = faceOf(face, k); this.barefoot(this.bare); if (this.rider) this.setVehicle(this.type, this.col); }
   /** Shoes off in a temple, and on again outside. */
-  barefoot(on) { this.bare = !!on; const k = this.hero, g = walkerGeo(k === 'f' ? 'kurti' : 'shirt', this.bare), c = g.attributes.color, p = rgb(HERO[k]); for (let i = 0; i < c.count; i++) if (c.getX(i) > .98 && c.getY(i) > .98 && c.getZ(i) > .98) c.setXYZ(i, ...p); this.man.geometry.dispose(); this.man.geometry = g; }
+  barefoot(on) { this.bare = !!on; const g = recolour(walkerGeo(this.hero === 'f' ? 'kurti' : 'shirt', this.bare, this.face), this.face); this.man.geometry.dispose(); this.man.geometry = g; }
   setVehicle(t, col) {
     this.type = t; this.col = col; const S = this.S = SPEC[t]; this.root.traverse((o) => o.geometry?.dispose()); this.body.clear(); this.root.children.filter((o) => o !== this.body).forEach((o) => this.root.remove(o)); this.wheels = [];
     // Paint: multiply only the white parts, so glass, tyres and lights keep their own colours.
     const g = vehicleGeo(t, false).clone(), c = g.attributes.color, p = rgb(col); for (let i = 0; i < c.count; i++) if (c.getX(i) > .98 && c.getY(i) > .98 && c.getZ(i) > .98) c.setXYZ(i, ...p);
-    this.shell = g; const b = new THREE.Mesh(g, this.mat); b.castShadow = true; this.body.add(b); if (t !== 'bus' && t !== 'truck' && t !== 'cycle') { const y = { car: .58, suv: .59, police: .59, ambulance: .5, auto: .62, erick: .58, bike: .72, jeep: .44, tractor: .74 }[t]; for (const f of t === 'bike' || t === 'auto' || t === 'erick' || t === 'tractor' ? [-1] : [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(t === 'bike' ? .26 : .5, .13), plate()); p.position.set(0, y, f * (S.hl + (t === 'jeep' ? .08 : t === 'auto' ? .04 : t === 'bike' ? .06 : .035))); p.rotation.y = f < 0 ? Math.PI : 0; this.body.add(p); } } this.rider = SEAT[t] ? new Rider(t, this.w.plain, this.shadow, this.hero) : null; if (this.rider) { this.body.add(this.rider.g); this.rider.update(1, { vf: 0 }); } this.guest = null; if (t === 'auto') { this.guest = new THREE.Mesh(passengerGeo(), this.w.plain); this.guest.visible = false; this.body.add(this.guest); }
+    this.shell = g; const b = new THREE.Mesh(g, this.mat); b.castShadow = true; this.body.add(b); if (t !== 'bus' && t !== 'truck' && t !== 'cycle') { const y = { car: .58, suv: .59, police: .59, ambulance: .5, auto: .62, erick: .58, bike: .72, jeep: .44, tractor: .74 }[t]; for (const f of t === 'bike' || t === 'auto' || t === 'erick' || t === 'tractor' ? [-1] : [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(t === 'bike' ? .26 : .5, .13), plate()); p.position.set(0, y, f * (S.hl + (t === 'jeep' ? .08 : t === 'auto' ? .04 : t === 'bike' ? .06 : .035))); p.rotation.y = f < 0 ? Math.PI : 0; this.body.add(p); } } this.rider = SEAT[t] ? new Rider(t, this.w.plain, this.shadow, this.hero, this.face) : null; if (this.rider) { this.body.add(this.rider.g); this.rider.update(1, { vf: 0 }); } this.guest = null; if (t === 'auto') { this.guest = new THREE.Mesh(passengerGeo(), this.w.plain); this.guest.visible = false; this.body.add(this.guest); }
     if (t !== 'truck') { const W2 = t === 'tractor' && wheel(.37, .2), W = wheel(S.r, t === 'cycle' ? .045 : t === 'bike' ? .11 : t === 'bus' ? .26 : t === 'auto' ? .14 : t === 'erick' ? .1 : t === 'tractor' ? .36 : .2), P = t === 'cycle' ? [[0, .56], [0, -.52]] : t === 'bike' ? [[0, .68], [0, -.62]] : t === 'auto' ? [[0, 1.02], [.56, -.95], [-.56, -.95]] : t === 'erick' ? [[0, 1.04], [.43, -.86], [-.43, -.86]] : t === 'bus' ? [[1.06, 3.1], [-1.06, 3.1], [1.06, -2.9], [-1.06, -2.9]] : W2 ? [[.62, 1.12], [-.62, 1.12], [.72, -.78], [-.72, -.78]] : [[S.track, S.wb / 2], [-S.track, S.wb / 2], [S.track, -S.wb / 2], [-S.track, -S.wb / 2]]; for (const [x, z] of P) { const o = new THREE.Group(), r = W2 && z > 0 ? .37 : S.r, q = new THREE.Mesh(r === S.r ? W : W2, this.w.plain); o.position.set(x, r, z); o.k = S.r / r; o.add(q); o.front = z > 0; this.root.add(o); this.wheels.push(o); q.castShadow = true; } }
   }
   get speed() { return Math.hypot(this.vx, this.vz); }
