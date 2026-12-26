@@ -1,7 +1,7 @@
 // What nearly every village here has: a panchayat house or a school, a water tower, a shrine under a big tree, a hand pump
 // with a trough. The villages and their names are real; which of these stands where, and how it looks, is made up.
 import { LITE, rgb } from './geo.js';
-import { statue } from './sirwe.js';
+import { board } from './sirwe.js';
 
 const CREAM = rgb('#f3e3bd'), PINKW = rgb('#e8b9a0'), BLUEW = rgb('#bcd6dc'), RED = rgb('#a8402f'), WHITE = rgb('#fbf7ee'), DARK = rgb('#2a2624'), GREY = rgb('#b9b4a8'), STONE = rgb('#9d968a'), BARK = rgb('#5d4632'), LEAF = rgb('#6f9440'), LEAF2 = rgb('#35501f'), SAFF = rgb('#f08a24'), TANK = rgb('#d8d2c4'), GREEN = rgb('#3f7a4a');
 
@@ -9,7 +9,7 @@ export function villages(S, list) {
   const W = S.W, m = S.m; if (!list.length) return; const sg = [S.sign('ग्राम पंचायत भवन', 'GRAM PANCHAYAT', '#1f5a3a', '#ffffff'), S.sign('शासकीय प्राथमिक शाला', 'PRIMARY SCHOOL', '#1c4f8c', '#fff3c4')];
   const near = (p, r, far) => { for (let i = 6; i < 900; i++) { const d = Math.sqrt(i) * 3.2, a = i * 2.4 + p.x, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (d > far) return null; if (W.free(x, z, r, r * .6 + 1) && !S.byRail(x, z, r + 4)) return [x, z]; } return null; };
   list.forEach((p, k) => {
-    if (S.W.reg.statue?.[0] === p.id) { const [, hi, en] = S.W.reg.statue; house(S, p, 0, S.sign('ग्राम पंचायत ' + p.hi, 'GRAM PANCHAYAT ' + p.en.toUpperCase(), '#1f5a3a', '#ffffff')); statue(S, p, S.sign(hi, en, '#5a1a12', '#ffe7b0')); house(S, p, 1, sg[1]); } else house(S, p, k, sg[k % 2]);
+    if (S.W.reg.board?.[0] === p.id) { const [, hi, en] = S.W.reg.board; board(S, p, S.sign(p.hi + ' गांव', p.en.toUpperCase() + ' VILLAGE', '#14407a', '#ffd84a'), S.sign(hi, en, '#14407a', '#ffffff')); house(S, p, 0, S.sign('ग्राम पंचायत ' + p.hi, 'GRAM PANCHAYAT ' + p.en.toUpperCase(), '#1f5a3a', '#ffffff')); house(S, p, 1, sg[1]); } else house(S, p, k, sg[k % 2]);
     { const t = near(p, 4.4, 95); if (t) tower(m, W, ...t, k); }
     { const t = near(p, 5, 95); if (t) shrine(m, W, ...t, p); }
   });

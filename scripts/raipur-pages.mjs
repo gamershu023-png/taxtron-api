@@ -146,7 +146,7 @@ export function raipurPages({ layout }) {
 <section><div class="wrap prose g-prose">
   <h2 id="real">What is real and what is made up</h2>
   <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 1,500 shops, petrol pumps, banks, schools, hospitals and places of worship along the main roads. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
-  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the bullet train, the fair, the markets and the paddy buying centres. The shops of Sirwe village and the looks of its panchayat and statue are invented too. The heroes, their homes and the inside of every temple are invented.</p>
+  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the bullet train, the fair, the markets and the paddy buying centres. The shops of Sirwe village and the look of its panchayat are invented too. The heroes, their homes and the inside of every temple are invented.</p>
   <h2 id="questions">Questions</h2>
   <div>${faq(FAQ)}</div>
   <h2 id="press">For newspapers, pages and creators</h2>
