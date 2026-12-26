@@ -10,14 +10,14 @@ const KIT = ['#e8e2d2', '#3a6ea5', '#d8a03a', '#4a8f4a', '#c9d6e6', '#b8327a', '
 export class Cricket {
   /** Finds an open round near `hub` and lays the pitch there. Must run before the first chunk is built, so that no tree grows on it. */
   constructor(W, scene, hub) {
-    this.W = W; this.on = false; this.R = 0; this.find(hub); if (!this.R) return;
+    this.W = W; this.on = false; this.R = 0; this.hi = W.oval?.hi || 'गली किरकेट'; const own = W.oval, up = own ? .035 : 0; /* own: a stadium with its own grass and board */ if (own) Object.assign(this, { x: own.x, z: own.z, R: own.R, h: 0, up }); else this.find(hub); if (!this.R) return;
     const { x, z, R, h } = this, s = Math.sin(h), c = Math.cos(h); this.at = (u, v) => [x + s * v - c * u, z + c * v + s * u]; W.open.push([x, z, R + 1]);
-    const m = new MB(), WH = rgb('#f4f1e8'), box = (u, y, v, a, b, d, col) => { const [X, Z] = this.at(u, v); m.box(X, y, Z, a, b, d, col, h); };
+    const m = new MB(), WH = rgb('#f4f1e8'), box = (u, y, v, a, b, d, col) => { const [X, Z] = this.at(u, v); m.box(X, y && y + up, Z, a, y ? b : b + up, d, col, h); };
     box(0, 0, 0, 2.6, .035, 22, rgb('#b9966a')); for (const v of [V0, -V0]) { box(0, .036, v + Math.sign(-v) * 1.2, 2.5, .006, .06, WH); box(0, .036, v, 2.5, .006, .06, WH); for (const u of [-.11, 0, .11]) box(u, .03, v, .035, .72, .035, WOOD); }
     for (let k = 0; k < 44; k++) { const a = k / 44 * 6.283; m.box(x + Math.sin(a) * R, 0, z + Math.cos(a) * R, .16, .07, 1.1, WH, a + Math.PI / 2); }
-    const [bx, bz] = this.at(R + .6, 4); for (const d of [-1.5, 1.5]) m.box(bx + s * d, 0, bz + c * d, .1, 2.6, .1, rgb('#6b4a30'), h);
+    const [bx, bz] = this.at(R + .6, 4); if (!own) for (const d of [-1.5, 1.5]) m.box(bx + s * d, 0, bz + c * d, .1, 2.6, .1, rgb('#6b4a30'), h);
     this.g = new THREE.Group(); this.g.add(new THREE.Mesh(m.geo(), W.still)); const t = ctex(canvas(512, 192, (q) => { q.fillStyle = '#17653a'; q.fillRect(0, 0, 512, 192); q.strokeStyle = '#fff'; q.lineWidth = 8; q.strokeRect(8, 8, 496, 176); q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `700 82px ${FONT}`; q.fillText('गली किरकेट', 256, 82); q.font = `700 32px ${FONT}`; q.fillText('LANE CRICKET', 256, 146); }));
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.28), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); b.position.set(bx, 1.95, bz); b.rotation.y = h + Math.PI / 2; this.g.add(b); scene.add(this.g);
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.28), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); b.position.set(bx, 1.95, bz); b.rotation.y = h + Math.PI / 2; if (!own) this.g.add(b); scene.add(this.g);
     const k = new MB(); k.box(0, -.32, 0, .034, .36, .034, rgb('#2b2b2e')); k.box(0, -.9, 0, .035, .6, .115, WOOD); this.bat = new THREE.Mesh(k.geo(), W.plain); this.hold = new THREE.Group(); this.bat.position.set(-.21, .82, .1); this.hold.add(this.bat);
     this.ball = new THREE.Mesh(new THREE.SphereGeometry(.075, 10, 8), new THREE.MeshLambertMaterial({ color: '#d6e02a', emissive: '#4a4e08' })); this.dot = new THREE.Mesh(new THREE.CircleGeometry(.12, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .35 })); scene.add(this.hold, this.ball, this.dot); this.hold.visible = this.ball.visible = this.dot.visible = false;
     const spots = [[0, 14], [-2.7, V0 - 1.8], [-R * .5, 5], [R * .5, 6], [-R * .62, -6], [R * .62, -5], [R * .12, R * .8]]; this.men = spots.map(([u, v], i) => { const [X, Z] = this.at(u, v), f = { x: X, z: Z, u, v, u0: u, v0: v, k: 0, c: KIT[i], h: 0, ph: i, sv: 0, talk: 0, jump: 0 }; W.sites.folk.unshift(f); return f; }); this.men.forEach((f) => this.face(f, 0, 0));
@@ -35,7 +35,7 @@ export class Cricket {
   go(f, u, v, sp, dt) { const du = u - f.u, dv = v - f.v, d = Math.hypot(du, dv); if (d < .25) { f.sv = 0; return true; } this.face(f, u, v); const k = Math.min(1, sp * dt / d); this.put(f, f.u + du * k, f.v + dv * k); f.sv = sp; f.ph += sp * dt * 1.9; return false; }
   start() { this.on = true; this.runs = 0; this.out = 0; this.n = 0; this.say = null; this.over = false; this.hold.visible = true; this.look = new THREE.Vector3(...this.p3(0, 1, 4)); this.next(1.4); }
   stop() { if (!this.on) return; this.on = false; this.hold.visible = this.ball.visible = this.dot.visible = false; for (const f of this.men) { this.put(f, f.u0, f.v0); f.sv = 0; this.face(f, 0, 0); } }
-  p3(u, y, v) { const [x, z] = this.at(u, v); return [x, y, z]; }
+  p3(u, y, v) { const [x, z] = this.at(u, v); return [x, y + (this.up || 0), z]; }
   next(wait) { this.ph = 'wait'; this.t = -wait; this.sw = -1; this.res = null; this.line = Math.random() < .62 ? rnd(-.1, .12) : rnd(.24, .5); this.T = (Math.random() < .2 ? 1.35 : rnd(1.08, 1.2)) - this.n * .022; }
   /** The one button. Returns true when the bat was swung. */
   swing() {

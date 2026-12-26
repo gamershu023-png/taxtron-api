@@ -39,6 +39,7 @@ export const GAMES = {
   fish: ['मछरी ला मुर्रा', 'Feed the fish', 'Tap near a fish to throw puffed rice', 'Click near a fish to throw puffed rice', '#12707a', '#ffffff', 8],
   klass: ['कक्षा', 'A class at the campus', 'Tap the right answer. 6 questions', 'Click the right answer, or press 1, 2, 3', '', '', 25],
   mclass: ['बिजनेस कक्षा', 'A business class', 'Tap the right answer. 6 questions', 'Click the right answer, or press 1, 2, 3', '', '', 25],
+  race: ['कार दौड़', 'Video game: car race', 'Tap left or right to change the lane', 'Press the left and right arrow keys', '#3a1f6a', '#ffe08a', 4],
   chai: ['चाय टपरी', 'Pour the tea', 'Hold to pour, let go at the line', 'Hold Space to pour, let go at the line', '#8a1c2c', '#ffe08a', 12],
 };
 const N0 = 6;
@@ -138,7 +139,28 @@ class Chai {
     const px = c + Math.min(h * .34, w * .33), py = h * .2; x.save(); x.translate(px, py); x.rotate(this.on ? -.62 : -.08); x.fillStyle = '#9aa3a8'; x.beginPath(); x.ellipse(0, 0, h * .13, h * .1, 0, 0, 7); x.fill(); x.fillStyle = '#7d868b'; x.fillRect(-h * .07, -h * .13, h * .14, h * .05); x.strokeStyle = '#9aa3a8'; x.lineWidth = h * .035; x.lineCap = 'round'; x.beginPath(); x.moveTo(-h * .1, h * .01); x.lineTo(-h * .22, -h * .07); x.stroke(); x.strokeStyle = '#3a2a20'; x.lineWidth = h * .02; x.beginPath(); x.arc(0, -h * .07, h * .12, 3.5, 5.9); x.stroke(); x.restore(); if (this.on) { x.strokeStyle = '#a8622a'; x.lineWidth = h * .02; x.beginPath(); x.moveTo(px - h * .225, py + h * .07); x.quadraticCurveTo(c + h * .02, py + h * .1, c, y(level)); x.stroke(); }
     x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 3; if (level > .3) for (const q of [-1, 0, 1]) { x.beginPath(); x.moveTo(c + q * 14, y(level) - 14); x.quadraticCurveTo(c + q * 14 + steam * 9, y(level) - 34, c + q * 14, y(level) - 54); x.stroke(); } if (this.w > 0) say(x, this.word, c, h * .21, h * .1, this.res.at(-1) > 1 ? '#1f7a46' : '#c8321f', 'center', '#fff'); }
 }
-export const make = (k) => LESSON[k] ? new Quiz(LESSON[k]) : k === 'quiz' ? new Quiz() : k === 'gedi' ? new Gedi() : k === 'fish' ? new Fish() : k === 'chai' ? new Chai() : new Goal(k === 'hockey');
+/** The car race on the screens of the gaming centres: three lanes, other cars to pass, coins to take. */
+class Race {
+  constructor() { this.t = 0; this.n = 0; this.lane = 1; this.x = 1; this.v = .62; this.s = 0; this.l = []; this.next = .7; this.hit = 0; this.pop = []; }
+  steer(q, snd) { if (this.hit) return; const l = cl(this.lane + q, 0, 2); if (l !== this.lane) { this.lane = l; snd.tone(330, .04, .07, 'triangle', 420); } }
+  step(dt, snd) {
+    this.t += dt; for (const p of this.pop) p.t += dt; this.pop = this.pop.filter((p) => p.t < .7); if (this.hit) { if ((this.hit += dt) > 1.6) this.over = true; return; }
+    this.v = Math.min(1.35, .62 + this.t * .017); this.s += this.v * dt; this.x += cl(this.lane - this.x, -dt * 7, dt * 7); this.next -= this.v * dt;
+    if (this.next <= 0) { this.next = .42 + Math.random() * .16; const a = Math.random() * 3 | 0, two = this.t > 14 && Math.random() < .4, b = (a + 1 + (Math.random() * 2 | 0)) % 3; for (const k of two ? [a, b] : [a]) this.l.push({ k, y: -.2, c: ['#e8b22c', '#2f6fae', '#f4f1ea', '#3f8f5f', '#b3307a'][Math.random() * 5 | 0] }); const f = [0, 1, 2].filter((k) => k !== a && !(two && k === b)); if (Math.random() < .55) this.l.push({ k: f[Math.random() * f.length | 0], y: -.2, coin: 1 }); }
+    for (const o of this.l) { o.y += this.v * dt * (o.coin ? 1 : .72); if (!o.done && Math.abs(o.k - this.x) < .55 && Math.abs(o.y - .8) < (o.coin ? .09 : .14)) { o.done = 1; if (o.coin) { o.y = 9; this.n += 2; this.pop.push({ x: o.k, t: 0 }); snd.tone(780, .07, .1, 'sine', 1180); } else { this.hit = .01; this.line = this.n + ' नंबर म ठोक दिस'; snd.thud('car', 9); } } else if (!o.done && !o.coin && o.y > .96) { o.done = 1; this.n++; } } this.l = this.l.filter((o) => o.y < 1.25);
+  }
+  down(px, py, w, h, snd) { this.steer(px < w / 2 ? -1 : 1, snd); }
+  key(k, on, snd) { if (on && /^(ArrowLeft|KeyA)$/.test(k)) this.steer(-1, snd); if (on && /^(ArrowRight|KeyD)$/.test(k)) this.steer(1, snd); }
+  top() { return this.n + ' ★'; }
+  draw(x, w, h) {
+    const W = Math.min(w * .6, h * 1.05), L = (w - W) / 2, X = (k) => L + W * (k + .5) / 3, cw = Math.min(W / 3 * .5, h * .13), ch = cw * 1.75; x.fillStyle = '#1a1038'; x.fillRect(0, 0, w, h); x.fillStyle = '#274a2c'; x.fillRect(L - W * .12, 0, W * 1.24, h); x.fillStyle = '#34343c'; x.fillRect(L, 0, W, h);
+    for (let i = -1; i < 8; i++) { const y = ((i + this.s * 4 % 1) / 7) * h; for (const q of [-1, 1]) { x.fillStyle = i & 1 ? '#f4f1ea' : '#d9482b'; x.fillRect(q < 0 ? L - 7 : L + W, y, 7, h / 7 + 1); } x.fillStyle = '#f4f1ea'; for (const k of [1, 2]) x.fillRect(L + W * k / 3 - 2, y, 4, h * .075); oval(x, i & 1 ? L - W * .2 : L + W * 1.2, y, h * .05, h * .05, '#3f7a3a'); }
+    const car = (a, y, c, me) => { x.fillStyle = '#111'; for (const u of [-1, 1]) for (const v of [-.3, .3]) x.fillRect(a + u * cw * .46 - cw * .09, y + v * ch - ch * .1, cw * .18, ch * .2); x.fillStyle = c; x.beginPath(); x.roundRect ? x.roundRect(a - cw * .45, y - ch / 2, cw * .9, ch, cw * .2) : x.rect(a - cw * .45, y - ch / 2, cw * .9, ch); x.fill(); x.fillStyle = '#1d2f3f'; x.fillRect(a - cw * .33, y - ch * .22, cw * .66, ch * .17); x.fillRect(a - cw * .3, y + ch * .2, cw * .6, ch * .11); if (me) { x.fillStyle = '#fff'; x.fillRect(a - cw * .08, y - ch / 2, cw * .16, ch * .26); x.fillRect(a - cw * .08, y - ch * .04, cw * .16, ch * .22); } };
+    for (const o of this.l) if (o.coin) { oval(x, X(o.k), o.y * h, cw * .3, cw * .3, '#ffc21a'); say(x, '₹', X(o.k), o.y * h + 1, cw * .38, '#8a4a12'); } else car(X(o.k), o.y * h, o.c); x.save(); x.translate(X(this.x), h * .8); x.rotate(this.hit ? Math.min(1, this.hit * 3) * .7 : cl(this.lane - this.x, -1, 1) * .16); car(0, 0, '#d9301f', 1); x.restore(); if (this.hit) say(x, 'ठोक दिस!', w / 2, h * .4, h * .15, '#ffc21a', 'center', '#2b1a10'); for (const p of this.pop) { x.globalAlpha = 1 - p.t / .7; say(x, '+2', X(p.x), h * (.68 - p.t * .2), h * .08, '#ffe08a', 'center', '#2b1a10'); x.globalAlpha = 1; }
+    for (const q of [-1, 1]) { x.globalAlpha = .8; oval(x, q < 0 ? h * .11 : w - h * .11, h * .86, h * .085, h * .085, '#fff6e0'); say(x, q < 0 ? '◀' : '▶', q < 0 ? h * .11 : w - h * .11, h * .865, h * .08, '#3a1f6a'); x.globalAlpha = 1; }
+  }
+}
+export const make = (k) => LESSON[k] ? new Quiz(LESSON[k]) : k === 'quiz' ? new Quiz() : k === 'gedi' ? new Gedi() : k === 'fish' ? new Fish() : k === 'chai' ? new Chai() : k === 'race' ? new Race() : new Goal(k === 'hockey');
 
 /** The stalls in the street: a coloured awning with the name, a man behind the table and something that shows what waits there. */
 export function stalls(S, P, sign) {
