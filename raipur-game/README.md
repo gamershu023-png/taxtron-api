@@ -43,6 +43,17 @@ The menu folds by district, the current one is open. `rural: 1` marks a map with
 
 Guessed spots: the hospitals of Saja, Nawagarh, Pathariya and Masturi, and the High Court at Bodri. A place needs a road within 4 km, or the map does not start.
 
+## All 33 districts
+
+The districts after Balod are written as plain lists in `src/cg-list.js` (one line per place: kind, id, Hindi, English, position; the key stands at the top of the file). `src/cg.js` turns them into regions, temples, dams, jobs and stalls, and `more.js` adds them at the end. `src/cg-lines.js` is generated: metro lines, hills and dam lines of each map. `lanes.json` is generated too: short straight lanes to temples and falls that no road in the open data reaches; their course is a guess. A place that lay in a lake was moved to the bank.
+
+- Outlines come from the district borders in Overture; large districts are cut into two or three maps. `build-map.py` reads `wc_<map>.npz` (land cover) for these maps.
+- `DIVISIONS` in places.js sorts the menu by the five divisions of the state; `divOf()` says where a district belongs.
+- Hills stand where the open elevation tiles show tops, their shape is a sketch.
+- "(spot guessed)" in the English name of a place means that the place exists but its exact position was not found.
+- No camps of the police or the army and no conflict sites, on any map.
+- `{{maps}}` and `{{districts}}` in index.html are filled in by build.mjs; the pages for search engines count for themselves.
+
 ## Rivers
 
 `get-water.py` takes the real course and width of the Kharun, Shivnath, Mahanadi and the smaller rivers from ESA WorldCover 2021 (© ESA WorldCover project, CC BY 4.0, contains modified Copernicus Sentinel data); `build-map.py` turns it into water and banks and falls back to a guessed width where the picture shows no water. A road that crosses gets a bridge also where the data has none; paths end at the bank. Rivers get reeds, ponds get steps (`banks()`).
@@ -74,7 +85,7 @@ Nobody wears shoes inside: `Player.barefoot()` swaps the hero's feet at the door
 
 ## Hills with a temple on top
 
-`src/devi.js` builds hills people can climb: Maa Bamleshwari at Dongargarh, Bhawani Mata of Karela and Pragyagiri with the seated Buddha.
+`src/devi.js` builds hills people can climb: Maa Bamleshwari at Dongargarh, Bhawani Mata of Karela, Pragyagiri with the seated Buddha, Khallari Mata and Gadiya Pahad above Kanker (`hilltop()`, for any map: builder `hill` in cg-list.js).
 `Hill` gives the ground (`y`), the steps and the paved top (`step`, -1 where nobody can stand). `world.js` keeps them in `W.hills`: `barred` stops
 walkers beside the steps, `mound` stops vehicles, solids may have a base height (`y`), and `raise(..., { y })` puts a temple on top.
 `Rope` is the ropeway: `close(P)` says at which end the player is, `start(1)` goes up, `start(-1)` down, a ride takes 30 seconds.

@@ -130,7 +130,7 @@ for r in rows('segment'):
             raw.append(dict(a=A, b=B, p=pts, k=k, w=w, o=int(bool(one)), n=r['n'] or '', br=isb))
 # short lanes to a temple or village that the map data does not have; their course is a guess: from the nearest crossing to the points given
 LANE = {'dongargarh': [[(80.7569, 21.1800), (80.7540, 21.1796)], [(80.8452, 21.2797)]], 'balod': [[(81.4470, 20.5900), (81.4478, 20.5815), (81.4452, 20.5757)]], 'dalli': [[(81.0252, 20.5211)], [(81.1330, 20.7640), (81.1368, 20.7530), (81.1376, 20.7430), (81.1371, 20.7362)], [(81.0150, 20.8275), (81.0036, 20.8255), (80.9973, 20.8190)], [(81.0925, 20.7290), (81.0965, 20.7300), (81.1003, 20.7307)]]}
-LF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lanes.json') # lanes of the newer maps, written by tools/lanes.py
+LF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lanes.json') # lanes of the newer maps, see README, All 33 districts
 for pts in LANE.get(ID, [])+(json.load(open(LF)).get(ID, []) if os.path.exists(LF) else []):
     ends = {v for e in raw if e['k'] <= 5 and not e['br'] for v in (e['a'], e['b'])}; pts = [tuple(loc([p])[0]) for p in pts]; a = min(ends, key=lambda v: math.hypot(npos[v][0]-pts[0][0], npos[v][1]-pts[0][1]))
     print('lane', round(math.hypot(npos[a][0]-pts[0][0], npos[a][1]-pts[0][1])), 'm to the first point'); raw.append(dict(a=a, b=nid(('lane', pts[-1]), pts[-1]), p=[tuple(npos[a])]+pts, k=5, w=5.6, o=0, n='', br=False))

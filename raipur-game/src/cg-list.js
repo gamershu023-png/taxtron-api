@@ -19,7 +19,7 @@ t birk|चंडी माता, बिरकोनी|Chandi Mata, Birkoni|82.
 t mahama|महामाया मंदिर|Mahamaya Mandir, Mahasamund|82.0934,21.1120|devi,red,.6
 t ramj|राम जानकी मंदिर|Ram Janaki Mandir, Mahasamund|82.0930,21.1095|ram,white,.5
 t mungai|मुंगई माता|Mungai Mata, near Patewa|82.3531,21.2181|devi,red,.6
-l kodar|कोडार बांध|Kodar Dam|82.1816,21.1960
+l kodar|कोडार बांध|Kodar Dam|82.18038,21.19463
 r bbst|बागबाहरा टेसन|Bagbahra Station|82.3838,21.0465|bgbr
 g sirpur|सिरपुर पर्यटक आवास|Tourist rest house, Sirpur|82.1917,21.3400
 T bagb|बागबाहरा|Bagbahra|82.3864,21.0474
@@ -33,7 +33,7 @@ h hosp|सरकारी अस्पताल|Government Hospital, Pithora (sp
 c coll|चंद्रपाल डड़सेना कॉलेज|Chandrapal Dadsena College, Pithora|82.5100,21.2558
 t gayat|गायत्री मंदिर|Gayatri Mandir, Pithora|82.5117,21.2515|devi,red,.9,bilai|पिथौरा सहर म हे~It stands in the town of Pithora
 s gyan|सरस्वती ज्ञान मंदिर|Saraswati Gyan Mandir School|82.5165,21.2513
-l lake|बुंदेली तरिया|Lake near Bundeli|82.5530,21.1440
+l lake|बुंदेली तरिया|Lake near Bundeli|82.5435,21.14257
 T sankra|सांकरा|Sankra|82.6649,21.2832
 T jagd|जगदीशपुर|Jagdishpur|82.7650,21.3412
 V पिरदा,Pirda,82.7729,21.3668;गोपालपुर,Gopalpur,82.5590,21.2884;बुंदेली,Bundeli,82.5828,21.1300;भुरकोनी,Bhurkoni,82.5478,21.1198;अमोदीडीह,Amodidih,82.6131,21.1947;पथरला,Patharla,82.7557,21.3916;बरनाईदादर,Barnaidadar,82.7025,21.3497;नांदेली,Nandeli,82.5297,21.2544;छनाट,Chhanat,82.7575,21.3878;कुम्हारीमुड़ा,Kumharimuda,82.4889,21.1282;बनस्कटा,Banskata,82.5368,20.9885
@@ -50,7 +50,7 @@ t ram|राम मंदिर|Ram Mandir, Saraipali|83.0055,21.3158|ram,white,
 t radha|राधा कृष्ण मंदिर|Radha Krishna Mandir, Dumarpali, Basna|82.8261,21.2784|krishna,white,.6
 b bbus|बसना बस स्टैंड|Basna Bus Stand|82.8245,21.2784
 c bcoll|बसना कॉलेज|Government College, Basna|82.8200,21.2800
-f ghosa|घोसाधार झरना|Ghosadhar Waterfall, Shishupal hills|83.1363,21.2025
+f ghosa|घोसाधार झरना|Ghosadhar Waterfall, Shishupal hills|83.13752,21.20148
 T basna|बसना|Basna|82.8277,21.2777
 T garh|गढ़फुलझर|Garhphuljhar|82.8588,21.2120
 V भंवरपुर,Bhanwarpur,82.8992,21.3675;पाटसेंद्री,Patsendri,83.0747,21.3750;भोथलडीह,Bhothaldih,83.0782,21.2946;बोंडा,Bonda,83.0222,21.3177;कलकसा,Kalkasa,82.8701,21.2085;केहरपुर,Keharpur,82.8057,21.1994;बड़े साजापाली,Badesajapali,82.8756,21.5217
@@ -80,8 +80,8 @@ b bus|देवभोग बस स्टैंड|Deobhog Bus Stand (spot guess
 t jagan|जगन्नाथ मंदिर, देवभोग|Jagannath Mandir, Deobhog (spot guessed)|82.6573,19.8969|jag,white,1,bilai|इहां ले पुरी के जगन्नाथ बर भोग जावत रिहिस, ओकरे ले नांव देवभोग~People say that rice for the offering at Puri went from here. Deobhog means food of the god
 t sheet|शीतला मंदिर|Sheetla Mandir, Mainpur (spot guessed)|82.2330,20.2935|devi,red,.6
 w udanti|उदंती जंगल|Udanti forest, home of the wild buffalo|82.2913,20.1481
-l sika|सिकासार बांध|Sikasar Dam|82.3119,20.4658
-f gurena|गुरेनाघाट झरना|Gurenaghat Waterfall|82.2503,20.0122
+l sika|सिकासार बांध|Sikasar Dam|82.29856,20.47873
+f gurena|गुरेनाघाट झरना|Gurenaghat Waterfall|82.2502,20.0137
 T deobhog|देवभोग|Deobhog|82.6573,19.8990
 V बरदुला,Bardula,82.2091,20.2441;दोहेल,Dohel,82.6410,19.9142;चिचिया,Chichiya,82.5974,19.9416;धवलपुर डीह,Dhawalpurdih,82.2496,20.3873;बिंद्रानवागढ़,Bindranawagarh,82.2141,20.4684;कुसमी,Kusmi,82.1269,20.4569
 ~ hosp chowk sheet`] },
@@ -94,7 +94,7 @@ c pg|पीजी कॉलेज|Government PG College, Kawardha|81.2246,22.005
 c fish|मछरी पालन कॉलेज|College of Fisheries, Kawardha|81.2342,22.0064
 c agri|कृषि कॉलेज|Indira Gandhi Agriculture College, Kawardha|81.2339,22.0129
 p mahal|कवर्धा महल|Kawardha Palace|81.2233,22.0107
-t bhoram|भोरमदेव मंदिर|Bhoramdeo Temple|81.1480,22.1160|linga,stone,1,bhor|11वीं सदी के, फणी नागवंशी राजा मन के बेरा के~From about the 11th century, the time of the Fani Nagvanshi kings;;लोगन एला छत्तीसगढ़ के खजुराहो कहिथें~People call it the Khajuraho of Chhattisgarh;;मैकल डोंगरी के खाल्हे, तरिया के तीर~It stands beside a lake below the Maikal hills
+t bhoram|भोरमदेव मंदिर|Bhoramdeo Temple|81.14784,22.11563|linga,stone,1,bhor|11वीं सदी के, फणी नागवंशी राजा मन के बेरा के~From about the 11th century, the time of the Fani Nagvanshi kings;;लोगन एला छत्तीसगढ़ के खजुराहो कहिथें~People call it the Khajuraho of Chhattisgarh;;मैकल डोंगरी के खाल्हे, तरिया के तीर~It stands beside a lake below the Maikal hills
 t khed|पंचमुखी बूढ़ा महादेव|Panchmukhi Budha Mahadev, Kawardha|81.2332,22.0130|linga,paint,.7
 t mahama|महामाया मंदिर|Mahamaya Mandir, Kawardha|81.2287,22.0089|devi,red,.6
 t vindh|विंध्यवासिनी मंदिर|Vindhyavasini Mandir, Kawardha|81.2248,21.9986|devi,red,.6
