@@ -10,11 +10,11 @@
 Belvoid Guard is an Atlassian Forge app for Jira Cloud and Jira Service Management that masks PII, payment cards and secrets in issues and comments, keeps encrypted originals in Forge storage, and purges stale tickets with JQL retention policies. It makes no external network calls. Status: submitted to the Atlassian Marketplace on 19 December 2026, pending Atlassian review. Belvoid is an independent vendor, not affiliated with Atlassian.
 
 - [Belvoid Guard: PII redaction and retention for Jira Cloud](https://belvoid.com/guard): Masks card numbers, secrets and personal data in Jira Cloud and Jira Service Management, and purges stale tickets. Your data never leaves Atlassian.
-- [Pricing | Belvoid Guard](https://belvoid.com/pricing): Free for up to 10 users. Standard at $1.25 per user per month (pending Marketplace approval) and a planned Advanced edition at $1.75.
+- [Pricing | Belvoid Guard](https://belvoid.com/pricing): Free for up to 10 users. Standard $49 a month flat for 11 to 50 users, Advanced $99, then $1.25 or $1.75 per user. Planned, billed via the Marketplace.
 - [Security and trust center | Belvoid Guard](https://belvoid.com/security): How Belvoid Guard keeps Jira data inside Atlassian: no external egress, an AES-256-GCM vault, audited reveal, four scopes and known limits.
 - [Documentation | Belvoid Guard](https://belvoid.com/docs): Setup, every Jira scope and detection rule explained, custom rules, retention policies with JQL examples, audit log, limits and troubleshooting.
 - [Belvoid Guard vs Atlassian Guard Premium | Compared](https://belvoid.com/compare): A sourced comparison of Belvoid Guard, Atlassian Guard Premium and cleaning up Jira data by hand, with a checklist for judging any Marketplace app.
-- [Roadmap | Belvoid Guard](https://belvoid.com/roadmap): What is built, what is next and what is planned for Belvoid Guard: Marketplace launch, more Jira fields, Confluence Cloud and Rovo-safe labels.
+- [Roadmap | Belvoid Guard](https://belvoid.com/roadmap): Belvoid Guard roadmap: Marketplace launch, a one-click GDPR and DSAR anonymizer for JSM (v1.1), then Confluence Cloud and Rovo hygiene (v1.2).
 - [Changelog | Belvoid Guard](https://belvoid.com/changelog): Every notable change to the Belvoid Guard app for Jira Cloud and to belvoid.com, newest first, with dates.
 - [Support | Belvoid Guard](https://belvoid.com/support): Email bliss@belvoid.com. We reply within 24 to 48 business hours. Security reports, status and changelog for Belvoid Guard.
 - [Privacy policy | Belvoid Guard](https://belvoid.com/privacy): Belvoid Guard processes Jira content only inside Atlassian's Forge platform. No third-party subprocessors for the app. Website cookies only if you agree.
