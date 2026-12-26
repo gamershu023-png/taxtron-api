@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.belvoid.raipuriha'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.belvoid.raipuriha' // can never change once the app is on Google Play
+        minSdk 24
+        targetSdk 36
+        // Google Play takes every number once: raise it for each upload.
+        versionCode 1
+        versionName '1.0'
+    }
+    // No signing here on purpose: the build is signed outside the repository, see README.md.
+    buildTypes { release { minifyEnabled true; shrinkResources true } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    bundle { language { enableSplit = false } }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
