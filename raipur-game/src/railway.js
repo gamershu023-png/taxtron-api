@@ -3,7 +3,7 @@
 // line is double), the maps at both ends and the stations on it. Platforms, name boards, gates and masts are made here,
 // near the player. How the stations look, and the times, are made up: this is no timetable.
 import * as THREE from 'three';
-import { FONT, LITE, MB, rgb } from './geo.js';
+import { FONT, LITE, MB, rgb, settle } from './geo.js';
 import { waiting } from './details.js';
 import { REGIONS } from './places.js';
 
@@ -151,14 +151,14 @@ export class Railway {
     if (!h.front) for (const p of h.plats) { const k = p.k, spot = [0, 22, -22, 44, -44].find((u) => { for (const q of [-7, -2, 2, 7]) for (const e of [1.4, 3.8, 6.2]) { const [x, z] = p.at(u + q, k * (1.72 + p.w + e)); if (this.rails(x, z, 2.2) || W.hit(x, z, 1) && W.hit(x, z, 1)[3] !== 'plat' || W.inWater(x, z)) return false; const r = W.nearest(x, z, 12, 5, 0); if (r && r.d < r.e.w / 2 + 2) return false; } return true; }); if (spot === undefined) continue;
       const off = k * (1.72 + p.w + 3.6), [x, z, dx, dz] = p.at(spot, off), a = Math.atan2(dx, dz), b = (u, y, o, w, hh, dd, col, t = 1) => { const [X, Z] = p.at(spot + u, off + k * o); m.box(X, y, Z, w, hh, dd, col, a, t, 1, true); }; b(0, 0, 0, 6, 4.6, 16, WALL); b(0, 0, 0, 6.2, .9, 16.2, TR); b(0, 4.6, 0, 7.4, .3, 17.4, TR); b(0, 4.9, 0, 6, .7, 16, WALL); for (const u of [-5.6, -2.8, 2.8, 5.6]) for (const s of [-1, 1]) { b(u, 1.7, s * 3.02, .08, 1.7, 1.4, E); b(u, 1.85, s * 3.06, .08, 1.4, 1.1, GL); } for (const s of [-1, 1]) { b(0, 0, s * 3.03, .1, 3, 1.9, E); b(0, 0, s * 3.07, .1, 2.8, 1.6, DK); } for (const s of [-1, 1]) { const [X, Z] = p.at(spot, off + s * 3.12); this.face(g, r0, r1, X, 3.45, Z, 6, .94, Math.atan2(dz * s, -dx * s)); }
       if (!h.solid) { h.solid = 1; for (const u of [-5.5, -2, 2, 5.5]) { const [X, Z] = p.at(spot + u, off); W.solid(X, Z, 3); } } break; }
-    const G = new THREE.Group(), me = new THREE.Mesh(m.geo(), W.still); me.castShadow = me.receiveShadow = W.q.shadow > 0; G.add(me); for (const [q, mat] of [[g, this.ink], [d, this.ledMat]]) { if (!q.i.length) continue; const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); b.setIndex(q.i); G.add(new THREE.Mesh(b, mat)); } this.scene.add(G); return G;
+    const G = new THREE.Group(), me = new THREE.Mesh(m.geo(), W.still); me.castShadow = me.receiveShadow = W.q.shadow > 0; G.add(settle(me)); for (const [q, mat] of [[g, this.ink], [d, this.ledMat]]) { if (!q.i.length) continue; const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); b.setIndex(q.i); G.add(settle(new THREE.Mesh(b, mat))); } this.scene.add(G); return G;
   }
   /** Along the line: masts with the wire, girders where it crosses water, and the posts of the crossings. */
   piece(l, k) {
     const m = new MB(), W = this.W, St = rgb('#8b979c'), G = rgb('#7d3b2c'), CON = rgb('#a8a296'), WI = rgb('#87939b'), s0 = k * SEG, s1 = Math.min(l.len, s0 + SEG), tr = l.a, b = l.b;
     for (let s = Math.ceil(s0 / 60) * 60; s < s1; s += 60) { const q = tr.at(s), o = -3; for (const [t, sd] of b ? [[tr, 1], [b, -1]] : [[tr, 1]]) { const p = t === tr ? q : b.at(l.other(s)), nx = p[0] + p[3] * 3 * sd, nz = p[1] - p[2] * 3 * sd, a = Math.atan2(p[2], p[3]), e = t.at(Math.min(t.len, (t === tr ? s : l.other(s)) + 60)), r = W.nearest(nx, nz, 12, 5, 0); m.rod([p[0], 5.75, p[1]], [e[0], 5.75, e[1]], .025, WI, .025, 3); if (!LITE.v) m.rod([p[0], 6.6, p[1]], [e[0], 6.6, e[1]], .025, WI, .025, 3); if (r && r.d < r.e.w / 2 + .8 || this.rails(nx, nz, 1) || W.hit(nx, nz, .3)?.[3] === 'plat') continue; m.box(nx, 0, nz, .24, 7.4, .24, St, a); m.box(nx - p[3] * 1.5 * sd, 6.55, nz + p[2] * 1.5 * sd, 3, .09, .09, St, a); m.box(nx - p[3] * 1.5 * sd, 5.8, nz + p[2] * 1.5 * sd, 3, .07, .07, St, a); } }
     for (const t of b ? [tr, b] : [tr]) for (let s = s0; s < s1; s += 8) { const p = t.at(t === tr ? s + 4 : l.other(s) + 4); if (!W.inWater(p[0], p[1])) continue; const a = Math.atan2(p[2], p[3]), i = Math.round(s / 8); for (const e of [-1, 1]) { const at = (u, y) => [p[0] + p[2] * u + p[3] * e * 2.3, y, p[1] + p[3] * u - p[2] * e * 2.3]; m.box(at(0, 0)[0], .1, at(0, 0)[2], .3, .5, 8.1, G, a); m.box(at(0, 0)[0], 5.9, at(0, 0)[2], .28, .3, 8.1, G, a); m.rod(at(-4, i % 2 ? .5 : 5.9), at(4, i % 2 ? 5.9 : .5), .1, G, .1, 4); m.box(at(-4, 0)[0], .1, at(-4, 0)[2], .2, 5.9, .2, G, a); } m.box(p[0], .02, p[1], 5, .1, 8.1, CON, a); if (i % 2 === 0) m.box(p[0] - p[2] * 4, 6.1, p[1] - p[3] * 4, 4.8, .16, .2, G, a); }
-    const me = new THREE.Mesh(m.geo(), W.still); me.castShadow = W.q.shadow > 1; this.scene.add(me); return me;
+    const me = new THREE.Mesh(m.geo(), W.still); me.castShadow = W.q.shadow > 1; this.scene.add(settle(me)); return me;
   }
   near(x, z, now = false) {
     const R = this.W.q.view + 40, off = (o) => { this.scene.remove(o); o.traverse((q) => q.geometry?.dispose()); };
