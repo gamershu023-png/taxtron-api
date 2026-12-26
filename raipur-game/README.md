@@ -150,7 +150,15 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 - `src/friends.js`: how friends are drawn (a `Player` without physics), names, marks. The menu, shouts and texts are in `main.js` under "playing with friends".
 - Server: `api/_lib/game-rooms.js` introduces the phones (`/api/game-room`), `api/_lib/game-relay.js` passes messages on over a WebSocket (`/api/game-relay`, region bom1) when a direct connection fails. Relay time costs about 2 US cents an hour while anybody uses it. `BELVOID_ROOMS_OFF=1` stops everything, `BELVOID_RELAY_OFF=1` only the relay. Tests: `tests/game-rooms.test.mjs`, `tests/game-relay.test.mjs`.
 - The room survives a map change: it is kept in `sessionStorage.sang`, the maker opens the same code again and the others come back by themselves.
-- Friends pass through each other and through traffic. No typed chat, no rooms with strangers, no photos: children play this. The privacy page says what is sent and kept: change both together.
+- Positions go out about fifteen times a second (ten over our server) with the sender's clock in them. `move()` in `room.js` works out how the two clocks differ and how long a message was on its way; `where()` in `friends.js` carries the last position on along its bend for that time, and a difference melts away instead of jumping. Measured with 40 to 140 ms of delay: a friend is seen 0.4 m from the true place (2.5 m before).
+- Friends' vehicles push each other softly: every phone moves only its own player (`Loose.friendly`). No typed chat, no rooms with strangers, no photos: children play this. The privacy page says what is sent and kept: change both together.
+
+## Things that can be knocked about
+
+- `src/loose.js`: crates, cones, drums, boxes, pots, tyres, water cans, barriers and footballs beside the roads near the player, and the parked bikes, cars and autos. Each is a box with a weight that falls, tumbles, slides and comes to rest; resting things cost next to nothing. What stands where follows from the number of the road, so it is the same for everybody, and it is made up, not map data. Nothing is put within 38 m of a temple.
+- A parked vehicle stays a wall for `W.hit` until the player is about to touch it faster than 2.4 m/s; then `ahead()` turns it into a loose thing.
+- Speed breakers: every third longer street gets one (`e.hump`); traffic slows down, a fast player jumps.
+- Struck traffic turns by where it was hit (`kr`, `rk` in `Traffic.bump`). Wet roads have less grip.
 
 ## Faces
 
