@@ -134,7 +134,7 @@ export const MORE_REGIONS = {
     gates: [['khosp', 'सिविल अस्पताल', 'CIVIL HOSPITAL', '#b3201c', '#f4f1ea', { w: 40, floors: 2 }], ['khel', 'खेल मेला मैदान', 'KHEL MELA GROUND', '#1f5a7a'], ['magarlod', 'मगरलोड', 'MAGARLOD', '#1f6a4a'], ['bhakhara', 'भखारा', 'BHAKHARA', '#1f6a4a'], ['sirwe', 'सिर्वे', 'SIRWE', '#8a3a12', '#f4ead6'], ['kurud', 'कुरूद', 'KURUD', '#8a3a12', '#d9b48a', null, 1.2]],
     temples: [['chandi', 'चंडी मंदिर', 'CHANDI MANDIR', '#8a1420', .8, '#f6ead6', '#c4342a']],
     metro: { ends: [null, 'dhamtari'], from: [81.7010, 20.9560], to: [81.6500, 20.7665], stops: ['birejhar', 'sirwe', 'bhakhara', 'charmudia', 'sandha', 'dandesara', 'chhati'], v: 66, k: 3 },
-    bazar: [81.6342, 20.9402, SIRWE], statue: ['sirwe', 'सरपंच कुलदीप साहू', 'SARPANCH KULDEEP SAHU'] },
+    bazar: [81.6342, 20.9402, SIRWE], board: ['sirwe', 'कुलदीप साहू इहां रहिथें', 'KULDEEP SAHU LIVES HERE'] },
   nagri: { id: 'nagri', dir: 'nagri/', hi: 'नगरी-सिहावा', en: 'Nagri and Sihawa', rural: 1, hub: 'nagri', field: [12700, 3400], stn: 'none', rail: '', hosp: 'nhosp', hospHi: 'नगरी अस्पताल', hospEn: 'the hospital at Nagri', taxi: 'nagri', taxiHi: 'नगरी ले सुरू', view: 'nagri', race: ['nbus', 'nagri', 'churiyara'], raceHi: 'नगरी ले चुरियारा', bus: ['churiyara', 'nbus', 'nagri', 'nschool'], busHi: 'चुरियारा ले नगरी', busEn: 'Churiyara to Nagri', places: NAGRI,
     big: [['haat', 'हफ्ता बजार', 'Weekly market (made up), Nagri', 81.9571, 20.3482], ['mela', 'मेला', 'Winter fair (made up), Nagri', 81.9550, 20.3476]],
     buses: ['nbus', 'नगरी बस स्टैंड', 'NAGRI BUS STAND', [['धमतरी', 'रइपुर'], ['सिहावा', 'बोरई']], '#8a3a12'],
