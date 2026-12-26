@@ -92,7 +92,7 @@ const MAP_NOTES = {
   gunderdehi: "The north of Balod district: Gunderdehi, Arjunda, Sikosa and Mari Bangla Deori, Gouraiya Dham at Chaurel with its old stone figures, and the Vishnu temple of Oteband.",
   dalli: "Dalli Rajhara, whose iron ore feeds the steel plant at Bhilai, with the mines cut in steps, Dondi and Dondi Lohara in the forest, the dams of Gondli, Kharkhara and Boirdih, the painted rocks of Chitwa Dongri and Pateshwar Dham.",
   dhamtari: "Dhamtari town with the Bilai Mata temple, and the road to Gangrel dam on the Mahanadi. You can drive over the dam.",
-  kurud: "The north of Dhamtari district: Kurud, where trains from Raipur have come since October 2026, Magarlod, Bhakhara, Sirwe and the villages on the Mahanadi.",
+  kurud: "The north of Dhamtari district: Kurud, where trains from Raipur have come since October 2026, Magarlod, Bhakhara, Sirwe with its temple, brick kiln and an imagined tower, and the villages on the Mahanadi.",
   nagri: "Nagri and the Sihawa hills, where the Mahanadi begins: forest roads, the Karneshwar temple, Sondur and Dudhawa dams.",
   baloda: "Baloda Bazar town, Palari with the brick temple of Siddheshwar beside Balsamund lake, and the cement country around them.",
   bhatapara: "The rice mill town of Bhatapara on the Raipur to Bilaspur railway, Simga, Damakheda and the villages along the Shivnath.",
@@ -130,7 +130,7 @@ export function raipurPages({ layout }) {
     ["Drive jobs", "Deliver farra and chila, carry auto passengers, run a city bus, take a patient to hospital in an ambulance, throw newspapers"],
     ["Play together", "An open world for everybody without a code, your own server for up to 6 friends, or the same Wi-Fi, each on any map, with a face of your own"],
     ["Race", "Chowk to chowk, against the metro, away from the police, or the daily race that is the same for everyone"],
-    ["Play", "Lane cricket, a gupchup eating contest, popping balloons, a karma folk dance, ploughing a field, bringing 40 sacks of paddy to the buying centre by tractor, 20 tonnes of iron ore from the Dalli mines, the swing and the butterflies of Jubilee Park in Bhilai, a swan boat on the lake"],
+    ["Play", "Lane cricket, a gupchup eating contest, popping balloons, a karma folk dance, ploughing a field, bringing 40 sacks of paddy to the buying centre by tractor, 20 tonnes of iron ore from the Dalli mines, the swing and the butterflies of Jubilee Park in Bhilai, pressing bricks at a kiln in Sirwe, a swan boat on the lake"],
     ["Walk into a campus", "NIT Raipur, IIT Bhilai, IIM Raipur, CSVTU, BIT Durg, Rungta, Shri Shankaracharya and Shri Rawatpura Sarkar University stand where they really are. Go in: reception, classrooms, library, labs, canteen. Take a class or eat a samosa. The rooms are imagined"],
     ["Visit a temple", `Go into ${TEMPLES} temples, one large one on each map, among them Maa Bamleshwari on her hill at Dongargarh, with steps and a ropeway, and from Hatkeshwar Mahadev at Mahadev Ghat to Bilai Mata in Dhamtari and Mahamaya in Ratanpur, and take prasad`],
     ["Look around", "Day, evening, night, rain or fog, a photo mode, a made-up winter fair and weekly markets, imagined metro lines and an imagined bullet train"],
@@ -149,7 +149,7 @@ export function raipurPages({ layout }) {
 <section><div class="wrap prose g-prose">
   <h2 id="real">What is real and what is made up</h2>
   <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 1,500 shops, petrol pumps, banks, schools, hospitals and places of worship along the main roads. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
-  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the bullet train, the fair, the markets, the paddy buying centres, the ore yard at Dalli and what stands inside Jubilee Park. Most shops of Sirwe village and the look of all its buildings are invented too. The heroes, their homes and the inside of every temple are invented.</p>
+  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the bullet train, the fair, the markets, the paddy buying centres, the ore yard at Dalli and what stands inside Jubilee Park. The look of all buildings in Sirwe village is invented too, and its pink skyscraper, Kuldeep Tower, does not exist. The heroes, their homes and the inside of every temple are invented.</p>
   <h2 id="questions">Questions</h2>
   <div>${faq(FAQ)}</div>
   <h2 id="press">For newspapers, pages and creators</h2>

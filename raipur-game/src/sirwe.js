@@ -1,9 +1,8 @@
 // Sirwe near Bhakhara (Kurud map), asked for by a player. The village is real: 722 people in 157 houses (census 2011), pin
 // 493770, its own panchayat. Open map data has its houses but not its name. The spot was worked out from the distances to the
-// villages round it (Kumhari, Purena, Singdehi, Khapri, Semra, Anwari), which fit one group of houses only. The shops in
-// more.js stand for what a village like this has; their names say what they sell and belong to nobody. Six places are real and
-// were named by the player: a doctor, a shop, a cycle store, two gaming centres and the cricket ground. Nothing about them was
-// found on the internet, so how they look and where exactly they stand are guesses. Looks of panchayat and school are made up.
+// villages round it (Kumhari, Purena, Singdehi, Khapri, Semra, Anwari), which fit one group of houses only. The five
+// places here were named by the player: a doctor, a shop, a cycle store, a gaming centre and the cricket ground (more of the village
+// is in gaon.js). Nothing about them was found on the internet, so how they look and where exactly they stand are guesses. Looks of panchayat and school are made up.
 import { LITE, rgb } from './geo.js';
 
 const BLUE = rgb('#14407a'), POST = rgb('#8e9296'), EDGE = rgb('#f4f1ea');
@@ -24,7 +23,7 @@ export function board(S, p, top, sign) {
 
 const WT = rgb('#f8f5ec'), DK = rgb('#23262b'), ST = rgb('#9aa0a4'), WD = rgb('#8a5a34'), CON = rgb('#b9b1a2'), TIN = rgb('#8fa0a8'), RED = rgb('#c8321f'), GRN = rgb('#1f8a4a'), YEL = rgb('#f2b91d'), SKY = rgb('#2f6fae'), PINK = rgb('#e0379a'), CYAN = rgb('#28c4d9'), VIO = rgb('#4a2a8a'), GLOW = rgb('#8fe3ff'), MIX = [RED, YEL, SKY, GRN, PINK, WT];
 /** Free ground of w by d metres beside a road, as near to the place as it goes. */
-function lot(S, p, w, d, gap) {
+export function lot(S, p, w, d, gap) {
   const W = S.W, X0 = p.x, Z0 = p.z; for (let i = 0; i < 5200; i++) { const r = Math.sqrt(i) * 1.6, t = i * 2.4, x = X0 + Math.sin(t) * r, z = Z0 + Math.cos(t) * r, n = W.nearest(x, z, 30, 5); if (!n || n.e.br) continue; const q = n.d - n.e.w / 2; if (q < gap || q > gap + 3) continue;
     const a = Math.atan2(n.x - x, n.z - z), c = Math.cos(a), s = Math.sin(a); let ok = !S.byRail(x, z, w); for (let u = -w / 2 - .6; u <= w / 2 + .6 && ok; u += 1.6) for (let o = -d - .6; o <= gap && ok; o += 1.6) { const X = x + c * u + s * o, Z = z - s * u + c * o; ok = !W.hit(X, Z, .9) && !W.inWater(X, Z) && !W.onRoad(null, X, Z, .4) && !W.byGate(X, Z); } if (!ok) continue;
     const f = S.frame(p, x, z, a, w, n, 1); W.open.push([...f.at(0, -d / 2), Math.hypot(w, d) / 2 + 1], [...f.at(0, gap), w / 2 + 1]); (S.shopAt ||= []).push([x, z]); return f; }
@@ -43,10 +42,10 @@ const cycle = (k, u, o, c) => { for (const q of [-.52, .52]) { wheel(k, u, .36, 
 /** A television with a game on it. */
 const screen = (f, u, y, o, w, h, i) => { f.box(u, y - .05, o, w + .12, h + .1, .08, DK); f.box(u, y, o + .05, w, h, .02, [SKY, VIO, GRN][i % 3]); f.box(u, y, o + .07, w, h * .34, .01, [GRN, DK, YEL][i % 3]); f.box(u - w * .2, y + h * .2, o + .085, w * .18, h * .26, .01, RED); f.box(u + w * .2, y + h * .42, o + .085, w * .14, h * .2, .01, i % 2 ? WT : YEL); };
 
-/** The six places named by the player, each with a building of its own. */
+/** The five places named by the player, each with a building of its own. */
 export function own(S) {
   const P = Object.fromEntries(S.W.places.map((p) => [p.id, p])), arc = S.arcades = [];
-  if (P.smukti) stadium(S, P.smukti); if (P.sdoc) doctor(S, P.sdoc); if (P.shari) kirana(S, P.shari); if (P.schainu) cycles(S, P.schainu); if (P.syuv) gaming(S, P.syuv, arc, 0); if (P.skhun) gaming(S, P.skhun, arc, 1);
+  if (P.smukti) stadium(S, P.smukti); if (P.sdoc) doctor(S, P.sdoc); if (P.shari) kirana(S, P.shari); if (P.schainu) cycles(S, P.schainu); if (P.syuv) gaming(S, P.syuv, arc);
 }
 function doctor(S, p) {
   const w = 8, d = 6.4, f = lot(S, p, w, d, 3.4); if (!f) return; const k = kitOf(S, f), C = rgb('#eef6f2'), T = rgb('#2f9a78'); room(S, f, w, d, 3.1, C, T, T, S.sign('डॉक्टर दुकान', 'DOCTOR, SIRWE', '#f4faf6', '#0f6a4a'));
@@ -75,19 +74,16 @@ function cycles(S, p) {
   { const u = 2.2, o = -.4; for (const q of [-.52, .52]) wheel(k, u, .92, o + q, .32); for (const [a, b] of [[[.92, -.52], [.45, -.2]], [[.45, -.2], [.45, .36]], [[.45, .36], [.96, 0]], [[.92, -.52], [.96, 0]], [[.96, 0], [.08, -.26]], [[.3, .32], [.92, .52]]]) k.rod([u, a[0], o + a[1]], [u, b[0], o + b[1]], .024, RED); k.rod([u - .24, .08, o + .3], [u + .24, .08, o + .3], .02, DK); k.solid(u, o, .5); } k.cyl(3.2, .05, .6, .3, .3, ST, 10, .4); k.cyl(3.2, .33, .6, .34, .03, SKY, 10); k.cyl(1.4, .05, .7, .035, .65, YEL, 6); k.rod([1.22, .72, .7], [1.58, .72, .7], .02, DK); f.box(2.9, .05, -1.6, .7, .35, .4, RED); f.man(2.9, -.6, 0, '#3a5a8a', -1.6); f.man(3.6, 2, 2, '#e8842b', 2.6);
   for (let i = 0; i < 6; i++) k.cyl(4.1, .05 + i * .1, -.5, .36, .09, DK, 12); f.box(3.2, .05, -5, 2, 1, .7, WD); for (let i = 0; i < 6; i++) f.box(2.5 + i * .28, 1.05, -5, .2, .2 + i % 3 * .1, .3, MIX[i]);
 }
-/** Two gaming centres: Yuvraj, violet and pink with sofas before big screens; Khunju, dark and turquoise with arcade machines. */
-function gaming(S, p, arc, n) {
-  const w = n ? 9.6 : 8.8, d = 6.6, f = lot(S, p, w, d, 3.8); if (!f) return; const k = kitOf(S, f), A = n ? CYAN : PINK, C = n ? rgb('#3d6a8c') : rgb('#7a55c0'), B = n ? YEL : CYAN, h = 3.4;
-  room(S, f, w, d, h, C, n ? rgb('#138094') : rgb('#b03ac0'), DK, n ? S.sign('खुंजू गेमिंग सेंटर', 'KHUNJU GAMING CENTER', '#071a24', '#3fe6ff') : S.sign('युवराज गेमिंग सेंटर', 'YUVRAJ GAMING CENTRE', '#1c0b3f', '#ff6ad0'));
+/** Yuvraj Gaming Centre: violet and pink, sofas before big screens. */
+function gaming(S, p, arc) {
+  const w = 8.8, d = 6.6, f = lot(S, p, w, d, 3.8); if (!f) return; const k = kitOf(S, f), A = PINK, C = rgb('#7a55c0'), B = CYAN, h = 3.4;
+  room(S, f, w, d, h, C, rgb('#b03ac0'), DK, S.sign('युवराज गेमिंग सेंटर', 'YUVRAJ GAMING CENTRE', '#1c0b3f', '#ff6ad0'));
   for (const s of [-1, 1]) { f.box(s * (w / 2 - .2), .1, .14, .1, h, .06, s > 0 ? A : B); f.box(s * (w / 2 + .23), h + .2, .16, .1, 1.5, .16, s > 0 ? A : B); } f.box(0, h + 1.68, .16, w + .5, .1, .16, A); f.box(0, h - .08, .14, w - .5, .08, .06, B); for (let i = 0; i < 9; i++) f.box((i - 4) * (w - .8) / 8, h - .5, -d + .28, .1, .3, .03, i % 2 ? A : B);
   // a big controller on the roof
-  { const y = h + 2.05, X = n ? w / 2 - 2 : -w / 2 + 2; k.rod([X, h + .2, -.4], [X, y, -.4], .08, ST); f.box(X, y, -.4, 1.7, .75, .35, WT); for (const s of [-1, 1]) { f.box(X + s * .85, y - .35, -.4, .55, .95, .35, WT); k.ball(X + s * .42, y + .25, -.2, .15, .15, DK); } f.box(X - .75, y + .42, -.2, .34, .1, .06, DK); f.box(X - .75, y + .3, -.2, .1, .34, .06, DK); for (const [u, v, c] of [[.75, .55, GRN], [.75, .27, SKY], [.61, .41, PINK], [.89, .41, RED]]) f.box(X + u, y + v - .04, -.2, .11, .11, .06, c); }
-  if (!n) for (const [i, u] of [-2.7, 0, 2.7].entries()) { screen(f, u, 1.35, -d + .32, 2, 1.15, i); f.box(u, .05, -d + .6, 1.7, .5, .5, DK); f.box(u, .55, -d + .6, .5, .1, .3, WT); f.box(u, .05, -3.6, 1.9, .42, .8, [RED, SKY, YEL][i]); f.box(u, .47, -3.28, 1.9, .5, .18, [RED, SKY, YEL][i]); k.solid(u, -3.5, .7); f.man(u - .3, -4.4, 0, ['#f2b91d', '#d9482b', '#3f8f5f'][i], 3.14); }
-  else { for (const [i, u] of [-3.6, -2.2, -.8, .6].entries()) { const o = -d + .75; f.box(u, .05, o, .95, 1, .9, [RED, VIO, SKY, GRN][i]); f.box(u, 1.05, o - .2, .95, 1.05, .5, DK); screen(f, u, 1.12, o + .06, .74, .62, i); f.box(u, 1.92, o - .05, .95, .32, .7, [YEL, CYAN, PINK, YEL][i]); f.box(u, 1.02, o + .3, .9, .07, .5, DK); k.cyl(u - .2, 1.09, o + .35, .02, .14, ST, 5); k.ball(u - .2, 1.26, o + .35, .05, .05, RED); for (const q of [.08, .24]) k.cyl(u + q, 1.09, o + .35, .045, .03, YEL, 6); k.solid(u, o, .6); if (i % 2 === 0) f.man(u, o + 1.15, i ? 2 : 0, i ? '#e8b53a' : '#3a80c4', 3.14); }
-    // a carrom table and a driving seat
-    f.box(2.9, .75, -2.2, 1.25, .1, 1.25, WD); f.box(2.9, .85, -2.2, 1.05, .02, 1.05, rgb('#e8cf9a')); for (const a of [-.5, .5]) for (const b of [-.5, .5]) f.box(2.9 + a, .05, -2.2 + b, .07, .7, .07, WD); for (const [a, b, c] of [[0, 0, RED], [.15, .1, DK], [-.12, .16, WT], [.1, -.2, DK], [-.2, -.1, WT]]) k.cyl(2.9 + a, .87, -2.2 + b, .045, .03, c, 7); k.solid(2.9, -2.2, .7); f.man(1.9, -2.2, 0, '#b3307a', 1.57); f.man(3.85, -2.2, 2, '#4a8f4a', -1.57); }
-  for (const u of n ? [-3.6, -2.8, 3.4] : [-3.2, 3, 3.8]) f.car('cycle', u, 1.8, .2); f.man(1.2, 1.4, 0, '#5a8fc4', 2.8); f.man(.4, 1.7, 2, '#d9482b', -2.6);
-  const [fx, fz] = f.at(0, .8), g = n ? ['race', 'खुंजू गेमिंग सेंटर', 'Video game: car race'] : ['goal', 'युवराज गेमिंग सेंटर', 'Video game: football penalties']; arc.push({ id: p.id + '-' + g[0], k: g[0], x: f.at(0, 0)[0], z: f.at(0, 0)[1], hi: g[1], en: g[2], at: p, road: { x: p.rx, z: p.rz, e: p.e, dx: p.dx, dz: p.dz }, rx: p.rx, rz: p.rz, fx, fz, game: 1 });
+  { const y = h + 2.05, X = -w / 2 + 2; k.rod([X, h + .2, -.4], [X, y, -.4], .08, ST); f.box(X, y, -.4, 1.7, .75, .35, WT); for (const s of [-1, 1]) { f.box(X + s * .85, y - .35, -.4, .55, .95, .35, WT); k.ball(X + s * .42, y + .25, -.2, .15, .15, DK); } f.box(X - .75, y + .42, -.2, .34, .1, .06, DK); f.box(X - .75, y + .3, -.2, .1, .34, .06, DK); for (const [u, v, c] of [[.75, .55, GRN], [.75, .27, SKY], [.61, .41, PINK], [.89, .41, RED]]) f.box(X + u, y + v - .04, -.2, .11, .11, .06, c); }
+  for (const [i, u] of [-2.7, 0, 2.7].entries()) { screen(f, u, 1.35, -d + .32, 2, 1.15, i); f.box(u, .05, -d + .6, 1.7, .5, .5, DK); f.box(u, .55, -d + .6, .5, .1, .3, WT); f.box(u, .05, -3.6, 1.9, .42, .8, [RED, SKY, YEL][i]); f.box(u, .47, -3.28, 1.9, .5, .18, [RED, SKY, YEL][i]); k.solid(u, -3.5, .7); f.man(u - .3, -4.4, 0, ['#f2b91d', '#d9482b', '#3f8f5f'][i], 3.14); }
+  for (const u of [-3.2, 3, 3.8]) f.car('cycle', u, 1.8, .2); f.man(1.2, 1.4, 0, '#5a8fc4', 2.8); f.man(.4, 1.7, 2, '#d9482b', -2.6);
+  const [fx, fz] = f.at(0, .8), g = ['goal', 'युवराज गेमिंग सेंटर', 'Video game: football penalties']; arc.push({ id: p.id + '-' + g[0], k: g[0], x: f.at(0, 0)[0], z: f.at(0, 0)[1], hi: g[1], en: g[2], at: p, road: { x: p.rx, z: p.rz, e: p.e, dx: p.dx, dz: p.dz }, rx: p.rx, rz: p.rz, fx, fz, game: 1 });
 }
 /** The village's cricket ground: grass, a low painted wall, steps to sit on under tin roofs, a scoreboard, a tent for the commentator, lamps for night matches. The game of cricket.js is played on it. */
 function stadium(S, p) {
