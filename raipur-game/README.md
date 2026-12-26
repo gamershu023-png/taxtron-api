@@ -52,6 +52,9 @@ The districts after Balod are written as plain lists in `src/cg-list.js` (one li
 - Hills stand where the open elevation tiles show tops, their shape is a sketch.
 - "(spot guessed)" in the English name of a place means that the place exists but its exact position was not found.
 - No camps of the police or the army and no conflict sites, on any map.
+- Coal mines of Korba use the picture of the Dalli iron mine in grey (`m` in cg-list.js, `mine()` in marks.js); `e` is a power station. Their shape is imagined.
+- A third underground line, Bilaspur, Janjgir, Korba, Raigarh, was added in under.js. It is imagined like the other two.
+- The race of the day looks for places farther apart on maps where few places lie close together.
 - `{{maps}}` and `{{districts}}` in index.html are filled in by build.mjs; the pages for search engines count for themselves.
 
 ## Rivers

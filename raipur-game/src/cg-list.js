@@ -1,6 +1,6 @@
 // Places of the districts read by cg.js. One line each, first a letter for the kind:
 //   @map|code|Hindi|English    then: x crossing or area, h hospital, c college, s school, o office, b bus stand, r station, p palace,
-//   t temple, l lake or dam, f waterfall, w forest, k rocks, g garden, m mine, T town with a gate, V villages, ~ the way of the race and the bus.
+//   t temple, l lake or dam, f waterfall, w forest, k rocks, g garden, m mine (coal), e power station, T town with a gate, V villages, ~ the way of the race and the bus.
 //   temple: |god,look,size,builder|fact in Hindi~fact in English;;...
 // Spots are from open map data unless the English name says "(spot guessed)". Every map needs one h and at least one t.
 export const LIST = [
@@ -207,4 +207,225 @@ T kapsi|कापसी|Kapsi|80.6770,20.0908
 T bande|बांदे|Bande|80.6015,19.8432
 V संगम,Sangam,80.7063,19.9632;चोमू,Chomu,80.5471,19.9733
 ~ hosp chowk bus market kali`] },
+{ hi: 'जांजगीर-चांपा जिला', en: 'Janjgir-Champa district', div: 2, net: 1, maps: [`
+@janjgir|jj|जांजगीर-चांपा|Janjgir, Champa and Akaltara
+x chowk|कचहरी चौक|Kachahari Chowk, Janjgir|82.5781,22.0074
+r stn|जांजगीर नैला टेसन|Janjgir Naila Station|82.5653,22.0229|njn
+b bus|जांजगीर बस स्टैंड|Janjgir Bus Stand (spot guessed)|82.5762,22.0118|बिलासपुर,अकलतरा;चांपा,कोरबा
+h hosp|जिला अस्पताल|District Hospital, Janjgir|82.5966,22.0087
+c tcl|टीसीएल पीजी कॉलेज|Government PG College, Janjgir|82.5800,22.0055
+c poly|पॉलीटेक्निक|Government Polytechnic, Janjgir|82.5788,22.0111
+o coll|कलेक्टोरेट|Collectorate, Janjgir|82.6010,22.0104
+t vishnu|विष्णु मंदिर, जांजगीर|Vishnu Temple, Janjgir|82.5722,22.0060|vishnu,stone,1,stone|12वीं सदी के, कलचुरी राजा मन के बनवाय~Built by the Kalachuri kings in the 12th century;;कभू पूरा नइ होइस, तेकर सेती लोगन नकटा मंदिर घलो कहिथें~It was never finished, so people also call it Nakta Mandir
+t kalesh|कलेश्वरनाथ, पीथमपुर|Kaleshwarnath Mahadev, Pithampur|82.6655,21.9877|linga,white,.8|हसदेव नदी के तीर म~On the bank of the Hasdeo river
+t samle|समलेश्वरी मंदिर, चांपा|Samleshwari Mandir, Champa|82.6428,22.0351|devi,red,.7
+t jagan|जगन्नाथ मंदिर, चांपा|Jagannath Math, Champa|82.6432,22.0372|jag,paint,.6
+t manka|मनका दाई, खोखरा|Mankadai Mandir, Khokhra|82.5599,21.9750|devi,red,.6
+t nahar|नहरिया बाबा|Nahariya Baba Mandir, Naila|82.5734,22.0223|ram,red,.6
+t mahama|महामाया मंदिर, बलौदा|Mahamaya Mandir, near Baloda|82.5137,22.0891|devi,red,.5
+w dalha|दलहा पहाड़|Dalha Pahad, the lone hill near Akaltara|82.3948,22.0806
+g mahant|महंत बगीचा|Mahant Garden, Janjgir|82.5866,22.0112
+g stad|भालेराव स्टेडियम|Bhalerao Stadium, Champa|82.6494,22.0351
+g park|चांपा पार्क|Champa Park|82.6541,22.0444
+r cstn|चांपा जंक्शन|Champa Junction|82.6652,22.0348|cpa
+r astn|अकलतरा टेसन|Akaltara Station|82.4225,22.0291|akt
+T champa|चांपा|Champa|82.6460,22.0308
+T akal|अकलतरा|Akaltara|82.4260,22.0237
+T baloda|बलौदा|Baloda|82.4777,22.1359
+V सरखों,Sarkhon,82.5733,22.0561;पहरिया,Pahariya,82.6109,22.1172;गतवा,Gatwa,82.6333,22.1787;पंतोरा,Pantora,82.6291,22.2314;बुड़गहन,Budgahan,82.5144,22.2227;खिसोरा,Khisora,82.5657,22.1788;बुचीहरदी,Buchihardi,82.4747,22.1235;जावलपुर,Jawalpur,82.5076,22.1163;बिरकोनी,Birkoni,82.5106,22.0561;तागा,Taga,82.5028,21.9574;किरारी,Kirari,82.4544,21.9750;नरियरा,Nariyara,82.3917,21.9433;कुमहारीकला,Kumharikala,82.7668,22.0393;चोरिया,Choriya,82.7770,21.9625;परसदा,Parsada,82.5976,22.1038
+~ chowk hosp coll champa samle cstn`, `
+@shivrinarayan|sv|शिवरीनारायण-पामगढ़|Shivrinarayan and Pamgarh
+x chowk|शिवरीनारायण चौक|Shivrinarayan Chowk|82.5947,21.7212
+b bus|शिवरीनारायण बस स्टैंड|Shivrinarayan Bus Stand (spot guessed)|82.5975,21.7240|जांजगीर,पामगढ़;बिलाईगढ़,कसडोल
+h hosp|शिवरीनारायण अस्पताल|Hospital, Shivrinarayan|82.5991,21.7247
+c indira|इंदिरा गांधी कॉलेज|Indira Gandhi Arts and Science College, Rahod|82.5004,21.8262
+c pam|पामगढ़ कॉलेज|College, Pamgarh|82.4524,21.8719
+t narna|नर नारायण मंदिर|Nar Narayan Temple, Shivrinarayan|82.5900,21.7196|vishnu,stone,1,stone|महानदी, शिवनाथ अउ जोंक नदी के संगम तीर~Near the place where the Mahanadi, Shivnath and Jonk rivers meet;;लोगन एला माता शबरी के ठउर मानथें~People see it as the place of Mata Shabari
+t laksh|लक्ष्मणेश्वर महादेव, खरौद|Lakshmaneshwar Mahadev, Kharod|82.5753,21.7462|linga,stone,.9,pil|शिवलिंग म नान्हे-नान्हे लाख छेदा हे, अइसे मानथें~People say the Shivling has a lakh tiny holes
+t shabri|शबरी मंदिर, खरौद|Shabari Mandir, Kharod|82.5781,21.7407|ram,red,.8,brick
+t annap|अन्नपूर्णा मंदिर|Annapurna Mandir, Shivrinarayan|82.5881,21.7208|devi,white,.6
+t gayat|गायत्री मंदिर|Gayatri Mandir, Shivrinarayan|82.5802,21.7247|devi,white,.5
+t shitla|शीतला मंदिर|Sheetla Mandir, Rahod|82.5094,21.8129|devi,red,.5
+t chandi|चंडी मंदिर, चंडीपारा|Chandi Mandir, Chandipara|82.4442,21.8786|devi,red,.6
+t lingesh|लिंगेश्वर मंदिर, नवागढ़|Lingeshwar Mandir, Nawagarh|82.6615,21.8509|linga,white,.7
+l sangam|महानदी घाट|Mahanadi ghat, Shivrinarayan|82.58982,21.71817
+T kharod|खरौद|Kharod|82.5790,21.7445
+T pamgarh|पामगढ़|Pamgarh|82.4540,21.8702
+T rahod|राहौद|Rahod|82.5054,21.8160
+T nawag|नवागढ़|Nawagarh|82.6610,21.8480
+V मिसदा,Misda,82.6838,21.7826;तालदेवरी,Taldeori,82.7508,21.7887;पोंडीशंकर,Pondishankar,82.7533,21.8795;बिर्रा,Birra,82.7757,21.7559;कनसदा,Kanasda,82.6749,21.7390;भैंसो,Bhainso,82.3989,21.8988;करनौद,Karnoud,82.7429,21.8139;केरा,Kera,82.6394,21.7836;कुकदा,Kukda,82.5907,21.7948;लोहर्सी,Loharsi,82.5420,21.7757;भिलौनी,Bhilauni,82.4186,21.8326;कोसला,Kosala,82.5169,21.8750;बम्हनीडीह,Bamhnidih,82.7213,21.9032;सेमरा,Semra,82.6172,21.8660;दहिदा,Dahida,82.6733,21.9039
+~ chowk shabri rahod pamgarh pam`] },
+{ hi: 'सक्ती जिला', en: 'Sakti district', div: 2, net: 1, maps: [`
+@sakti|sk|सक्ती-चंद्रपुर|Sakti and Chandrapur
+x chowk|सक्ती चौक|Sakti Chowk|82.9598,22.0263
+r stn|सक्ती टेसन|Sakti Station|82.9556,22.0119|skt
+b bus|सक्ती बस स्टैंड|Sakti Bus Stand (spot guessed)|82.9620,22.0224|चांपा,बिलासपुर;खरसिया,रायगढ़
+h hosp|सक्ती अस्पताल|Sakti Hospital|82.9527,22.0224
+c kranti|क्रांति कुमार भारतीय कॉलेज|Government Kranti Kumar Bhartiya College, Sakti|82.9602,22.0238
+t chandra|चंद्रहासिनी माता, चंद्रपुर|Chandrahasini Mata, Chandrapur|83.2326,21.7060|devi,red,1,bilai|महानदी के तीर म~On the bank of the Mahanadi
+t nathal|नाथल दाई|Nathal Dai Mandir, Chandrapur|83.2295,21.7020|devi,red,.6|महानदी के मंझ म, टापू म~On an island in the Mahanadi
+t ashta|अष्टभुजी माता, अड़भार|Ashtabhuji Mata, Adbhar|83.0248,21.9530|devi,stone,.8,ruin|आठ हाथ वाली माता~The goddess with eight arms
+t turri|तुर्री धाम|Turri Dham, Shiv temple|82.8647,22.0668|linga,white,.8|इहां पहाड़ी ले पानी बारो महीना झरथे~Water trickles from the rock here all year
+t mahama|महामाया मंदिर, सक्ती|Mahamaya Mandir, Sakti|82.9606,22.0253|devi,red,.6
+t radha|राधा कृष्ण मंदिर, सक्ती|Radha Krishna Mandir, Sakti|82.9525,22.0319|krishna,white,.6
+t ram|राम मंदिर, सक्ती|Ram Mandir, Sakti|82.9602,22.0278|ram,white,.5
+t sdai|सारंगढ़िन दाई|Sarangarhin Dai Mandir|82.8991,22.0312|devi,red,.5
+t jagan|जगन्नाथ मंदिर|Jagannath Mandir, near Dabhra|83.1517,21.8009|jag,paint,.7
+t panch|पंचमुखी मंदिर, बाराद्वार|Panchmukhi Mandir, Baradwar|82.81295,22.00643|linga,paint,.5
+f nagarda|नगरदा झरना|Nagarda Waterfall|82.8155,22.1231
+g nehru|नेहरू पार्क|Nehru Park, Sakti|82.9666,22.0294
+r bstn|बाराद्वार टेसन|Baradwar Station|82.8127,22.0118|bua
+T dabhra|डभरा|Dabhra|83.0816,21.7813
+T malkha|मालखरौदा|Malkharoda|82.9878,21.8695
+T jaij|जैजैपुर|Jaijaipur|82.8166,21.8347
+T chand|चंद्रपुर|Chandrapur|83.2354,21.7090
+V पिहरीद,Pihrid,82.9550,21.8612;सकर्रा,Sakarra,82.9613,21.9838;सोनादुला,Sonadula,82.9632,21.9405;रनपोटा,Ranpota,83.0232,21.8215;पिरदा,Pirda,82.9506,21.8109;फगुरम,Faguram,83.0948,21.9414;सेंदरी,Sendri,82.8635,22.0919;मोहगांव,Mohgaon,82.8771,22.1035;कंचनपुर,Kanchanpur,82.9831,22.0484;नंदेली,Nandeli,82.9962,22.0286;ठठारी,Thathari,82.8235,21.9305;हसौद,Hasoud,82.9188,21.7515;बंदोरा,Bandora,83.0114,21.9396;कोटेतरा,Kotetara,82.8301,21.9076;कैथा,Kaitha,82.8817,21.7514
+~ chowk stn hosp radha bstn`] },
+{ hi: 'कोरबा जिला', en: 'Korba district', div: 2, net: 1, maps: [`
+@korba|kb|कोरबा|Korba city and Kartala
+x tpnagar|टीपी नगर चौक|Transport Nagar Chowk, Korba|82.7076,22.3566
+r stn|कोरबा टेसन|Korba Station|82.7131,22.3376|krba
+b bus|कोरबा बस स्टैंड|Old Bus Stand, Korba|82.6977,22.3447|कटघोरा,पाली;चांपा,बिलासपुर
+h hosp|जिला अस्पताल|District Hospital, Korba|82.7436,22.3647
+c kn|कमला नेहरू कॉलेज|Kamla Nehru College, Korba|82.6951,22.3409
+c evpg|पीजी कॉलेज|Government EVPG College, Korba|82.7393,22.3577
+c it|इंजीनियरिंग कॉलेज|Institute of Technology, Korba (spot guessed)|82.7466,22.3920
+o coll|कलेक्टोरेट|Collectorate, Korba|82.7342,22.3676
+t sarva|सर्वमंगला मंदिर|Sarvamangla Mandir|82.6870,22.3411|devi,red,1|हसदेव नदी के तीर म, कोरबा के बड़का मंदिर~On the bank of the Hasdeo, the great temple of Korba
+t kosgai|कोसगाई माता|Kosgai Mata Mandir|82.6712,22.5239|devi,white,.8|डोंगरी म, जुन्ना किला के ठउर~In the hills, at the place of an old fort
+t kapil|कपिलेश्वर नाथ|Kapileshwar Nath Mahadev, Korba|82.7256,22.3508|linga,white,.6
+t ramj|राम जानकी मंदिर|Ram Janki Mandir, Korba|82.6977,22.3458|ram,white,.5
+t shyam|खाटू श्याम धाम|Khatu Shyam Dham, Korba|82.7014,22.3417|krishna,paint,.6
+t bhavani|भवानी मंदिर, दर्री|Bhavani Mandir, Darri|82.7050,22.4029|devi,red,.6
+t madwa|मड़वारानी|Madwarani Mandir|82.6854,22.1951|devi,red,.8|कोरबा-चांपा सड़क तीर, पहाड़ी के खाल्हे~Beside the road from Korba to Champa, below the hill
+t kabir|राधा कृष्ण मंदिर, कोरबा|Radha Krishna Mandir, Korba|82.7052,22.3625|krishna,white,.5
+l darri|दर्री बांध|Darri barrage on the Hasdeo|82.6924,22.4055
+e bijli|बिजली कारखाना|Thermal power station, Korba|82.7000,22.3830
+m kusm|कोइला खदान, कुसमुंडा|Coal mine, Kusmunda|82.6676,22.3311
+g ashok|अशोक वाटिका|Ashok Vatika, Korba|82.7072,22.3655
+g stad|इंदिरा स्टेडियम|Indira Stadium, Korba|82.6323,22.3458
+r ustn|उरगा टेसन|Urga Station|82.7364,22.2689|urga
+T balco|बालको नगर|Balco Nagar|82.7520,22.4005
+T jamni|जमनीपाली|Jamnipali|82.6653,22.4181
+T kusmunda|कुसमुंडा|Kusmunda|82.6505,22.3522
+T kartala|करतला|Kartala|82.9580,22.2994
+V रजगामार,Rajgamar,82.8249,22.3863;कोरकोमा,Korkoma,82.8711,22.3436;कुदुरमाल,Kudurmal,82.7123,22.2789;कुकरीचोली,Kukricholi,82.7489,22.2784;सलिहाभाठा,Salihabhatha,82.8267,22.2614;पहंदा,Pahanda,82.7367,22.2341;पुरैना,Puraina,82.7194,22.1845;रामपुर,Rampur,82.9868,22.1939;बेहरचुवां,Beharchuwa,82.9306,22.1594;बांकी मोंगरा,Banki Mongra,82.6120,22.4085;गोपालपुर,Gopalpur,82.6588,22.4359;रुमगरा,Rumgara,82.7342,22.4006
+~ tpnagar bus stn coll balco`, `
+@katghora|kt|कटघोरा-पाली|Katghora, Pali and Dipka
+x chowk|कटघोरा चौक|Katghora Chowk|82.5506,22.5055
+b bus|पाली बस स्टैंड|Pali Bus Stand|82.3248,22.3754|बिलासपुर,रतनपुर;कटघोरा,कोरबा
+h hosp|कटघोरा अस्पताल|Government Hospital, Katghora (spot guessed)|82.5499,22.5075
+c mdp|कटघोरा कॉलेज|Government College, Katghora|82.5609,22.4974
+c iti|आईटीआई पाली|ITI, Pali|82.3289,22.3713
+t shiv|शिव मंदिर, पाली|Old Shiv Temple, Pali|82.3236,22.3734|linga,stone,1,stone|पथरा म सुग्घर कारीगरी, एक हजार साल ले जुन्ना~Fine stone carving, more than a thousand years old;;तरिया के तीर म~It stands beside a pond
+t chait|चैतुरगढ़ महिषासुर मर्दिनी|Mahishasur Mardini, Chaiturgarh fort|82.2714,22.5103|devi,stone,1,hill|ऊंच पहाड़ी के किला म~In the fort on a high hill;;लोगन एला छत्तीसगढ़ के कश्मीर कहिथें~People call it the Kashmir of Chhattisgarh
+t mahama|महामाया मंदिर, पाली|Mahamaya Mandir, Pali|82.3258,22.3787|devi,red,.6
+t kaal|कालरात्रि मंदिर, पाली|Kaalratri Mandir, Pali|82.3260,22.3819|kali,red,.6
+t dipesh|दीपेश्वरी मंदिर, दीपका|Dipeshwari Mandir, Dipka|82.5472,22.3514|devi,white,.6
+t durga|दुर्गा मंदिर, कटघोरा|Durga Mandir, Katghora|82.5441,22.5025|devi,red,.6
+t radha|राधा कृष्ण मंदिर, गेवरा|Radha Krishna Mandir, Gevra|82.5514,22.3509|krishna,white,.7
+m gevra|कोइला खदान, दीपका-गेवरा|Coal mine, Dipka and Gevra|82.5314,22.3274
+g pgard|पाली बगीचा|Government Garden, Pali|82.3198,22.3779
+g stad|गेवरा स्टेडियम|Gevra Stadium|82.5523,22.3496
+T pali|पाली|Pali|82.3254,22.3800
+T dipka|दीपका|Dipka|82.5389,22.3495
+T hardi|हरदीबाजार|Hardibazar|82.5486,22.3103
+V तिवरता,Tiwarta,82.4899,22.3595;झाबर,Jhabar,82.5258,22.3552;लाफा,Lafa,82.2841,22.4524;चैतमा,Chaitma,82.4369,22.4420;ढेलवाडीह,Dhelwadih,82.5616,22.4574;जेंजरा,Jenjra,82.5820,22.4839;भिलाई बजार,Bhilai Bazar,82.5358,22.3466
+~ chowk mdp dipka hardi`, `
+@pondi|pu|पोंड़ी-उपरोड़ा-पसान|Pondi-Uproda and Pasan
+b bus|पसान बस स्टैंड|Pasan Bus Stand|82.1988,22.8438|पेंड्रा,कटघोरा;कोरबा,अंबिकापुर
+x morga|मोरगा चौक|Morga Chowk (spot guessed)|82.6857,22.7823
+h hosp|पसान अस्पताल|Government Hospital, Pasan (spot guessed)|82.1974,22.8321
+s school|सरकारी स्कूल|Government School, Pasan (spot guessed)|82.1983,22.8441
+t mata|शीतला मंदिर, पसान|Sheetla Mandir, Pasan (spot guessed)|82.2010,22.8460|devi,red,.8
+t shiv|शिव मंदिर, केंदई|Shiv Mandir near Kendai falls (spot guessed)|82.5945,22.7270|linga,white,.6
+f kendai|केंदई झरना|Kendai Waterfall|82.59253,22.73066
+l bango|हसदेव बांगो बांध|Hasdeo Bango reservoir|82.65235,22.66138
+w hasdeo|हसदेव के जंगल|Hasdeo forest|82.7300,22.7800
+V जटगा,Jatga,82.3736,22.6926;गुरसिया,Gursiya,82.5093,22.6653;लमना,Lamna,82.4824,22.7597;पिपरिया,Pipariya,82.3007,22.8674;गौरेला,Gaurela,82.3663,22.8923
+~ bus hosp school mata`] },
+{ hi: 'सारंगढ़-बिलाईगढ़ जिला', en: 'Sarangarh-Bilaigarh district', div: 2, net: 1, maps: [`
+@sarangarh|sg|सारंगढ़-बिलाईगढ़|Sarangarh and Bilaigarh
+x chowk|सारंगढ़ चौक|Sarangarh Chowk|83.07877,21.58778
+b bus|सारंगढ़ बस स्टैंड|Sarangarh Bus Stand (spot guessed)|83.0797,21.5910|रायगढ़,सरिया;बिलाईगढ़,रइपुर
+h hosp|सारंगढ़ अस्पताल|Hospital, Sarangarh|83.0797,21.5936
+c cpm|आर्ट्स एंड साइंस कॉलेज|Arts and Science College, Sarangarh|83.0804,21.5988
+c bcoll|बिलाईगढ़ कॉलेज|Government College, Bilaigarh|82.7214,21.6408
+p giri|गिरिविलास महल|Girivilas Palace, Sarangarh|83.0771,21.5835
+t samle|समलाई दाई, बिलाईगढ़|Samlai Dai Mandir, Bilaigarh|82.7232,21.6411|devi,red,.9
+t kali|काली मंदिर, सारंगढ़|Kali Mandir, Sarangarh|83.0779,21.5832|kali,red,.7
+t shiv|शिव मंदिर|Shiv Mandir, east of Sarangarh|83.1171,21.5939|linga,white,.7
+t jagan|जगन्नाथ मंदिर, सरिया|Jagannath Mandir, Saria|83.3623,21.6419|jag,paint,.8
+t ram|राम मंदिर, लेंध्रा|Ram Mandir, Lendhra|83.2944,21.4984|ram,white,.7
+t gayat|गायत्री मंदिर|Gayatri Mandir, south of Bilaigarh|82.6939,21.5297|devi,white,.5
+w gomar|गोमर्डा अभयारण्य|Edge of the Gomarda wildlife sanctuary|83.1199,21.4602
+l kedar|केडार बांध|Kedar reservoir|82.97418,21.56467
+l kinka|दक्खिन के तरिया|Reservoir near Gomarda|83.2953,21.45449
+T bilai|बिलाईगढ़|Bilaigarh|82.7206,21.6377
+T baram|बरमकेला|Baramkela|83.2817,21.5847
+T sariya|सरिया|Sariya|83.3628,21.6399
+T sarsiwa|सरसींवा|Sarsiwa|82.9312,21.6303
+T bhat|भटगांव|Bhatgaon|82.8047,21.6539
+V गुड़ेली,Gudeli,83.1997,21.5667;टुंड्री,Tundri,82.6641,21.6822;कोतरा,Kotra,83.2620,21.5663;रेड़ा,Reda,83.0890,21.6139;डोंगरीपाली,Dongripali,83.3150,21.4082;धनसीर,Dhansir,82.7258,21.5731;पुरगांव,Purgaon,82.6415,21.6498;पेंड्रावन,Pendrawan,82.9414,21.6517;उलखर,Ulkhar,83.0734,21.6612;कोसीर,Kosir,82.9732,21.7038;गाताडीह,Gatadih,82.9120,21.5650;गोड़ा,Goda,83.1587,21.5466;हिर्री,Hirri,83.1622,21.6621;बोंदा,Bonda,83.2925,21.6458
+~ chowk giri kali hosp cpm bus`] },
+{ hi: 'रायगढ़ जिला', en: 'Raigarh district', div: 2, net: 1, maps: [`
+@raigarh|rg|रायगढ़-खरसिया|Raigarh and Kharsia
+x satti|सत्ती गुड़ी चौक|Satti Gudi Chowk, Raigarh|83.3887,21.8974
+r stn|रायगढ़ टेसन|Raigarh Station|83.3894,21.8923|rig
+b bus|रायगढ़ बस स्टैंड|Raigarh Bus Stand (spot guessed)|83.3930,21.8880|खरसिया,बिलासपुर;सारंगढ़,घरघोड़ा
+h hosp|किरोड़ीमल अस्पताल|Kirodimal Government Hospital, Raigarh|83.3962,21.8915
+c med|मेडिकल कॉलेज|Government Medical College, Raigarh|83.4269,21.8739
+c kmt|कन्या कॉलेज|Government KMT Girls College, Raigarh|83.3914,21.8950
+o coll|कलेक्टोरेट|Collectorate, Raigarh|83.4064,21.8928
+x ghadi|घड़ी चौक|Ghadi Chowk, Raigarh|83.3897,21.8974
+t gauri|गौरी शंकर मंदिर|Gauri Shankar Mandir, Raigarh|83.3964,21.8943|linga,white,1|जन्माष्टमी म इहां बड़ झांकी अउ मेला होथे~At Janmashtami there are large displays and a fair here
+t budhi|बूढ़ी माई मंदिर|Budhi Mai Mandir, Raigarh|83.3866,21.8948|devi,red,.7
+t ram|राम मंदिर, रायगढ़|Ram Mandir, Raigarh|83.3863,21.9001|ram,white,.6
+t bagla|बगलामुखी मंदिर|Baglamukhi Mandir, Raigarh|83.3886,21.9022|devi,paint,.6
+t durga|दुर्गा मंदिर|Durga Mandir, Raigarh|83.4112,21.8845|devi,red,.6
+t chandra|चंद्रासिनी मंदिर|Chandrasini Mandir, near Tamnar|83.5505,22.0132|devi,red,.7
+t laxmi|लक्ष्मीनारायण मंदिर, खरसिया|Laxminarayan Mandir, near Kharsia|83.0500,21.9731|vishnu,white,.7
+t ghant|घंटेश्वरी मंदिर|Ghanteshwari Mandir|83.3816,21.7717|devi,red,.6
+l kelo|केलो बांध|Kelo Dam|83.3942,21.9640
+k singh|सिंघनपुर गुफा|Singhanpur caves with old rock paintings|83.2401,21.9879
+g green|ग्रीन पार्क|Green Park, Raigarh|83.4266,21.8710
+r kstn|खरसिया टेसन|Kharsia Station|83.1041,21.9920|khs
+T kharsia|खरसिया|Kharsia|83.1042,21.9890
+T tamnar|तमनार|Tamnar|83.4363,22.0962
+T puss|पुसौर|Pussore|83.3828,21.7581
+V कोंडातराई,Kondatarai,83.3829,21.8294;नौरंगपुर,Naurangpur,83.2362,21.8528;भैनापारा,Bhainapara,83.1162,21.9489;चपले,Chaple,83.1874,21.9843;लोइंग,Loing,83.4856,21.8584;गेरवानी,Gerwani,83.3599,21.9150;कुनकुनी,Kunkuni,83.1065,22.0100;बरभौना,Barbhauna,83.1451,22.0710;रेंगालपाली,Rengalpali,83.4719,21.7720;भालुमार,Bhalumar,83.3467,22.1189;तुमीडीह,Tumidih,83.3154,22.0713;समकेरा,Samkera,83.5044,22.0710;धौराभाठा,Dhaurabhatha,83.5382,22.0963;जोबी,Jobi,83.0509,22.1700;गोरपार,Gorpar,82.9904,22.1154
+~ satti gauri hosp stn bus med`, `
+@dharamjaigarh|dj|धरमजयगढ़-लैलूंगा|Dharamjaigarh, Lailunga and Gharghoda
+x chowk|धरमजयगढ़ चौक|Dharamjaigarh Chowk|83.2089,22.4596
+b bus|धरमजयगढ़ बस स्टैंड|Dharamjaigarh Bus Stand (spot guessed)|83.2095,22.4638|रायगढ़,घरघोड़ा;पत्थलगांव,लैलूंगा
+h hosp|धरमजयगढ़ अस्पताल|Government Hospital, Dharamjaigarh (spot guessed)|83.2056,22.4560
+c gahira|संत गहिरा गुरु कॉलेज|Government Sant Gahira Guru College, Lailunga|83.5770,22.3753
+c dav|डीएवी स्कूल|DAV Public School, Dharamjaigarh|83.1886,22.4569
+t ambika|अंबिका मंदिर|Ambika Mandir, Dharamjaigarh|83.1875,22.4897|devi,red,.9
+t kilki|किलकिला धाम|Kilkila Dham, Shiv temple|83.4048,22.6234|linga,white,.9|मांड नदी के तीर म~On the bank of the Mand river
+t banjari|बंजारी मंदिर|Banjari Mandir, near Dharamjaigarh|83.2748,22.4528|devi,red,.6
+T gharg|घरघोड़ा|Gharghoda|83.3486,22.1720
+T lailu|लैलूंगा|Lailunga|83.5750,22.3836
+T kapu|कापू|Kapu|83.3361,22.6695
+V छाल,Chhal,83.1199,22.3960;गनपतपुर,Ganpatpur,83.2840,22.4968;बैरागी,Bairagi,83.2952,22.6895;चाल्हा,Chalha,83.1785,22.6444;महराजगंज,Maharajganj,83.0460,22.2383;बंगरसुता,Bangarsuta,83.0781,22.1848;कोटरीमाल,Kotarimal,83.3851,22.2279;टटकेला,Tatkela,83.5733,22.3060;कुडेकेला,Kudekela,83.1016,22.2039;ढोलनारा,Dholnara,83.4656,22.1765;फगुरम,Faguram,83.3294,22.2533
+~ chowk bus hosp dav`] },
+{ hi: 'गौरेला-पेंड्रा-मरवाही जिला', en: 'Gaurela-Pendra-Marwahi', div: 2, net: 1, maps: [`
+@pendra|pr|गौरेला-पेंड्रा-मरवाही|Gaurela, Pendra and Marwahi
+x chowk|गौरेला चौक|Gaurela Chowk|81.9022,22.7553
+r stn|पेंड्रा रोड टेसन|Pendra Road Station|81.8990,22.7558|pnd
+b bus|पेंड्रा बस स्टैंड|Pendra Bus Stand (spot guessed)|81.9614,22.7729|बिलासपुर,केंदा;मरवाही,अमरकंटक
+h hosp|जिला अस्पताल|District Hospital, Gaurela (spot guessed)|81.9083,22.7540
+c poly|मेढुका पॉलीटेक्निक|College, Meduka|81.9141,22.7476
+c agri|कृषि संस्थान|Institute of Agriculture Science, Pendra|81.9612,22.7759
+t marahi|मरही माता|Marahi Mata Mandir, Gaurela|81.9002,22.7592|devi,red,.8
+t jalesh|जलेश्वर धाम|Jaleshwar Dham, near Amarkantak|81.7623,22.7351|linga,white,1|मैकल पहाड़ म, अमरकंटक तीर~In the Maikal hills near Amarkantak;;सावन म लोगन दूरिहा-दूरिहा ले आथें~In the month of Sawan people come from far away
+t durga|दुर्गा मंदिर, पेंड्रा|Durga Mandir, Pendra|81.9718,22.7826|devi,red,.6
+f ddhara|दुर्गा धारा झरना|Durga Dhara Waterfall|81.7620,22.7145
+l malan|मलनिया बांध|Malaniya Dam|81.84694,22.71712
+w keon|केंवची के जंगल|Keonchi forest|81.7834,22.6212
+T pendra|पेंड्रा|Pendra|81.9602,22.7743
+T marwahi|मरवाही|Marwahi|82.0572,23.0044
+T kotmi|कोटमी|Kotmi|82.0693,22.8165
+V खोडरी,Khodri,81.9348,22.6690;मदना,Madana,81.8993,22.7249;हर्री,Harri,81.8800,22.8300;मटियाडांड,Matiyadand,82.1027,22.8823;सेमरदर्री,Semardarri,82.1686,22.9277;बिजुरी,Bijuri,81.8049,22.6353;जोगीसार,Jogisar,82.0439,22.7347;कोमो घाट,Komo Ghat,82.0567,22.5912
+~ chowk hosp stn poly pendra`] },
 ];

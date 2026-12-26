@@ -176,10 +176,10 @@ const JOBS = {
   sawari: () => { jump(byId(REG.taxi), 'auto', '#1f7a3d'); job = { type: 'sawari', stops: [pickup(60, 170)], i: 0, n: 0, sum: 0, left: 70, r: 8, stop: 3.5, on: false }; toast('सवारी बइठारव', 'Pick up the passenger'); },
   // The same four places for everybody on the same day.
   daily: () => {
-    const d = today(), r = rng(d.n * 7919), o = W.places.filter((p) => !p.kind && !p.more && !['tanki', 'gudi'].includes(p.id)), one = REG.id === 'raipur', far = W.map.rel ? 7000 : one ? 1700 : 3200, cap = W.map.rel ? 9500 : 6500;
-    const draw4 = () => { const s = [o[r() * o.length | 0]]; while (s.length < 4) { const l = s[s.length - 1], c = o.filter((p) => { const k = Math.hypot(p.x - l.x, p.z - l.z); return !s.includes(p) && k > 450 && k < far; }); if (!c.length) return null; s.push(c[r() * c.length | 0]); } return s; }, sum = (s, f) => s.slice(1).reduce((l, p, i) => l + f(s[i], p), 0);
+    const d = today(), r = rng(d.n * 7919), o = W.places.filter((p) => !p.kind && !p.more && !['tanki', 'gudi'].includes(p.id)), one = REG.id === 'raipur', cap = W.map.rel ? 9500 : 6500;
+    let far = W.map.rel ? 7000 : one ? 1700 : 3200; const draw4 = () => { const s = [o[r() * o.length | 0]]; while (s.length < 4) { const l = s[s.length - 1], c = o.filter((p) => { const k = Math.hypot(p.x - l.x, p.z - l.z); return !s.includes(p) && k > 450 && k < far; }); if (!c.length) return null; s.push(c[r() * c.length | 0]); } return s; }, sum = (s, f) => s.slice(1).reduce((l, p, i) => l + f(s[i], p), 0);
     // Outside Raipur the places lie far apart: of many draws take the first that is a drive of a few minutes, by road.
-    let s = null, all = []; for (let t = 0; t < (one ? 60 : 250) && !(one && s); t++) { const q = draw4(); if (one) s = q; else if (q) all.push([sum(q, (a, b) => Math.hypot(a.x - b.x, a.z - b.z)), q]); }
+    let s = null, all = []; for (let t = 0; t < (one ? 60 : 250) && !(one && s); t++) { const q = draw4(); if (one) s = q; else if (q) all.push([sum(q, (a, b) => Math.hypot(a.x - b.x, a.z - b.z)), q]); if (!q && t % 60 === 59 && !all.length) far *= 1.6; }
     if (!one) { const ok = all.filter((q) => q[0] < cap * .8), w = (ok.length ? ok : all.sort((a, b) => a[0] - b[0])).slice(0, 6).map(([, q]) => [sum(q, (a, b) => legTime(spotAt(a), spotAt(b))), q]); s = (w.find((q) => q[0] < cap) || w.sort((a, b) => a[0] - b[0])[0])[1]; }
     jump(s[0], ...rig('car', '#2f5f9e')); job = { type: 'race', day: d.k, from: s[0].hi, stops: s.slice(1).map(spotAt), i: 0, t: 0, r: 16, go: 3 }; toast('आज के दउड़', s.map((p) => p.en).join(' → '), 4200);
   },
