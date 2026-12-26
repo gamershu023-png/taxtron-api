@@ -1,5 +1,5 @@
-// The underground metro, two imagined lines. One: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur, Kurud, Dhamtari, Balod. Two: Raipur,
-// Tilda, Bhatapara, Bilaspur, Ratanpur, Lormi, Mungeli, which joins the metro of Raipur and that of Bilaspur. Nothing like them is
+// The underground metro, three imagined lines. One: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur, Kurud, Dhamtari, Balod. Two: Raipur,
+// Tilda, Bhatapara, Bilaspur, Ratanpur, Lormi, Mungeli, which joins the metro of Raipur and that of Bilaspur. Three: Bilaspur, Janjgir, Korba, Raigarh. Nothing like them is
 // built, and the game says so. The way in stands on open ground near the real place. Hall, tunnel and train are far below
 // the ground, like the rooms in inside.js: only the hall you stand in exists, and the tunnel moves along with the train.
 import * as THREE from 'three';
@@ -26,14 +26,19 @@ export const LINE = [
   { l: 1, id: 'u_ra', reg: 'ratanpur', hi: 'रतनपुर', en: 'Ratanpur', lon: 82.1655, lat: 22.2878, c: '#b3401c' },
   { l: 1, id: 'u_lo', reg: 'lormi', hi: 'लोरमी', en: 'Lormi', lon: 81.6995, lat: 22.2745, c: '#1f6a4a' },
   { l: 1, id: 'u_mu', reg: 'mungeli', hi: 'मुंगेली', en: 'Mungeli', lon: 81.6862, lat: 22.0670, c: '#8a1450' },
-  { l: 1, id: 'u_kw', reg: 'kawardha', hi: 'कवर्धा', en: 'Kawardha', lon: 81.2300, lat: 22.0075, c: '#14407a' }
+  { l: 1, id: 'u_kw', reg: 'kawardha', hi: 'कवर्धा', en: 'Kawardha', lon: 81.2300, lat: 22.0075, c: '#14407a' },
+  { l: 2, id: 'u_bj', reg: 'bilaspur', hi: 'बिलासपुर टेसन', en: 'Bilaspur Station', lon: 82.1690, lat: 22.0585, c: '#14407a' },
+  { l: 2, id: 'u_jj', reg: 'janjgir', hi: 'जांजगीर', en: 'Janjgir', lon: 82.5775, lat: 22.0085, c: '#b3401c' },
+  { l: 2, id: 'u_kb', reg: 'korba', hi: 'कोरबा', en: 'Korba', lon: 82.7070, lat: 22.3560, c: '#5a2f8a' },
+  { l: 2, id: 'u_rg', reg: 'raigarh', hi: 'रायगढ़', en: 'Raigarh', lon: 83.3900, lat: 21.8965, c: '#1f6a4a' }
 ];
 /** The first and the last station of the line that station i lies on. */
 export const endsOf = (i) => { const L = LINE.filter((s) => s.l === LINE[i].l); return [L[0], L[L.length - 1]]; };
-export const NETS = [['रइपुर कैपिटल मेट्रो', 'Raipur Capital Metro'], ['रइपुर-बिलासपुर मेट्रो', 'Raipur-Bilaspur Metro']];
+export const NETS = [['रइपुर कैपिटल मेट्रो', 'Raipur Capital Metro'], ['रइपुर-बिलासपुर मेट्रो', 'Raipur-Bilaspur Metro'], ['बिलासपुर-रायगढ़ मेट्रो', 'Bilaspur-Raigarh Metro']];
 /** What lies above the tunnel between station i and i + 1. */
 const OVER = [['शिवनाथ नदी के तरी!', 'Under the Shivnath river'], ['दुर्ग सहर के तरी', 'Under the town of Durg'], ['खेत खार के तरी', 'Under fields and villages'], ['खारुन नदी के तरी!', 'Under the Kharun river'], ['रइपुर सहर के तरी', 'Under the city of Raipur'], ['अभनपुर के खेत के तरी', 'Under the fields of Abhanpur'], ['धान के खेत के तरी', 'Under the paddy fields of Kurud'], ['गंगरेल तीर के जंगल के तरी', 'Under the woods near Gangrel'], ['दल्ली राजहरा के पहाड़ी के तरी', 'Under the hills near Dalli'], [],
-  ['मालवीय रोड के तरी', 'Under Malviya Road'], ['धरसींवा के खेत के तरी', 'Under the fields of Dharsiwa'], ['तिल्दा ले आघू, खेत के तरी', 'Under the fields past Tilda'], ['शिवनाथ नदी के तरी!', 'Under the Shivnath river'], ['अरपा के कछार के तरी', 'Along the Arpa valley'], ['कोटा के जंगल के तरी', 'Under the woods of Kota'], ['मनियारी के कछार के तरी', 'Along the Maniyari valley'], ['मैकल पहाड़ डहर, खेत के तरी', 'Under the fields before the Maikal hills']];
+  ['मालवीय रोड के तरी', 'Under Malviya Road'], ['धरसींवा के खेत के तरी', 'Under the fields of Dharsiwa'], ['तिल्दा ले आघू, खेत के तरी', 'Under the fields past Tilda'], ['शिवनाथ नदी के तरी!', 'Under the Shivnath river'], ['अरपा के कछार के तरी', 'Along the Arpa valley'], ['कोटा के जंगल के तरी', 'Under the woods of Kota'], ['मनियारी के कछार के तरी', 'Along the Maniyari valley'], ['मैकल पहाड़ डहर, खेत के तरी', 'Under the fields before the Maikal hills'], [],
+  ['अकलतरा के खेत के तरी', 'Under the fields of Akaltara'], ['हसदेव नदी के तरी!', 'Under the Hasdeo river'], ['मांड नदी के तरी!', 'Under the Mand river']];
 const KM = LINE.slice(1).map((b, i) => { const a = LINE[i]; return Math.hypot((b.lon - a.lon) * 103.8, (b.lat - a.lat) * 110.7); });
 export const DEEP = -40;
 const HL = 33, HW = 11.4, PW = 4.6, TV = 7, LEG = 840, RING = 6, VMAX = 34, ACC = 5, BED = -1.15, WHT = rgb('#f3f1ea'), DK = rgb('#20242a'), ST = rgb('#b9bec2'), YL = rgb('#f2c21c');
