@@ -8,7 +8,7 @@ import { icons, kerb, logo } from './icons.js';
 import { Dance, DANCE_S } from './nacha.js';
 import { Fair, RIDE_S } from './fair.js';
 import { Plough, PLOUGH_S } from './plough.js';
-import { U, FONT, LITE, PHOTO, rng } from './geo.js';
+import { APP, U, FONT, LITE, PHOTO, rng } from './geo.js';
 import { World } from './world.js';
 import { DISTRICTS, REGIONS } from './places.js';
 import { areaAt } from './areas.js';
@@ -52,7 +52,8 @@ let level = Q[qs.get('q')] ? qs.get('q') : store.get('q', null); if (!Q[level]) 
 // 'run' is still there only if the last visit ended before it ran well. When that was a moment ago the page died: go one
 // step lighter. After a longer time the player had simply closed it, which some in-app browsers don't tell us.
 { const r = store.get('run', null); if (r?.l === level && Date.now() - r.t < 18e4 && !Q[qs.get('q')]) { level = drop1(level); store.set('q', level); } if (!qs.has('test')) store.set('run', { l: level, t: Date.now() }); }
-const q = { ...Q[level] }; LITE.v = level === 'basic' ? 2 : level === 'low' ? 1 : 0;
+// The Android app looks better than the page on a phone. Only the picture differs: app and page players meet in the same world. ease() still steps down.
+const q = { ...Q[level], ...(APP && touch ? { mid: { post: 1, pr: 1.6 }, high: { pr: 2, shadow: 3072, trees: 190, treeNear: 165 } }[level] : null) }; LITE.v = level === 'basic' ? 2 : level === 'low' ? 1 : 0;
 const okRun = () => store.set('run', null); addEventListener('pagehide', okRun); document.addEventListener('visibilitychange', () => { if (document.hidden) okRun(); snd0.sleep(document.hidden); });
 for (const e of ['touchend', 'click', 'keydown']) addEventListener(e, () => snd0.wake(), { capture: true, passive: true });
 
