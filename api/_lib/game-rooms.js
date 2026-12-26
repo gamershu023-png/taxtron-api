@@ -20,7 +20,7 @@
  * {do: "near"} -> {rooms: [code]}        rooms on the same Wi-Fi
  * {do: "wait", code, key, since} -> {asks: [{id, o}], since}      the maker looks for new players
  * {do: "say", code, key, id, a | no} -> {ok}                      the maker's answer, or why not: "full", "shut", "lan"
- * {do: "ask", code, o} -> {id}           a player asks to join
+ * {do: "ask", code, o, old} -> {id}      a player asks to join; `old` is the id of the try before, which is dropped
  * {do: "look", code, id} -> {} | {a} | {no}                       has the maker answered yet?
  * {do: "close", code, key} -> {ok}
  *
@@ -31,7 +31,7 @@ import { isAllowedOrigin } from "./cors.js";
 import { getAdminDb } from "./firebase-admin.js";
 import { clientIp, enforceRateLimit } from "./security.js";
 
-const COLLECTION = "game_rooms", ROOM_MS = 2 * 3600e3, LAN_MS = 15 * 60e3, ASK_MS = 10 * 60e3, MAX_ASKS = 12, MAX_SDP = 8000;
+const COLLECTION = "game_rooms", ROOM_MS = 2 * 3600e3, LAN_MS = 15 * 60e3, ASK_MS = 10 * 60e3, FRESH_MS = 70e3, MAX_ASKS = 12, MAX_KEPT = 60, MAX_SDP = 8000;
 const LETTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 signs without 0, 1, I and O
 const letters = (n) => [...crypto.randomBytes(n)].map((b) => LETTERS[b & 31]).join("");
 const hash = (s) => crypto.createHash("sha256").update(`raipuriha-room:${s}`).digest("hex");
@@ -51,7 +51,7 @@ export async function roomOf(db, { code, key, id }) {
 const LIMITS = {
   near: [{ name: "room-near", limit: 200, windowSec: 600 }],
   open: [{ name: "room-open", limit: 40, windowSec: 3600 }, { name: "room-open-all", limit: 3000, windowSec: 86400, key: "everyone" }],
-  ask: [{ name: "room-ask", limit: 40, windowSec: 600 }],
+  ask: [{ name: "room-ask", limit: 120, windowSec: 600 }],
   look: [{ name: "room-look", limit: 600, windowSec: 600 }],
   wait: [{ name: "room-wait", limit: 900, windowSec: 600 }]
 };
@@ -80,7 +80,7 @@ export async function handleGameRoom(req, body, res, { now = Date.now() } = {}) 
     if (old.exists && old.data().t > now) return bad(503, "TRY_AGAIN", "Please try once more.");
     await ref.set(doc(code, key, 0)); await sweep(rooms, now); return res.status(200).json({ code, key });
   }
-  const id = hash(body.code), ref = rooms.doc(id), asks = () => rooms.where("room", "==", id).limit(MAX_ASKS).get();
+  const id = hash(body.code), ref = rooms.doc(id), asks = () => rooms.where("room", "==", id).limit(MAX_KEPT).get(), fresh = (d) => !d.a && !d.no && d.t - ASK_MS > now - FRESH_MS; /* a player waits 55 seconds for an answer, an older offer is of no use */
   // Only the maker's key lets anyone read the offers in a room, renew it or close it.
   if (what === "open" || what === "wait" || what === "say" || what === "close") {
     if (!isWord(body.key, 20)) return gone();
@@ -90,14 +90,14 @@ export async function handleGameRoom(req, body, res, { now = Date.now() } = {}) 
     if (what === "close") { const left = await asks(); await Promise.all([ref.delete(), ...left.docs.map((x) => x.ref.delete())]); return res.status(200).json({ ok: true }); }
     if (what === "wait") {
       const { asked } = snap.data(); if (asked === body.since) return res.status(200).json({ asks: [], since: asked });
-      const list = (await asks()).docs.map((x) => [x.ref.id, x.data()]).filter(([, d]) => !d.a && !d.no && d.t > now); return res.status(200).json({ asks: list.map(([k, d]) => ({ id: k.slice(id.length + 1), o: d.o })), since: asked });
+      const list = (await asks()).docs.map((x) => [x.ref.id, x.data()]).filter(([, d]) => fresh(d)); return res.status(200).json({ asks: list.map(([k, d]) => ({ id: k.slice(id.length + 1), o: d.o })), since: asked });
     }
     if (!isWord(body.id, 16)) return gone(); const no = ["full", "shut", "lan"].includes(body.no) ? body.no : null; if (!no && !isSdp(body.a) && body.a !== "relay") return bad(400, "BAD_REQUEST", "Unknown answer.");
     const one = rooms.doc(`${id}_${body.id}`); if (!(await one.get()).exists) return gone(); await one.set(no ? { room: id, no, t: now + ASK_MS } : { room: id, a: body.a, t: now + ASK_MS }); return res.status(200).json({ ok: true });
   }
   if (what === "ask") {
     if (!isSdp(body.o) && body.o !== "relay") return bad(400, "BAD_REQUEST", "Unknown offer."); const snap = await ref.get(); if (!snap.exists || !(snap.data().t > now)) return gone();
-    await sweep(rooms, now); if ((await asks()).docs.length >= MAX_ASKS) return bad(429, "BUSY", "Too many players are joining this room. Try again in a minute.");
+    await sweep(rooms, now); if (isWord(body.old, 16)) await rooms.doc(`${id}_${body.old}`).delete(); /* the same player tries again */ const kept = (await asks()).docs, stale = kept.filter((x) => !fresh(x.data()) && x.data().a !== "relay"); if (kept.length > MAX_KEPT / 2) await Promise.all(stale.map((x) => x.ref.delete())); if (kept.filter((x) => fresh(x.data())).length >= MAX_ASKS || (kept.length >= MAX_KEPT && !stale.length)) return bad(429, "BUSY", "Too many players are joining this room. Try again in a minute.");
     const mine = letters(16); await rooms.doc(`${id}_${mine}`).set({ room: id, o: body.o, t: now + ASK_MS }); await ref.set({ asked: Math.max(now, (snap.data().asked || 0) + 1) }, { merge: true }); return res.status(200).json({ id: mine });
   }
   if (!isWord(body.id, 16)) return gone(); const one = rooms.doc(`${id}_${body.id}`), snap = await one.get(); if (!snap.exists) return gone();
