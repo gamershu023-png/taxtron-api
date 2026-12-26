@@ -99,7 +99,7 @@ export class Railway {
   /** Houses, trees and cars keep off the platforms. */
   block(p) { const W = this.W; for (let u = -PLAT; u <= PLAT; u += 3) { const [x, z] = p.at(u, p.o); const r = W.nearest(x, z, 9, 9, 0); if (!(r && r.d < r.e.w / 2 + 1.4)) W.solid(x, z, p.w / 2 - .1, 'plat'); } }
   /** The spot on the street from where people walk to the platforms. */
-  door(h) { const f = this.W.places.find((q) => q.id === (FRONT[h.id] || this.W.reg.stns?.[h.id])); h.halt = true; h.front = !!f; const p = h.plats[0], [x, z] = p.at(0, p.o), n = this.W.nearest(x, z, 60, 5) || this.W.nearest(x, z, 400, 5) || this.W.nearest(x, z, 2000); h.px = x; h.pz = z; h.rx = f ? f.rx : n.x; h.rz = f ? f.rz : n.z; h.e = n.e; h.dx = n.dx; h.dz = n.dz; }
+  door(h) { const f = this.W.places.find((q) => q.id === (FRONT[h.id] || this.W.reg.stns?.[h.id])); h.halt = true; h.front = !!f; const p = h.plats[0], [x, z] = p.at(0, p.o), n = this.W.nearest(x, z, 60, 5) || this.W.nearest(x, z, 400, 5) || this.W.nearest(x, z, 2000) || this.W.nearest(x, z, 9000); h.px = x; h.pz = z; h.rx = f ? f.rx : n.x; h.rz = f ? f.rz : n.z; h.e = n.e; h.dx = n.dx; h.dz = n.dz; }
   /** The station whose platform or street door is close, if any. */
   close(x, z, r = 30) { let b = null, d = r; for (const h of this.halts) { const e = Math.min(Math.hypot(h.rx - x, h.rz - z), Math.hypot(h.px - x, h.pz - z), ...h.plats.map((p) => { const s = p.tr, [a, c, dx, dz] = p.at(0, p.o), u = clamp((x - a) * dx + (z - c) * dz, -PLAT, PLAT); return Math.hypot(a + dx * u - x, c + dz * u - z) + 14; })); if (e < d) { d = e; b = h; } } return b; }
 

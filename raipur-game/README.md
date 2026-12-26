@@ -54,6 +54,9 @@ The districts after Balod are written as plain lists in `src/cg-list.js` (one li
 - No camps of the police or the army and no conflict sites, on any map.
 - Coal mines of Korba use the picture of the Dalli iron mine in grey (`m` in cg-list.js, `mine()` in marks.js); `e` is a power station. Their shape is imagined.
 - A third underground line, Bilaspur, Janjgir, Korba, Raigarh, was added in under.js. It is imagined like the other two.
+- The Bastar side has its own shapes in marks.js: `chitrakote()` (a horseshoe of falls) and `tirath()` (falls in steps); the iron mine at Kirandul is `m` with `|iron`. Shapes are imagined. The Ganesh figure inside temples is `ganesh()` in shrine.js.
+- `door()` in railway.js looks up to 9 km for a road; a station farther from every road is left out of the stops.
+- Where no place lies 1 to 3 km from the hospital, the ambulance job starts at the hospital and the patient waits out of town.
 - The race of the day looks for places farther apart on maps where few places lie close together.
 - `{{maps}}` and `{{districts}}` in index.html are filled in by build.mjs; the pages for search engines count for themselves.
 

@@ -4,7 +4,7 @@
 import { LIST } from './cg-list.js';
 import { LINES } from './cg-lines.js';
 
-const JAI = { devi: ['जय माता दी', 'Jai Mata Di'], linga: ['हर हर महादेव', 'Har Har Mahadev'], ram: ['सियावर रामचंद्र की जय', 'Jai Shri Ram'], vishnu: ['जय श्री हरि', 'Jai Shri Hari'], kali: ['जय माँ काली', 'Jai Maa Kali'], jag: ['जय जगन्नाथ', 'Jai Jagannath'], krishna: ['राधे राधे', 'Radhe Radhe'], tri: ['जय महामाया', 'Jai Mahamaya'] };
+const JAI = { devi: ['जय माता दी', 'Jai Mata Di'], linga: ['हर हर महादेव', 'Har Har Mahadev'], ram: ['सियावर रामचंद्र की जय', 'Jai Shri Ram'], vishnu: ['जय श्री हरि', 'Jai Shri Hari'], kali: ['जय माँ काली', 'Jai Maa Kali'], jag: ['जय जगन्नाथ', 'Jai Jagannath'], krishna: ['राधे राधे', 'Radhe Radhe'], tri: ['जय महामाया', 'Jai Mahamaya'], ganesh: ['जय श्री गणेश', 'Jai Shri Ganesh'] };
 /** Colours of a temple outside: board, wall, tower. */
 const COL = { red: [['#8a1420', '#fbf0dc', '#d2562f'], ['#8a1420', '#f6ead6', '#c4342a'], ['#7a1450', '#f3d9c4', '#b8405e']], white: [['#8a4a12', '#fbf6ea', '#d9822e'], ['#14407a', '#fbf6ea', '#d9a62e']], paint: [['#8a4a12', '#f6efe2', '#d9a62e'], ['#1f5a7a', '#eef2f0', '#4f9ab0']], stone: [['#5a3a2a', '#b8a48a', '#8a7560']] };
 /** Boards by kind: colour, wall, size of the building behind, size of the board. */
@@ -26,7 +26,7 @@ for (const d of LIST) {
       if (k === 'h' && !R.hosp) Object.assign(R, { hosp: I, hospHi: H, hospEn: 'the ' + e });
       if (k === 'b' && !R.taxi) Object.assign(R, { taxi: I, taxiHi: 'बस स्टैंड ले सुरू', buses: [I, H, E, (x || 'रइपुर,गांव;टेसन,बजार').split(';').map((v) => v.split(',')), WALL[n % 4][1]] });
       if (k === 'r' && !R.front) { const [w, t] = WALL[n % 4]; Object.assign(R, { stn: I, rail: `${H.replace(/ टेसन$/, '')}  ${E.replace(/ STATION$/, '')}`, front: [I, H.replace(/ टेसन$/, ''), E.replace(/ STATION$/, ''), { w: 42, h: 9.2, wall: w, trim: t }] }); } if (k === 'r' && x) R.stns[x] = I;
-      if ('lfwg'.includes(k)) R.view ??= I; if (k === 'f') R.falls.push(I); if (k === 'k') R.caves.push(I); if (k === 'm') R.mines.push([lon, lat, 1]); if (k === 'e') R.power = [lon, lat];
+      if ('lfwg'.includes(k)) R.view ??= I; if (k === 'f') R.falls.push(I); if (k === 'k') R.caves.push(I); if (k === 'm') R.mines.push([lon, lat, x === 'iron' ? 0 : 1]); if (k === 'e') R.power = [lon, lat];
       if (k === 't') {
         const [god, look, size, style] = (x || 'devi,red,.6').split(','), s = +size || .6, S = CG_SHRINES[I] = { hi: H, en: e, god, look, jai: JAI[god] }; if (!main) { main = I; S.main = 1; S.reg = id; } if (facts) S.facts = facts.split(';;').map((v) => v.split('~')); if (style) S.st = style; else { const c = COL[look][(R.temples.length + n) % COL[look].length]; R.temples.push([I, H, E, c[0], s, c[1], c[2]]); }
       }
