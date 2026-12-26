@@ -21,17 +21,18 @@ ST = {
  'hn': ('Hathbandh', 'हथबंध', 81.8458, 21.6314), 'byt': ('Bhatapara', 'भाटापारा', 81.9458, 21.7321), 'npi': ('Nipania', 'निपनिया', 82.0447, 21.8262), 'dgs': ('Dagori', 'दगोरी', 82.0693, 21.9058), 'byl': ('Bilha', 'बिल्हा', 82.0767, 21.9611),
  'chbt': ('Chakarbhatha', 'चकरभाठा', 82.1114, 22.0027), 'dph': ('Dadhapara', 'दाधापारा', 82.1233, 22.028), 'bsp': ('Bilaspur Junction', 'बिलासपुर जंक्शन', 82.1708, 22.0561), 'usl': ('Uslapur', 'उसलापुर', 82.1124, 22.1023), 'gtk': ('Ghutku', 'घुटकू', 82.086, 22.1665), 'klt': ('Kalmitar', 'कलमीटार', 82.0577, 22.2348), 'kgb': ('Kargi Road', 'करगी रोड', 82.0265, 22.2976), 'skd': ('Salka Road', 'सलका रोड', 82.0104, 22.3662),
  'blga': ('Belgahna', 'बेलगहना', 82.0324, 22.4312), 'tgd': ('Tenganmada', 'टेंगनमाड़ा', 81.9956, 22.5076), 'kgs': ('Khongsara', 'खोंगसरा', 81.9347, 22.5513), 'gto': ('Gatora', 'गतौरा', 82.2276, 22.0532), 'jrm': ('Jairamnagar', 'जयरामनगर', 82.2973, 22.0337),
- 'gdz': ('Gundardehi', 'गुंडरदेही', 81.3028, 20.9488)}
+ 'gdz': ('Gundardehi', 'गुंडरदेही', 81.3028, 20.9488),
+ 'sksa': ('Sikosa', 'सिकोसा', 81.2861, 20.8687), 'ltb': ('Latabor', 'लाटाबोड़', 81.2686, 20.8021), 'bxa': ('Balod', 'बालोद', 81.2051, 20.7408), 'bbo': ('Bhainsbod', 'भैंसबोड़', 81.1263, 20.6903), 'ksk': ('Kusumkasa', 'कुसुमकसा', 81.0914, 20.6443), 'drz': ('Dalli Rajhara', 'दल्ली राजहरा', 81.0685, 20.5879), 'gdm': ('Gudum', 'गुदुम', 81.0854, 20.4381)}
 ROUTES = [
  ('main', ['W', 'btl', 'pjb', 'dgg', 'jkn', 'mua', 'bkl', 'rjn', 'pmks', 'mup', 'rsm', 'durg', 'bqr', 'bph', 'bia', 'dbec', 'kmi', 'srna', 'srwn', 'r', 'wrs', 'urk', 'mdh', 'sli', 'bknt', 'tld', 'hn', 'byt', 'npi', 'dgs', 'byl', 'chbt', 'dph', 'bsp']),
  ('rajim', ['mndh', 'kdri', 'abm', 'mcq', 'rim']), # the map has no way round from Raipur without turning back: change at Mandir Hasaud
  ('kurud', ['mndh', 'kdri', 'abm', 'cht', 'sry', 'krx']), # broad gauge, passenger trains since 20 October 2026; Kurud to Dhamtari is still being rebuilt
  ('arang', ['r', 'mndh', 'nrp', 'lae', 'anmd', 'E']),
- ('dalli', ['durg', 'rsd', 'gdz', 'S']), # passes Marauda by on the curve
+ ('dalli', ['durg', 'rsd', 'gdz', 'sksa', 'ltb', 'bxa', 'bbo', 'ksk', 'drz', 'gdm', 'S']), # passes Marauda by on the curve
  ('maroda', ['durg', 'mxa']),
  ('katni', ['bsp', 'usl', 'gtk', 'klt', 'kgb', 'skd', 'blga', 'K']), # the map has no road near Tenganmada and Khongsara: the ride ends at Belgahna,
  ('howrah', ['bsp', 'gto', 'jrm', 'H'])]
-EDGE = {'W': lambda x, y: x < 80.58, 'N': lambda x, y: y > 21.62, 'E': lambda x, y: x > 81.97, 'S': lambda x, y: y < 20.92, 'K': lambda x, y: y > 22.6, 'H': lambda x, y: x > 82.42}
+EDGE = {'W': lambda x, y: x < 80.58, 'N': lambda x, y: y > 21.62, 'E': lambda x, y: x > 81.97, 'S': lambda x, y: y < 20.40, 'K': lambda x, y: y > 22.6, 'H': lambda x, y: x > 82.42}
 KX, KY = 111320*math.cos(math.radians(21.2)), 110700; m = lambda p: (p[0]*KX, p[1]*KY)
 rows = [r for r in pq.read_table(f'{SRC}/segment.parquet', filters=[('subtype', '=', 'rail')]).to_pylist()]
 pos, adj = {}, collections.defaultdict(list)

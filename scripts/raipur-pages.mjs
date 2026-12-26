@@ -8,7 +8,7 @@ import { OPERATOR } from "./pdf-repair-pages.mjs";
 
 const SITE = "https://belvoid.com", MAIL = "bliss@belvoid.com", UPDATED = "26 December 2026";
 /** Temples to go into: twelve on the first six maps, the rest from more.js. Stations: count them in raipur-game/build-rail.py. */
-const TEMPLES = 12 + Object.keys(MORE_SHRINES).length, STATIONS = 56;
+const TEMPLES = 12 + Object.keys(MORE_SHRINES).length, STATIONS = 62;
 /** Title and description of the game page. */
 export const GAME = {
   title: "Raipur Game: free 3D driving on real roads | रइपुरिहा",
@@ -19,7 +19,7 @@ export const GAME_LD = {
   url: SITE + "/raipur", description: GAME.description, image: SITE + "/guard/raipur/og.jpg", inLanguage: ["hne", "en"], datePublished: "2026-12-24",
   genre: ["Driving", "Open world"], playMode: "https://schema.org/SinglePlayer", gamePlatform: "Web browser", applicationCategory: "GameApplication", operatingSystem: "Any with a modern browser", browserRequirements: "Needs JavaScript and WebGL",
   isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
-  about: ["Raipur", "Naya Raipur", "Bhilai", "Durg", "Rajnandgaon", "Dhamtari", "Baloda Bazar", "Bemetara", "Mungeli", "Bilaspur"].map((name) => ({ "@type": "City", name, containedInPlace: { "@type": "State", name: "Chhattisgarh, India" } })),
+  about: ["Raipur", "Naya Raipur", "Bhilai", "Durg", "Rajnandgaon", "Balod", "Dhamtari", "Baloda Bazar", "Bemetara", "Mungeli", "Bilaspur"].map((name) => ({ "@type": "City", name, containedInPlace: { "@type": "State", name: "Chhattisgarh, India" } })),
   subjectOf: ["about", "hindi", "places"].map((p) => ({ "@type": "WebPage", url: `${SITE}/raipur/${p}` })),
   publisher: { "@type": "Organization", "@id": SITE + "/#org", name: "Belvoid", url: SITE + "/" }
 };
@@ -33,7 +33,7 @@ export const GAME_PAGES = [
 ];
 
 const PLAY = "/raipur", FAQ = [
-  ["Is there a game set in Raipur?", "Yes. Raipuriha is a free 3D driving game set in Raipur, Chhattisgarh, on the city's real road map. It also covers Naya Raipur, Bhilai, Durg, Rajnandgaon, the districts of Dhamtari, Baloda Bazar-Bhatapara, Bemetara, Mungeli and Bilaspur, and the villages around them. It opens in a web browser at belvoid.com/raipur."],
+  ["Is there a game set in Raipur?", "Yes. Raipuriha is a free 3D driving game set in Raipur, Chhattisgarh, on the city's real road map. It also covers Naya Raipur, Bhilai, Durg, Rajnandgaon, the districts of Balod, Dhamtari, Baloda Bazar-Bhatapara, Bemetara, Mungeli and Bilaspur, and the villages around them. It opens in a web browser at belvoid.com/raipur."],
   ["Is it free?", "Yes. There is nothing to buy with real money and no sign-up. The coins in the game only buy vehicles and paint inside the game."],
   ["Is there an APK or an app to download?", "No. The game runs at belvoid.com/raipur, and we have not published an APK or a store app. If someone offers you one, it isn't from us. On a phone you can put the game on your home screen from the browser's menu."],
   ["Does it work on a cheap phone?", "It is built for phones. They start with simple graphics, and the game lowers them further by itself when it runs slowly. You can also choose the level in the menu. The first visit loads a few MB for the map you open, so Wi-Fi or a good signal helps."],
@@ -88,6 +88,9 @@ const MAP_NOTES = {
   dongargarh: "Dongargarh and the hill of Maa Bamleshwari: climb the steps or take the ropeway, and walk into the temple at the top. Also Pragyagiri with its seated Buddha, Bhawani Mata of Karela, and the railway through the hills to Bortalao. How the hills and temples look is imagined.",
   rnandgaon: "The villages around Rajnandgaon: Somni, Tedesara, Ghumka, Parmalkasa and Mangata forest park, up to the Shivnath and the border with Durg.",
   dongargaon: "Dongargaon and Chhuriya in the south of the district, Gaindatola, Khujji and Surgi, and the Shivnath in between.",
+  balod: "Balod and Gurur: Tandula dam, finished in 1921, the old stone temple of Kapileshwar, Ganga Maiya of Jhalmala, the temple of the faithful dog at Malighori, the waterfall of Siya Devi and Onakona on the Gangrel lake.",
+  gunderdehi: "The north of Balod district: Gunderdehi, Arjunda, Sikosa and Mari Bangla Deori, Gouraiya Dham at Chaurel with its old stone figures, and the Vishnu temple of Oteband.",
+  dalli: "Dalli Rajhara, whose iron ore feeds the steel plant at Bhilai, with the mines cut in steps, Dondi and Dondi Lohara in the forest, the dams of Gondli, Kharkhara and Boirdih, the painted rocks of Chitwa Dongri and Pateshwar Dham.",
   dhamtari: "Dhamtari town with the Bilai Mata temple, and the road to Gangrel dam on the Mahanadi. You can drive over the dam.",
   kurud: "The north of Dhamtari district: Kurud, where trains from Raipur have come since October 2026, Magarlod, Bhakhara, Sirwe and the villages on the Mahanadi.",
   nagri: "Nagri and the Sihawa hills, where the Mahanadi begins: forest roads, the Karneshwar temple, Sondur and Dudhawa dams.",
@@ -117,12 +120,12 @@ export function raipurPages({ layout }) {
 
   out["raipur/about.html"] = layout(P.about, `${head({
     h1: "Drive around Raipur, on its real roads",
-    lead: "Raipuriha (रइपुरिहा, छत्तीसगढ़िया सफर) is a free 3D driving game set in Raipur, Bhilai, Durg, Rajnandgaon, Dhamtari, Bilaspur and the districts between them in Chhattisgarh, India. It opens in your browser. There is nothing to install and no account to make.",
+    lead: "Raipuriha (रइपुरिहा, छत्तीसगढ़िया सफर) is a free 3D driving game set in Raipur, Bhilai, Durg, Rajnandgaon, Balod, Dhamtari, Bilaspur and the districts between them in Chhattisgarh, India. It opens in your browser. There is nothing to install and no account to make.",
     play: "Play the game", more: `<a class="btn btn-line" href="/raipur/hindi" lang="hi">हिन्दी में पढ़ें</a>`
   })}
 <section><div class="wrap prose g-prose">
   <h2 id="what">What you do in it</h2>
-  <p>You pick a hero, Budharu or Sukwaro, and go where you like by car, bike, cycle, auto, jeep, bus, truck or tractor. The name is the Chhattisgarhi word for someone from Raipur. The second name, Chhattisgarhiya Safar, means a Chhattisgarhi journey, because the game now covers eight districts: Raipur, Durg, Rajnandgaon, Dhamtari, Baloda Bazar-Bhatapara, Bemetara, Mungeli and Bilaspur.</p>
+  <p>You pick a hero, Budharu or Sukwaro, and go where you like by car, bike, cycle, auto, jeep, bus, truck or tractor. The name is the Chhattisgarhi word for someone from Raipur. The second name, Chhattisgarhiya Safar, means a Chhattisgarhi journey, because the game now covers nine districts: Raipur, Durg, Rajnandgaon, Balod, Dhamtari, Baloda Bazar-Bhatapara, Bemetara, Mungeli and Bilaspur.</p>
   ${table([
     ["Drive jobs", "Deliver farra and chila, carry auto passengers, run a city bus, take a patient to hospital in an ambulance, throw newspapers"],
     ["Play together", "An open world for everybody without a code, your own server for up to 6 friends, or the same Wi-Fi, each on any map, with a face of your own"],
@@ -131,7 +134,7 @@ export function raipurPages({ layout }) {
     ["Walk into a campus", "NIT Raipur, IIT Bhilai, IIM Raipur, CSVTU, BIT Durg, Rungta, Shri Shankaracharya and Shri Rawatpura Sarkar University stand where they really are. Go in: reception, classrooms, library, labs, canteen. Take a class or eat a samosa. The rooms are imagined"],
     ["Visit a temple", `Go into ${TEMPLES} temples, one large one on each map, among them Maa Bamleshwari on her hill at Dongargarh, with steps and a ropeway, and from Hatkeshwar Mahadev at Mahadev Ghat to Bilai Mata in Dhamtari and Mahamaya in Ratanpur, and take prasad`],
     ["Look around", "Day, evening, night, rain or fog, a photo mode, a made-up winter fair and weekly markets, imagined metro lines and an imagined bullet train"],
-    ["Take the train", `${STATIONS} real railway stations from Dongargarh to Raipur, Bhatapara and Bilaspur, with branches to Rajim, Kurud and Belgahna, on the real tracks, with level crossings and boards for the next train. The times are made up`]
+    ["Take the train", `${STATIONS} real railway stations from Dongargarh to Raipur, Bhatapara and Bilaspur, with branches to Balod and Dalli Rajhara, Rajim, Kurud and Belgahna, on the real tracks, with level crossings and boards for the next train. The times are made up`]
   ], "You can", "For example")}
   <h2 id="start">How to start</h2>
   <ol><li>Open <a href="${PLAY}">belvoid.com/raipur</a> in Chrome, Safari or another current browser.</li><li>Wait for the map to load, then tap सहर घूमव (free drive) or choose a job.</li><li>To visit another city, choose it in the menu or drive over the edge of the map.</li></ol>
@@ -146,7 +149,7 @@ export function raipurPages({ layout }) {
 <section><div class="wrap prose g-prose">
   <h2 id="real">What is real and what is made up</h2>
   <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 1,500 shops, petrol pumps, banks, schools, hospitals and places of worship along the main roads. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
-  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the bullet train, the fair, the markets and the paddy buying centres. The shops of Sirwe village and the look of its panchayat are invented too. The heroes, their homes and the inside of every temple are invented.</p>
+  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the bullet train, the fair, the markets and the paddy buying centres. Most shops of Sirwe village and the look of all its buildings are invented too. The heroes, their homes and the inside of every temple are invented.</p>
   <h2 id="questions">Questions</h2>
   <div>${faq(FAQ)}</div>
   <h2 id="press">For newspapers, pages and creators</h2>
@@ -157,7 +160,7 @@ export function raipurPages({ layout }) {
 
   out["raipur/hindi.html"] = layout(P.hindi, `${head({
     hi: true, h1: "रायपुर की असली सड़कों पर गाड़ी चलाएँ",
-    lead: "रइपुरिहा (छत्तीसगढ़िया सफर) एक मुफ़्त 3D ड्राइविंग गेम है, जो छत्तीसगढ़ के रायपुर, भिलाई, दुर्ग, राजनांदगांव, धमतरी, बिलासपुर और उनके बीच के ज़िलों में बना है। यह ब्राउज़र में खुलता है। न डाउनलोड करना है, न खाता बनाना है।",
+    lead: "रइपुरिहा (छत्तीसगढ़िया सफर) एक मुफ़्त 3D ड्राइविंग गेम है, जो छत्तीसगढ़ के रायपुर, भिलाई, दुर्ग, राजनांदगांव, बालोद, धमतरी, बिलासपुर और उनके बीच के ज़िलों में बना है। यह ब्राउज़र में खुलता है। न डाउनलोड करना है, न खाता बनाना है।",
     play: "गेम खेलें", more: `<a class="btn btn-line" href="/raipur/about" lang="en">Read in English</a>`
   })}
 <section><div class="wrap prose g-prose">
@@ -169,7 +172,7 @@ export function raipurPages({ layout }) {
   <p>फ़ोन पर बाईं ओर मोड़ने का पैड है और दाईं ओर ब्रेक और रेस। लिंक Instagram के अंदर खुला हो तो पूरी स्क्रीन के लिए उसे अपने ब्राउज़र में खोलें।</p>
 </div></section>
 <section class="tint"><div class="wrap"><div class="sec-head"><h2 id="kahan">कहाँ-कहाँ जा सकते हैं</h2><p class="lead">${MAPS.length} नक्शे हैं, सब सड़क से जुड़े हुए। मेट्रो सब में है, रेल ज़्यादातर में। नाम दबाएँ, गेम वहीं खुलेगा।</p></div>
-  <ul class="g-maps">${[["raipur", "रायपुर शहर", "DD नगर का गोल चौक, जयस्तंभ चौक, बूढ़ा तालाब, मरीन ड्राइव, स्टेशन, मॉल और एयरपोर्ट"], ["naya", "नवा रायपुर", "मंत्रालय, क्रिकेट स्टेडियम, जंगल सफारी और आसपास के गाँव"], ["rraipur", "रायपुर ज़िले के गाँव-कस्बे", "आरंग, अभनपुर, तिल्दा नेवरा, खरोरा, चंपारण, सिलतरा"], ["bhilai", "भिलाई और दुर्ग", "सिविक सेंटर, स्टील प्लांट, सुपेला, नेहरू नगर, IIT भिलाई, दुर्ग जंक्शन"], ["nandgaon", "राजनांदगांव", "रानी सागर, बूढ़ा सागर, हॉकी स्टेडियम, मोहारा"], ["dongargarh", "डोंगरगढ़", "पहाड़ी पर माँ बम्लेश्वरी का मंदिर, सीढ़ियाँ और रोपवे, प्रज्ञागिरि, करेला की भवानी माता"], ["rnandgaon", "राजनांदगांव के गाँव-कस्बे", "सोमनी, टेड़ेसरा, घुमका, परमालकसा, मनगटा का जंगल"], ["dongargaon", "डोंगरगांव और छुरिया", "डोंगरगांव, छुरिया, गैंदाटोला, सुरगी और शिवनाथ के किनारे"], ["rdurg", "दुर्ग ज़िले के गाँव-कस्बे", "पाटन, धमधा, अंजोरा, अहिवारा, शिवनाथ और खारुन के पुल"], ["dhamtari", "धमतरी", "बिलाई माता मंदिर, महानदी पर गंगरेल बाँध और बाँध के ऊपर की सड़क"], ["kurud", "कुरूद और मगरलोड", "कुरूद स्टेशन, मगरलोड, भखारा और महानदी किनारे के गाँव"], ["nagri", "नगरी-सिहावा", "महानदी का उद्गम, जंगल के रास्ते, कर्णेश्वर मंदिर, सोंढुर और दुधावा बाँध"], ["baloda", "बलौदाबाज़ार", "बलौदाबाज़ार शहर, पलारी का ईंटों का सिद्धेश्वर मंदिर और बालसमुंद तालाब"], ["bhatapara", "भाटापारा", "भाटापारा शहर और स्टेशन, सिमगा, दामाखेड़ा और शिवनाथ किनारे के गाँव"], ["kasdol", "कसडोल", "गिरौदपुरी का जैतखाम, नारायणपुर के पुराने मंदिर और बारनवापारा का जंगल"], ["bemetara", "बेमेतरा", "बेमेतरा शहर, भद्रकाली मंदिर, बेरला और शिवनाथ किनारे के खेत"], ["saja", "साजा", "साजा, थान खम्हरिया, परपोड़ी और देवरबीजा का पुराना पत्थर का मंदिर"], ["nawagarh", "नवागढ़", "नवागढ़, मारो और गिधवा-परसदा की चिड़ियों वाली झील"], ["mungeli", "मुंगेली", "मुंगेली शहर, पड़ाव चौक और सेतगंगा का श्री राम जानकी मंदिर"], ["lormi", "लोरमी", "लोरमी, खुड़िया बाँध और अचानकमार की ओर की सड़क"], ["pathariya", "पथरिया", "पथरिया, सरगांव और शिवनाथ के बीच मदकू द्वीप के पुराने मंदिर"], ["bilaspur", "बिलासपुर", "बिलासपुर जंक्शन, नेहरू चौक, गोल बाज़ार, हाई कोर्ट, कानन पेंडारी और ताला गाँव के मंदिर"], ["ratanpur", "रतनपुर", "महामाया मंदिर, रतनपुर का किला, खूंटाघाट बाँध, कोटा और बेलगहना"], ["masturi", "मस्तूरी", "मल्हार का पातालेश्वर मंदिर, जयरामनगर स्टेशन और सीपत का बिजली घर"]].map(([id, a, b]) => `<li><a href="${PLAY}?city=${id}">${a}</a><p>${b}</p></li>`).join("")}</ul>
+  <ul class="g-maps">${[["raipur", "रायपुर शहर", "DD नगर का गोल चौक, जयस्तंभ चौक, बूढ़ा तालाब, मरीन ड्राइव, स्टेशन, मॉल और एयरपोर्ट"], ["naya", "नवा रायपुर", "मंत्रालय, क्रिकेट स्टेडियम, जंगल सफारी और आसपास के गाँव"], ["rraipur", "रायपुर ज़िले के गाँव-कस्बे", "आरंग, अभनपुर, तिल्दा नेवरा, खरोरा, चंपारण, सिलतरा"], ["bhilai", "भिलाई और दुर्ग", "सिविक सेंटर, स्टील प्लांट, सुपेला, नेहरू नगर, IIT भिलाई, दुर्ग जंक्शन"], ["nandgaon", "राजनांदगांव", "रानी सागर, बूढ़ा सागर, हॉकी स्टेडियम, मोहारा"], ["dongargarh", "डोंगरगढ़", "पहाड़ी पर माँ बम्लेश्वरी का मंदिर, सीढ़ियाँ और रोपवे, प्रज्ञागिरि, करेला की भवानी माता"], ["rnandgaon", "राजनांदगांव के गाँव-कस्बे", "सोमनी, टेड़ेसरा, घुमका, परमालकसा, मनगटा का जंगल"], ["dongargaon", "डोंगरगांव और छुरिया", "डोंगरगांव, छुरिया, गैंदाटोला, सुरगी और शिवनाथ के किनारे"], ["rdurg", "दुर्ग ज़िले के गाँव-कस्बे", "पाटन, धमधा, अंजोरा, अहिवारा, शिवनाथ और खारुन के पुल"], ["balod", "बालोद और गुरूर", "तांदुला बाँध, कपिलेश्वर मंदिर, झलमला की गंगा मैया, कुकुरदेव मंदिर और सिया देवी झरना"], ["gunderdehi", "गुंडरदेही और अर्जुंदा", "गुंडरदेही, अर्जुंदा, सिकोसा, चौरेल का गौरैया धाम और ओटेबंद का विष्णु मंदिर"], ["dalli", "दल्ली राजहरा और डौंडी", "लोहे की खदानें, गोंदली और खरखरा बाँध, चितवा डोंगरी, पाटेश्वर धाम, डौंडी लोहारा"], ["dhamtari", "धमतरी", "बिलाई माता मंदिर, महानदी पर गंगरेल बाँध और बाँध के ऊपर की सड़क"], ["kurud", "कुरूद और मगरलोड", "कुरूद स्टेशन, मगरलोड, भखारा और महानदी किनारे के गाँव"], ["nagri", "नगरी-सिहावा", "महानदी का उद्गम, जंगल के रास्ते, कर्णेश्वर मंदिर, सोंढुर और दुधावा बाँध"], ["baloda", "बलौदाबाज़ार", "बलौदाबाज़ार शहर, पलारी का ईंटों का सिद्धेश्वर मंदिर और बालसमुंद तालाब"], ["bhatapara", "भाटापारा", "भाटापारा शहर और स्टेशन, सिमगा, दामाखेड़ा और शिवनाथ किनारे के गाँव"], ["kasdol", "कसडोल", "गिरौदपुरी का जैतखाम, नारायणपुर के पुराने मंदिर और बारनवापारा का जंगल"], ["bemetara", "बेमेतरा", "बेमेतरा शहर, भद्रकाली मंदिर, बेरला और शिवनाथ किनारे के खेत"], ["saja", "साजा", "साजा, थान खम्हरिया, परपोड़ी और देवरबीजा का पुराना पत्थर का मंदिर"], ["nawagarh", "नवागढ़", "नवागढ़, मारो और गिधवा-परसदा की चिड़ियों वाली झील"], ["mungeli", "मुंगेली", "मुंगेली शहर, पड़ाव चौक और सेतगंगा का श्री राम जानकी मंदिर"], ["lormi", "लोरमी", "लोरमी, खुड़िया बाँध और अचानकमार की ओर की सड़क"], ["pathariya", "पथरिया", "पथरिया, सरगांव और शिवनाथ के बीच मदकू द्वीप के पुराने मंदिर"], ["bilaspur", "बिलासपुर", "बिलासपुर जंक्शन, नेहरू चौक, गोल बाज़ार, हाई कोर्ट, कानन पेंडारी और ताला गाँव के मंदिर"], ["ratanpur", "रतनपुर", "महामाया मंदिर, रतनपुर का किला, खूंटाघाट बाँध, कोटा और बेलगहना"], ["masturi", "मस्तूरी", "मल्हार का पातालेश्वर मंदिर, जयरामनगर स्टेशन और सीपत का बिजली घर"]].map(([id, a, b]) => `<li><a href="${PLAY}?city=${id}">${a}</a><p>${b}</p></li>`).join("")}</ul>
   <p><a href="/raipur/places">नाम वाली सारी जगहों की सूची</a></p>
   ${shots(true)}
 </div></section>
