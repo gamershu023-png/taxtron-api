@@ -83,6 +83,10 @@ Real: where the hills, the temples and the lower station lie, that there are abo
 and height of the hills (a little lower than the usual figure), the course of the steps, the look and the inside of the temples and of the ropeway.
 `LANE` in `build-map.py` adds two short lanes that are not in the open map data, to the foot of the steps at Dongargarh and at Karela.
 
+## Sirwe village
+
+`src/sirwe.js`, asked for by a player. The village near Bhakhara is real, its name is not in the open map data. Its spot (81.6342 E, 20.9402 N) was worked out from the published distances to ten villages round it, which fit one group of houses only. The metro of the Kurud map now goes by Sirwe and Bhakhara. Its 15 shops are made up and named after what they sell (`SIRWE` in `src/more.js`, `bazar` of the region). The statue of the sarpanch was asked for by a friend of theirs; it is a general figure, not a likeness. To take it away, delete `statue: [...]` from the Kurud region in `src/more.js`.
+
 ## Village traffic
 
 `cartGeo()` and `buffaloGeo()` in `src/models.js`. Bullock carts drive only on the two rural maps, on minor roads, three at most (`Traffic.spawn`); other vehicles may use the free oncoming lane to pass one. Nobody can take a cart. Buffaloes stand in ponds on the rural maps and in Rajnandgaon. White egrets (`Egrets` in `src/life.js`) stand in the shallows on all maps and fly off when the player comes near. The e-rickshaw (`erick`) is an ordinary vehicle: a new one also goes into `VEHICLES` in `api/_lib/game-save.js`. A vehicle that has stood still for 14 s behind something other than the player creeps on.

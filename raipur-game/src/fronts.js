@@ -112,9 +112,9 @@ export function arrange(W) {
 }
 /** Free ground beside the road, w along it and d deep, at most `far` metres from the listed spot; up to `down` small houses make room. */
 function lot(W, s, taken, w, d, far, down) {
-  const n = W.nearest(s.x, s.z, 60, 4); if (!n || n.e.br) return false; const B = W.b, sd = Math.sign((s.x - n.x) * n.dz - (s.z - n.z) * n.dx) || 1; let best = null;
+  const K = s.lane ? 5 : 4, n = W.nearest(s.x, s.z, 60, K); if (!n || n.e.br) return false; const B = W.b, sd = Math.sign((s.x - n.x) * n.dz - (s.z - n.z) * n.dx) || 1; let best = null;
   for (let t = 0; t <= far; t += 4) for (const e of t ? [1, -1] : [1]) for (const g of [sd, -sd]) {
-    const m = W.nearest(n.x + n.dx * t * e, n.z + n.dz * t * e, 12, 4); if (!m || m.e.br) continue; const k = m.dx * n.dx + m.dz * n.dz < 0 ? -1 : 1, nx = -m.dz * g * k, nz = m.dx * g * k, r = m.e.w / 2 + (m.e.k <= 2 ? 3.4 : 2.2), x = m.x - nx * r, z = m.z - nz * r, a = Math.atan2(nx, nz), cost0 = t + (g === sd ? 0 : 30); if (best && cost0 >= best.v) continue;
+    const m = W.nearest(n.x + n.dx * t * e, n.z + n.dz * t * e, 12, K); if (!m || m.e.br) continue; const k = m.dx * n.dx + m.dz * n.dz < 0 ? -1 : 1, nx = -m.dz * g * k, nz = m.dx * g * k, r = m.e.w / 2 + (m.e.k <= 2 ? 3.4 : 2.2), x = m.x - nx * r, z = m.z - nz * r, a = Math.atan2(nx, nz), cost0 = t + (g === sd ? 0 : 30); if (best && cost0 >= best.v) continue;
     const at = (u, o) => [x + Math.cos(a) * u + nx * o, z - Math.sin(a) * u + nz * o]; let bad = false; const hs = new Set();
     for (let u = -w / 2; u <= w / 2 + .1 && !bad; u += w / Math.ceil(w / 2.5)) for (let o = -d; o <= .1 && !bad; o += d / Math.ceil(d / 2.5)) {
       const [X, Z] = at(u, o); if (W.inWater(X, Z) || W.byGate(X, Z) || S2(W, X, Z)) { bad = true; break; } for (const [q, j] of W.near(X, Z, 9)) { const p = W.proj(q, j, X, Z); if (p.d < q.w / 2 + 1) { bad = true; break; } }
