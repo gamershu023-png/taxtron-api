@@ -137,6 +137,9 @@ Phones start on low: no rain sheen, leaves, shadows, mirror picture or picture e
 
 When the graphics chip gives up, the browser shows a white page with only the buttons. `rescue()` in `main.js` catches that (and a picture of one flat colour), remembers one level lower and opens again at the same spot. `run` in the saved settings marks a visit that died before it ran well, and the next one starts a level lower. If 3D can't start at all, a button to open again is shown.
 
+In the Android app (`<html class="app">`, `APP` in `geo.js`) mid and high look better than on the page on a phone: the picture step on mid, sharper
+shadows, more pixels and more trees on high. Only drawing may differ there, because app and page players share one world.
+
 ## Big shops, chowks and the gate
 
 Positions of City Center Mall (Pandri), Lalganga Shopping Mall, D Mart and two Vishal Mega Marts come from Overture places. Their fronts are drawn from imagination with plain letters and no logos; the posters are made up. D Mart has no building in the map data, so it stands on the nearest open ground. The same goes for Magneto, City Mall 36, Ambuja City Centre, Zora, Colors and Surya Treasure Island.
