@@ -12,7 +12,7 @@ const TEMPLES = 12 + Object.keys(MORE_SHRINES).length, STATIONS = 48;
 /** Title and description of the game page. */
 export const GAME = {
   title: "Raipur Game: free 3D driving on real roads | रइपुरिहा",
-  description: "Raipuriha is a free 3D driving game on the real roads of Raipur, Bhilai, Durg, Dhamtari, Bilaspur and more. Play in the browser on phone or computer, no download."
+  description: "Raipuriha is a free 3D driving game on the real roads of Raipur, Bhilai, Durg, Dhamtari, Bilaspur and more. Play in the browser on a phone or PC, no download."
 };
 export const GAME_LD = {
   "@type": ["VideoGame", "WebApplication"], "@id": SITE + "/raipur#game", name: "Raipuriha", alternateName: ["रइपुरिहा", "रइपुरिहा: छत्तीसगढ़िया सफर", "Raipuriha: Chhattisgarhiya Safar", "रायपुरिहा", "Raipur driving game"],
@@ -28,8 +28,8 @@ const page = (key, name, title, description, more) => ({ key: "game-" + key, fil
 const ALT = { alt: { en: "/raipur/about", hi: "/raipur/hindi" } };
 export const GAME_PAGES = [
   page("about", "About the game", "How to play Raipuriha, the free Raipur driving game", "What Raipuriha is, how to play it on a phone or computer, which cities and villages are in it, what is real and what is made up. Free, no download.", ALT),
-  page("hindi", "हिन्दी", "रायपुर का गेम रइपुरिहा: फ़ोन पर मुफ़्त खेलें", "रायपुर, भिलाई, दुर्ग, धमतरी, बेमेतरा, मुंगेली और बिलासपुर की असली सड़कों पर गाड़ी चलाने का मुफ़्त 3D गेम। फ़ोन या कंप्यूटर के ब्राउज़र में खुलता है, डाउनलोड नहीं करना पड़ता।", { ...ALT, lang: "hi" }),
-  page("places", "Places", "Places in the Raipur game: Raipur, Durg, Bilaspur, villages", "Every chowk, lake, mall, campus, temple and village you can drive to in Raipuriha, from Rajnandgaon and Dhamtari to Raipur, Durg, Bemetara, Mungeli and Bilaspur.")
+  page("hindi", "हिन्दी", "रायपुर का गेम रइपुरिहा: फ़ोन पर मुफ़्त खेलें", "रायपुर, भिलाई, दुर्ग, धमतरी, बेमेतरा, मुंगेली और बिलासपुर की असली सड़कों पर मुफ़्त 3D ड्राइविंग गेम। ब्राउज़र में खुलता है, बिना डाउनलोड।", { ...ALT, lang: "hi" }),
+  page("places", "Places", "Places in the Raipur game: Raipur, Durg, Bilaspur, villages", "Every chowk, lake, mall, temple and village you can drive to in Raipuriha, from Rajnandgaon and Dhamtari to Raipur, Durg, Mungeli and Bilaspur.")
 ];
 
 const PLAY = "/raipur", FAQ = [
@@ -41,6 +41,7 @@ const PLAY = "/raipur", FAQ = [
   ["Is my colony or village in it?", `The roads and buildings come from open map data, so most colonies are there even when they have no name board. The <a href="/raipur/places">list of places</a> shows every place with a name, and the map inside the game lets you search them.`],
   ["Does Raipur really have a metro?", "No metro was running in any of these cities when we made the game in December 2026. Every metro line in it, above the road and underground, is imagined, and the game says so."],
   ["How are the maps joined?", "Real roads run from every map into its neighbours, with a sign shortly before the border. Raipur Capital Metro runs above the road on the maps of Raipur, Durg, Dhamtari and Baloda Bazar districts, Bilaspur Metro around Bilaspur. Two underground lines join towns further apart, among them Raipur and Bilaspur, and a bullet train goes from Durg through Raipur to Bilaspur. The metro lines and the bullet train are imagined. The game has one map that shows them all."],
+  ["Can I play with friends?", "Yes, up to 6 players. Tap Play with friends, make a room and send the link on WhatsApp, or make a room for the same Wi-Fi, which then shows up on the other phones there. Everyone can be on a different map, and the map shows where your friends are. There are ready-made shouts and no typed chat. The game stays free, and all of you need it open at the same time."],
   ["Which language is it in?", "Chhattisgarhi first, with short English lines under it."],
   ["Does it keep my personal details?", `Your progress stays on your own device. Saving online is optional and needs no email or phone number. The <a href="/privacy#raipur-game">privacy page</a> lists what is kept.`]
 ];
@@ -51,6 +52,7 @@ const FAQ_HI = [
   ["क्या सस्ते फ़ोन पर चलेगा?", "गेम फ़ोन के लिए ही बनाया गया है। फ़ोन पर यह हल्के ग्राफ़िक्स से शुरू होता है और धीमा चले तो ख़ुद और हल्का हो जाता है। पहली बार नक्शा लोड होने में कुछ MB डेटा लगता है।"],
   ["क्या यह GTA रायपुर है?", "नहीं। शहर में खुलकर गाड़ी चला सकते हैं, इसलिए लोग ऐसा कहते हैं। रइपुरिहा हमारा अपना गेम है। इसमें Grand Theft Auto का कुछ नहीं है और उसे बनाने वालों से कोई संबंध नहीं है।"],
   ["क्या मेरा मोहल्ला या गाँव इसमें है?", `सड़कें और मकानों की जगह खुले नक्शे से ली गई हैं, इसलिए ज़्यादातर मोहल्ले हैं, भले ही उनके नाम का बोर्ड न हो। नाम वाली सारी जगहें <a href="/raipur/places">इस सूची</a> में हैं।`],
+  ["क्या दोस्तों के साथ खेल सकते हैं?", "हाँ, 6 खिलाड़ी तक। गेम में “संगवारी संग खेलव” दबाएँ, कमरा बनाएँ और लिंक WhatsApp पर भेजें, या एक ही वाई-फाई पर कमरा बनाएँ। सब अलग-अलग नक्शे पर भी रह सकते हैं। टाइप करने वाली चैट नहीं है, सिर्फ़ बने-बनाए बोल हैं।"],
   ["क्या रायपुर में सच में मेट्रो है?", "दिसंबर 2026 में, जब यह गेम बना, इन शहरों में कोई मेट्रो नहीं चलती थी। गेम की सारी मेट्रो कल्पना हैं, और गेम में यह लिखा भी है।"]
 ];
 
@@ -118,6 +120,7 @@ export function raipurPages({ layout }) {
   <p>You pick a hero, Budharu or Sukwaro, and go where you like by car, bike, cycle, auto, jeep, bus, truck or tractor. The name is the Chhattisgarhi word for someone from Raipur. The second name, Chhattisgarhiya Safar, means a Chhattisgarhi journey, because the game now covers seven districts and Rajnandgaon: Raipur, Durg, Dhamtari, Baloda Bazar-Bhatapara, Bemetara, Mungeli and Bilaspur.</p>
   ${table([
     ["Drive jobs", "Deliver farra and chila, carry auto passengers, run a city bus, take a patient to hospital in an ambulance, throw newspapers"],
+    ["Play with friends", "Up to 6 players in one room, online by link or on the same Wi-Fi, each on any map, with a face of your own"],
     ["Race", "Chowk to chowk, against the metro, away from the police, or the daily race that is the same for everyone"],
     ["Play", "Lane cricket, a gupchup eating contest, popping balloons, a karma folk dance, ploughing a field, a swan boat on the lake"],
     ["Visit a temple", `Go into ${TEMPLES} temples, one large one on each map, from Hatkeshwar Mahadev at Mahadev Ghat to Bilai Mata in Dhamtari and Mahamaya in Ratanpur, and take prasad`],

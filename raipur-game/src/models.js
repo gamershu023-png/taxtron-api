@@ -1,5 +1,6 @@
 // Everything that moves or gets repeated: vehicles, people, cows, trees, street furniture. All original, no real brands.
 import * as THREE from 'three';
+import { faceOn } from './face.js';
 import { MB, rgb, rng } from './geo.js';
 import { headOn, trunkOn } from './people.js';
 const DK = rgb('#17181b'), GL = rgb('#1c2a33'), TY = rgb('#1a1a1c'), RIM = rgb('#b9bdc0'), WH = rgb('#ffffff'), RED = rgb('#d01818'), AMB = rgb('#ff9a1f'), HEAD = rgb('#fff6d8'), SK = rgb('#8a5a3c'), HAIR = rgb('#15100d');
@@ -146,17 +147,21 @@ export const SPEC = {
 };
 const memo = {};
 export function vehicleGeo(t, wheels, parked) { const k = t + (wheels ? 1 : 0) + (parked ? 'p' : ''); if (!memo[k]) { const m = new MB(); B[t](m, wheels || t === 'truck'); if (t === 'bike' && wheels && !parked) person(m, 0, .92, -.3, rgb('#4a6a8a'), { helmet: rgb('#c9c9c9') }); memo[k] = m.geo(); } return memo[k]; }
+/** A dupatta: round the neck and over both shoulders, its ends hanging in front, `y` at the shoulders. */
+export function scarf(m, y, col) {
+  for (const s of [-1, 1]) { const L = [[0, -.092, .062], [.055, -.07, .056], [.1, 0, .052], [.105, .06, .045], [.1, .112, -.03], [.094, .128, -.15], [.088, .13, -.28], [.086, .128, -.4], [.085, .128, -.46]], W = [.05, .05, .046, .04, .036, .036, .038, .04, .042]; for (let i = 0; i < L.length - 1; i++) { const f = (k, u) => { const [x, z, h] = L[k], over = k < 4 ? 1 : 0; return [s * (x + u * W[k] * (k < 1 ? 0 : k < 2 ? .4 : 1)), y + h - (over ? u * .02 : 0) + (k < 2 ? u * .03 : 0), z + (over ? 0 : -u * u * .012)]; }; for (const [a, b] of [[-1, 0], [0, 1]]) { const q = [f(i, a), f(i, b), f(i + 1, b), f(i + 1, a)]; m.quad(...(s > 0 ? q.reverse() : q), col); m.quad(...q.slice().reverse(), col); } } }
+}
 /** Walking person. White clothes take the instance colour. */
-/** `bare`: without shoes, for the inside of a temple. */
-export function walkerGeo(kind, bare) {
+/** `bare`: without shoes, for the inside of a temple. `face`: the player's or a friend's chosen face. */
+export function walkerGeo(kind, bare, face) {
   const m = new MB(false, true), sari = kind === 'sari', she = sari || kind === 'kurti', Y = rgb('#f2c14e'), GO = rgb('#f0c84a'), pants = rgb({ kurta: '#e6e0d2', kurti: '#f2c14e' }[kind] || '#2b3345'), arm = kind === 'shirt' ? SK : WH, half = kind === 'shirt', T = (rings, col, seg = 10, g) => m.tube(rings.map(([y, a, b, x = 0, z = 0]) => [y, a, b, x, z, col]), seg, g);
   if (sari) { T([[.05, .235, .25], [.075, .24, .255], [.3, .215, .225], [.6, .195, .19], [.8, .185, .165], [.95, .162, .125]], WH, 26, (a, j) => 1 + Math.cos(a * 11) * [.05, .05, .045, .03, .012, 0][j]); T([[.05, .242, .257], [.1, .24, .254]], GO, 26, (a) => 1 + Math.cos(a * 11) * .05); for (const s of [-1, 1]) { m.lw = [s, .86]; m.ball(s * .09, .045, .13, .045, .035, .12, SK, SK, 7, 5); } }
   else { for (const s of [-1, 1]) { m.lw = [s, .86]; const x = s * .095; T([[.085, .062, .066, x], [.13, .06, .064, x], [.3, .068, .076, x, -.006], [.47, .072, .078, x], [.62, .085, .092, x], [.78, .098, .108, s * .09], [.9, .09, .1, s * .085]], pants); if (bare) foot(m, x, 0, 0, s); else { m.ball(x, .052, .045, .052, .048, .135, DK, DK, 8, 6); m.ball(x, .06, -.035, .048, .058, .055, DK, DK, 8, 5); m.box(x, .004, .035, .078, .02, .2, rgb('#3a2c22')); } } m.lw = [0, 0]; T([[.78, .1, .09], [.84, .155, .112], [.92, .15, .105]], pants); }
   m.lw = [0, 0]; const y = .9, long = kind === 'kurta' || kind === 'kurti'; trunkOn(m, y, WH, { she, hem: long ? .28 : sari ? .0 : .07, fold: long });
-  if (half) { for (const [h, z] of [[.93, .11], [1.02, .105], [1.11, .11], [1.2, .117], [1.29, .114]]) m.ball(0, h, z, .008, .008, .006, DK, DK, 5, 3); for (const s of [-1, 1]) m.box(s * .03, 1.385, .055, .05, .035, .03, WH, s * .5); m.box(.085, 1.2, .108, .07, .075, .01, WH); } if (kind === 'kurta') m.box(0, 1.16, .112, .03, .24, .012, rgb('#8d8878'));
-  headOn(m, 1.43, she ? 2 : 1, { mo: kind === 'kurta' }); if (she) m.ball(0, 1.602, .118, .009, .009, .006, rgb('#b3201c'), rgb('#b3201c'), 5, 4);
+  if (half) { for (const [h, z] of [[.93, .11], [1.02, .105], [1.11, .11], [1.2, .117], [1.29, .114]]) m.ball(0, h, z, .008, .008, .006, DK, DK, 5, 3); for (const s of [-1, 1]) if (face) { m.quad([s * .004, 1.375, .098], [s * .06, 1.39, .082], [s * .066, 1.432, .03], [s * .012, 1.415, .072], WH); m.quad([s * .012, 1.415, .072], [s * .066, 1.432, .03], [s * .06, 1.39, .082], [s * .004, 1.375, .098], WH); } else m.box(s * .03, 1.385, .055, .05, .035, .03, WH, s * .5); m.box(.085, 1.2, .108, .07, .075, .01, WH); } if (kind === 'kurta') m.box(0, 1.16, .112, .03, .24, .012, rgb('#8d8878'));
+  if (face) faceOn(m, 1.43, face); else headOn(m, 1.43, she ? 2 : 1, { mo: kind === 'kurta' }); if (she && !face) m.ball(0, 1.602, .118, .009, .009, .006, rgb('#b3201c'), rgb('#b3201c'), 5, 4);
   if (sari) { const e = .012, st = (a, b, w, c) => m.quad([a[0] - w, a[1], a[2]], [a[0] + w, a[1], a[2]], [b[0] + w * .8, b[1], b[2]], [b[0] - w * .8, b[1], b[2]], c); st([-.09, .93, .128], [.03, 1.2, .134], .075, WH); st([.03, 1.2, .134], [.12, 1.385, .075 + e], .075, WH); st([-.0, .93, .13], [.115, 1.2, .132], .012, GO); m.box(.13, .72, -.115, .15, .68, .02, WH, 0, .8, 1); m.box(.13, .7, -.115, .152, .05, .024, GO); }
-  if (kind === 'kurti') { m.cyl(0, 1.02, -.15, .02, .5, HAIR, 6, 'y', .042); m.ball(0, 1.0, -.15, .034, .05, .034, Y, Y, 6, 4); for (const s of [-1, 1]) { m.box(s * .1, .92, .115, .08, .46, .03, Y, 0, .8, .6); m.box(s * .1, 1.37, .02, .08, .045, .18, Y); m.ball(s * .092, 1.51, .0, .014, .024, .014, rgb('#e8b53a'), rgb('#e8b53a'), 5, 4); } }
+  if (kind === 'kurti' && face) { scarf(m, 1.38, Y); } else if (kind === 'kurti') { { m.cyl(0, 1.02, -.15, .02, .5, HAIR, 6, 'y', .042); m.ball(0, 1.0, -.15, .034, .05, .034, Y, Y, 6, 4); } for (const s of [-1, 1]) { m.box(s * .1, .92, .115, .08, .46, .03, Y, 0, .8, .6); m.box(s * .1, 1.37, .02, .08, .045, .18, Y); m.ball(s * .092, 1.51, .0, .014, .024, .014, rgb('#e8b53a'), rgb('#e8b53a'), 5, 4); } }
   for (const s of [-1, 1]) { m.lw = [-s, 1.38]; const x = s * .215; T([[.84, .031, .034, x], [.95, .038, .042, x], [1.06, .042, .046, x], [1.1, .043, .046, x], [1.22, .049, .054, x], [1.34, .055, .062, s * .207]], arm, 9); m.ball(s * .195, 1.36, 0, .066, .056, .068, WH, WH, 8, 6); m.ball(x, .8, .004, .03, .062, .042, SK, SK, 7, 5); m.ball(x - s * .02, .81, .035, .014, .036, .016, SK, SK, 5, 4); if (half || sari) T([[half ? 1.15 : 1.2, .064, .07, x], [1.25, .062, .068, x], [1.35, .06, .066, s * .205]], WH, 9); if (sari) T([[.86, .038, .04, x], [.885, .038, .04, x]], GO, 9); }
   return m.geo();
 }

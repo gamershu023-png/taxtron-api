@@ -136,12 +136,25 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 
 ## Hero, homes and online saving
 
-- The player picks a male or female hero (बुधारू, सुकवारो) and can change the name. `store` key `hero` = `{ g, n }`.
+- The player picks a male or female hero (बुधारू, सुकवारो) and can change the name. `store` key `hero` = `{ g, n, f }`.
 - Each hero has a home in Raipur and a second one in Risali, on the Bhilai map (`Sites.home`). All four are made up and stand on open ground.
 - The rooms inside are in `src/inside.js`. They stand under the ground below the house, are built when somebody goes in and removed on the way out. While inside, the hero walks in `room` instead of the world (`P.w`).
 - Never move one onto a real house, and never mark a real private home or its address.
-- Saving online is optional. `api/_lib/game-save.js` keeps the name, hero, coins and vehicles in Firestore (`game_saves`) under the hash of a 12-character code. Only the server reads or writes it, so no Firebase rule is needed. The privacy page says what is kept: change both together.
+- Saving online is optional. `api/_lib/game-save.js` keeps the name, hero, face, coins and vehicles in Firestore (`game_saves`) under the hash of a 12-character code. Only the server reads or writes it, so no Firebase rule is needed. The privacy page says what is kept: change both together.
 - Coins have no value outside the game. A player can edit their own, so do not build a ranking or a prize on them.
+
+## Playing with friends
+
+- Two kinds of room, up to 6 players. Online: friends anywhere, by link (`?sang=CODE`) or code. Same Wi-Fi (`&wifi=1`): only addresses inside the home network are used (`homeOnly`), and rooms behind the same internet address are listed in the menu.
+- `src/room.js`: rooms, connections and messages. The phones are joined by WebRTC data channels in a star: everybody to the maker of the room, whose phone passes messages on. Everything received is checked (`state()`, `card()`), because it comes from someone else's phone. Raise `V` when the messages change.
+- `src/friends.js`: how friends are drawn (a `Player` without physics), names, marks. The menu, shouts and texts are in `main.js` under "playing with friends".
+- Server: `api/_lib/game-rooms.js` introduces the phones (`/api/game-room`), `api/_lib/game-relay.js` passes messages on over a WebSocket (`/api/game-relay`, region bom1) when a direct connection fails. Relay time costs about 2 US cents an hour while anybody uses it. `BELVOID_ROOMS_OFF=1` stops everything, `BELVOID_RELAY_OFF=1` only the relay. Tests: `tests/game-rooms.test.mjs`, `tests/game-relay.test.mjs`.
+- The room survives a map change: it is kept in `sessionStorage.sang`, the maker opens the same code again and the others come back by themselves.
+- Friends pass through each other and through traffic. No typed chat, no rooms with strangers, no photos: children play this. The privacy page says what is sent and kept: change both together.
+
+## Faces
+
+- `src/face.js`: skin, hair, moustache or beard, glasses, headwear and shirt, as seven digits in `hero.f`. Only the player and friends get this head; people in the street keep the light one in `people.js`.
 
 ## People and paint
 

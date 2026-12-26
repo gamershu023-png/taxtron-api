@@ -71,6 +71,8 @@ assert.ok(pass(req("/api/website-kit", { method: "POST" })), "the Website Kit sh
 assert.ok(!pass(req("/api/export-payment?action=labels", { method: "POST" })));
 assert.ok(pass(req("/api/count", { method: "POST" })), "visit totals are open");
 assert.ok(pass(req("/api/game-save", { method: "POST" })), "the Raipur game's online save is open");
+assert.ok(pass(req("/api/game-room", { method: "POST" })), "the Raipur game's rooms are open");
+assert.ok(pass(req("/api/game-relay", {})), "the Raipur game's relay is open");
 assert.equal(target(req("/numbers")), "/guard/numbers.html");
 assert.ok(!pass(req("/api/export-payment?action=dpdp", { method: "POST" })));
 for (const p of (await import("../scripts/build-guard.mjs")).DPDP_PAGES) assert.equal(target(req(p.path)), "/guard/" + p.file, p.path + " is routed");

@@ -18,7 +18,7 @@
 
 <div id="hud">
   <div id="tl"><canvas id="mini" data-do="map" role="button" aria-label="नक्सा"></canvas><div id="road"></div></div>
-  <div id="tr"><b id="cash">₹0</b><div class="row"><span class="chip">जगा <b id="found">0</b></span><span id="heat" title="Police"><i></i><i></i><i></i></span></div></div>
+  <div id="tr"><b id="cash">₹0</b><div class="row"><button id="sang" data-do="say" aria-label="संगवारी, Friends" hidden></button><span class="chip">जगा <b id="found">0</b></span><span id="heat" title="Police"><i></i><i></i><i></i></span></div></div>
   <div id="job" hidden><b></b><span></span></div>
   <div id="speed"><b id="kmh">0</b><span>km/h</span></div>
   <div id="tools">
@@ -35,6 +35,8 @@
       <button data-do="horn">हॉर्न</button><button data-do="exit">उतरव</button><button data-hold="hand">ड्रिफ्ट</button><button data-hold="brake" class="big">ब्रेक</button><button data-hold="gas" class="big go">रेस</button>
     </div>
   </div>
+  <div id="tags" aria-hidden="true"></div>
+  <div id="say" hidden></div>
   <canvas id="beat" aria-hidden="true"></canvas>
   <div id="metro" hidden></div>
   <div id="coach" hidden><b></b><span></span></div>
@@ -47,8 +49,10 @@
   <div class="card">
     <h1 class="brand"><svg class="logo " role="img" aria-label="रइपुरिहा: छत्तीसगढ़िया सफर"><use href="#logo"/></svg></h1>
     <p class="sub"><span data-me>बुधारू</span> संग DD नगर ले तेलीबांधा तक, असली सड़क म। अब धमतरी ले बिलासपुर तक सात जिला, गांव-गांव।<br><span lang="en">The Raipur driving game, on real roads from Gangrel dam to Bilaspur. Free, no download.</span></p>
+    <button class="foe" id="sangb" data-do="sang" hidden><b>संगवारी बलावत हे!</b><small>Your friend is calling. Tap to play together</small></button>
     <button class="foe" id="foe" data-do="job" hidden><b></b><small></small></button>
     <button class="main" data-do="free">सहर घूमव<small data-t="free">Free drive in Raipur</small></button>
+    <button class="mt sg" data-do="room"><b>संगवारी संग खेलव</b><small>Play with friends: online or on the same Wi-Fi</small></button>
     <p class="fine" id="app" hidden>पूरा स्क्रीन बर: ऊपर <b>⋮</b> या <b>…</b> ला दबावव अउ ब्राउज़र म खोलव। <span lang="en">For the full screen, tap ⋮ or … above and open this page in your browser.</span></p>
     <div class="areas" id="areas1"></div>
     <div class="jobs">
@@ -74,7 +78,7 @@
     <div class="two mts"><button class="mt" data-do="mouth"><b>खाल्हे के मेट्रो</b><small>From town to town, underground</small></button><button class="mt" data-do="metro"><b>ऊपर के मेट्रो</b><small>Above the road, all maps</small></button></div>
     <div class="two mts"><button class="mt rl" data-do="rail"><b>रेलगाड़ी</b><small>Trains on the real tracks</small></button><button class="mt bt" data-do="bullet"><b>बुलेट ट्रेन</b><small>Durg, Raipur, Bilaspur. Imagined</small></button></div>
     <button class="mt tm" data-do="temple"><b>मंदिर दर्शन</b><small>Go into a temple, one on every map</small></button>
-    <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
+    <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, face, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
     <a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a>
     <p class="fine"><a href="https://belvoid.com/raipur/about" target="_blank" rel="noopener" lang="en">About this game</a> · <a href="https://belvoid.com/raipur/hindi" target="_blank" rel="noopener" lang="hi">गेम के बारे में</a> · <a href="https://belvoid.com/raipur/places" target="_blank" rel="noopener" lang="en">All places</a></p>
     <p class="fine">A free game by <a href="https://belvoid.com" target="_blank" rel="noopener">Belvoid</a>. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps</a>, Google Open Buildings, Microsoft, <a href="https://esa-worldcover.org/" target="_blank" rel="noopener">ESA WorldCover 2021</a>. <span lang="en">Roads and building positions are real. Building heights, colours, shops, trees and the landmark models are approximate.</span></p>
@@ -84,6 +88,7 @@
   <div class="card">
     <h2>का करना हे?</h2>
     <button class="main" data-do="close">खेल चालू रखव</button>
+    <button class="mt sg" data-do="room"><b>संगवारी संग खेलव</b><small>Play with friends: online or on the same Wi-Fi</small></button>
     <div class="day"></div>
     <button id="quit" data-do="quit" hidden>काम छोड़व<small>Stop this job, drive free</small></button>
     <div class="areas" id="areas2"></div>
@@ -110,7 +115,7 @@
     <div class="two mts"><button class="mt rl" data-do="rail"><b>रेलगाड़ी</b><small>Trains on the real tracks</small></button><button class="mt bt" data-do="bullet"><b>बुलेट ट्रेन</b><small>Durg, Raipur, Bilaspur. Imagined</small></button></div>
     <button class="mt tm" data-do="temple"><b>मंदिर दर्शन</b><small>Go into a temple, one on every map</small></button>
     <button id="keep" class="mt" data-do="keep" hidden><b>फोन के स्क्रीन म रखव</b><small>Put the game on your home screen</small></button>
-    <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
+    <div class="two"><button data-do="hero"><b data-me>बुधारू</b><small>Hero, face, name, home</small></button><button data-do="home"><b>घर जावव</b><small>Go home</small></button></div>
     <div class="two"><button data-do="garage"><b>गैरेज</b><small>Buy, paint, tune</small></button><button data-do="photo"><b>फोटो</b><small>Take and share a picture</small></button><button data-do="radio"><b>रेडियो</b><small>Music on or off</small></button></div>
     <a class="wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp म संगवारी मन ला भेजव</a>
     <a class="home" href="https://belvoid.com/" target="_blank" rel="noopener"><b>belvoid.com</b><small>ए खेल बनइया के साइट. Home page of Belvoid</small></a>
@@ -121,15 +126,29 @@
   <div class="card"><div class="hd"><h2>गैरेज</h2><button class="x" data-do="close">बंद करव</button></div><div id="gar"></div></div>
 </section>
 <section class="panel" id="hero" hidden>
-  <div class="card"><div class="hd"><h2>तैं कोन?</h2><button class="x" data-do="close">बंद करव</button></div>
+  <div class="card"><div class="hd"><h2>तैं कोन?<small lang="en">Your hero and face</small></h2><button class="x" data-do="close">बंद करव</button></div>
     <div class="tabs he"><button data-do="he" data-v="m">बुधारू<small>Male hero</small></button><button data-do="he" data-v="f">सुकवारो<small>Female hero</small></button></div>
+    <div id="face"></div>
     <label class="nm">नाँव<small lang="en">Name. A nickname is best</small><input id="hname" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
     <button class="main" data-do="home">घर जावव<small>Go home</small></button>
     <div class="cl"><b>ऑनलाइन बचावव <small lang="en">Save online, only if you want</small></b>
       <div id="coff"><button data-do="cnew">बचावव<small>Save this game online</small></button><div class="row2"><input id="cin" placeholder="XXXX-XXXX-XXXX" maxlength="16" autocomplete="off" aria-label="Your code"><button data-do="cload">खोलव<small>Open with a code</small></button></div></div>
       <div id="con" hidden><p class="code" id="ccode"></p><p class="fine" lang="en">This code opens your game on another phone. Anyone who has it can open it too.</p><div class="two"><button data-do="ccopy">कॉपी करव<small>Copy the code</small></button><button data-do="cdel">मेटावव<small>Delete the online copy</small></button></div></div>
       <p class="fine" id="cmsg" role="status"></p>
-      <p class="fine" lang="en">Saved in Belvoid's Google Firebase: the name, the hero, coins and vehicles. No email, phone or location. Deleted after a year without play. The game works the same without it. <a href="https://belvoid.com/privacy#raipur-game" target="_blank" rel="noopener">Privacy</a></p>
+      <p class="fine" lang="en">Saved in Belvoid's Google Firebase: the name, the hero and face, coins and vehicles. No email, phone or location. Deleted after a year without play. The game works the same without it. <a href="https://belvoid.com/privacy#raipur-game" target="_blank" rel="noopener">Privacy</a></p>
+    </div>
+  </div>
+</section>
+<section class="panel" id="room" hidden>
+  <div class="card"><div class="hd"><h2>संगवारी संग खेलव<small lang="en">Play with friends</small></h2><button class="x" data-do="close">बंद करव</button></div>
+    <p class="msg" id="rmsg" role="status" hidden></p>
+    <div id="ron" hidden></div>
+    <div id="roff">
+      <label class="nm">तोर नाँव<small lang="en">Your name, friends see it. A nickname is best</small><input id="rname" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+      <div class="cl"><b>1. ऑनलाइन <small lang="en">Friends anywhere, through our server</small></b><button data-do="mk" data-v="0">खोली बनावव<small>Make a room, then send the link on WhatsApp</small></button></div>
+      <div class="cl"><b>2. एके वाई-फाई <small lang="en">Same Wi-Fi or hotspot, phone to phone</small></b><button data-do="mk" data-v="1">खोली बनावव<small>Make a room for this Wi-Fi. It shows up on the other phones here</small></button><div id="rnear"></div><button class="plain" data-do="near">फेर खोजव<small>Look for rooms on this Wi-Fi</small></button></div>
+      <div class="cl"><b>कोड हे? <small lang="en">Got a code?</small></b><div class="row2"><input id="rcode" placeholder="ABC234" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button data-do="rjoin">जावव<small>Join</small></button></div></div>
+      <p class="fine" lang="en">Up to 6 players, each on any map. No typed chat, only ready-made shouts. Give the code only to people you know. While you play together, your name, face and place in the game go to your friends, and the phones see each other's internet address. <a href="https://belvoid.com/privacy#raipur-game" target="_blank" rel="noopener">Privacy</a></p>
     </div>
   </div>
 </section>
