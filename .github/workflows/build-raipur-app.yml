@@ -10,12 +10,17 @@ on:
       - ".github/workflows/build-raipur-app.yml"
 
 permissions:
-  contents: read
+  contents: write # for the draft release that holds the files; a draft is seen only by people who can write to the repository
+
+concurrency:
+  group: raipur-app
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      draft: ${{ steps.draft.outputs.id }}
     defaults:
       run:
         working-directory: raipur-game/android
@@ -40,6 +45,18 @@ jobs:
           name: raipur-app-unsigned
           path: raipur-game/android/out
           retention-days: 14
+      - name: Put the files into the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft and .name == "Raipur game app, test build")][0].id // empty')
+          [ -z "$id" ] || gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -F draft=true -f name="Raipur game app, test build" -f tag_name="raipur-app-test" -f target_commitish="$GITHUB_SHA" -f body="Unsigned files of run $GITHUB_RUN_ID. Keep this a draft." --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          tar czf raipur-app.tgz -C raipur-game/android/out .
+          curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/gzip" --data-binary @raipur-app.tgz "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=raipur-app.tgz" > /dev/null
+        id: draft
 
   try:
     needs: build
@@ -56,6 +73,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Open the app on an emulator
+        timeout-minutes: 15
         run: bash raipur-game/android/try.sh app shots
       - uses: actions/upload-artifact@v4
         if: always()
@@ -63,3 +81,10 @@ jobs:
           name: raipur-app-pictures
           path: shots
           retention-days: 14
+      - name: Put the pictures into the draft release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf shots.tgz shots
+          curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/gzip" --data-binary @shots.tgz "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/${{ needs.build.outputs.draft }}/assets?name=shots.tgz" > /dev/null

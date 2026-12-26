@@ -6,6 +6,8 @@ import { cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:f
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brotliCompressSync, constants } from 'node:zlib';
+import { DISTRICTS, REGIONS } from './src/places.js';
 import { GAME, GAME_LD } from '../scripts/raipur-pages.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), alone = process.argv[2], out = alone || join(here, '../guard/raipur'), base = alone ? './' : '/guard/raipur/';
 mkdirSync(join(out, 'fonts'), { recursive: true });
@@ -24,8 +26,12 @@ const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest(
 writeFileSync(join(out, 'game.css'), readFileSync(join(out, 'game.css'), 'utf8').replace(/fonts\/baloo-\w+\.woff2/g, (f) => `${f}?v=${v(f)}`)); // so that a phone keeps the letters and doesn't ask for them on every visit
 const dv = createHash('sha256').update([...['', ...MAPS.map((d) => d + '/')].flatMap((d) => DATA.map((f) => v(d + f))), ...PIC.map(v), v('world.json')].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
 let html = readFileSync(join(here, 'src/index.html'), 'utf8').replace('data-base="./"', `data-base="${base}" data-v="${dv}" data-game="game.js?v=${v('game.js')}"`).replace('<link rel="stylesheet"', `<link rel="preload" as="fetch" crossorigin href="${base}game.js?v=${v('game.js')}">\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./boot.js', `${base}boot.js?v=${v('boot.js')}`).replace('./again.js', `${base}again.js?v=${v('again.js')}`);
+if (!alone) { // for the Android app: every district, its maps and about how much each one takes to download
+  const list = DISTRICTS.map(([hi, en, l]) => [hi, en, l.map((id) => [id, REGIONS[id].hi, REGIONS[id].en, DATA.reduce((n, f) => n + brotliCompressSync(readFileSync(join(out, REGIONS[id].dir, f)), { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length, 0)])]);
+  await pack('app.js', 'app.js', { MAPS: JSON.stringify(list) });
+}
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
-  for (const f of ['og.jpg', 'icon-192.png', 'icon-512.png', 'icon-mask-512.png', 'app.webmanifest']) cpSync(join(here, 'src', f), join(out, f));
+  for (const f of ['og.jpg', 'icon-192.png', 'icon-512.png', 'icon-mask-512.png', 'app.webmanifest', 'sw.js', 'assetlinks.json']) cpSync(join(here, 'src', f), join(out, f));
   html = html.replace(/<title>.*?<\/title>/, `<title>${GAME.title}</title>`).replace(/(<meta name="description" content=")[^"]*/, `$1${GAME.description}`).replace(/<meta name="claude:search"[^>]*>\n/, '').replace('</head>', `<link rel="canonical" href="https://belvoid.com/raipur">
 <link rel="icon" type="image/png" href="/guard/raipur/icon-192.png?v=${v('icon-192.png')}">
 <link rel="apple-touch-icon" href="/guard/raipur/icon-192.png?v=${v('icon-192.png')}">
@@ -36,6 +42,6 @@ if (!alone) { // the site's own copy: link preview, canonical address and the co
 <meta property="og:image" content="https://belvoid.com/guard/raipur/og.jpg?v=${v('og.jpg')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...GAME_LD })}</script>
-</head>`).replace('</body>', '<script src="/guard/site.js" defer></script>\n</body>');
+</head>`).replace('</body>', `<script src="/guard/raipur/app.js?v=${v('app.js')}" defer></script>\n<script src="/guard/site.js" defer></script>\n</body>`);
 }
 writeFileSync(join(out, 'index.html'), html);
