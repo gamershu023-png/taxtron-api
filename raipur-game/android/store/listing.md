@@ -1,6 +1,6 @@
 # Google Play: texts and answers
 
-Checked against Google's pages on 26 December 2026. Pictures of the game are taken again just before the release, so that they show the look of that day.
+Checked against Google's pages on 26 December 2026. Pictures of the game, made on 26 December 2026 with the look of the app on a strong phone, are in `pictures/`; take them again when the look changes much.
 
 ## Store page
 
@@ -8,7 +8,7 @@ Checked against Google's pages on 26 December 2026. Pictures of the game are tak
 - **Short description** (80 at most): `Drive real roads of Raipur, Durg, Bilaspur and villages. Free, in Chhattisgarhi.`
 - **Category**: Game, Racing. **Email**: bliss@belvoid.com. **Website**: https://belvoid.com/raipur
 - **Privacy policy**: https://belvoid.com/privacy#raipur-game
-- **Pictures**: `icon-512.png`, `feature-1024x500.png`, 4 to 8 sideways pictures of 1920 x 1080
+- **Pictures**: `icon-512.png`, `feature-1024x500.png`, the six in `pictures/` (1920 x 1080)
 
 Full description:
 
