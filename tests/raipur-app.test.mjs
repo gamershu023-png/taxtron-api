@@ -11,6 +11,7 @@ const links = JSON.parse(read("guard/raipur/assetlinks.json"))[0].target, gradle
 assert.ok(gradle.includes(`applicationId '${links.package_name}'`)); for (const f of links.sha256_cert_fingerprints) assert.match(f, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
 assert.ok(JSON.parse(read("vercel.json")).headers.some((h) => h.source === "/guard/raipur/sw.js" && h.headers.some((x) => x.key === "Service-Worker-Allowed" && x.value === "/raipur")), "sw.js may look after /raipur");
 // Every district of the game is offered for download, and the files are named the way sw.js keeps them.
-const { DISTRICTS } = await import("../raipur-game/src/places.js"), built = read("guard/raipur/app.js"); for (const d of DISTRICTS) for (const id of d[2]) assert.ok(built.includes(`"${id}"`), `${id} is missing in guard/raipur/app.js: node raipur-game/build.mjs`);
+const { DISTRICTS, DIVISIONS, divOf } = await import("../raipur-game/src/places.js"), built = read("guard/raipur/app.js"); for (const d of DISTRICTS) for (const id of d[2]) assert.ok(built.includes(`"${id}"`), `${id} is missing in guard/raipur/app.js: node raipur-game/build.mjs`);
+for (const d of DISTRICTS) assert.ok(DIVISIONS[divOf(d)], `${d[1]} has no division, so the app would not list it`);
 assert.match(read("raipur-game/src/sw.js"), /NAME = 'raipur-1'/); assert.match(app, /caches\.open\('raipur-1'\)/);
 console.log("raipur app: all passed");

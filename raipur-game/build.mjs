@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { DISTRICTS, REGIONS } from './src/places.js';
+import { DISTRICTS, DIVISIONS, REGIONS, divOf } from './src/places.js';
 import { GAME, GAME_LD } from '../scripts/raipur-pages.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), alone = process.argv[2], out = alone || join(here, '../guard/raipur'), base = alone ? './' : '/guard/raipur/';
 mkdirSync(join(out, 'fonts'), { recursive: true });
@@ -27,8 +27,8 @@ writeFileSync(join(out, 'game.css'), readFileSync(join(out, 'game.css'), 'utf8')
 const dv = createHash('sha256').update([...['', ...MAPS.map((d) => d + '/')].flatMap((d) => DATA.map((f) => v(d + f))), ...PIC.map(v), v('world.json')].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
 let html = readFileSync(join(here, 'src/index.html'), 'utf8').replaceAll('{{districts}}', DISTRICTS.length).replaceAll('{{maps}}', MAPS.length + 1).replace('data-base="./"', `data-base="${base}" data-v="${dv}" data-game="game.js?v=${v('game.js')}"`).replace('<link rel="stylesheet"', `<link rel="preload" as="fetch" crossorigin href="${base}game.js?v=${v('game.js')}">\n<link rel="stylesheet"`).replace('./game.css', `${base}game.css?v=${v('game.css')}`).replace('./boot.js', `${base}boot.js?v=${v('boot.js')}`).replace('./again.js', `${base}again.js?v=${v('again.js')}`);
 if (!alone) { // for the Android app: every district, its maps and about how much each one takes to download
-  const list = DISTRICTS.map(([hi, en, l]) => [hi, en, l.map((id) => [id, REGIONS[id].hi, REGIONS[id].en, DATA.reduce((n, f) => n + brotliCompressSync(readFileSync(join(out, REGIONS[id].dir, f)), { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length, 0)])]);
-  await pack('app.js', 'app.js', { MAPS: JSON.stringify(list) });
+  const list = DISTRICTS.map((d) => [d[0], d[1], d[2].map((id) => [id, REGIONS[id].hi, REGIONS[id].en, DATA.reduce((n, f) => n + brotliCompressSync(readFileSync(join(out, REGIONS[id].dir, f)), { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length, 0)]), divOf(d)]);
+  await pack('app.js', 'app.js', { MAPS: JSON.stringify(list), DIVS: JSON.stringify(DIVISIONS) });
 }
 if (!alone) { // the site's own copy: link preview, canonical address and the cookie-free visit counter
   for (const f of ['og.jpg', 'icon-192.png', 'icon-512.png', 'icon-mask-512.png', 'app.webmanifest', 'sw.js', 'assetlinks.json']) cpSync(join(here, 'src', f), join(out, f));
