@@ -24,7 +24,7 @@ r bbst|बागबाहरा टेसन|Bagbahra Station|82.3838,21.0465|bg
 g sirpur|सिरपुर पर्यटक आवास|Tourist rest house, Sirpur|82.1917,21.3400
 T bagb|बागबाहरा|Bagbahra|82.3864,21.0474
 T koma|कोमाखान|Komakhan|82.4433,20.9460
-V तुमगांव,Tumgaon,82.1234,21.1926;पटेवा,Patewa,82.2692,21.2217;झलप,Jhalap,82.3761,21.2038;घोड़ारी,Ghodari,82.0248,21.1667;खरोरा,Kharora,82.0758,21.1148;छिंदौली,Chhindoali,82.3340,21.2195;कसेकेरा,Kasekera,82.4166,20.9701;नर्रा,Narra,82.4812,20.9095;बोईरगांव,Boirgaon,82.3000,21.0799;खुसरूपाली,Khusrupali,82.3652,21.1357;रूमेकेल,Rumekel,82.3136,21.2674
+V तुमगांव,Tumgaon,82.1234,21.1926;पटेवा,Patewa,82.2692,21.2217;झलप,Jhalap,82.3761,21.2038;घोड़ारी,Ghodari,82.0248,21.1667;खरोरा,Kharora,82.0758,21.1148;छिंदौली,Chhindoali,82.3340,21.2195;कसेकेरा,Kasekera,82.4166,20.9701;बोईरगांव,Boirgaon,82.3000,21.0799;खुसरूपाली,Khusrupali,82.3652,21.1357;रूमेकेल,Rumekel,82.3136,21.2674
 ~ stn bus mahama ramj shastri`, `
 @pithora|pt|पिथौरा-सांकरा|Pithora and Sankra
 x chowk|पिथौरा चौक|Pithora Chowk|82.5157,21.2531
@@ -622,4 +622,212 @@ l sabari|सबरी नदी घाट, कोंटा|Sabari river bank, Ko
 T dorna|दोरनापाल|Dornapal|81.5085,18.1542
 V दुब्बाटोटा,Dubbatota,81.4988,18.2048;पोलमपल्ली,Polampalli,81.3916,18.1908
 ~ dorna hosp mata navod`] },
+{ hi: 'सरगुजा जिला', en: 'Surguja district', div: 4, net: 1, maps: [`
+@ambikapur|am|अंबिकापुर-उदयपुर|Ambikapur, Lakhanpur and Udaipur
+x ghadi|घड़ी चौक|Ghadi Chowk, Ambikapur (spot guessed)|83.19329,23.12271
+b bus|अंबिकापुर बस स्टैंड|Ambikapur Bus Stand (spot guessed)|83.1845,23.1245|रइपुर,बिलासपुर;मैनपाट,जशपुर
+h hosp|जिला अस्पताल|District Hospital, Ambikapur|83.1932,23.1100
+c med|मेडिकल कॉलेज|Government Medical College, Ambikapur|83.1898,23.1042
+c univ|संत गहिरा गुरु विश्वविद्यालय|Sant Gahira Guru University, Ambikapur|83.1928,23.1123
+c pg|पीजी कॉलेज|Government PG College, Ambikapur (spot guessed)|83.1788,23.1332
+s multi|मल्टीपरपज स्कूल|Multipurpose Higher Secondary School, Ambikapur|83.1996,23.1271
+t mahama|महामाया मंदिर, अंबिकापुर|Mahamaya Mandir, Ambikapur (spot guessed)|83.2085,23.1310|devi,red,1,bilai|सरगुजा राजघराना के कुलदेवी~The goddess of the old rulers of Surguja;;अंबिकापुर के नांव माता अंबिका ले परिस~Ambikapur is named after the goddess Ambika
+t samla|समलाया मंदिर|Maa Samlaya Mandir, Ambikapur|83.2025,23.1210|devi,paint,.7
+t shiv|शिव मंदिर, देवगढ़|Shiv temple, Devgarh (spot guessed)|83.0480,22.8990|linga,stone,.9,ruin|रेण नदी के तीर म जुन्ना मंदिर मन के खंडहर~Ruins of old temples on the bank of the Rihand
+t ram|राम मंदिर, रामगढ़|Ram Mandir, Ramgarh hill (spot guessed)|82.9150,22.8930|ram,stone,.7,hill|कहिथें के श्री राम वनवास म इहां रुकिन~People say Shri Ram stayed here during his exile
+k sita|सीताबेंगरा गुफा|Sitabengra cave, an old rock theatre, Ramgarh (spot guessed)|82.9230,22.8990
+l ghung|घुनघुट्टा बांध|Ghunghutta Dam|83.22096,23.0277
+g gandhi|गांधी स्टेडियम|Gandhi Stadium, Ambikapur|83.1882,23.1296
+g kala|कला केंद्र|Kala Kendra park, Ambikapur|83.1879,23.1269
+T lakhan|लखनपुर|Lakhanpur|83.0445,22.9805
+T udai|उदयपुर|Udaipur|82.9440,22.9095
+V साकालो,Sakalo,83.2380,23.1755;सरगवां,Sargawan,83.1911,23.1484;बिशुनपुर,Bishunpur,83.1659,23.1206;पर्सापाली,Parsapali,83.2138,23.1009;कांठी,Kanthi,83.2100,23.0723;सिंगीटाना,Singitana,83.0995,23.0542;जमडीह,Jamdih,82.9377,23.0351;गुमगा,Gumga,82.8372,22.8828;रुखपुर,Rukhpur,83.2316,23.2067
+~ ghadi bus multi gandhi pg`, `
+@mainpat|mp|मैनपाट-सीतापुर|Mainpat and Sitapur
+x kamlesh|कमलेश्वरपुर|Kamleshwarpur, Mainpat|83.2902,22.8289
+b bus|सीतापुर बस स्टैंड|Sitapur Bus Stand (spot guessed)|83.4950,22.7800|अंबिकापुर,मैनपाट;पत्थलगांव,रायगढ़
+h hosp|सीतापुर अस्पताल|Hospital, Sitapur (spot guessed)|83.4935,22.7815
+s indira|इंदिरा स्कूल, सीतापुर|Indira Gandhi Memorial Higher Secondary School, Sitapur|83.4946,22.7836
+t mangrel|मंगरैलगढ़ देवी|Mangrelgarh Devi Mandir, near Sitapur|83.5241,22.8017|devi,red,.9
+t shiv|शिव मंदिर, सीतापुर|Shiv Mandir, Sitapur (spot guessed)|83.4975,22.7780|linga,white,.6
+x math|बौद्ध मठ, मैनपाट|Buddhist monastery of the Tibetan settlers, Mainpat (spot guessed)|83.2960,22.8230
+f tiger|टाइगर प्वाइंट झरना|Tiger Point Waterfall, Mainpat|83.3135,22.8234
+l ulta|उल्टा पानी|Ulta Pani, water that seems to flow uphill (spot guessed)|83.3450,22.7900
+w mehta|मेहता प्वाइंट|Mehta Point, Mainpat (spot guessed)|83.2750,22.8400
+T sitapur|सीतापुर|Sitapur|83.4951,22.7785
+T batauli|बतौली|Batauli|83.4204,22.9694
+T lundra|लुंड्रा|Lundra|83.4074,23.1239
+V धौरपुर,Dhaurpur,83.4371,23.1982;मंगारी,Mangari,83.4582,22.9064;गुतुरमा,Guturma,83.4700,22.6798;राधापुर,Radhapur,83.4776,22.7406;उदुमकेला,Udumkela,83.4122,22.8524;कुंजारा,Kunjara,83.4700,23.0207;पंडरिया,Pandaria,83.3623,23.0327;डुमरडीह,Dumardih,83.5070,23.1666
+~ sitapur bus indira shiv`] },
+{ hi: 'सूरजपुर जिला', en: 'Surajpur district', div: 4, net: 1, maps: [`
+@surajpur|sj|सूरजपुर-बिश्रामपुर|Surajpur and Bishrampur
+x chowk|सूरजपुर चौक|Surajpur Chowk|82.8682,23.2139
+b bus|बिश्रामपुर बस स्टैंड|Bishrampur Bus Stand|82.9674,23.1853|अंबिकापुर,बैकुंठपुर;सूरजपुर,प्रतापपुर
+r stn|सूरजपुर रोड टेसन|Surajpur Road Station|82.8805,23.2895|srjr
+h hosp|जिला अस्पताल|District Hospital, Surajpur|82.8804,23.2098
+s gov|गोविंद स्कूल|Saraswati Shishu Mandir school, Surajpur|82.8342,23.2161
+s gurukul|गुरुकुल स्कूल|Gurukul Higher Secondary School, Bishrampur|82.9692,23.1790
+t kudar|कुदरगढ़ी माता|Kudargarhi Mata, Kudargarh|82.8447,23.3831|devi,red,1,hill|पहाड़ी के चोटी म, चइत नवरात म बड़का मेला~On top of the hill, with a great fair in the Navratri of Chait
+t mahama|महामाया मंदिर, सूरजपुर|Mahamaya Mandir, Surajpur|82.8586,23.1845|devi,white,.8
+t shyam|श्याम मंदिर|Shree Shyam Mandir, Surajpur|82.8684,23.2096|krishna,paint,.6
+t panch|पंचमुखी हनुमान मंदिर|Panchmukhi Hanuman Mandir, Bishrampur|82.9663,23.1830|ram,red,.6
+t gayat|गायत्री मंदिर, सलका|Gayatri Mandir, Salka|82.9346,23.3715|devi,white,.6
+t mahak|महाकाल भैरव मंदिर|Mahakal Bhairav Mandir, Bhaiyathan|82.8519,23.3962|linga,red,.7
+t jamdi|जुन्ना शिव मंदिर, जमड़ी|Old Shiv temple, Jamdi|82.8333,23.3935|linga,stone,.7,ruin
+t saras|सारासोर|Sarasor temple on the Mahan river (spot guessed)|83.0200,23.3700|ram,stone,.7|महान नदी के मंझ म~On a rock in the Mahan river
+l kena|केनापारा|Kenapara, a lake with boats in an old coal mine|83.0142,23.1614
+f bagdher|बघधेर झरना|Bagdher Falls, near Premnagar|82.6963,22.9935
+g ekta|एकता स्टेडियम|Ekta Stadium, Bishrampur|82.9629,23.1899
+r bstn|बिश्रामपुर टेसन|Bishrampur Station|82.9825,23.1792|bspr
+r astn|अंबिकापुर टेसन|Ambikapur Station|83.1440,23.1368|abkp
+T bish|बिश्रामपुर|Bishrampur|82.9688,23.1870
+T prem|प्रेमनगर|Premnagar|82.7000,22.9625
+T raman|रामानुजनगर|Ramanujnagar|82.7193,23.1482
+T bhaiya|भैयाथान|Bhaiyathan|82.8500,23.3925
+V पचिरा,Pachira,82.9165,23.1987;जयनगर,Jainagar,82.9928,23.1708;लटोरी,Latori,83.1026,23.2214;कर्रवां,Karwan,83.0642,23.2375;पत्रापारा,Patrapara,82.8409,23.2389;देवनगर,Deonagar,82.7806,23.2254;तेजपुर,Tejpur,82.7053,23.2353;सोनपुर,Sonpur,82.7832,23.3082;बंजा,Banja,82.8072,23.3272;बड़सरा,Badsara,82.7667,23.3513;भटगांव,Bhatgaon,82.9997,23.3567;उमेश्वरपुर,Umeshwarpur,82.7962,23.0243;श्रीनगर,Shrinagar,82.7300,23.1589;जरही,Jarhi,83.0360,23.3656
+~ chowk shyam hosp gov mahama`, `
+@pratappur|pp|प्रतापपुर-ओड़गी|Pratappur and Odgi
+x chowk|प्रतापपुर चौक|Pratappur Chowk|83.2097,23.4851
+b bus|प्रतापपुर बस स्टैंड|Pratappur Bus Stand (spot guessed)|83.2110,23.4827|अंबिकापुर,सूरजपुर;वाड्रफनगर,बनारस
+h hosp|प्रतापपुर अस्पताल|Hospital, Pratappur (spot guessed)|83.2080,23.4815
+c kalidas|कालिदास कॉलेज|Kalidas College, Pratappur|83.2156,23.4861
+c odgi|ओड़गी कॉलेज|Government College, Odgi|82.8047,23.4781
+t shivpur|शिव मंदिर, शिवपुर|Shivpur Shiv temple|83.2569,23.4759|linga,white,1|पहाड़ी ले आवत पानी बारो महीना शिवलिंग ऊपर गिरथे~Water from the hill falls on the Shivling all year
+t mahama|महामाया मंदिर, प्रतापपुर|Mahamaya Mandir, Pratappur|83.2075,23.4875|devi,red,.8
+t krish|कृष्ण मंदिर|Krishna Mandir, Pratappur|83.2088,23.4895|krishna,white,.6
+t shakti|शिव शक्ति मंदिर|Shiv Shakti Mandir, north of Pratappur|83.1445,23.6647|linga,paint,.6
+f rakas|रकसगंडा झरना|Rakasganda Waterfall on the Rihand|82.7391,23.8850
+f jhar|झरना|Waterfall west of Pratappur|83.0361,23.4675
+w tamor|तमोर पिंगला अभयारण्य|Tamor Pingla wildlife sanctuary|83.0406,23.7079
+T odgi|ओड़गी|Odgi|82.8055,23.4795
+V मायापुर,Mayapur,83.1885,23.5258;पोंडी,Pondi,83.1198,23.4694;गोवर्धनपुर,Govardhanpur,83.1906,23.6560;रमकोला,Ramkola,82.9844,23.6614;खैराडीह,Khairadih,83.3093,23.5053;नवाडीह,Nawadih,83.1439,23.5757;मोहरसोप,Moharsop,82.6941,23.7083;बिहारपुर,Biharpur,82.6912,23.8608
+~ chowk bus krish kalidas`] },
+{ hi: 'कोरिया जिला', en: 'Koriya district', div: 4, net: 1, maps: [`
+@baikunthpur|bk|बैकुंठपुर-सोनहत|Baikunthpur and Sonhat
+x chowk|बैकुंठपुर चौक|Baikunthpur Chowk|82.5600,23.2649
+r stn|बैकुंठपुर रोड टेसन|Baikunthpur Road Station|82.5293,23.3168|bkpr
+b bus|बैकुंठपुर बस स्टैंड|Baikunthpur Bus Stand (spot guessed)|82.5590,23.2675|मनेंद्रगढ़,चिरमिरी;सूरजपुर,अंबिकापुर
+h hosp|जिला अस्पताल|District Hospital, Baikunthpur|82.5647,23.2600
+c girls|कन्या पीजी कॉलेज|Girls PG College, Baikunthpur|82.5539,23.2758
+c sonc|नवीन कॉलेज, सोनहत|Government Naveen College, Sonhat|82.5265,23.4837
+p mahal|कोरिया महल|Korea Palace, Baikunthpur|82.55974,23.25948
+t jagan|जगन्नाथ मंदिर, चिरमिरी|Jagannath Mandir, Podi, Chirmiri|82.3432,23.2331|jag,stone,.9,pil|पुरी के मंदिर जइसन बनाय हे~Built after the temple of Puri
+t prem|प्रेमाबाग शिव मंदिर|Premabag Shiv Mandir, Baikunthpur|82.5689,23.2627|linga,white,1
+t hanu|हनुमान मंदिर|Hanuman Mandir, Baikunthpur|82.5605,23.2622|ram,red,.5
+t hanu2|हनुमान मंदिर, चरचा|Hanuman Mandir, Churcha|82.5293,23.3311|ram,red,.6
+f gaur|गौरघाट झरना|Gaurghat Waterfall, near Sonhat|82.5272,23.4696
+l jhumka|झुमका बांध|Jhumka Dam, Baikunthpur (spot guessed)|82.5420,23.2560
+w guru|गुरु घासीदास राष्ट्रीय उद्यान|Guru Ghasidas National Park, Ramgarh gate|82.4232,23.6661
+r kstn|कटोरा टेसन|Katora Station|82.6806,23.3078|ktra
+T sonhat|सोनहत|Sonhat|82.5180,23.4790
+T patna|पटना|Patna, Koriya|82.6680,23.3035
+V नगर,Nagar,82.4539,23.3133;कुड़ेली,Kudeli,82.6747,23.2392;तेजपुर,Tejpur,82.6582,23.2193;रनई,Ranai,82.7014,23.2804;कटगोड़ी,Katgodi,82.5296,23.3757;सारा,Sara,82.4427,23.2607;मोदीपारा,Modipara,82.5622,23.2138;रजौली,Rajauli,82.4543,23.4646;अकलासरई,Aklasarai,82.3915,23.4363;भैंसवार,Bhaiswar,82.4751,23.4661
+~ chowk mahal hosp prem`] },
+{ hi: 'मनेंद्रगढ़-चिरमिरी-भरतपुर जिला', en: 'Manendragarh-Chirmiri-Bharatpur', div: 4, net: 1, maps: [`
+@manendragarh|mg|मनेंद्रगढ़-चिरमिरी|Manendragarh and Chirmiri
+x chowk|मनेंद्रगढ़ चौक|Manendragarh Chowk|82.2036,23.2167
+r stn|मनेंद्रगढ़ टेसन|Manendragarh Station|82.1978,23.2195|mdgr
+b bus|मनेंद्रगढ़ बस स्टैंड|Manendragarh Bus Stand (spot guessed)|82.2075,23.2170|चिरमिरी,बैकुंठपुर;जनकपुर,अनूपपुर
+h hosp|मनेंद्रगढ़ अस्पताल|Hospital, Manendragarh (spot guessed)|82.2020,23.2130
+c vive|विवेकानंद पीजी कॉलेज|Government Vivekanand PG College, Manendragarh|82.1993,23.2056
+c lahiri|लाहिड़ी पीजी कॉलेज|Government Lahiri PG College, Chirmiri|82.3523,23.1785
+t siddh|सिद्ध बाबा धाम|Siddh Baba Dham, on the hill (spot guessed)|82.2230,23.2350|linga,white,.9,hill|मनेंद्रगढ़ तीर पहाड़ी म, चारों मुड़ा जंगल~On a hill beside Manendragarh, with forest all round
+t kali|काली मंदिर, चिरमिरी|Kali Mata Mandir, Chirmiri|82.3530,23.1881|kali,red,.7
+t kali2|काली मंदिर, मनेंद्रगढ़|Kali Mandir, Manendragarh|82.1991,23.2155|kali,red,.6
+t ram|राम मंदिर|Ram Mandir, Manendragarh|82.2022,23.2185|ram,white,.6
+t gorakh|गोरखनाथ मंदिर|Gorakhnath Mandir, Chirmiri|82.3626,23.1654|linga,paint,.6
+t shiv|शिव मंदिर|Shiv Mandir, east of Manendragarh|82.2461,23.2697|linga,white,.6
+f amrit|अमृतधारा झरना|Amritdhara Waterfall on the Hasdeo|82.3219,23.3328
+k fossil|फॉसिल पार्क|Marine fossil park, Manendragarh (spot guessed)|82.2170,23.2080
+m khadan|कोइला खदान, चिरमिरी|Coal mine, Chirmiri|82.3392,23.1737
+g stad|गांधी स्टेडियम|Gandhi Stadium, Chirmiri|82.3458,23.1858
+r cstn|चिरमिरी टेसन|Chirmiri Station|82.3498,23.1898|chrm
+r bstn|बोरीडांड़ जंक्शन|Boridand Junction|82.1779,23.2673|brnd
+T chir|चिरमिरी|Chirmiri|82.3532,23.1935
+T khadg|खड़गवां|Khadgawan|82.3843,23.1016
+T kelhari|केल्हारी|Kelhari|82.0475,23.4122
+V नागपुर,Nagpur,82.3520,23.2905;नई लेदरी,Nai Ledri,82.1945,23.1768;खोंगापानी,Khongapani,82.1594,23.1976;चैनपुर,Chainpur,82.2155,23.2264;कुरासिया,Kurasia,82.3654,23.1702;बरतुंगा,Bartunga,82.3327,23.1649;बंजारीडांड़,Banjaridand,82.4486,23.1833;चिरमी,Chirmi,82.5478,23.1083;दुगला,Dugla,82.0758,23.4186;बिहारपुर,Biharpur,82.2944,23.3940
+~ chowk ram hosp vive kali2`, `
+@janakpur|jk|जनकपुर-भरतपुर|Janakpur and Bharatpur
+x chowk|जनकपुर चौक|Janakpur Chowk|81.7916,23.7156
+b bus|जनकपुर बस स्टैंड|Janakpur Bus Stand (spot guessed)|81.7907,23.7185|मनेंद्रगढ़,बैकुंठपुर;शहडोल,सीधी
+h hosp|जनकपुर अस्पताल|Hospital, Janakpur (spot guessed)|81.7935,23.7135
+s saras|सरस्वती स्कूल|Saraswati Shishu Mandir school, Janakpur|81.7894,23.7158
+s madi|माड़ीसरई स्कूल|Higher Secondary School, Madisarai|81.6836,23.8419
+t shiv|शिव मंदिर, जनकपुर|Shiv Mandir, Janakpur|81.7906,23.7139|linga,white,.8
+t sita|सीतामढ़ी हरचौका|Sitamarhi Harchauka rock temple (spot guessed)|81.6950,23.8500|ram,stone,.9,ruin|कहिथें के वनवास म श्री राम छत्तीसगढ़ म सबले पहिली इहां आइन~People say this was the first place in Chhattisgarh that Shri Ram reached in his exile;;पथरा काट के बनाय कोठरी~Rooms cut into the rock
+w sanjay|संजय राष्ट्रीय उद्यान|Guru Ghasidas forest, west side|82.0191,23.7781
+T bharat|भरतपुर|Bharatpur|81.7773,23.7339
+V बहरासी,Bahrasi,81.8492,23.6206;कंजिया,Kanjia,81.6642,23.6469;जरडोल,Jardol,81.7644,23.7003;अकतवार,Aktwar,81.8956,23.7345;डोमहरा,Domhara,81.7440,23.7937;तिलौली,Tilauli,82.0108,23.7490
+~ chowk bus saras shiv`] },
+{ hi: 'बलरामपुर-रामानुजगंज जिला', en: 'Balrampur-Ramanujganj', div: 4, net: 1, maps: [`
+@balrampur|bl|बलरामपुर-रामानुजगंज|Balrampur, Ramanujganj and Kusmi
+x chowk|बलरामपुर चौक|Balrampur Chowk|83.6191,23.6090
+b bus|बलरामपुर बस स्टैंड|Balrampur Bus Stand (spot guessed)|83.6170,23.6115|अंबिकापुर,राजपुर;रामानुजगंज,कुसमी
+h hosp|जिला अस्पताल|District Hospital, Balrampur (spot guessed)|83.6225,23.6125
+c larang|लरंगसाय पीजी कॉलेज|Government Larangsai PG College, Ramanujganj|83.6932,23.8147
+s saras|सरस्वती स्कूल|Saraswati Shishu Mandir school, Ramanujganj|83.7011,23.8009
+t tata|तातापानी शिव मंदिर|Tatapani Shiv Mandir, by the hot springs|83.6499,23.6870|linga,white,1|इहां भुइयां ले तात पानी निकलथे~Hot water rises from the ground here;;मकर संक्रांति म बड़का मेला~A great fair at Makar Sankranti
+t dipa|डीपाडीह के जुन्ना मंदिर|Old temples of Dipadih|83.7242,23.2883|linga,stone,.9,ruin|सैकड़ों साल जुन्ना पथरा के मूर्ति मन~Stone figures many centuries old
+t shivg|शिवगढ़ी मंदिर|Shivgarhi Mandir, Ramanujganj|83.6974,23.8080|linga,paint,.7
+l tat|तातापानी के तात कुंड|Hot springs of Tatapani|83.6500,23.6833
+l paltan|पलटन घाट|Paltan Ghat on the Kanhar river|83.6723,23.8263
+T ramanuj|रामानुजगंज|Ramanujganj|83.6990,23.8035
+T shankar|शंकरगढ़|Shankargarh|83.6027,23.3018
+T kusmi|कुसमी|Kusmi|83.9051,23.2868
+V भनोरा,Bhanora,83.6231,23.6170;चंदनपुर,Chandanpur,83.6760,23.7350;विजयनगर,Vijaynagar,83.5566,23.7590;रामचंद्रपुर,Ramchandrapur,83.4981,23.9351;पस्ता,Pasta,83.5266,23.4470;चांदो,Chando,83.8452,23.5340;जसवंतपुर,Jaswantpur,83.6552,23.2955;गजाधरपुर,Gajadharpur,83.9135,23.3271;नीलकंठपुर,Nilkanthpur,83.8872,23.2271;सामरी,Samri,83.9360,23.4099
+~ chowk bus hosp tata`, `
+@wadrafnagar|wd|वाड्रफनगर-राजपुर|Wadrafnagar and Rajpur
+x chowk|वाड्रफनगर चौक|Wadrafnagar Chowk|83.2004,23.7613
+b bus|वाड्रफनगर बस स्टैंड|Wadrafnagar Bus Stand (spot guessed)|83.1983,23.7630|अंबिकापुर,प्रतापपुर;बनारस,रेणुकूट
+h hosp|वाड्रफनगर अस्पताल|Hospital, Wadrafnagar (spot guessed)|83.2030,23.7580
+c rani|रानी दुर्गावती कॉलेज|Rani Durgawati College, Wadrafnagar|83.2127,23.7633
+x gandhi|गांधी चौक, राजपुर|Gandhi Chowk, Rajpur|83.4130,23.3347
+t mahama|महामाया मंदिर, राजपुर|Maa Mahamaya Devi Mandir, Rajpur|83.4068,23.3352|devi,red,.9
+t shiv|शिव मंदिर|Shiv Mandir, south of Wadrafnagar|83.2116,23.6692|linga,white,.7
+t som|सोमनाथ धाम, बसंतपुर|Somnath Dham, Basantpur|83.1941,23.8491|linga,paint,.8
+t bansi|बंशीधर मंदिर, बलंगी|Bansidhar Mandir, Balangi|82.7864,23.8834|krishna,white,.8
+T rajpur|राजपुर|Rajpur|83.4146,23.3349
+T raghu|रघुनाथनगर|Raghunathnagar|82.9220,23.8400
+V मुरकौल,Murkaul,83.2677,23.8491;बसंतपुर,Basantpur,83.1954,23.8395;पेंडारी,Pendari,83.1657,23.7587;रजखेता,Rajkheta,83.2122,23.7444;त्रिकुंडा,Trikunda,83.3958,23.8235;चलगली,Chalgali,83.3694,23.6206;परसागुड़ी,Parsagudi,83.3673,23.3351;झींगो,Jhingo,83.4330,23.3611;बघिमा,Baghima,83.3229,23.2654;गिरवानी,Girwani,83.0381,23.7869;सनावल,Sanawal,83.3716,24.0382
+~ chowk bus hosp rani`] },
+{ hi: 'जशपुर जिला', en: 'Jashpur district', div: 4, net: 1, maps: [`
+@jashpur|js|जशपुर-कुनकुरी|Jashpur and Kunkuri
+x chowk|जशपुर चौक|Jashpur Chowk|84.1385,22.8824
+b bus|जशपुर बस स्टैंड|Jashpur Bus Stand (spot guessed)|84.1395,22.8800|कुनकुरी,पत्थलगांव;रांची,गुमला
+h hosp|जिला अस्पताल|District Hospital, Jashpur|84.1360,22.8831
+c girls|कन्या कॉलेज|Girls College, Jashpur|84.1379,22.8773
+c poly|पॉलीटेक्निक|Government Polytechnic, Jashpur|84.1396,22.8780
+c loyola|लोयोला कॉलेज|Loyola College, Kunkuri|83.9524,22.7422
+t balaji|बालाजी मंदिर|Shri Balaji Mandir, Jashpur|84.1369,22.8849|vishnu,white,1|जशपुर के बड़का जुन्ना मंदिर~The great old temple of Jashpur
+t kali|काली मंदिर|Kali Mandir, Jashpur|84.1352,22.8862|kali,red,.6
+t gayat|गायत्री मंदिर|Gayatri Mandir, Jashpur|84.13945,22.88552|devi,white,.6
+t madhe|मधेश्वर महादेव|Madheshwar Mahadev, at the hill|84.0498,22.8023|linga,white,.9|पहाड़ी खुदे शिवलिंग जइसन दिखथे~The mountain itself looks like a Shivling
+t kote|कोतेबीरा धाम|Kotebira Dham on the Ib river|83.9510,22.4306|linga,paint,.8
+x church|कुनकुरी के महागिरजाघर|Rosary Cathedral, Kunkuri, among the largest churches of Asia|83.9604,22.7434
+f rani|रानी दाह झरना|Ranidah Waterfall (spot guessed)|84.1500,22.9400
+w desh|देशदेखा|Deshdekha viewpoint, Jashpur|84.1422,22.8721
+g stad|रणजीता स्टेडियम|Ranjita Stadium, Jashpur|84.1382,22.8752
+T kunkuri|कुनकुरी|Kunkuri|83.9500,22.7405
+T duldula|दुलदुला|Duldula|84.1025,22.7190
+T manora|मनोरा|Manora|83.9715,23.1200
+T farsa|फरसाबहार|Farsabahar|83.8503,22.5164
+V चराईडांड़,Charaidand,84.0751,22.7782;बड़गांव,Bargaon,84.2410,22.8566;आरा,Aara,84.2730,22.7921;लोदाम,Lodam,84.3460,22.9557;रायकेरा,Raikera,84.0194,22.7673;केरसई,Kersai,83.9532,22.5902;सिंगीबहार,Singibahar,83.9591,22.5639;तपकरा,Tapkara,83.9497,22.5098;लवाकेरा,Lawakera,83.9741,22.3944;भेलवां,Bhelwan,83.8490,22.3693
+~ chowk hosp gayat girls`, `
+@pathalgaon|pg|पत्थलगांव-बगीचा|Pathalgaon, Kansabel and Bagicha
+x chowk|पत्थलगांव चौक|Pathalgaon Chowk|83.4613,22.5575
+b bus|पत्थलगांव बस स्टैंड|Pathalgaon Bus Stand|83.4602,22.5562|अंबिकापुर,सीतापुर;जशपुर,रायगढ़
+h hosp|पत्थलगांव अस्पताल|Civil Hospital, Pathalgaon|83.4641,22.5568
+c shobha|ठाकुर शोभा सिंह कॉलेज|Thakur Shobha Singh College, Pathalgaon|83.5368,22.5619
+s girls|कन्या स्कूल|Girls Higher Secondary School, Pathalgaon|83.4624,22.5540
+t durga|दुर्गा मंदिर, पत्थलगांव|Durga Mandir, Pathalgaon|83.4643,22.5590|devi,red,.8
+t kailash|कैलाश गुफा|Kailash Gufa, Shiv in a cave|83.5606,23.0700|linga,stone,.9,ruin|असल म शिव पहाड़ के गुफा म बिराजे हे~In reality Shiv is in a cave of the hill;;संत गहिरा गुरु के आश्रम~The ashram of Sant Gahira Guru
+t shyam|श्याम मंदिर|Shyam Mandir, Pathalgaon|83.4590,22.5555|krishna,white,.6
+f rajpuri|राजपुरी झरना|Rajpuri Waterfall, near Bagicha|83.6333,22.9667
+f dangari|दनगरी झरना|Dangari Waterfall (spot guessed)|83.6700,22.9885
+T kansa|कांसाबेल|Kansabel|83.7416,22.6441
+T bagicha|बगीचा|Bagicha|83.6532,22.9773
+T kotba|कोतबा|Kotba|83.7525,22.4436
+V लुड़ेग,Ludeg,83.6122,22.5555;पाकरगांव,Pakargaon,83.5240,22.5782;तमता,Tamta,83.5770,22.6492;शेखरपुर,Sekharpur,83.6374,22.6132;चिकनीपानी,Chiknipani,83.6811,22.5418;बागबहार,Bagbahar,83.7552,22.5385;सुरंगपानी,Surangpani,83.6660,22.4039;बटईकेला,Bataikela,83.7409,22.7286;महादेवडांड़,Mahadeodand,83.6581,22.8517;बिल्डेगी,Bildegi,83.6319,22.5928;सारईटोला,Saraitola,83.6712,22.5791;सन्ना,Sanna,83.8033,23.0845;रौनी,Rauni,83.6407,23.0495
+~ chowk bus shyam girls`] },
 ];

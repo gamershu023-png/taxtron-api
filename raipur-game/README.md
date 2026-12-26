@@ -57,6 +57,9 @@ The districts after Balod are written as plain lists in `src/cg-list.js` (one li
 - The Bastar side has its own shapes in marks.js: `chitrakote()` (a horseshoe of falls) and `tirath()` (falls in steps); the iron mine at Kirandul is `m` with `|iron`. Shapes are imagined. The Ganesh figure inside temples is `ganesh()` in shrine.js.
 - `door()` in railway.js looks up to 9 km for a road; a station farther from every road is left out of the stops.
 - Where no place lies 1 to 3 km from the hospital, the ambulance job starts at the hospital and the patient waits out of town.
+- The Surguja side completes the 33 districts (71 maps). `cathedral()` in marks.js is a sketch of the church of Kunkuri. `tools/inside.py` (project files) lists places that lie outside the outline of their map.
+- Ramnagar in Bhilai (asked for by players): ids `ramnagar` and `rn...` in places.js, positions from the addresses in Overture Places; the lanes there have shops too (`DENSE` in build-shops.py). `pandal()` and `azad()` in marks.js, the festival tent on Lal Maidan and the flags at Azad Chowk, are made up.
+- Ploughing looks for a field near another place when the middle of a map has no road.
 - The race of the day looks for places farther apart on maps where few places lie close together.
 - `{{maps}}` and `{{districts}}` in index.html are filled in by build.mjs; the pages for search engines count for themselves.
 
