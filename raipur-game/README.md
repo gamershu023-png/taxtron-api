@@ -72,6 +72,17 @@ At night strings of lamps hang from the big temples. `src/aarti.js` is the eveni
 
 Nobody wears shoes inside: `Player.barefoot()` swaps the hero's feet at the door, the shoes stand by the entrance.
 
+## Hills with a temple on top
+
+`src/devi.js` builds hills people can climb: Maa Bamleshwari at Dongargarh, Bhawani Mata of Karela and Pragyagiri with the seated Buddha.
+`Hill` gives the ground (`y`), the steps and the paved top (`step`, -1 where nobody can stand). `world.js` keeps them in `W.hills`: `barred` stops
+walkers beside the steps, `mound` stops vehicles, solids may have a base height (`y`), and `raise(..., { y })` puts a temple on top.
+`Rope` is the ropeway: `close(P)` says at which end the player is, `start(1)` goes up, `start(-1)` down, a ride takes 30 seconds.
+
+Real: where the hills, the temples and the lower station lie, that there are about 1,000 steps and a ropeway, and the names. Imagined: the shape
+and height of the hills (a little lower than the usual figure), the course of the steps, the look and the inside of the temples and of the ropeway.
+`LANE` in `build-map.py` adds two short lanes that are not in the open map data, to the foot of the steps at Dongargarh and at Karela.
+
 ## Village traffic
 
 `cartGeo()` and `buffaloGeo()` in `src/models.js`. Bullock carts drive only on the two rural maps, on minor roads, three at most (`Traffic.spawn`); other vehicles may use the free oncoming lane to pass one. Nobody can take a cart. Buffaloes stand in ponds on the rural maps and in Rajnandgaon. White egrets (`Egrets` in `src/life.js`) stand in the shallows on all maps and fly off when the player comes near. The e-rickshaw (`erick`) is an ordinary vehicle: a new one also goes into `VEHICLES` in `api/_lib/game-save.js`. A vehicle that has stood still for 14 s behind something other than the player creeps on.
@@ -91,6 +102,12 @@ Parked vehicles stand beside narrow roads, not on them, and the way shown to a b
 ## Underground metro
 
 `src/under.js`, an imagined line like the one above the road: `LINE` holds two lines. The first: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur, Kurud, Dhamtari. The second (`l: 1`): Jaistambh Chowk, Raipur station, Tilda, Bhatapara, Bilaspur, Ratanpur, Lormi, Mungeli. `NETS` has their names. `mouth()` builds the way in; hall, tunnel and train are far below the ground and only exist while the hero is there. A leg of the line is always 840 m long in the game; half way the hall behind is taken away and the next one built, or the next map opens (`sessionStorage.under`). The wall paintings are our own. Test: `tools/ux.js` and `tools/uy.js`.
+
+## Rajnandgaon district
+
+Four maps: the town (`nandgaon`), `dongargarh` in the west, `rnandgaon` north and east of the town, `dongargaon` with Chhuriya in the south. It is the
+district as it has been since 2022, without Khairagarh and Mohla-Manpur. The split is ours: a line at 80.977 E and one at 21.04 N.
+Guesses: lanes to the hills, where the hospital at Sundra stands, the deity of Panchdham at Somni (so it is not a temple to enter), looks of everything.
 
 ## How the maps hang together
 

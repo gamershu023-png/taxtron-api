@@ -1,5 +1,5 @@
 // The metro above the road. It is imagined: no metro runs in Raipur, Bhilai or Durg (one is only planned), and the game says so.
-// One line through the six maps of Raipur and Durg, another through Dhamtari district (more.js): Kurud, Dhamtari, Nagri.
+// One line through the maps of Raipur, Durg and Rajnandgaon, another through Dhamtari district (more.js): Kurud, Dhamtari, Nagri.
 // The underground line (under.js) joins the two.
 // The line follows the main road of each map on pillars. Its course is worked out from the street map when the game
 // opens; pillars, deck and trains are only made near the player. `ends` names the maps before the first and after the
@@ -15,8 +15,8 @@ const LINES = {
   bhilai: { ends: ['raipur', 'rdurg'], from: 'gate', to: [81.2285, 21.164], stops: ['charoda', 'bhilai3', 'khursipar', 'power', 'supela', 'nehru', 'bit', 'busdurg', 'shivnath'] },
   naya: { ends: ['raipur', 'rraipur'], from: [81.7603, 21.2031], stops: ['cbd', 'cpark', 'mantra', 'kotni', 'paloud', ['stadium', 81.8201, 21.1999]], k: 3, v: 50 },
   rraipur: { ends: ['naya', null], from: [81.859, 21.211], stops: ['lakholi', 'rasni', 'arang', 'mahanadi'], v: 58 },
-  rdurg: { ends: ['bhilai', 'nandgaon'], from: [81.2225, 21.1602], to: [81.0935, 21.1118], stops: ['anjora', 'tedesara', 'somni', 'manki'], v: 58 },
-  nandgaon: { ends: ['rdurg', null], from: [81.087, 21.1072], stops: ['kanchanbagh', 'nstn', 'newbus', 'stadium', 'barfani', 'pendri'] }
+  rdurg: { ends: ['bhilai', 'rnandgaon'], from: [81.2225, 21.1602], to: [81.2110, 21.1535], stops: ['anjora'], v: 58 },
+  nandgaon: { ends: ['rnandgaon', 'dongargarh'], from: [81.087, 21.1072], to: [80.9785, 21.0929], stops: ['kanchanbagh', 'nstn', 'newbus', 'stadium', 'barfani', 'pendri'] }
 };
 const DS = 10, SEG = 24, TRACK = 1.95, HALF = 4.3, COACH = 18.6, VMAX = 38, FAST = 48, OUT = 900, TURN = 40;
 /** The two networks, named by Raghav: the older maps and everything on the Raipur side, and the maps round Bilaspur. */
