@@ -17,4 +17,12 @@ for (const [id, s] of Object.entries(MORE_SHRINES)) {
   assert.ok(r.temples.some((t) => t[0] === id) || new RegExp(`^  ${id}\\(S, p, sign`, "m").test(built), `${id}: nothing builds this temple, so nobody can go in`);
 }
 for (const id of Object.keys(MORE_REGIONS)) assert.ok(Object.values(MORE_SHRINES).some((s) => s.main && s.reg === id), `${id}: no main temple`);
+// Signs on the roads and the map of all maps: from every map you can drive to every other one, and every map has a metro.
+const links = JSON.parse(readFileSync(at("../raipur-game/src/links.json"))), world = JSON.parse(readFileSync(at("../guard/raipur/world.json"))), seen = new Set(["raipur"]);
+for (const id of seen) for (const l of links[id]) seen.add(l[5]);
+for (const m of MAPS) {
+  assert.ok(seen.has(m.id), `${m.id}: no road leads there (run raipur-game/build-links.cjs)`);
+  assert.ok(links[m.id]?.length, `${m.id}: no road leads out`);
+  assert.ok(world.metro[m.id]?.length > 3 && world.hub[m.id], `${m.id}: missing on the map of all maps`);
+}
 console.log("raipur maps: all passed");
