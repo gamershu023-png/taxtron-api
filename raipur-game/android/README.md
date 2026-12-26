@@ -31,5 +31,5 @@ The key is not in the repository, which is public, and must never be. It is an *
 
 1. Raise `versionCode` in `app/build.gradle` for every upload.
 2. Fingerprint from Play Console in `assetlinks.json`, released on the site.
-3. The page `/raipur/about` says that there is no app (`FAQ` in `scripts/raipur-pages.mjs`): change it on the day the app is public. The privacy page should name the app.
+3. The page `/raipur/about` says that there is no app (`FAQ` in `scripts/raipur-pages.mjs`): change it on the day the app is public.
 4. `store/listing.md` has the texts and the answers for Google's forms.
