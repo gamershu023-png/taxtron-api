@@ -48,6 +48,11 @@ export function nandi(C = rgb('#e9e4d8'), D = rgb('#8d877a')) {
   for (const s of [-1, 1]) { q.rod([s * .12, 1.38, .76], [s * .24, 1.62, .82], .05, GOLD, .015); q.ball(s * .27, 1.26, .72, .13, .05, .07, C, D, 8, 5); q.ball(s * .13, 1.29, 1, .035, .04, .03, DK, DK, 6, 4); q.rod([s * .4, .2, .35], [s * .36, .1, .95], .13, C, .09); q.ball(s * .45, .26, -.6, .2, .24, .42, C, D, 10, 6); q.rod([s * .5, .12, -.4], [s * .46, .08, .05], .1, C, .08); }
   q.box(0, .02, 0, 1.3, .1, 2.4, D); q.box(0, .86, -.35, .92, .14, .8, RED, 0, .5, 1); q.box(0, .85, -.35, .98, .05, .86, GOLD, 0, 1, 1); for (let i = 0; i < 9; i++) { const t = (i - 4) * .28; q.ball(Math.sin(t) * .3, .96 - Math.cos(t) * .26, .58 + Math.cos(t) * .12, .055, .055, .055, SAF, SAF, 6, 4); } return q;
 }
+/** The faithful dog of Malighori: a sitting dog of stone with a garland, looking towards +z. */
+export function dog(C = rgb('#7d6a58'), D = rgb('#55483c')) {
+  const q = new MB(), b = (x, y, z, a, c, d, k = 14) => q.ball(x, y, z, a, c, d, C, D, k, 9); q.box(0, 0, 0, .8, .16, 1.1, D); q.rod([0, .42, -.2], [0, .86, .14], .24, C, .17, 14); b(0, .4, -.24, .27, .26, .3); b(0, .78, .14, .2, .24, .18); q.rod([0, .9, .12], [0, 1.14, .2], .13, C, .12, 12); b(0, 1.22, .22, .155, .15, .17); q.rod([0, 1.18, .32], [0, 1.15, .5], .085, C, .055, 10); q.ball(0, 1.18, .53, .035, .03, .03, D, D, 8, 5);
+  for (const s of [-1, 1]) { q.rod([s * .11, .74, .2], [s * .11, .18, .32], .07, C, .055, 9); b(s * .11, .2, .37, .07, .05, .1, 8); b(s * .22, .32, -.1, .12, .2, .24, 10); b(s * .24, .2, .1, .07, .05, .13, 8); b(s * .135, 1.23, .16, .035, .13, .07, 8); q.ball(s * .07, 1.26, .36, .022, .022, .014, D, D, 6, 4); } q.rod([0, .3, -.48], [.2, .24, -.62], .05, C, .03, 8); for (let i = 0; i < 15; i++) { const t = i * .4189; q.ball(Math.sin(t) * .19, .99 - Math.cos(t) * .08, .17 + Math.cos(t) * .16, .035, .035, .035, i % 2 ? SAF : rgb('#f2c02e'), SAF, 6, 4); } return q;
+}
 /** The stone sign of Shiva in its base. h is the height of the stone, r its radius. */
 export function linga(r, h, C = rgb('#2b2a2e'), B = rgb('#57524e')) {
   const q = new MB(); q.cyl(0, 0, 0, r * 2.1, r * .3, B, 28); q.cyl(0, r * .3, 0, r * 1.6, r * .5, B, 28, 'y', r * 1.35); q.cyl(0, r * .8, 0, r * 2.2, r * .34, B, 28); q.box(r * 2.3, r * .8, 0, r * 1.6, r * .34, r * .9, B); q.cyl(0, r * 1.14, 0, r * 1.75, r * .05, mul(B, .7), 28); const y = r * 1.14; q.cyl(0, y, 0, r, h - r * .9, C, 28); q.ball(0, y + h - r * .9, 0, r, r * .9, r, C, C, 28, 14);
@@ -190,6 +195,9 @@ const BUILD = {
   sitad(S, p, sign) { old(S, p, sign, 'sitad', Math.PI / 2, ['#b09a78', '#86735a', '#c9b796', '#7d7060', '#a89a84', '#bda684', '#9c8768', '#c8b592'].map(rgb), 7, 17, 5); },
   /** Grey stone with rows of figures and a flat hall on sixteen pillars, beside the Mahanadi. */
   narayan(S, p, sign) { pillared(S, p, sign, 'narayan', Math.PI / 2, ['#a39480', '#74665a', '#564b42', '#b5a690', '#93826e', '#c2b39c'].map(rgb), 16.5, 1); },
+  /** Two old stone temples of Balod district, the Kapileshwar and the one in memory of a dog. Age and place are real, the look is our own drawing. */
+  kapil(S, p, sign) { pillared(S, p, sign, 'kapil', Math.PI / 2, ['#8f8374', '#655a4e', '#4f463d', '#a3957f', '#7f7363', '#b3a48c'].map(rgb), 13, 1); },
+  kukur(S, p, sign) { old(S, p, sign, 'kukur', Math.PI / 2, ['#a89078', '#7d6a58', '#c4b196', '#766a5a', '#a89a84', '#b5a088', '#957f69', '#c8b592'].map(rgb), 6, 11, 3); },
   rmaha(S, p, sign) { pillared(S, p, sign, 'rmaha', Math.PI, ['#efe6d4', '#c9a06a', '#a8432c', '#f6efe0', '#dcc7a0', '#fbf6ea'].map(rgb), 20, 0); },
   tala(S, p, sign) { ruin(S, p, sign, 'tala', 0, 1); },
   patal(S, p, sign) { ruin(S, p, sign, 'patal', -Math.PI / 2, 0); },

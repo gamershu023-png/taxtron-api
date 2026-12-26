@@ -105,13 +105,24 @@ Parked vehicles stand beside narrow roads, not on them, and the way shown to a b
 
 ## Underground metro
 
-`src/under.js`, an imagined line like the one above the road: `LINE` holds two lines. The first: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur, Kurud, Dhamtari. The second (`l: 1`): Jaistambh Chowk, Raipur station, Tilda, Bhatapara, Bilaspur, Ratanpur, Lormi, Mungeli. `NETS` has their names. `mouth()` builds the way in; hall, tunnel and train are far below the ground and only exist while the hero is there. A leg of the line is always 840 m long in the game; half way the hall behind is taken away and the next one built, or the next map opens (`sessionStorage.under`). The wall paintings are our own. Test: `tools/ux.js` and `tools/uy.js`.
+`src/under.js`, an imagined line like the one above the road: `LINE` holds two lines. The first: Rajnandgaon, Durg, CSVTU, Amleshwar, Gole Chowk, Naya Raipur, Kurud, Dhamtari, Balod. The second (`l: 1`): Jaistambh Chowk, Raipur station, Tilda, Bhatapara, Bilaspur, Ratanpur, Lormi, Mungeli. `NETS` has their names. `mouth()` builds the way in; hall, tunnel and train are far below the ground and only exist while the hero is there. A leg of the line is always 840 m long in the game; half way the hall behind is taken away and the next one built, or the next map opens (`sessionStorage.under`). The wall paintings are our own. Test: `tools/ux.js` and `tools/uy.js`.
 
 ## Rajnandgaon district
 
 Four maps: the town (`nandgaon`), `dongargarh` in the west, `rnandgaon` north and east of the town, `dongargaon` with Chhuriya in the south. It is the
 district as it has been since 2022, without Khairagarh and Mohla-Manpur. The split is ours: a line at 80.977 E and one at 21.04 N.
 Guesses: lanes to the hills, where the hospital at Sundra stands, the deity of Panchdham at Somni (so it is not a temple to enter), looks of everything.
+
+## Balod district
+
+Three maps: `balod` (with Gurur) in the south-east, `gunderdehi` (with Arjunda) in the north, `dalli` (Dalli Rajhara, Dondi, Dondi Lohara) in the west.
+The outline is the real district, the split is ours: a line at 81.142 E and one at 20.846 N. Chitaud is left out: it lies in the box of the Dhamtari map.
+Real: roads, houses, lakes, railway from Durg to Dalli Rajhara and on, the names and spots of places from open data, the lines of the dams (`src/dam.js`).
+Read from satellite land cover or worked out: the wall of Kharkhara dam, the spot of the Kapileshwar temple, short lanes to Onakona, Chitwa Dongri and the dams of Boirdih, Gondli and Kharkhara
+(`LANE` in build-map.py). Looks of everything are ours: `mine()` (pit in steps, Dalli iron ore), `falls()` (Siya Devi) and `cave()`
+(Chitwa Dongri, painted figures made up) in `src/marks.js`, all temples, hospital and college blocks. `kukur` has a stone dog beside the linga (`dog()` in
+`src/temples.js`), after the story told there. Left out because their spots are unknown: the Chandi temple of Gunderdehi, Karkabhat, Sorar.
+Underground station `u_ba` Balod comes after Dhamtari.
 
 ## How the maps hang together
 

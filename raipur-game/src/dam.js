@@ -1,4 +1,4 @@
-// The dams of Dhamtari, Mungeli and Bilaspur districts. Their lines are real map data; height, gates, colours and the falling water are a sketch.
+// The dams of Dhamtari, Balod, Mungeli and Bilaspur districts. Their lines are real map data (Kharkhara: the straight shore in the satellite picture); height, gates, colours and the falling water are a sketch.
 // The road over Gangrel dam is built like a bridge (CREST in build-map.py), and the wall here follows its height.
 import { LITE, rgb } from './geo.js';
 
@@ -8,6 +8,11 @@ export const DAMS = {
   nagri: [{ id: 'madam', line: [[81.6640, 20.5411], [81.6655, 20.5417], [81.6664, 20.54205], [81.6682, 20.5427]], h: 5, gates: [.3, .62, 8], hi: 'माडमसिल्ली बांध', en: 'MADAMSILLI DAM' },
     { id: 'sondur', line: [[82.0886, 20.2272], [82.0911, 20.2278], [82.1207, 20.2283]], h: 5.6, gates: [.48, .53, 5], hi: 'सोंढूर बांध', en: 'SONDUR DAM' },
     { id: 'dudhawa', line: [[81.7564, 20.2946], [81.7561, 20.296], [81.7545, 20.2995], [81.7543, 20.3007], [81.7554, 20.3044], [81.7577, 20.3064], [81.7592, 20.319]], h: 5.6, gates: [.29, .35, 5], hi: 'दुधावा बांध', en: 'DUDHAWA DAM' }],
+  balod: [{ id: 'tandula', line: [[81.2001, 20.7034], [81.1899, 20.7165], [81.1902, 20.7180]], h: 5.8, gates: [.4, .5, 8], hi: 'तांदुला बांध', en: 'TANDULA DAM' },
+    { id: 'admabad', line: [[81.2306, 20.7015], [81.2058, 20.7038]], h: 5.6, gates: [.45, .5, 5], hi: 'आदमाबाद बांध', en: 'ADMABAD DAM' }],
+  dalli: [{ id: 'gondli', line: [[81.1250, 20.7509], [81.1321, 20.7431], [81.1359, 20.7343], [81.1358, 20.7332], [81.1331, 20.7295]], h: 5.6, gates: [.55, .61, 6], hi: 'गोंदली बांध', en: 'GONDLI DAM' },
+    { id: 'boirdih', line: [[81.0315, 20.5307], [81.0311, 20.5291]], h: 5, gates: [.3, .7, 5], hi: 'बोइरडीह बांध', en: 'BOIRDIH DAM' }, { id: 'rajdam', line: [[81.0613, 20.5978], [81.0607, 20.5947], [81.0585, 20.5917]], h: 5, gates: [.42, .5, 4], hi: 'राजहरा बांध', en: 'RAJHARA DAM' },
+    { id: 'khark', line: [[80.9893, 20.8370], [80.9970, 20.8060]], h: 5.6, gates: [.4, .46, 8], hi: 'खरखरा बांध', en: 'KHARKHARA DAM' }],
   lormi: [{ id: 'khudiya', line: [[81.5884, 22.3927], [81.5895, 22.3916], [81.6000, 22.3891], [81.6070, 22.3909]], h: 5.6, gates: [.3, .36, 6], hi: 'खुड़िया बांध', en: 'KHUDIYA DAM' }],
   ratanpur: [{ id: 'khuta', line: [[82.2130, 22.2945], [82.2168, 22.2935], [82.2173, 22.2910], [82.2196, 22.2882], [82.2280, 22.2871]], h: 5.6, gates: [.42, .5, 7], hi: 'खूंटाघाट बांध', en: 'KHUTAGHAT DAM' },
     { id: 'ghongha', line: [[81.9745, 22.3048], [81.9802, 22.3053], [81.9835, 22.3072]], h: 5, gates: [.45, .55, 5], hi: 'घोंघा बांध', en: 'GHONGHA DAM' }]
