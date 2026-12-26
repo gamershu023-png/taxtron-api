@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { LITE, MB, rgb } from './geo.js';
 import { CARVE, core, crowd, dome, finial, frieze, post, put, raise, stall, steps, tower } from './temples.js';
+import { MORE_SHRINES } from './more.js';
 
 const SAF = rgb('#e8751a'), YEL = rgb('#f0c02e'), GOLD = rgb('#d9a62e'), DK = rgb('#2a211c'), WH = rgb('#fbf7ee'), ST = rgb('#cfc4b2'), ST2 = rgb('#b9ad99'), IRON = rgb('#5b646c');
 
@@ -67,6 +68,12 @@ function karela(S, P, sign) {
   const W = S.W, p = P.karela, [x, z] = W.at(80.8437, 21.2798), F = W.at(80.8452, 21.2797), a = Math.atan2(F[0] - x, F[1] - z), H = new Hill(W, x, z, a, Math.hypot(F[0] - x, F[1] - z) - 5, 58, 20, 2.2); ground(S, H, { arches: 44, rock: .34 }); foot(S, H, sign('भवानी माता, करेला', 'BHAWANI MATA', '#8a1420', '#ffe7b0'), 0);
   const C = rgb('#f8ead0'), D = rgb('#c4342a'), E = rgb('#e8a83a'); raise(S, p, 'karela', x, z, a, 15, 17, sign('भवानी माता मंदिर', 'BHAWANI MATA', '#8a1420', '#ffe7b0'), (c) => { const q = c.q, y = 1; c.room(-6.6, -7.6, 6.6, 5.6); q.box(0, 0, -1, 14, .5, 14, D); q.box(0, .5, -1, 13.2, .5, 13.2, C); steps(q, 0, 5.8, 5, 4, 1, C); tower(q, 0, y, -3.6, 6, 14.5, C, D, { flag: 1, bands: 10 }); core(q, 0, y, -3.6, 3.2, 2.2, 3.4, C); q.box(0, y, 1, 9, 3.6, 4.4, C); q.box(0, y + 3.6, 2, 11.6, .4, 7.4, D); for (const u of [-5, -1.9, 1.9, 5]) post(q, u, y, 5, 3.6, C, D, .28); c.lit(0, y, 3.26, 2, 2.6); q.box(0, y + 4, 5.4, 9, 1.1, .2, D); c.pic(0, y + 4.12, 5.54, 8.4, .85); for (const u of [-4.4, 4.4]) dome(q, u, y + 4, 3, .9, C, E); }, { y: H.h + .3, door: 9.2, top: [0, 16, -3.6] }); Object.assign(S.shrines.at(-1), { foot: H.at(0, H.r + 7) }); [p.x, p.z] = H.at(0, H.r + 7); onTop(S, H, [[-3, 11, 2, '#e8b53a', 0], [3, 11.4, 1, '#e8e2d2', -.6]]);
 }
+/** A hill of the newer maps with a temple on top: the hill goes where the temple is in the map data, a little away from the nearest road. */
+function hilltop(S, p, sign, id, s) {
+  const W = S.W; let [x, z] = W.at(...W.reg.places.find((q) => q[0] === id).slice(3, 5)), n = W.nearest(x, z, 900, 5); for (let i = 0; i < 40 && n && n.d < 100; i++) { const d = Math.hypot(x - n.x, z - n.z) || 1; x += (x - n.x) / d * 12 + (d < 2 ? 9 : 0); z += (z - n.z) / d * 12; n = W.nearest(x, z, 900, 5); }
+  const a = Math.atan2(n.x - x, n.z - z), H = new Hill(W, x, z, a, Math.min(170, Math.max(80, n.d - 9)), 56, 20, 2.2), sg = sign(s.hi, s.en.split(',')[0].toUpperCase(), '#8a1420', '#ffe7b0'); ground(S, H, { arches: 44, rock: .4 }); foot(S, H, sg, 0);
+  const C = rgb(s.look === 'white' ? '#fbf6ea' : '#f8ead0'), D = rgb(s.look === 'white' ? '#d9822e' : '#c4342a'), E = rgb('#e8a83a'); raise(S, p, id, x, z, a, 15, 17, sg, (c) => { const q = c.q, y = 1; c.room(-6.6, -7.6, 6.6, 5.6); q.box(0, 0, -1, 14, .5, 14, D); q.box(0, .5, -1, 13.2, .5, 13.2, C); steps(q, 0, 5.8, 5, 4, 1, C); tower(q, 0, y, -3.6, 6, 14.5, C, D, { flag: 1, bands: 10 }); core(q, 0, y, -3.6, 3.2, 2.2, 3.4, C); q.box(0, y, 1, 9, 3.6, 4.4, C); q.box(0, y + 3.6, 2, 11.6, .4, 7.4, D); for (const u of [-5, -1.9, 1.9, 5]) post(q, u, y, 5, 3.6, C, D, .28); c.lit(0, y, 3.26, 2, 2.6); q.box(0, y + 4, 5.4, 9, 1.1, .2, D); c.pic(0, y + 4.12, 5.54, 8.4, .85); for (const u of [-4.4, 4.4]) dome(q, u, y + 4, 3, .9, C, E); }, { y: H.h + .3, door: 9.2, top: [0, 16, -3.6] }); Object.assign(S.shrines.at(-1), { foot: H.at(0, H.r + 7) }); [p.x, p.z] = H.at(0, H.r + 7); onTop(S, H, [[-3, 11, 2, '#e8b53a', 0], [3, 11.4, 1, '#e8e2d2', -.6]]);
+}
 /** Pragyagiri: the Buddha looks to the east from a hill with 225 steps. */
 function pragyagiri(S, P, sign) {
   const W = S.W, p = P.pragya, [x, z] = W.at(80.7633, 21.1734), a = Math.PI / 2 + .9, H = new Hill(W, x, z, a, 88, 38, 19, 2.2); ground(S, H, { arches: 1e9, rock: .4 }); foot(S, H, sign('प्रज्ञागिरि', 'PRAGYAGIRI', '#7a4a12', '#fff2cf'), 0); W.solidY = H.h + .3;
@@ -76,7 +83,7 @@ function pragyagiri(S, P, sign) {
   for (const s of [-1, 1]) { q.ball(s * 1.02, Y + 7.3, -.35, .13, .55, .2, SK, B2, 8, 6); q.box(s * .36, Y + 7.55, .74, .42, .06, .08, DK, s * .3); q.box(s * .36, Y + 7.8, .72, .46, .05, .08, B2, s * .3); } q.box(0, Y + 7.25, .82, .18, .4, .2, SK, 0, .4, .4); q.box(0, Y + 6.98, .74, .42, .07, .1, rgb('#b5552f')); q.ball(0, Y + 7.98, .72, .06, .06, .04, GOLD, GOLD, 6, 4);
   q.tube([[Y + 5.2, 2.6, .12, 0, -1.6, GOLD], [Y + 7.6, 2.7, .14, 0, -1.6, GOLD], [Y + 9.6, 1.7, .12, 0, -1.6, GOLD], [Y + 10.2, .1, .05, 0, -1.6, GOLD]], 26); const e = Math.PI / 2; put(q, S.m, x, H.h + .3, z, e); W.solid(x, z, 6.4); W.solidY = 0; { const X = x + 5.75, Y1 = H.h + 1.95; S.pic(X, Y1, z, 8.4, .95, e, sign('भगवान बुद्ध, प्रज्ञागिरि', 'PRAGYAGIRI', '#7a4a12', '#fff2cf')); } [p.x, p.z] = H.at(0, H.r + 7);
 }
-export function climbs(S, P, sign) { if (P.bamle) bamleshwari(S, P, sign); if (P.karela) karela(S, P, sign); if (P.pragya) pragyagiri(S, P, sign); }
+export function climbs(S, P, sign) { if (P.bamle) bamleshwari(S, P, sign); if (P.karela) karela(S, P, sign); if (P.pragya) pragyagiri(S, P, sign); for (const id in MORE_SHRINES) if (P[id] && MORE_SHRINES[id].st === 'hill') hilltop(S, P[id], sign, id, MORE_SHRINES[id]); }
 
 /** The ropeway: two stations, masts, two cables and cabins that go round. A ride takes half a minute. */
 export class Rope {

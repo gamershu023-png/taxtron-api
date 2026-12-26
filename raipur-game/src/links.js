@@ -7,7 +7,7 @@ import { DISTRICTS, REGIONS } from './places.js';
 import { LINE } from './under.js';
 
 /** The maps you can drive into from this one. */
-export const nextTo = (id) => [...new Set(LINKS[id].map((l) => l[5]))];
+export const nextTo = (id) => [...new Set((LINKS[id] || []).map((l) => l[5]))];
 export const linksOf = (id) => LINKS[id];
 
 /** Signs shortly before the end of the map: a gantry over main roads, a board on a post beside smaller ones. */
@@ -23,6 +23,8 @@ export function roadSigns(S, sign) {
   }
 }
 
+/** A colour for every district, so that no two neighbours share one. */
+const HUE = []; DISTRICTS.forEach((d, n) => { const near = new Set(d[2].flatMap(nextTo)), used = DISTRICTS.map((e, m) => m < n && e[2].some((k) => near.has(k)) ? HUE[m] : -1); let c = n % 7; for (let i = 0; i < 7 && used.includes(c); i++) c = (c + 1) % 7; HUE.push(c); });
 const TINT = ['#f3c9a0', '#cfe0a6', '#a9d8c9', '#f4dc8c', '#e6bcd0', '#b9cdea', '#d9c6ec'], M = 103800, N = 110700;
 let world = null;
 /** Draws all maps into the canvas: areas, main roads, railway, metro and bullet train. Returns a function that says which map lies under a point. */
@@ -32,7 +34,7 @@ export function worldMap(c, cur, lon0, lat0, w) {
   const pad = 26, s = (w - 2 * pad) / ((B[2] - B[0]) * M), h = (B[3] - B[1]) * N * s + 2 * pad, D = Math.min(2, devicePixelRatio || 1, Math.sqrt((LITE.v ? 5e6 : 12e6) / (w * h))), X = (x) => pad + (x - B[0]) * M * s, Y = (y) => pad + (B[3] - y) * N * s;
   c.width = w * D; c.height = h * D; c.style.width = w + 'px'; c.style.height = h + 'px'; const x = c.getContext('2d'); x.scale(D, D); x.fillStyle = '#efe6d2'; x.fillRect(0, 0, w, h); x.lineJoin = x.lineCap = 'round'; x.textAlign = 'center'; x.textBaseline = 'middle';
   const poly = (l) => { x.beginPath(); for (const [a, b] of l) x.lineTo(X(a), Y(b)); x.closePath(); }, line = (l, col, lw, dash = []) => { x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash); x.beginPath(); for (let i = 0; i < l.length; i += 2) x.lineTo(X(l[i]), Y(l[i + 1])); x.stroke(); x.setLineDash([]); };
-  const order = Object.keys(AREAS).sort((a, b) => !!AREAS[b].poly - !!AREAS[a].poly), tint = (k) => TINT[DISTRICTS.findIndex((q) => q[2].includes(k)) % TINT.length]; for (const k of order) for (const l of P[k]) { poly(l); x.fillStyle = tint(k); x.fill(); x.strokeStyle = '#ffffff'; x.lineWidth = 2; x.stroke(); }
+  const order = Object.keys(AREAS).sort((a, b) => !!AREAS[b].poly - !!AREAS[a].poly), tint = (k) => TINT[HUE[DISTRICTS.findIndex((q) => q[2].includes(k))]]; for (const k of order) for (const l of P[k]) { poly(l); x.fillStyle = tint(k); x.fill(); x.strokeStyle = '#ffffff'; x.lineWidth = 2; x.stroke(); }
   for (const l of P[cur]) { poly(l); x.strokeStyle = '#c1121f'; x.lineWidth = 3; x.stroke(); }
   for (const l of world.road) line(l, '#8a6a3a', 3.4); for (const l of world.road) line(l, '#fffaf0', 1.8); for (const k in world.rail) for (const l of world.rail[k]) line(l, '#3b3f45', 1.6, [5, 3]);
   const under = [0, 1].map((n) => LINE.filter((q) => (q.l | 0) === n)); for (const l of under) line(l.flatMap((q) => [q.lon, q.lat]), '#5a2f8a', 2.6, [2, 5]); for (const k in world.metro) line(world.metro[k], '#12707a', 3);
