@@ -8,6 +8,7 @@ const POOL = [
   ['save', 1, 'एक मरीज ला अस्पताल पहुँचावव', 'Bring a patient to hospital'], ['bus', 3, 'बस म 3 स्टॉप करव', 'Make 3 bus stops'], ['free', 1, 'पुलिस ले बाँचव', 'Get away from the police once'],
   ['home', 1, 'अपन घर भीतरी जावव', 'Go inside your house'], ['photo', 1, 'एक फोटो लेवव', 'Take a photo'], ['city', 1, 'दूसर सहर जावव', 'Travel to the other city'], ['six', 3, 'किरकेट म 3 छक्का मारव', 'Hit 3 sixes in cricket', 20813],
   ['boat', 10, '10 कमल टोरव', 'Pick 10 lotus flowers by boat', 20813], ['plough', 100, 'एक खेत जोतव', 'Plough a whole field', 20813], ['pop', 20, 'मेला म 20 फुग्गा फोड़व', 'Pop 20 balloons at the fair', 20813], ['nacha', 40, 'मेला म 40 ताल नाचव', 'Dance 40 beats at the fair', 20814], ['wheel', 1, 'मेला म झूला झूलव', 'Ride the giant wheel at the fair', 20813],
+  ['knock', 15, '15 ठन जिनिस गिरावव', 'Knock over 15 cones, crates or drums', 20814],
 ]; // a fifth value is the first day (days since 1970) for a new goal, so that today's three never change half way
 export const EACH = 150, ALL = 500;
 export class Goals {

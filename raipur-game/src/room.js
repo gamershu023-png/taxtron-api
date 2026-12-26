@@ -9,7 +9,7 @@ import { SPEC } from './models.js';
 export const MAX = 6;
 /** Ready-made shouts instead of typed chat: children play this too. Only the number travels. */
 export const SHOUTS = [['जय जोहार!', 'Hello'], ['एती आवव!', 'Come here'], ['चलव!', "Let's go"], ['मोर पाछू आवव', 'Follow me'], ['दउड़ लगाबो?', 'Race?'], ['रुकव!', 'Wait'], ['बने हे!', 'Great'], ['हा हा हा!', 'Ha ha'], ['मैं जात हंव', 'I have to go']];
-const V = 1, ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }], LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const V = 2, ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }], LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const word = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => LETTERS[b & 31]).join(''), wait = (ms) => new Promise((r) => setTimeout(r, ms)), fail = (code) => Object.assign(new Error(code), { code });
 export const isCode = (c) => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{6}$/.test(c);
 export const canPlay = () => typeof RTCPeerConnection === 'function';
@@ -21,23 +21,25 @@ async function ask(o) {
 }
 
 const num = (v, l) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= l;
-/** [map, how, vehicle, colour, x, z, y, heading, speed, steering, lon, lat, place inside]. how: 0 drives, 1 walks, 2 not to be seen (train, boat). */
+/** [map, how, vehicle, colour, x, z, y, heading, speed, steering, lon, lat, place inside, the phone's clock in ms]. how: 0 drives, 1 walks, 2 not to be seen (train, boat). */
 export function state(d, maps) {
-  if (!Array.isArray(d) || d.length !== 13) return null; const [map, how, type, col, x, z, y, h, v, st, lon, lat, inn] = d;
+  if (!Array.isArray(d) || d.length !== 14) return null; const [map, how, type, col, x, z, y, h, v, st, lon, lat, inn, t] = d;
   if (!Object.hasOwn(maps, map) || ![0, 1, 2].includes(how) || typeof type !== 'string' || !Object.hasOwn(SPEC, type) || type === 'bela' || typeof col !== 'string' || !/^#[0-9a-f]{6}$/i.test(col) || typeof inn !== 'string' || !/^[\w-]{0,24}$/.test(inn)) return null;
-  return num(x, 2e5) && num(z, 2e5) && num(y, 500) && num(h, 50) && num(v, 200) && num(st, 2) && num(lon, 180) && num(lat, 90) ? { map, how, type, col, x, z, y, h, v, st, lon, lat, inn } : null;
+  return num(x, 2e5) && num(z, 2e5) && num(y, 500) && num(h, 50) && num(v, 200) && num(st, 2) && num(lon, 180) && num(lat, 90) && num(t, 1e11) ? { map, how, type, col, x, z, y, h, v, st, lon, lat, inn, t } : null;
 }
 
 /** Leaves only addresses inside the home network in a description. */
 export const homeOnly = (sdp) => sdp.split('\r\n').filter((l) => !l.startsWith('a=candidate:') || (/ typ host/.test(l) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|f[cde][0-9a-f]{2}:|[\w-]+\.local$)/i.test(l.split(' ')[4]))).join('\r\n');
 /** One message from a phone: not too many, not too long, and readable. */
-function take(l, s) { const t = performance.now(); if (t - (l.n0 || -1e9) > 1000) { l.n0 = t; l.n = 0; } if (++l.n > 150 || typeof s !== 'string' || s.length > 3000) return; l.seen = t; let m; try { m = JSON.parse(s); } catch { return; } if (m && typeof m === 'object') l.on.message(l, m); }
+function take(l, s) { const t = performance.now(); if (t - (l.n0 || -1e9) > 1000) { l.n0 = t; l.n = 0; } if (++l.n > 150 || typeof s !== 'string' || s.length > 3000) return; l.seen = t; let m; try { m = JSON.parse(s); } catch { return; } if (!m || typeof m !== 'object') return;
+  // How long a message takes: the other phone sends the number straight back.
+  if (m.k === 'q') { if (num(m.t, 1e11)) l.say({ k: 'a', t: m.t }); } else if (m.k === 'a') { const d = t - m.t; if (d >= 0 && d < 5000) l.rtt = l.rtt === undefined ? d : l.rtt + (Math.min(d, l.rtt * 3) - l.rtt) * .25; } else l.on.message(l, m); }
 
 /** A connection over our server, with the same handles as a direct one. `out` sends, `cut` ends it at the other side. */
 class Passed {
   constructor(on, out, cut) { Object.assign(this, { on, out, cut, seen: performance.now() }); }
   say(m) { this.out(JSON.stringify(m)); }
-  quick(s) { const t = performance.now(); if (t - (this.q0 || 0) > 1000) { this.q0 = t; this.q = 0; } if (++this.q < 45) this.out(s); }
+  quick(s) { const t = performance.now(); if (t - (this.q0 || 0) > 1000) { this.q0 = t; this.q = 0; } if (++this.q < 90) this.out(s); }
   end() { if (this.over) return; this.over = true; this.cut(); this.on.close(this); }
 }
 const socket = (q) => new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/game-relay?${new URLSearchParams(q)}`);
@@ -64,7 +66,7 @@ class Line {
  * me(): {n, g, f}; now(): the state array to send, or null in the menu before the game.
  */
 export class Room {
-  constructor({ tell, me, now, name, maps }) { Object.assign(this, { tell, me, now, name, maps }); this.friends = new Map(); this.lines = new Set(); this.on = false; this.status = ''; this.run = 0; setInterval(() => this.beat(), 140); addEventListener('visibilitychange', () => { if (!document.hidden) this.hot = performance.now(); }); }
+  constructor({ tell, me, now, name, maps }) { Object.assign(this, { tell, me, now, name, maps }); this.friends = new Map(); this.lines = new Set(); this.on = false; this.status = ''; this.run = 0; setInterval(() => this.beat(), 33); addEventListener('visibilitychange', () => { if (!document.hidden) this.hot = performance.now(); }); }
   get count() { return this.on ? this.friends.size + 1 : 0; }
   keep() { try { if (this.on) sessionStorage.sang = JSON.stringify({ l: !!this.lan, c: this.code, k: this.key || '', i: this.id, s: this.secret, x: !!this.shut, r: !!this.far, t: Date.now() }); else sessionStorage.removeItem('sang'); } catch { /* no storage: the room ends with the page */ } }
   set(status) { this.status = status; this.tell('change'); }
@@ -78,7 +80,7 @@ export class Room {
   async listen(run) {
     let since; while (run === this.run) {
       try { if (Date.now() - this.opened > (this.lan ? 5e5 : 36e5)) { await ask({ do: 'open', lan: this.lan, code: this.code, key: this.key }); this.opened = Date.now(); } const w = await ask({ do: 'wait', code: this.code, key: this.key, since }); since = w.since; if (run !== this.run) return; for (const a of Array.isArray(w.asks) ? w.asks : []) this.admit(a, run); } catch (e) { if (run !== this.run) return; if (e.code === 'NO_ROOM') { this.opened = 0; since = undefined; } if (e.code === 'ROOMS_OFF') return; }
-      const idle = performance.now() - this.hot; await wait(this.shut || this.count >= MAX ? 2e4 : idle < 18e4 ? 3000 : idle < 6e5 ? 8000 : 2e4);
+      const idle = performance.now() - this.hot; await wait(this.shut || this.count >= MAX ? 2e4 : idle < 18e4 ? 2000 : idle < 6e5 ? 8000 : 2e4);
     }
   }
   async admit(a, run) {
@@ -119,7 +121,7 @@ export class Room {
   /** One try: leave an offer, wait for the answer, then wait until the phones have found each other. */
   async knock(code, run) {
     if (this.far && !this.lan) return this.viaServer(code, run); const l = this.line(), live = () => run === this.run && !l.over; let open; const up = new Promise((r) => { open = r; }); this.up = (x) => { if (x === l) open(true); }; const drop = (r) => { l.end(); return r; };
-    try { const o = await l.offer(); if (!live()) return drop('nobody'); const id = await this.request(code, o), t0 = Date.now(); let a = null; while (live() && Date.now() - t0 < 55e3) { await wait(Date.now() - t0 < 2e4 ? 1300 : 2500); if (!live()) break; const r = await ask({ do: 'look', code, id }); if (r.no) return drop(r.no); if (r.a) { a = r.a; break; } if (Date.now() - t0 > 7000 && this.status === 'call') this.set('ring'); } if (!live()) return drop('nobody'); if (!a) return drop('nobody'); await l.pc.setRemoteDescription({ type: 'answer', sdp: a }); return await Promise.race([up, wait(this.lan ? 16e3 : 11e3)]) && !l.over ? 'in' : (drop('direct'), this.lan ? 'direct' : this.viaServer(code, run)); } catch (e) { return drop(e.code === 'NO_ROOM' ? 'none' : e.code === 'ROOMS_OFF' ? 'off' : 'net'); }
+    try { const o = await l.offer(); if (!live()) return drop('nobody'); const id = await this.request(code, o), t0 = Date.now(); let a = null; while (live() && Date.now() - t0 < 55e3) { await wait(Date.now() - t0 < 2e4 ? 900 : 2500); if (!live()) break; const r = await ask({ do: 'look', code, id }); if (r.no) return drop(r.no); if (r.a) { a = r.a; break; } if (Date.now() - t0 > 7000 && this.status === 'call') this.set('ring'); } if (!live()) return drop('nobody'); if (!a) return drop('nobody'); await l.pc.setRemoteDescription({ type: 'answer', sdp: a }); return await Promise.race([up, wait(this.lan ? 16e3 : 8e3)]) && !l.over ? 'in' : (drop('direct'), this.lan ? 'direct' : this.viaServer(code, run)); } catch (e) { return drop(e.code === 'NO_ROOM' ? 'none' : e.code === 'ROOMS_OFF' ? 'off' : 'net'); }
   }
 
   /** The phones can't reach each other: ask again, now over our server. The room remembers it for the next map. */
@@ -131,7 +133,9 @@ export class Room {
   /** Name, hero and face of a friend, whatever was sent. */
   card(m) { return { n: this.name(m.n), g: m.g === 'f' ? 'f' : 'm', f: typeof m.f === 'string' && /^\d{7}$/.test(m.f) ? m.f : '' }; }
   meet(id, c, l) { const old = this.friends.get(id), f = old || { id, s: null, at: 0 }; Object.assign(f, c, { face: openFace(c.f, c.g), l, look: (f.look || 0) + 1 }); this.friends.set(id, f); const same = (n) => n === this.me().n || [...this.friends.values()].some((o) => o !== f && o.n === n); if (same(f.n)) { let i = 2; while (same(`${c.n} ${i}`)) i++; f.n = `${c.n} ${i}`; } f.sent0 = c.n; if (!old) this.tell('in', f); return f; }
-  move(f, d) { const s = state(d, this.maps); if (!s) return; const t = performance.now(), o = f.s; f.s = s; f.at = t; if (o?.map !== s.map || !o) this.tell('change'); }
+  move(f, d) { const s = state(d, this.maps); if (!s) return; const t = performance.now(), o = f.s, late = t - s.t; if (o && s.t < o.t && o.t - s.t < 2000) return; /* overtaken by a newer one */
+    // The quickest message of the last while tells how the two clocks differ; `lag` is the time even that one was on its way.
+    const jump = f.off === undefined || (o && s.t < o.t) || late > f.off + 3000; f.off = jump ? late : Math.min(late, f.off + (t - f.at) * .02); f.lag = Math.min(180, ((this.host ? f.l?.rtt : this.link?.rtt) || 0) / 2 * (this.host || f.id === this.first ? 1 : 1.8)); f.acc = o && !jump && s.t > o.t && s.map === o.map ? Math.max(-14, Math.min(6, (s.v - o.v) / Math.max(.03, (s.t - o.t) / 1000))) : 0; f.s = s; f.at = t; if (o?.map !== s.map || !o) this.tell('change'); }
   fromGuest(l, m) {
     let f = l.f; if (m.k === 'hi' && !f) {
       const id = typeof m.i === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(m.i) ? m.i : null, s = typeof m.s === 'string' && m.s.length === 16 ? m.s : null, old = this.friends.get(id), no = m.v !== V ? 'old' : !id || !s || id === this.id || (old && old.secret !== s) ? 'bad' : this.out?.has(s) || (this.shut && !old) ? 'shut' : !old && this.friends.size >= MAX - 1 ? 'full' : null;
@@ -141,7 +145,7 @@ export class Room {
   }
   fromHost(l, m) {
     if (m.k === 'no') { this.stop(); return this.set(['full', 'shut', 'old'].includes(m.why) ? m.why : 'none'); }
-    if (m.k === 'who' && Array.isArray(m.l)) { const seen = new Set(); for (const c of m.l.slice(0, MAX)) if (c && typeof c.i === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c.i) && c.i !== this.id) { seen.add(c.i); const o = this.friends.get(c.i), k = this.card(c); if (!o || o.sent0 !== k.n || o.g !== k.g || o.f !== k.f) this.meet(c.i, k, l); } for (const [id, f] of this.friends) if (!seen.has(id)) { this.friends.delete(id); this.tell('out', f); } if (this.status !== 'in') { this.status = 'in'; this.link = l; this.keep(); } this.tell('change'); return; }
+    if (m.k === 'who' && Array.isArray(m.l)) { const seen = new Set(); this.first = m.l[0]?.i; /* the maker */ for (const c of m.l.slice(0, MAX)) if (c && typeof c.i === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c.i) && c.i !== this.id) { seen.add(c.i); const o = this.friends.get(c.i), k = this.card(c); if (!o || o.sent0 !== k.n || o.g !== k.g || o.f !== k.f) this.meet(c.i, k, l); } for (const [id, f] of this.friends) if (!seen.has(id)) { this.friends.delete(id); this.tell('out', f); } if (this.status !== 'in') { this.status = 'in'; this.link = l; this.keep(); } this.tell('change'); return; }
     if (m.k === 'end') { this.stop(); this.set('closed'); return; } if (m.k === 'out') { this.stop(); this.set('removed'); return; } if (m.k === 'brb') { this.away = true; return; }
     const f = this.friends.get(m.i); if (!f) return; if (m.k === 's') this.move(f, m.d); else if (m.k === 'y') this.heard(f, m.t);
   }
@@ -151,9 +155,10 @@ export class Room {
   roll() { const l = [{ i: this.id, ...this.me() }, ...[...this.friends.values()].map((f) => ({ i: f.id, n: f.sent0, g: f.g, f: f.f }))]; for (const f of this.friends.values()) f.l?.say({ k: 'who', l }); this.tell('change'); }
 
   // ---------- going on ----------
-  /** Seven times a second: where I am, if I moved, and at least once a second. */
+  /** Fifteen times a second (ten over our server): where I am, if I moved, and at least once a second. Four times when nobody is on the same map. */
   beat() {
-    if (!this.on) return; const t = performance.now(), d = this.now(); if (d) { const s = JSON.stringify(d), moved = s !== this.last, all = t - (this.sentAt || 0) > 950; if (moved || all) { this.last = s; this.sentAt = t; if (this.host) this.pass({ id: this.id }, d); else this.link?.quick(`{"k":"s","d":${s}}`); } } else if (t - (this.sentAt || 0) > 950) { this.sentAt = t; const p = '{"k":"p"}'; if (this.host) for (const f of this.friends.values()) f.l?.quick(p); else this.link?.quick(p); }
+    if (!this.on) return; const t = performance.now(); if (t - (this.askAt || 0) > 2000) { this.askAt = t; for (const l of this.lines) if (l.f || l === this.link) l.say({ k: 'q', t: Math.round(t) }); }
+    const d = this.now(), gap = !d || [...this.friends.values()].some((f) => f.s?.map === d[0]) ? [...this.lines].some((l) => l.cut) ? 95 : 60 : 240; if (t - (this.sentAt || 0) < gap) return; if (d) { const s = JSON.stringify(d), k = s.slice(0, s.lastIndexOf(',')), moved = k !== this.last, all = t - (this.sentAt || 0) > 950; if (moved || all) { this.last = k; this.sentAt = t; if (this.host) this.pass({ id: this.id }, d); else this.link?.quick(`{"k":"s","d":${s}}`); } } else if (t - (this.sentAt || 0) > 950) { this.sentAt = t; const p = '{"k":"p"}'; if (this.host) for (const f of this.friends.values()) f.l?.quick(p); else this.link?.quick(p); }
     for (const l of this.lines) if (l.f || l === this.link) { if (t - l.seen > 45e3 && t - (this.beatAt || 0) < 2000) l.end(); } this.beatAt = t;
   }
   gone(l) {

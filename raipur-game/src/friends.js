@@ -10,10 +10,18 @@ export const tone = (f) => SHIRT[f.face.t] === '#f2efe6' ? '#8a8578' : SHIRT[f.f
 /** Has this friend's phone been silent for a while (another app, a call, no network)? */
 export const quiet = (f) => performance.now() - f.at > AWAY;
 
+/** [x, z, heading, speed] of a friend at this moment. */
+function where(f, s) {
+  const T = Math.max(0, Math.min(.5, (performance.now() - s.t - f.off + f.lag) / 1000)); if (s.how > 1) return [s.x, s.z, s.h, 0]; let v = s.v + (f.acc || 0) * Math.min(T, .25); if (v * s.v < 0) v = 0; const a = (s.v + v) / 2, w = s.how ? 0 : Math.max(-2, Math.min(2, a * Math.tan(s.st) / SPEC[s.type].wb));
+  if (Math.abs(w) < .02) return [s.x + Math.sin(s.h) * a * T, s.z + Math.cos(s.h) * a * T, s.h + w * T, v]; const h = s.h + w * T; return [s.x + (Math.cos(s.h) - Math.cos(h)) * a / w, s.z + (Math.sin(h) - Math.sin(s.h)) * a / w, h, v];
+}
+
 export class Friends {
   constructor(world, scene, map, box) { Object.assign(this, { w: world, scene, map, box, a: new Map() }); }
   /** Where a friend is on this map right now, or null. */
   at(id) { const o = this.a.get(id); return o?.on ? o : null; }
+  /** Friends' vehicles that are seen here. */
+  cars() { const l = []; for (const o of this.a.values()) if (o.on && o.p && o.f.s?.how === 0 && !o.f.s.inn) l.push({ x: o.x, z: o.z, y: o.y, h: o.h, v: o.v, S: SPEC[o.f.s.type] }); return l; }
   drop(id) { const o = this.a.get(id); if (!o) return; this.a.delete(id); o.tag.remove(); this.hide(o); }
   hide(o) { const p = o.p; if (!p) return; o.p = null; this.scene.remove(p.root, p.man); p.root.traverse((q) => q.geometry?.dispose()); p.man.geometry.dispose(); p.mat.dispose(); p.walkMat.m.dispose(); p.walkMat.depth.dispose(); }
   /** `here`: the inside the player is in, or ''. Only friends in the same one are seen there. */
@@ -22,10 +30,11 @@ export class Friends {
     for (const f of list.values()) {
       let o = this.a.get(f.id); if (!o) { const tag = document.createElement('div'); tag.className = 'tag'; tag.innerHTML = '<q hidden></q><b></b><small></small>'; this.box.append(tag); o = { f, tag, x: 0, z: 0, y: 0, h: 0, v: 0, st: 0, on: false, look: -1 }; this.a.set(f.id, o); }
       const s = f.s, was = o.on; o.on = !!s && s.map === this.map; if (!o.on) { this.hide(o); o.tag.hidden = true; continue; }
-      // Go on with the reported speed and steering between two messages (their arrival is too uneven to measure it), and slide over to where the friend really is.
-      const age = Math.min(.45, (performance.now() - f.at) / 1000), go0 = s.how < 2 ? s.v : 0, vx = Math.sin(s.h) * go0, vz = Math.cos(s.h) * go0, vh = s.how ? 0 : go0 * Math.tan(s.st) / SPEC[s.type].wb;
-      const tx = s.x + vx * age, tz = s.z + vz * age, th = s.h + Math.max(-2, Math.min(2, vh)) * age, d = Math.hypot(tx - o.x, tz - o.z), g = d > 40 || !was || o.inn !== s.inn ? 1 : 1 - Math.exp(-dt * 9); o.inn = s.inn; [o.mx, o.mz] = s.inn ? this.w.at(s.lon, s.lat) : [tx, tz]; const ox = o.x, oz = o.z; o.x += (tx - o.x) * g; o.z += (tz - o.z) * g; o.y += (s.y - o.y) * (g === 1 ? 1 : Math.min(1, dt * 12)); o.h = g === 1 ? th : wrap(o.h + wrap(th - o.h) * g); o.v += ((age >= .45 && quiet(f) ? 0 : s.v) - o.v) * Math.min(1, dt * 8); o.st += (s.st - o.st) * Math.min(1, dt * 8);
-      const go = g === 1 ? 0 : ((o.x - ox) * Math.sin(o.h) + (o.z - oz) * Math.cos(o.h)), dist = Math.hypot(o.x - eye.x, o.z - eye.z), same = s.inn === here, near = same && s.how < 2 && dist < (o.p ? FAR + 40 : FAR) && show !== 'title';
+      // Where the friend is by now: the last message, carried on along its bend for the time it was on its way (room.js works that out).
+      // When a new message shows something else, the difference melts away instead of making the friend jump.
+      const q = where(f, s), jump = !was || o.inn !== s.inn; if (o.seen !== f.at || jump) { o.seen = f.at; o.ex = o.x - q[0]; o.ez = o.z - q[1]; o.eh = wrap(o.h - q[2]); } const cut = jump || Math.hypot(o.ex, o.ez) > 30; if (cut) o.ex = o.ez = o.eh = 0; const m = Math.exp(-dt * 7); o.ex *= m; o.ez *= m; o.eh *= m; o.inn = s.inn;
+      const ox = o.x, oz = o.z; o.x = q[0] + o.ex; o.z = q[1] + o.ez; o.h = wrap(q[2] + o.eh); o.y += (s.y - o.y) * (cut ? 1 : Math.min(1, dt * 12)); [o.mx, o.mz] = s.inn ? this.w.at(s.lon, s.lat) : [o.x, o.z]; o.v += ((quiet(f) ? 0 : q[3]) - o.v) * Math.min(1, dt * 12); o.st += (s.st - o.st) * Math.min(1, dt * 10);
+      const go = cut ? 0 : ((o.x - ox) * Math.sin(o.h) + (o.z - oz) * Math.cos(o.h)), dist = Math.hypot(o.x - eye.x, o.z - eye.z), same = s.inn === here, near = same && s.how < 2 && dist < (o.p ? FAR + 40 : FAR) && show !== 'title';
       if (!near) this.hide(o); else { this.body(o, f, s); this.pose(o.p, o, s, go, dt); }
       this.tag(o, f, s, dist, same && show === 'play');
     }
