@@ -66,9 +66,25 @@ export class World {
   }
   /** Streets that touch a rectangle, by 200 m tile. */
   within(x0, z0, x1, z1) { const s = new Set(), T = SC * TL; for (let c = Math.floor(x0 / T); c <= Math.floor(x1 / T); c++) for (let d = Math.floor(z0 / T); d <= Math.floor(z1 / T); d++) for (const id of this.segT.get(c * 4096 + d) || []) s.add(this.edges[id]); return s; }
-  *near(x, z, r) { const s = new Set(); for (let c = Math.floor((x - r) / SC); c <= Math.floor((x + r) / SC); c++) for (let d = Math.floor((z - r) / SC); d <= Math.floor((z + r) / SC); d++) { const l = this.seg(c, d); if (l) for (let i = 0; i < l.length; i += 2) { const k = l[i].id * 512 + l[i + 1]; if (!s.has(k)) { s.add(k); yield [l[i], l[i + 1]]; } } } }
+  /** Street pieces near a point, each one once: [edge, piece]. */
+  near(x, z, r) {
+    const o = [], c0 = Math.floor((x - r) / SC), c1 = Math.floor((x + r) / SC), d0 = Math.floor((z - r) / SC), d1 = Math.floor((z + r) / SC), one = c0 === c1 && d0 === d1, s = one ? null : new Set();
+    for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) { const l = this.seg(c, d); if (l) for (let i = 0; i < l.length; i += 2) { if (s) { const k = l[i].id * 512 + l[i + 1]; if (s.has(k)) continue; s.add(k); } o.push([l[i], l[i + 1]]); } }
+    return o;
+  }
   proj(e, i, x, z) { const ax = e.x[i], az = e.z[i], dx = e.x[i + 1] - ax, dz = e.z[i + 1] - az, L = dx * dx + dz * dz || 1e-6, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)), px = ax + dx * t, pz = az + dz * t, l = Math.sqrt(L); return { e, i, t, x: px, z: pz, d: Math.hypot(x - px, z - pz), dx: dx / l, dz: dz / l, y: e.y[i] + (e.y[i + 1] - e.y[i]) * t, s: e.s[i] + l * t }; }
-  nearest(x, z, r = 40, kmax = 9, y = null) { let b = null; for (const [e, i] of this.near(x, z, r)) { if (e.k > kmax) continue; const p = this.proj(e, i, x, z); if (y !== null && Math.abs(p.y - y) > 2.2) continue; const sc = p.d - e.w * .3; if (p.d < r && (!b || sc < b.sc)) { p.sc = sc; b = p; } } return b; }
+  /** The street at a point, wide ones first. Asked thousands of times while a map is made, so it makes no lists and works out only the best one in full. */
+  nearest(x, z, r = 40, kmax = 9, y = null) {
+    let b = null, bi = 0, best = 1e9; const c1 = Math.floor((x + r) / SC), d0 = Math.floor((z - r) / SC), d1 = Math.floor((z + r) / SC);
+    for (let c = Math.floor((x - r) / SC); c <= c1; c++) for (let d = d0; d <= d1; d++) {
+      const l = this.seg(c, d); if (!l) continue;
+      for (let q = 0; q < l.length; q += 2) {
+        const e = l[q], i = l[q + 1]; if (e.k > kmax) continue; const X = e.x, Z = e.z, ax = X[i], az = Z[i], dx = X[i + 1] - ax, dz = Z[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-6))), u = x - ax - dx * t, v = z - az - dz * t, D = Math.sqrt(u * u + v * v);
+        if (D >= r || D - e.w * .3 >= best || y !== null && Math.abs(e.y[i] + (e.y[i + 1] - e.y[i]) * t - y) > 2.2) continue; best = D - e.w * .3; b = e; bi = i;
+      }
+    }
+    if (!b) return null; const p = this.proj(b, bi, x, z); p.sc = p.d - b.w * .3; return p;
+  }
   /** Height of the drivable surface under (x, z) for something that is at height y now. */
   height(x, z, y) { let h = 0; const l = this.seg(Math.floor(x / SC), Math.floor(z / SC)); if (l) for (let i = 0; i < l.length; i += 2) if (l[i].br) { const p = this.proj(l[i], l[i + 1], x, z); if (p.d < l[i].w / 2 + .7 && p.y < y + 1.5 && p.y > h) h = p.y; } for (const d of this.decks) if (d[3] > h && d[3] < (y || 0) + 1.5 && Math.hypot(d[0] - x, d[1] - z) < d[2]) h = d[3]; for (const q of this.hills) { const e = q.step(x, z); if (e > h && e < (y || 0) + 1.5) h = e; } return h; }
   /** Height of a hill with steps at (x, z), 0 on the plain. */
@@ -107,10 +123,18 @@ export class World {
     return best;
   }
   /** Keeps lamps and poles out of the view of the gates and landmarks. */
-  byGate(x, z) { for (const o of this.open) if (Math.hypot(o[0] - x, o[1] - z) < o[2]) return true; const g = this.sites?.gateAt; return g && Math.hypot(g.x - g.dx * 12 - x, g.z - g.dz * 12 - z) < 34; }
+  byGate(x, z) { for (const o of this.open) { const u = o[0] - x, v = o[1] - z; if (u * u + v * v < o[2] * o[2]) return true; } const g = this.sites?.gateAt; return g && Math.hypot(g.x - g.dx * 12 - x, g.z - g.dz * 12 - z) < 34; }
   solid(x, z, r, tag) { const a = [x, z, r, tag]; a.in = []; if (this.solidY) a.y = this.solidY; for (let c = Math.floor((x - r) / SC); c <= Math.floor((x + r) / SC); c++) for (let d = Math.floor((z - r) / SC); d <= Math.floor((z + r) / SC); d++) { const k = c * 4096 + d; let l = this.solids.get(k); if (!l) this.solids.set(k, l = []); l.push(a); a.in.push(l); } return a; }
   static pip(r, x, z) { let c = false; for (const p of r) for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }
-  inWater(x, z) { if (this.dryland?.some(([a, b, c, s, w, l]) => Math.abs((x - a) * c - (z - b) * s) < w && Math.abs((x - a) * s + (z - b) * c) < l)) return null; if (this.decks.length && this.decks.some((d) => Math.hypot(d[0] - x, d[1] - z) < d[2])) return null; for (const w of this.waterAt(x, z)) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && World.pip(w.r, x, z)) return w; return null; }
+  /** The same for a pond or river, which can have thousands of corners: its sides are sorted once into strips of 32 m. */
+  static wet(w, x, z) {
+    if (!w.rows) { w.rows = []; for (const p of w.r) for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const a = p[i + 1], b = p[j + 1]; if (a !== b) for (let k = Math.floor((Math.min(a, b) - w.z0) / 32); k <= Math.floor((Math.max(a, b) - w.z0) / 32); k++) (w.rows[k] ||= []).push(p[i], a, p[j], b); } }
+    let c = false; const l = w.rows[Math.floor((z - w.z0) / 32)]; if (l) for (let i = 0; i < l.length; i += 4) if ((l[i + 1] > z) !== (l[i + 3] > z) && x < (l[i + 2] - l[i]) * (z - l[i + 1]) / (l[i + 3] - l[i + 1]) + l[i]) c = !c; return c;
+  }
+  inWater(x, z) {
+    let w = null; for (const q of this.waterAt(x, z)) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && World.wet(q, x, z)) { w = q; break; } if (!w) return null; // most places are dry: jetties and decks only matter over water
+    return this.dryland?.some(([a, b, c, s, w, l]) => Math.abs((x - a) * c - (z - b) * s) < w && Math.abs((x - a) * s + (z - b) * c) < l) || this.decks.some((d) => Math.hypot(d[0] - x, d[1] - z) < d[2]) ? null : w;
+  }
   /** Ground that belongs to a shop: pumps, temples, small houses and what stands in front. */
   inLot(x, z, r = 0) { return this.shops.lots.some((l) => { const s = l.s, dx = x - s.x, dz = z - s.z; if (Math.abs(dx) + Math.abs(dz) > 60) return false; const S = Math.sin(s.a), C = Math.cos(s.a), o = dx * S + dz * C; return Math.abs(dx * C - dz * S) < s.size[0] / 2 + r && o < 4 + r && o > -s.size[1] - r; }); }
   free(x, z, r, road = 1) { if (this.hills.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r) || this.decks.some((d) => Math.hypot(d[0] - x, d[1] - z) < d[2] + r) || this.byGate(x, z) || this.inLot(x, z, r) || this.hit(x, z, r)) return false; const n = this.nearest(x, z, 14); if (n && n.d < n.e.w / 2 + road) return false; return !this.inWater(x, z); }

@@ -10,7 +10,7 @@ const OWN = ['school', 'hosp', 'police', 'temple', 'gurud', 'church', 'masjid'],
 
 /** The shops of a map. `look` is what the name says it sells. */
 export function readShops(W) {
-  const all = (W.map.shops || []).map(([n, x, z, a, w, t]) => { const look = lookOf(n, t), K = LOOK[look]; return { hi: n, en: `${K[1]} · ${K[2]}`, x, z, a, w, t, look, shop: 1 }; }); return { all, by: new Map(), lots: [] };
+  const all = (W.map.shops || []).map(([n, x, z, a, w, t]) => { const look = lookOf(n, t), K = LOOK[look]; return { hi: n, en: `${K[1]} · ${K[2]}`, x, z, a, w, t, look, shop: 1 }; }); if (W.reg.bazar) { const [lon, lat, l] = W.reg.bazar, [X, Z] = W.at(lon, lat); for (const [n, u, v, look] of l) all.push({ hi: n, en: `${LOOK[look][1]} · ${LOOK[look][2]}`, x: X + u, z: Z + v, a: 0, w: 0, t: look, look, shop: 1, lane: 1 }); } /* a village whose shops are made up */ return { all, by: new Map(), lots: [] };
 }
 /** Once, when roads, places, metro and railway stand: gives every shop its house or its own ground, then sorts them by the 200 m square they stand in. */
 export function settle(W) {

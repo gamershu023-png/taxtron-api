@@ -8,7 +8,7 @@ import { OPERATOR } from "./pdf-repair-pages.mjs";
 
 const SITE = "https://belvoid.com", MAIL = "bliss@belvoid.com", UPDATED = "26 December 2026";
 /** Temples to go into: twelve on the first six maps, the rest from more.js. Stations: count them in raipur-game/build-rail.py. */
-const TEMPLES = 12 + Object.keys(MORE_SHRINES).length, STATIONS = 54;
+const TEMPLES = 12 + Object.keys(MORE_SHRINES).length, STATIONS = 56;
 /** Title and description of the game page. */
 export const GAME = {
   title: "Raipur Game: free 3D driving on real roads | रइपुरिहा",
@@ -89,7 +89,7 @@ const MAP_NOTES = {
   rnandgaon: "The villages around Rajnandgaon: Somni, Tedesara, Ghumka, Parmalkasa and Mangata forest park, up to the Shivnath and the border with Durg.",
   dongargaon: "Dongargaon and Chhuriya in the south of the district, Gaindatola, Khujji and Surgi, and the Shivnath in between.",
   dhamtari: "Dhamtari town with the Bilai Mata temple, and the road to Gangrel dam on the Mahanadi. You can drive over the dam.",
-  kurud: "The north of Dhamtari district: Kurud, where trains from Raipur have come since October 2026, Magarlod, Bhakhara and the villages on the Mahanadi.",
+  kurud: "The north of Dhamtari district: Kurud, where trains from Raipur have come since October 2026, Magarlod, Bhakhara, Sirwe and the villages on the Mahanadi.",
   nagri: "Nagri and the Sihawa hills, where the Mahanadi begins: forest roads, the Karneshwar temple, Sondur and Dudhawa dams.",
   baloda: "Baloda Bazar town, Palari with the brick temple of Siddheshwar beside Balsamund lake, and the cement country around them.",
   bhatapara: "The rice mill town of Bhatapara on the Raipur to Bilaspur railway, Simga, Damakheda and the villages along the Shivnath.",
@@ -146,7 +146,7 @@ export function raipurPages({ layout }) {
 <section><div class="wrap prose g-prose">
   <h2 id="real">What is real and what is made up</h2>
   <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 1,500 shops, petrol pumps, banks, schools, hospitals and places of worship along the main roads. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
-  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the bullet train, the fair and the markets. The heroes, their homes and the inside of every temple are invented.</p>
+  <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the bullet train, the fair and the markets. The shops of Sirwe village and the looks of its panchayat and statue are invented too. The heroes, their homes and the inside of every temple are invented.</p>
   <h2 id="questions">Questions</h2>
   <div>${faq(FAQ)}</div>
   <h2 id="press">For newspapers, pages and creators</h2>

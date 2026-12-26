@@ -20,17 +20,26 @@ export class MB {
     return this.p.length / 3 - 1;
   }
   quad(a, b, c, d, col, n) {
-    if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; let l = Math.hypot(...n); if (l < 1e-9) { const e = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], g = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]; n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]]; l = Math.hypot(...n); } n = l < 1e-9 ? [0, 1, 0] : n.map((q) => q / l); } // two corners in one place: take the diagonals, a normal of length 0 shines white
-    const k = [a, b, c, d].map((p) => this.v(p[0], p[1], p[2], n[0], n[1], n[2], col));
-    this.i.push(k[0], k[1], k[2], k[0], k[2], k[3]);
+    if (n) this.four(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2], col, n[0], n[1], n[2]); else this.flat4(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2], col);
+  }
+  /** Four corners and their normal as plain numbers: a map has some hundred thousand of these, and small lists for each one made slow phones wait. */
+  four(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, col, nx, ny, nz) {
+    const k = this.p.length / 3, r = col[0], g = col[1], b = col[2]; this.p.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz); this.n.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz); this.c.push(r, g, b, r, g, b, r, g, b, r, g, b);
+    if (this.f) this.f.push(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); if (this.l) { const [u, v] = this.lw; this.l.push(u, v, u, v, u, v, u, v); }
+    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  flat4(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, col) {
+    let ux = bx - ax, uy = by - ay, uz = bz - az, vx = dx - ax, vy = dy - ay, vz = dz - az, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (l < 1e-9) { ux = cx - ax; uy = cy - ay; uz = cz - az; vx = dx - bx; vy = dy - by; vz = dz - bz; nx = uy * vz - uz * vy; ny = uz * vx - ux * vz; nz = ux * vy - uy * vx; l = Math.sqrt(nx * nx + ny * ny + nz * nz); } // two corners in one place: take the diagonals, a normal of length 0 shines white
+    if (l < 1e-9) { nx = nz = 0; ny = l = 1; } this.four(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, col, nx / l, ny / l, nz / l);
   }
   /** Box centred on (x, z), standing on y, turned by angle a. tx/tz shrink the top. */
   box(x, y, z, w, h, d, col, a = 0, tx = 1, tz = 1, bottom = false) {
-    const c = Math.cos(a), s = Math.sin(a), hw = w / 2, hd = d / 2;
-    const P = (u, yy, v) => [x + u * c + v * s, yy, z - u * s + v * c];
-    const b = [P(-hw, y, -hd), P(hw, y, -hd), P(hw, y, hd), P(-hw, y, hd)], t = [P(-hw * tx, y + h, -hd * tz), P(hw * tx, y + h, -hd * tz), P(hw * tx, y + h, hd * tz), P(-hw * tx, y + h, hd * tz)];
-    for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; this.quad(b[m], b[k], t[k], t[m], col); }
-    this.quad(t[3], t[2], t[1], t[0], col); if (bottom) this.quad(b[0], b[1], b[2], b[3], col);
+    const c = Math.cos(a), s = Math.sin(a), hw = w / 2, hd = d / 2, u = hw * tx, v = hd * tz, y1 = y + h;
+    const ax = x - hw * c - hd * s, az = z + hw * s - hd * c, bx = x + hw * c - hd * s, bz = z - hw * s - hd * c, cx = x + hw * c + hd * s, cz = z - hw * s + hd * c, dx = x - hw * c + hd * s, dz = z + hw * s + hd * c;
+    const ex = x - u * c - v * s, ez = z + u * s - v * c, fx = x + u * c - v * s, fz = z - u * s - v * c, gx = x + u * c + v * s, gz = z - u * s + v * c, hx = x - u * c + v * s, hz = z + u * s + v * c;
+    this.flat4(bx, y, bz, ax, y, az, ex, y1, ez, fx, y1, fz, col); this.flat4(cx, y, cz, bx, y, bz, fx, y1, fz, gx, y1, gz, col); this.flat4(dx, y, dz, cx, y, cz, gx, y1, gz, hx, y1, hz, col); this.flat4(ax, y, az, dx, y, dz, hx, y1, hz, ex, y1, ez, col);
+    this.flat4(hx, y1, hz, gx, y1, gz, fx, y1, fz, ex, y1, ez, col); if (bottom) this.flat4(ax, y, az, bx, y, bz, cx, y, cz, dx, y, dz, col);
   }
   /** Cylinder along y (axis 'y') or x (axis 'x'), smooth sides. */
   cyl(x, y, z, r, h, col, seg = 8, axis = 'y', r2 = r, cap = col) {
@@ -109,7 +118,7 @@ function arrayTex(size, painters) {
     const g = canvas(size, size, (x) => { x.fillStyle = '#000'; x.fillRect(0, 0, size, size); x.scale(size / 256, size / 256); });
     const c = canvas(size, size, (x) => { x.scale(size / 256, size / 256); fn(x, g.getContext('2d'), rng(i * 77 + 5)); });
     const a = c.getContext('2d').getImageData(0, 0, size, size).data, b = g.getContext('2d').getImageData(0, 0, size, size).data;
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const s = (y * size + x) * 4, d = (i * size * size + (size - 1 - y) * size + x) * 4; data[d] = a[s]; data[d + 1] = a[s + 1]; data[d + 2] = a[s + 2]; data[d + 3] = b[s]; }
+    const A = new Uint32Array(a.buffer, a.byteOffset, size * size), B = new Uint32Array(b.buffer, b.byteOffset, size * size), D = new Uint32Array(data.buffer, i * size * size * 4, size * size); for (let y = 0, d = 0; y < size; y++) for (let s = (size - 1 - y) * size, z = s + size; s < z; s++, d++) D[d] = A[s] & 0xffffff | B[s] << 24; // colour from the first picture, glow at night from the red of the second
   });
   const t = new THREE.DataArrayTexture(data, size, size, painters.length);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
