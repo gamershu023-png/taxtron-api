@@ -11,18 +11,22 @@
  * hash of the maker's address. Homes can share one address with strangers, so the list holds codes only, no names, and
  * a stranger's phone still can't connect.
  *
- * Firestore, game_rooms: "<SHA-256 of the code>" {k: hash of the maker's key, asked, t, w: network, c: code (both only same Wi-Fi)} and, for each player who is
+ * An online room ("your own server") belongs to its maker for seven days and can be opened again and again in that time;
+ * one device can make three in seven days. Same Wi-Fi rooms have no such limit. For the count the game sends a random
+ * number it made up on that device (`who`); only its hash is kept, with the times.
+ *
+ * Firestore, game_rooms: "w_<hash of who>" {at: [times], t}, "<SHA-256 of the code>" {k: hash of the maker's key, asked, t, on: open until, w: network, c: code (both only same Wi-Fi)} and, for each player who is
  * joining, "<the same>_<id>" {room, o: offer, a: answer, t}. An offer goes when its answer is picked up, everything of a
  * room goes when it is closed, and what is left over is swept after `t`. The privacy page promises this
  * (belvoid.com/privacy#raipur-game).
  *
- * {do: "open", lan} -> {code, key}       make a room; with {code, key} the maker keeps it after changing the map
+ * {do: "open", lan, who} -> {code, key, left, until}   make a room; with {code, key} the maker opens it again
  * {do: "near"} -> {rooms: [code]}        rooms on the same Wi-Fi
  * {do: "wait", code, key, since} -> {asks: [{id, o}], since}      the maker looks for new players
  * {do: "say", code, key, id, a | no} -> {ok}                      the maker's answer, or why not: "full", "shut", "lan"
  * {do: "ask", code, o, old} -> {id}      a player asks to join; `old` is the id of the try before, which is dropped
  * {do: "look", code, id} -> {} | {a} | {no}                       has the maker answered yet?
- * {do: "close", code, key} -> {ok}
+ * {do: "close", code, key, keep} -> {ok}   with `keep` the room is only shut and can be opened again
  *
  * BELVOID_ROOMS_OFF=1 closes all of it; the game then says that playing together is resting, and solo play goes on.
  */
@@ -31,7 +35,7 @@ import { isAllowedOrigin } from "./cors.js";
 import { getAdminDb } from "./firebase-admin.js";
 import { clientIp, enforceRateLimit } from "./security.js";
 
-const COLLECTION = "game_rooms", ROOM_MS = 2 * 3600e3, LAN_MS = 15 * 60e3, ASK_MS = 10 * 60e3, FRESH_MS = 70e3, MAX_ASKS = 12, MAX_KEPT = 60, MAX_SDP = 8000;
+const COLLECTION = "game_rooms", ROOM_MS = 2 * 3600e3, WEEK_MS = 7 * 864e5, PER_WEEK = 3, LAN_MS = 15 * 60e3, ASK_MS = 10 * 60e3, FRESH_MS = 70e3, MAX_ASKS = 12, MAX_KEPT = 60, MAX_SDP = 8000;
 const LETTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 signs without 0, 1, I and O
 const letters = (n) => [...crypto.randomBytes(n)].map((b) => LETTERS[b & 31]).join("");
 const hash = (s) => crypto.createHash("sha256").update(`raipuriha-room:${s}`).digest("hex");
@@ -74,20 +78,21 @@ export async function handleGameRoom(req, body, res, { now = Date.now() } = {}) 
   const rooms = db.collection(COLLECTION);
 
   if (what === "near") { const w = network(req), list = await rooms.where("w", "==", w).limit(20).get(); return res.status(200).json({ rooms: list.docs.map((x) => x.data()).filter((d) => d.t > now).sort((a, b) => b.t - a.t).slice(0, 8).map((d) => d.c) }); }
-  const doc = (code, key, asked) => ({ k: hash(key), asked, ...(body.lan === true ? { w: network(req), c: code, t: now + LAN_MS } : { t: now + ROOM_MS }) });
+  const doc = (code, key, asked, until) => ({ k: hash(key), asked, ...(body.lan === true ? { w: network(req), c: code, t: now + LAN_MS } : { on: now + ROOM_MS, t: until }) });
   if (what === "open" && !again) {
+    let mine = null, at = []; if (body.lan !== true) { if (!isWord(body.who, 20)) return bad(400, "BAD_REQUEST", "Open the game page again."); mine = rooms.doc(`w_${hash(body.who)}`); const s = await mine.get(); at = (s.exists ? s.data().at : []).filter((x) => x > now - WEEK_MS); if (at.length >= PER_WEEK) return res.status(429).json({ error: "Three servers a week.", code: "WEEK", next: Math.min(...at) + WEEK_MS }); }
     const code = letters(6), key = letters(20), ref = rooms.doc(hash(code)), old = await ref.get();
     if (old.exists && old.data().t > now) return bad(503, "TRY_AGAIN", "Please try once more.");
-    await ref.set(doc(code, key, 0)); await sweep(rooms, now); return res.status(200).json({ code, key });
+    const until = now + WEEK_MS; await ref.set(doc(code, key, 0, until)); if (mine) await mine.set({ at: [...at, now], t: until }); await sweep(rooms, now); return res.status(200).json({ code, key, ...(mine && { left: PER_WEEK - 1 - at.length, until }) });
   }
   const id = hash(body.code), ref = rooms.doc(id), asks = () => rooms.where("room", "==", id).limit(MAX_KEPT).get(), fresh = (d) => !d.a && !d.no && d.t - ASK_MS > now - FRESH_MS; /* a player waits 55 seconds for an answer, an older offer is of no use */
   // Only the maker's key lets anyone read the offers in a room, renew it or close it.
   if (what === "open" || what === "wait" || what === "say" || what === "close") {
     if (!isWord(body.key, 20)) return gone();
     const snap = await ref.get(), mine = snap.exists && snap.data().k === hash(body.key), live = mine && snap.data().t > now;
-    if (what === "open") { if (snap.exists && !mine) return gone(); await ref.set(doc(body.code, body.key, mine ? snap.data().asked : 0)); return res.status(200).json({ code: body.code, key: body.key }); }
+    if (what === "open") { if (body.lan === true ? snap.exists && !mine : !live || snap.data().w) return gone(); const d = mine ? snap.data() : {}; await ref.set(doc(body.code, body.key, d.asked || 0, d.t)); return res.status(200).json({ code: body.code, key: body.key, ...(body.lan !== true && { until: d.t }) }); }
     if (!mine || (!live && what !== "close")) return gone();
-    if (what === "close") { const left = await asks(); await Promise.all([ref.delete(), ...left.docs.map((x) => x.ref.delete())]); return res.status(200).json({ ok: true }); }
+    if (what === "close") { const left = await asks(); await Promise.all([body.keep === true && live && !snap.data().w ? ref.set({ on: 0 }, { merge: true }) : ref.delete(), ...left.docs.map((x) => x.ref.delete())]); return res.status(200).json({ ok: true }); }
     if (what === "wait") {
       const { asked } = snap.data(); if (asked === body.since) return res.status(200).json({ asks: [], since: asked });
       const list = (await asks()).docs.map((x) => [x.ref.id, x.data()]).filter(([, d]) => fresh(d)); return res.status(200).json({ asks: list.map(([k, d]) => ({ id: k.slice(id.length + 1), o: d.o })), since: asked });
@@ -96,7 +101,7 @@ export async function handleGameRoom(req, body, res, { now = Date.now() } = {}) 
     const one = rooms.doc(`${id}_${body.id}`); if (!(await one.get()).exists) return gone(); await one.set(no ? { room: id, no, t: now + ASK_MS } : { room: id, a: body.a, t: now + ASK_MS }); return res.status(200).json({ ok: true });
   }
   if (what === "ask") {
-    if (!isSdp(body.o) && body.o !== "relay") return bad(400, "BAD_REQUEST", "Unknown offer."); const snap = await ref.get(); if (!snap.exists || !(snap.data().t > now)) return gone();
+    if (!isSdp(body.o) && body.o !== "relay") return bad(400, "BAD_REQUEST", "Unknown offer."); const snap = await ref.get(); if (!snap.exists || !(snap.data().t > now)) return gone(); if (snap.data().on < now) return bad(409, "AWAY", "The maker of this room isn't playing right now.");
     await sweep(rooms, now); if (isWord(body.old, 16)) await rooms.doc(`${id}_${body.old}`).delete(); /* the same player tries again */ const kept = (await asks()).docs, stale = kept.filter((x) => !fresh(x.data()) && x.data().a !== "relay"); if (kept.length > MAX_KEPT / 2) await Promise.all(stale.map((x) => x.ref.delete())); if (kept.filter((x) => fresh(x.data())).length >= MAX_ASKS || (kept.length >= MAX_KEPT && !stale.length)) return bad(429, "BUSY", "Too many players are joining this room. Try again in a minute.");
     const mine = letters(16); await rooms.doc(`${id}_${mine}`).set({ room: id, o: body.o, t: now + ASK_MS }); await ref.set({ asked: Math.max(now, (snap.data().asked || 0) + 1) }, { merge: true }); return res.status(200).json({ id: mine });
   }
