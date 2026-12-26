@@ -50,7 +50,7 @@ const MORE = [
   ['kumhari', 'कुम्हारी', 'Kumhari', 81.5199, 21.248], ['kstn', 'कुम्हारी टेसन', 'Kumhari Station', 81.5165, 21.244], ['kharunk', 'खारुन पुल, कुम्हारी', 'Kharun bridge, Kumhari', 81.5399, 21.2538], ['birgaon', 'बिरगांव', 'Birgaon', 81.6289, 21.2992], ['urla', 'उरला', 'Urla', 81.628, 21.3089], ['tekari', 'टेकारी', 'Tekari', 81.6864, 21.3181], ['guma', 'गुमा', 'Guma', 81.5635, 21.3114], ['borjhara', 'बोरझरा', 'Borjhara', 81.5949, 21.3046],
 ];
 const BHILAI = [
-  ['civic', 'सिविक सेंटर', 'Civic Centre, Bhilai', 81.34248, 21.18689], ['globe', 'ग्लोब चौक', 'Globe Chowk', 81.33879, 21.18744], ['jayanti', 'जयंती स्टेडियम', 'Jayanti Stadium', 81.34435, 21.17925],
+  ['civic', 'सिविक सेंटर', 'Civic Centre, Bhilai', 81.34248, 21.18689], ['jubilee', 'जुबली पार्क, सेक्टर 6', 'Jubilee Park, Sector 6, Bhilai', 81.35003, 21.19142], ['globe', 'ग्लोब चौक', 'Globe Chowk', 81.33879, 21.18744], ['jayanti', 'जयंती स्टेडियम', 'Jayanti Stadium', 81.34435, 21.17925],
   ['maitri', 'मैत्री बाग', 'Maitri Bagh Zoo', 81.35313, 21.17408], ['bsp', 'भिलाई स्टील प्लांट', 'Bhilai Steel Plant, main gate', 81.38462, 21.19555], ['equip', 'इक्विपमेंट चौक', 'Equipment Chowk', 81.37796, 21.2018],
   ['power', 'पावर हाउस', 'Power House', 81.37586, 21.2082], ['khursipar', 'खुर्सीपार', 'Khursipar', 81.40097, 21.20771], ['supela', 'सुपेला घड़ी चौक', 'Supela Ghadi Chowk', 81.34962, 21.20641], ['akash', 'आकाश गंगा', 'Akash Ganga, Supela', 81.35062, 21.20536],
   ['nehru', 'नेहरू नगर', 'Nehru Nagar', 81.32673, 21.20658], ['bhstn', 'भिलाई नगर स्टेशन', 'Bhilai Nagar Station', 81.33485, 21.20107], ['sector9', 'सेक्टर 9 अस्पताल', 'Sector 9 Hospital', 81.3163, 21.18837], ['risali', 'रिसाली', 'Risali', 81.33566, 21.15858],
@@ -111,5 +111,7 @@ export const REGIONS = Object.assign({
 /** Paddy buying centres: the village next to which each one stands. Made up, not the real centres. */
 const PADDY = { rraipur: 'bhansoj', rdurg: 'jamgaonr', nandgaon: 'mohara', dhamtari: 'loharsi', kurud: 'sirwe', nagri: 'borai', bhatapara: 'dhekuna', baloda: 'arjuni', kasdol: 'sel', bemetara: 'basni', saja: 'kodwa', nawagarh: 'bhopsara', mungeli: 'rehuta', lormi: 'naurangpur', pathariya: 'junwanipathariya', bilaspur: 'lokhandi', ratanpur: 'belpan', masturi: 'mudpar', dongargarh: 'lalbahadurnagar', rnandgaon: 'bharregaon', dongargaon: 'khujji', balod: 'jagannathpur', gunderdehi: 'suregaon', dalli: 'gudum' };
 for (const [k, id] of Object.entries(PADDY)) { const R = REGIONS[k], p = [...R.places, ...R.more || []].find((q) => q[0] === id); R.big = [...R.big, ['kendra', 'धान खरीदी केंद्र', `Paddy buying centre (made up), ${p[2]}`, p[3] + .0012, p[4] + .0012]]; }
+/** The loading siding for the ore job. Made up, beside the real sidings south of Dalli Rajhara. */
+REGIONS.dalli.big = [...REGIONS.dalli.big, ['oreyard', 'लोहा लदाई साइडिंग', 'Ore loading siding (made up), Dalli Rajhara', 81.0782, 20.5755]];
 /** What the menu shows: the districts, three areas each. */
 export const DISTRICTS = [['रइपुर जिला', 'Raipur district', ['raipur', 'naya', 'rraipur']], ['दुर्ग जिला', 'Durg district', ['bhilai', 'rdurg']], ...MORE_DISTRICTS];
