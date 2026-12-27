@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { MAPS } from "../scripts/raipur-pages.mjs";
+import { REGIONS } from "../raipur-game/src/places.js";
 import { MORE_REGIONS, MORE_SHRINES } from "../raipur-game/src/more.js";
 
 const at = (p) => new URL(p, import.meta.url), built = readFileSync(at("../raipur-game/src/temples.js"), "utf8"), hills = readFileSync(at("../raipur-game/src/devi.js"), "utf8"), places = readFileSync(at("../guard/raipur/places.html"), "utf8");
@@ -25,4 +26,9 @@ for (const m of MAPS) {
   assert.ok(links[m.id]?.length, `${m.id}: no road leads out`);
   assert.ok(world.metro[m.id]?.length > 3 && world.hub[m.id], `${m.id}: missing on the map of all maps`);
 }
+// My district: 33 cards, each with a real place of its map, and a mountain skyline for every map.
+const cards = [...readFileSync(at("../raipur-game/src/zila.js"), "utf8").split("const CARD")[1].split("\n];")[0].matchAll(/^ {2}\['(\w+)', '(\w+)', /gm)];
+assert.equal(cards.length, 33);
+for (const [, map, id] of cards) assert.ok(REGIONS[map]?.places.concat(REGIONS[map].big || []).some((q) => q[0] === id), `${map}: My district points to ${id}, which is not on that map`);
+for (const m of MAPS) assert.ok(existsSync(at(`../guard/raipur/${m.id === "raipur" ? "" : m.id + "/"}far.bin`)), `${m.id}: no skyline (far.py)`);
 console.log("raipur maps: all passed");

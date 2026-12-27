@@ -335,6 +335,16 @@ Our own, with the second name छत्तीसगढ़िया सफर bel
 - "Fly from an airport" in the menu brings the player to the airport of the map, or of the nearest map that has one. Flights to the other three airports go through `travel(k, 'air')`; `sessionStorage.air` holds the vehicle, time of day and camera, and the plane lands on the next map. "Fly it myself" is free flying: gas is up, brake is down. It cannot crash, turns round before the edge of the map and lands by itself on the button.
 - `airfield()` clears houses, trees and fields from the runway (`W.open`). In the air `seeFar()` lets the eye go further.
 
+## Mountains on the horizon
+
+`far.py` (work folder tools) reads the open elevation tiles around each map and writes `data/<map>/far.bin`; `src/far.js` draws it as three bands of ridges behind the houses. The shape and direction of every ridge are real. They are drawn up to four times as high as they are, because a true 600 m hill 20 km away is only a thin line; that is made up for the game. The ridges are hidden in fog and indoors, and a map without `far.bin` works without them.
+
+## My district
+
+`src/zila.js` holds one short text for each of the 33 districts (what nature it is known for) and the way over the roads from any map to any other. "My district" in the title and the menu lets a player pick a district, go there at once, see its best known natural place, or drive there: a purple line leads to the road into the next map, map after map (`guide()` in `src/main.js`). "Skip ahead" opens the next map on the way. The choice stays on the device (`zila`, `tour`). `src/nature.json` (highest land, share of trees) is computed by `nature.py` from the elevation tiles and ESA WorldCover.
+
+Natural places added with it: Damau Dhara, Kari and Dangari waterfalls, the Crocodile Park of Kotmi Sonar, Rajmergarh, the Bailadila Range, Phutka Pahar, Shishupal Pahar, Raigarh's nature park, Gaurlata and Kopra Reservoir (the first Ramsar wetland of Chhattisgarh). The spot of Gaurlata comes from the height data. The gates and the look of the falls are made up. `tour.cjs` (tools) drives a guided tour over the borders.
+
 ## Shop forecourts
 
 `forecourt()` in `src/world.js` paves the ground from a shop front to the road (at most 15 m) and parks a few bikes there. `paved(x, z)` keeps grass, bushes and trees off it.

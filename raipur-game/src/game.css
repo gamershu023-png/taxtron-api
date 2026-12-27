@@ -144,3 +144,5 @@ body:has(#say:not([hidden])) #toast{visibility:hidden}@media(max-width:340px){#h
 /* English words are longer than the Hindi ones: two tiles in a row on an upright phone */
 @media(max-width:480px){.jobs,.areas details>div{grid-template-columns:repeat(2,minmax(0,1fr))}#lay{gap:4px}.card #lay button{min-width:0;padding-left:2px;padding-right:2px;font-size:14px}}@media(max-width:340px){.card #lay button{font-size:12.5px}}
 .fly [data-do=horn],.fly [data-do=exit],.fly [data-hold=hand]{visibility:hidden}.mt.ai{background:#1f5f8a}
+.mt.zl{background:#6b2f8a}.mt.zl i{font-style:normal;color:#ffe08a}#zila h2 small{display:inline;margin-left:10px;font-size:15px;opacity:.75}#zcard h3{margin:4px 0 6px;font-size:21px;line-height:1.1}#zcard h3 small{display:inline;margin-left:8px;font-size:14px;opacity:.75}#zcard p{margin:0 0 6px}#zlist h4{color:#6b1f12}#zlist h4 small{color:#6b5a4a}#zlist>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}#zlist button b{font-size:14px}
+#zlist>div button{background:#f1dfb8}#zlist>div button.sel{background:var(--yel)}

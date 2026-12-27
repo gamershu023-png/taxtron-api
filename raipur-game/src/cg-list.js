@@ -42,6 +42,7 @@ V पिरदा,Pirda,82.7729,21.3668;गोपालपुर,Gopalpur,82.559
 x chowk|सरायपाली चौक|Saraipali Chowk|83.0048,21.3152
 b bus|सरायपाली बस स्टैंड|Saraipali Bus Stand|82.9999,21.3143|बसना,रइपुर;सारंगढ़,बरगढ़
 h hosp|भारती अस्पताल|New Bharati Hospital, Saraipali|83.0024,21.3133
+w shishu|शिशुपाल पहाड़|Shishupal Pahar|83.1256,21.2095
 c coll|राजा वीरेंद्र बहादुर सिंह कॉलेज|Raja Virendra Bahadur Singh College, Saraipali|83.0220,21.3177
 c phul|फुलझर कॉलेज|Government Phuljhar College|82.9814,21.3107
 s adarsh|आदर्श स्कूल|Government Adarsh School, Saraipali|83.0026,21.3170
@@ -76,6 +77,7 @@ V कोचबाय,Kochbay,82.1097,20.6390;बेलटुकरी,Beltukri,8
 @mainpur|mn|मैनपुर-देवभोग|Mainpur and Deobhog
 x chowk|मैनपुर चौक|Mainpur Chowk|82.2349,20.2916
 h hosp|सरकारी अस्पताल|Government Hospital, Mainpur (spot guessed)|82.2362,20.2895
+f kari|कारी झरना|Kari Waterfall, Udanti hills|82.4093,20.4446
 b bus|देवभोग बस स्टैंड|Deobhog Bus Stand (spot guessed)|82.6560,19.8985|गरियाबंद,मैनपुर;रइपुर,ओडिसा
 t jagan|जगन्नाथ मंदिर, देवभोग|Jagannath Mandir, Deobhog (spot guessed)|82.6573,19.8969|jag,white,1,bilai|इहां ले पुरी के जगन्नाथ बर भोग जावत रिहिस, ओकरे ले नांव देवभोग~People say that rice for the offering at Puri went from here. Deobhog means food of the god
 t sheet|शीतला मंदिर|Sheetla Mandir, Mainpur (spot guessed)|82.2330,20.2935|devi,red,.6
@@ -213,6 +215,7 @@ x chowk|कचहरी चौक|Kachahari Chowk, Janjgir|82.5781,22.0074
 r stn|जांजगीर नैला टेसन|Janjgir Naila Station|82.5653,22.0229|njn
 b bus|जांजगीर बस स्टैंड|Janjgir Bus Stand (spot guessed)|82.5762,22.0118|बिलासपुर,अकलतरा;चांपा,कोरबा
 h hosp|जिला अस्पताल|District Hospital, Janjgir|82.5966,22.0087
+w croc|मगरमच्छ पार्क, कोटमी सोनार|Crocodile Park, Kotmi Sonar|82.3568,22.0295
 c tcl|टीसीएल पीजी कॉलेज|Government PG College, Janjgir|82.5800,22.0055
 c poly|पॉलीटेक्निक|Government Polytechnic, Janjgir|82.5788,22.0111
 o coll|कलेक्टोरेट|Collectorate, Janjgir|82.6010,22.0104
@@ -261,6 +264,7 @@ x chowk|सक्ती चौक|Sakti Chowk|82.9598,22.0263
 r stn|सक्ती टेसन|Sakti Station|82.9556,22.0119|skt
 b bus|सक्ती बस स्टैंड|Sakti Bus Stand (spot guessed)|82.9620,22.0224|चांपा,बिलासपुर;खरसिया,रायगढ़
 h hosp|सक्ती अस्पताल|Sakti Hospital|82.9527,22.0224
+f damau|दमाउधारा झरना|Damau Dhara Waterfall, near Gunji|82.8619,22.1360
 c kranti|क्रांति कुमार भारतीय कॉलेज|Government Kranti Kumar Bhartiya College, Sakti|82.9602,22.0238
 t chandra|चंद्रहासिनी माता, चंद्रपुर|Chandrahasini Mata, Chandrapur|83.2326,21.7060|devi,red,1,bilai|महानदी के तीर म~On the bank of the Mahanadi
 t nathal|नाथल दाई|Nathal Dai Mandir, Chandrapur|83.2295,21.7020|devi,red,.6|महानदी के मंझ म, टापू म~On an island in the Mahanadi
@@ -287,6 +291,7 @@ x tpnagar|टीपी नगर चौक|Transport Nagar Chowk, Korba|82.7076,
 r stn|कोरबा टेसन|Korba Station|82.7131,22.3376|krba
 b bus|कोरबा बस स्टैंड|Old Bus Stand, Korba|82.6977,22.3447|कटघोरा,पाली;चांपा,बिलासपुर
 h hosp|जिला अस्पताल|District Hospital, Korba|82.7436,22.3647
+w phutka|फुटका पहाड़|Phutka Pahar hills|82.7650,22.5556
 c kn|कमला नेहरू कॉलेज|Kamla Nehru College, Korba|82.6951,22.3409
 c evpg|पीजी कॉलेज|Government EVPG College, Korba|82.7393,22.3577
 c it|इंजीनियरिंग कॉलेज|Institute of Technology, Korba (spot guessed)|82.7466,22.3920
@@ -374,6 +379,7 @@ x satti|सत्ती गुड़ी चौक|Satti Gudi Chowk, Raigarh|83.3
 r stn|रायगढ़ टेसन|Raigarh Station|83.3894,21.8923|rig
 b bus|रायगढ़ बस स्टैंड|Raigarh Bus Stand (spot guessed)|83.3930,21.8880|खरसिया,बिलासपुर;सारंगढ़,घरघोड़ा
 h hosp|किरोड़ीमल अस्पताल|Kirodimal Government Hospital, Raigarh|83.3962,21.8915
+g npark|नेचर पार्क|Nature Park, Raigarh|83.3525,21.9300
 c med|मेडिकल कॉलेज|Government Medical College, Raigarh|83.4269,21.8739
 c kmt|कन्या कॉलेज|Government KMT Girls College, Raigarh|83.3914,21.8950
 o coll|कलेक्टोरेट|Collectorate, Raigarh|83.4064,21.8928
@@ -415,6 +421,7 @@ x chowk|गौरेला चौक|Gaurela Chowk|81.9022,22.7553
 r stn|पेंड्रा रोड टेसन|Pendra Road Station|81.8990,22.7558|pnd
 b bus|पेंड्रा बस स्टैंड|Pendra Bus Stand (spot guessed)|81.9614,22.7729|बिलासपुर,केंदा;मरवाही,अमरकंटक
 h hosp|जिला अस्पताल|District Hospital, Gaurela (spot guessed)|81.9083,22.7540
+w rajmer|राजमेरगढ़|Rajmergarh hill, seen from below|81.7825,22.7094
 c poly|मेढुका पॉलीटेक्निक|College, Meduka|81.9141,22.7476
 c agri|कृषि संस्थान|Institute of Agriculture Science, Pendra|81.9612,22.7759
 t marahi|मरही माता|Marahi Mata Mandir, Gaurela|81.9002,22.7592|devi,red,.8
@@ -528,6 +535,7 @@ x chowk|दंतेवाड़ा चौक|Dantewada Chowk|81.3478,18.8990
 r stn|दंतेवाड़ा टेसन|Dantewara Station|81.3558,18.9081|dntw
 b bus|दंतेवाड़ा बस स्टैंड|New Bus Stand, Dantewada|81.3477,18.8898|जगदलपुर,गीदम;किरंदुल,बचेली
 h hosp|जिला अस्पताल|District Hospital, Dantewada|81.3506,18.8932
+w baila|बैलाडीला पहाड़|Bailadila Range, over 1,200 m high|81.2310,18.6150
 c karma|कन्या कॉलेज|Government Girls College, Dantewada|81.3482,18.9020
 c poly|पॉलीटेक्निक|Polytechnic, near Gidam|81.4267,18.9729
 s kv|केंद्रीय विद्यालय|Kendriya Vidyalaya, Dantewada|81.3433,18.9299
@@ -767,6 +775,7 @@ V बहरासी,Bahrasi,81.8492,23.6206;कंजिया,Kanjia,81.6642,2
 x chowk|बलरामपुर चौक|Balrampur Chowk|83.6191,23.6090
 b bus|बलरामपुर बस स्टैंड|Balrampur Bus Stand (spot guessed)|83.6170,23.6115|अंबिकापुर,राजपुर;रामानुजगंज,कुसमी
 h hosp|जिला अस्पताल|District Hospital, Balrampur (spot guessed)|83.6225,23.6125
+w gaur|गौरलाटा|Gaurlata, 1,225 m high (spot from height data)|83.6110,23.4910
 c larang|लरंगसाय पीजी कॉलेज|Government Larangsai PG College, Ramanujganj|83.6932,23.8147
 s saras|सरस्वती स्कूल|Saraswati Shishu Mandir school, Ramanujganj|83.7011,23.8009
 t tata|तातापानी शिव मंदिर|Tatapani Shiv Mandir, by the hot springs|83.6499,23.6870|linga,white,1|इहां भुइयां ले तात पानी निकलथे~Hot water rises from the ground here;;मकर संक्रांति म बड़का मेला~A great fair at Makar Sankranti
@@ -826,7 +835,7 @@ t durga|दुर्गा मंदिर, पत्थलगांव|Durga Ma
 t kailash|कैलाश गुफा|Kailash Gufa, Shiv in a cave|83.5606,23.0700|linga,stone,.9,ruin|असल म शिव पहाड़ के गुफा म बिराजे हे~In reality Shiv is in a cave of the hill;;संत गहिरा गुरु के आश्रम~The ashram of Sant Gahira Guru
 t shyam|श्याम मंदिर|Shyam Mandir, Pathalgaon|83.4590,22.5555|krishna,white,.6
 f rajpuri|राजपुरी झरना|Rajpuri Waterfall, near Bagicha|83.6333,22.9667
-f dangari|दनगरी झरना|Dangari Waterfall (spot guessed)|83.6700,22.9885
+f dangari|दनगरी झरना|Dangari Waterfall|83.6419,22.9668
 T kansa|कांसाबेल|Kansabel|83.7416,22.6441
 T bagicha|बगीचा|Bagicha|83.6532,22.9773
 T kotba|कोतबा|Kotba|83.7525,22.4436
