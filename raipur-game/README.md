@@ -338,7 +338,11 @@ Where the land is hilly and far from rivers, railway lines, houses and falls (`c
 - Slopes are mostly 4 %, one in ten more than about 12 %. Mountains, stones and walls are made for the game, not map data.
 - `tools/gh.js` measures and shows them.
 
-### Nothing cuts into anything (`part-buildings.mjs`)
+### Temple yards
+
+`src/yard.js` gives every temple on the ground a yard, so that it belongs to its place: stone floor, low wall, gate with marigolds, a way to the road, a peepal with a round seat, a lamp tower, a tulsi and a flower seller where there is room. The floor takes the shape of the free ground and stops before houses, roads, rails and water. All yards are our own drawing, not the real ones. A wall that would shut a temple off is left out; `tools/yw.js` checks that every door can be reached on foot (all 71 maps).
+
+## Nothing cuts into anything (`part-buildings.mjs`)
 - Run `node part-buildings.mjs <map>` after `build-map.py`. The boxes in the map data overlapped (one house in eight by more than 30 cm); it moves walls apart by 30 cm, takes slivers away and keeps houses off the roads. Numbers of buildings stay the same, so nothing that points to a building breaks.
 - In the game, `yield()` clears ordinary houses in which a gate, wall or pillar of a place stands.
 - Roads on hill maps follow `road()` in land.js from start to end; a pond lifts a road only at its edge. `tools/st.js` measures how much road is steeper than 18 % (goal: under 0.1 % on average).
