@@ -337,7 +337,7 @@ Our own, with the second name छत्तीसगढ़िया सफर bel
 
 ## Mountains on the horizon
 
-`far.py` (work folder tools) reads the open elevation tiles around each map and writes `data/<map>/far.bin`; `src/far.js` draws it as three bands of ridges behind the houses. The shape and direction of every ridge are real. They are drawn up to four times as high as they are, because a true 600 m hill 20 km away is only a thin line; that is made up for the game. The ridges are hidden in fog and indoors, and a map without `far.bin` works without them.
+`far.py` (work folder tools) reads the open elevation tiles ([Mapzen Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) on AWS; in India SRTM and GMTED2010, which must be credited to the U.S. Geological Survey, see the credits in `src/index.html`) around each map and writes `data/<map>/far.bin`; `src/far.js` draws it as three bands of ridges behind the houses. The shape and direction of every ridge are real. They are drawn up to four times as high as they are, because a true 600 m hill 20 km away is only a thin line; that is made up for the game. The ridges are hidden in fog and indoors, and a map without `far.bin` works without them.
 
 ## My district
 
