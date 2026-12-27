@@ -1,6 +1,8 @@
 // Mesh builder, canvas textures and shared materials.
 import * as THREE from 'three';
 
+/** 1 on the Ultra level only: everything that asks more of a graphics card than the game did before 27 December 2026 hangs on it. */
+export const FX = { v: 0 };
 export const U = { time: { value: 0 }, night: { value: 0 }, wet: { value: 0 }, hor: { value: new THREE.Color() }, top: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunc: { value: new THREE.Color() }, envT: { value: null }, envK: { value: 0 }, refT: { value: null }, refK: { value: 0 }, refY: { value: 0 }, refM: { value: new THREE.Matrix4() } };
 const C = new THREE.Color();
 /** 0 full shaders, 1 light ones for phones, 2 the plainest that still show the city. Set once, before the world is built. */
@@ -183,10 +185,10 @@ export function arrayMat(tex, wall = false, relief = false) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fuv; varying vec3 vF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvF = fuv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D t0; uniform highp sampler2DArray tA; uniform float time; varying vec3 vF; vec4 tx;')
       .replace('#include <map_fragment>', 'tx = texture(t0, vec2(.5)).r * texture(tA, vec3(vF.xy, floor(vF.z + .5))); diffuseColor.rgb *= tx.rgb; ' + (wall ? `{ float g = n2(vec2(vW.x + vW.z, vW.y) * vec2(.55, .16)), g2 = n2(vec2(vW.x - vW.z, vW.y * .5) * 1.7); diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .75, .67), smoothstep(.5, .95, g) * .55) * (.92 + .16 * g2) * mix(1., .8, wet); }` : 'diffuseColor.rgb *= (.84 + .32 * n2(vW.xz * .07)) * (.93 + .14 * n2(vW.xz * .8)) * mix(1., .5, wet);'))
-      .replace('#include <normal_fragment_maps>', relief ? `{ vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); float l = dot(tx.rgb, vec3(.33)); vec2 dl = vec2(dFdx(l), dFdy(l)) * ${wall ? '1.' : '(1. - smoothstep(.02, .08, fwidth(l)))'} * ${wall ? '.1' : '.05'} * (1. - smoothstep(25., 60., length(vViewPosition))); vec3 r1 = cross(dp2, normal), r2 = cross(normal, dp1); float dt = dot(dp1, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dl.x * r1 + dl.y * r2)); }` : '')
+      .replace('#include <normal_fragment_maps>', relief && (wall || FX.v) ? `{ vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); float l = dot(tx.rgb, vec3(.33)); vec2 dl = vec2(dFdx(l), dFdy(l)) * ${wall ? '1.' : '(1. - smoothstep(.02, .08, fwidth(l)))'} * ${wall ? '.1' : '.05'} * (1. - smoothstep(25., 60., length(vViewPosition))); vec3 r1 = cross(dp2, normal), r2 = cross(normal, dp1); float dt = dot(dp1, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dl.x * r1 + dl.y * r2)); }` : '')
       .replace('#include <emissivemap_fragment>', wall ? `vec2 cell = floor(vF.xy * 2.) + floor(vF.z + .5) * 7.; float on = step(.42, fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.5));
         totalEmissiveRadiance += tx.rgb * tx.a * night * (.25 + 2.7 * on);
-        if (vF.z < 7.5) { float gl = smoothstep(.8, .95, tx.a); if (gl > 0.) { vec3 V = normalize(cameraPosition - vW), R = reflect(-V, normalize(vNw)); R = normalize(R + (vec3(h2(cell), h2(cell + 3.), h2(cell + 5.)) - .5) * .07); vec3 c = R.y > 0. ? skyAt(R) : hor * vec3(.42, .36, .28); float f = .07 + .93 * pow(1. - max(dot(normalize(vNw), V), 0.), 5.) + .06; totalEmissiveRadiance += c * f * gl * (1. - night * .75); diffuseColor.rgb *= 1. - gl * f * .6; } }` : WET); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', wall ? WALL : GLOSS);
+        if (vF.z < 7.5) { float gl = smoothstep(.8, .95, tx.a); if (gl > 0.) { vec3 V = normalize(cameraPosition - vW), R = reflect(-V, normalize(vNw)); R = normalize(R + (vec3(h2(cell), h2(cell + 3.), h2(cell + 5.)) - .5) * .07); vec3 c = R.y > 0. ? skyAt(R) : hor * vec3(.42, .36, .28); float f = .07 + .93 * pow(1. - max(dot(normalize(vNw), V), 0.), 5.) + .06; totalEmissiveRadiance += c * f * gl * (1. - night * .75); diffuseColor.rgb *= 1. - gl * f * .6; } }` : WET); if (FX.v) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', wall ? WALL : GLOSS);
   };
   return m;
 }

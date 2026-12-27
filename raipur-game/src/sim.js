@@ -1,6 +1,6 @@
 // Driving, walking, traffic, people and police. No drawing decisions beyond placing the models.
 import * as THREE from 'three';
-import { U, canvas, ctex, rgb, paintOnly } from './geo.js';
+import { FX, U, canvas, ctex, rgb, paintOnly } from './geo.js';
 import { SPEC, cartGeo, vehicleGeo, walkerGeo, wheel } from './models.js';
 import { faceOf, recolour } from './face.js';
 import { bodyMat, cartMat, dogGeo, passengerGeo, Rider, SEAT } from './people.js';
@@ -11,7 +11,7 @@ export { cl, wrap };
 export class Player {
   constructor(world, scene, env) {
     this.w = world; this.scene = scene; this.x = this.z = this.y = this.h = this.vx = this.vz = this.vy = 0; this.steer = 0; this.onFoot = false; this.roll = this.pitch = 0; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); scene.add(this.root);
-    this.mat = world.q.shine ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .4, metalness: .22, envMapIntensity: 1, clearcoat: 1, clearcoatRoughness: .05 }) : new THREE.MeshLambertMaterial({ vertexColors: true }); this.brake = { value: 0 }; paintOnly(this.mat, { glow: true, brake: this.brake }); this.shadow = world.q.shadow > 0;
+    this.mat = world.q.shine ? FX.v ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .4, metalness: .22, envMapIntensity: 1, clearcoat: 1, clearcoatRoughness: .05 }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .15, envMapIntensity: 1 }) : new THREE.MeshLambertMaterial({ vertexColors: true }); this.brake = { value: 0 }; paintOnly(this.mat, { glow: true, brake: this.brake }); this.shadow = world.q.shadow > 0;
     this.walkMat = bodyMat(); this.man = new THREE.Mesh(walkerGeo('shirt'), this.walkMat.m); this.man.customDepthMaterial = this.walkMat.depth; this.man.visible = false; this.man.castShadow = true; scene.add(this.man); this.phase = 0; this.setHero('m'); this.setVehicle('car', '#c5342b');
   }
   /** Budharu or Sukwaro: the body on foot and on open vehicles. */

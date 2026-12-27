@@ -181,24 +181,23 @@ shadows, more pixels and more trees on high. Only drawing may differ there, beca
 
 Asked for by Raghav on 27 December 2026. What each level draws:
 
-| | low, basic (phones) | medium | high |
-|---|---|---|---|
-| Light of a photographed sky (HDRI) on everything | yes | yes | yes |
-| Dust, smoke, grit, sparks, spray, leaves with weight, air drag and bounce | 40 to 90 pieces | 260 | 520 |
-| Sky photo mirrored in paint, glass, wet road, water | no | yes | yes |
-| Soft shadows, contact shadows (AO) | no | yes, AO only on computers | yes |
-| Rough and smooth spots (PBR), clear coat on cars | no | player's car, roads, walls | all cars |
-| Light in the air: sun rays, headlight and street lamp beams | no | computers | yes |
-| Film camera: f/1.8, 180° shutter | no | computers | yes |
-| Flat mirror for wet roads and ponds | no | no | computers |
+| | low, basic (phones) | medium | high | ultra (computers, only when picked) |
+|---|---|---|---|---|
+| Light of a photographed sky (HDRI) on everything | 4 colours | 4 colours | 4 colours | 9 colours |
+| Dust, smoke, grit, sparks, spray, leaves with weight, air drag and bounce | 40 to 90 pieces | 160 | 220 | 520 |
+| Sky photo mirrored in paint, glass, wet road, water; rough and smooth spots on cars | no | yes | yes | yes |
+| Contact shadows (AO) | no | no | yes | yes, finer |
+| Soft shadows that widen, clear coat, rough and smooth roads and walls, light in the air, film camera (f/1.8, 180° shutter), flat mirror for wet roads and ponds | no | no | no | yes |
+
+The first release (PR 174) gave high and medium nearly everything, and Raghav's PC lagged. Rule since then: low, medium and high may not cost more than they did before that release. New heavy things hang on `FX.v` (ultra). `sharp()` caps the number of points drawn (2.1 million on high), `watch()` steps down after four seconds under 45 pictures a second on a computer or 28 on a phone, and after three steps the next visit opens one level lower.
 
 - `get-skies.py` makes `data/sky/*.bin` (512 x 128, RGBE, upper half) and `src/hdri.js` (nine colours per sky) from five Poly Haven skies (CC0): kloofendal_48d_partly_cloudy, kloppenheim_06, kloppenheim_02 (night), kloofendal_overcast, kloofendal_misty_morning. Each is turned so that its sun stands where the game's sun stands. three.js has no LightProbe any more, so `src/shade.js` adds the nine colours to every lit material. A quarter of the light still comes from the plain hemisphere light.
 - `src/shade.js`: soft shadows. The edge grows with the distance to what throws the shadow. Needs `BasicShadowMap`.
 - `src/post.js`: contact shadows in two sizes, light in the air, lens, shutter, glow. Blur of the background follows the lens formula for f/1.8 and is drawn 1.6 times as strong while driving, 3 times in photo mode. The shutter is open 1/48 second, whatever the frame rate. The player's own vehicle is left sharp by its box. In things that move with the camera (metro, boat, plane), nothing near is smeared.
 - `src/dust.js`: all particles in one draw call. `src/mirror.js`: draws the scene a second time from below, only in rain or near water.
-- "Film camera" in the menu switches lens and shutter off. With "reduce motion" set on the device there is no motion blur. `ease()` takes away the mirror first, then the film camera (and remembers that), then the contact shadows, then the whole picture step.
+- "Film camera" in the menu switches lens and shutter off. With "reduce motion" set on the device there is no motion blur. `ease()` takes away the mirror first, then the film camera then the light in the air, then the contact shadows, then the whole picture step.
 - Trees, lamps, poles, people, animals, traffic and sparks of light are instanced (`InstancedMesh`), as before.
-- Not tested: a real phone, a real graphics card. In the software test browser a picture takes about as long as before on low, about 1.6 times on medium, 1.4 on high and 2.4 on high in the rain.
+- Not tested: a real phone, a real graphics card. In the software test browser low and high take about as long as before PR 174, medium a little less, ultra about 1.5 times as long as high.
 
 ## Big shops, chowks and the gate
 
