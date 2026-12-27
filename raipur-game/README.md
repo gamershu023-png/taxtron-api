@@ -330,6 +330,14 @@ What the player can do: swing (one push each time it goes forward), push the rou
 - Ground colours: red laterite, dry grass of December, green only in patches, bare earth on slopes.
 - New surface that lies on the ground: wrap its material in `lies()`, and `supple()` its triangles (none longer than 16 m). New own shader: use `LAND` and `landUp()`. Names on the screen: add `W.land.up(x, z)`.
 
+### Mountain roads (`src/ghat.js`, `Land.road()`, `Land.wild()`)
+Where the land is hilly and far from rivers, railway lines, houses and falls (`calm()`), `high()` adds real mountains and roads run through them. `wild(x, z)` says how much of a mountain road a place is, 0 to 1.
+- The land comes to the road: within 14 m of a road every point of the height map asks at the road's own spot, so the road lies level from side to side, and up to 50 m away it runs out into the mountain. `road()` is the mountain evened out over some 250 m, so what is higher is cut away and what is lower is filled up. Keep the 14 m: with less, a corner of a ground triangle beside the road rises and the ground covers the road.
+- `ghat()` puts white stones with a black mark where the land falls away and a rubble wall where it rises. Road strips are cut every 6 m there.
+- Fields bend with the ground; where it is too steep there is none (`uneven()`).
+- Slopes are mostly 4 %, one in ten more than about 12 %. Mountains, stones and walls are made for the game, not map data.
+- `tools/gh.js` measures and shows them.
+
 ### Waterfalls (`src/falls.js`)
 `LIST` holds every fall: spot, the way the water flows, height, width, how far the lip bends back (`b`, `r`), steps in the rock (`n`, `d`), how much of the lip carries water (`k`), and for spots without a river on the map a stream of our own (`up`, `dn`: bend and length). The spots were searched on the map: on a real river if one is near, no road or place in the way, a road close by to look from.
 `carve(W)` runs before anything is built: it adds pool and stream to the water of the map, clears the houses there and adds a hook to `land.shape`, so that the land above the lip stands `h` metres higher and falls back to its own height over a few hundred metres. The rock, the falling water, the spray and the shrubs on top are meshes with real heights (`LAND_FIX`, `land.pins`), everything else simply lies on the land. The rock can't be entered from above or below. Heights and shapes are made for the game and are not measured.
