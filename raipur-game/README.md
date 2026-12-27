@@ -338,7 +338,17 @@ Where the land is hilly and far from rivers, railway lines, houses and falls (`c
 - Slopes are mostly 4 %, one in ten more than about 12 %. Mountains, stones and walls are made for the game, not map data.
 - `tools/gh.js` measures and shows them.
 
-### Temple yards
+### Ghat run
+
+`src/downhill.js`, job `ghat`. A timed drive down a real mountain road on 49 maps, 2 to 4 km each (`COURSES`, found by tools/gc.js: forest, bends, drop). The roads are real; the race, gates, arrow boards and courses are made up. Maps without a mountain road (large cities, the plain) send the player to `BEST`, the Chilpi valley.
+
+- Points about every 480 m, medals by average speed (gold above 18.5 m/s, silver 15, bronze 11). No ranking.
+- The ghost is the player's own best run on that map (a point every quarter second), kept on the device for the last six maps only.
+- With friends on the same map the countdown runs to the next full 20 seconds of the clock, so everyone who presses start in the same 20 seconds drives together. It relies on the clocks of the devices.
+- A challenge link carries the time: `?vs=ghat.<tenths of a second>`.
+- Check: tools/gr.js drives a course twice with a robot.
+
+## Temple yards
 
 `src/yard.js` gives every temple on the ground a yard, so that it belongs to its place: stone floor, low wall, gate with marigolds, a way to the road, a peepal with a round seat, a lamp tower, a tulsi and a flower seller where there is room. The floor takes the shape of the free ground and stops before houses, roads, rails and water. All yards are our own drawing, not the real ones. A wall that would shut a temple off is left out; `tools/yw.js` checks that every door can be reached on foot (all 71 maps).
 
