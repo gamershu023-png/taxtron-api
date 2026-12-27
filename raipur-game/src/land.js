@@ -20,7 +20,9 @@ float landUp(vec2 p){ return landO.y > .5 ? landAt(p).x - landO.x : 0.; }\n`;
 (() => {
   const c = THREE.ShaderChunk, L = THREE.ShaderLib; c.common += '\n#ifdef LAND_V\n' + LAND + '\n#endif\n';
   c.project_vertex = c.project_vertex.replace('gl_Position = projectionMatrix * mvPosition;', `
-#ifdef LAND_V
+#ifdef LAND_FIX
+  float landH = 0.;
+#elif defined(LAND_V)
   vec4 landP = vec4(transformed, 1.);
   #ifdef USE_INSTANCING
     landP = instanceMatrix * landP;
@@ -52,7 +54,7 @@ const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i,
 export class Land {
   /** W: the world. far.bin comes with its own header, see tools/far.py. */
   constructor(W, buf) {
-    this.W = W; this.t = new Map(); this.ring = new Array(100).fill(null); this.ref = 0; this.k = 1; this.y0 = 0; this.shape = [];
+    this.W = W; this.t = new Map(); this.ring = new Array(100).fill(null); this.ref = 0; this.k = 1; this.y0 = 0; this.shape = []; this.pins = [];
     if (buf) { const d = new DataView(buf); this.fw = d.getUint16(0, true); this.fn = d.getUint16(2, true); this.fx = d.getFloat32(4, true); this.fz = d.getFloat32(8, true); this.fc = d.getFloat32(12, true); this.f = new Uint8Array(buf, 16); if (this.f.length < this.fw * this.fn) this.f = null; else this.f = this.ease(this.f); }
     Land.now = this;
   }
@@ -95,11 +97,11 @@ export class Land {
       if (w) { const v = w.river ? lo - 2.6 : this.level(w), land = h; h = dw[q] < 0 ? v - .08 : mix(v + .08, h, smooth(6, w.river ? 112 : 84, dw[q])); if (cause[q] && h < v + .7) h = v + .7; A[o] = v - h; U[o] = land - h; }
       H[o] = h;
     }
-    for (const f of this.shape) f(a, b, H, A, U, K, (a * T - 1) * C, (b * T - 1) * C, C);
+    if (this.shape.length) { const D = new Float32Array(K * K), G = new Float32Array(K * K); for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const q = (j + M - 1) * S + i + M - 1; D[j * K + i] = dw[q]; G[j * K + i] = dr[q]; } for (const f of this.shape) f(a, b, H, A, U, K, (a * T - 1) * C, (b * T - 1) * C, C, D, G); }
     t = { a, b, H, A, U }; this.t.set(k, t); return t;
   }
   /** Places and other things that need level ground: [x, z, radius]. */
-  keep() { return this.kp || !this.W.places ? this.kp || [] : this.kp = [...this.W.places.map((p) => [p.x, p.z, 64]), ...this.W.hills.map((q) => [q.x, q.z, q.r + 30])]; }
+  keep() { return this.kp || !this.W.places ? this.kp || [] : this.kp = [...this.W.places.filter((p) => !this.W.falls?.some((f) => f.id === p.id)).map((p) => [p.x, p.z, 64]), ...this.W.hills.map((q) => [q.x, q.z, q.r + 30])]; }
   /** Forgets what was worked out before all places were known. */
   fresh() { this.kp = null; this.t.clear(); this.ring.fill(null); }
   get(k, x, z) { const u = x / C, v = z / C, i = Math.floor(u), j = Math.floor(v), a = Math.floor(i / T), b = Math.floor(j / T), t = this.last?.a === a && this.last.b === b ? this.last : this.last = this.tile(a, b), K = T + 2, o = (j - b * T + 1) * K + i - a * T + 1, h = t[k], f = u - i, g = v - j; return mix(mix(h[o], h[o + 1], f), mix(h[o + K], h[o + K + 1], f), g); }
@@ -117,7 +119,7 @@ export class Land {
     for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) { const a = a0 + i, b = b0 + j, s = (((b % 10) + 10) % 10) * 10 + ((a % 10) + 10) % 10, o = this.ring[s]; if (!o || o.a !== a || o.b !== b) todo.push([Math.hypot(i - 4.5, j - 4.5), a, b, s]); }
     const far = Math.abs(h - this.ref) > 9; if (far) { this.ref = h; for (const t of this.ring) if (t) this.put(t, P); }
     if (todo.length) { todo.sort((p, q) => p[0] - q[0]); all ||= todo.length > 24; let n = 0; for (const [d, a, b, s] of todo) { if (!all && d > 3 && ++n > 2) break; this.put(this.ring[s] = this.tile(a, b), P); } }
-    if (far || todo.length) tex.needsUpdate = true; this.y0 = this.k ? y0 : 0; LU.landO.value.set(y0 - this.ref, this.k); return todo.length;
+    if (far || todo.length) tex.needsUpdate = true; this.y0 = this.k ? y0 : 0; LU.landO.value.set(y0 - this.ref, this.k); for (const p of this.pins) { p.o.position.y = p.y - y0; p.o.scale.setScalar(this.k || 1e-6); } return todo.length;
   }
   put(t, P) {
     const f = THREE.DataUtils.toHalfFloat, K = T + 2, lim = (v) => Math.max(-6e4, Math.min(6e4, v)); for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) { const o = (j + 1) * K + i + 1, u = (((t.a * T + i) % N) + N) % N, v = (((t.b * T + j) % N) + N) % N, p = (v * N + u) * 4, H = t.H; P[p] = f(lim(H[o] - this.ref)); P[p + 1] = f(lim(t.U[o])); P[p + 2] = 0; P[p + 3] = f(lim(t.A[o])); }

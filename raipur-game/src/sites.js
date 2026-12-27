@@ -330,6 +330,7 @@ export class Sites {
     for (const u of [-10, 55]) put(u, 20, 9, (x, z) => { m.cyl(x, 0, z, 8, 14, R2, 16, 'y', 6.5); m.cyl(x, 14, z, 6.5, 16, G1, 16, 'y', 4.2); m.cyl(x, 30, z, 3, 8, R2, 12); for (let i = 0; i < 3; i++) m.cyl(x + 12, 0, z - 9 + i * 9, 3.2, 26, G1, 14); m.box(x + 6, 27, z, 16, 1.6, 2.4, R2, a); m.box(x - 9, 0, z, 3, 36, 3, G1, a); }); for (const u of [-110, 125]) put(u, 0, 16, (x, z) => { m.cyl(x, 0, z, 15, 18, rgb('#a9b0ad'), 24); m.ball(x, 18, z, 15, 4, 15, rgb('#b9c0bd'), G1, 24, 6); });
   }
   update(time, P) {
+    this.falls?.update(P);
     this.water.update(time, P); this.lakes.update(time, P); this.fest?.update(time); this.fires?.update(P); this.modern?.update(time);
     const n = U.night.value; this.pane.emissiveIntensity = n * .8; this.ink.emissiveIntensity = .3 + n * .45; const d = new Date(Date.now() + 198e5), mi = d.getUTCMinutes(); if (mi === this.min || !this.hands) return; this.min = mi; const h = (d.getUTCHours() % 12) + mi / 60; this.faces.forEach(([x, y, z, a], i) => { [[h / 12, .52, .09], [mi / 60, .76, .06]].forEach(([t, l, w], j) => { const o = this.o; o.position.set(x + Math.sin(a) * j * .01, y, z + Math.cos(a) * j * .01); o.rotation.set(0, a, -t * 6.283); o.scale.set(w, l, 1); o.updateMatrix(); this.hands.setMatrixAt(i * 2 + j, o.matrix); }); }); this.hands.instanceMatrix.needsUpdate = true;
   }

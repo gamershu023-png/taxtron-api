@@ -330,6 +330,11 @@ What the player can do: swing (one push each time it goes forward), push the rou
 - Ground colours: red laterite, dry grass of December, green only in patches, bare earth on slopes.
 - New surface that lies on the ground: wrap its material in `lies()`, and `supple()` its triangles (none longer than 16 m). New own shader: use `LAND` and `landUp()`. Names on the screen: add `W.land.up(x, z)`.
 
+### Waterfalls (`src/falls.js`)
+`LIST` holds every fall: spot, the way the water flows, height, width, how far the lip bends back (`b`, `r`), steps in the rock (`n`, `d`), how much of the lip carries water (`k`), and for spots without a river on the map a stream of our own (`up`, `dn`: bend and length). The spots were searched on the map: on a real river if one is near, no road or place in the way, a road close by to look from.
+`carve(W)` runs before anything is built: it adds pool and stream to the water of the map, clears the houses there and adds a hook to `land.shape`, so that the land above the lip stands `h` metres higher and falls back to its own height over a few hundred metres. The rock, the falling water, the spray and the shrubs on top are meshes with real heights (`LAND_FIX`, `land.pins`), everything else simply lies on the land. The rock can't be entered from above or below. Heights and shapes are made for the game and are not measured.
+Look at them with `tools/fl.js` (one fall, six views, `window.FI` picks it) and `tools/fa.js` (all falls of a map).
+
 ## Jungle Safari
 
 `src/safari.js` (place, bus, boat, gates, zoo, rules) and `src/beasts.js` (18 kinds of animals and two birds) build the Nandanvan Jungle Safari on the Nava Raipur map. "Jungle Safari" on the title screen and in the menu leads there from every map.
