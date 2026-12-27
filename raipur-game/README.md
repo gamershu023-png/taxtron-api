@@ -349,6 +349,7 @@ Where the land is hilly and far from rivers, railway lines, houses and falls (`c
 - The large cities (Raipur, Durg-Bhilai, Bilaspur, Nava Raipur, Rajnandgaon) are level (`land.plain`), as they really are.
 - Elsewhere the land adjusts to what is built: level under metro stations, temples and other places, hills with steps or a ropeway, and runways. Metro and railway lines get a track of their own, never steeper than 3.5 %; the land beside them is cut or filled. Large lakes run out gently at the shore.
 - Waterfalls and dams keep the land they were cut into (`free()`).
+- Bridges run straight from bank to bank (`Edge.span()`, `Edge.bank()`): the land under them is taken off their height. On level maps their height is used as it is.
 - Whoever adds something long and straight: push its middle and half length to `land.stops` or its points to `land.lines`, then `land.fresh()`.
 - Roads are never drawn nearer to the eye than they are (`lies()` minus the layer step stays above 0), otherwise they cover wheels and feet.
 - `tools/zz.js` measures station tilt, slopes of metro and roads; `tools/ms.js` and `tools/cw.js` show stations, hills and wheels.
