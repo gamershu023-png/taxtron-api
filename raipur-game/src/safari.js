@@ -78,7 +78,7 @@ export function plan(x, J, X, Z, s, font) {
 /** The rides, the animals and the gates. Takes the same place in the game as the rides of Jubilee Park. */
 export class Safari {
   constructor(W, scene) {
-    const J = W.sites.van; this.W = W; this.on = ''; this.show = 0; this.safari = 1; this.J = J ? { ...J, A: 0 } : null; if (!J) return; const g = this.g = new THREE.Group(), sh = W.q.shadow > 0; scene.add(g); this.road = { x: J.p.rx, z: J.p.rz, e: J.p.e, dx: J.p.dx, dz: J.p.dz };
+    const J = W.sites.van; this.W = W; this.on = ''; this.show = 0; this.pen = null; this.safari = 1; this.J = J ? { ...J, A: 0 } : null; if (!J) return; const g = this.g = new THREE.Group(), sh = W.q.shadow > 0; scene.add(g); this.road = { x: J.p.rx, z: J.p.rz, e: J.p.e, dx: J.p.dx, dz: J.p.dz };
     { const o = new THREE.Mesh(J.flat.geo(), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); o.receiveShadow = true; o.renderOrder = 2; g.add(o); J.flat = null; }
     // wire mesh of the fences
     const net = ctex(canvas(128, 128, (x) => { x.strokeStyle = '#8e968a'; x.lineWidth = 2.4; for (let i = -128; i < 256; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 128, 128); x.moveTo(i + 128, 0); x.lineTo(i, 128); x.stroke(); } }), true), pg = new THREE.PlaneGeometry(5, 4.2).rotateY(Math.PI / 2).translate(0, 2.1, 0); { const u = pg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 5, u.getY(i) * 4.2); }
@@ -99,9 +99,8 @@ export class Safari {
   /** Bus and boat wait where they start. */
   dock() { this.s = 14; this.sb = 0; this.v = 0; this.park('safari'); this.park('naav'); }
   park(k) { if (k === 'safari') { const [x, z, h] = this.J.road.at(this.s); this.bus.position.set(x, .06, z); this.bus.rotation.y = h; } else { const [x, z, h] = this.J.sail.at(this.sb); this.boat.position.set(x, -.12, z); this.boat.rotation.y = h; } }
-  /** At the plaza, at a pen of the zoo, or at the jetty? */
-  close(P) { const J = this.J; if (!J) return ''; if (Math.hypot(P.x - J.jw[0], P.z - J.jw[1]) < 14) return 'jetty'; if (Math.hypot(P.x - J.plaza[0], P.z - J.plaza[1]) < 30 || Math.hypot(P.x - J.p.x, P.z - J.p.z) < 26) return 'plaza'; for (const q of J.pens) if (Math.hypot(P.x - q.x, P.z - q.z) < 21) return 'pen'; return ''; }
-  get pen() { return this.pn; }
+  /** At the plaza, at a pen of the zoo (kept in `pen`), or at the jetty? */
+  close(P) { const J = this.J; if (!J) return ''; if (Math.hypot(P.x - J.jw[0], P.z - J.jw[1]) < 14) return 'jetty'; if (Math.hypot(P.x - J.plaza[0], P.z - J.plaza[1]) < 30 || Math.hypot(P.x - J.p.x, P.z - J.p.z) < 26) return 'plaza'; for (const q of J.pens) if (Math.hypot(P.x - q.x, P.z - q.z) < 21) { this.pen = q; return 'pen'; } return ''; }
   start(k) { this.on = this.was = k; this.t = 0; this.seen.clear(); this.news.length = 0; this.v = 0; this.done = 0; this.pick = null; this.gaze = 0; this.zi = -1; if (k === 'safari') this.s = 14; else this.sb = 0; this.sit(); }
   stop() { if (!this.J) return; if (this.on) { this.on = ''; this.dock(); } }
   out() { if (this.was === 'naav') return [this.J.jw[0], this.J.jw[1]]; const p = this.J.plaza; return [p[0], p[1]]; }
@@ -136,7 +135,7 @@ export class Safari {
   fits(q, x, z) { const c = Math.cos(q.a), s = Math.sin(q.a), dx = x - q.x, dz = z - q.z, u = c * dx - s * dz, o = s * dx + c * dz; return Math.abs(u) < 9.6 && o < 8.6 && o > -4.6; }
   update(dt, P) {
     const J = this.J; if (!J) return; const near = this.near = !!this.on || P.x > -4200 && J.edge.some((e) => Math.hypot(e[0] - P.x, e[1] - P.z) < 700) || J.inside(P.x, P.z); this.g.visible = near; if (!near) return; const o = this.o, far = Math.min(this.W.q.view, LITE.v ? 150 : 260);
-    const cars = []; if (this.on === 'safari') cars.push([this.px, this.pz, this.v]); else if (!P.onFoot && !this.on) cars.push([P.x, P.z, P.speed]); this.pn = null; for (const q of J.pens) if (Math.hypot(P.x - q.x, P.z - q.z) < 21) this.pn = q;
+    const cars = []; if (this.on === 'safari') cars.push([this.px, this.pz, this.v]); else if (!P.onFoot && !this.on) cars.push([P.x, P.z, P.speed]);
     // gates: open for the bus and for vehicles, never both of a pair at once
     J.gates.forEach((q, i) => { const c = cars[0], d = c ? Math.hypot(c[0] - q.x, c[1] - q.z) : 99, e = J.gates[i ^ 1], de = c && e && Math.hypot(e.x - q.x, e.z - q.z) < 60 ? Math.hypot(c[0] - e.x, c[1] - e.z) : 99, open = d < 24 && (d <= de || (e?.o || 0) < .3 && d < 14); q.o = cl(q.o + (open ? dt * .8 : -dt * .8), 0, 1); const k = q.o * q.o * (3 - 2 * q.o); for (const s of [-1, 1]) { const u = s * (2.45 + k * 4.75); o.position.set(q.x + Math.sin(q.h) * u + Math.cos(q.h) * .35, 0, q.z + Math.cos(q.h) * u - Math.sin(q.h) * .35); o.rotation.set(0, q.h, 0); o.scale.set(1, 1, 1); o.updateMatrix(); this.leaf.setMatrixAt(i * 2 + (s > 0 ? 1 : 0), o.matrix); } }); this.leaf.instanceMatrix.needsUpdate = true;
     this.nets.forEach(([a, b]) => { const s = a.boundingSphere; a.visible = b.visible = Math.hypot(s.center.x - P.x, s.center.z - P.z) < s.radius + far; });
