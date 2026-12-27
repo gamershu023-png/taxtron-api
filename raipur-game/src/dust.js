@@ -1,6 +1,7 @@
 // Dust, tyre smoke, grit, sparks, spray and leaves. Each piece has weight, air drag, wind and a bounce; one draw call for all.
 import * as THREE from 'three';
 import { U } from './geo.js';
+import { LAND, LU } from './land.js';
 
 /** kind: gravity, air drag for speed squared, share of the speed left after a bounce (0: it stays down), size at the start and at the end, how see-through, seconds, colour from and to, how much of its own light, flutter. */
 const G = 9.81, K = {
@@ -11,10 +12,10 @@ const PAL = Object.fromEntries(Object.entries(K).map(([k, v]) => [k, [new THREE.
 export class Dust {
   constructor(scene, n) {
     this.n = n; this.i = 0; this.live = 0; this.a = Array.from({ length: n }, () => ({ t: 1, l: 0 })); const g = this.g = new THREE.BufferGeometry(), A = (k, s) => { const a = new THREE.BufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
-    this.p = A('position', 3); this.c = A('col', 4); this.d = A('dat', 3); this.wind = [.9, 0, .5]; this.u = { h: { value: 700 }, amb: { value: new THREE.Color(1, 1, 1) }, night: U.night, fogC: { value: new THREE.Color() }, fogR: { value: new THREE.Vector2(100, 400) } };
+    this.p = A('position', 3); this.c = A('col', 4); this.d = A('dat', 3); this.wind = [.9, 0, .5]; this.u = { h: { value: 700 }, amb: { value: new THREE.Color(1, 1, 1) }, night: U.night, fogC: { value: new THREE.Color() }, fogR: { value: new THREE.Vector2(100, 400) }, ...LU };
     // Light and see-through colours in one pass: what glows adds to the picture, the rest covers it.
     this.m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      vertexShader: 'attribute vec4 col; attribute vec3 dat; uniform float h; varying vec4 c; varying vec3 q; varying float z; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); z = -p.z; c = col; q = dat; gl_Position = projectionMatrix * p; gl_PointSize = min(h * dat.x * projectionMatrix[1][1] / max(.1, z), h * .7); c.a *= smoothstep(.4, 2.2, z); if (c.a <= .002) gl_Position = vec4(2., 2., 2., 1.); }',
+      vertexShader: LAND + 'attribute vec4 col; attribute vec3 dat; uniform float h; varying vec4 c; varying vec3 q; varying float z; void main(){ vec4 p = viewMatrix * (modelMatrix * vec4(position, 1.) + vec4(0., landUp((modelMatrix * vec4(position, 1.)).xz), 0., 0.)); z = -p.z; c = col; q = dat; gl_Position = projectionMatrix * p; gl_PointSize = min(h * dat.x * projectionMatrix[1][1] / max(.1, z), h * .7); c.a *= smoothstep(.4, 2.2, z); if (c.a <= .002) gl_Position = vec4(2., 2., 2., 1.); }',
       fragmentShader: `varying vec4 c; varying vec3 q; varying float z; uniform vec3 amb, fogC; uniform vec2 fogR; void main(){ vec2 p = gl_PointCoord - .5; float s = sin(q.y), k = cos(q.y); p = mat2(k, s, -s, k) * p; float r = length(p) * 2., a;
         if (q.z > 1.5) { p.x *= 1.9; r = length(p) * 2.; a = step(r, .92 - abs(p.y) * .5); }
         else a = q.z > .5 ? smoothstep(1., .55, r) : smoothstep(1., 0., r) * (.72 + .28 * sin(p.x * 13. + q.y * 5.) * cos(p.y * 11. - q.y * 3.)) * (1.15 - r * .4);

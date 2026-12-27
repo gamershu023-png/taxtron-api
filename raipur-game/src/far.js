@@ -1,13 +1,13 @@
 // The mountains on the horizon. The ground the player drives on is flat, but round it stand the real heights of Chhattisgarh: far.bin
 // (tools/far.py, open elevation tiles) knows how high the land is every 400 m, up to 28 km past the edge of the map. Seen from
-// the player's own height, the highest land in each direction becomes a ridge in three bands of distance. Drawn up to four times as high as it is, so that it is seen between the houses.
+// the player's own height, the highest land in each direction becomes a ridge in three bands of distance. Drawn higher than it is, so that it is seen between the houses.
 import * as THREE from 'three';
 import { LITE, U } from './geo.js';
-const BANDS = [[9000, 30000], [3600, 11000], [1100, 4400]], TALL = 4, N = LITE.v ? 256 : 512;
+const BANDS = [[9000, 30000], [3600, 11000], [1100, 4400]], TALL = 2.4, N = LITE.v ? 256 : 512;
 export class Far {
-  constructor(scene, url) {
+  constructor(scene, far) {
     this.scene = scene; this.x = this.z = 1e9; this.y = 0; this.top = 0;
-    fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.open(b)).catch(() => { /* no mountains, the game goes on */ });
+    far.then((b) => b && this.open(b));
   }
   open(b) {
     const d = new DataView(b); this.w = d.getUint16(0, true); this.n = d.getUint16(2, true); this.x0 = d.getFloat32(4, true); this.z0 = d.getFloat32(8, true); this.cell = d.getFloat32(12, true); this.h = new Uint8Array(b, 16); if (this.h.length < this.w * this.n) return;

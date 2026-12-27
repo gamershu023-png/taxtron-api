@@ -1,6 +1,7 @@
 // Balloons on a board at the fair: tap them before they go away. Twenty seconds.
 import * as THREE from 'three';
 import { MB, rgb } from './geo.js';
+import { Land } from './land.js';
 
 export const POP_S = 20;
 const NX = 4, NY = 4, N = NX * NY, STEP = .86, BU = 1, BO = -31.6, Y0 = 1.05, COL = ['#e5352b', '#2f7fd6', '#38a852', '#d8409a', '#f08a2a'].map((c) => new THREE.Color(c)), GOLD = new THREE.Color('#ffd21f');
@@ -26,7 +27,7 @@ export class Pop {
   }
   /** A tap at (x, y) on a picture w by h: points for the balloon hit, or 0. */
   tap(cam, x, y, w, h) {
-    let b = -1, bd = 1e9; const px = (p) => { this.v.set(...p).project(cam); return [(this.v.x + 1) / 2 * w, (1 - this.v.y) / 2 * h]; }, a = px(this.spot(0)), c = px(this.spot(1)), r = Math.max(24, Math.hypot(a[0] - c[0], a[1] - c[1]) * .56); this.s.forEach((s, i) => { if (!(s.life > 0)) return; const q = px(this.spot(i)), d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; b = i; } }); if (b < 0 || bd > r) return 0; const s = this.s[b]; s.life = 0; s.pop = .16; return s.gold ? 3 : 1;
+    let b = -1, bd = 1e9; const px = (p) => { this.v.set(...p); this.v.y += Land.now?.up(p[0], p[2]) || 0; this.v.project(cam); return [(this.v.x + 1) / 2 * w, (1 - this.v.y) / 2 * h]; }, a = px(this.spot(0)), c = px(this.spot(1)), r = Math.max(24, Math.hypot(a[0] - c[0], a[1] - c[1]) * .56); this.s.forEach((s, i) => { if (!(s.life > 0)) return; const q = px(this.spot(i)), d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; b = i; } }); if (b < 0 || bd > r) return 0; const s = this.s[b]; s.life = 0; s.pop = .16; return s.gold ? 3 : 1;
   }
   /** On an upright phone the board sits low, clear of the buttons and near the thumbs. */
   camera(cam) { const tall = cam.aspect < .8, d = tall ? 7.2 : 5.2, y = tall ? 3.6 : 2.5, [x, z] = this.f.at(BU, BO + d), [X, Z] = this.f.at(BU, BO); cam.position.set(x, y, z); cam.lookAt(X, y, Z); }
