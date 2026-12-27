@@ -338,6 +338,16 @@ Where the land is hilly and far from rivers, railway lines, houses and falls (`c
 - Slopes are mostly 4 %, one in ten more than about 12 %. Mountains, stones and walls are made for the game, not map data.
 - `tools/gh.js` measures and shows them.
 
+### Nothing cuts into anything (`part-buildings.mjs`)
+- Run `node part-buildings.mjs <map>` after `build-map.py`. The boxes in the map data overlapped (one house in eight by more than 30 cm); it moves walls apart by 30 cm, takes slivers away and keeps houses off the roads. Numbers of buildings stay the same, so nothing that points to a building breaks.
+- In the game, `yield()` clears ordinary houses in which a gate, wall or pillar of a place stands.
+- Road layers lie .08 to .17 m high and get their order from that height (`LAND_STEP` in land.js). Anything above .2 m counts as one height there, so keep new road layers below that. The numbers in `lies()` belong together: ground and grass must stay further back than roads.
+- `mouth()` ends the lines of a road where another one crosses or joins. Sand lies only on the outer edge of main roads.
+- `tools/ov.js` counts what overlaps, `tools/dr.js` and `tools/jn.js` show roads and junctions.
+
+### Dams (`src/valley.js`, `src/dam.js`)
+`valleys()` digs the valley below each of the 17 dams, levels the crest and brings the hills around the lake up to the lake, so the lake lies high on one side and the river low on the other. The chute falls down the slope with moving water (`spill()` in falls.js) into a pool, from which the stream goes on. Houses and trees leave the chute. Shapes and heights are made for the game, not map data.
+
 ### Waterfalls (`src/falls.js`)
 `LIST` holds every fall: spot, the way the water flows, height, width, how far the lip bends back (`b`, `r`), steps in the rock (`n`, `d`), how much of the lip carries water (`k`), and for spots without a river on the map a stream of our own (`up`, `dn`: bend and length). The spots were searched on the map: on a real river if one is near, no road or place in the way, a road close by to look from.
 `carve(W)` runs before anything is built: it adds pool and stream to the water of the map, clears the houses there and adds a hook to `land.shape`, so that the land above the lip stands `h` metres higher and falls back to its own height over a few hundred metres. The rock, the falling water, the spray and the shrubs on top are meshes with real heights (`LAND_FIX`, `land.pins`), everything else simply lies on the land. The rock can't be entered from above or below. Heights and shapes are made for the game and are not measured.
