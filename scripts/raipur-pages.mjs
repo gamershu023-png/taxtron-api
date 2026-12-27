@@ -202,7 +202,7 @@ export function raipurPages({ layout }) {
   <h2 id="press">For newspapers, pages and creators</h2>
   ${table([["Name", "Raipuriha, रइपुरिहा"], ["Second name", "Chhattisgarhiya Safar, छत्तीसगढ़िया सफर"], ["Kind", "Open-world 3D driving game in the browser, one player"], ["Released", "24 December 2026"], ["Price", "Free"], ["Languages", "Chhattisgarhi and English"], ["Made by", `Belvoid, a small business in Raipur run by ${OPERATOR.name}`], ["Address", `<a href="${PLAY}">belvoid.com/raipur</a>`], ["Contact", `<a href="mailto:${MAIL}?subject=Raipuriha">${MAIL}</a>`]], "Fact", "Detail")}
   <p>You may use the pictures on this page, and film your own play, when you write or post about the game. Please credit “Raipuriha by Belvoid, map © OpenStreetMap contributors”.</p>
-  <p class="meta">Last updated ${UPDATED}. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, <a href="https://esa-worldcover.org/">ESA WorldCover 2021</a> (CC BY 4.0).</p>
+  <p class="meta">Last updated ${UPDATED}. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, <a href="https://esa-worldcover.org/">ESA WorldCover 2021</a> (CC BY 4.0), <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles</a> (SRTM and GMTED2010 heights courtesy of the U.S. Geological Survey).</p>
 </div></section>`, { faq: FAQ });
 
   out["raipur/hindi.html"] = layout(P.hindi, `${head({
@@ -231,7 +231,7 @@ export function raipurPages({ layout }) {
   <div>${faq(FAQ_HI)}</div>
   <h2 id="kisne">किसने बनाया</h2>
   <p>रायपुर के Belvoid ने। गेम 24 दिसंबर 2026 को आया। कोई जगह ग़लत दिखे या कुछ जुड़वाना हो तो <a href="mailto:${MAIL}?subject=Raipuriha">${MAIL}</a> पर लिखें।</p>
-  <p class="meta">नक्शा © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, <a href="https://esa-worldcover.org/">ESA WorldCover 2021</a> (CC BY 4.0)</p>
+  <p class="meta">नक्शा © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, <a href="https://esa-worldcover.org/">ESA WorldCover 2021</a> (CC BY 4.0), <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles</a> (SRTM and GMTED2010 heights courtesy of the U.S. Geological Survey)</p>
 </div></section>`, { faq: FAQ_HI });
 
   out["raipur/places.html"] = layout(P.places, `
@@ -247,7 +247,7 @@ ${MAPS.map((m) => `<h2 id="${m.id}">${m.en} <span lang="hne">${m.hi}</span></h2>
 <p>${MAP_NOTES[m.id] || ""} <a href="${PLAY}?city=${m.id}">Open this map</a></p>
 <ul>${m.list.map(([, hi, en]) => `<li>${en} <span lang="hi">${hi}</span></li>`).join("")}</ul>`).join("\n")}
 <p>Positions come from open map data; a few shops stand where we think they are. How the buildings look is approximate. No shop paid to be here. Something in the wrong spot? Write to <a href="mailto:${MAIL}?subject=Raipuriha%20place">${MAIL}</a>.</p>
-<p class="meta">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, <a href="https://esa-worldcover.org/">ESA WorldCover 2021</a> (CC BY 4.0)</p>
+<p class="meta">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, <a href="https://esa-worldcover.org/">ESA WorldCover 2021</a> (CC BY 4.0), <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles</a> (SRTM and GMTED2010 heights courtesy of the U.S. Geological Survey)</p>
   </article>
 </div>`);
   return out;
