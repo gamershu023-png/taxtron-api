@@ -321,6 +321,15 @@ The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of 
 
 What the player can do: swing (one push each time it goes forward), push the roundabout, go down the slide, find eight butterflies on foot, start the fountain show. The buttons appear by themselves near the play corner and the fountain; "Jubilee Park" in the menu starts the butterfly hunt from anywhere on the map.
 
+## The land
+`src/land.js`. The game counts on a flat map (x, z, and y above the ground); only the picture is bent. Every material asks a height map (one point every 16 m, 2.5 km round the player, a texture) how high the land is where a corner stands. So collisions, traffic, tasks and playing together did not have to change.
+
+- Large shape: real heights (`far.bin`), one and a half times as high, never steeper than about 11 %. Waves, hills in forests and slopes beside roads are made up. Hills keep away from roads, houses, places and railway lines.
+- Rivers lie 2.6 m lower than the land, ponds about 1 m; banks run down to them over 80 to 110 m. Bridges stay straight, metro lines too (everything more than 8.5 m above the ground).
+- Cars feel the slope. `rough()`: village roads have bad stretches with potholes that shake the car and slow it down.
+- Ground colours: red laterite, dry grass of December, green only in patches, bare earth on slopes.
+- New surface that lies on the ground: wrap its material in `lies()`, and `supple()` its triangles (none longer than 16 m). New own shader: use `LAND` and `landUp()`. Names on the screen: add `W.land.up(x, z)`.
+
 ## Jungle Safari
 
 `src/safari.js` (place, bus, boat, gates, zoo, rules) and `src/beasts.js` (18 kinds of animals and two birds) build the Nandanvan Jungle Safari on the Nava Raipur map. "Jungle Safari" on the title screen and in the menu leads there from every map.

@@ -1,6 +1,7 @@
 // भुर्री: small fires by the road on winter evenings, with people warming their hands. 15 November to 15 February by India's date.
 import * as THREE from 'three';
 import { MB, U, rgb, rng } from './geo.js';
+import { LAND, LU } from './land.js';
 
 const ST = rgb('#7d766c'), ASH = rgb('#4a4540'), WOOD = rgb('#5e4128'), COL = ['#7a4a8a', '#a8763e', '#3f6f5a', '#b0503a', '#5a6a7a', '#c8a050'];
 /** Cold months only. */
@@ -14,7 +15,7 @@ export class Bhurri {
     const g = new THREE.BufferGeometry(), v = [], u = [], ix = []; for (let k = 0; k < 5; k++) { const a = k * 1.257, c = Math.cos(a) * .42, s = Math.sin(a) * .42, b = v.length / 3; for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { v.push(x * c, .1 + y * 1.15, x * s); u.push((x + 1) / 2, y); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     { const b = v.length / 3; for (const [x, z] of [[-1, -1], [-1, 1], [1, 1], [1, -1]]) { v.push(x * 4.4, .07, z * 4.4); u.push((x + 1) / 2, 2 + (z + 1) / 2); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix);
-    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: U.time }, vertexShader: 'varying vec2 q; varying float k; void main(){ q = uv; k = position.x * 3. + position.z * 5.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: U.time, ...LU }, vertexShader: LAND + 'varying vec2 q; varying float k; void main(){ q = uv; k = position.x * 3. + position.z * 5.; vec4 p = modelMatrix * vec4(position, 1.); p.y += landUp(p.xz); gl_Position = projectionMatrix * viewMatrix * p; }',
       fragmentShader: `varying vec2 q; varying float k; uniform float time; float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
         void main(){ if (q.y > 1.5) { float d = length(q - vec2(.5, 2.5)) * 2.; gl_FragColor = vec4(vec3(1., .42, .12) * pow(max(0., 1. - d), 1.7) * (.42 + .1 * n(vec2(time * 6., 0.))), 1.); return; }
         float w = n(vec2(q.x * 4. + floor(k), q.y * 3. - time * 3.2)), x = abs(q.x - .5 + (w - .5) * .5 * q.y) * 2., f = smoothstep(1., .15, x + q.y * .95 + (w - .5) * .7); gl_FragColor = vec4(mix(vec3(1., .22, .03), vec3(1., .82, .38), smoothstep(.35, 1., f)) * f * .75, 1.); }` })); this.m.visible = false; this.m.frustumCulled = false; S.W.scene.add(this.m);

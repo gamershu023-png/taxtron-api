@@ -1,6 +1,7 @@
 // Driving, walking, traffic, people and police. No drawing decisions beyond placing the models.
 import * as THREE from 'three';
 import { FX, U, canvas, ctex, rgb, paintOnly } from './geo.js';
+import { rough } from './land.js';
 import { SPEC, cartGeo, vehicleGeo, walkerGeo, wheel } from './models.js';
 import { faceOf, recolour } from './face.js';
 import { bodyMat, cartMat, dogGeo, passengerGeo, Rider, SEAT } from './people.js';
@@ -31,11 +32,11 @@ export class Player {
   drive(dt, inp, ev) {
     const S = this.S, fx = Math.sin(this.h), fz = Math.cos(this.h); let vf = this.vx * fx + this.vz * fz, vl = this.vx * fz - this.vz * fx; // vl: sideways speed, + is left
     const air = this.y > this.gy + .25, lim = Math.min(.62, 9.5 * S.wb / (vf * vf + 4) + .035), want = inp.steer * lim; this.steer += cl(want - this.steer, -3.4 * dt, 3.4 * dt) * (Math.abs(want) < Math.abs(this.steer) ? 1.7 : 1);
-    this.road = this.w.nearest(this.x, this.z, 16, 9, this.y); const off = !this.road || this.road.d > this.road.e.w / 2 + 1.4, top = S.top * (off && this.type !== 'tractor' ? .5 : 1);
+    this.road = this.w.nearest(this.x, this.z, 16, 9, this.y); const off = !this.road || this.road.d > this.road.e.w / 2 + 1.4, bad = this.bad = !off && this.w.land && this.road && !this.road.y ? rough(this.w, this.road.e, this.road.s) : 0, top = S.top * (off && this.type !== 'tractor' ? .5 : bad ? .72 : 1);
     if (!air) {
       if (inp.gas > 0) vf += (vf < 0 ? 16 : S.acc * (1 - Math.max(0, vf) / top)) * inp.gas * dt;
       if (inp.brake > 0) vf += (vf > .4 ? -19 + 5 * U.wet.value : vf > -8 ? -S.acc * .7 : 0) * inp.brake * dt;
-      if (inp.gas <= 0 && inp.brake <= 0) vf -= Math.sign(vf) * Math.min(Math.abs(vf), (1.6 + Math.abs(vf) * .1) * dt); if (vf > top) vf -= (vf - top) * 2 * dt; if (inp.hand) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 5.5 * dt);
+      { const g = this.w.land?.slope(this.x, this.z); if (g && (Math.abs(vf) > .5 || inp.gas > 0)) vf -= (g[0] * fx + g[1] * fz) * 6.5 * dt; } if (inp.gas <= 0 && inp.brake <= 0) vf -= Math.sign(vf) * Math.min(Math.abs(vf), (1.6 + Math.abs(vf) * .1) * dt); if (vf > top) vf -= (vf - top) * 2 * dt; if (inp.hand) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 5.5 * dt);
       const drift = inp.hand && Math.abs(vf) > 5, grip = drift ? 1.5 : (Math.abs(vl) > 3.4 ? S.grip * .42 : S.grip) * (1 - .3 * U.wet.value); vl *= Math.exp(-grip * dt); let yr = vf * Math.tan(this.steer) / S.wb; if (drift) yr = yr * 1.45 + inp.steer * .55 * Math.sign(vf); yr = cl(yr, -2.5, 2.5); this.yr = (this.yr || 0) + (yr - (this.yr || 0)) * Math.min(1, dt * 11); this.h = wrap(this.h + this.yr * dt); this.slip = Math.abs(vl) > 2.6 || (drift && Math.abs(this.steer) > .05) ? Math.min(1, Math.abs(vl) / 6 + .25) : 0;
     } else this.slip = 0;
     // The car turns but its motion lags behind: that is what makes it slide.
@@ -51,7 +52,7 @@ export class Player {
   /** The body on its springs: it dips when braking, squats when pulling away, leans out of bends and shakes on bad ground. */
   springs(dt, vf, aL, off) {
     const soft = { bus: 1.5, truck: 1.4, auto: 1.9, erick: 1.8, jeep: 1.7, tractor: 1.2, suv: 1.25, police: 1, ambulance: 1.35, bike: .9, cycle: .3 }[this.type] || 1, ax = cl((vf - (this.vf0 ?? vf)) / dt, -24, 14); this.vf0 = vf; this.ax = (this.ax || 0) + (ax - (this.ax || 0)) * Math.min(1, dt * 12); const w2 = 95 / soft, c = 6.2 / Math.sqrt(soft), v = Math.min(1, Math.abs(vf) / 14);
-    const s = this.spin * .33, bump = (Math.sin(s * 1.9) + Math.sin(s * 4.7 + 1)) * v * (off ? 1.5 : .22), side = Math.sin(s * 2.6 + 2) * v * (off ? 1.3 : .16), hum = this.type === 'cycle' ? 0 : Math.sin((this.hum = (this.hum || 0) + dt * 75)) * (1 - v) * .04;
+    const s = this.spin * .33, bump = (Math.sin(s * 1.9) + Math.sin(s * 4.7 + 1)) * v * (off ? 1.5 : this.bad ? 2.1 : .22), side = Math.sin(s * 2.6 + 2) * v * (off ? 1.3 : this.bad ? 1.7 : .16), hum = this.type === 'cycle' ? 0 : Math.sin((this.hum = (this.hum || 0) + dt * 75)) * (1 - v) * .04;
     this.pv = (this.pv || 0) + ((-this.ax * .0036 * soft - this.pitch) * w2 + bump * .8 - (this.pv || 0) * c) * dt; this.rv = (this.rv || 0) + ((aL * .0085 * soft - this.roll) * w2 + side * 1.1 + hum - (this.rv || 0) * c) * dt; this.heave ||= 0; this.hv = (this.hv || 0) + (-this.heave * w2 + bump * 2 + hum - (this.hv || 0) * c) * dt;
     this.pitch = cl(this.pitch + this.pv * dt, -.11, .11); this.roll = cl(this.roll + this.rv * dt, -.17, .17); this.heave = cl(this.heave + this.hv * dt, -.09, .12);
   }
