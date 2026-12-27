@@ -78,7 +78,7 @@ const V0 = 66, GO = 62, SLOPE = .088;
 /** The player's aircraft and what it does. on: '' | 'go' (to another map) | 'free' | 'land'. */
 export class Air {
   constructor(W, scene) {
-    this.W = W; this.scene = scene; this.on = ''; const F = this.F = W.sites.air; if (!F) return; this.top = cl(W.q.view * .3, 84, 170);
+    this.W = W; this.scene = scene; this.on = ''; const F = this.F = W.sites.air; if (!F) return; { const [a, b] = AIR[W.reg.id].run.map((q) => W.at(...q)); W.land.stops.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 150]); W.land.fresh(); } this.top = cl(W.q.view * .3, 84, 170);
     const lay = (m, k, pic) => { const o = new THREE.Mesh(m.geo(), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k * 4 })); o.receiveShadow = true; o.renderOrder = k; scene.add(o); return o; }; lay(F.m, 2); lay(F.l, 4); F.m = F.l = null;
     // the runway's numbers
     F.D.no.forEach((t, e) => { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#e9e8e0'; x.font = `700 200px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 128, 136); const q = new THREE.CanvasTexture(c); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 4; const o = new THREE.Mesh(new THREE.PlaneGeometry(16, 22).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: q, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -20 })), [X, Z] = F.on(e ? F.len - 62 : 62, 0); o.position.set(X, .1, Z); o.rotation.y = F.h + (e ? 0 : Math.PI); o.renderOrder = 5; scene.add(o); });
