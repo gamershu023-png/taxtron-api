@@ -5,7 +5,7 @@
 // opens; pillars, deck and trains are only made near the player. `ends` names the maps before the first and after the
 // last station: there the line runs on out of the map, and main.js opens the next one on the way.
 import * as THREE from 'three';
-import { LITE, MB, rgb, settle } from './geo.js';
+import { LITE, MB, rgb, settle, grain, paintOnly } from './geo.js';
 import { waiting } from './details.js';
 import { REGIONS } from './places.js';
 
@@ -37,9 +37,9 @@ export class Metro {
   data() { return LINES[this.W.reg.id] || this.W.reg.metro; }
   constructor(W, scene) {
     this.W = W; this.scene = scene; this.segs = new Map(); this.piers = new Map(); this.o = new THREE.Object3D(); const D = this.D = this.data(), at = (v) => v.hi ? v : Array.isArray(v) ? { x: W.at(...v)[0], z: W.at(...v)[1] } : W.places.find((p) => p.id === v); this.ends = D.ends; this.vmax = D.v || VMAX;
-    const P = D.stops.map((v) => Array.isArray(v) ? { ...at(v[0]), ...at(v.slice(1)) } : at(v)); this.course([at(D.from), ...P, ...(D.to ? [at(D.to)] : [])]); this.stations(P); this.clear(); this.boards(); { const g = new Set(); for (let k = 0; k <= this.len; k += 5) { const [x, z] = this.at(k); for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) g.add((Math.floor(x / 8) + a) * 8192 + Math.floor(z / 8) + b); } const old = this.deck0 = W.deck; W.deck = (x, z) => old?.(x, z) || g.has(Math.floor(x / 8) * 8192 + Math.floor(z / 8)); } // true under the line: no trees there
+    const P = D.stops.map((v) => Array.isArray(v) ? { ...at(v[0]), ...at(v.slice(1)) } : at(v)); this.course([at(D.from), ...P, ...(D.to ? [at(D.to)] : [])]); this.stations(P); W.land.stops.push(...this.stn.map((n) => [n.m[0], n.m[1], 130])); W.land.lines.push(this.l); W.land.fresh(); this.clear(); this.boards(); { const g = new Set(); for (let k = 0; k <= this.len; k += 5) { const [x, z] = this.at(k); for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) g.add((Math.floor(x / 8) + a) * 8192 + Math.floor(z / 8) + b); } const old = this.deck0 = W.deck; W.deck = (x, z) => old?.(x, z) || g.has(Math.floor(x / 8) * 8192 + Math.floor(z / 8)); } // true under the line: no trees there
    
-    this.trains = []; const L = this.len, n = this.n; for (let i = 0; i < n; i++) { this.trains.push(this.train(1, L * (i + .3) / n), this.train(-1, L * (i + .7) / n)); }
+    this.steel = W.steel ||= ((m) => { m.defines = { ...m.defines, LAND_SP: '' }; return m; })(grain(paintOnly(new THREE.MeshLambertMaterial({ vertexColors: true })))); this.shade = W.shade ||= Object.assign(new THREE.MeshDepthMaterial(), { defines: { LAND_SP: '' } }); this.trains = []; const L = this.len, n = this.n; for (let i = 0; i < n; i++) { this.trains.push(this.train(1, L * (i + .3) / n), this.train(-1, L * (i + .7) / n)); }
     this.cars();
   }
   cars() {
@@ -66,7 +66,7 @@ export class Metro {
   }
   /** Takes the points of the line, lets it run on beyond both ends, rounds it off. out: how far beyond the start. */
   lay(L, gate, out) {
-    const dir = (a, b) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return { dx: (a[0] - b[0]) / l, dz: (a[1] - b[1]) / l }; }, g = gate || dir(L[0], L[12]), e = dir(L[L.length - 1], L[L.length - 13]); for (let d = DS; d <= out; d += DS) L.unshift([L[0][0] + g.dx * DS, L[0][1] + g.dz * DS]); if (this.ends[1]) for (let d = DS; d <= OUT; d += DS) L.push([L[L.length - 1][0] + e.dx * DS, L[L.length - 1][1] + e.dz * DS]); for (let k = 0; k < 9; k++) L = L.map((p, i) => { let x = 0, z = 0, n = 0; const w = Math.min(4, i, L.length - 1 - i); for (let j = i - w; j <= i + w; j++) { x += L[j][0]; z += L[j][1]; n++; } return [x / n, z / n]; });
+    const dir = (a, b) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return { dx: (a[0] - b[0]) / l, dz: (a[1] - b[1]) / l }; }, g = gate || dir(L[0], L[12]), e = dir(L[L.length - 1], L[L.length - 13]); for (let d = DS; d <= out; d += DS) L.unshift([L[0][0] + g.dx * DS, L[0][1] + g.dz * DS]); if (this.ends[1]) for (let d = DS; d <= OUT; d += DS) L.push([L[L.length - 1][0] + e.dx * DS, L[L.length - 1][1] + e.dz * DS]); L = L.map((p) => { for (const q of this.W.hills) { const x = p[0] - q.x, z = p[1] - q.z, d = Math.hypot(x, z) || 1, r = q.r + 34; if (d < r) return [q.x + x / d * r, q.z + z / d * r]; } return p; }); /* round a temple hill, never into it */ for (let k = 0; k < 9; k++) L = L.map((p, i) => { let x = 0, z = 0, n = 0; const w = Math.min(4, i, L.length - 1 - i); for (let j = i - w; j <= i + w; j++) { x += L[j][0]; z += L[j][1]; n++; } return [x / n, z / n]; });
     this.l = even(L); this.len = (this.l.length - 1) * DS; this.edge = out - 40; this.edge2 = this.len - OUT + 40; let b = 1e9; if (gate) this.l.forEach((p, i) => { const d = Math.hypot(p[0] - g.x, p[1] - g.z); if (d < b) { b = d; this.edge = i * DS - 40; } });
   }
   way(A, B) {
@@ -88,7 +88,7 @@ export class Metro {
   boards() {
     const n = this.stn.length, go = [0, 1].map((i) => REGIONS[this.ends[i]] || this.stn[i ? n - 1 : 0]), c = document.createElement('canvas'), k = LITE.v ? .5 : 1, w = 1024 * k, h = 100 * k; c.width = w; c.height = h * (n + 3); const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
     const row = (i, a, b, bg) => { x.fillStyle = bg; x.fillRect(0, i * h, w, h); x.fillStyle = '#f08a24'; x.fillRect(0, i * h + h * .9, w, h * .1); x.fillStyle = '#fff'; x.font = `700 ${46 * k}px ${FONT}`; x.fillText(a, w / 2, i * h + h * .32, w * .95); x.font = `600 ${27 * k}px ${FONT}`; x.fillText(b, w / 2, i * h + h * .71, w * .95); }; this.stn.forEach((s, i) => row(i, s.hi, s.en, TEAL)); { const [a, b] = this.net = netOf(this.W.reg.id), q = 3.3; x.fillStyle = '#b3401c'; x.fillRect(0, n * h, w, h); x.fillStyle = '#f08a24'; x.fillRect(0, (n + .92) * h, w, h * .08); x.save(); x.scale(q, 1); x.fillStyle = '#fff'; for (const [t, s, y] of [[a, 34, .26], [b, 26, .57], ['कल्पना · imagined', 15, .81]]) { x.font = `700 ${s * k}px ${FONT}`; x.fillText(t, w / 2 / q, (n + y) * h, w * .94 / q); } x.restore(); } /* this board is three times as wide as high */ go.forEach((g, i) => row(n + 1 + i, (i ? '' : '← ') + g.hi + (i ? ' →' : ''), 'To ' + g.en, '#17324f'));
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.ink = new THREE.MeshBasicMaterial({ map: t, color: 0xdddddd }); this.rows = n + 3;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.ink = Object.assign(new THREE.MeshBasicMaterial({ map: t, color: 0xdddddd }), { defines: { LAND_SP: '' } }); this.rows = n + 3;
   }
   sign(g, i, x, y, z, w, h, a) { const c = Math.cos(a), s = Math.sin(a), v0 = 1 - (i + 1) / this.rows, v1 = 1 - i / this.rows, b = g.p.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { g.p.push(x + c * u * w / 2, y + v * h, z - s * u * w / 2); g.u.push((u + 1) / 2, v ? v1 : v0); } g.i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
 
@@ -110,8 +110,9 @@ export class Metro {
     for (const t of [-TRACK, TRACK]) { band(t - .95, this.Y + .04, t + .95, this.Y + .04, R); for (const g of [-.75, .75]) band(t + g - .06, this.Y + .13, t + g + .06, this.Y + .13, S); }
     for (let j = Math.ceil((s0 - 15) / 30); j * 30 + 15 < s1; j++) { const r = this.pier(j); if (!r) continue; const [x, z, dx, dz] = r.q, a = Math.atan2(dx, dz); if (r.o.length === 1) { const o = r.o[0], X = x + dz * o, Z = z - dx * o; m.cyl(X, 0, Z, this.pr, yb - 1.5, C, LITE.v ? 8 : 12); this.paint(m, X, Z, this.pr, j); m.box(X, 0, Z, 2, .5, 2, C2, a); m.box(x + dz * o / 2, yb - 1.5, z - dx * o / 2, 2.4 + Math.abs(o), 1.5, 1.7, C, a); m.box(x, yb - .5, z, 5.4, .5, 1.7, C, a); } else { for (const o of r.o) { m.cyl(x + dz * o, 0, z - dx * o, this.pr - .08, yb - 1.4, C, LITE.v ? 8 : 12); this.paint(m, x + dz * o, z - dx * o, this.pr - .08, j); } const o = (r.o[0] + r.o[1]) / 2; m.box(x + dz * o, yb - 1.4, z - dx * o, r.o[0] - r.o[1] + 1.7, 1.4, 1.6, C, a); } }
     const g = { p: [], u: [], i: [] }; this.stn.forEach((n, i) => { if (n.s >= s0 && n.s < s0 + SEG * DS / 2) this.station(m, g, n, i, T); });
-    this.extra?.(m, s0, s1); const me = new THREE.Mesh(m.geo(), this.W.still); me.castShadow = me.receiveShadow = this.W.q.shadow > 0; const G = new THREE.Group(); G.add(settle(me));
-    if (g.i.length) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); b.setIndex(g.i); G.add(settle(new THREE.Mesh(b, this.ink))); } this.scene.add(G); return G;
+    this.extra?.(m, s0, s1); const stiff = (o) => { const p = o.geometry.attributes.position, a = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const X = p.getX(i), Z = p.getZ(i); let b = 1e9; for (let j = 0; j + 1 < q.length; j++) { const [x, z] = q[j], dx = q[j + 1][0] - x, dz = q[j + 1][1] - z, t = Math.max(0, Math.min(1, ((X - x) * dx + (Z - z) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x + dx * t - X, z + dz * t - Z); if (d < b) { b = d; a[i * 2] = x + dx * t; a[i * 2 + 1] = z + dz * t; } } } o.geometry.setAttribute('spine', new THREE.BufferAttribute(a, 2)); o.customDepthMaterial = this.shade; return settle(o); };
+    const me = new THREE.Mesh(m.geo(), this.steel); me.castShadow = me.receiveShadow = this.W.q.shadow > 0; const G = new THREE.Group(); G.add(stiff(me));
+    if (g.i.length) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); b.setIndex(g.i); G.add(stiff(new THREE.Mesh(b, this.ink))); } this.scene.add(G); return G;
   }
   station(m, g, n, i, T) {
     const [x, z, dx, dz] = n.m, a = n.h, A = (u, o) => [x + dx * u + dz * o, z + dz * u - dx * o], C = rgb('#d5d1c6'), C2 = rgb('#b4b0a6'), F = rgb('#c9b48c'), Y2 = rgb('#f0c22e'), S = rgb('#dfe6e8'), St = rgb('#5d6a70'), GL = rgb('#35535c'), top = this.Y + 5.6, B = (u, y, o, w, h, d, c, tx = 1) => { const [X, Z] = A(u, o); m.box(X, y, Z, w, h, d, c, a, tx, 1, true); };

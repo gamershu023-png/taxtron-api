@@ -345,6 +345,14 @@ Where the land is hilly and far from rivers, railway lines, houses and falls (`c
 - `mouth()` ends the lines of a road where another one crosses or joins. Sand lies only on the outer edge of main roads.
 - `tools/ov.js` counts what overlaps, `tools/dr.js` and `tools/jn.js` show roads and junctions.
 
+### Straight things on uneven land (`Land.zones()`, `Land.track()`)
+- The large cities (Raipur, Durg-Bhilai, Bilaspur, Nava Raipur, Rajnandgaon) are level (`land.plain`), as they really are.
+- Elsewhere the land adjusts to what is built: level under metro stations, temples and other places, hills with steps or a ropeway, and runways. Metro and railway lines get a track of their own, never steeper than 3.5 %; the land beside them is cut or filled. Large lakes run out gently at the shore.
+- Waterfalls and dams keep the land they were cut into (`free()`).
+- Whoever adds something long and straight: push its middle and half length to `land.stops` or its points to `land.lines`, then `land.fresh()`.
+- Roads are never drawn nearer to the eye than they are (`lies()` minus the layer step stays above 0), otherwise they cover wheels and feet.
+- `tools/zz.js` measures station tilt, slopes of metro and roads; `tools/ms.js` and `tools/cw.js` show stations, hills and wheels.
+
 ### Dams (`src/valley.js`, `src/dam.js`)
 `valleys()` digs the valley below each of the 17 dams, levels the crest and brings the hills around the lake up to the lake, so the lake lies high on one side and the river low on the other. The chute falls down the slope with moving water (`spill()` in falls.js) into a pool, from which the stream goes on. Houses and trees leave the chute. Shapes and heights are made for the game, not map data.
 

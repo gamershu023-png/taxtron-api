@@ -11,15 +11,15 @@ export const LU = { landT: { value: tex }, landO: { value: Object.assign(new THR
 export const LAND = `uniform highp sampler2D landT; uniform highp vec2 landO;
 vec4 landAt(vec2 p){ return textureLod(landT, (p / ${C}. + .5) / ${N}., 0.); }
 #ifdef LAND_N
-vec4 landEx(vec2 p){ p /= ${C}.; vec2 i = floor(p), f = p - i; ivec2 a = ivec2(mod(i, ${N}.)), b = ivec2(mod(i + 1., ${N}.)); vec4 r = texelFetch(landT, ivec2(b.x, a.y), 0), d = texelFetch(landT, ivec2(a.x, b.y), 0); // the same two triangles as in the ground
+vec4 landEx(vec2 p){ p /= ${C}.; vec2 i = floor(p), f = p - i; ivec2 I = ivec2(i) + ${N * 1000}, a = I % ${N}, b = (I + 1) % ${N}; vec4 r = texelFetch(landT, ivec2(b.x, a.y), 0), d = texelFetch(landT, ivec2(a.x, b.y), 0); // the same two triangles as in the ground
   if (f.x + f.y < 1.) { vec4 o = texelFetch(landT, a, 0); return o + (r - o) * f.x + (d - o) * f.y; } vec4 e = texelFetch(landT, b, 0); return e + (d - e) * (1. - f.x) + (r - e) * (1. - f.y); }
 #else
 #define landEx landAt
 #endif
 float landUp(vec2 p){ return landO.y > .5 ? landAt(p).x - landO.x : 0.; }\n`;
-/** Bends every material of three.js. LAND_N: a surface that lies on the ground also gets the light of its slope. LAND_BACK: metres it is moved away from the eye, only for the question what covers what, so that roads and fields never sink into the ground between two corners. LAND_W: water. */
+/** Bends every material of three.js. LAND_N: a surface that lies on the ground also gets the light of its slope. LAND_BACK: metres it is moved away from the eye, only for the question what covers what, so that roads and fields never sink into the ground between two corners. LAND_W: water. LAND_SP: a long stiff thing such as the metro deck; each corner carries the point of the middle line whose height it takes (`spine`), so that left and right stay level with each other. */
 (() => {
-  const c = THREE.ShaderChunk, L = THREE.ShaderLib; c.common += '\n#ifdef LAND_V\n' + LAND + '\n#endif\n';
+  const c = THREE.ShaderChunk, L = THREE.ShaderLib; c.common += '\n#ifdef LAND_V\n' + LAND + '\n#ifdef LAND_SP\nattribute vec2 spine;\n#endif\n#endif\n';
   c.project_vertex = c.project_vertex.replace('gl_Position = projectionMatrix * mvPosition;', `
 #ifdef LAND_FIX
   float landH = 0.;
@@ -29,6 +29,9 @@ float landUp(vec2 p){ return landO.y > .5 ? landAt(p).x - landO.x : 0.; }\n`;
     landP = instanceMatrix * landP;
   #endif
   landP = modelMatrix * landP; vec2 landR = landP.xz;
+  #ifdef LAND_SP
+    landR = spine;
+  #endif
   #if defined(LAND_PT) && defined(USE_INSTANCING)
     landR = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz;
   #endif
@@ -61,7 +64,7 @@ const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i,
 export class Land {
   /** W: the world. far.bin comes with its own header, see tools/far.py. */
   constructor(W, buf) {
-    this.W = W; this.t = new Map(); this.ring = new Array(100).fill(null); this.ref = 0; this.k = 1; this.y0 = 0; this.shape = []; this.pins = [];
+    this.W = W; this.t = new Map(); this.ring = new Array(100).fill(null); this.ref = 0; this.k = 1; this.y0 = 0; this.shape = []; this.pins = []; this.stops = []; this.lines = [];
     if (buf) { const d = new DataView(buf); this.fw = d.getUint16(0, true); this.fn = d.getUint16(2, true); this.fx = d.getFloat32(4, true); this.fz = d.getFloat32(8, true); this.fc = d.getFloat32(12, true); this.f = new Uint8Array(buf, 16); if (this.f.length < this.fw * this.fn) this.f = null; else this.f = this.ease(this.f); }
     Land.now = this;
   }
@@ -79,11 +82,11 @@ export class Land {
   wood(x, z) { const m = this.W.map; if (!m.wood) return 0; const u = (x + m.hx) / m.ch - .5, v = (z + m.hz) / m.ch - .5, i = Math.floor(u), j = Math.floor(v), g = (a, b) => (a < 0 || b < 0 || a >= m.nx || b >= m.nz ? 0 : +m.wood[b * m.nx + a] || 0); return mix(mix(g(i, j), g(i + 1, j), u - i), mix(g(i, j + 1), g(i + 1, j + 1), u - i), v - j) / 9; }
   /** The land before roads, houses and water have a say: [what roads follow, hills on top of it, height of the smooth base]. */
   raw(x, z) {
-    const [b0, r] = this.base(x, z), b = b0 * 1.5, k = Math.min(1, r / 70), w = this.wood(x, z), g = this.W.map.rel ? Math.max(k, w * .8) : k * .5, c = this.calm(x, z), roll = noise(x / 500 + 7, z / 500) * (5 + 27 * g * (.35 + .65 * c)) + noise(x / 190, z / 190 + 31) * (1 + 4.5 * g), m = c > 0 ? this.high(w, k) * c : 0, up = m > .5 ? m * this.ridge(x, z) : 0, A = 78 * w * (.35 + .65 * k) + 34 * k;
+    const [b0, r] = this.base(x, z), b = b0 * 1.05, k = Math.min(1, r / 70), w = this.wood(x, z), g = this.W.map.rel ? Math.max(k, w * .8) : k * .5, c = this.calm(x, z), f = .3 + .7 * c, roll = noise(x / 500 + 7, z / 500) * (4 + 28 * g) * f + noise(x / 190, z / 190 + 31) * (.4 + 5 * g * f) * f, m = c > 0 ? this.high(w, k) * c : 0, up = m > .5 ? m * this.ridge(x, z) : 0, A = 78 * w * (.35 + .65 * k) + 34 * k;
     const n = A > .5 ? Math.max(0, noise(x / 340 + 90, z / 340) * 1.4 - .25) * .72 + Math.abs(noise(x / 150, z / 150 + 50) * 2 - 1) * .24 + noise(x / 52, z / 52) * .07 : 0; return [b + roll + up, A * n * (1 - .45 * Math.min(1, m / 60)), b, m];
   }
   /** Height of the mountains, where nobody lives and no river runs. */
-  high(w, k) { return this.W.map.rel ? 105 * Math.max(w * (.5 + .5 * k), Math.min(1, k * 1.15) * .9) : 0; }
+  high(w, k) { return this.W.map.rel ? 78 * Math.max(w * (.5 + .5 * k), Math.min(1, k * 1.15) * .9) : 0; }
   /** Long ridges with valleys between them, 0 to 1. */
   ridge(x, z) { const u = x + 160 * noise(x / 420 + 3, z / 420), v = z + 160 * noise(x / 420, z / 420 + 9), r = 1 - Math.abs(noise(u / 620 + 40, v / 620 + 11) * 2 - 1); return r * r * .8 + noise(x / 270 + 5, z / 270 + 77) * .2; }
   /** 0 near rivers, houses, railways and places, 1 far from all of them. Worked out once for the whole map in squares of 128 m. */
@@ -104,7 +107,7 @@ export class Land {
   /** Is this a mountain road? 0 to 1. */
   wild(x, z) { const w = this.wood(x, z), k = Math.min(1, this.base(x, z)[1] / 70), c = this.calm(x, z); return c > 0 ? smooth(4, 22, this.high(w, k) * c) : 0; }
   /** How high the water of a pond stands; a river follows the land. */
-  level(w) { if (w.lv !== undefined) return w.lv; const r = w.r[0], s = Math.max(2, Math.ceil(r.length / 48) * 2); let t = 0, n = 0, lo = 1e9; for (let i = 0; i < r.length; i += s) { const h = this.raw(r[i], r[i + 1])[0]; t += h; n++; lo = Math.min(lo, h); } return w.lv = (t / n + lo) / 2 - 1.1; }
+  level(w) { if (w.lv !== undefined) return w.lv; const r = w.r[0], s = Math.max(2, Math.ceil(r.length / 48) * 2); let t = 0, n = 0, lo = 1e9; for (let i = 0; i < r.length; i += s) { const h = this.raw(r[i], r[i + 1])[0]; t += h; n++; lo = Math.min(lo, h); } return w.lv = (t / n - lo > 8 ? t / n - 4 : (t / n + lo) / 2) - 1.1; }
   tile(a, b) {
     const k = a * 65536 + b; let t = this.t.get(k); if (t) return t; if (this.t.size > 420) { const near = new Set(this.ring); for (const [q, o] of this.t) { if (!near.has(o)) this.t.delete(q); if (this.t.size < 300) break; } }
     const W = this.W, x0 = (a * T - M) * C, z0 = (b * T - M) * C, n = S * S, dr = new Float32Array(n).fill(D), dw = new Float32Array(n).fill(D), wa = new Array(n).fill(null), cause = new Uint8Array(n), x1 = x0 + (S - 1) * C, z1 = z0 + (S - 1) * C;
@@ -121,9 +124,9 @@ export class Land {
     for (const p of this.keep()) if (p[0] + p[2] > x0 && p[0] - p[2] < x1 && p[1] + p[2] > z0 && p[1] - p[2] < z1) line(p[0], p[1], p[0], p[1], p[2], (q) => { dr[q] = 0; });
     const spread = (d, o) => { const s = C, g = C * 1.4142, f = (q, p, c) => { const v = Math.max(0, d[p]) + c; if (v < d[q]) { d[q] = v; if (o) o[q] = o[p]; } }; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const q = j * S + i; if (i) f(q, q - 1, s); if (j) { f(q, q - S, s); if (i) f(q, q - S - 1, g); if (i < S - 1) f(q, q - S + 1, g); } } for (let j = S - 1; j >= 0; j--) for (let i = S - 1; i >= 0; i--) { const q = j * S + i; if (i < S - 1) f(q, q + 1, s); if (j < S - 1) { f(q, q + S, s); if (i < S - 1) f(q, q + S + 1, g); if (i) f(q, q + S - 1, g); } } };
     spread(dr); if (wet) spread(dw, wa);
-    const K = T + 2, H = new Float32Array(K * K), A = new Float32Array(K * K), U = new Float32Array(K * K); // one row more on every side, for the slopes
+    const zone = this.zones().filter((q) => Math.max(q[0], q[5]) + q[3] > x0 && Math.min(q[0], q[5]) - q[3] < x1 && Math.max(q[1], q[6]) + q[3] > z0 && Math.min(q[1], q[6]) - q[3] < z1), K = T + 2, H = new Float32Array(K * K), A = new Float32Array(K * K), U = new Float32Array(K * K); // one row more on every side, for the slopes
     for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) {
-      const q = (j + M - 1) * S + i + M - 1, x = x0 + (i + M - 1) * C, z = z0 + (j + M - 1) * C, [l0, d, lo, big] = this.raw(x, z); let l = l0; if (big > 4 && dr[q] < 50) { const g = px && pw[q] ? .85 / pw[q] : 0, f = g ? .15 : 1; l = mix(l0, this.road(x * f + (g ? px[q] * g : 0), z * f + (g ? pz[q] * g : 0)), smooth(4, 22, big) * (1 - smooth(14, 50, dr[q]))); } let h = l + d * smooth(big > 20 ? 14 : 4, 124, dr[q]), w = wa[q], o = j * K + i;
+      const q = (j + M - 1) * S + i + M - 1, x = x0 + (i + M - 1) * C, z = z0 + (j + M - 1) * C, [l0, d, lo, big] = this.raw(x, z); let l = l0; if (big > 4 && dr[q] < 50) { const g = px && pw[q] ? .85 / pw[q] : 0, f = g ? .15 : 1; l = mix(l0, this.road(x * f + (g ? px[q] * g : 0), z * f + (g ? pz[q] * g : 0)), smooth(4, 22, big) * (1 - smooth(14, 50, dr[q]))); } let h = l + d * smooth(big > 20 ? 14 : 4, 124, dr[q]), w = wa[q], o = j * K + i; const e = zone.length ? this.even0(x, z, zone) : null; if (e) h = mix(h, e[1], e[0]);
       if (w) { const v = w.river ? lo - 2.6 : this.level(w), land = h; h = dw[q] < 0 ? v - .08 : mix(v + .08, h, smooth(6, w.river ? 112 : 84, dw[q])); if (cause[q] && h < v + .7) h = v + .7; A[o] = v - h; U[o] = land - h; }
       H[o] = h;
     }
@@ -132,8 +135,32 @@ export class Land {
   }
   /** Places and other things that need level ground: [x, z, radius]. */
   keep() { return this.kp || !this.W.places ? this.kp || [] : this.kp = [...this.W.places.filter((p) => !this.W.falls?.some((f) => f.id === p.id)).map((p) => [p.x, p.z, 64]), ...this.W.hills.map((q) => [q.x, q.z, q.r + 30])]; }
+  /** Level ground: [x, z, level up to, natural again from, height]. Stations, ropeways, runways and temples are straight things and would bend with the land; railway and metro lines get gentle slopes. */
+  zones() {
+    if (this.zn || !this.W.places) return this.zn || []; const W = this.W, Z = this.zn = [], put = (x, z, r, R) => { if (this.free(x, z) > 0) Z.push([x, z, r, R, this.road(x, z), x, z, 0]); };
+    for (const q of W.hills) { put(q.x, q.z, q.r + 90, q.r + 460); if (Z.length) Z[Z.length - 1].hill = true; } for (const [x, z, r] of this.stops) put(x, z, r, r + 300); for (const p of W.places) put(p.x, p.z, 70, 300);
+    for (const l of [...this.lines, ...(W.rails || []).map((r) => Array.from({ length: r.length / 2 }, (_, i) => [r[i * 2], r[i * 2 + 1]]))]) this.track(l, Z);
+    // a large lake reaches into higher and lower land: its shore runs out gently instead of dropping like a pit
+    for (const w of W.water || []) if (!w.river && w.r[0].length > 8) { const v = this.level(w) + .8, l = w.r[0]; let px = l[0], pz = l[1]; for (let i = 2; i < l.length; i += 2) { const L = Math.hypot(l[i] - px, l[i + 1] - pz); if (L < 90 && i + 2 < l.length) continue; const d = Math.abs(this.raw((px + l[i]) / 2, (pz + l[i + 1]) / 2)[0] - v); if (d > 5 && this.free(px, pz) > 0) Z.push([px, pz, 25, Math.min(1500, Math.max(200, 25 + d * 12)), v, l[i], l[i + 1], 0]); px = l[i]; pz = l[i + 1]; } }
+    return Z;
+  }
+  /** Waterfalls and dams keep the land they were cut into: 0 beside them, 1 far from them. */
+  free(x, z) { let v = 1; for (const f of this.W.falls || []) v = Math.min(v, smooth(420, 800, Math.hypot(f.x - x, f.z - z))); for (const d of this.W.dams || []) v = Math.min(v, smooth(d.L / 2 + 420, d.L / 2 + 800, Math.hypot(d.x - x, d.z - z))); return v; }
+  /** A track of its own for a metro or railway line: height every 100 m, never steeper than 3.5 %, level at stations. Half of a hill is cut away, half of a valley filled in. */
+  track(l, Z) {
+    const P = [], Q = 100, S = 3.5; let s = 0, n = 0; for (let i = 0; i + 1 < l.length; i++) { const [x, z] = l[i], dx = l[i + 1][0] - x, dz = l[i + 1][1] - z, L = Math.hypot(dx, dz) || 1e-3; for (; n <= s + L; n += Q) P.push([x + dx * (n - s) / L, z + dz * (n - s) / L]); s += L; } P.push(l[l.length - 1].slice(0, 2)); const N = P.length; if (N < 2) return;
+    let h = P.map((p) => this.road(p[0], p[1])); const env = (g) => { const o = h.map((v) => v * g); for (let i = 1; i < N; i++) o[i] = Math.min(o[i], o[i - 1] + S); for (let i = N - 2; i >= 0; i--) o[i] = Math.min(o[i], o[i + 1] + S); return o; }, lo = env(1), hi = env(-1); h = lo.map((v, i) => (v - hi[i]) / 2);
+    for (let k = 0; k < 3; k++) h = h.map((v, i) => (h[Math.max(0, i - 1)] + 2 * v + h[Math.min(N - 1, i + 1)]) / 4);
+    for (const q of Z) if (q.hill || q[3] - q[2] === 300 && q[7] === 0) { let b = -1, d = q.hill ? q[3] : 60; P.forEach((p, i) => { const e = Math.hypot(p[0] - q[0], p[1] - q[1]); if (e < d) { d = e; b = i; } }); if (b >= 0) { q[4] = h[b]; if (!q.hill) for (const i of [b - 1, b + 1]) if (h[i] !== undefined) h[i] = h[b]; } }
+    for (let i = 0; i + 1 < N; i++) if (this.free(P[i][0], P[i][1]) > 0) Z.push([P[i][0], P[i][1], 25, 330, h[i], P[i + 1][0], P[i + 1][1], h[i + 1] - h[i]]);
+  }
+  /** How far a point belongs to level ground, and its height there. */
+  even0(x, z, l) {
+    let w = 0, m = 0, h = 0; for (const q of l) { const dx = q[5] - q[0], dz = q[6] - q[1], L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / L)) : 0, d = Math.hypot(q[0] + dx * t - x, q[1] + dz * t - z); if (d >= q[3]) continue; const v = 1 - smooth(q[2], q[3], d), g = v * v / ((q.hill ? 1.2 : L ? 1.02 : 1.001) - v); w += g; h += g * (q[4] + q[7] * t); m = Math.max(m, v); }
+    return w ? [m * this.free(x, z), h / w] : null;
+  }
   /** Forgets what was worked out before all places were known. */
-  fresh() { this.kp = null; this.t.clear(); this.ring.fill(null); }
+  fresh() { this.kp = this.zn = null; this.t.clear(); this.ring.fill(null); }
   get(k, x, z) { const u = x / C, v = z / C, i = Math.floor(u), j = Math.floor(v), a = Math.floor(i / T), b = Math.floor(j / T), t = this.last?.a === a && this.last.b === b ? this.last : this.last = this.tile(a, b), K = T + 2, o = (j - b * T + 1) * K + i - a * T + 1, h = t[k], f = u - i, g = v - j; return mix(mix(h[o], h[o + 1], f), mix(h[o + K], h[o + K + 1], f), g); }
   /** Height of the land. */
   h(x, z) { return this.get('H', x, z); }
@@ -145,7 +172,7 @@ export class Land {
   slope(x, z) { return this.k ? [(this.h(x + 3, z) - this.h(x - 3, z)) / 6, (this.h(x, z + 3) - this.h(x, z - 3)) / 6] : [0, 0]; }
   /** Every picture: (x, z) is the player, (cx, cz) the eye. flat: inside a house or under the ground. */
   step(x, z, cx, cz, flat, all) {
-    this.k = flat ? 0 : 1; const a0 = Math.floor(x / (C * T) + .5) - 5, b0 = Math.floor(z / (C * T) + .5) - 5, h = this.h(x, z), y0 = Math.max(h, this.h(cx, cz)), P = tex.image.data; let todo = [];
+    this.k = flat || this.plain ? 0 : 1; const a0 = Math.floor(x / (C * T) + .5) - 5, b0 = Math.floor(z / (C * T) + .5) - 5, h = this.h(x, z), y0 = Math.max(h, this.h(cx, cz)), P = tex.image.data; let todo = [];
     for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) { const a = a0 + i, b = b0 + j, s = (((b % 10) + 10) % 10) * 10 + ((a % 10) + 10) % 10, o = this.ring[s]; if (!o || o.a !== a || o.b !== b) todo.push([Math.hypot(i - 4.5, j - 4.5), a, b, s]); }
     const far = Math.abs(h - this.ref) > 9; if (far) { this.ref = h; for (const t of this.ring) if (t) this.put(t, P); }
     if (todo.length) { todo.sort((p, q) => p[0] - q[0]); all ||= todo.length > 24; let n = 0; for (const [d, a, b, s] of todo) { if (!all && d > 3 && ++n > 2) break; this.put(this.ring[s] = this.tile(a, b), P); } }
