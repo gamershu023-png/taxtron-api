@@ -52,6 +52,7 @@
     <button class="foe" id="sangb" data-do="sang" hidden><b>Your friend is calling!</b><small>संगवारी बलावत हे. Tap to play together</small></button>
     <button class="foe" id="foe" data-do="job" hidden><b></b><small></small></button>
     <button class="main" data-do="free">Free drive<small data-t="free">सहर घूमव: रइपुर</small></button>
+    <button class="mt zl" data-do="zila"><b>My district<i data-zila></i></b><small>मोर जिला. All 33, with the way there</small></button>
     <button class="mt sg" data-do="room"><b>Play together</b><small>सब संग खेलव. Open world, own server or same Wi-Fi. Free</small></button>
     <p class="fine" id="app" hidden>पूरा स्क्रीन बर: ऊपर <b>⋮</b> या <b>…</b> ला दबावव अउ ब्राउज़र म खोलव। <span lang="en">For the full screen, tap ⋮ or … above and open this page in your browser.</span></p>
     <div class="areas" id="areas1"></div>
@@ -95,6 +96,7 @@
   <div class="card">
     <h2>का करना हे?</h2>
     <button class="main" data-do="close">Continue<small>खेल चालू रखव</small></button>
+    <button class="mt zl" data-do="zila"><b>My district<i data-zila></i></b><small>मोर जिला. All 33, with the way there</small></button>
     <button class="mt sg" data-do="room"><b>Play together</b><small>सब संग खेलव. Open world, own server or same Wi-Fi. Free</small></button>
     <div class="day"></div>
     <button id="quit" data-do="quit" hidden>Stop this job<small>काम छोड़व</small></button>
@@ -171,6 +173,9 @@
 </section>
 <section class="panel" id="photo" hidden>
   <div class="bar"><button data-do="close">Close</button><button data-do="time">Day, night, rain</button><button class="snap" data-do="snap">Take photo</button></div>
+</section>
+<section class="panel" id="zila" hidden>
+  <div class="card"><div class="hd"><h2>मोर जिला<small>My district</small></h2><button class="x" data-do="close">Close</button></div><div id="zcard"></div><div class="areas" id="zlist"></div></div>
 </section>
 <section class="panel" id="map" hidden>
   <div class="card wide"><div class="hd"><h2 data-t="map">रइपुर के नक्सा</h2><button class="x" data-do="close">Close</button><button class="wm" id="mapw" data-do="world">All {{maps}} maps<small>सब नक्सा</small></button><select id="mapls" aria-label="Find a place"><option value="">Find a place… जगा खोजव</option></select></div><div id="lay" role="group" aria-label="नक्सा म का देखाना हे, What the map shows"><button data-do="lay" data-v="m" aria-pressed="true">Temples<small>मंदिर</small></button><button data-do="lay" data-v="c" aria-pressed="true">Places<small>चउक</small></button><button data-do="lay" data-v="s" aria-pressed="true">Shops<small>दुकान</small></button><button data-do="lay" data-v="g" aria-pressed="true">Games<small>खेल</small></button><button data-do="lay" data-v="t" aria-pressed="true">Trains<small>रेल</small></button></div><div id="mapbox"><div id="mapin"><canvas id="mapc"></canvas><i id="mapat" hidden></i></div><div id="mapz"><button data-do="mapz" data-v="me" aria-label="मैं कहाँ हंव, Where am I">⌖</button><button data-do="mapz" data-v="in" aria-label="नजदीक ले देखव, Closer">+</button><button data-do="mapz" data-v="out" aria-label="दूरिहा ले देखव, Farther">−</button></div></div><div id="mapgo" hidden><b></b><small></small><button data-do="gps">Show the way</button><button data-do="jump">Go there now</button></div><p class="fine" id="worldkey" hidden><i style="--c:#8a6a3a"></i>सड़क Road <i style="--c:#12707a"></i>मेट्रो Metro <i style="--c:#5a2f8a"></i>खाल्हे के मेट्रो Underground <i style="--c:#3b3f45"></i>रेल Railway <i style="--c:#b8241f"></i>बुलेट ट्रेन Bullet train. <span lang="en">Metro and bullet train are imagined. Tap an area to go there.</span></p><p class="fine" id="mapkey"><span lang="en">Tap any road or place. <i class="dia"></i> Real shops on the main roads, from open listings. Drag, pinch or scroll to move; close up you see every house.</span></p></div>
