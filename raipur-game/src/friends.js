@@ -12,7 +12,7 @@ export const quiet = (f) => performance.now() - f.at > AWAY;
 
 /** [x, z, heading, speed] of a friend at this moment. */
 function where(f, s) {
-  const T = Math.max(0, Math.min(.5, (performance.now() - s.t - f.off + f.lag) / 1000)); if (s.how > 1) return [s.x, s.z, s.h, 0]; let v = s.v + (f.acc || 0) * Math.min(T, .25); if (v * s.v < 0) v = 0; const a = (s.v + v) / 2, w = s.how ? 0 : Math.max(-2, Math.min(2, a * Math.tan(s.st) / SPEC[s.type].wb));
+  const far = Math.max(.5, Math.min(2.2, (f.gap || 0) * 1.4)), T = Math.max(0, Math.min(far, (performance.now() - s.t - f.off + f.lag) / 1000)); if (s.how > 1) return [s.x, s.z, s.h, 0]; let v = s.v + (f.acc || 0) * Math.min(T, .25); if (v * s.v < 0) v = 0; const a = (s.v + v) / 2, w = s.how ? 0 : Math.max(-2, Math.min(2, a * Math.tan(s.st) / SPEC[s.type].wb, .7 / T), -.7 / T);
   if (Math.abs(w) < .02) return [s.x + Math.sin(s.h) * a * T, s.z + Math.cos(s.h) * a * T, s.h + w * T, v]; const h = s.h + w * T; return [s.x + (Math.cos(s.h) - Math.cos(h)) * a / w, s.z + (Math.sin(h) - Math.sin(s.h)) * a / w, h, v];
 }
 
@@ -32,7 +32,7 @@ export class Friends {
       const s = f.s, was = o.on; o.on = !!s && s.map === this.map; if (!o.on) { this.hide(o); o.tag.hidden = true; continue; }
       // Where the friend is by now: the last message, carried on along its bend for the time it was on its way (room.js works that out).
       // When a new message shows something else, the difference melts away instead of making the friend jump.
-      const q = where(f, s), jump = !was || o.inn !== s.inn; if (o.seen !== f.at || jump) { o.seen = f.at; o.ex = o.x - q[0]; o.ez = o.z - q[1]; o.eh = wrap(o.h - q[2]); } const cut = jump || Math.hypot(o.ex, o.ez) > 30; if (cut) o.ex = o.ez = o.eh = 0; const m = Math.exp(-dt * 7); o.ex *= m; o.ez *= m; o.eh *= m; o.inn = s.inn;
+      const q = where(f, s), jump = !was || o.inn !== s.inn; if (o.seen !== f.at || jump) { o.seen = f.at; o.ex = o.x - q[0]; o.ez = o.z - q[1]; o.eh = wrap(o.h - q[2]); } const cut = jump || Math.hypot(o.ex, o.ez) > 30 + (f.gap || 0) * 20; if (cut) o.ex = o.ez = o.eh = 0; const m = Math.exp(-dt * Math.min(7, 2.4 / (f.gap || .1))); o.ex *= m; o.ez *= m; o.eh *= m; o.inn = s.inn;
       const ox = o.x, oz = o.z; o.x = q[0] + o.ex; o.z = q[1] + o.ez; o.h = wrap(q[2] + o.eh); o.y += (s.y - o.y) * (cut ? 1 : Math.min(1, dt * 12)); [o.mx, o.mz] = s.inn ? this.w.at(s.lon, s.lat) : [o.x, o.z]; o.v += ((quiet(f) ? 0 : q[3]) - o.v) * Math.min(1, dt * 12); o.st += (s.st - o.st) * Math.min(1, dt * 10);
       const go = cut ? 0 : ((o.x - ox) * Math.sin(o.h) + (o.z - oz) * Math.cos(o.h)), dist = Math.hypot(o.x - eye.x, o.z - eye.z), same = s.inn === here, near = same && s.how < 2 && dist < (o.p ? FAR + 40 : FAR) && show !== 'title';
       if (!near) this.hide(o); else { this.body(o, f, s); this.pose(o.p, o, s, go, dt); }
