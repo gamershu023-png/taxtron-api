@@ -84,7 +84,7 @@ const table = (rows, first, second) => `<div class="table-wrap"><table><thead><t
 // What makes each map worth opening. A map without a line here still gets its list.
 const MAP_NOTES = {
   raipur: "The city from Kumhari and Amleshwar on the Kharun to the airport, with Birgaon and Urla. You start at Gole Chowk in DD Nagar. GE Road, Jaistambh Chowk, Budha Talab, Marine Drive, the railway station and the malls are all on this map.",
-  naya: "The planned capital: wide roads, the Secretariat, the cricket stadium, Jungle Safari and the villages between the sectors.",
+  naya: "The planned capital: wide roads, the Secretariat, the cricket stadium, the villages between the sectors, and a Jungle Safari with a bus ride past deer, bears, tigers and lions.",
   rraipur: "The rest of Raipur district: Arang, Abhanpur, Tilda Neora, Kharora, Champaran and the industrial belt at Siltara, with fields in between.",
   bhilai: "The twin cities: Civic Centre, Jubilee Park, the steel plant gate, Supela, Nehru Nagar, HUDCO (ward 70), Ramnagar with its chowks and temples, IIT Bhilai, CSVTU, Bhilai 3, Charoda, Utai and Durg Junction, up to the Shivnath bridge.",
   nandgaon: "Rajnandgaon, which people here call Nandgaon, with Rani Sagar, Budha Sagar and the hockey stadium.",
