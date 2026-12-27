@@ -299,6 +299,18 @@ The tractor is a vehicle like the others (`SPEC.tractor`, also in `VEHICLES` of 
 
 What the player can do: swing (one push each time it goes forward), push the roundabout, go down the slide, find eight butterflies on foot, start the fountain show. The buttons appear by themselves near the play corner and the fountain; "Jubilee Park" in the menu starts the butterfly hunt from anywhere on the map.
 
+## Jungle Safari
+
+`src/safari.js` (place, bus, boat, gates, zoo, rules) and `src/beasts.js` (18 kinds of animals and two birds) build the Nandanvan Jungle Safari on the Nava Raipur map. "Jungle Safari" on the title screen and in the menu leads there from every map.
+
+Real, with sources: the outline and the lake (open map data); four parts for deer and antelopes, sloth bears, tigers and Asiatic lions, buses through double gates, a boat on the lake, a zoo beside it, and which animals live there (yearly reports to the Central Zoo Authority, cza.nic.in, AR_nandanvansafari_2122 and AR_nandanvan_2324; raipur.gov.in; ETV Bharat).
+
+Made up: where the four parts, the road, the fences and the eight pens lie inside the outline, all looks, and how many animals one meets. The panel in the game says so.
+
+The bus drives by itself along `ROAD`, waits for the gates, slows down when an animal is near, and the camera turns to it. "Next zone" skips ahead. The whole ride takes about ten minutes. Own vehicles may use the road and the gates open for them; nobody walks in the four parts, the guard brings the player back to the plaza. Animals stay inside their fence, keep off the road, and cannot be hurt.
+
+`ZONES`, `ROAD`, `SAIL`, `WALK` are points on a plan (x right, y down, 1.483 m a step), turned into map places by `LL`. `W.bare` keeps trees off road, path, fences and pens; `W.forest` puts more trees inside the outline.
+
 ## Fair
 
 `src/fair.js` builds one made-up winter fair on each map (`mela` in `src/places.js`): gate, stalls, strings of lights, a merry-go-round and a giant wheel. `plot(..., hollow)` picks open ground that faces a road and leaves it open to walk on. The job `wheel` is one round on the wheel (27 s, no score); the camera sits just in front of the rim, inside a rail that is only drawn during the ride. The fair is not a real event, and the prompt says so.
