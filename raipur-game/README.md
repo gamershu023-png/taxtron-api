@@ -170,12 +170,35 @@ Positions from Overture places; ages from public pages, December 2026. No shop h
 Bikaner and Indian Bank at Gole Chowk were added because a resident asked for them; which side of the chowk they stand on is a guess. Their signs are plain, without logos.
 
 ## Quality levels
-Phones start on low: no rain sheen, leaves, shadows, mirror picture or picture effects. Mid and high can be picked in the menu; computers start on high. Basic is the last step down (no array textures, plain sky) and is never offered, only fallen back to. The game steps down by itself when it runs under 27 frames a second.
+Phones start on low: the light of the photographed skies and the new particles, but no rain sheen, leaves, shadows, mirror picture or picture effects. Mid and high can be picked in the menu; computers start on high. Basic is the last step down (no array textures, plain sky) and is never offered, only fallen back to. The game steps down by itself when it runs under 27 frames a second.
 
 When the graphics chip gives up, the browser shows a white page with only the buttons. `rescue()` in `main.js` catches that (and a picture of one flat colour), remembers one level lower and opens again at the same spot. `run` in the saved settings marks a visit that died before it ran well, and the next one starts a level lower. If 3D can't start at all, a button to open again is shown.
 
 In the Android app (`<html class="app">`, `APP` in `geo.js`) mid and high look better than on the page on a phone: the picture step on mid, sharper
 shadows, more pixels and more trees on high. Only drawing may differ there, because app and page players share one world.
+
+## Film-style graphics
+
+Asked for by Raghav on 27 December 2026. What each level draws:
+
+| | low, basic (phones) | medium | high |
+|---|---|---|---|
+| Light of a photographed sky (HDRI) on everything | yes | yes | yes |
+| Dust, smoke, grit, sparks, spray, leaves with weight, air drag and bounce | 40 to 90 pieces | 260 | 520 |
+| Sky photo mirrored in paint, glass, wet road, water | no | yes | yes |
+| Soft shadows, contact shadows (AO) | no | yes, AO only on computers | yes |
+| Rough and smooth spots (PBR), clear coat on cars | no | player's car, roads, walls | all cars |
+| Light in the air: sun rays, headlight and street lamp beams | no | computers | yes |
+| Film camera: f/1.8, 180° shutter | no | computers | yes |
+| Flat mirror for wet roads and ponds | no | no | computers |
+
+- `get-skies.py` makes `data/sky/*.bin` (512 x 128, RGBE, upper half) and `src/hdri.js` (nine colours per sky) from five Poly Haven skies (CC0): kloofendal_48d_partly_cloudy, kloppenheim_06, kloppenheim_02 (night), kloofendal_overcast, kloofendal_misty_morning. Each is turned so that its sun stands where the game's sun stands. three.js has no LightProbe any more, so `src/shade.js` adds the nine colours to every lit material. A quarter of the light still comes from the plain hemisphere light.
+- `src/shade.js`: soft shadows. The edge grows with the distance to what throws the shadow. Needs `BasicShadowMap`.
+- `src/post.js`: contact shadows in two sizes, light in the air, lens, shutter, glow. Blur of the background follows the lens formula for f/1.8 and is drawn 1.6 times as strong while driving, 3 times in photo mode. The shutter is open 1/48 second, whatever the frame rate. The player's own vehicle is left sharp by its box. In things that move with the camera (metro, boat, plane), nothing near is smeared.
+- `src/dust.js`: all particles in one draw call. `src/mirror.js`: draws the scene a second time from below, only in rain or near water.
+- "Film camera" in the menu switches lens and shutter off. With "reduce motion" set on the device there is no motion blur. `ease()` takes away the mirror first, then the film camera (and remembers that), then the contact shadows, then the whole picture step.
+- Trees, lamps, poles, people, animals, traffic and sparks of light are instanced (`InstancedMesh`), as before.
+- Not tested: a real phone, a real graphics card. In the software test browser a picture takes about as long as before on low, about 1.6 times on medium, 1.4 on high and 2.4 on high in the rain.
 
 ## Big shops, chowks and the gate
 

@@ -1,7 +1,7 @@
 // Mesh builder, canvas textures and shared materials.
 import * as THREE from 'three';
 
-export const U = { time: { value: 0 }, night: { value: 0 }, wet: { value: 0 }, hor: { value: new THREE.Color() }, top: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunc: { value: new THREE.Color() } };
+export const U = { time: { value: 0 }, night: { value: 0 }, wet: { value: 0 }, hor: { value: new THREE.Color() }, top: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunc: { value: new THREE.Color() }, envT: { value: null }, envK: { value: 0 }, refT: { value: null }, refK: { value: 0 }, refY: { value: 0 }, refM: { value: new THREE.Matrix4() } };
 const C = new THREE.Color();
 /** 0 full shaders, 1 light ones for phones, 2 the plainest that still show the city. Set once, before the world is built. */
 export const LITE = { v: 0 };
@@ -123,14 +123,36 @@ function arrayTex(size, painters) {
   const t = new THREE.DataArrayTexture(data, size, size, painters.length);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-const SKY = `varying vec3 vW, vNw; uniform vec3 hor, top, sunD, sunc; uniform float night, wet;
+const SKY = `varying vec3 vW, vNw; uniform vec3 hor, top, sunD, sunc; uniform float night, wet, envK; uniform sampler2D envT, refT; uniform float refK, refY; uniform mat4 refM;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
-vec3 skyAt(vec3 r){ vec3 c = mix(hor, top, pow(clamp(r.y * 1.5, 0., 1.), .6)); float s = max(dot(r, sunD), 0.); return c + sunc * (pow(s, 40.) * .35 + pow(s, 500.) * 4.) * (1. - night) * step(0., sunD.y); }
+vec3 skyR(vec3 r, float ro){ vec3 c = mix(hor, top, pow(clamp(r.y * 1.5, 0., 1.), .6)); if (envK > .5) c = textureLod(envT, vec2(atan(r.z, r.x) / 6.28318 + .5, clamp(asin(clamp(r.y, 0., 1.)) / 1.5708, .006, .99)), ro * 6.).rgb; return c; }
+/** What a flat wet surface mirrors: the scene itself where it was drawn from below, otherwise c. The rougher, the more blurred. */
+vec3 flatMirror(vec3 c, vec3 n, float ro){ if (refK < .5 || abs(vW.y - refY) > .7) return c; vec4 q = refM * vec4(vW.x, refY, vW.z, 1.); vec2 u = q.xy / q.w + n.xz * .12; if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return c; return textureLod(refT, u, ro * 6.).rgb; }
+vec3 skyAt(vec3 r){ vec3 c = skyR(r, .08); float s = max(dot(r, sunD), 0.); return c + sunc * (pow(s, 40.) * .35 + pow(s, 500.) * 4.) * (1. - night) * step(0., sunD.y); }
 `;
-const VSW = (s) => { Object.assign(s.uniforms, { hor: U.hor, top: U.top, sunD: U.sun, sunc: U.sunc, night: U.night, wet: U.wet }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vNw = normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY); };
+const VSW = (s) => { Object.assign(s.uniforms, { hor: U.hor, top: U.top, sunD: U.sun, sunc: U.sunc, night: U.night, wet: U.wet, envT: U.envT, envK: U.envK, refT: U.refT, refK: U.refK, refY: U.refY, refM: U.refM }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz; vNw = normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY); };
 // Rain: roads darken, puddles form in the low spots and mirror the sky.
-const WET = `if (wet > .01) { vec3 V = normalize(cameraPosition - vW); float pd = smoothstep(.5, .66, n2(vW.xz * .28) * .65 + n2(vW.xz * 1.1) * .35) * wet; float t = time * 1.4; vec2 q = fract(vW.xz * .9) - .5; float id = h2(floor(vW.xz * .9)), rg = fract(t + id); float rr = sin((length(q) - rg * .5) * 40.) * exp(-14. * abs(length(q) - rg * .5)) * (1. - rg); vec3 N = normalize(vec3(rr * q.x * 1.2, 1., rr * q.y * 1.2)); float f = pow(1. - max(dot(N, V), 0.), 4.); totalEmissiveRadiance += skyAt(reflect(-V, N)) * (.03 + .8 * f) * mix(.28, 1., pd) * wet * (1. - night * .3); }`;
+const WET = `if (wet > .01) { vec3 V = normalize(cameraPosition - vW); float pd = smoothstep(.5, .66, n2(vW.xz * .28) * .65 + n2(vW.xz * 1.1) * .35) * wet; float t = time * 1.4; vec2 q = fract(vW.xz * .9) - .5; float id = h2(floor(vW.xz * .9)), rg = fract(t + id); float rr = sin((length(q) - rg * .5) * 40.) * exp(-14. * abs(length(q) - rg * .5)) * (1. - rg); vec3 N = normalize(vec3(rr * q.x * 1.2, 1., rr * q.y * 1.2)); float f = pow(1. - max(dot(N, V), 0.), 4.); totalEmissiveRadiance += flatMirror(skyAt(reflect(-V, N)), N, .1 + .45 * (1. - pd)) * (.03 + .8 * f) * mix(.28, 1., pd) * wet * (1. - night * .3); }`;
+/** Asphalt is not equally rough everywhere: worn tracks shine, dust does not. `ro` is that roughness, from the picture of the road and slow noise.
+ * Sky at a flat angle by Fresnel's rule (Schlick), and the sun as a highlight whose size follows the roughness (GGX), only where the sun reaches. */
+const GLOSS = `#include <lights_fragment_end>
+{ vec3 V = normalize(cameraPosition - vW), N = normalize(vNw); if (N.y > .6) { float far = length(cameraPosition - vW), l = dot(tx.rgb, vec3(.33)), pd = smoothstep(.5, .66, n2(vW.xz * .28) * .65 + n2(vW.xz * 1.1) * .35) * wet; float ro = clamp(.5 + .34 * n2(vW.xz * .21 + 3.) + .1 * n2(vW.xz * 2.3) + (l - .3) * .35, .38, .95); ro = mix(ro, .2, wet * .45 + pd * .45);
+  float g = (fract(sin(dot(floor(vW.xz * 40.), vec2(12.98, 78.2))) * 43758.5) - .5) * .04 * (1. - smoothstep(4., 14., far)); N = normalize(N + vec3(g, 0., -g)); float nv = max(dot(N, V), .001), F = .04 + .96 * pow(1. - nv, 5.), k = 1. - ro; vec3 R = reflect(-V, N); R.y = abs(R.y);
+  totalEmissiveRadiance += skyR(R, ro) * F * k * k * 1.1 * (1. - wet * .7);
+  #if NUM_DIR_LIGHTS > 0
+  float nl = max(dot(N, sunD), 0.), lit = clamp(dot(reflectedLight.directDiffuse, vec3(1.)) / max(1e-4, dot(diffuseColor.rgb * directionalLights[0].color, vec3(1.)) * .3183 * nl), 0., 1.); vec3 H = normalize(V + sunD); float a = ro * ro, a2 = a * a, nh = max(dot(N, H), 0.), q = nh * nh * (a2 - 1.) + 1., D = a2 / (3.1416 * q * q), vh = max(dot(V, H), 0.);
+  totalEmissiveRadiance += directionalLights[0].color * min(2.2, D * .25 / max(.3, nv)) * (.04 + .96 * pow(1. - vh, 5.)) * lit * smoothstep(0., .1, nl) * .55;
+  #endif
+} }`;
+/** Plaster, brick, shutters and paint: each spot of the wall has its own roughness, taken from its picture. A soft highlight of the sun and a little sky at flat angles. */
+const WALL = `#include <lights_fragment_end>
+if (tx.a < .8) { vec3 V = normalize(cameraPosition - vW), N = normalize(vNw); float l = dot(tx.rgb, vec3(.33)), ro = clamp(.92 - .4 * l * n2(vec2(vW.x + vW.z, vW.y) * .5) - wet * .3, .35, .95), nv = max(dot(N, V), .001), k = 1. - ro; vec3 R = reflect(-V, N); R.y = abs(R.y); totalEmissiveRadiance += skyR(R, ro) * (.04 + .96 * pow(1. - nv, 5.)) * k * k * .7;
+  #if NUM_DIR_LIGHTS > 0
+  float nl = max(dot(N, sunD), 0.), lit = clamp(dot(reflectedLight.directDiffuse, vec3(1.)) / max(1e-4, dot(diffuseColor.rgb * directionalLights[0].color, vec3(1.)) * .3183 * nl), 0., 1.); vec3 H = normalize(V + sunD); float a = ro * ro, a2 = a * a, nh = max(dot(N, H), 0.), q = nh * nh * (a2 - 1.) + 1.;
+  totalEmissiveRadiance += directionalLights[0].color * min(1.5, a2 / (3.1416 * q * q) * .25 / max(.3, nv)) * .05 * lit * smoothstep(0., .1, nl);
+  #endif
+}`;
 /** Breaks up the repeating picture and adds rain to a plain ground material. */
 /** Open ground: patches of grass between the bare earth. */
 export function earth(m) {
@@ -161,10 +183,10 @@ export function arrayMat(tex, wall = false, relief = false) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fuv; varying vec3 vF;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvF = fuv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D t0; uniform highp sampler2DArray tA; uniform float time; varying vec3 vF; vec4 tx;')
       .replace('#include <map_fragment>', 'tx = texture(t0, vec2(.5)).r * texture(tA, vec3(vF.xy, floor(vF.z + .5))); diffuseColor.rgb *= tx.rgb; ' + (wall ? `{ float g = n2(vec2(vW.x + vW.z, vW.y) * vec2(.55, .16)), g2 = n2(vec2(vW.x - vW.z, vW.y * .5) * 1.7); diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .75, .67), smoothstep(.5, .95, g) * .55) * (.92 + .16 * g2) * mix(1., .8, wet); }` : 'diffuseColor.rgb *= (.84 + .32 * n2(vW.xz * .07)) * (.93 + .14 * n2(vW.xz * .8)) * mix(1., .5, wet);'))
-      .replace('#include <normal_fragment_maps>', wall && relief ? `{ vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); float l = dot(tx.rgb, vec3(.33)); vec2 dl = vec2(dFdx(l), dFdy(l)) * .1 * (1. - smoothstep(25., 60., length(vViewPosition))); vec3 r1 = cross(dp2, normal), r2 = cross(normal, dp1); float dt = dot(dp1, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dl.x * r1 + dl.y * r2)); }` : '')
+      .replace('#include <normal_fragment_maps>', relief ? `{ vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); float l = dot(tx.rgb, vec3(.33)); vec2 dl = vec2(dFdx(l), dFdy(l)) * ${wall ? '1.' : '(1. - smoothstep(.02, .08, fwidth(l)))'} * ${wall ? '.1' : '.05'} * (1. - smoothstep(25., 60., length(vViewPosition))); vec3 r1 = cross(dp2, normal), r2 = cross(normal, dp1); float dt = dot(dp1, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dl.x * r1 + dl.y * r2)); }` : '')
       .replace('#include <emissivemap_fragment>', wall ? `vec2 cell = floor(vF.xy * 2.) + floor(vF.z + .5) * 7.; float on = step(.42, fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.5));
-        totalEmissiveRadiance += tx.rgb * tx.a * night * (.25 + 1.9 * on);
-        if (vF.z < 7.5) { float gl = smoothstep(.8, .95, tx.a); if (gl > 0.) { vec3 V = normalize(cameraPosition - vW), R = reflect(-V, normalize(vNw)); R = normalize(R + (vec3(h2(cell), h2(cell + 3.), h2(cell + 5.)) - .5) * .07); vec3 c = R.y > 0. ? skyAt(R) : hor * vec3(.42, .36, .28); float f = .1 + .75 * pow(1. - max(dot(vNw, V), 0.), 3.); totalEmissiveRadiance += c * f * gl * (1. - night * .75); diffuseColor.rgb *= 1. - gl * f * .6; } }` : WET);
+        totalEmissiveRadiance += tx.rgb * tx.a * night * (.25 + 2.7 * on);
+        if (vF.z < 7.5) { float gl = smoothstep(.8, .95, tx.a); if (gl > 0.) { vec3 V = normalize(cameraPosition - vW), R = reflect(-V, normalize(vNw)); R = normalize(R + (vec3(h2(cell), h2(cell + 3.), h2(cell + 5.)) - .5) * .07); vec3 c = R.y > 0. ? skyAt(R) : hor * vec3(.42, .36, .28); float f = .07 + .93 * pow(1. - max(dot(normalize(vNw), V), 0.), 5.) + .06; totalEmissiveRadiance += c * f * gl * (1. - night * .75); diffuseColor.rgb *= 1. - gl * f * .6; } }` : WET); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', wall ? WALL : GLOSS);
   };
   return m;
 }
@@ -246,11 +268,24 @@ export function grain(m) {
   m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.uniforms.gT = { value: t }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 gV;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 a = abs(normal); gV = vec3((a.y > .6 ? position.xz : a.x > a.z ? position.zy : position.xy) * .27, step(normal.y, -.6)); }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gT; varying vec3 gV;').replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 g = texture2D(gT, gV.xy).rgb / vec3(.84, .8, .72); diffuseColor.rgb *= clamp(mix(g, g * g, .5), .6, 1.2); if (gV.z > .5) diffuseColor.rgb *= vec3(.82, 1.02, 1.35); }'); }; return m;
 }
 
+/** Roughness of a car as a picture: red are smears and dust, green fine scratches. Laid over the car from three sides. */
+let rough0; const roughTex = () => rough0 ||= Object.assign(ctex(canvas(256, 256, (x) => { const R = rng(8); x.fillStyle = '#404000'; x.fillRect(0, 0, 256, 256); x.globalCompositeOperation = 'lighter'; for (const [n, a, b, c] of [[60, 18, 60, 'rgba(70,0,0,.16)'], [380, 2, 9, 'rgba(120,0,0,.12)']]) for (let i = 0; i < n; i++) { const X = R() * 256, Y = R() * 256, r = a + R() * (b - a); for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const g = x.createRadialGradient(X + ox, Y + oy, 0, X + ox, Y + oy, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(X + ox - r, Y + oy - r, r * 2, r * 2); } } x.lineWidth = .7; for (let i = 0; i < 320; i++) { x.strokeStyle = `rgba(0,${120 + R() * 130 | 0},0,.22)`; const X = R() * 256, Y = R() * 256, a = R() * 6.28, l = 6 + R() * 30; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); x.stroke(); } }), true), { colorSpace: THREE.NoColorSpace });
+/** Real car paint for stronger devices: a rough colour coat under a smooth clear coat, glass, rubber and chrome each with their own roughness, dust low on the body. */
+function coat(s) {
+  s.uniforms.roT = { value: roughTex() }; s.uniforms.wet = U.wet; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 oP, oN;').replace('#include <begin_vertex>', '#include <begin_vertex>\noP = position; oN = normal;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D roT; uniform float wet; varying vec3 oP, oN; float cPt, cGl, cSm;').replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness; { vec3 a = abs(oN); vec2 m = texture2D(roT, (a.y > .6 ? oP.xz : a.x > a.z ? oP.zy : oP.xy) * .55).rg; float lum = max(vColor.r, max(vColor.g, vColor.b)); cGl = step(vColor.r * 1.3, vColor.b) * step(vColor.b, .05); cPt = max(cGl, smoothstep(.03, .12, lum)); float dust = smoothstep(.75, .15, oP.y) * (.35 + m.r) * (1. - wet * .8); cSm = clamp((m.r - .2) * .55 + m.g * .18 + dust * .5, 0., 1.);
+    roughnessFactor = mix(mix(.86, .36 + cSm * .4, cPt), .04 + cSm * .1, cGl); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .27, .18), dust * (.08 + .2 * cPt) * (1. - cGl)); }`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * cPt * (1. - cGl);')
+    .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+#ifdef USE_CLEARCOAT
+material.clearcoat *= cPt * (1. - cGl * .5) * (1. - cSm * .5); material.clearcoatRoughness = clamp(.03 + cSm * .3, .03, 1.);
+#endif
+if (cGl > .5) { material.specularColor = vec3(.08); material.specularColorBlended = vec3(.08); }`);
+}
 /** Paint and glass mirror the sky, the sun and a row of houses, worked out in the shader so that phones get it too. */
 function mirror(s) {
   for (const k of ['top', 'hor', 'sun', 'sunc']) s.uniforms['m' + k] = U[k]; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 mtop, mhor, msun, msunc;').replace('#include <opaque_fragment>', `{
   vec3 V = normalize(vViewPosition), R = (vec4(reflect(-V, normal), 0.) * viewMatrix).xyz; float gl = step(vColor.r * 1.3, vColor.b) * step(vColor.b, .05), lum = max(vColor.r, max(vColor.g, vColor.b)), pt = max(gl, smoothstep(.03, .12, lum));
-  float F = mix(.05, 1., pow(1. - clamp(dot(normal, V), 0., 1.), 4.)), a = atan(R.x, R.z) * 5., sky = .1 + .07 * sin(floor(a) * 12.9) + .05 * sin(floor(a * 2.3) * 7.1);
+  float F = mix(.04, 1., pow(1. - clamp(dot(normal, V), 0., 1.), 5.)), a = atan(R.x, R.z) * 5., sky = .1 + .07 * sin(floor(a) * 12.9) + .05 * sin(floor(a * 2.3) * 7.1);
   vec3 up = mix(mhor, mtop, sqrt(clamp(R.y, 0., 1.))) * 1.1, low = mix(mhor * .3, mhor * .16, smoothstep(0., -.5, R.y)), e = mix(low, up, smoothstep(sky - .03, sky + .03, R.y));
   outgoingLight = mix(outgoingLight, e, pt * clamp(F * (.5 + gl * .3) + gl * .26 + .02, 0., .85)) + msunc * pow(max(dot(R, msun), 0.), 240.) * pt * 1.6; }
 #include <opaque_fragment>`);
@@ -259,7 +294,7 @@ function mirror(s) {
 export function paintOnly(m, o = {}) {
   // The text of this function is the same for every material, so without a key of its own a car could get the plain shader.
   const key = `${m.customProgramCacheKey()}|${o.glow ? 'glow' : ''}${o.mix ? 'mix' : ''}`; m.customProgramCacheKey = () => key;
-  const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); if (o.glow) mirror(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;
+  const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); if (o.glow) m.isMeshStandardMaterial ? coat(s) : mirror(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.); vColor.rgb = color;
 #ifdef USE_INSTANCING_COLOR
 if (min(color.r, min(color.g, color.b)) > .98) vColor.rgb *= instanceColor.rgb;
 ${o.mix ? `{ float h = fract(dot(instanceColor.rgb, vec3(37.1, 91.7, 53.3))); if (distance(color.rgb, vec3(${rgb('#8a5a3c').map((q) => q.toFixed(4))})) < .004) vColor.rgb *= mix(.62, 1.55, h); else if (distance(color.rgb, vec3(${rgb('#2b3345').map((q) => q.toFixed(4))})) < .004) vColor.rgb = h < .3 ? vec3(.012, .012, .014) : h < .55 ? vec3(.2, .15, .09) : h < .75 ? vec3(.03, .06, .13) : vec3(.07, .07, .075); }` : ''}
