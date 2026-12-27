@@ -1,11 +1,11 @@
 # Google Play: texts and answers
 
-Checked against Google's pages on 26 December 2026. Pictures of the game, made on 26 December 2026 with the look of the app on a strong phone, are in `pictures/`; take them again when the look changes much.
+Checked against Google's pages on 26 December 2026. Pictures of the game, made on 27 December 2026 with the look of the app on a strong phone, are in `pictures/`; take them again when the look changes much.
 
 ## Store page
 
 - **App name** (30 at most): `Raipuriha: Raipur driving game` (30)
-- **Short description** (80 at most): `Drive real roads of Raipur, Durg, Bilaspur and villages. Free, in Chhattisgarhi.`
+- **Short description** (80 at most): `Drive real roads across Chhattisgarh: Raipur, Bhilai, Bastar, Surguja. Free.`
 - **Category**: Game, Racing. **Email**: bliss@belvoid.com. **Website**: https://belvoid.com/raipur
 - **Privacy policy**: https://belvoid.com/privacy#raipur-game
 - **Pictures**: `icon-512.png`, `feature-1024x500.png`, the six in `pictures/` (1920 x 1080)
@@ -14,9 +14,10 @@ Full description:
 
 > रइपुरिहा: छत्तीसगढ़िया सफर
 >
-> Drive an auto, a car, a bus or a tractor on the real roads of Chhattisgarh. The maps go across Chhattisgarh, from Raipur, Naya Raipur, Bhilai and Durg to Dongargarh and Bilaspur, with the villages in between.
+> Drive an auto, a car, a bus or a tractor on the real roads of Chhattisgarh. The maps cover every district, from Raipur, Bhilai and Bilaspur to Bastar and Surguja, with towns and villages in between.
 >
 > • Real road maps, lakes, rivers and railway lines
+> • Hills, valleys and waterfalls such as Chitrakote
 > • Jobs: auto rides, city bus, ambulance, deliveries, street races
 > • Lane cricket, gupchup, the village fair, boat rides
 > • Trains on the real tracks, and an imagined metro and bullet train
@@ -24,11 +25,11 @@ Full description:
 > • Play with friends: open world, your own server, or the same Wi-Fi
 > • People on the website and in the app play together
 > • Download a district and play without internet
-> • Many districts to drive in, and new ones arrive by themselves
+> • New places and features arrive by themselves
 >
 > Free. No ads, nothing to buy, no sign-up.
 >
-> Roads and building positions come from open map data (© OpenStreetMap contributors, Overture Maps). Building heights, colours, most shops and the insides of temples are drawn from imagination. This is an independent game and is not connected with any government, temple, railway or company shown in it.
+> Roads and building positions come from open map data (© OpenStreetMap contributors, Overture Maps). Building heights, colours, most shops, the shapes of waterfalls and the insides of temples are drawn from imagination. This is an independent game and is not connected with any government, temple, railway or company shown in it.
 
 "No ads" is true because the app leaves out the hoardings that name belvoid.com (`APP` in `src/geo.js`). Keep it so.
 
