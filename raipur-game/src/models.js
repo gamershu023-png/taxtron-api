@@ -21,7 +21,7 @@ const wh = (m, x, y, z, r, w = .2) => { if (w < .045) return thin(m, x, y, z, r,
 const spoked = (m, x, y, z, r, w = .1) => { m.cyl(x - w / 2, y, z, r, w, TY, 12, 'x'); m.cyl(x - w / 2 - .012, y, z, r * .6, w + .024, RIM, 8, 'x'); };
 const sec = (hw, y0, y1, r = .1) => [[hw * .8, y0], [hw, y0 + r], [hw, (y0 + y1) / 2], [hw * .985, y1 - r], [hw * .88, y1]];
 const top = (h0, y0, h1, y1) => [[h0, y0], [h1 + (h0 - h1) * .12, y1 - .07], [h1 - .07, y1]];
-function person(m, x, y, z, shirt, o = {}) { // seated
+export function person(m, x, y, z, shirt, o = {}) { // seated
   trunkOn(m, y + .04, shirt, { x, z, seg: 9 }); headOn(m, y + .6, o.helmet ? 0 : 1, { x, z, seg: 9 }); if (o.helmet) { m.ball(x, y + .77, z - .005, .135, .135, .15, o.helmet, o.helmet, 10, 7); m.box(x, y + .7, z + .1, .18, .1, .06, rgb('#1c2a33')); }
   if (o.legs !== false) for (const s of [-1, 1]) { const c = o.pants || rgb('#2d3444'), a = [x + s * .09, y + .03, z], b = [x + s * .13, y - .02, z + .4]; m.rod(a, b, .09, c, .07, 7); m.ball(...b, .072, .072, .072, c, c, 7, 5); m.rod(b, [x + s * .12, y - .42, z + .36], .068, c, .05, 7); m.ball(x + s * .12, y - .43, z + .41, .05, .045, .12, DK, DK, 7, 5); }
   for (const s of [-1, 1]) { const e = [x + s * .25, y + .24, z + .1]; m.rod([x + s * .18, y + .48, z], e, .055, shirt, .045, 7); m.rod(e, [x + s * .2, y + .22, z + .38], .042, o.arms || SK, .033, 7); m.ball(x + s * .2, y + .22, z + .4, .04, .04, .05, SK, SK, 6, 4); }

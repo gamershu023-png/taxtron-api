@@ -348,6 +348,10 @@ Where the land is hilly and far from rivers, railway lines, houses and falls (`c
 - A challenge link carries the time: `?vs=ghat.<tenths of a second>`.
 - Check: tools/gr.js drives a course twice with a robot.
 
+## Boat to the falls
+
+`src/fallboat.js`, job `fallb`, only on the map chitrakot (other maps travel there). Out from the jetty, against a stream that grows towards the falling water, ten seconds in the spray, back. Time counts, no ranking. The boat keeps 7 m away from the falling water. Boats really go out there; the jetty, the boat, its people and the stream are made up. The falls themselves (`falls.js`) are not touched. `#wet` is the water on the glass.
+
 ## Temple yards
 
 `src/yard.js` gives every temple on the ground a yard, so that it belongs to its place: stone floor, low wall, gate with marigolds, a way to the road, a peepal with a round seat, a lamp tower, a tulsi and a flower seller where there is room. The floor takes the shape of the free ground and stops before houses, roads, rails and water. All yards are our own drawing, not the real ones. A wall that would shut a temple off is left out; `tools/yw.js` checks that every door can be reached on foot (all 71 maps).
