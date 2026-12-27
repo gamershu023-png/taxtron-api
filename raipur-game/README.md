@@ -214,6 +214,7 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 
 - Three ways to play together, all free: the open world (everybody, no code, up to 40), your own server (friends with the code, up to 6; three a week for each device, each open for seven days) and the same Wi-Fi (no limit).
 - Open world: `src/open.js` (`Open` is a `Room` whose friends are strangers) and `api/_lib/game-open.js`, on the same address as the relay with `?open=1`. Positions are 24 bytes, five times a second to players within 150 m, less often further away. Raise `V` and `VERSION` together when the bytes, the list of maps or the vehicles change.
+- Breaks: a server function ends after 800 s, and phones change networks. The browser keeps a random secret for the visit (`sang` in sessionStorage); the server remembers the player for 90 s in memory, so a new connection with the same secret is the same player with the same name. Others see no gap: `Friends` carries on for up to 2.2 s (`f.gap`), and "Connecting again" is only shown after 2.5 s. A player who changes the map says goodbye (`bye`), and leaves the others' view at once. A connection that says nothing for 25 s is ended. Own servers work the same way: guests wait up to 10 s for the maker. Test in browsers: `mp9.mjs` in the tools folder.
 - Safety: no typed text gets in. The name is three numbers that pick from the lists in `open.js`; the server sends no address and no typed name. One shout in three seconds, strangers pass through each other, "Hide" removes a player for oneself, and four hides from different addresses remove them for everybody. Nobody is shown inside a house or temple.
 - Cost: the server counts memory, processor time and data in Firestore (`game_rooms/open-<day>`) and closes the open world for the rest of the day (India time) at `BELVOID_OPEN_CENTS` US cents, 20 by default, so at most about 6 dollars a month. Measured with test players: about 3 cents an hour with 10 players, up to 14 with 40. `BELVOID_OPEN_OFF=1` closes it.
 - Own servers: `on` in the room's document says until when it is open, `t` until when it belongs to its maker. The codes and keys are kept in the browser (`raftaar_srv`), the random number for the weekly count in `raftaar_dev`. Clearing the browser's data gives three new ones; that is accepted. Tests: `tests/game-open.test.mjs`, `tests/game-rooms.test.mjs`.
@@ -327,6 +328,12 @@ Our own, with the second name छत्तीसगढ़िया सफर bel
 ## Weekly market
 
 `src/haat.js`: 24 vegetable stalls under tarpaulins on open ground, one market on each map (`haat` in `src/places.js`). Made up, not a real market.
+
+## Airports
+
+- `src/airport.js`: Raipur, Bilaspur, Jagdalpur and Ambikapur. Runways, aprons and taxiways follow open map data (Overture); a runway may be shorter in that data than it is said to be. The plane, the tower, the halls, the parked aircraft and the flight itself are imagined, and the game says so. No airline is shown.
+- "Fly from an airport" in the menu brings the player to the airport of the map, or of the nearest map that has one. Flights to the other three airports go through `travel(k, 'air')`; `sessionStorage.air` holds the vehicle, time of day and camera, and the plane lands on the next map. "Fly it myself" is free flying: gas is up, brake is down. It cannot crash, turns round before the edge of the map and lands by itself on the button.
+- `airfield()` clears houses, trees and fields from the runway (`W.open`). In the air `seeFar()` lets the eye go further.
 
 ## Shop forecourts
 

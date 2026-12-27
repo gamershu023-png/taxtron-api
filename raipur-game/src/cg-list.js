@@ -480,6 +480,7 @@ x sirha|सिरहासार चौक|Sirhasar Chowk, Jagdalpur|82.0225,19.
 r stn|जगदलपुर टेसन|Jagdalpur Station|82.0139,19.0666|jdb
 b bus|जगदलपुर बस स्टैंड|Jagdalpur Bus Stand|82.0173,19.0757|रइपुर,कोंडागांव;दंतेवाड़ा,बीजापुर
 h hosp|महारानी अस्पताल|Maharani Hospital, Jagdalpur|82.0237,19.0852
+o air|हवाई अड्डा, जगदलपुर|Jagdalpur Airport|82.0373,19.0768
 c univ|बस्तर विश्वविद्यालय|Bastar University, Jagdalpur|81.9820,19.0988
 c gec|इंजीनियरिंग कॉलेज|Government Engineering College, Jagdalpur|81.9818,19.1008
 c med|मेडिकल कॉलेज, डिमरापाल|Medical College, Dimrapal|81.9482,19.0507
@@ -627,6 +628,7 @@ V दुब्बाटोटा,Dubbatota,81.4988,18.2048;पोलमपल्
 x ghadi|घड़ी चौक|Ghadi Chowk, Ambikapur (spot guessed)|83.19329,23.12271
 b bus|अंबिकापुर बस स्टैंड|Ambikapur Bus Stand (spot guessed)|83.1845,23.1245|रइपुर,बिलासपुर;मैनपाट,जशपुर
 h hosp|जिला अस्पताल|District Hospital, Ambikapur|83.1932,23.1100
+o air|हवाई अड्डा, अंबिकापुर|Ambikapur Airport|83.1989,22.9876
 c med|मेडिकल कॉलेज|Government Medical College, Ambikapur|83.1898,23.1042
 c univ|संत गहिरा गुरु विश्वविद्यालय|Sant Gahira Guru University, Ambikapur|83.1928,23.1123
 c pg|पीजी कॉलेज|Government PG College, Ambikapur (spot guessed)|83.1788,23.1332

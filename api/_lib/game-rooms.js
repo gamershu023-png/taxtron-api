@@ -56,8 +56,8 @@ const LIMITS = {
   near: [{ name: "room-near", limit: 200, windowSec: 600 }],
   open: [{ name: "room-open", limit: 40, windowSec: 3600 }, { name: "room-open-all", limit: 3000, windowSec: 86400, key: "everyone" }],
   ask: [{ name: "room-ask", limit: 120, windowSec: 600 }],
-  look: [{ name: "room-look", limit: 600, windowSec: 600 }],
-  wait: [{ name: "room-wait", limit: 900, windowSec: 600 }]
+  look: [{ name: "room-look", limit: 2000, windowSec: 600 }],
+  wait: [{ name: "room-wait", limit: 3000, windowSec: 600 }]
 };
 
 /** Rooms and offers past their time are removed, a few each time somebody makes or joins a room. */
