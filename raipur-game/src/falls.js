@@ -101,7 +101,7 @@ const mist = (tint) => new THREE.ShaderMaterial({ transparent: true, depthWrite:
 
 export class Falls {
   constructor(S, P) {
-    this.S = S; this.a = []; this.near = 0; const W = S.W; if (!W.falls?.length) return; this.rock = rockMat(); this.veil = veil();
+    this.S = S; this.a = []; this.near = 0; const W = S.W; if (!W.falls?.length && !W.dams?.length) return; this.rock = rockMat(); this.veil = veil(); for (const D of W.dams) this.spill(W, D);
     for (const F of W.falls) { const g = new THREE.Group(); g.add(this.stone(W, F), this.green(W, F), this.sheet(W, F), this.spray(F)); g.visible = false; W.scene.add(g); this.a.push({ F, g }); W.land.pins.push({ o: g, y: F.L }); this.about(S, F, P[F.id]); }
   }
   /** Height of the rock above the water of the pool: s along the lip, d upstream of it. */
@@ -150,6 +150,14 @@ export class Falls {
     const { x, z, n } = best, a = Math.atan2(F.x - F.s * F.b * .5 - x, F.z - F.c * F.b * .5 - z), c = Math.cos(a), s = Math.sin(a), at = (u, o) => [x + c * u + s * o, z - s * u + c * o]; Object.assign(p, { x, z, rx: n.x, rz: n.z, dx: n.dx, dz: n.dz, e: n.e, w: n.e.w }); F.view = [x, z, a]; W.open.push([x, z, 6]); m.cyl(x, 0, z, 3.7, .1, rgb('#a98f6e'), 20); for (let i = 0; i < 14; i++) { const t = i / 14 * 6.283, q = [x + Math.sin(t) * 3.7, z + Math.cos(t) * 3.7]; m.ball(q[0], .06, q[1], .42, .2, .36, C[i % 3], C[1], 6, 4, .3); }
     for (let i = -3; i <= 3; i++) { const [X, Z] = at(i * .95, 3.3 - Math.abs(i) * .22); m.cyl(X, 0, Z, .07, 1.1, WD, 6); if (i < 3) { const [X2, Z2] = at((i + 1) * .95, 3.3 - Math.abs(i + 1) * .22); for (const y of [.55, 1.02]) m.rod([X, y, Z], [X2, y, Z2], .05, WD2, .05, 5); } } for (const u of [-2.4, 0, 2.4]) W.solid(...at(u, 3.1), .7);
     const l = Math.hypot(n.x - x, n.z - z), k = Math.floor((l - n.e.w / 2 - 4) / 1.5); for (let i = 1; i < k; i++) { const e = (4 + i * 1.5) / l, w = Math.sin(i * .35) * 1.2, X = mix(x, n.x, e) + (n.z - z) / l * w, Z = mix(z, n.z, e) - (n.x - x) / l * w; if (W.inWater(X, Z)) continue; m.cyl(X, 0, Z, .55 + (i % 3) * .08, .07, C[i % 3], 8); W.open.push([X, Z, 2.2]); }
+  }
+  /** Water that shoots down the spillway of a dam into its pool, and the spray over it. */
+  spill(W, D) {
+    const [g0, g1] = D.G, w = g1 - g0, mid = D.below((g0 + g1) / 2, 0), gate = w / D.d.gates[2], F = { id: D.id, x: mid[0], z: mid[1], rp: 60, h: D.E, w, tint: '#f1f7f8' }, L = W.land.h(mid[0], mid[1]), st = LITE.v ? 3.5 : 1.8, rows = [D.wall - .7, D.wall + .6, D.wall + 2.4, D.wall + 5]; for (let u = D.wall + 9; u < D.foot; u += 4.5) rows.push(u); rows.push(D.foot, D.foot + 4, D.foot + 11);
+    const p = [], c = [], fl = [], ix = [], N = rows.length, n = Math.ceil(w / st), T = new THREE.Color(F.tint); for (let i = 0; i <= n; i++) { const v = i / n * w, m = Math.min(v % gate, gate - v % gate), e = smooth(.7, 1.8, m); rows.forEach((u, k) => { const [x, z] = D.below(g0 + v, u), y = W.land.h(x, z) - L, q = k < 4 ? [2.3, 2.15, 1.7, 1][k] : k > N - 3 ? .25 : .95, foam = k > N - 3, f = k < 5 ? e : Math.min(1, e + .55 * smooth(3, 9, k)); p.push(x - F.x, y + q, z - F.z); c.push(T.r, T.g, T.b); fl.push(v * 1.1, foam ? (k - N + 3) * 5 : u * .42, foam ? (D.pool && k < N - 1 ? .8 : 0) : f * (.8 + .2 * noise(v / 5, 3)), 1); }); }
+    for (let i = 0; i < n; i++) for (let k = 0; k + 1 < N; k++) { const a = i * N + k, b = a + N; if (D.up > 0) ix.push(a, a + 1, b, b, a + 1, b + 1); else ix.push(a, b, a + 1, b, b + 1, a + 1); } const g = new THREE.Group(), o = this.mesh(F, p, { color: [c, 3], flow: [fl, 4] }, ix, this.veil), s = o.geometry.attributes.normal; for (let i = 0; i < s.count; i++) s.setXYZ(i, 0, 1, 0); o.renderOrder = 2; o.receiveShadow = false; g.add(o);
+    if (D.pool) { const R = rng(Math.round(F.x)), q = [], uv = [], f = [], iy = [], k = Math.min(LITE.v ? 5 : 14, 3 + Math.round(w / 14)); for (let i = 0; i < k; i++) { const [x, z] = D.below(g0 + (i + .5) / k * w, D.foot + 5), h = W.land.h(x, z) - L + 1, b = q.length / 3; for (const [X, Y] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { q.push(x - F.x, h, z - F.z); uv.push(X, Y); f.push(R(), R(), 4 + R() * 4, 1); } iy.push(b, b + 1, b + 2, b, b + 2, b + 3); } const m = this.mesh(F, q, { uv: [uv, 2], pf: [f, 4] }, iy, mist(F.tint)); m.renderOrder = 3; g.add(m); }
+    g.visible = false; W.scene.add(g); this.a.push({ F, g }); W.land.pins.push({ o: g, y: L });
   }
   /** Nearness of the closest fall, 0 to 1, for the sound of it. */
   update(P) { let v = 0; for (const { F, g } of this.a) { const d = Math.hypot(P.x - F.x, P.z - F.z); g.visible = d < 1100; v = Math.max(v, (1 - smooth(F.rp + 6, 170 + F.h * 4, d)) * Math.min(1, .45 + F.h * F.w / 900)); } this.near = v; }

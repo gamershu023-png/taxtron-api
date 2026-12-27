@@ -44,12 +44,14 @@ float landUp(vec2 p){ return landO.y > .5 ? landAt(p).x - landO.x : 0.; }\n`;
 #endif
 gl_Position = projectionMatrix * mvPosition;
 #ifdef LAND_BACK
-  { float back = float(LAND_BACK) - clamp(landP.y - .03, 0., .1) * float(LAND_STEP); back *= clamp(.34 * length(mvPosition.xyz) / (abs(cameraPosition.y - landP.y - landH) + .4), 1., 4.); vec4 far4 = projectionMatrix * vec4(mvPosition.xyz * (1. + back / max(1., length(mvPosition.xyz))), 1.); gl_Position.z = far4.z / far4.w * gl_Position.w; }
+  { float back = float(LAND_BACK) - clamp(landP.y - .03, 0., .17) * float(LAND_STEP); back *= clamp(.34 * length(mvPosition.xyz) / (abs(cameraPosition.y - landP.y - landH) + .4), 1., 4.); vec4 far4 = projectionMatrix * vec4(mvPosition.xyz * (1. + back / max(1., length(mvPosition.xyz))), 1.); gl_Position.z = far4.z / far4.w * gl_Position.w; }
 #endif`);
   c.worldpos_vertex = c.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition;\n#ifdef LAND_V\n  worldPosition.y += landH;\n#endif');
   for (const k of ['basic', 'lambert', 'phong', 'toon', 'standard', 'physical', 'points', 'depth', 'distance', 'dashed', 'sprite']) { const s = L[k]; if (!s) continue; s.vertexShader = '#define LAND_V\n' + (/^(lambert|phong|toon|standard|physical)$/.test(k) ? '#define LAND_LIT\n' : '') + s.vertexShader; Object.assign(s.uniforms, LU); }
   L.sprite.vertexShader = L.sprite.vertexShader.replace('vec4 mvPosition = modelViewMatrix[ 3 ];', 'vec4 mvPosition = modelViewMatrix[ 3 ]; mvPosition.xyz += viewMatrix[1].xyz * landUp(modelMatrix[3].xz);');
 })();
+/** A hill lost in the haze must not cut a white hole into the mountains behind it. */
+THREE.ShaderChunk.fog_fragment += '\n#if defined(USE_FOG) && (defined(LAND_N) || defined(LAND_W)) && (defined(LAMBERT) || defined(STANDARD) || defined(PHONG))\nif (vFogDepth > fogFar * .92 && dot(viewMatrix[1].xyz, -vViewPosition) > 0.) discard;\n#endif\n';
 /** Marks a material as one that lies on the ground. */
 export const lies = (m, back = .3, step = 0) => { m.defines = { ...m.defines, LAND_N: '', LAND_BACK: back.toFixed(2), LAND_STEP: step.toFixed(1) }; return m; };
 
