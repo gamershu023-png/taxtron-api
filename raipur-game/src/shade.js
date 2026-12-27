@@ -15,9 +15,15 @@ export function softShadows(find, taps) {
 }
 /** Light of the photographed sky (HDRI) on every lit material: nine colours that say how bright it is from each side. Works on the lightest phones too. */
 const sh = Array.from({ length: 9 }, () => new THREE.Vector3()), B = 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );';
+/** All nine colours on Ultra; the four most important ones elsewhere. */
+export const fineSky = () => { THREE.ShaderChunk.lights_pars_begin = '#define SKY_FINE\n' + THREE.ShaderChunk.lights_pars_begin; };
 export const skyLight = (list, k) => sh.forEach((v, i) => v.fromArray(list[i]).multiplyScalar(k));
 export const hasSkyLight = (() => {
   const c = THREE.ShaderChunk; if (!c.lights_fragment_begin.includes(B)) return false; for (const k of ['lambert', 'phong', 'toon', 'standard', 'physical']) THREE.ShaderLib[k].uniforms.skySH = { value: sh };
-  c.lights_pars_begin += `\nuniform vec3 skySH[9]; vec3 skyIrr(vec3 n){ return max(vec3(0.), skySH[0] * .886227 + 1.023328 * (skySH[1] * n.y + skySH[2] * n.z + skySH[3] * n.x) + .858086 * (skySH[4] * n.x * n.y + skySH[5] * n.y * n.z + skySH[7] * n.x * n.z) + skySH[6] * (.743125 * n.z * n.z - .247708) + .429043 * skySH[8] * (n.x * n.x - n.y * n.y)); }\n`;
-  c.lights_fragment_begin = c.lights_fragment_begin.replace(B, B + '\nirradiance += skyIrr( normalize( ( vec4( geometryNormal, 0. ) * viewMatrix ).xyz ) );'); return true;
+  c.lights_pars_begin += `\nuniform vec3 skySH[9]; vec3 skyIrr(vec3 n){ vec3 c = skySH[0] * .886227 + 1.023328 * (skySH[1] * n.y + skySH[2] * n.z + skySH[3] * n.x);
+#ifdef SKY_FINE
+c += .858086 * (skySH[4] * n.x * n.y + skySH[5] * n.y * n.z + skySH[7] * n.x * n.z) + skySH[6] * (.743125 * n.z * n.z - .247708) + .429043 * skySH[8] * (n.x * n.x - n.y * n.y);
+#endif
+return max(vec3(0.), c); }\n`;
+  c.lights_fragment_begin = c.lights_fragment_begin.replace(B, B + '\nirradiance += skyIrr( ( vec4( geometryNormal, 0. ) * viewMatrix ).xyz );'); return true;
 })();

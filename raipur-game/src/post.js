@@ -52,6 +52,7 @@ export class Post {
   blur(src, a, b, w, h) { const m = this.mBl.uniforms; m.t.value = src; m.px.value.set(1 / w, 0); this.pass(this.mBl, b); m.t.value = b.texture; m.px.value.set(0, 1 / h); this.pass(this.mBl, a); }
   /** Takes the film camera away, and the pictures it needs. */
   noFilm() { this.film = false; for (const k of ['k', 'g', 'f']) { this[k]?.dispose(); this[k] = null; } }
+  noAir() { this.mV = null; this.ren.setRenderTarget(this.v1); this.ren.setClearColor(0, 1); this.ren.clear(); this.ren.setClearColor(0, 0); }
   noAo() { this.ao = 0; if (this.mOut.uniforms.useAo) this.mOut.uniforms.useAo.value = 0; if (this.mK) this.mK.uniforms.useAo.value = 0; }
   dispose() { this.noFilm(); this.main.depthTexture.dispose(); for (const r of [this.main, this.a, this.b1, this.b2, this.c1, this.c2, this.v1, this.v2]) r?.dispose(); }
   /** shot: { focus: metres, art: how much stronger than the real lens, box: half size of the player's vehicle or null, root: its place, near: nothing closer is smeared } */

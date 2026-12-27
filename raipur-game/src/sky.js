@@ -1,6 +1,6 @@
 // Sky, sun and the three times of day.
 import * as THREE from 'three';
-import { LITE, PHOTO, U } from './geo.js';
+import { FX, LITE, PHOTO, U } from './geo.js';
 import { SH } from './hdri.js';
 import { hasSkyLight, skyLight } from './shade.js';
 const T = {
@@ -16,7 +16,7 @@ const lum = (c) => c.r * .2126 + c.g * .7152 + c.b * .0722, half = THREE.DataUti
 export class Sky {
   constructor(scene, ren, q) {
     Object.assign(this, { scene, ren, q }); this.hemi = new THREE.HemisphereLight(); this.sun = new THREE.DirectionalLight(); this.amb = new THREE.Color(); scene.add(this.hemi, this.sun, this.sun.target); this.dir = new THREE.Vector3();
-    if (q.shadow) { const s = this.sun; s.castShadow = true; s.shadow.mapSize.set(q.shadow, q.shadow); const c = s.shadow.camera, r = this.r = q.shadow > 1500 ? 95 : 62; c.left = c.bottom = -r; c.right = c.top = r; c.near = 10; c.far = 420; s.shadow.bias = -.0006; s.shadow.normalBias = .06; s.shadow.radius = 1.3 / (2 * r); }
+    if (q.shadow) { const s = this.sun; s.castShadow = true; s.shadow.mapSize.set(q.shadow, q.shadow); const c = s.shadow.camera, r = this.r = q.shadow > 1500 ? 95 : 62; c.left = c.bottom = -r; c.right = c.top = r; c.near = 10; c.far = 420; s.shadow.bias = -.0006; s.shadow.normalBias = .06; if (FX.v) s.shadow.radius = 1.3 / (2 * r); }
     const ct = PHOTO.sky ? new THREE.Texture(PHOTO.sky) : null; if (ct) { ct.wrapS = THREE.RepeatWrapping; ct.generateMipmaps = false; ct.minFilter = THREE.LinearFilter; ct.needsUpdate = true; } // photographed clouds: red is how much cloud, green how bright
     this.mat = new THREE.ShaderMaterial({ defines: ct ? { PHOTO: 1 } : {}, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { mist: { value: 0 }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunc: { value: new THREE.Color() }, sun: { value: this.dir }, time: U.time, night: U.night, cl: { value: .5 }, wet: { value: 0 }, ct: { value: ct } },
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
