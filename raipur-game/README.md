@@ -341,6 +341,7 @@ Where the land is hilly and far from rivers, railway lines, houses and falls (`c
 ### Nothing cuts into anything (`part-buildings.mjs`)
 - Run `node part-buildings.mjs <map>` after `build-map.py`. The boxes in the map data overlapped (one house in eight by more than 30 cm); it moves walls apart by 30 cm, takes slivers away and keeps houses off the roads. Numbers of buildings stay the same, so nothing that points to a building breaks.
 - In the game, `yield()` clears ordinary houses in which a gate, wall or pillar of a place stands.
+- Roads on hill maps follow `road()` in land.js from start to end; a pond lifts a road only at its edge. `tools/st.js` measures how much road is steeper than 18 % (goal: under 0.1 % on average).
 - `tracks()` in sites.js keeps fronts of stations and malls off the railway; `tools/fr.js` checks it on a map.
 - Road layers lie .08 to .17 m high and get their order from that height (`LAND_STEP` in land.js). Anything above .2 m counts as one height there, so keep new road layers below that. The numbers in `lies()` belong together: ground and grass must stay further back than roads.
 - `mouth()` ends the lines of a road where another one crosses or joins. Sand lies only on the outer edge of main roads.
