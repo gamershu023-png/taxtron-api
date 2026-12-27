@@ -21,7 +21,7 @@ await pack('boot.js', 'boot.js', { SIZES: JSON.stringify({ game: size('game.js')
 await pack('again.js', 'again.js');
 const req = createRequire(process.env.NODE_PATH ? join(process.env.NODE_PATH, 'x.js') : import.meta.url), fonts = join(dirname(req.resolve('@fontsource/baloo-2/package.json')), 'files');
 for (const [a, b] of [['devanagari', 'dev'], ['latin', 'lat']]) cpSync(join(fonts, `baloo-2-${a}-700-normal.woff2`), join(out, `fonts/baloo-${b}.woff2`));
-const PIC = ['photo/photos.webp', 'photo/leaves.webp', 'photo/clouds.webp']; mkdirSync(join(out, 'photo'), { recursive: true }); for (const f of PIC) cpSync(join(here, 'data', f), join(out, f));
+const PIC = ['photo/photos.webp', 'photo/leaves.webp', 'photo/clouds.webp', ...['morning', 'evening', 'night', 'rain', 'fog'].map((t) => `sky/${t}.bin`)]; for (const d of ['photo', 'sky']) mkdirSync(join(out, d), { recursive: true }); for (const f of PIC) cpSync(join(here, 'data', f), join(out, f));
 cpSync(join(here, 'src/game.css'), join(out, 'game.css'));
 const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10);
 writeFileSync(join(out, 'game.css'), readFileSync(join(out, 'game.css'), 'utf8').replace(/fonts\/baloo-\w+\.woff2/g, (f) => `${f}?v=${v(f)}`)); // so that a phone keeps the letters and doesn't ask for them on every visit
