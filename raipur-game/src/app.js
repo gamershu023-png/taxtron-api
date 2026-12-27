@@ -29,7 +29,7 @@ function look0() {
   for (const a of document.querySelectorAll('a[href="https://belvoid.com"], a[href="https://belvoid.com/"]')) a.replaceWith(...a.childNodes);
   if (!navigator.serviceWorker) return;
   // ---------- maps on this phone: download a district for playing without internet, or remove it ----------
-  const el = document.documentElement, base = location.origin + (el.dataset.base || '/guard/raipur/'), ver = '?v=' + el.dataset.v, FILES = ['map.json', 'buildings.bin', 'roads.bin'];
+  const el = document.documentElement, base = location.origin + (el.dataset.base || '/guard/raipur/'), ver = '?v=' + el.dataset.v, FILES = ['map.json', 'buildings.bin', 'roads.bin'], FAR = 'far.bin'; // the mountains: downloaded too, but the map also plays without them
   const dir = (id) => base + (id === 'raipur' ? '' : id + '/'), mb = (n) => (n / 1048576).toFixed(1) + ' MB', all = MAPS.flatMap((d) => d[2]), box = document.createElement('div'); let busy = '', note = '', got = {};
   /** What is on the phone, in any version: {map: true}. */
   async function look() {
@@ -51,14 +51,14 @@ function look0() {
   async function keep(k) {
     const l = MAPS[k][2].filter(([id]) => !got[id]); busy = 'k' + k; let n = 0; draw();
     try {
-      for (const [id, , en] of l) { note = `Downloading ${en}, ${++n} of ${l.length}`; draw(); for (const f of FILES) { const r = await fetch(dir(id) + f + ver); if (!r.ok) throw new Error(r.status); await r.arrayBuffer(); } }
+      for (const [id, , en] of l) { note = `Downloading ${en}, ${++n} of ${l.length}`; draw(); for (const f of FILES) { const r = await fetch(dir(id) + f + ver); if (!r.ok) throw new Error(r.status); await r.arrayBuffer(); } await fetch(dir(id) + FAR + ver).then((r) => r.arrayBuffer()).catch(() => {}); }
       note = `${MAPS[k][1]} is on this phone now.`; for (let i = 0; i < 20; i++) { await look(); if (l.every(([id]) => got[id])) break; await new Promise((r) => setTimeout(r, 250)); } // sw.js puts them away
       if (!l.every(([id]) => got[id])) note = 'The phone has no room for it, or the download broke off. Try again.';
     } catch { note = 'It did not work. Check the internet and try again. What already came stays.'; await look(); }
     busy = ''; draw();
   }
   async function drop(k) {
-    const c = await caches.open('raipur-1'), paths = new Set(MAPS[k][2].flatMap(([id]) => FILES.map((f) => dir(id) + f)));
+    const c = await caches.open('raipur-1'), paths = new Set(MAPS[k][2].flatMap(([id]) => [...FILES, FAR].map((f) => dir(id) + f)));
     for (const r of await c.keys()) if (paths.has(r.url.split('?')[0])) await c.delete(r); note = `${MAPS[k][1]} was removed. It downloads again when you go there.`; await look(); draw();
   }
   function shelf() {
