@@ -27,6 +27,11 @@ function tower(m, W, x, z, k) {
   const n = LITE.v ? 10 : 16, c = [TANK, rgb('#cfe0e4'), rgb('#ead9b0')][k % 3]; for (let i = 0; i < 6; i++) { const a = i * 1.047, X = x + Math.sin(a) * 2.5, Z = z + Math.cos(a) * 2.5; m.cyl(X, 0, Z, .24, 9.4, GREY, 6); } for (const y of [3, 6.2]) for (let i = 0; i < 6; i++) { const a = i * 1.047, b = a + 1.047; m.rod([x + Math.sin(a) * 2.5, y, z + Math.cos(a) * 2.5], [x + Math.sin(b) * 2.5, y, z + Math.cos(b) * 2.5], .13, GREY, .13, 5); }
   m.cyl(x, 0, z, .28, 9.6, rgb('#5f6a70'), 7); m.cyl(x, 9.2, z, 2.7, .9, c, n, 'y', 3.7); m.cyl(x, 10.1, z, 3.7, 2.7, c, n); m.cyl(x, 11, z, 3.74, .5, rgb('#2f74a8'), n); m.cyl(x, 12.8, z, 3.8, .9, c, n, 'y', .5); m.cyl(x, 13.6, z, .3, .5, c, 8); W.solid(x, z, 2.9);
 }
+/** A large peepal with a round seat of stone and red threads round the trunk. */
+export function peepal(m, W, x, z) {
+  const n = LITE.v ? 12 : 20; m.cyl(x, 0, z, 2.9, .5, STONE, n); m.cyl(x, .5, z, 2.7, .1, RED, n); m.cyl(x, .6, z, 2.45, .02, STONE, n); m.cyl(x, .55, z, .62, 4.4, BARK, 9, 'y', .36); m.cyl(x, 1.5, z, .6, .22, RED, 9); m.cyl(x, 1.9, z, .57, .1, SAFF, 9); for (const [e, f] of [[1.6, .4], [-1.5, -.6], [.2, 1.6]]) m.rod([x, 4.2, z], [x + e, 6, z + f], .2, BARK, .12, 5);
+  for (const [u, y, o, r] of [[0, 7.6, 0, 2.9], [2.2, 6.4, .5, 2], [-2.1, 6.5, -.8, 2.1], [.3, 6.2, 2.3, 1.9], [-.4, 6.1, -2.4, 1.8]]) m.ball(x + u, y, z + o, r, r * .8, r, LEAF, LEAF2, LITE.v ? 7 : 10, LITE.v ? 5 : 7, .35); W.solid(x, z, 2.9);
+}
 /** A round platform with a peepal tree and a small white shrine; saffron flag. */
 function shrine(m, W, x, z, p) {
   const n = LITE.v ? 10 : 16, a = Math.atan2(p.rx - x, p.rz - z), s = Math.sin(a), c = Math.cos(a); m.cyl(x, 0, z, 3.6, .55, STONE, n); m.cyl(x, .55, z, 3.35, .1, RED, n); m.cyl(x - s * .9, .6, z - c * .9, .5, 4.6, BARK, 8, 'y', .3); for (const [u, y, o, r] of [[0, 6.6, -.9, 2.9], [2, 5.6, -.2, 1.9], [-2, 5.7, -.6, 2], [.4, 5.4, -2.8, 1.9]]) m.ball(x + c * u + s * o, y, z - s * u + c * o, r, r * .78, r, LEAF, LEAF2, LITE.v ? 7 : 9, LITE.v ? 5 : 6, .35);
