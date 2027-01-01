@@ -10,12 +10,12 @@ void vertex() { v_l = int(UV2.y + 0.5); v_col = pow(CUSTOM0.rgb, vec3(2.2)); v_w
 	vec3 t = abs(NORMAL.y) < 0.72 ? normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL)) : vec3(1.0, 0.0, 0.0); TANGENT = t; BINORMAL = normalize(cross(NORMAL, t)); }
 void fragment() {
 	vec2 m = (v_w.xz + half_size) / (2.0 * half_size); vec3 sh = texture(s_shade, m).rgb; vec4 cv = texture(s_cover, m); float ao = 1.0 - 0.72 * sh.r; vec3 a, nr; float ro; float sp = 0.3;
-	if (v_l > 0) { tiled(v_l, UV, v_col, a, nr); ro = nr.b; if (v_l == 4) a *= 0.8 + 0.5 * (cv.b - 0.4); if (abs(v_up) < 0.5) ao *= 0.7; }
+	if (v_l > 0) { tiled(v_l, UV, v_col, a, nr); ro = nr.b; if (v_l == 4) a *= 0.8 + 0.5 * (cv.b - 0.4); if (abs(v_up) < 0.5) ao *= 0.7; if (v_l == 7) { vec3 rd, rn2; tiled(14, v_w.xz, vec3(0.42), rd, rn2); float wn = texture(s_alb, vec3(v_w.xz * 0.11, 2.0)).g; a = mix(v_col * 0.72, rd, clamp(smoothstep(0.86, 0.66, wn) * 0.8 + sh.g * 0.35 + 0.12, 0.0, 0.92)); nr = rn2; ro = 0.8; } }
 	else {
 		float d = (texture(s_sdf, m).r - 0.5) * 8.0;                                     // metres inside the road's edge
 		vec3 soil, sn, road, rn; vec2 uv = v_w.xz;
-		tiled(15, uv, vec3(1.0), soil, sn); vec3 big = texture(s_alb, vec3(uv * 0.037, 2.0)).rgb; soil *= 0.72 + 0.65 * (big.g - 0.35); soil = mix(soil, soil * vec3(1.12, 0.86, 0.68), smoothstep(0.45, 0.75, cv.b));
-		vec3 gr, gn; tiled(6, uv, vec3(1.0), gr, gn); float gk = smoothstep(0.30, 0.62, cv.r + (sn.r - 0.5) * 0.9 + (big.r - 0.75) * 0.7); soil = mix(soil, gr, gk * 0.85); sn = mix(sn, gn, gk);
+		tiled(15, uv, vec3(1.0), soil, sn); vec3 big = texture(s_alb, vec3(uv * 0.037, 2.0)).rgb; soil *= 0.72 + 0.65 * (big.g - 0.35); soil = mix(soil, soil * vec3(1.08, 0.90, 0.76), smoothstep(0.45, 0.75, cv.b));
+		vec3 gr, gn; tiled(6, uv, vec3(1.0), gr, gn); float gk = smoothstep(0.30, 0.62, cv.r + (sn.r - 0.5) * 0.9 + (big.r - 0.75) * 0.7); gr *= mix(vec3(1.0), vec3(0.72, 0.95, 0.55), smoothstep(0.7, 1.0, cv.r)); soil = mix(soil, gr, gk * (0.45 + 0.4 * sn.r)); sn = mix(sn, gn, gk);
 		vec3 pv, pn; tiled(2, uv, vec3(0.50, 0.465, 0.41), pv, pn); float pk = smoothstep(0.35, 0.65, cv.g + (sn.g - 0.5) * 0.3); soil = mix(soil, pv, pk); sn = mix(sn, pn, pk);
 		tiled(14, uv, vec3(1.0), road, rn); vec3 rb = texture(s_alb, vec3(uv * 0.06, 2.0)).rgb;
 		road = mix(road, vec3(0.115, 0.108, 0.098), 0.45) * (0.80 + 0.7 * (rb.g - 0.5)); road *= 1.0 - 0.20 * sh.g; road = mix(road, road * 0.72, smoothstep(0.72, 0.62, rb.r) * 0.6);
@@ -27,5 +27,5 @@ void fragment() {
 #endif
 	}
 	a *= 1.0 - 0.38 * g_wet; ro = mix(ro, ro * 0.45, g_wet);
-	ALBEDO = a * mix(0.75, 1.0, ao); NORMAL_MAP = unpack_n(nr, 1.0) * 0.5 + 0.5; ROUGHNESS = ro; SPECULAR = sp; AO = ao; AO_LIGHT_AFFECT = 0.3; EMISSION = a * vec3(1.0, 0.74, 0.42) * cv.a * g_night * 1.6;
+	ALBEDO = a * mix(0.75, 1.0, ao); NORMAL_MAP = unpack_n(nr, 1.0) * 0.5 + 0.5; ROUGHNESS = ro; SPECULAR = sp; AO = ao; AO_LIGHT_AFFECT = 0.3; EMISSION = a * vec3(1.0, 0.74, 0.42) * cv.a * g_night * 2.6;
 }

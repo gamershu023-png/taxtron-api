@@ -174,13 +174,14 @@ def skin(nodes, links, lv=2):
     me = bpy.data.meshes.new('a'); me.from_pydata([n[0] for n in nodes], links, []); o = bpy.data.objects.new('a', me); bpy.context.scene.collection.objects.link(o); s = o.modifiers.new('s', 'SKIN'); s.use_smooth_shade = True
     for i, n in enumerate(nodes): v = me.skin_vertices[0].data[i]; v.radius = n[1] if np.ndim(n[1]) else (n[1], n[1]); v.use_root = i == 0
     sb = o.modifiers.new('b', 'SUBSURF'); sb.levels = lv; ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); r = ev.to_mesh(); N = V([n.vector[:] for n in r.corner_normals]); out = [(V([r.vertices[i].co[:] for i in p.vertices]), N[list(p.loop_indices)]) for p in r.polygons]; ev.to_mesh_clear(); bpy.data.objects.remove(o); return out
+V3 = np.array
 def cow():
     m = M(); n = [((0, 1.02, -.62), (.24, .25)), ((0, 1.00, -.15), (.27, .30)), ((0, 1.04, .35), (.25, .28)), ((0, 1.20, .52), (.15, .17)), ((0, 1.22, .74), (.13, .17)), ((0, 1.38, .98), (.11, .12)), ((0, 1.36, 1.12), (.11, .11)), ((0, 1.20, 1.30), (.065, .06)), ((0, 1.14, 1.37), (.065, .05))]; l = [(0, 1), (1, 2), (2, 3), (2, 4), (4, 5), (5, 6), (6, 7), (7, 8)]
     for s in (-1, 1):
         for z, h in ((-.62, 0), (.36, 2)): b = len(n); n += [((s * .17, .72, z), (.10, .12)), ((s * .17, .42, z - .03), (.055, .06)), ((s * .17, .12, z), (.04, .045)), ((s * .17, .03, z + .02), (.055, .06))]; l += [(h, b), (b, b + 1), (b + 1, b + 2), (b + 2, b + 3)]
-    for p, N in skin(n, l): y, z = p[:, 1].mean(), p[:, 2].mean(); c = hx('e4dccd') * (1 - .22 * max(0, .5 - y) * 1.5) if y > .08 else hx('3a322b'); c = hx('5a5048') if z > 1.33 else c; m.face(p, c, 'paint', 0, N)
-    for s in (-1, 1): m.tube([(s * .07, 1.46, 1.00), (s * .16, 1.58, .98), (s * .16, 1.74, 1.03), (s * .11, 1.82, 1.06)], [.028, .024, .015, .004], 6, '6b5d4c'); m.grid([[(s * (.10 + .22 * t), 1.40 - .05 * t + w * .05 * math.sin(PI * min(1, t + .15)), 1.0 - .03 * t) for w in (-1, 0, 1)] for t in (0, .33, .66, 1)], 'cbbba6', 'cloth', 0, True); ell(m, (s * .10, 1.34, 1.14), (.018, .022, .025), '0d0a08', 'chrome', 0, None, 6, 5)
-    m.tube([(0, 1.18, -.84), (0, .95, -.95), (.02, .55, -.93), (.02, .40, -.92)], [.03, .018, .014, .035], 5, 'cfc4b2'); return m
+    for p, N in skin(n, l): y, z = p[:, 1].mean(), p[:, 2].mean(); c = V3([1., 1, 1]) * (1 - .30 * max(0, .75 - y) * 1.5) if y > .08 else hx('3a322b'); c = hx('5a5048') if z > 1.33 else c; m.face(p, c, 'cloth', int(y > .08 and z <= 1.33), N)
+    for s in (-1, 1): m.tube([(s * .07, 1.46, 1.00), (s * .16, 1.58, .98), (s * .16, 1.74, 1.03), (s * .11, 1.82, 1.06)], [.028, .024, .015, .004], 6, '6b5d4c'); m.grid([[(s * (.10 + .22 * t), 1.40 - .05 * t + w * .05 * math.sin(PI * min(1, t + .15)), 1.0 - .03 * t) for w in (-1, 0, 1)] for t in (0, .33, .66, 1)], 'd8c8b4', 'cloth', 1, True); ell(m, (s * .10, 1.34, 1.14), (.018, .022, .025), '0d0a08', 'chrome', 0, None, 6, 5)
+    m.tube([(0, 1.18, -.84), (0, .95, -.95), (.02, .55, -.93), (.02, .40, -.92)], [.03, .018, .014, .035], 5, 'ffffff', 'cloth', 1); return m
 def dog():
     m = M(); n = [((0, .46, -.22), (.075, .085)), ((0, .46, .08), (.085, .105)), ((0, .54, .24), (.06, .07)), ((0, .64, .34), (.06, .065)), ((0, .61, .47), (.03, .03))]; l = [(0, 1), (1, 2), (2, 3), (3, 4)]
     for s in (-1, 1):

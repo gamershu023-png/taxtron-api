@@ -15,6 +15,7 @@ var time := "evening"
 var rain: GPUParticles3D
 ## how far each kind is drawn: s small, m middle, l large, x always
 const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning"], "l": ["tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers"]}
+const CASTS := ["tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
 var reach := {}
 
 func shader(file: String) -> Shader:
@@ -27,7 +28,7 @@ func mat(file: String, par := {}) -> ShaderMaterial:
 	for k in par: m.set_shader_parameter(k, par[k])
 	return m
 func materials() -> void:
-	var t := "res://data/tex/"; var sur := {"s_alb": load(t + "surf_albedo.webp"), "s_nr": load(t + "surf_nr.webp"), "s_sign": load(t + "signs.webp"), "s_goods": load(t + "goods.webp")}
+	var t := "res://data/tex/"; var sur := {"s_alb": load(t + "surf_albedo.webp"), "s_nr": load(t + "surf_nr.webp"), "s_sign": load(t + "signs.webp"), "s_goods": load(t + "goods.webp"), "s_cover": load(dir + "cover.png")}
 	mats.g = mat("kit.gdshader", sur); mats.shell = mat("shell.gdshader", sur)
 	mats.ground = mat("ground.gdshader", sur.merged({"s_sdf": load(dir + "sdf.png"), "s_shade": load(dir + "shade.png"), "s_cover": load(dir + "cover.png"), "half_size": float(zone.half)}))
 	mats.leaf = mat("leaf.gdshader", {"s_leaf": load(t + "leaf.png"), "s_leafn": load(t + "leaf_n.webp")}); mats.wire = mat("wire.gdshader"); mats.water = mat("water.gdshader")
@@ -68,7 +69,7 @@ func items() -> void:
 		for l in ms.size():
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = ms[l]; mm.instance_count = c; mm.buffer = buf
 			var o := MultiMeshInstance3D.new(); o.multimesh = mm; add_child(o); ranged.append([o, reach.get(k, "m"), l if l else (1000 if ms.size() == 1 else 0)])
-			if l or k in ["weeds", "flowers", "meter", "vent", "rebar"]: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if l or not k in CASTS: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 func distances() -> void:
 	var q: Dictionary = Q.q; var far := {"s": q.near * 0.8, "m": q.mid * 0.75, "l": q.far * 0.8, "w": q.weeds, "x": q.far * 1.3}
 	for r in ranged:
@@ -102,7 +103,7 @@ func solids() -> void:
 		for j in n: var a := Vector3(h[j * 2], 0, h[j * 2 + 1]); var b := Vector3(h[(j * 2 + 2) % h.size()], 0, h[(j * 2 + 3) % h.size()]); var u := Vector3(0, zone.tops[i], 0); by[c].append_array([a, b, b + u, a, b + u, a + u])
 	for c in by: var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(by[c]); var o := CollisionShape3D.new(); o.shape = s; body.add_child(o)
 	var cyl := CylinderShape3D.new(); cyl.radius = zone.island - 0.1; cyl.height = 2.4; var isl := CollisionShape3D.new(); isl.shape = cyl; isl.position.y = 0; body.add_child(isl)
-const SKY := {"day": [0.9, 48.0, 2.6, Color(1, 0.955, 0.88), 1.0], "evening": [-1.25, 20.0, 2.5, Color(1, 0.76, 0.50), 0.62], "night": [0.5, 55.0, 0.10, Color(0.62, 0.74, 1), 0.28], "rain": [0.9, 50.0, 0.35, Color(0.9, 0.95, 1), 1.0]}
+const SKY := {"day": [0.9, 48.0, 1.9, Color(1, 0.95, 0.87), 1.15], "evening": [-1.25, 20.0, 2.1, Color(1, 0.76, 0.52), 0.8], "night": [0.5, 55.0, 0.22, Color(0.62, 0.74, 1), 0.6], "rain": [0.9, 50.0, 0.35, Color(0.9, 0.95, 1), 1.0]}
 func light(t: String) -> void:
 	time = t; var s: Array = SKY[t]; var q: Dictionary = Q.q
 	if sun == null:
@@ -112,13 +113,13 @@ func light(t: String) -> void:
 	# the light shines along -z, so the sun stands at +z turned by the same angle: picture middle goes there
 	var hz: Array = skies[t].horizon; var hc := Color(hz[0], hz[1], hz[2]); if t == "evening": hc = Color(0.78, 0.62, 0.47)
 	if t == "day": hc = Color(0.62, 0.66, 0.70)
-	if t == "night": hc = Color(0.035, 0.045, 0.07)
+	if t == "night": hc = Color(0.05, 0.055, 0.075)
 	skymat.set_shader_parameter("s_pano", load("res://data/sky/%s.webp" % t)); var d := sun.basis.z; skymat.set_shader_parameter("turn", atan2(d.x, -d.z)); skymat.set_shader_parameter("gain", s[4]); skymat.set_shader_parameter("haze", Vector3(hc.r, hc.g, hc.b)); skymat.set_shader_parameter("haze_k", 0.75)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = {"day": 1.0, "evening": 1.0, "night": 1.5, "rain": 1.1}[t]; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = {"day": 0.95, "evening": 1.05, "night": 1.25, "rain": 1.0}[t]; env.tonemap_white = 6.0
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = {"day": 1.55, "evening": 1.6, "night": 2.6, "rain": 1.9}[t]; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = {"day": 0.95, "evening": 1.05, "night": 1.5, "rain": 1.0}[t]; env.tonemap_white = 6.0
 	env.fog_enabled = true; env.fog_light_color = hc; env.fog_density = q.fog * (2.2 if t == "rain" else 1.0); env.fog_sun_scatter = 0.25 if t == "evening" else 0.05; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.0
 	env.glow_enabled = q.glow; env.glow_intensity = 0.5; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
-	env.adjustment_enabled = true; env.adjustment_contrast = 1.05; env.adjustment_saturation = 1.06
+	env.adjustment_enabled = true; env.adjustment_contrast = 1.0; env.adjustment_saturation = 0.97
 	RenderingServer.global_shader_parameter_set("g_night", {"day": 0.0, "evening": 0.12, "night": 1.0, "rain": 0.25}[t]); RenderingServer.global_shader_parameter_set("g_wet", 1.0 if t == "rain" else 0.0); RenderingServer.global_shader_parameter_set("g_wind", 1.6 if t == "rain" else 0.8)
 func build() -> void:
 	zone = JSON.parse_string(FileAccess.get_file_as_string(dir + "zone.json"))

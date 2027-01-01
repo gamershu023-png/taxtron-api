@@ -24,9 +24,9 @@ scr = np.clip(N0(1.2) * .012 + N0(40) * .012, -.05, .05); paint = np.dstack([.86
 weave = .5 + .25 * np.sin(xx * 2 * np.pi * 170) + .25 * np.sin(yy * 2 * np.pi * 170); cloth = np.dstack([.80 + .08 * (weave - .5) + N0(30) * .025 + N0(3) * .012] * 3)
 LAY = [('plaster', neutral(im('white_plaster_rough_01', 'd'), .2, .86, .9), 'white_plaster_rough_01'), ('worn', neutral(im('worn_plaster_wall', 'd'), .5, .80, .8, 160), 'worn_plaster_wall'), ('concrete', neutral(im('dirty_concrete', 'd'), .5, .80, .9, 120), 'dirty_concrete'),
   ('brick', im('red_brick_03', 'd'), 'red_brick_03'), ('paver', neutral(im('interlocking_concrete_pavers', 'd'), .5, .62, .9, 0) * [1.0, .86, .78], 'interlocking_concrete_pavers'), ('stone', neutral(im('granite_tile', 'd'), .5, .74, .8), 'granite_tile'),
-  ('grass', tinted(im('withered_grass', 'd'), (.36, .41, .17), 1), 'withered_grass'), ('paint', paint, nfromh(N0(6) * .5 + N0(2) * .15, .02)), ('rust', neutral(im('rusty_metal_02', 'd'), .7, .78, .7, 120), 'rusty_metal_02'),
+  ('grass', tinted(im('withered_grass', 'd'), (.37, .36, .20), 1.2), 'withered_grass'), ('paint', paint, nfromh(N0(6) * .5 + N0(2) * .15, .02)), ('rust', neutral(im('rusty_metal_02', 'd'), .7, .78, .7, 120), 'rusty_metal_02'),
   ('wood', neutral(im('brown_planks_03', 'd'), .6, .84, .9, 0), 'brown_planks_03'), ('corrugated', neutral(im('corrugated_iron_02', 'd'), .6, .78, .9, 160), 'corrugated_iron_02'), ('bark', im('bark_brown_02', 'd') * 1.25, 'bark_brown_02'),
-  ('shutter', neutral(im('painted_metal_shutter', 'd'), .4, .74, .9, 120), 'painted_metal_shutter'), ('cloth', cloth, nfromh(weave, .25)), ('asphalt', neutral(im('asphalt_02', 'd'), .3, .30, .9, 80), 'asphalt_02'), ('soil', tinted(im('dirt_floor', 'd'), (.60, .47, .335), 1.2, 160), 'dirt_floor')]
+  ('shutter', neutral(im('painted_metal_shutter', 'd'), .4, .74, .9, 120), 'painted_metal_shutter'), ('cloth', cloth, nfromh(weave, .25)), ('asphalt', neutral(im('asphalt_02', 'd'), .3, .30, .9, 80), 'asphalt_02'), ('soil', tinted(im('dirt_floor', 'd'), (.56, .465, .36), 1.2, 160), 'dirt_floor')]
 A, B = np.zeros((4 * S, 4 * S, 3), np.float32), np.zeros((4 * S, 4 * S, 3), np.float32)
 for i, (n, a, src) in enumerate(LAY):
     y, x = i // 4 * S, i % 4 * S; A[y:y + S, x:x + S] = np.clip(a, 0, 1)

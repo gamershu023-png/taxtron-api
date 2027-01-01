@@ -126,7 +126,7 @@ def wall(m, a, b, y0, y1, col, layer, top=None, u0=0):
     dx, dz = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dz)
     if L < .02 or y1 - y0 < .01: return
     n = np.array([dz / L, 0, -dx / L]); top = y1 if top is None else top
-    m.add([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], n, [(u0, y0), (u0 + L, y0), (u0 + L, y1), (u0, y1)], col, [(top - y0, layer), (top - y0, layer), (top - y1, layer), (top - y1, layer)])
+    m.add([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], n, [(u0, y0), (u0 + L, y0), (u0 + L, y1), (u0, y1)], col, [(top - y0, layer), (top - y0, layer), (top - y1, layer), (top - y1, layer)], [[0, 1, 2], [0, 2, 3]])
 def flat(m, p, y, col, layer, up=True, d=9):
     for q in polys(p, .01):
         t = shapely.constrained_delaunay_triangles(q)
@@ -148,6 +148,9 @@ def quadbox(c, ax, lx, lz):
 
 items = []
 def put(kind, x, z, y=0, yaw=0, s=(1, 1, 1), col=(1, 1, 1), v=0):
+    if kind in ('weeds', 'sandpile', 'bricks', 'junk', 'bin', 'handpump', 'dog') and max(col) - min(col) > .02 and kind != 'weeds': col = (1, 1, 1)
+    if kind == 'weeds': k = R.uniform(.8, 1.1); col = (k, k * R.uniform(.9, 1), k * .9)
+    if kind == 'cow': col = hx(R.choice(['d8cbb6', 'cdbfa8', '8f6844', 'a98660', '6b513a', '4a3d33']))
     if abs(x) > H + 60 or abs(z) > H + 60: return
     items.append((KI[kind], x, y, z, yaw % (2 * math.pi), *(s if np.ndim(s) else (s, s, s)), *col, v))
 # ---- where things may stand
@@ -167,7 +170,7 @@ def claim(p):
 
 # ================================================================= house grammar
 hx = lambda s: np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)]) / 255
-PAINT = [hx(c) for c in 'e9dcc0 e6d3a8 f0e6d2 e8c9a0 e3b996 d9c7a8 ead9da d8b4a6 c9d6c4 b9cdd3 cfd9df e7e2d6 d6cfc0 efe3b8 dcc08a d3a07a c8c2b4 a9c0c9 e5d0c0 f2ead9'.split()]
+PAINT = [hx(c) for c in 'f0e2bf f2d9a0 f6eedd efc793 f0b896 e6cfa4 f2dfe2 e9b3aa bfdcc0 a5cddb c3dcea f4f0e6 e3d9c2 f7e6a8 ecc86e dd9a70 d0c8b6 8fbdd0 f0d3c4 f5f0e2 b6d6a6 f3b0a0 c9b6dd f4cf7a'.split()]
 TRIM = [hx(c) for c in '8c4a36 a5573a 7a3b35 5d4a3c b9743f 6f7f86 e9e4d8 c9a46a 94645a 4f5f66'.split()]
 CONC = hx('b5aea2'); ROOF = hx('a79f92'); FL = 3.15; PL = .45
 apron = []; doors = []
@@ -186,7 +189,7 @@ for hi, h in enumerate(houses):
     if hall: n = min(n, 2)
     stat['floors'][n] = stat['floors'].get(n, 0) + 1
     bare = (not shop and R.random() < .07); paint = PAINT[R.randrange(len(PAINT))]; paint = np.clip(paint * R.uniform(.9, 1.04), 0, 1); trim = TRIM[R.randrange(len(TRIM))]
-    second = paint if R.random() < .6 else np.clip(PAINT[R.randrange(len(PAINT))], 0, 1); lay = 3 if bare else (1 if R.random() < .33 else 0); wc = np.ones(3) if bare else paint
+    second = paint if R.random() < .6 else np.clip(PAINT[R.randrange(len(PAINT))], 0, 1); lay = 3 if bare else (1 if R.random() < .12 else 0); wc = np.ones(3) if bare else paint
     plinth = .18 if shop else PL; top = plinth + n * FL; par = .95 if R.random() < .85 else .35
     # the front: the long edge that looks at the nearest road
     def score(e):
@@ -218,7 +221,7 @@ for hi, h in enumerate(houses):
         else: wall(shell, a, q, 0, top + par, wc if R.random() < .8 or i == F else second, lay, top + par)
         # parapet inside
         t = .13
-        if par > .2: wall(shell, q - o * t, a - o * t, top, top + par, wc * .96, lay, top + par); shell.add([(*(p_),) for p_ in ((a[0], top + par, a[1]), (q[0], top + par, q[1]), (q[0] - o[0] * t, top + par, q[1] - o[1] * t), (a[0] - o[0] * t, top + par, a[1] - o[1] * t))], UP, [(0, 0), (L, 0), (L, t), (0, t)], trim if not bare else CONC, (9, 2))
+        if par > .2: wall(shell, q - o * t, a - o * t, top, top + par, wc * .96, lay, top + par); shell.add([(*(p_),) for p_ in ((a[0], top + par, a[1]), (q[0], top + par, q[1]), (q[0] - o[0] * t, top + par, q[1] - o[1] * t), (a[0] - o[0] * t, top + par, a[1] - o[1] * t))], UP, [(0, 0), (L, 0), (L, t), (0, t)], trim if not bare else CONC, (9, 2), [[0, 1, 2], [0, 2, 3]])
         # slab lines
         if clear and not bare:
             for f in range(1, n + 1):
@@ -315,6 +318,26 @@ kerb(foot, .15, False, 4)
 kerb(median, .28, True, 6)
 kerb(O.buffer(ring['island'], 40).difference(O.buffer(ring['island'] - 1.3, 40)), .22, True, 4)
 flat(gm, O.buffer(ring['island'] - 1.25, 40), .18, np.ones(3), 6)
+# painted lines: a broken middle line, edge lines and crossings on the main roads
+def paint(g, col='efece2'):
+    for p in polys(g.intersection(asphalt.buffer(-.06)), .02): flat(gm, p, .014, hx(col), 7)
+for r in ground:
+    if not r['major'] or r['ring'] or not r['g'].intersects(AREA): continue
+    g = r['g']; far = O.buffer(ring['outer'] + 1.5)
+    if not r['ow'] and r['w'] > 6:
+        for s_ in np.arange(4, g.length - 3, 6): paint(substring(g, s_, s_ + 2.6).buffer(.085, cap_style='flat').difference(far))
+    for side in (-1, 1):
+        for l in lines(g.offset_curve(side * (r['w'] / 2 - .35))): paint(l.buffer(.075, cap_style='flat').difference(far).intersection(main.buffer(-.28)).difference(lane.buffer(.3)), 'e9e4d4')
+    if g.length > 30:
+        e0 = [q for q in (0, g.length) if Point(g.interpolate(q)).distance(O) < ring['outer'] + 6]
+        for q in e0:
+            q = next((v for v in (np.arange(0, g.length, .5) if q == 0 else np.arange(g.length, 0, -.5)) if g.interpolate(v).distance(O) > ring['outer'] + 7), None)
+            if q is None: continue
+            a, b_ = g.interpolate(max(0, q - .5)), g.interpolate(min(g.length, q + .5)); t = np.array([b_.x - a.x, b_.y - a.y]); t /= np.linalg.norm(t); p0 = np.array(g.interpolate(q).coords[0]); nr = np.array([t[1], -t[0]])
+            for k in np.arange(-r['w'] / 2 + .4, r['w'] / 2 - .2, .95): paint(quadbox(p0 + nr * k, t, 2.8, .48))
+            bk = p0 + t * (9 if q < g.length / 2 else -9)
+            for k_, (w_, h_) in enumerate(((.95, .03), (.7, .055), (.42, .075))): flat(gm, quadbox(bk, nr, r['w'] - .3, w_).intersection(asphalt), h_, [hx('d9a514'), hx('e8e2d0'), hx('d9a514')][k_], 7)
+paint(O.buffer(ring['island'] + .42, 64).difference(O.buffer(ring['island'] + .30, 64)), 'e9e4d4')
 prism(gm, O.buffer(1.7, 24), .1, 1.0, hx('d8cdbb'), 5, toplayer=6)          # round platform of the bust
 put('bust', 0, 0, 1.0, math.pi * .5)
 for a in np.arange(0, 2 * math.pi - .01, 2 * math.pi / 40): put('fence', math.sin(a) * (ring['island'] - 1.1), math.cos(a) * (ring['island'] - 1.1), .2, a, ((ring['island'] - 1.1) * 2 * math.sin(math.pi / 40) / 1.5, 1, 1), hx('2f6b46'))
@@ -401,7 +424,7 @@ for ri, r in enumerate(ground):                                              # t
                     nrep = R.randint(1, 4) if k in ('bike', 'scooter') else 1; claim(Point(q).buffer(rad))
                     for e in range(nrep):
                         w = q + t * e * .78
-                        if e == 0 or free(Point(w).buffer(.3)): put(k if e % 2 == 0 or R.random() < .5 else 'bike', *w, y(w), turn + R.uniform(-.15, .15), col=hx(R.choice(['7c1717', '1b1b1d', '18365f', '8a8f94', '3a3d42', 'a9a9a5', '5a1f2e'] + (['e8e8e4'] * 3 if k == 'car' else []))), v=R.randrange(8)); claim(Point(w).buffer(.35))
+                        if e == 0 or free(Point(w).buffer(.3)): put(k if e % 2 == 0 or R.random() < .5 else 'bike', *w, y(w), turn + R.uniform(-.15, .15), col=hx(R.choice(['e6b30f', 'e6b30f', '2c7a3c', '1f6f8a']) if k == 'auto' else R.choice(['7c1717', '1b1b1d', '18365f', '8a8f94', '3a3d42', 'a9a9a5', '5a1f2e'] + (['e8e8e4'] * 3 if k == 'car' else []))), v=R.randrange(8)); claim(Point(w).buffer(.35))
             elif x < .62:
                 k = R.choices(['bike', 'scooter', 'car', 'weeds', 'sandpile', 'bricks', 'bin', 'cow', 'dog', 'handpump', 'junk'], [3, 3, 2.4, 7, .7, .7, .5, .6, .6, .15, .5])[0]; rad = {'car': 1.0, 'sandpile': 1.1, 'bricks': .9, 'cow': .8}.get(k, .4)
                 q = at(.75 if k != 'car' else 1.15, rad)

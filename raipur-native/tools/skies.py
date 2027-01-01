@@ -23,5 +23,5 @@ for name, src in dict(day='kloofendal_48d_partly_cloudy_puresky', evening='syfer
     except Exception as e: print(name, src, e); continue
     a = rgbe(get(f)); h, w, _ = a.shape; l = a.mean(2); y, x = np.unravel_index(l[:h // 2].argmax(), (h // 2, w)); a = np.roll(a, w // 2 - x, 1); el = 90 - (y + .5) / h * 180
     m = np.median(l[:h // 2]); k = .32 / m if name != 'night' else .10 / m; a = a * k; info[name] = dict(src=src, sun=round(float(el), 1), gain=round(float(k), 3), horizon=[round(float(v), 3) for v in np.median(a[int(h * .46):int(h * .495)], axis=(0, 1))], zenith=[round(float(v), 3) for v in np.median(a[:h // 6], axis=(0, 1))])
-    Image.fromarray((np.sqrt(np.clip(a / 6, 0, 1)) * 255).round().astype('u1')).save(OUT / f'{name}.webp', quality=93, method=4); print(name, info[name])
+    Image.fromarray((np.sqrt(np.clip(a / 6, 0, 1)) * 255).round().astype('u1')).save(OUT / f'{name}.webp', quality=97, method=6); print(name, info[name])
 (OUT / 'skies.json').write_text(json.dumps(info))
