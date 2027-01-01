@@ -3623,6 +3623,250 @@
 "fg": "#ffffff",
 "biz": 1
 }
+],
+"civic": [
+{
+"en": "Jayanti Stadium",
+"hi": "जयंती स्टेडियम",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+-24,
+40
+],
+"board": 1
+},
+{
+"en": "Civic Centre",
+"hi": "सिविक सेंटर",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+-366,
+-300
+],
+"board": 1
+},
+{
+"en": "Indoor Stadium",
+"hi": "इंडोर स्टेडियम",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+160,
+-190
+],
+"board": 1
+},
+{
+"en": "Cricket Ground",
+"hi": "क्रिकेट मैदान",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+-270,
+42
+],
+"board": 1
+},
+{
+"en": "Bhilai Club",
+"hi": "भिलाई क्लब",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+-92,
+130
+],
+"board": 1
+},
+{
+"en": "Tennis Court",
+"hi": "टेनिस कोर्ट",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+-340,
+215
+],
+"board": 1
+},
+{
+"en": "Indravati Cineplex",
+"hi": "इंद्रावती सिनेप्लेक्स",
+"bg": "#14161a",
+"fg": "#ffcf33"
+},
+{
+"en": "Gyandeep Tower",
+"hi": "ज्ञानदीप टावर",
+"bg": "#16407f",
+"fg": "#ffffff"
+},
+{
+"en": "Danteshwari Plaza",
+"hi": "दंतेश्वरी प्लाज़ा",
+"bg": "#5a2f1b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Maitri Electronics",
+"hi": "मैत्री इलेक्ट्रॉनिक्स",
+"bg": "#b01818",
+"fg": "#ffffff"
+},
+{
+"en": "Tandula Bazaar",
+"hi": "तांदुला बाज़ार",
+"bg": "#0f4d58",
+"fg": "#ffffff"
+},
+{
+"en": "Hotel Sheonath",
+"hi": "होटल शिवनाथ",
+"bg": "#6b0f2a",
+"fg": "#ffe2a8"
+},
+{
+"en": "Arjun Coaching",
+"hi": "अर्जुन कोचिंग",
+"at": [
+-438,
+-409
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Lakshya Classes",
+"hi": "लक्ष्य क्लासेस",
+"at": [
+-423,
+-385
+],
+"bg": "#123a7a",
+"fg": "#ffffff"
+},
+{
+"en": "Medha Academy",
+"hi": "मेधा एकेडमी",
+"at": [
+-418,
+-331
+],
+"bg": "#f2c20f",
+"fg": "#1a1a1a"
+},
+{
+"en": "Parsa Restaurant",
+"hi": "परसा भोजनालय",
+"at": [
+-357,
+-484
+],
+"bg": "#1c5e2e",
+"fg": "#fff6d8"
+},
+{
+"en": "Kosa Cafe",
+"hi": "कोसा कैफे",
+"at": [
+-349,
+-492
+],
+"bg": "#ffffff",
+"fg": "#b3121d"
+},
+{
+"en": "Mahua Ice Cream",
+"hi": "महुआ आइसक्रीम",
+"at": [
+-377,
+-362
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+},
+{
+"en": "Sanjha Books",
+"hi": "संझा पुस्तक भंडार",
+"at": [
+-404,
+-336
+],
+"bg": "#d9731a",
+"fg": "#fff8e0"
+},
+{
+"en": "Dadariya Music",
+"hi": "ददरिया म्यूज़िक",
+"at": [
+-390,
+-289
+],
+"bg": "#2b2b2f",
+"fg": "#ffd257"
+},
+{
+"en": "Karma Cloth House",
+"hi": "करमा वस्त्रालय",
+"at": [
+-407,
+-484
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Panthi Footwear",
+"hi": "पंथी जूता घर",
+"at": [
+-426,
+-446
+],
+"bg": "#123a7a",
+"fg": "#ffffff"
+},
+{
+"en": "Sua Mobile",
+"hi": "सुआ मोबाइल",
+"at": [
+-474,
+-324
+],
+"bg": "#f2c20f",
+"fg": "#1a1a1a"
+},
+{
+"en": "Surhi Sweets",
+"hi": "सुरही मिष्ठान",
+"at": [
+-375,
+-330
+],
+"bg": "#1c5e2e",
+"fg": "#fff6d8"
+},
+{
+"en": "Hareli Sports",
+"hi": "हरेली स्पोर्ट्स",
+"at": [
+-362,
+-448
+],
+"bg": "#ffffff",
+"fg": "#b3121d"
+},
+{
+"en": "Bastar Art House",
+"hi": "बस्तर आर्ट हाउस",
+"at": [
+-455,
+-322
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+}
 ]
 }
 }

@@ -18,7 +18,7 @@ def MODERN(hi, h, E, F, st):
         clear = not any(houses[j]['g'].distance(shapely.Point(m + o * 1.5)) < .2 for j in tree.query(shapely.Point(m + o * 1.5).buffer(.2)) if j != hi); wall(shell, a, q, 0, top, DARKG if kind == 'office' else ca * .8, 0, top)
         prism(shell, quadbox(m - o * .12, d, L, .24), top, top + .9, ca, 0)
         if L < 2.2 or not clear: continue
-        k = max(1, round(L / 4)); sx = L / k / 4; face_ = i == F or near(o, m); mid = (k - 1) / 2; ent = i == F and L > 15
+        k = max(1, round(L / 4)); sx = L / k / 4; face_ = i == F or near(o, m); mid = (k - 1) / 2; ent = i == F and L > 15 and not quadbox((a + q) / 2 + o * 3.6, d, 11.5, 7.4).intersects(asphalt)      # no room for a porch beside a narrow lane
         for j in range(k):
             u = a + d * L * (j + .5) / k; off = abs(j - mid) * L / k; B_ = R.random()
             for f in range(n):

@@ -129,11 +129,13 @@ def regular(p):
     if r.geom_type == 'Polygon' and p.area / r.area > .8: p = r
     return shapely.geometry.polygon.orient(p, 1)
 if 'bazaar' in Z: exec(compile((HERE / 'bake_bazaar.py').read_text(), 'bake_bazaar.py', 'exec')); BAZAAR1()   # rows of small shops where the map has no outlines
+if 'jayanti' in Z: exec(compile((HERE / 'bake_stadium.py').read_text(), 'bake_stadium.py', 'exec'))
 houses = []; taken = []; HALLS = []
 keepout = unary_union([globals().get('LAND_ISLAND', Polygon()), asphalt.buffer(2.4 if CITY else .55), water.buffer(1.5 + Z.get('lake', {}).get('width', 0)), median, O.buffer(ring['outer'] + 2.4) if RING else Polygon()] + [r['g'].buffer(6.5) for r in roads if r['deck']] + ([RAILKEEP] if 'rail' in Z else []) + ([FLYP.buffer(1.6)] if 'fly' in Z else [])); shapely.prepare(keepout)
 for p, b in sorted(feet, key=lambda f: -f[0].area):
     if 'stadium' in Z and p.centroid.distance(Point(Z['stadium'])) < 80 and not p.interiors: continue   # nothing is built on the playing field
     if 'stadium' in Z and p.area > 5000 and any(Polygon(p.exterior).contains(Point(q)) for q in (Z['stadium'], Z['arena'])): HALLS.append(p); continue   # open ground and sports hall, see bake_statue.py
+    if 'jayanti' in Z and Polygon(p.exterior).intersects(JNO): continue   # the stands are drawn by bake_stadium.py
     q = regular(p); a0 = q.area
     if 'rail' in Z and RAILKEEP.contains(q.representative_point()): continue
     if q.intersects(keepout): q = max(polys(q.difference(keepout), 0) or [Polygon()], key=lambda v: v.area)
@@ -507,6 +509,7 @@ if TEMPLES or TANKS: TEMPLE2()
 if 'rammandir' in Z: RAM()
 if 'modern' in Z: LIGHTS()
 if 'stadium' in Z: STADIUM()
+if 'jayanti' in Z: JAYANTI()
 def along(g, step, start=0):
     s = start
     while s < g.length:
@@ -583,6 +586,12 @@ for p in polys(median, 10):
         for l in lines(cut, .9):
             q = l.interpolate(.5, normalized=True); k = int(s / 3.2)
             put('lamp_tall', q.x, q.y, .28, math.atan2(t[1], -t[0])) if k % 9 == 4 else (None if any(e.intersects(q.buffer(.5)) for e in extra) else put(['flowers', 'shrub', 'flowers', 'palm'][k % 4], q.x, q.y, .25, k, (.55 if k % 4 < 3 else .5) * min(1.2, l.length / 1.6 + .3)))
+WOODS = unary_union([p for r in table('land') if r['class'] == 'forest' for p in polys(loc(r['geometry']))]).intersection(AREA).difference(unary_union([green, SOLID.buffer(3), asphalt.buffer(3)])) if 'woods' in Z else Polygon()
+if 'woods' in Z: # the wooded parts of the map, one tree on so many square metres
+    R = random.Random(91); shapely.prepare(WOODS); bb = WOODS.bounds
+    for _ in range(int((bb[2] - bb[0]) * (bb[3] - bb[1]) / Z['woods'])):
+        q = Point(R.uniform(bb[0], bb[2]), R.uniform(bb[1], bb[3]))
+        if WOODS.contains(q) and free(q.buffer(1.4)): put(R.choices(['tree_neem', 'tree_peepal', 'tree_gulmohar', 'tree_small', 'shrub'], [6, 1.5, 1, 4, 3])[0], q.x, q.y, 0, R.uniform(0, 6), R.uniform(.8, 1.3), (R.uniform(.85, 1.05), R.uniform(.92, 1.05), R.uniform(.8, 1))); claim(q.buffer(1.2))
 for p in polys(green.difference(SOLID.buffer(1)), 30):                            # parks
     R = random.Random(int(p.area)); bb = p.bounds
     for _ in range(int(p.area / 38)):
@@ -644,7 +653,7 @@ wear = gaussian_filter(np.asarray(wear, np.float32) / 255, .22 * S2)
 majorm = gaussian_filter(raster(main, n2).astype(np.float32), .6 * S2)
 Image.fromarray((np.dstack([ao, wear, majorm]) * 255).clip(0, 255).astype('u1')).save(OUT / 'shade.png', optimize=True)
 n4 = N // 4; rng = np.random.default_rng(5); noise = sum(gaussian_filter(rng.random((n4, n4)), s_) * s_ * w for s_, w in ((3, .5), (9, .8), (26, 1.0))); noise = (noise - noise.mean()) / noise.std()
-gr = gaussian_filter(raster(green, n4).astype(np.float32), 1.2); wild = np.clip(distance_transform_edt(~(raster(SOLID, n4) | raster(asphalt, n4))) / (S / 4) / 7 - .25 + noise * .22, 0, 1)
+gr = gaussian_filter(raster(green, n4).astype(np.float32), 1.2); gr = np.maximum(gr, gaussian_filter(raster(WOODS, n4).astype(np.float32), 9) * np.clip(.62 + noise * .2, 0, 1)) if 'woods' in Z else gr; wild = np.clip(distance_transform_edt(~(raster(SOLID, n4) | raster(asphalt, n4))) / (S / 4) / 7 - .25 + noise * .22, 0, 1)
 pav = gaussian_filter(raster(unary_union(apron + [*[Polygon(q).difference(asphalt) for q in Z.get('plazas', [])], water.buffer(.5), globals().get('PROM', Polygon())]).buffer(0), n4).astype(np.float32), .7); wet = np.clip(1 - distance_transform_edt(~raster(water, n4)) / (S / 4) / 5, 0, 1) if not water.is_empty else gr * 0
 pool = np.zeros((n4, n4), np.float32); k4 = S / 4                                   # light under the street lamps at night
 for k, x, y, z, yaw, *_ in items:
@@ -686,6 +695,9 @@ with open(OUT / 'items.bin', 'wb') as f:
 with open(OUT / 'wires.bin', 'wb') as f:
     f.write(struct.pack('<2I', len(wires), 7)); f.write(np.array(wires, '<f4').tobytes())
 ring_ = lambda g: [[round(v, 1) for c_ in p.simplify(.4).exterior.coords for v in c_] for p in polys(g, 4)]
+def STANDS(b): # a pillar that reaches into a lane would stop the traffic: it stays to be seen, but one can drive past
+    return len(b) > 6 and b[6] > 2.5 or not any(r['g'].distance(Point(b[:2])) < r['w'] / 2 - .5 + min(b[3], b[4]) / 2 for r in ground if max(b[3], b[4]) < 2.5)
+if 'fly' not in Z and 'river' not in Z: k_ = len(BLOCKS); BLOCKS[:] = [b for b in BLOCKS if STANDS(b)]; print('blocks on a road, left out:', k_ - len(BLOCKS))
 (OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(unary_union([water.difference(RIVER), CHANNEL]) if 'river' in Z else water), river=dict(y=round(LEVEL, 2), deep=DEEP) if 'river' in Z else None, green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), smoke=globals().get('SMOKE'), lake=globals().get('LAKE'), rail=globals().get('RAILOUT'), crowd=globals().get('CROWD', []), dip=globals().get('DIP') if 'rail' not in Z or 'dip' in RL else None, signals=globals().get('SIGNALS', []),
     houses=[[round(v, 1) for c_ in h['g'].exterior.coords[:-1] for v in c_] for h in houses], tops=[round(h['top'], 1) for h in houses], shops=[int(h['shop']) for h in houses],
     places=[dict(n=s['en'], hi=s.get('hi', ''), x=s['x'], z=s['z']) for s in real if s['used'] and 'x' in s] + Z['places'], credit='Map data (c) OpenStreetMap contributors, Microsoft, Google Open Buildings, Overture Maps Foundation (ODbL)'), ensure_ascii=False, separators=(',', ':')))
