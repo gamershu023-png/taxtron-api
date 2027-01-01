@@ -37,4 +37,20 @@ def build(piece, K, src):
     c = load(src, 'small_lpg_tank', 500); h = np.ptp(c['v'][:, 1]); piece('lpg', {'small_lpg_tank': many(c, [(0, 0, 0, 0, .62 / h), (.38, 0, .05, 1, .62 / h)])}, ao=0)
     c = load(src, 'cardboard_box_01', 260); h = np.ptp(c['v'][:, 1]); s = .36 / h; piece('cartons', {'cardboard_box_01': many(c, [(0, 0, 0, .1, s), (.55, 0, .04, -.2, s), (.1, .36, 0, .4, s * .9)])}, ao=0)
     piece('board', {'standing_chalkboard_01': load(src, 'standing_chalkboard_01', 300)}, ao=0)
-    b = load(src, 'marble_bust_01', 6000, px=1024); K['bust'] = dict(lods=[{'bust': b}], wall=False, ao=0)
+    K['bust'] = dict(lods=[{'g': bust(src)}], wall=False, ground=0)
+
+def bust(src):
+    """the chowk's bust: an elderly man with round glasses, moustache and a shawl, in bronze on a stone block. Body from MakeHuman (CC0), not a likeness of a photo"""
+    import people as P
+    B = P.Base(src.parent / 'anny/x/anny/data/mpfb2' if (src.parent / 'anny').exists() else src / 'mpfb2')
+    c = dict(name='bust', sex='male', age={'young': .45, 'old': .55}, fat=.15, mus=-.1, tall=0, seed=9, hair='short', glasses=1, collar=1, shoes='000000', wear=dict(shirt=(1.6, .5, .022, 'cloth', 1), legs=(.05, .09, 'plain', 2), gamcha=1), extra=P.MEN)
+    o, parts = P.dress(B, c); cut = o.J['spine_03'][1] - .02; m = M(); S = 1.55; Y = .95
+    for p, v, n, u, w, i in P.cook(parts, 9500):
+        arm = w[:, [P.IX[b + s] for b in ('lowerarm', 'hand') for s in ('_l', '_r')]].sum(1)
+        for t in i:
+            q = v[t[[0, 2, 1]]]; k = n[t[[0, 2, 1]]]
+            if q[:, 1].max() < cut or arm[t].max() > .2 or np.abs(q[:, 0]).max() > .27: continue
+            q = q.copy(); q[:, 1] = np.maximum(q[:, 1], cut); m.face((q - [0, cut, o.J['spine_03'][2]]) * S + [0, Y, 0], {'hair': '5f4020'}.get(p.lay, '8f6434'), 'chrome', 0, k)
+    e = np.concatenate([p.v for p in parts if getattr(p, 'eye', 0)]); ey = e[:, 1].mean(); z = e[:, 2].max()
+    for s in (-1, 1): m.tube([(np.array((s * x, ey - .0605 - d, z + zz)) - [0, cut, o.J['spine_03'][2]]) * S + [0, Y, 0] for x, d, zz in ((.002, 0, .030), (.014, .002, .027), (.027, .008, .016))], [.011, .012, .003], 7, '5f4020', 'chrome')
+    m.box((0, Y * .5, 0), (.86, Y, .62), 'cbbfa9', 'stone', bev=.02); m.box((0, Y + .0, 0), (.80, .06, .56), '8f6434', 'chrome', bev=.02); m.box((0, .5, .315), (.60, .34, .012), '1d1b19', 'chrome'); return m

@@ -35,7 +35,6 @@ func materials() -> void:
 	mats.ground = mat("ground.gdshader", sur.merged({"s_sdf": load(dir + "sdf.png"), "s_shade": load(dir + "shade.png"), "s_cover": load(dir + "cover.png"), "half_size": float(zone.half)}))
 	mats.leaf = mat("leaf.gdshader", {"s_leaf": load(t + "leaf.png"), "s_leafn": load(t + "leaf_n.webp")}); mats.wire = mat("wire.gdshader"); mats.water = mat("water.gdshader")
 	for p in ["exterior_aircon_unit", "plastic_monobloc_chair_01", "plastic_crate_02", "small_lpg_tank", "cardboard_box_01", "standing_chalkboard_01"]: mats[p] = mat("prop.gdshader", {"s_tex": load(KITDIR + p + ".webp")})
-	mats.bust = mat("prop.gdshader", {"s_tex": load(KITDIR + "marble_bust_01.webp"), "metal": 0.75, "rough": 0.42, "tint": Vector3(0.42, 0.27, 0.13)})
 func requality() -> void:
 	for k in mats: mats[k].shader = shader(mats[k].get_meta("file"))
 	distances(); light(time)
