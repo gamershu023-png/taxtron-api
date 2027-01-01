@@ -25,4 +25,9 @@ adb shell dumpsys activity activities | grep -E "ResumedActivity|topResumed" | t
 adb shell pm set-app-links --package $pkg 2 belvoid.com || true
 adb shell am force-stop $pkg; timeout 60 adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://belvoid.com/raipur?city=bhilai" $pkg | tee "$out/link.txt" || true
 sleep 45; shot link
+# Any app can start this one with any address: nothing but the game may open, and nothing may crash it.
+n=0; for bad in "https://example.com/raipur" "https://belvoid.com.example.com/raipur" "http://belvoid.com/raipur" "https://belvoid.com/privacy" "mailto:someone" "javascript:alert(1)" "https://belvoid.com@example.com/raipur"; do
+  adb shell am force-stop $pkg; adb shell am force-stop com.android.chrome; timeout 60 adb shell "am start -W -n $pkg/.LauncherActivity -a android.intent.action.VIEW -d '$bad'" | tee -a "$out/bad.txt" || true
+  sleep 15; n=$((n + 1)); shot "bad-$n"
+done
 adb logcat -d > "$out/log.txt"; if grep -E "FATAL EXCEPTION" -A12 "$out/log.txt" | grep -q "$pkg"; then echo "The app crashed"; exit 1; fi
