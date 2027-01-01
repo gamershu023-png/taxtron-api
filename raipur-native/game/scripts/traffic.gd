@@ -17,6 +17,7 @@ func setup(w: World, p: People) -> void:
 		at_node.get_or_add(a, []).append([i, 1]); star.connect_points(a, b, not e.ow)
 		if not e.ow: at_node.get_or_add(b, []).append([i, -1])
 		elif not at_node.has(b): at_node[b] = []
+	var pm := PlaneMesh.new(); var bm := ShaderMaterial.new(); bm.shader = load("res://shaders/blob.gdshader"); pm.material = bm; pm.size = Vector2.ONE; blobs = pool(pm, 60)
 	for k in TYPES:
 		var l := [pool(w.kit[k + "_body"][0] if k in ["car", "auto"] else w.kit[k][0], 10), pool(w.kit[k][1 if w.kit[k].size() > 1 else 0], 30)]
 		if k in ["car", "auto"]: l.append(pool(w.kit[k + "_wheel"][0], 40))
@@ -112,7 +113,19 @@ func stroll(a: Dictionary, dt: float) -> void:
 	if a.ray < 0.0:
 		a.ray = 0.25; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a.pos + Vector3(0, 1.2 - a.pos.y, 0), a.pos + Vector3(0, -2.0 - a.pos.y, 0), 1)); if h: a.y = h.position.y if h.position.y < 0.6 else 0.15
 	a.pos.y = move_toward(a.pos.y, a.y, dt * 1.2); q.pos = a.pos
+var blobs: MultiMesh; var rides: Array = []
+## soft patches instead of shadows on the lightest level
+func patches(cam: Vector3) -> void:
+	var n := 0; var l: Array = []
+	if Q.q.shadow_far < 1.0:
+		for c in cars: l.append([c.f - c.h * TYPES[c.k][0] * 0.5, atan2(c.h.x, c.h.z), TYPES[c.k][1] + 0.7, TYPES[c.k][0] * 1.9])
+		for r in rides: l.append([r.position, r.rotation.y, r.k.box[0] + 0.7, r.k.box[2] + 0.8])
+		for p in people.all: if p.shown and not p.use_basis: l.append([p.pos, 0.0, 0.8, 0.8])
+	for o in l:
+		if n < 60 and cam.distance_to(o[0]) < 45.0: blobs.set_instance_transform(n, Transform3D(Basis(Vector3.UP, o[1]).scaled_local(Vector3(o[2], 1, o[3])), o[0] + Vector3(0, 0.035, 0))); n += 1
+	blobs.visible_instance_count = n
 func draw(cam: Vector3) -> void:
+	patches(cam)
 	var near: float = 32.0 if Q.level != "low" else 14.0
 	for k in mm:
 		var n := [0, 0, 0]; var ms: Array = mm[k]

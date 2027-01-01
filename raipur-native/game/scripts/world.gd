@@ -12,7 +12,7 @@ var skymat: ShaderMaterial
 var skies: Dictionary
 var gl := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 const GLA := {"day": [Color(0.80, 0.88, 1.0), 1.0], "evening": [Color(0.92, 0.84, 0.86), 0.85], "night": [Color(0.50, 0.60, 0.95), 0.42], "rain": [Color(0.86, 0.92, 1.0), 1.7]}   # the simple renderer reads far too little shade light from the sky picture, so it gets a plain colour
-var GLK := [1.3, 1.1, 1.7, 1.75]      # its shade light, sun, sky, exposure
+var GLK := [1.35, 1.6, 1.7, 1.75]      # its shade light, sun, sky, exposure
 var ranged: Array = []             # [node, class, lod] whose draw distance follows the graphics level
 var time := "evening"
 var rain: GPUParticles3D
@@ -136,7 +136,7 @@ func light(t: String) -> void:
 	if sun == null:
 		sun = DirectionalLight3D.new(); add_child(sun); var we := WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we); skymat = ShaderMaterial.new(); skymat.shader = load("res://shaders/sky.gdshader"); var sk := Sky.new(); sk.sky_material = skymat; env.sky = sk; env.background_mode = Environment.BG_SKY; skies = JSON.parse_string(FileAccess.get_file_as_string("res://data/sky/skies.json"))
 	env.sky.radiance_size = {64: Sky.RADIANCE_SIZE_64, 128: Sky.RADIANCE_SIZE_128, 256: Sky.RADIANCE_SIZE_256}[q.sky]; env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
-	sun.rotation = Vector3(-deg_to_rad(s[1]), -s[0], 0) ; sun.light_energy = s[2]; sun.light_color = s[3]; sun.shadow_enabled = true; sun.directional_shadow_mode = q.splits; sun.directional_shadow_max_distance = q.shadow_far; sun.directional_shadow_blend_splits = false; sun.shadow_bias = 0.06; sun.shadow_normal_bias = 2.2; sun.shadow_blur = 1.0; sun.light_angular_distance = 0.0; sun.directional_shadow_fade_start = 0.8
+	sun.rotation = Vector3(-deg_to_rad(s[1]), -s[0], 0) ; sun.light_energy = s[2]; sun.light_color = s[3]; sun.shadow_enabled = q.shadow_far > 1.0; sun.directional_shadow_mode = q.splits; sun.directional_shadow_max_distance = q.shadow_far; sun.directional_shadow_blend_splits = false; sun.shadow_bias = 0.06; sun.shadow_normal_bias = 2.2; sun.shadow_blur = 1.0; sun.light_angular_distance = 0.0; sun.directional_shadow_fade_start = 0.8
 	# the light shines along -z, so the sun stands at +z turned by the same angle: picture middle goes there
 	var hz: Array = skies[t].horizon; var hc := Color(hz[0], hz[1], hz[2]); if t == "evening": hc = Color(0.78, 0.62, 0.47)
 	if t == "day": hc = Color(0.62, 0.66, 0.70)
@@ -145,6 +145,7 @@ func light(t: String) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = {"day": 1.55, "evening": 1.6, "night": 2.6, "rain": 1.9}[t]; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = {"day": 0.95, "evening": 1.05, "night": 1.5, "rain": 1.0}[t]; env.tonemap_white = 6.0
 	if gl: env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = GLA[t][0]; env.ambient_light_energy = GLA[t][1] * GLK[0]; env.tonemap_mode = Environment.TONE_MAPPER_REINHARDT; env.tonemap_white = 4.0; sun.light_energy *= GLK[1]; skymat.set_shader_parameter("gain", s[4] * GLK[2]); env.tonemap_exposure *= GLK[3]
+	if gl and t != "night": hc = hc * 1.25
 	env.fog_enabled = true; env.fog_light_color = hc; env.fog_density = q.fog * (2.2 if t == "rain" else 1.0); env.fog_sun_scatter = 0.25 if t == "evening" else 0.05; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.0
 	env.glow_enabled = q.glow; env.glow_intensity = 0.5; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = not gl; env.adjustment_contrast = 1.0; env.adjustment_saturation = 0.97

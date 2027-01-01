@@ -16,7 +16,7 @@ func _ready() -> void:
 	world = World.new(); add_child(world); var t0 := Time.get_ticks_msec(); world.progress.connect(menu.loading); await world.build()
 	people = People.new(); add_child(people); people.setup(world); print("loaded in ", Time.get_ticks_msec() - t0, " ms")
 	if test.has("shots"): hud.hide(); menu.hide(); add_child(load("res://scripts/test.gd").new()); return
-	traffic = Traffic.new(); add_child(traffic); traffic.setup(world, people); sound = Sound.new(); add_child(sound); load_game(); Q.changed.connect(world.requality)
+	traffic = Traffic.new(); add_child(traffic); traffic.setup(world, people); traffic.rides = rides; sound = Sound.new(); add_child(sound); load_game(); Q.changed.connect(world.requality)
 	me_walk = Walker.new(); me_walk.p = people.add(hero, rng); dress(); add_child(me_walk); var at: Array = [[-25.2, 21.5, 2.3], [-27.5, 24.5, 2.3], [-29.5, 26.8, 2.3], [-23, 18.5, 2.3]]
 	for i in owned.size(): add_ride(owned[i], Vector3(at[i][0], 0.7, at[i][1]), at[i][2])
 	me_walk.position = Vector3(-27.5, 0.3, 19.5); me_walk.yaw = 2.0; cam_yaw = -2.4; for i in 3: var b := beam(); beams.append(b)
@@ -137,6 +137,7 @@ func watch(dt: float) -> void:
 	fps_t += dt; if dt > 1.0 / (26.0 if Q.q.fps == 60 else 20.0): slow += dt
 	if fps_t > 12.0:
 		if slow > 7.0 and Q.level != "low": Q.set_level("low" if Q.level == "mid" else "mid"); hud.add_toast("ग्राफ़िक्स हल्का किया")
+		elif slow > 7.0 and not Q.lite: Q.set_level("low", true); hud.add_toast("ग्राफ़िक्स और हल्का किया")
 		fps_t = 0.0; slow = 0.0
 func play() -> void: playing = true; hud.clear(); if trips == 0: hud.say("जय जोहार!", "ऑटो में बैठो और सवारी ढूँढो", 5.0)
 func save_game() -> void:
