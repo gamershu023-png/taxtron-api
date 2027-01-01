@@ -31,6 +31,13 @@ Asked for by the owner on 1 January 2027, because the browser game's stick was u
 - Every button can be moved, made larger or smaller, or changed to the other hand. Their size is measured in millimetres, so that they are not huge on a tablet.
 - Keyboards and game pads work too.
 
+## First ride, ranks, photos
+
+- `guide.gd` shows a new player the first ride: a ring round the button that is meant and one sentence, until the first fare is done. `--guide=1 --thumbs=guide --out=<folder>` takes its pictures.
+- Every fare and every finished parcel round counts towards a rank (`RANKS` in `extra.gd`), each with a reward.
+- `photo.gd` is the photo mode of the pause menu. Pictures go to Pictures/Chhattisgarh Grind, which needs no permission from Android 11 on. On older phones, where that fails, it hides its buttons for the phone's own screenshot.
+- A menu holds the vehicle where it is and gives it its speed back afterwards (`hold()` in `main.gd`).
+
 ## Safety
 
 - The app asks for the internet and nothing else. It uses it only for the open world and the online copy, both off until the player turns them on, only to belvoid.com over TLS, and follows no redirects when saving.

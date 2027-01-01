@@ -15,6 +15,10 @@ func run() -> void:
 	g = get_parent(); h = g.hud
 	if g.test.thumbs == "look":
 		await pic("title"); g.menu.hide(); g.play(); g.enter(g.rides[0]); await wait(1.5); await pic("drive"); g.menu.pause(); await pic("pause"); g.menu.settings(g.menu.pause); await pic("settings"); g.menu.controls(g.menu.pause); await pic("controls"); g.menu.division(0); await pic("places"); g.menu.credits(); await pic("credits"); g.menu.together(); await pic("together"); get_tree().quit(); return
+	if g.test.thumbs == "guide":                                                   # --guide=1: the first ride, step by step
+		g.menu.hide(); g.play(); await wait(0.5); print(h.tip); await pic("g0"); g.me_walk.position = g.rides[0].position + g.rides[0].global_basis.x * 1.6; await wait(0.5); print(h.tip); await pic("g1"); g.enter(g.rides[0]); await wait(0.4); print(h.tip); await pic("g2")
+		finger(1, at("gas"), true); await wait(1.5); print(h.tip); await pic("g3"); finger(2, h.wheel_at() + Vector2(60, 0), true); await wait(0.9); finger(2, Vector2.ZERO, false); finger(1, Vector2.ZERO, false); await wait(0.3); print(h.tip); await pic("g4")
+		g.board(g.offers[0]); await wait(0.3); print(h.tip); g.trips = 2; g.arrive(); await wait(0.3); print("end ", h.tip, h.msg, " ", g.trips); await wait(3.3); print(h.msg, h.sub, g.extra.rank_line()); await pic("g5"); g.menu.jobs(); g.menu.show(); await pic("g6"); g.menu.hide(); g.photo.start(); await pic("g7"); await g.photo.snap(); print("saved ", DirAccess.get_files_at(g.test.out + "/Chhattisgarh Grind")); get_tree().quit(); return
 	if not g.test.has("out"): get_viewport().disable_3d = true
 	await wait(0.5); g.menu.hide(); g.play(); await wait(0.5); var w := Vector2(200, 560); var was: Vector3 = g.me()
 	h.way = "pads"; finger(0, w, true); drag(0, w, w + Vector2(0, -50)); ok("half push walks", not h.running() and h.stick.y < -0.4, h.stick); await wait(0.6); drag(0, w, w + Vector2(0, -150)); ok("full push runs, the stick follows", h.running() and h.base.y < w.y, h.base); await wait(0.6); await pic("walk"); finger(0, w, false); ok("lifted, stands", h.stick == Vector2.ZERO); ok("walked", g.me().distance_to(was) > 0.8, g.me().distance_to(was))
@@ -32,7 +36,11 @@ func run() -> void:
 				finger(2, c, false); await wait(0.4); ok("  let go, straight", absf(h.turn) < 0.01, h.turn)
 			elif not m: await pic(way)
 			finger(1, gas, false); await wait(0.3); ok("  gas let go", r.throttle < 0.05, r.throttle); finger(3, at("brake"), true); await wait(1.5); finger(3, Vector2.ZERO, false)
-	h.mirror = false; h.way = "pads"; h.auto_gas = true; h.clear(); await wait(0.3); ok("automatic gas waits", r.throttle < 0.05); g.dry(); await wait(0.5); finger(1, at("gas"), true); await wait(0.2); finger(1, Vector2.ZERO, false); await wait(0.4); ok("automatic gas goes on", r.throttle > 0.3, r.throttle)
+	h.mirror = false; h.way = "pads"; h.clear(); await wait(0.3); g.dry(); await wait(0.6); finger(1, at("gas"), true); await wait(1.5); var v0 := r.speed; g.menu.pause(); await wait(0.1); var p0 := r.position; await wait(1.5); ok("the menu holds the vehicle", r.position.distance_to(p0) < 0.02, r.position.distance_to(p0)); g.menu.shut(); await wait(0.1); ok("and lets it go with its speed", absf(r.speed - v0) < 2.5 and v0 > 2.0, [v0, r.speed])
+	g.menu.pause(); g.menu.hide(); g.photo.start(); await wait(0.3); var y0: float = g.photo.yaw; var e1 := InputEventScreenTouch.new(); e1.pressed = true; e1.position = Vector2(300, 300); g.photo._input(e1); var e2 := InputEventScreenDrag.new(); e2.position = Vector2(400, 300); e2.relative = Vector2(100, 0); g.photo._input(e2); ok("photo: a finger turns the camera", g.photo.yaw < y0); await pic("photo")
+	if g.test.has("out"): await g.photo.snap(); ok("photo saved", DirAccess.get_files_at(g.test.out + "/Chhattisgarh Grind").size() > 0)
+	g.photo.stop(); ok("back in the menu from the photo", g.menu.visible and h.visible); g.menu.shut()
+	h.auto_gas = true; h.clear(); await wait(0.3); ok("automatic gas waits", r.throttle < 0.05); g.dry(); await wait(0.5); finger(1, at("gas"), true); await wait(0.2); finger(1, Vector2.ZERO, false); await wait(0.4); ok("automatic gas goes on", r.throttle > 0.3, r.throttle)
 	finger(1, at("brake"), true); for _i in 40: await wait(0.1); if not h.going: break
 	finger(1, Vector2.ZERO, false); await wait(0.4); ok("braked to a stop, it stays", r.throttle < 0.05, r.throttle)
 	h.auto_gas = false; h.clear(); var e: Dictionary = g.traffic.edges[0]; for x in g.traffic.edges: if x.len > e.len: e = x

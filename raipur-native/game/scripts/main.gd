@@ -1,7 +1,9 @@
 extends Node3D
 ## The game itself: loading, menu, camera, walking and driving, fares and deliveries, time of day, saving.
 var world: World; var people: People; var traffic: Traffic; var hud: Hud; var sound: Sound; var menu: Menu; var cam: Camera3D; var me_walk: Walker; var ride: Ride; var rides: Array = []; var near_ride: Ride
-var playing := false; var cam_yaw := 0.0; var cam_pitch := -0.16; var cam_pos := Vector3.ZERO; var cam_dist := 4.0; var look_idle := 9.0; var shake := 0.0; var orbit := 0.0
+var playing := false:
+	set(v): playing = v; hold(not v)
+var photo := Photo.new(); var cam_yaw := 0.0; var cam_pitch := -0.16; var cam_pos := Vector3.ZERO; var cam_dist := 4.0; var look_idle := 9.0; var shake := 0.0; var orbit := 0.0
 var money := 0.0; var shown_money := 0.0; var hero := "budhru"; var owned: Array = ["auto"]; var trips := 0; var clock := 0.0; var order := ["day", "evening", "night", "day", "rain", "evening"]; var phase := 0
 var offers: Array = []; var job: Dictionary = {}; var job_time := -1.0; var path := PackedVector3Array(); var path_t := 0.0; var beams: Array = []; var fade := 0.0; var fade_to := 0.0; var fade_text := ""; var rng := RandomNumberGenerator.new(); var test := {}; var auto_t := 0.0; var still := 0.0; var slow := 0.0; var fps_t := 0.0; var last_v := Vector3.ZERO
 var trains: Trains; var crowd: Crowd; var extra := Extra.new(); var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
@@ -13,7 +15,7 @@ func _ready() -> void:
 	for x in a: var p := x.trim_prefix("--").split("="); test[p[0]] = p[1] if p.size() > 1 else "1"
 	if not test.has("test"): test.erase("q")
 	cam = Camera3D.new(); add_child(cam); cam.near = 0.12; cam.far = 1500; cam.fov = 62; cam.position = Vector3(-30, 4, 34); cam.look_at(Vector3(0, 3, 0)); cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var layer := CanvasLayer.new(); add_child(layer); hud = Hud.new(); hud.game = self; hud.visible = false; layer.add_child(hud); menu = Menu.new(); menu.game = self; layer.add_child(menu)
+	var layer := CanvasLayer.new(); add_child(layer); hud = Hud.new(); hud.game = self; hud.visible = false; layer.add_child(hud); menu = Menu.new(); menu.game = self; layer.add_child(menu); photo.game = self; layer.add_child(photo)
 	if test.has("zone") and came == "": World.place = test.zone
 	elif not test.size() and FileAccess.file_exists(SAVE): var sv: Variant = read(SAVE); if sv is Dictionary and ResourceLoader.exists("res://data/%s/sdf.png" % sv.get("zone", "")): World.place = sv.zone
 	world = World.new(); add_child(world); var t0 := Time.get_ticks_msec(); world.progress.connect(menu.loading); await world.build()
@@ -30,7 +32,8 @@ func _ready() -> void:
 	for x in zg.exits:
 		var gt := snap(Vector3(x.at[0], 0, x.at[1]), true); var gb := beam(); gb.position = gt.p; gb.material_override = beams[0].material_override.duplicate(); gb.material_override.set_shader_parameter("col", Color(0.25, 0.75, 1.0)); gb.visible = true; var gi := snap(gt.p); gt.inn = gi if gi.p.distance_to(gt.p) < 70.0 and way_len(gi.p, Vector3(zg.rides[0][0], 0, zg.rides[0][1])) < 9e5 else gt.duplicate(); gt.beam = gb; gt.to = x.to; gt.hi = x.hi; gates.append(gt)
 	gate = gates[0]; for x in gates: if x.to == came: gate = x
-	set_time(order[phase]); hud.visible = true; menu.title(); add_child(net); add_child(cloud)
+	set_time(order[phase]); hud.visible = true; if Guide.wanted(self): var gd := Guide.new(); gd.game = self; add_child(gd)
+	menu.title(); add_child(net); add_child(cloud)
 	if test.has("drive"): print("gates of ", World.place, gates.map(func(g): return [g.to, int(Vector2(g.p.x - zg.rides[0][0], g.p.z - zg.rides[0][1]).length()), int(way_len(Vector3(zg.rides[0][0], 0, zg.rides[0][1]), g.p))]))
 	if came != "":
 		var road: bool = gate.to == came                                          # by road one comes in at the light, from the menu at the stand
@@ -176,14 +179,13 @@ func ride_on() -> void:
 func arrive() -> void:
 	var q: People.Person = job.q
 	if job.has("far"): carry = {"who": q.who, "c1": q.c1, "c2": q.c2, "seed": q.seed, "pay": job.pay, "rough": job.rough, "hits": job.hits}; extra.note("far"); travel(job.far); return
-	var base: float = job.pay; var tip := minf(base * 0.5, 60.0) * clampf(job_time * 1.6, 0, 1); var smooth := clampf(1.0 - job.rough * 0.04 - job.hits * 0.25, 0, 1); tip *= 0.4 + 0.6 * smooth; var ex: Array = extra.paid(job, job_time, smooth); tip *= ex[0]; var sum := roundf(base + tip); money += sum; trips += 1
+	var base: float = job.pay; var tip := minf(base * 0.5, 60.0) * clampf(job_time * 1.6, 0, 1); var smooth := clampf(1.0 - job.rough * 0.04 - job.hits * 0.25, 0, 1); tip *= 0.4 + 0.6 * smooth; var ex: Array = extra.paid(job, job_time, smooth); tip *= ex[0]; var sum := roundf(base + tip); money += sum; extra.rise()
 	var stars := clampi(int(round(2.0 + 1.5 * clampf(job_time + 0.35, 0, 1) + 1.5 * smooth)), 1, 5); hud.say("₹%d मिले" % int(sum), "★".repeat(stars) + "☆".repeat(5 - stars) + ("   " + ex[1] if ex[1] != "" else ""), 3.0); extra.note("fare"); if stars == 5: extra.note("five")
 	if job.hits == 0: extra.note("calm")
 	sound.play("coin")
 	q.use_basis = false; q.clip = "idle"; q.pos = job.to.stand; q.pos.y = ground(q.pos); q.yaw = rng.randf() * TAU; ride.fare = null; job = {}; path = PackedVector3Array(); path_t = 0.0; get_tree().create_timer(14.0).timeout.connect(func(): people.all.erase(q)); save_game()
 # ------------------------------------------------------------------ getting in and out
-func enter(r: Ride) -> void: ride = r; me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.helm = 2 if r.kind == "scooter" else 0; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = r.kind != "car"; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0; told()
-func told() -> void: if not Q.setting("told", false) and test.is_empty(): Q.store("told", true); hud.say("दाएँ गैस, बाएँ मोड़ो", "दूसरा तरीका: रुको, सेटिंग, गाड़ी कैसे चलाओ", 7.0)
+func enter(r: Ride) -> void: ride = r; me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.helm = 2 if r.kind == "scooter" else 0; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = r.kind != "car"; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0
 ## "सड़क की मदद": with the steering let go, the vehicle straightens itself along the road it is on. Never turns a corner by itself.
 var road_t := 0.0; var road_yaw := 0.0; var on_road := false
 func along(dt: float) -> float:
@@ -240,6 +242,7 @@ func _process(dt: float) -> void:
 func next_time() -> void:
 	phase = (phase + 1) % order.size(); fade_text = {"day": "सुबह", "evening": "शाम", "night": "रात", "rain": "बारिश"}[order[phase]]; fade_to = 1.0; await get_tree().create_timer(0.7).timeout; set_time(order[phase]); await get_tree().create_timer(0.5).timeout; fade_to = 0.0; ring_clock(-2.0)
 func camera(dt: float) -> void:
+	if photo.visible: photo.aim(cam); return
 	if not playing and not test.has("drive"):
 		orbit += dt * 0.045; var o: Array = zg.orbit; var oa: float = orbit if o.size() < 7 else o[5] + sin(orbit * 2.0) * o[6]; var c := Vector3(sin(oa) * o[0], o[3] + sin(orbit * 2) * 1.5, cos(oa) * o[1]).rotated(Vector3.UP, -o[2]); var fo: Array = zg.get("focus", [0, 0]); var fv := Vector3(fo[0], 0, fo[1]); cam.position = fv + c; cam.look_at(fv + Vector3(0, o[4], 0) + Vector3(c.z, 0, -c.x) * 0.15); cam.rotate_y(0.24); cam.fov = 60; return
 	if hud.look != Vector2.ZERO: cam_yaw -= hud.look.x * 0.0052; cam_pitch = clampf(cam_pitch - hud.look.y * 0.004, -0.9, 0.45); hud.look = Vector2.ZERO; look_idle = 0.0
@@ -259,7 +262,15 @@ func watch(dt: float) -> void:
 		if slow > 7.0 and Q.level != "low": Q.set_level("low" if Q.level == "mid" else "mid"); hud.add_toast("ग्राफ़िक्स हल्का किया")
 		elif slow > 7.0 and not Q.lite: Q.set_level("low", true); hud.add_toast("ग्राफ़िक्स और हल्का किया")
 		fps_t = 0.0; slow = 0.0
-func play() -> void: playing = true; hud.clear(); if trips == 0: hud.say("जय जोहार!", "ऑटो में बैठो और सवारी ढूँढो", 5.0)
+## a menu stops the vehicle where it is, with its speed for afterwards
+var held := []
+func hold(on: bool) -> void:
+	if on and ride and not ride.freeze: held = [ride, ride.linear_velocity, ride.angular_velocity]; ride.throttle = 0.0; ride.steer = 0.0; ride.freeze = true
+	elif not on and held.size():
+		if is_instance_valid(held[0]): held[0].freeze = false; held[0].linear_velocity = held[1]; held[0].angular_velocity = held[2]; last_v = held[1]
+		held = []
+	if on and me_walk: me_walk.move = Vector2.ZERO; me_walk.run = false
+func play() -> void: playing = true; hud.clear(); if trips == 0 and not Guide.wanted(self): hud.say("जय जोहार!", "", 2.5)
 func save_game() -> void:
 	if test.size() and not test.has("keep"): return
 	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE); if f == null: return
@@ -287,5 +298,6 @@ func _notification(w: int) -> void:
 		if traffic: save_game(); cloud.push(); if playing and menu: menu.pause(); return
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST:                                       # the back button: pause, back to the game, or out from the title
 		if menu == null or traffic == null or menu.back.color.a > 0.99: get_tree().quit()
+		elif photo.visible: photo.stop()
 		elif hud.edit: hud.edit_done(false)
 		elif menu.visible: menu.go_back()

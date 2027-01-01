@@ -30,7 +30,7 @@ adb shell input swipe $((long - 102)) 598 $((long - 102)) 598 25000 & sleep 14; 
 adb shell input swipe 250 600 250 600 2500 & sleep 1; shot steer; wait $!
 if [ $api = 36 ]; then      # pause, settings, ways to drive, twice on: tilting the phone. Then out again with the back button
   tap() { adb shell input tap "$1" "$2"; sleep 5; }
-  tap $((long - 48)) 40; tap 275 573; tap 275 170; tap 275 170; tap 275 170; shot controls
+  tap $((long - 48)) 40; tap 275 640; tap 275 170; tap 275 170; tap 275 170; shot controls
   for _ in 1 2 3; do adb shell input keyevent 4; sleep 4; done; shot back
   for a in "9.2:3.35:0 right" "9.2:-3.35:0 left"; do set -- $a; adb emu sensor set acceleration "$1" || true; sleep 2; adb shell input swipe $((long - 102)) 598 $((long - 102)) 598 6000 & sleep 4; shot "tilt-$2"; wait $!; done
   adb emu sensor set acceleration 9.81:0:0 || true

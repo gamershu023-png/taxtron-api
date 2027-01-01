@@ -4,6 +4,15 @@ var game: Node; var run := {}; var up := {}; var best := {}; var day := 0; var g
 const COLS := ["", "e6b30f", "2f7d46", "18365f", "b5233a", "e8e8e4", "26272b", "d2691e", "5b3a8c", "4fa3b8"]; const COL_HI := ["असली", "पीला", "हरा", "नीला", "लाल", "सफ़ेद", "काला", "नारंगी", "बैंगनी", "आसमानी"]
 const PARTS := {"engine": "इंजन", "brake": "ब्रेक", "soft": "सस्पेंशन"}; const COST := {"auto": 1.0, "scooter": 1.2, "bike": 1.7, "car": 2.6}; const PACE := {"auto": 8.2, "scooter": 9.0, "bike": 10.2, "car": 9.4}
 const GOALS := {"fare": ["%d सवारी पहुँचाओ", 3, 6, 25], "five": ["%d सवारी से 5 तारे पाओ", 1, 3, 55], "parcel": ["%d पार्सल दो", 3, 6, 25], "lap": ["%d चक्कर में पदक जीतो", 1, 2, 90], "km": ["%d किलोमीटर चलाओ", 3, 7, 22], "calm": ["%d सवारी बिना टक्कर के", 2, 4, 35], "far": ["%d सवारी दूसरे शहर ले जाओ", 1, 1, 120]}
+## ------------------------------------------------------------------ rank: grows with every fare and every finished parcel round
+const RANKS := [[0, "नवा चालक", 0], [3, "मोहल्ले का साथी", 100], [10, "चौक का उस्ताद", 250], [25, "शहर का जानकार", 500], [50, "जिले का धुरंधर", 1000], [100, "संभाग का सितारा", 2000], [200, "छत्तीसगढ़ का गौरव", 5000]]
+func rank() -> int:
+	var n := 0; for i in RANKS.size(): if game.trips >= RANKS[i][0]: n = i
+	return n
+func rank_line() -> String: var i := rank(); return RANKS[i][1] + ("   •   अगला: %s, %d सवारी बाद" % [RANKS[i + 1][1], RANKS[i + 1][0] - game.trips] if i + 1 < RANKS.size() else "")
+func rise() -> void:
+	var was := rank(); game.trips += 1; var now := rank(); if now == was: return
+	game.money += RANKS[now][2]; await get_tree().create_timer(3.2).timeout; game.hud.say(RANKS[now][1], "नया दर्जा   •   इनाम ₹%d" % RANKS[now][2], 5.0); game.sound.play("bell")
 ## ------------------------------------------------------------------ passengers with a wish
 func wish(job: Dictionary) -> String:
 	var r: float = game.rng.randf(); job.wish = ""
@@ -108,7 +117,7 @@ func drop() -> void:
 	else:
 		var s := roundf(run.pay / 3.0 * (1.0 + 0.5 * clampf(game.job_time, 0.0, 1.0)) + 14.0); game.money += s; run.got += s; game.sound.play("coin"); game.hud.add_toast("₹%d" % int(s)); note("parcel")
 	get_tree().create_timer(12.0).timeout.connect(func(): game.people.all.erase(p)); run.i += 1; game.path_t = 0.0
-	if run.i >= run.pts.size(): var g: float = run.got; var fast: bool = run.t < run.limit * 0.6; run.who = []; stop_run(); game.money += 30.0 if fast else 0.0; game.hud.say("सब पार्सल पहुँच गए", "₹%d मिले%s" % [int(g + (30.0 if fast else 0.0)), ", जल्दी का इनाम ₹30" if fast else ""], 4.0); game.save_game()
+	if run.i >= run.pts.size(): var g: float = run.got; var fast: bool = run.t < run.limit * 0.6; run.who = []; stop_run(); game.money += 30.0 if fast else 0.0; game.hud.say("सब पार्सल पहुँच गए", "₹%d मिले%s" % [int(g + (30.0 if fast else 0.0)), ", जल्दी का इनाम ₹30" if fast else ""], 4.0); rise(); game.save_game()
 	elif run.i > 1: game.hud.say("अगला घर: " + run.pts[run.i].name, "", 2.5)
 func load_boxes() -> void:
 	if game.ride == null or not game.world.kit.has("cartons"): return

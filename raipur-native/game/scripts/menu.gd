@@ -25,7 +25,7 @@ func go_back() -> void:
 func title() -> void:
 	show(); wipe(); front = true; head.add_theme_font_size_override("font_size", 66); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); if Cloud.note != "": label(Cloud.note, 24); Cloud.note = ""
 	button("खिलाड़ी: " + {"budhru": "बुधारू", "sukwaro": "सुकवारो"}[game.hero], func(): game.hero = "sukwaro" if game.hero == "budhru" else "budhru"; game.dress(); game.save_game(); title()); button("सेटिंग", settings.bind(title)); button("नक्शा और श्रेय", credits)
-func pause() -> void: game.playing = false; show(); wipe(); top = true; head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("सब संग खेलो" + ("   •   %d" % maxi(1, game.net.total) if game.net.live else ""), together); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); button("नक्शा और श्रेय", credits)
+func pause() -> void: game.playing = false; show(); wipe(); top = true; head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("फ़ोटो खींचो", func(): hide(); game.photo.start()); button("सब संग खेलो" + ("   •   %d" % maxi(1, game.net.total) if game.net.live else ""), together); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); 
 func places() -> void:
 	wipe(); label("कहाँ चलें?   पहले संभाग चुनो")
 	for i in World.DIVS.size():
@@ -72,7 +72,7 @@ func talk() -> void:
 	for i in game.net.web.shouts.size(): button(game.net.web.shouts[i], func(): shut(); game.net.shout(i)).reparent(g)
 	button("वापस", shut)
 func jobs() -> void:
-	wipe(); var x: Extra = game.extra; x.new_day()
+	wipe(); var x: Extra = game.extra; x.new_day(); label(x.rank_line(), 24, 900)
 	if x.run.size(): button("यह काम छोड़ो, सवारी ढूँढो", func(): x.stop_run(); shut())
 	for w in [["parcel", "पार्सल: 3 घर पहुँचाओ", x.parcels], ["lap", "चक्कर: समय की दौड़", x.lap]]:
 		var no: String = x.ready_for(w[0]); button(w[1] + ("" if no == "" else "   (%s)" % no), func(): shut(); w[2].call(), no != "")
@@ -94,7 +94,7 @@ func workshop(k: String) -> void:
 	button("रंग: %s   ₹50" % Extra.COL_HI[int(x.up.get(k, {}).get("col", 0))], func(): x.paint(k); workshop(k), game.money < 50)
 	button("वापस", garage)
 func settings(ret: Callable) -> void:
-	back_to = ret; wipe(); small(); button("गाड़ी कैसे चलाओ", controls.bind(ret)); var n := {"low": "हल्का", "mid": "मध्यम", "high": "बढ़िया"}; button("ग्राफ़िक्स: " + n[Q.level], func(): Q.store("fixed", true); Q.set_level({"low": "mid", "mid": "high", "high": "low"}[Q.level]); settings(ret)); button("आवाज़: " + ("चालू" if game.sound.on else "बंद"), func(): game.sound.mute(game.sound.on); settings(ret)); button("समय बदलो", func(): game.next_time()); button("ऑनलाइन बचाओ", online); button("वापस", ret)
+	back_to = ret; wipe(); small(); button("गाड़ी कैसे चलाओ", controls.bind(ret)); var n := {"low": "हल्का", "mid": "मध्यम", "high": "बढ़िया"}; button("ग्राफ़िक्स: " + n[Q.level], func(): Q.store("fixed", true); Q.set_level({"low": "mid", "mid": "high", "high": "low"}[Q.level]); settings(ret)); button("आवाज़: " + ("चालू" if game.sound.on else "बंद"), func(): game.sound.mute(game.sound.on); settings(ret)); button("समय बदलो", func(): game.next_time()); button("ऑनलाइन बचाओ", online); button("नक्शा और श्रेय", credits); button("वापस", ret)
 var back_to: Callable
 ## the ways to drive; each tap shows the next one
 func controls(ret: Callable) -> void:

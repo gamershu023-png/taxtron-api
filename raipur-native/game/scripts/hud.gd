@@ -5,6 +5,7 @@ class_name Hud extends Control
 var game: Node; var f1: Font = load("res://data/font/mukta.ttf"); var f2: Font = load("res://data/font/baloo.ttf"); var stick := Vector2.ZERO; var base := Vector2.ZERO; var knob := Vector2.ZERO; var stick_id := -1; var look := Vector2.ZERO; var look_id := -1; var held := {}; var tapped: Array = []; var msg := ""; var msg_t := 0.0; var sub := ""; var task := ""; var toast: Array = []; var safe := Vector4.ZERO; var compass := 0.0
 var u := 1.0; var way := "pads"; var auto_gas := false; var mirror := false; var moved := {}      # size of everything, way of driving, and what the player moved by hand
 var steer := 0.0; var turn := 0.0; var gas := 0.0; var going := false; var tilt_sign := -1.0      # steer: wanted, turn and gas: softened, going: automatic gas is on
+var tip := {}      # what the guide says now
 var edit := false; var edit_id := -1; var edit_n := ""; var tick := 0
 const INK := Color(0.06, 0.05, 0.05, 0.58); const CREAM := Color(0.98, 0.94, 0.86); const GOLD := Color(0.97, 0.72, 0.16)
 func _ready() -> void:
@@ -130,7 +131,15 @@ func _draw() -> void:
 		for i in 2: var q := Rect2(size.x * 0.5 - 250 + i * 260, 92, 240, 62); draw_rect(q, INK); draw_rect(q, GOLD, false, 2.5); text(f1, q.get_center() + Vector2(0, 9), ["ठीक है", "पहले जैसा"][i], 26, CREAM, 1)
 		controls(); return
 	if not game.playing: return
-	controls()
+	controls(); guide()
+func guide() -> void:
+	if tip.is_empty(): return
+	var p := Vector2.ZERO; var r := 0.0; var n: String = tip.on
+	for q in buttons(): if q[0] == n: p = q[1]; r = q[2]
+	if n == "stick": p = stick_at(); r = 84 * u
+	elif n == "steer" and way != "tilt": p = wheel_at(); r = (160.0 if way == "pads" else 112.0) * u
+	if r > 0.0: var k := fmod(Time.get_ticks_msec() / 900.0, 1.0); draw_arc(p, r + 8 + k * 26, 0, TAU, 64, Color(GOLD, 1.0 - k), 5, true); draw_arc(p, r + 6, 0, TAU, 64, GOLD, 3.5, true)
+	var w := maxf(f1.get_string_size(tip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x, f1.get_string_size(tip.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x) + 56; var b := Rect2(size.x * 0.5 - w / 2, 96 + safe.y, w, 58 if tip.sub == "" else 90); draw_rect(b, Color(INK, 0.72)); draw_rect(Rect2(b.position, Vector2(5, b.size.y)), GOLD); text(f1, Vector2(size.x * 0.5, b.position.y + 40), tip.text, 32, CREAM, 1); text(f1, Vector2(size.x * 0.5, b.position.y + 74), tip.sub, 22, GOLD, 1)
 func controls() -> void:
 	for q in buttons():
 		var on: bool = down(q[0]) or edit and edit_id >= 0 and edit_n == q[0]; var p: Vector2 = q[1]; var r: float = q[2]; var c := CREAM; var k := u; knobs(p, r, on)
