@@ -15,7 +15,7 @@ adb shell input keyevent 82; adb shell settings put global window_animation_scal
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 front() { adb shell dumpsys activity activities | grep -E "ResumedActivity" | head -2; }
 # What the page says. The port belongs to the process, so it is opened again after every start.
-ask() { local pid; pid=$(adb shell pidof $pkg | tr -d '\r'); adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid" > /dev/null || true; echo "$1: $(timeout 30 node "$here/probe.mjs" "$2" 2>&1 | tail -1)" | tee -a "$out/page.txt"; }
+ask() { local pid; pid=$(adb shell pidof $pkg | tr -d '\r') || true; adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid" > /dev/null || true; echo "$1: $(timeout 30 node "$here/probe.mjs" "$2" 2>&1 | tail -1)" | tee -a "$out/page.txt"; }
 ends() { adb logcat -d > "$out/log.txt"; if grep -E "FATAL EXCEPTION" -A12 "$out/log.txt" | grep -q "$pkg"; then grep -E "FATAL EXCEPTION" -A25 "$out/log.txt"; echo "The app crashed"; exit 1; fi; }
 adb install -r "$apk"; adb logcat -c
 timeout 60 adb shell am start -W -n $pkg/.LauncherActivity | tee "$out/start.txt" || true
