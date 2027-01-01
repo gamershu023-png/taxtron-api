@@ -1383,6 +1383,202 @@
 "fg": "#ffffff",
 "board": 1
 }
+],
+"bhilai": [
+{
+"en": "Globe Chowk",
+"hi": "ग्लोब चौक",
+"at": [
+24,
+-20
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8",
+"board": 1
+},
+{
+"en": "Civic Centre",
+"hi": "सिविक सेंटर",
+"at": [
+384,
+45
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Kala Mandir",
+"hi": "कला मंदिर",
+"at": [
+228,
+126
+],
+"bg": "#d9731a",
+"fg": "#fff8e0",
+"board": 1
+},
+{
+"en": "BSP Public Library",
+"hi": "बीएसपी पब्लिक लाइब्रेरी",
+"at": [
+179,
+405
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Bata",
+"hi": "बाटा",
+"at": [
+396,
+146
+],
+"bg": "#f2c20f",
+"fg": "#1a1a1a"
+},
+{
+"en": "Jain Cloth Stores",
+"hi": "जैन क्लॉथ स्टोर्स",
+"at": [
+430,
+59
+],
+"bg": "#ffffff",
+"fg": "#b3121d"
+},
+{
+"en": "Bhilai Radio House",
+"hi": "भिलाई रेडियो हाउस",
+"at": [
+398,
+135
+],
+"bg": "#1c5e2e",
+"fg": "#fff6d8"
+},
+{
+"en": "Bansal Brothers",
+"hi": "बंसल ब्रदर्स",
+"at": [
+426,
+54
+],
+"bg": "#2b2b2f",
+"fg": "#ffd257"
+},
+{
+"en": "Relaxo Footwears",
+"hi": "फुटवियर",
+"at": [
+380,
+52
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Kesar",
+"hi": "केसर स्वीट्स",
+"at": [
+397,
+63
+],
+"bg": "#123a7a",
+"fg": "#ffffff"
+},
+{
+"en": "Hindustan Textiles",
+"hi": "हिन्दुस्तान टेक्सटाइल्स",
+"at": [
+469,
+38
+],
+"bg": "#d9731a",
+"fg": "#fff8e0"
+},
+{
+"en": "Krazy Kool",
+"hi": "क्रेज़ी कूल",
+"at": [
+496,
+38
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+},
+{
+"en": "House Of NAAZ",
+"hi": "हाउस ऑफ नाज़",
+"at": [
+462,
+54
+],
+"bg": "#f2c20f",
+"fg": "#1a1a1a"
+},
+{
+"en": "Ashok Watch Company",
+"hi": "अशोक वॉच कंपनी",
+"at": [
+388,
+105
+],
+"bg": "#ffffff",
+"fg": "#b3121d"
+},
+{
+"en": "Agrawal Restaurant",
+"hi": "अग्रवाल रेस्टोरेंट",
+"at": [
+110,
+374
+],
+"bg": "#1c5e2e",
+"fg": "#fff6d8"
+},
+{
+"en": "Brewberrys The Coffee Bar",
+"hi": "कॉफी बार",
+"at": [
+119,
+366
+],
+"bg": "#2b2b2f",
+"fg": "#ffd257"
+},
+{
+"en": "Impact Study Point",
+"hi": "इम्पैक्ट स्टडी पॉइंट",
+"at": [
+33,
+419
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "IPC Academy",
+"hi": "आईपीसी एकेडमी",
+"at": [
+106,
+410
+],
+"bg": "#123a7a",
+"fg": "#ffffff"
+},
+{
+"en": "Adiraa Overseas",
+"hi": "आदिरा ओवरसीज़",
+"at": [
+62,
+469
+],
+"bg": "#d9731a",
+"fg": "#fff8e0"
+}
 ]
 }
 }

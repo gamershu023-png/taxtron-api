@@ -39,3 +39,10 @@ A zone with a `rail` block in `zones.json` also runs `bake_rail.py`. It needs th
 - `tanks`: overhead water tanks. `ghats`: `[x, z, length]`, stone steps at the nearest bank of a pond.
 
 Place and plot are map data (names from OpenStreetMap and Overture places; where the name's point lies beside a house, the nearest house is used). The form of every temple is a general one of the region and not a copy, and no deity is shown.
+
+## Planned towns (Bhilai)
+
+- `township`: low quarters in a few pale washes (`paint`), shops only inside `markets` (`[x, z, radius]`), more trees (`trees`) and plain open ground between the houses (`open`).
+- `plazas`: polygons that are paved for walking, such as a market centre.
+- `memorial: "globe"`: the globe from `kit_steel.py` with a garden on the island. `tools/globe.txt` is its land mask, drawn from Natural Earth (public domain).
+- `game.flood`: lights at a monument at night, `[x, y, z, range, strength]`.

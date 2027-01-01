@@ -187,6 +187,8 @@ apron = []; doors = []
 def edges(p):
     c = list(p.exterior.coords); return [(np.array(a), np.array(b)) for a, b in zip(c, c[1:]) if math.dist(a, b) > .05]
 def outward(a, b): d = (b - a) / max(1e-6, np.linalg.norm(b - a)); return np.array([d[1], -d[0]])
+TOWN = Z.get('township')                                                             # planned steel town: low quarters in a few washes of colour, shops only in the markets, many trees
+if TOWN: PAINT = [hx(c) for c in TOWN['paint'].split()]
 signs = json.loads((HERE / 'signs.json').read_text()); real = [dict(s) for s in signs['zones'].get(ZONE, signs['real'])]; NS = min(len(signs['generic']), 48 - len(real))
 for s in real: s['used'] = False
 stat = dict(shops=0, floors={})
@@ -196,13 +198,14 @@ for hi, h in enumerate(houses):
     dm = g.distance(mainedge); da = g.distance(asphalt); big = g.area
     shop = bool(b.get('shop')) or dm < Z.get('shop', [14, 9])[0] and da < Z.get('shop', [14, 9])[1] and big > 30 and R.random() < (.92 if dm < 9 else .6) or (da < 2.2 and big > 30 and R.random() < .10)
     n = b['num_floors'] or (1 if big < 32 else R.choices([2, 3, 4], [2, 5, 3])[0] if dm < 14 and big > 70 else R.choices([1, 2, 3], [3, 6, 2])[0])
+    if TOWN: shop = shop and any(math.dist(P, m[:2]) < m[2] for m in TOWN['markets']) or any(math.dist(P, m[:2]) < m[2] for m in TOWN['markets']) and da < 14 and big > 30 and R.random() < .7; n = b['num_floors'] or (R.choices([1, 2], [2, 3])[0] if shop else R.choices([1, 2, 3], [5, 5, .5 if big > 150 else 0])[0])
     n = int(min(n, 5)); hall = big > 420 and not shop
     if hall: n = min(n, 2) if not CITY else R.choices([2, 3], [3, 2])[0] if big < 1500 else 2
     if known: n = known
     if deckpark: shop, hall = False, True
     if hi in [int(tree.nearest(Point(q))) for q in Z.get('lake', {}).get('gurudwara', [])]: shop = False; n = 2
     stat['floors'][n] = stat['floors'].get(n, 0) + 1
-    bare = (not shop and R.random() < .07); paint = PAINT[R.randrange(len(PAINT))]; paint = np.clip(paint * R.uniform(.9, 1.04), 0, 1); trim = TRIM[R.randrange(len(TRIM))]
+    bare = (not shop and R.random() < (.07 if not TOWN else .01)); paint = PAINT[R.randrange(len(PAINT))]; paint = np.clip(paint * R.uniform(.9, 1.04), 0, 1); trim = TRIM[R.randrange(len(TRIM))]
     second = paint if R.random() < .6 else np.clip(PAINT[R.randrange(len(PAINT))], 0, 1); lay = 3 if bare else (1 if R.random() < .12 else 0); wc = np.ones(3) if bare else paint
     plinth = .18 if shop else PL; top = plinth + n * FL; par = .95 if R.random() < .85 else .35
     # the front: the long edge that looks at the nearest road
@@ -381,6 +384,11 @@ for r in ground:
 if RING:
     paint(O.buffer(ring['island'] + .42, 64).difference(O.buffer(ring['island'] + .30, 64)), 'e9e4d4')
 if RING and CITY: put(Z['memorial'], 0, 0, .18, Z.get('memorial_yaw', 0)); extra.append(O.buffer(ring['island'])); BLOCKS.append([0, 0, 0, 2.1, 2.1, 7])
+if RING and Z.get('memorial') == 'globe':
+    I_ = ring['island']
+    for a in np.arange(0, 2 * math.pi - .01, 2 * math.pi / 30): put('flowers', math.sin(a) * (I_ - 3), math.cos(a) * (I_ - 3), .18, a, .75); put('shrub', math.sin(a + .1) * (I_ - 4.6), math.cos(a + .1) * (I_ - 4.6), .18, a, .55)
+    for a in np.arange(.4, 2 * math.pi, math.pi / 4): put('palm', math.sin(a) * (I_ - 6.2), math.cos(a) * (I_ - 6.2), .15, a, .6)
+    for a in np.arange(0, 2 * math.pi - .01, 2 * math.pi / 44): put('fence', math.sin(a) * (I_ - 1.6), math.cos(a) * (I_ - 1.6), .2, a, ((I_ - 1.6) * 2 * math.sin(math.pi / 44) / 1.5, .7, 1), hx('d8d4c6'))
 if not CITY:
     prism(gm, O.buffer(1.7, 24), .1, 1.0, hx('d8cdbb'), 5, toplayer=6)          # round platform of the bust
     put('bust', 0, 0, 1.0, math.pi * .5)
@@ -460,7 +468,7 @@ for ri, r in enumerate(ground):                                              # t
             def at(o_, rad): 
                 q = p + nr * sd * (off + o_); return q if AREA.contains(Point(q)) and free(Point(q).buffer(rad)) else None
             y = lambda q: .15 if foot.intersects(Point(q)) else 0
-            if x < (.30 if r['major'] else .34):
+            if x < (.30 if r['major'] else .34) * (TOWN['trees'] if TOWN else 1):
                 q = at(1.25 if r['major'] else 1.3, .5)
                 if q is not None and SOLID.distance(Point(q)) > 1.6:
                     k = R.choices(['tree_neem', 'tree_peepal', 'tree_ashoka', 'tree_gulmohar', 'tree_small', 'palm'], [5, 1.2, 2.5, 1.3, 3, .5])[0]
@@ -502,7 +510,7 @@ R = random.Random(77)                                                           
 for _ in range(9000):
     q = Point(R.uniform(-H, H), R.uniform(-H, H)); d1 = SOLID.distance(q)
     if d1 > 2.2 and asphalt.distance(q) > 1.6 and free(q.buffer(.5)): 
-        k = R.choices(['weeds', 'shrub', 'tree_small', 'tree_neem', 'tree_peepal', 'sandpile', 'bricks', 'rubble'], [30, 7, 3.2, 1.6 if d1 > 4.5 else 0, .4 if d1 > 6 else 0, .4, .4, .9])[0]; put(k, q.x, q.y, 0, R.uniform(0, 6), R.uniform(.7, 1.3)); claim(q.buffer(.9 if k in ('weeds', 'shrub') else 1.4))
+        k = R.choices(['weeds', 'shrub', 'tree_small', 'tree_neem', 'tree_peepal', 'sandpile', 'bricks', 'rubble'], [30, 7, 3.2 * (TOWN['open'] if TOWN else 1), 1.6 * (TOWN['open'] if TOWN else 1) if d1 > 4.5 else 0, .4 if d1 > 6 else 0, .4, .4, .9])[0]; put(k, q.x, q.y, 0, R.uniform(0, 6), R.uniform(.7, 1.3)); claim(q.buffer(.9 if k in ('weeds', 'shrub') else 1.4))
 def parts(g): return STRtree(list(getattr(g, 'geoms', [g])))
 T_ = {k: parts(g) for k, g in (('solid', SOLID), ('road', asphalt), ('foot', foot), ('water', water), ('median', median)) if not g.is_empty}
 def off(k, P, d): # which points keep at least d metres from it; an index, so that thousands of points stay quick
@@ -552,7 +560,7 @@ majorm = gaussian_filter(raster(main, n2).astype(np.float32), .6 * S2)
 Image.fromarray((np.dstack([ao, wear, majorm]) * 255).clip(0, 255).astype('u1')).save(OUT / 'shade.png', optimize=True)
 n4 = N // 4; rng = np.random.default_rng(5); noise = sum(gaussian_filter(rng.random((n4, n4)), s_) * s_ * w for s_, w in ((3, .5), (9, .8), (26, 1.0))); noise = (noise - noise.mean()) / noise.std()
 gr = gaussian_filter(raster(green, n4).astype(np.float32), 1.2); wild = np.clip(distance_transform_edt(~(raster(SOLID, n4) | raster(asphalt, n4))) / (S / 4) / 7 - .25 + noise * .22, 0, 1)
-pav = gaussian_filter(raster(unary_union(apron + [water.buffer(.5), globals().get('PROM', Polygon())]).buffer(0), n4).astype(np.float32), .7); wet = np.clip(1 - distance_transform_edt(~raster(water, n4)) / (S / 4) / 5, 0, 1) if not water.is_empty else gr * 0
+pav = gaussian_filter(raster(unary_union(apron + [*[Polygon(q).difference(asphalt) for q in Z.get('plazas', [])], water.buffer(.5), globals().get('PROM', Polygon())]).buffer(0), n4).astype(np.float32), .7); wet = np.clip(1 - distance_transform_edt(~raster(water, n4)) / (S / 4) / 5, 0, 1) if not water.is_empty else gr * 0
 pool = np.zeros((n4, n4), np.float32); k4 = S / 4                                   # light under the street lamps at night
 for k, x, y, z, yaw, *_ in items:
     if KIT[k] in ('lamp_arm', 'lamp_tall', 'lamp_egg'):
