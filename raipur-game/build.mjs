@@ -11,7 +11,7 @@ import { DISTRICTS, DIVISIONS, REGIONS, divOf } from './src/places.js';
 import { GAME, GAME_LD } from '../scripts/raipur-pages.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), alone = process.argv[2], out = alone || join(here, '../guard/raipur'), base = alone ? './' : '/guard/raipur/';
 mkdirSync(join(out, 'fonts'), { recursive: true });
-const pack = (from, to, define = {}) => build({ entryPoints: [join(here, 'src', from)], outfile: join(out, to), define, bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'inline', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
+const pack = (from, to, define = {}) => build({ entryPoints: [join(here, 'src', from)], outfile: join(out, to), define, bundle: true, minify: true, format: 'esm', target: ['chrome80', 'safari15'], legalComments: 'inline', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
 await pack('main.js', 'game.js');
 const DATA = ['map.json', 'buildings.bin', 'roads.bin'], MAPS = DISTRICTS.flatMap((d) => d[2]).filter((d) => d !== 'raipur'); for (const d of MAPS) mkdirSync(join(out, d), { recursive: true }); for (const d of ['', ...MAPS]) for (const f of DATA) cpSync(join(here, 'data', d, f), join(out, d, f));
 for (const d of ['', ...MAPS]) cpSync(join(here, 'data', d, 'far.bin'), join(out, d, 'far.bin')); // mountains on the horizon, fetched after the start (src/far.js)
@@ -22,7 +22,7 @@ await pack('again.js', 'again.js');
 const req = createRequire(process.env.NODE_PATH ? join(process.env.NODE_PATH, 'x.js') : import.meta.url), fonts = join(dirname(req.resolve('@fontsource/baloo-2/package.json')), 'files');
 for (const [a, b] of [['devanagari', 'dev'], ['latin', 'lat']]) cpSync(join(fonts, `baloo-2-${a}-700-normal.woff2`), join(out, `fonts/baloo-${b}.woff2`));
 const PIC = ['photo/photos.webp', 'photo/leaves.webp', 'photo/clouds.webp', ...['morning', 'evening', 'night', 'rain', 'fog'].map((t) => `sky/${t}.bin`)]; for (const d of ['photo', 'sky']) mkdirSync(join(out, d), { recursive: true }); for (const f of PIC) cpSync(join(here, 'data', f), join(out, f));
-cpSync(join(here, 'src/game.css'), join(out, 'game.css'));
+writeFileSync(join(out, 'game.css'), readFileSync(join(here, 'src/game.css'), 'utf8').replace(/([;{])inset:([^;}]+)/g, (_, a, v) => { const [t, r = t, b = t, l = r] = v.trim().split(/\s+(?![^(]*\))/); return `${a}top:${t};right:${r};bottom:${b};left:${l}`; })); // Chrome before 87 has no `inset`
 const v = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex').slice(0, 10);
 writeFileSync(join(out, 'game.css'), readFileSync(join(out, 'game.css'), 'utf8').replace(/fonts\/baloo-\w+\.woff2/g, (f) => `${f}?v=${v(f)}`)); // so that a phone keeps the letters and doesn't ask for them on every visit
 const dv = createHash('sha256').update([...['', ...MAPS.map((d) => d + '/')].flatMap((d) => DATA.map((f) => v(d + f))), ...['', ...MAPS.map((d) => d + '/')].map((d) => v(d + 'far.bin')), ...PIC.map(v), v('world.json')].join()).digest('hex').slice(0, 10); // one version for all map files, so old and new pieces never mix
@@ -39,7 +39,7 @@ if (!alone) { // the site's own copy: link preview, canonical address and the co
 <link rel="manifest" href="/guard/raipur/app.webmanifest">
 <meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Belvoid"><meta property="og:url" content="https://belvoid.com/raipur">
-<meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur and Durg districts, towns and villages. Free, in your browser.">
+<meta property="og:title" content="रइपुरिहा: Chhattisgarh Grind, the Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur and Durg districts, towns and villages. Free, in your browser.">
 <meta property="og:image" content="https://belvoid.com/guard/raipur/og.jpg?v=${v('og.jpg')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...GAME_LD })}</script>

@@ -78,5 +78,7 @@ async function readCounts(req, res, now) {
   const count = Math.min(90, Math.max(1, Number(req.query?.days) || 30));
   const ids = Array.from({ length: count }, (_, i) => dayOf(now - i * 864e5));
   const snaps = await db.getAll(...ids.map((id) => db.collection(COLLECTION).doc(id)));
-  return res.status(200).json({ days: snaps.map((s, i) => ({ day: ids[i], pages: {}, from: {}, ...(s.exists ? s.data() : {}) })) });
+  let reports = []; // players reported in the Raipur game (game-rooms.js)
+  try { reports = (await db.collection("game_rooms").where("rep", ">", now - 90 * 864e5).limit(200).get()).docs.map((x) => x.data()).sort((a, b) => b.rep - a.rep); } catch (err) { console.warn("[site-counts] reports:", err?.message || err); }
+  return res.status(200).json({ reports, days: snaps.map((s, i) => ({ day: ids[i], pages: {}, from: {}, ...(s.exists ? s.data() : {}) })) });
 }

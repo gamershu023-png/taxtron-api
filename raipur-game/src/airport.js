@@ -1,5 +1,5 @@
-// Airports that can be used: Raipur, Bilaspur, Jagdalpur, Ambikapur. Real: where runway, apron and taxiways lie (open map data), and that
-// these four have passenger flights. Made up: the buildings on the airside, the aircraft and their colours. No airline is shown.
+// Airports that can be used: Raipur, Bilaspur, Jagdalpur, Ambikapur, Bhilai (the airstrip at Nandini). Real: where runway, apron and taxiways lie
+// (open map data), and that the first four have passenger flights; Nandini has none that we know of, its terminal, tower and flights are imagined. Made up: the buildings on the airside, the aircraft and their colours. No airline is shown.
 // A flight starts on the runway, and on the other map it comes down on the runway there. "Fly over the city" lets the player steer:
 // the plane can't crash, it keeps a safe height by itself and turns back before the map ends.
 import * as THREE from 'three';
@@ -19,6 +19,9 @@ export const AIR = {
   ambikapur: { id: 'amair', hi: 'अंबिकापुर', en: 'Ambikapur', run: [[83.1965350, 22.9865983], [83.1911791, 22.9993619]], no: ['34', '16'], w: 30,
     apron: [[[83.1975470, 22.9878571], [83.1978359, 22.9870902], [83.1987095, 22.9873624], [83.1983749, 22.9881044]], [[83.1923161, 22.9995337], [83.1923356, 22.9990884], [83.1928267, 22.9991065], [83.1928072, 22.9995519]]],
     taxi: [[[83.1978277, 22.9878367], [83.1976011, 22.9877134], [83.1965062, 22.9874131], [83.1961700, 22.9874600]]], stand: [[83.1980500, 22.9876000, 250, 0]], tower: [83.1974, 22.9884] },
+  bhilai: { id: 'bhair', hi: 'भिलाई', en: 'Bhilai', run: [[81.3750847, 21.2899271], [81.3840476, 21.2985915]], no: ['05', '23'], w: 29,
+    apron: [[[81.3804806, 21.2930353], [81.3809289, 21.2926306], [81.3817993, 21.2934676], [81.3814251, 21.2938054], [81.3809610, 21.2934972]], [[81.3826526, 21.2946650], [81.3818719, 21.2953594], [81.3814553, 21.2948806], [81.3816861, 21.2946977], [81.3818674, 21.2948624], [81.3823334, 21.2943640], [81.3825029, 21.2945217]]],
+    taxi: [[[81.3825231, 21.2946560], [81.3811903, 21.2958294], [81.3810200, 21.2959750]], [[81.3810500, 21.2931200], [81.3807813, 21.2933245], [81.3796630, 21.2943530]]], stand: [[81.3809300, 21.2930100, 316, 0], [81.3814300, 21.2934900, 316, 0], [81.3820200, 21.2949900, 316, 0]], hall: [[81.3811500, 21.2928100], [81.3815500, 21.2931950]], tower: [81.3822, 21.2941], yard: 1 },
 };
 export const AIRPORTS = Object.keys(AIR);
 const TAR = rgb('#4a4d50'), SHOULDER = rgb('#6d6a60'), CON = rgb('#a8a69c'), CON2 = rgb('#9b998f'), PAINT = rgb('#e9e8e0'), YELL = rgb('#d9a92a'), WH = rgb('#f4f5f3'), GREY = rgb('#c3c8cc'), DARK = rgb('#23282d'), GLASS = rgb('#27435a'), RED = rgb('#c23a2a'), SAF = rgb('#e8862a'), GRN = rgb('#2f7d4f'), LIT = rgb('#fff3cf');
@@ -67,6 +70,11 @@ export function airfield(S, P) {
     for (const [lo, la, , jet] of D.stand) if (jet) { const [x, z] = at([lo, la]), u = (x - (a[0] + c[0]) / 2) * Math.sin(t) + (z - (a[1] + c[1]) / 2) * Math.cos(t) + 6.4; q(u, 3.4, -5, 2.6, 2.7, 20, GREY); q(u, 4, -5, 2.7, 1.2, 18, GLASS); q(u, 0, -12, .7, 3.4, .7, DARK); q(u - 1.6, 3.2, -14.2, 4, 3.1, 3.4, WH); { const [X, Z] = H(u, -12); W.solid(X, Z, .8); } } }
   // the tower
   { let [x, z] = at(D.tower); for (let r = 0; r < 60 && (W.onRoad(null, x, z, 5) || W.inWater(x, z)); r += 6) { x += sz * 6; z -= sx * 6; } const n = LITE.v ? 10 : 16; box(x, 0, z, 11, 4, 9, WH, h); box(x, 4, z, 11.6, .4, 9.6, SAF, h); S.m.cyl(x, 0, z, 2.6, 17, WH, n, 'y', 2.2); for (const y of [7, 11, 15]) S.m.cyl(x, y, z, 2.62, .5, SAF, n); S.m.cyl(x, 17, z, 2.3, 1.4, GREY, 8, 'y', 4); S.m.cyl(x, 18.4, z, 3.7, 2.6, GLASS, 8, 'y', 4.3); S.m.cyl(x, 21, z, 4.8, .5, WH, 8); S.m.cyl(x, 21.5, z, .12, 4, RED, 5); W.solid(x, z, 6); }
+  // Bhilai: the terminal stands in open land, so it gets a paved yard with parking lines down to the road, hedges and lamps (made up)
+  { const q = D.yard && S.standsAt?.find((k) => k[0] === D.id); if (q) { const f = q[1], w = q[2] + 6, [fx, fz] = f.at(0, 0), far = Math.max(14, Math.min(44, Math.hypot(p.rx - fx, p.rz - fz) - 4)); for (let u = -w / 2; u <= w / 2; u += 9) for (let o = 4; o < far; o += 9) W.open.push([...f.at(u, o), 9]);
+    const flat = (u, o, a, b, y, c, M = l) => { const k = [[u - a / 2, o - b / 2], [u + a / 2, o - b / 2], [u + a / 2, o + b / 2], [u - a / 2, o + b / 2]].map(([i, j]) => { const [x, z] = f.at(i, j); return [x, y, z]; }), up = (k[1][2] - k[0][2]) * (k[2][0] - k[0][0]) - (k[1][0] - k[0][0]) * (k[2][2] - k[0][2]); if (up < 0) k.reverse(); M.quad(...k, c, [0, 1, 0]); };
+    flat(0, 5, w, 9, .07, CON, m); flat(0, 9.5 + (far - 9.5) / 2, w, far - 9.5, .06, TAR, m); for (let u = -w / 2 + 3; u <= w / 2 - 3; u += 3) if (Math.abs(u) > 9) flat(u, far - 5.5, .12, 5, .09, PAINT); for (let u = -6; u <= 6; u += 1.2) flat(u, 12, .6, 3, .09, PAINT);
+    for (const s of [-1, 1]) { for (let u = 9; u < w / 2; u += 5) { const [x, z] = f.at(s * (u + 2), far - 1.6); if (!W.onRoad(null, x, z, 1)) S.m.box(x, 0, z, 4.6, .8, 1, rgb('#4f7d34'), f.a); } const [x, z] = f.at(s * (w / 2 - 1), 10.5); S.m.rod([x, 0, z], [x, 7, z], .09, GREY, .06, 6); S.m.box(x, 7, z, 1.6, .15, .4, LIT, f.a); } } }
   // windsock beside the runway
   { const [x, z] = on(len * .5, half + 26); S.m.cyl(x, 0, z, .09, 6, WH, 6); for (let i = 0; i < 5; i++) S.m.rod([x + i * .62, 5.8 - i * .06, z], [x + (i + 1) * .62, 5.8 - (i + 1) * .06, z], .42 - i * .05, i % 2 ? WH : SAF, .37 - i * .05, 8); }
   const lamps = []; for (let s = 0; s <= len; s += 60) for (const o of [-half - 2, half + 2]) { const [x, z] = on(s, o); lamps.push(x, .5, z); }

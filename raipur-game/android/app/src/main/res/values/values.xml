@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">रइपुरिहा</string>
+    <string name="app_name" translatable="false">Chhattisgarh Grind</string>
     <string name="host" translatable="false">belvoid.com</string>
     <string name="launch_url" translatable="false">https://belvoid.com/raipur?app=1</string>
     <string name="provider" translatable="false">com.belvoid.raipuriha.files</string>
-    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://belvoid.com\"}}]</string>
+    <string name="offline" translatable="false">इंटरनेट नइ हे\n\nThe first start needs the internet. After that the game also opens without it.</string>
+    <string name="old_engine" translatable="false">This phone\'s web engine is too old for the game.\n\nUpdate it on Google Play, then open the game again.</string>
+    <string name="no_engine" translatable="false">This phone\'s web engine is switched off or being updated.\n\nUpdate it on Google Play, then open the game again.</string>
+    <string name="stopped" translatable="false">The phone ran out of memory for the game.\n\nClose other apps, then try again.</string>
+    <string name="again" translatable="false">फेर खोलव · Try again</string>
+    <string name="update" translatable="false">Update</string>
     <color name="splash">#ffc21a</color>
     <color name="bar">#1c1410</color>
+    <style name="Game" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

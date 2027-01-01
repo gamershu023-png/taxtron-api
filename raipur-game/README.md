@@ -238,6 +238,8 @@ Swami Vivekananda in Budha Talab is a bronze figure of 37 feet by the [state tou
 - Open world: `src/open.js` (`Open` is a `Room` whose friends are strangers) and `api/_lib/game-open.js`, on the same address as the relay with `?open=1`. Positions are 24 bytes, five times a second to players within 150 m, less often further away. Raise `V` and `VERSION` together when the bytes, the list of maps or the vehicles change.
 - Breaks: a server function ends after 800 s, and phones change networks. The browser keeps a random secret for the visit (`sang` in sessionStorage); the server remembers the player for 90 s in memory, so a new connection with the same secret is the same player with the same name. Others see no gap: `Friends` carries on for up to 2.2 s (`f.gap`), and "Connecting again" is only shown after 2.5 s. A player who changes the map says goodbye (`bye`), and leaves the others' view at once. A connection that says nothing for 25 s is ended. Own servers work the same way: guests wait up to 10 s for the maker. Test in browsers: `mp9.mjs` in the tools folder.
 - Safety: no typed text gets in. The name is three numbers that pick from the lists in `open.js`; the server sends no address and no typed name. One shout in three seconds, strangers pass through each other, "Hide" removes a player for oneself, and four hides from different addresses remove them for everybody. Nobody is shown inside a house or temple.
+- Rules come first: before playing with others for the first time everybody agrees to them (`ruled` in main.js, text on /raipur/about#rules). Report and Hide stand beside every player; a report goes to `/api/game-room` (`do: "report"`) and is read on /numbers for 90 days. `src/names.js` keeps rude names away. Google Play requires these, see `android/store/listing.md`.
+- Old phones: the build is made for Chrome 80 and Safari 15 on. `boot.js` adds what they lack; don't use newer things without adding them there.
 - Cost: the server counts memory, processor time and data in Firestore (`game_rooms/open-<day>`) and closes the open world for the rest of the day (India time) at `BELVOID_OPEN_CENTS` US cents, 20 by default, so at most about 6 dollars a month. Measured with test players: about 3 cents an hour with 10 players, up to 14 with 40. `BELVOID_OPEN_OFF=1` closes it.
 - Own servers: `on` in the room's document says until when it is open, `t` until when it belongs to its maker. The codes and keys are kept in the browser (`raftaar_srv`), the random number for the weekly count in `raftaar_dev`. Clearing the browser's data gives three new ones; that is accepted. Tests: `tests/game-open.test.mjs`, `tests/game-rooms.test.mjs`.
 
@@ -426,7 +428,7 @@ Our own, with the second name छत्तीसगढ़िया सफर bel
 
 ## Airports
 
-- `src/airport.js`: Raipur, Bilaspur, Jagdalpur and Ambikapur. Runways, aprons and taxiways follow open map data (Overture); a runway may be shorter in that data than it is said to be. The plane, the tower, the halls, the parked aircraft and the flight itself are imagined, and the game says so. No airline is shown.
+- `src/airport.js`: Raipur, Bilaspur, Jagdalpur, Ambikapur and Bhilai (2 January 2027: the real airstrip at Nandini, place id `bhair`; its terminal, hall, tower, planes and flights are imagined, no regular passenger flights are known there, and its owner is not named. For it the map `bhilai` reaches 21.312 north instead of 21.275, and `rdurg` begins there). Runways, aprons and taxiways follow open map data (Overture); a runway may be shorter in that data than it is said to be. The plane, the tower, the halls, the parked aircraft and the flight itself are imagined, and the game says so. No airline is shown.
 - "Fly from an airport" in the menu brings the player to the airport of the map, or of the nearest map that has one. Flights to the other three airports go through `travel(k, 'air')`; `sessionStorage.air` holds the vehicle, time of day and camera, and the plane lands on the next map. "Fly it myself" is free flying: gas is up, brake is down. It cannot crash, turns round before the edge of the map and lands by itself on the button.
 - `airfield()` clears houses, trees and fields from the runway (`W.open`). In the air `seeFar()` lets the eye go further.
 
@@ -470,3 +472,13 @@ Natural places added with it: Damau Dhara, Kari and Dangari waterfalls, the Croc
 ## Words on buttons
 
 Buttons and menu controls are in English first, with a small Chhattisgarhi line under it where there is room (asked for on 27 December 2026). Names of places, signs, what people say, temple words and the game's name stay in Chhattisgarhi. `mBtn(do, value, chhattisgarhi, english)` in `main.js` puts the two in that order.
+
+## Touch controls of the app
+
+The Android app (`?app=1`; for tests also `?touch&pad`) has its own controls, `src/pad.js`. The website keeps the pad and the buttons of `index.html`.
+
+- Driving: the left thumb may land anywhere on the left side and slides to steer. The middle follows the thumb, so turning back works at once. Or two arrow buttons (menu, Controls).
+- On foot: the same place is a stick. The hero walks where it points, seen from the camera, and runs when it is pushed right out. The camera turns in slowly.
+- Right thumb: large brake and gas next to each other, the thumb may roll from one to the other. "Gas stays on": one tap on gas keeps the vehicle going until the brake.
+- Saved as `steer`, `sens`, `gasstay`. Keyboard and gamepad still work.
+- Test with real touches: `pad.cjs` (and `padx.cjs` for boat, tractor, home) in the tools folder.

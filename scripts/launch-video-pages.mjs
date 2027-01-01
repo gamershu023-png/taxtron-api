@@ -3,12 +3,12 @@
 import { OPERATOR } from "./pdf-repair-pages.mjs";
 import { productHero, USD_OPEN } from "./site-products.mjs";
 
-const UPDATED = "23 December 2026";
+const UPDATED = "1 January 2027";
 const MAIL = "bliss@belvoid.com";
 const mail = (subject, text = MAIL) => `<a href="mailto:${MAIL}?subject=${encodeURIComponent(subject)}">${text}</a>`;
 const ORDER = `mailto:${MAIL}?subject=${encodeURIComponent("Launch video")}&amp;body=${encodeURIComponent("Product and website:\nWhat it does, in one sentence:\nLaunch date:\nPackage (one video or launch pack):\n")}`;
 
-const page = (key, path, name, title, description) => ({ key: "video-" + key, file: `launch-videos/${key}.html`, path, name, title, description, brand: "video", updated: UPDATED, lastmod: "2026-12-23" });
+const page = (key, path, name, title, description) => ({ key: "video-" + key, file: `launch-videos/${key}.html`, path, name, title, description, brand: "video", updated: UPDATED, lastmod: "2027-01-01" });
 export const VIDEO_PAGES = [
   page("index", "/launch-videos", "Launch videos", "30-second launch videos for software, $149 | Belvoid", "A finished 30-second launch video in 48 hours: your real screens, a voice-over and music, in wide, square and tall. $149, paid after you approve it."),
   page("terms", "/launch-videos/terms", "Terms, refunds and privacy", "Terms, refunds and privacy | Belvoid launch videos", "Terms for Belvoid's launch videos: what is included, payment after approval, refunds, delivery, your files and who owns the finished video.")
@@ -29,7 +29,7 @@ const FAQ = [
   ["Will you show our video to other people?", "Only if you say yes. The three samples on this page are for Belvoid's own products."],
   ["How do we pay?", USD_OPEN
     ? "By card, through a payment link we email you when you approve the video. It's a one-time payment in US dollars, handled by Razorpay."
-    : "We can't take payments in US dollars yet, because Razorpay, our payment company, is still reviewing our request. You can order now and owe nothing until you approve the video. The clean files come after payment, so if you have a launch date, tell us and we'll say before we start whether payment is open."]
+    : "If you're in India, you pay in rupees at that day's rate, through a Razorpay payment link we email you when you approve the video. We can't take payments from outside India right now, by card or any other way, and we have no date for when that will change. So we don't start paid work for companies abroad."]
 ];
 
 export function launchVideoPages({ layout, docPage, yantra }) {
@@ -47,7 +47,7 @@ ${productHero("video", {
   heading: "A launch video for your software, in 48 hours.",
   lead: "Thirty seconds that show the problem, your real product solving it, and what to do next. We write it, animate it and send you finished files.",
   cta: `<a class="btn btn-solid" href="#samples">Watch three samples</a><a class="btn btn-line" href="${ORDER}">Order by email</a>`,
-  note: USD_OPEN ? "From $149. You pay after you approve the video." : "From $149, paid after you approve the video. Payments in US dollars aren't open yet, but you can order now."
+  note: USD_OPEN ? "From $149. You pay after you approve the video." : "From $149, paid after you approve the video. For now, we can only take payments from India."
 })}
 
 <section class="tint" id="samples"><div class="wrap">
@@ -67,7 +67,7 @@ ${productHero("video", {
       <tr><td>Launch pack</td><td>One main video and three clips of 10 to 15 seconds for social posts. Two rounds of changes. Ready in 4 days.</td><td>$449</td></tr>
     </tbody>
   </table></div>
-  ${USD_OPEN ? "" : `<p class="note"><strong>Payments in US dollars aren't open yet.</strong> <a href="${ORDER}">Send your order now</a> with your launch date. Before we start, we'll tell you whether you'll be able to pay in time.</p>
+  ${USD_OPEN ? "" : `<p class="note"><strong>For now, we can only take payments from India,</strong> in rupees at that day's rate. We can't take orders from other countries.</p>
   `}<p class="note">The three shapes fit your website and YouTube, LinkedIn and X posts, and Shorts, Reels and TikTok.</p>
 </div></section>
 
@@ -99,7 +99,7 @@ ${productHero("video", {
 <h2 id="work">What you get</h2>
 <p>You get the package you chose from the <a href="/launch-videos#prices">price list</a>. We confirm the package, price and delivery date by email, and that email is the order. We make videos with our own software and AI tools, and the voice is computer made. A person checks every video before you get it. We don't promise a number of views, sign-ups or sales.</p>
 <h2 id="pay">Payment</h2>
-<p>You pay after you approve the video, in US dollars, through a Razorpay payment link we email you. Each payment is one-time and there is no subscription. Your bank may add its own fees.</p>
+<p>You pay after you approve the video, ${USD_OPEN ? "in US dollars," : "in rupees at that day's rate,"} through a Razorpay payment link we email you. ${USD_OPEN ? "" : "We can't take payments from outside India right now, so we don't take orders from other countries. "}Each payment is one-time and there is no subscription. Your bank may add its own fees.</p>
 <h2 id="refunds">Refunds and cancelling</h2>
 <ul>
   <li>You can cancel at any time before you pay, and you owe nothing. You may not use the watermarked video.</li>
