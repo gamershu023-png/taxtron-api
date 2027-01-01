@@ -34,7 +34,7 @@ GitHub does it: `.github/workflows/build-raipur-app.yml` builds on every change 
 
 The key is not in the repository, which is public, and must never be. It is an *upload key*: Google keeps the key that signs what players get. `sign.sh <folder from the build> <folder with upload.p12 and password.txt> <out>` makes the test APK and the bundle for Google Play.
 
-`raipur-game/src/assetlinks.json` (served at `/.well-known/assetlinks.json`) lists the fingerprints of the keys whose app may open links to the game by itself. **After the first upload, add the one from Play Console** (Test and release, App integrity, App signing, SHA-256), or a friend's link opens in the browser instead of the app.
+`raipur-game/src/assetlinks.json` (served at `/.well-known/assetlinks.json`) lists the fingerprints of the keys whose app may open links to the game by itself. **After the first upload, add those from Play Console** (Test and release, App integrity, App signing, SHA-256). Google signs with three: classical and post-quantum for Android 17 on, and the key under "Previous app signing keys" for Android 16 and older. All three must be listed, or a friend's link opens in the browser instead of the app.
 
 ## Before the public release
 

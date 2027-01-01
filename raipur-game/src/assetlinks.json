@@ -5,7 +5,9 @@
       "namespace": "android_app",
       "package_name": "com.belvoid.raipuriha",
       "sha256_cert_fingerprints": [
-        "84:C9:42:DE:48:0C:AE:FF:40:67:11:6D:36:3E:C5:17:30:5B:4D:3C:1D:0D:A8:E7:62:2F:A6:27:66:46:5D:69"
+        "84:C9:42:DE:48:0C:AE:FF:40:67:11:6D:36:3E:C5:17:30:5B:4D:3C:1D:0D:A8:E7:62:2F:A6:27:66:46:5D:69",
+        "AE:D1:21:59:AC:E2:F6:48:FC:54:5E:E8:CE:F7:25:97:C7:6A:D7:E3:3D:11:0A:04:0D:41:5C:13:3A:FB:0A:0C",
+        "F4:C4:CA:CC:4C:D8:D8:26:ED:FB:A4:45:35:28:5B:62:0D:9F:2B:0D:BF:A1:EC:9A:78:6B:E0:BF:E9:F7:FA:58"
       ]
     }
   }
