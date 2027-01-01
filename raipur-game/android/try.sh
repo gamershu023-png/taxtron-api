@@ -38,7 +38,12 @@ adb shell svc wifi enable || true; adb shell svc data enable || true; sleep 12
 adb shell pm set-app-links --package $pkg 2 belvoid.com || true
 timeout 60 adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://belvoid.com/raipur?city=bhilai" $pkg | tee "$out/link.txt" || true
 sleep 45; shot link; ask link "location.href"
-ends; [ "$api" = 36 ] || exit 0
+ends
+# The file players get, signed with a key made up here: it has to start too.
+keytool -genkeypair -keystore "$out/try.p12" -storetype PKCS12 -storepass trytry -alias try -keyalg RSA -dname CN=try > /dev/null 2>&1
+java -jar "$1/apksigner.jar" sign --ks "$out/try.p12" --ks-pass pass:trytry --out "$out/release.apk" "$1/app-release-unsigned.apk"; rm "$out/try.p12"
+adb uninstall $pkg > /dev/null; adb install "$out/release.apk"; rm "$out"/release.apk*; timeout 60 adb shell am start -W -n $pkg/.LauncherActivity > /dev/null || true; sleep 45; shot release; ends
+[ "$api" = 36 ] || exit 0
 # Any app can start this one with any address: nothing but the game may open, and nothing may crash it.
 n=0; for bad in "https://example.com/raipur" "https://belvoid.com.example.com/raipur" "http://belvoid.com/raipur" "https://belvoid.com/privacy" "mailto:someone" "javascript:alert(1)" "https://belvoid.com@example.com/raipur"; do
   adb shell am force-stop $pkg; timeout 60 adb shell "am start -W -n $pkg/.LauncherActivity -a android.intent.action.VIEW -d '$bad'" | tee -a "$out/bad.txt" || true
