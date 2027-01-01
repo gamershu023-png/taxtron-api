@@ -5,7 +5,7 @@ class_name Hud extends Control
 var game: Node; var f1: Font = load("res://data/font/mukta.ttf"); var f2: Font = load("res://data/font/baloo.ttf"); var stick := Vector2.ZERO; var base := Vector2.ZERO; var knob := Vector2.ZERO; var stick_id := -1; var look := Vector2.ZERO; var look_id := -1; var held := {}; var tapped: Array = []; var msg := ""; var msg_t := 0.0; var sub := ""; var task := ""; var toast: Array = []; var safe := Vector4.ZERO; var compass := 0.0
 var u := 1.0; var way := "pads"; var auto_gas := false; var mirror := false; var moved := {}      # size of everything, way of driving, and what the player moved by hand
 var steer := 0.0; var turn := 0.0; var gas := 0.0; var going := false; var tilt_sign := -1.0      # steer: wanted, turn and gas: softened, going: automatic gas is on
-var tip := {}      # what the guide says now
+var radar: Radar; var tip := {}      # what the guide says now
 var edit := false; var edit_id := -1; var edit_n := ""; var tick := 0
 const INK := Color(0.06, 0.05, 0.05, 0.58); const CREAM := Color(0.98, 0.94, 0.86); const GOLD := Color(0.97, 0.72, 0.16)
 func _ready() -> void:
@@ -119,7 +119,8 @@ func _process(dt: float) -> void:
 	for i in range(toast.size() - 1, -1, -1): toast[i][1] -= dt; if toast[i][1] < 0: toast.remove_at(i)
 	tick += 1; if tick % 2 == 0 and game.playing and game.ride and OS.is_debug_build(): game.note("turn %.1f speed %.0f" % [turn, game.ride.speed])
 	if tick % 45 == 1: measure()                                                             # the phone may be turned the other way round
-	queue_redraw()
+	if radar == null: radar = Radar.new(self); add_child(radar)
+	radar.follow(dt); queue_redraw()
 func text(f: Font, p: Vector2, t: String, sz: int, c: Color, al := 0, w := -1.0) -> void:
 	var l := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x; var q := p - Vector2(l * 0.5 * al, 0); draw_string_outline(f, q, t, HORIZONTAL_ALIGNMENT_LEFT, w, sz, 6, Color(0, 0, 0, 0.55)); draw_string(f, q, t, HORIZONTAL_ALIGNMENT_LEFT, w, sz, c)
 func knobs(p: Vector2, r: float, on: bool) -> void:
@@ -165,7 +166,7 @@ func controls() -> void:
 	else:
 		var on := stick_id >= 0; var c := base if on else stick_at(); knobs(c, 84 * u, running()); draw_circle(c + stick * 62 * u, 36 * u, Color(0.98, 0.94, 0.86, 0.8 if on else 0.4)); if running(): text(f1, c + Vector2(0, -98) * u, "दौड़", int(22 * u), GOLD, 1)
 	if edit: return
-	map(Vector2(112 + safe.x, 112 + safe.y), 92.0)
+	if game.fade < 1.0: var c := Vector2(112 + safe.x, 112 + safe.y); draw_circle(c, 96, Color(0.05, 0.05, 0.05, 0.75)); draw_circle(c, 92, Color(0.20, 0.20, 0.17, 0.92))      # under the map, see radar.gd
 	text(f2, Vector2(size.x - 92 - safe.z, 50 + safe.y), "₹%d" % int(game.shown_money), 34, GOLD, 2)
 	if game.ride: text(f2, Vector2(size.x * 0.5, size.y - 26 - safe.w), "%d" % int(absf(game.ride.speed) * 3.6), 52, CREAM, 1); text(f1, Vector2(size.x * 0.5 + 42, size.y - 28 - safe.w), "km/h", 18, CREAM)
 	if task != "": text(f1, Vector2(size.x * 0.5, 40 + safe.y), task, 25, CREAM, 1)
@@ -173,27 +174,6 @@ func controls() -> void:
 	if msg_t > 0.0: var a := clampf(msg_t, 0, 1); text(f2, Vector2(size.x * 0.5, size.y * 0.30), msg, 42, Color(CREAM, a), 1); text(f1, Vector2(size.x * 0.5, size.y * 0.30 + 38), sub, 25, Color(GOLD, a), 1)
 	for i in toast.size(): text(f2, Vector2(size.x * 0.5, size.y * 0.45 - (2.4 - toast[i][1]) * 26 + i * 34), toast[i][0], 30, Color(GOLD, clampf(toast[i][1], 0, 1)), 1)
 	if game.fade > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, game.fade)); if game.fade_text != "": text(f2, size * 0.5, game.fade_text, 46, Color(CREAM, game.fade), 1)
-func map(c: Vector2, r: float) -> void:
-	draw_circle(c, r + 4, Color(0.05, 0.05, 0.05, 0.75)); draw_circle(c, r, Color(0.20, 0.20, 0.17, 0.92)); var me: Vector3 = game.me(); var yaw: float = game.cam_yaw; var sc := 0.62 if game.ride and absf(game.ride.speed) > 9 else 0.85
-	var to := func(p: Vector3) -> Vector2: var d := Vector2(p.x - me.x, p.z - me.z).rotated(yaw) * sc; return d
-	if game.trains:                                                                # railway lines, and the trains on them in red
-		for w in game.trains.ways:
-			var q: PackedVector3Array = w.line
-			for i in range(1, q.size()): var s := clip(to.call(q[i - 1]), to.call(q[i]), r); if s.size(): draw_line(c + s[0], c + s[1], Color(0.45, 0.47, 0.50), 1.6, true)
-		for t in game.trains.trains:
-			if t.state == "far": continue
-			var w: Dictionary = game.trains.ways[t.way]; var s := clip(to.call(game.trains.at(w, maxf(t.s - t.l, 0.0), t.dir)), to.call(game.trains.at(w, minf(t.s, w.len), t.dir)), r); if s.size(): draw_line(c + s[0], c + s[1], Color(0.85, 0.30, 0.26), 3.6, true)
-	for e in game.traffic.edges:
-		var l := PackedVector2Array(); var last := Vector2.ZERO; var inl := false
-		for i in e.p.size():
-			var v: Vector2 = to.call(e.p[i])
-			if i: var s := clip(last, v, r); if s.size(): draw_line(c + s[0], c + s[1], Color(0.86, 0.83, 0.74) if e.major else Color(0.62, 0.60, 0.54), 5.0 if e.major else 2.6, true)
-			last = v
-	for i in range(1, game.path.size()): var s := clip(to.call(game.path[i - 1]), to.call(game.path[i]), r); if s.size(): draw_line(c + s[0], c + s[1], GOLD, 4.0, true)
-	for q in game.net.near(): var v: Vector2 = to.call(game.net.others[q[1]].at); draw_circle(c + v.limit_length(r - 3), 5.0, Color(0, 0, 0, 0.7)); draw_circle(c + v.limit_length(r - 3), 3.8, Color(0.95, 0.45, 0.75))
-	for m in game.marks(): var v: Vector2 = to.call(m[0]); draw_circle(c + v.limit_length(r - 3), 7, Color(0, 0, 0, 0.7)); draw_circle(c + v.limit_length(r - 3), 5.5, m[1])
-	var f := Vector2(sin(game.heading()), cos(game.heading())).rotated(yaw); var g := Vector2(f.y, -f.x); draw_colored_polygon(PackedVector2Array([c + f * 11, c - f * 7 + g * 7, c - f * 3, c - f * 7 - g * 7]), Color.WHITE)
-	draw_arc(c, r + 1, 0, TAU, 64, Color(GOLD, 0.9), 2.5, true); var nn := Vector2(0, -1).rotated(yaw) * (r + 1); draw_circle(c + nn, 10, Color(0.1, 0.09, 0.08)); text(f2, c + nn + Vector2(0, 6), "N", 15, CREAM, 1)
 func clip(a: Vector2, b: Vector2, r: float) -> Array:
 	var ia := a.length() < r; var ib := b.length() < r; if ia and ib: return [a, b]
 	var d := b - a; var A := d.dot(d); if A < 0.0001: return []
