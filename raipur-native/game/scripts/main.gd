@@ -44,7 +44,7 @@ func _ready() -> void:
 	carry = {}; if test.has("money"): money = float(test.money)
 	if test.has("menu"):
 		if test.has("server"): net.enter(); await get_tree().create_timer(2.0).timeout
-		for w in [menu.title, menu.pause, menu.jobs, menu.garage, menu.workshop.bind("auto"), menu.together, menu.talk, menu.online, menu.places, menu.division.bind(3), menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
+		for w in [menu.title, menu.pause, menu.jobs, menu.garage, menu.workshop.bind("auto"), menu.together, menu.talk, menu.player.bind(1, "तेज तोता 16"), menu.online, menu.places, menu.division.bind(3), menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
 		get_tree().quit()
 	if test.has("drive"): add_child(load("res://scripts/robot.gd").new())
 func waiting() -> void:

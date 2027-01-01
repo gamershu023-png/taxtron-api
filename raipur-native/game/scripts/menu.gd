@@ -35,10 +35,10 @@ func together() -> void:
 	wipe(); var n: Net = game.net
 	if not Net.on:
 		label("खुला संसार", 26); label("जो लोग अभी यही जगह वेबसाइट पर या ऐप में खेल रहे हैं, वे सड़क पर दिखेंगे और तुम उन्हें। नाम खेल खुद देता है, कोई लिखी बात या फ़ोटो नहीं जाती। इंटरनेट चाहिए।", 20)
-		button("अंदर आओ", func(): n.enter(); shut(), not n.can()); button("वापस", pause); return
+		button("अंदर आओ", func(): n.enter(); shut(), not n.can()); privacy(); button("वापस", pause); return
 	label("तुम्हारा नाम: " + (n.name_of(Net.nick) if n.live else "जुड़ रहे हैं..."), 24); label("कुल %d खिलाड़ी, पास में %d" % [maxi(1, n.total), n.near().size()])
 	button("कुछ बोलो", talk, not n.live)
-	for q in n.near().slice(0, 3): button("%s को छुपाओ" % q[2], func(): n.hide_one(q[1]); together())
+	for q in n.near().slice(0, 3): button(q[2], player.bind(q[1], q[2]))
 	button("बाहर निकलो", func(): n.leave(); shut()); button("वापस", pause)
 func online() -> void:
 	wipe(); var c: Cloud = game.cloud; if c.busy: label("रुको..."); return
@@ -54,6 +54,10 @@ func bring(s: String) -> void:
 	if await game.cloud.fetch(s): get_tree().paused = false; get_tree().reload_current_scene()      # starts again with the saved game, its hero and vehicles
 	else: online()
 func wait(f: Callable) -> void: wipe(); label("रुको..."); await f.call(); if visible: online()
+func player(i: int, who: String) -> void:
+	wipe(); label(who, 28); button("छुपाओ", func(): game.net.hide_one(i); together())
+	button("शिकायत भेजो", func(): OS.shell_open("mailto:bliss@belvoid.com?subject=" + "Chhattisgarh Grind: report a player".uri_encode() + "&body=" + ("Player: %s\nWhere: open world, %s\nTime: %s UTC\nWhat happened: " % [who, game.net.m.get("id", ""), Time.get_datetime_string_from_system(true, true)]).uri_encode())); label("मेल खुलेगा, भेजोगे तभी जाएगा।", 19); button("वापस", together)
+func privacy() -> void: button("प्राइवेसी", func(): OS.shell_open("https://belvoid.com/privacy#raipur-game"))
 func talk() -> void:
 	show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.35); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 10); box.add_child(g)
 	for i in game.net.web.shouts.size(): button(game.net.web.shouts[i], func(): shut(); game.net.shout(i)).reparent(g)
@@ -83,4 +87,4 @@ func workshop(k: String) -> void:
 func settings(ret: Callable) -> void:
 	wipe(); var n := {"low": "हल्का", "mid": "मध्यम", "high": "बढ़िया"}; button("ग्राफ़िक्स: " + n[Q.level], func(): Q.store("fixed", true); Q.set_level({"low": "mid", "mid": "high", "high": "low"}[Q.level]); settings(ret)); button("आवाज़: " + ("चालू" if game.sound.on else "बंद"), func(): game.sound.mute(game.sound.on); settings(ret)); button("समय बदलो", func(): game.next_time()); button("ऑनलाइन बचाओ", online); button("वापस", ret)
 func credits() -> void:
-	wipe(); label("यह खेल रायपुर (डीडी नगर, जयस्तंभ चौक, घड़ी चौक, तेलीबांधा तालाब, बूढ़ा तालाब, रेलवे स्टेशन) भिलाई (ग्लोब चौक, पावर हाउस) दुर्ग (बस स्टैंड, शिवनाथ नदी) बिलासपुर (नेहरू चौक और अरपा नदी) और बाकी 30 जिलों के मुख्य चौक के असली नक्शे पर बना है। घरों के सामने का रूप, रंग और ऊँचाई अंदाज़ से बनाई गई है।"); label(game.world.zone.credit, 17); label("Made with Godot Engine (MIT). Bodies: MakeHuman (CC0). Textures and skies: Poly Haven (CC0). Fonts: Mukta and Baloo 2 by Ek Type (OFL).", 17); button("वापस", title if not game.hud.visible or game.trips == 0 and game.clock == 0.0 else pause)
+	wipe(); label("यह खेल रायपुर (डीडी नगर, जयस्तंभ चौक, घड़ी चौक, तेलीबांधा तालाब, बूढ़ा तालाब, रेलवे स्टेशन) भिलाई (ग्लोब चौक, पावर हाउस) दुर्ग (बस स्टैंड, शिवनाथ नदी) बिलासपुर (नेहरू चौक और अरपा नदी) और बाकी 30 जिलों के मुख्य चौक के असली नक्शे पर बना है। घरों के सामने का रूप, रंग और ऊँचाई अंदाज़ से बनाई गई है।"); label(game.world.zone.credit, 17); label("Made with Godot Engine (MIT). Bodies: MakeHuman (CC0). Textures and skies: Poly Haven (CC0). Fonts: Mukta and Baloo 2 by Ek Type (OFL).", 17); privacy(); button("वापस", title if not game.hud.visible or game.trips == 0 and game.clock == 0.0 else pause)
