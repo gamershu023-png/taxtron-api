@@ -1,11 +1,11 @@
 # Google Play: texts and answers
 
-Checked against Google's pages on 26 December 2026. Pictures of the game, made on 27 December 2026 with the look of the app on a strong phone, are in `pictures/`; take them again when the look changes much.
+Checked against Google's pages on 26 December 2026 and again on 1 January 2027 (policies effective 9 December 2026). Pictures of the game, made on 27 December 2026 with the look of the app on a strong phone, are in `pictures/`; take them again when the look changes much.
 
 ## Store page
 
 - **App name** (30 at most): `Chhattisgarh Grind: Raipuriha` (29). Raghav's choice, 1 January 2027: Chhattisgarh Grind, subtitle Raipuriha. The website keeps the name रइपुरिहा
-- **Short description** (80 at most): `Drive real roads across Chhattisgarh: Raipur, Bhilai, Bastar, Surguja. Free.`
+- **Short description** (80 at most): `Drive real roads across Chhattisgarh, from Raipur and Bhilai to Bastar, by auto.` (80)
 - **Category**: Game, Racing. **Email**: bliss@belvoid.com. **Website**: https://belvoid.com/raipur
 - **Privacy policy**: https://belvoid.com/privacy#raipur-game
 - **Pictures**: `icon-512.png`, `feature-1024x500.png`, the six in `pictures/` (1920 x 1080)
@@ -27,11 +27,11 @@ Full description:
 > • Download a district and play without internet
 > • New places and features arrive by themselves
 >
-> Free. No ads, nothing to buy, no sign-up.
+> Coins are only for playing: they have no real value and can't be bought or paid out. No account is needed. Before you play with others you agree to short rules, and you can hide and report any player.
 >
 > Roads and building positions come from open map data (© OpenStreetMap contributors, Overture Maps). Building heights, colours, most shops, the shapes of waterfalls and the insides of temples are drawn from imagination. This is an independent game and is not connected with any government, temple, railway or company shown in it.
 
-"No ads" is true because the app leaves out the hoardings that name belvoid.com (`APP` in `src/geo.js`). Keep it so.
+No "free", "no ads", "best" or other price and rank words in any text or picture: Google's [store page advice](https://support.google.com/googleplay/android-developer/answer/13393723) rules them out. The answer "no ads" in the form is true because the app leaves out the hoardings that name belvoid.com (`APP` in `src/geo.js`). Keep it so.
 
 ## Forms in Play Console
 
@@ -51,9 +51,23 @@ Full description:
   - Name (a nickname; optional): for the online save and for playing with others.
   - App activity, other actions (coins, vehicles; optional): for the online save.
   - App interactions: daily totals of visits without any ID.
-  - Device or other IDs: a random number that counts three servers a week (optional).
+  - Device or other IDs: a random number that counts three servers a week (optional). The same answer covers the internet address, which two phones need to find each other and the server uses against flooding: purposes app functionality and fraud prevention, security.
+  - A report about a player (reason, the name seen, map, time; 90 days; optional): under App activity, other actions.
   - Shared with companies: no. Players see each other's data only when they choose to play together. Google Firebase and Vercel work for us as service providers.
   - Accounts: none can be made, so the rule on deleting accounts doesn't apply.
+
+## Player content (Google's rules for content from users)
+
+The only thing a player types that others see is a nickname, on a private server and on the same Wi-Fi. What Google asks for is there: rules to accept before the first time (belvoid.com/raipur/about#rules), Report and Hide beside every player, the maker of a server can remove anybody, four hides take somebody out of the open world, rude names never show (`src/names.js`), reports are read on the private page /numbers. Never add typed chat, voice or pictures without new checks.
+
+## What gets an account closed
+
+- A second developer account, or using this one for somebody whose account was closed.
+- Bought or swapped testers, installs, ratings or reviews, and rewards for them.
+- Wrong answers in the forms. Change the answer when the game changes.
+- Sending the same rejected version again. Fix everything first; three suspensions or one grave violation can end the account.
+- Logos, film songs or names of other companies made to look official.
+- The app opens our own site, which Google allows. Never let it open other sites full screen.
 
 ## Closed test (new personal accounts)
 

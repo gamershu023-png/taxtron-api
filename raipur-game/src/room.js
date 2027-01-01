@@ -70,7 +70,7 @@ class Line {
 export class Room {
   constructor({ tell, me, now, name, maps, who }) { Object.assign(this, { tell, me, now, name, maps, who }); this.friends = new Map(); this.lines = new Set(); this.on = false; this.status = ''; this.run = 0; setInterval(() => this.beat(), 33); addEventListener('visibilitychange', () => { if (!document.hidden) this.hot = performance.now(); }); }
   get count() { return this.on ? this.friends.size + 1 : 0; }
-  keep() { try { if (this.on) sessionStorage.sang = JSON.stringify({ l: !!this.lan, c: this.code, k: this.key || '', i: this.id, s: this.secret, x: !!this.shut, r: !!this.far, t: Date.now() }); else sessionStorage.removeItem('sang'); } catch { /* no storage: the room ends with the page */ } }
+  keep() { try { if (this.on) sessionStorage.sang = JSON.stringify({ l: !!this.lan, c: this.code, k: this.key || '', i: this.id, s: this.secret, x: !!this.shut, r: !!this.far, h: [...this.mute || []], t: Date.now() }); else sessionStorage.removeItem('sang'); } catch { /* no storage: the room ends with the page */ } }
   set(status) { this.status = status; this.tell('change'); }
   start(code, key, lan) { this.stop(); this.lan = !!lan; this.code = code; this.key = key; this.host = !!key; this.id ||= word(8); this.secret ||= word(16); this.on = true; this.hot = performance.now(); this.keep(); return ++this.run; }
 
@@ -134,8 +134,8 @@ export class Room {
   // ---------- messages ----------
   /** Name, hero and face of a friend, whatever was sent. */
   card(m) { return { n: this.name(m.n), g: m.g === 'f' ? 'f' : 'm', f: typeof m.f === 'string' && /^\d{7}$/.test(m.f) ? m.f : '' }; }
-  meet(id, c, l) { const old = this.friends.get(id), f = old || { id, s: null, at: 0 }; Object.assign(f, c, { face: openFace(c.f, c.g), l, look: (f.look || 0) + 1 }); this.friends.set(id, f); const same = (n) => n === this.me().n || [...this.friends.values()].some((o) => o !== f && o.n === n); if (same(f.n)) { let i = 2; while (same(`${c.n} ${i}`)) i++; f.n = `${c.n} ${i}`; } f.sent0 = c.n; if (!old) this.tell('in', f); return f; }
-  move(f, d) { const s = state(d, this.maps); if (!s) return; const t = performance.now(), o = f.s, late = t - s.t; if (o && s.t < o.t && o.t - s.t < 2000) return; /* overtaken by a newer one */
+  meet(id, c, l) { const old = this.friends.get(id), f = old || { id, s: null, at: 0, hid: !!this.mute?.has(id) }; Object.assign(f, c, { face: openFace(c.f, c.g), l, look: (f.look || 0) + 1 }); this.friends.set(id, f); const same = (n) => n === this.me().n || [...this.friends.values()].some((o) => o !== f && o.n === n); if (same(f.n)) { let i = 2; while (same(`${c.n} ${i}`)) i++; f.n = `${c.n} ${i}`; } f.sent0 = c.n; if (!old) this.tell('in', f); return f; }
+  move(f, d) { const s = state(d, this.maps); if (!s) return false; if (f.hid) return true; const t = performance.now(), o = f.s, late = t - s.t; if (o && s.t < o.t && o.t - s.t < 2000) return; /* overtaken by a newer one */
     // The quickest message of the last while tells how the two clocks differ; `lag` is the time even that one was on its way.
     const jump = f.off === undefined || (o && s.t < o.t) || late > f.off + 3000; f.off = jump ? late : Math.min(late, f.off + (t - f.at) * .02); f.lag = Math.min(180, ((this.host ? f.l?.rtt : this.link?.rtt) || 0) / 2 * (this.host || f.id === this.first ? 1 : 1.8)); f.acc = o && !jump && s.t > o.t && s.map === o.map ? Math.max(-14, Math.min(6, (s.v - o.v) / Math.max(.03, (s.t - o.t) / 1000))) : 0; /* how often news comes, for where() in friends.js */ const gap = o && !jump ? Math.min(2.5, (s.t - o.t) / 1000) : 0; if (gap > 0) f.gap = f.gap ? f.gap + (gap - f.gap) * .3 : gap; f.s = s; f.at = t; if (o?.map !== s.map || !o) this.tell('change'); }
   fromGuest(l, m) {
@@ -143,7 +143,7 @@ export class Room {
       const id = typeof m.i === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(m.i) ? m.i : null, s = typeof m.s === 'string' && m.s.length === 16 ? m.s : null, old = this.friends.get(id), no = m.v !== V ? 'old' : !id || !s || id === this.id || (old && old.secret !== s) ? 'bad' : this.out?.has(s) || (this.shut && !old) ? 'shut' : !old && this.friends.size >= MAX - 1 ? 'full' : null;
       if (no) { l.say({ k: 'no', why: no }); setTimeout(() => l.end(), 500); return; } if (old?.l && old.l !== l) { old.l.f = null; old.l.end(); } f = l.f = this.meet(id, this.card(m), l); f.secret = s; this.hot = performance.now(); this.roll(); return;
     } if (!f) return;
-    if (m.k === 's') { this.move(f, m.d); if (f.s) this.pass(f, m.d); } else if (m.k === 'me') { this.meet(f.id, this.card(m), l); this.roll(); } else if (m.k === 'y') this.heard(f, m.t); else if (m.k === 'bye') l.end();
+    if (m.k === 's') { if (this.move(f, m.d) !== false && (f.s || f.hid)) this.pass(f, m.d); } else if (m.k === 'me') { this.meet(f.id, this.card(m), l); this.roll(); } else if (m.k === 'y') this.heard(f, m.t); else if (m.k === 'bye') l.end();
   }
   fromHost(l, m) {
     if (m.k === 'no') { this.stop(); return this.set(['full', 'shut', 'old'].includes(m.why) ? m.why : 'none'); }
@@ -151,7 +151,7 @@ export class Room {
     if (m.k === 'end') { this.stop(); this.set('closed'); return; } if (m.k === 'out') { this.stop(); this.set('removed'); return; } if (m.k === 'brb') { this.away = true; if (l.cut) l.end(); return; }
     const f = this.friends.get(m.i); if (!f) return; if (m.k === 's') this.move(f, m.d); else if (m.k === 'y') this.heard(f, m.t);
   }
-  heard(f, t) { if (!Number.isInteger(t) || !SHOUTS[t] || performance.now() - (f.said || -9e9) < 700) return; f.said = performance.now(); f.shout = t; if (this.host) for (const o of this.friends.values()) if (o !== f) o.l?.say({ k: 'y', i: f.id, t }); this.tell('shout', f); }
+  heard(f, t) { if (!Number.isInteger(t) || !SHOUTS[t] || performance.now() - (f.said || -9e9) < 700) return; f.said = performance.now(); f.shout = t; if (this.host) for (const o of this.friends.values()) if (o !== f) o.l?.say({ k: 'y', i: f.id, t }); if (!f.hid) this.tell('shout', f); }
   /** The maker passes a position on: always to friends on the same map, once a second to the others. */
   pass(f, d) { const s = JSON.stringify({ k: 's', i: f.id, d }), t = performance.now(); for (const o of this.friends.values()) if (o !== f && o.l && (o.s?.map === d[0] || t - ((o.sent ||= {})[f.id] || 0) > 1000)) { (o.sent ||= {})[f.id] = t; o.l.quick(s); } }
   roll() { const l = [{ i: this.id, ...this.me() }, ...[...this.friends.values()].map((f) => ({ i: f.id, n: f.sent0, g: f.g, f: f.f }))]; for (const f of this.friends.values()) f.l?.say({ k: 'who', l }); this.tell('change'); }
@@ -171,10 +171,12 @@ export class Room {
   dress() { if (!this.on) return; if (this.host) this.roll(); else this.link?.say({ k: 'me', ...this.me() }); }
   shout(t) { if (!this.on) return; if (this.host) for (const f of this.friends.values()) f.l?.say({ k: 'y', i: this.id, t }); else this.link?.say({ k: 'y', t }); }
   remove(id) { const f = this.friends.get(id); if (!this.host || !f) return; (this.out ||= new Set()).add(f.secret); f.l.say({ k: 'out' }); setTimeout(() => f.l.end(), 300); this.door(true); }
+  /** Not to be seen or heard any more on this phone. Friends of the others still see the player. */
+  hide(id) { const f = this.friends.get(id); if (!f) return; (this.mute ||= new Set()).add(id); f.hid = true; f.s = null; this.keep(); this.tell('out', { ...f, quiet: true }); }
   /** The page is about to open another map; the room goes on there. */
   hop() { if (!this.on) return; this.keep(); if (this.host) for (const f of this.friends.values()) f.l?.say({ k: 'brb' }); }
   leave() { if (!this.on) return; if (this.host) { for (const f of this.friends.values()) f.l?.say({ k: 'end' }); ask({ do: 'close', code: this.code, key: this.key, keep: !this.lan }).catch(() => {}); } else this.link?.say({ k: 'bye' }); this.run++; this.busy = false; this.on = false; this.keep(); const l = [...this.lines]; setTimeout(() => l.forEach((x) => x.end()), 300); this.friends.clear(); this.out = null; this.link = null; this.set(''); }
   stop() { this.run++; this.busy = false; const was = this.on; this.on = false; this.link = null; for (const l of [...this.lines]) l.end(); for (const f of this.friends.values()) this.tell('out', { ...f, quiet: true }); this.friends.clear(); if (was) this.keep(); }
   /** Back in the room after the page opened another map (or was loaded again). */
-  resume() { let a = null; try { a = JSON.parse(sessionStorage.sang || 'null'); } catch { /* no storage */ } if (!a || !isCode(a.c) || Date.now() - a.t > 72e5) return false; this.id = a.i; this.secret = a.s; this.on = true; this.lan = !!a.l; this.far = !!a.r; if (a.k) this.open(a.l, { code: a.c, key: a.k, shut: a.x }); else { this.run++; this.code = a.c; this.host = false; this.hot = performance.now(); this.join(a.c, a.l, true); } return true; }
+  resume() { let a = null; try { a = JSON.parse(sessionStorage.sang || 'null'); } catch { /* no storage */ } if (!a || !isCode(a.c) || Date.now() - a.t > 72e5) return false; this.id = a.i; this.secret = a.s; this.on = true; this.lan = !!a.l; this.far = !!a.r; this.mute = new Set(Array.isArray(a.h) ? a.h : []); if (a.k) this.open(a.l, { code: a.c, key: a.k, shut: a.x }); else { this.run++; this.code = a.c; this.host = false; this.hot = performance.now(); this.join(a.c, a.l, true); } return true; }
 }

@@ -123,3 +123,5 @@ export const DISTRICTS = [['रइपुर जिला', 'Raipur district', ['
 export const DIVISIONS = [['रइपुर संभाग', 'Raipur division'], ['दुर्ग संभाग', 'Durg division'], ['बिलासपुर संभाग', 'Bilaspur division'], ['बस्तर संभाग', 'Bastar division'], ['सरगुजा संभाग', 'Surguja division']];
 const DIV = { 'Durg district': 1, 'Rajnandgaon district': 1, 'Balod district': 1, 'Bemetara district': 1, 'Mungeli district': 2, 'Bilaspur district': 2 };
 export const divOf = (d) => d[3] ?? DIV[d[1]] ?? 0;
+// In the Android app the two big shop chains carry a plain name: Google Play is strict about brand names and looks.
+if (typeof document !== 'undefined' && document.documentElement.classList.contains('app')) for (const [id, hi, en] of [['dmart', 'सुपर बजार', 'Super bazaar, DD Nagar side of Ring Road'], ['vishal1', 'कपड़ा बजार', 'Kapda bazaar, GE Road'], ['vishal2', 'कपड़ा बजार, पंडरी', 'Kapda bazaar, Pandri']]) for (const l of Object.values(REGIONS).map((r) => r.big)) for (const p of l || []) if (p[0] === id) { p[1] = hi; p[2] = en; }
