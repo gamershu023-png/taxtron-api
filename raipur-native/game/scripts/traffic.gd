@@ -1,7 +1,7 @@
 class_name Traffic extends Node3D
 ## Cars, autos, scooters and walkers that follow the real road graph, keep left, give way and appear only out of sight.
 var world: World; var people: People; var rng := RandomNumberGenerator.new(); var edges: Array = []; var at_node := {}; var nodes: Array = []
-var cars: Array = []; var walkers: Array = []; var mm := {}; var star := AStar3D.new(); var me := Vector3.ZERO; var me_v := Vector3.ZERO; var me_r := 1.2; var horn := false; var spots: Array = []; var dipped := false; var lights: Signals
+var cars: Array = []; var walkers: Array = []; var mm := {}; var star := Way.new(); var me := Vector3.ZERO; var me_v := Vector3.ZERO; var me_r := 1.2; var horn := false; var spots: Array = []; var dipped := false; var lights: Signals
 const TYPES := {"car": [2.3, 1.75, 11.0, 1.17], "auto": [1.76, 1.25, 8.5, 1.02], "bike": [1.26, 0.6, 11.0, 0.64], "scooter": [1.18, 0.6, 9.5, 0.62], "bus": [5.3, 2.5, 8.0, 2.95], "minibus": [3.55, 2.15, 8.5, 2.0]}   # wheelbase, width, speed, front axle
 const BIG := ["bus", "minibus"]                          # they keep to the main roads
 const NOSE := {"bus": 4.6, "minibus": 3.1}            # metres more in front and behind than a car needs
@@ -17,7 +17,7 @@ func setup(w: World, p: People) -> void:
 			pts.append(v); l.append(s)
 		var a := int(e.a); var b := int(e.b); var i := edges.size(); edges.append({"p": pts, "l": l, "len": s, "a": a, "b": b, "w": float(e.w), "ow": int(e.ow) == 1, "name": e.name, "major": e.w >= 6.0, "ring": int(e.ring) == 1, "fly": e.has("h")})
 		if pts.size() < 2 or a == b: continue
-		at_node.get_or_add(a, []).append([i, 1]); star.connect_points(a, b, not e.ow)
+		at_node.get_or_add(a, []).append([i, 1]); star.connect_points(a, b, not e.ow); star.wide(a, b, e.w)
 		if not e.ow: at_node.get_or_add(b, []).append([i, -1])
 		elif not at_node.has(b): at_node[b] = []
 	turn_back(float(w.zone.half)); if w.poles.size(): lights = Signals.new(); add_child(lights); lights.setup(self, w.poles)
@@ -179,7 +179,7 @@ func route(a: Vector3, b: Vector3, head := Vector3.ZERO) -> PackedVector3Array:
 		for db in [1, -1]:
 			if db < 0 and eb.ow: continue
 			var na: int = ea.b if da > 0 else ea.a; var nb: int = eb.a if db > 0 else eb.b; var ids := star.get_id_path(na, nb); if ids.is_empty(): continue
-			var c: float = (ea.len - ca[1] if da > 0 else ca[1]) + (cb[1] if db > 0 else eb.len - cb[1]); for i in ids.size() - 1: c += nodes[ids[i]].distance_to(nodes[ids[i + 1]])
+			var c: float = (ea.len - ca[1] if da > 0 else ca[1]) + (cb[1] if db > 0 else eb.len - cb[1]); for i in ids.size() - 1: c += star._compute_cost(ids[i], ids[i + 1])
 			if head != Vector3.ZERO and head.dot(point(ea, ca[1] + 1.0, 1, 0) - point(ea, ca[1] - 1.0, 1, 0)) * da < 0: c += 45.0
 			if c >= best: continue
 			best = c; out = piece(ea, ca[1], ea.len if da > 0 else 0.0)
@@ -196,3 +196,8 @@ func road_at(p: Vector3) -> String:
 		if e.name == null: continue
 		for i in e.p.size() - 1: var d := Geometry3D.get_closest_point_to_segment(p, e.p[i], e.p[i + 1]).distance_to(p); if d < bd: bd = d; nm = e.name
 	return nm
+## finds the way; lanes too narrow for two to pass count three times their length, so nobody is sent through one without need
+class Way extends AStar3D:
+	var slow := {}
+	func wide(a: int, b: int, w: float) -> void: var k := Vector2i(mini(a, b), maxi(a, b)); slow[k] = minf(slow.get(k, 9.0), 3.0 if w < 3.2 else 1.3 if w < 4.5 else 1.0)
+	func _compute_cost(a: int, b: int) -> float: return get_point_position(a).distance_to(get_point_position(b)) * slow.get(Vector2i(mini(a, b), maxi(a, b)), 1.0)

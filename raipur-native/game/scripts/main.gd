@@ -6,7 +6,7 @@ var playing := false:
 var photo := Photo.new(); var cam_yaw := 0.0; var cam_pitch := -0.16; var cam_pos := Vector3.ZERO; var cam_dist := 4.0; var look_idle := 9.0; var shake := 0.0; var orbit := 0.0
 var money := 0.0; var shown_money := 0.0; var hero := "budhru"; var owned: Array = ["auto"]; var trips := 0; var clock := 0.0; var order := ["day", "evening", "night", "day", "rain", "evening"]; var phase := 0
 var offers: Array = []; var job: Dictionary = {}; var job_time := -1.0; var path := PackedVector3Array(); var path_t := 0.0; var beams: Array = []; var fade := 0.0; var fade_to := 0.0; var fade_text := ""; var rng := RandomNumberGenerator.new(); var test := {}; var auto_t := 0.0; var still := 0.0; var slow := 0.0; var fps_t := 0.0; var last_v := Vector3.ZERO
-var trains: Trains; var crowd: Crowd; var extra := Extra.new(); var field: Airfield; var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
+var trains: Trains; var crowd: Crowd; var extra := Extra.new(); var field: Airfield; var story := Story.new(); var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
 const SAVE := "user://save.json"
 const PRICE := {"auto": 0, "scooter": 1500, "bike": 4000, "car": 12000}
 const TALK := ["भैया, ज़रा जल्दी चलो!", "आराम से चलाना, सामान है।", "मीटर से चलोगे ना?", "गोल चौक तो बहुत सुंदर हो गया है।", "आज बहुत धूप है भैया।", "बस यहीं पास में है।"]
@@ -15,7 +15,7 @@ func _ready() -> void:
 	for x in a: var p := x.trim_prefix("--").split("="); test[p[0]] = p[1] if p.size() > 1 else "1"
 	if not test.has("test"): test.erase("q")
 	cam = Camera3D.new(); add_child(cam); cam.near = 0.12; cam.far = 1500; cam.fov = 62; cam.position = Vector3(-30, 4, 34); cam.look_at(Vector3(0, 3, 0)); cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var layer := CanvasLayer.new(); add_child(layer); hud = Hud.new(); hud.game = self; hud.visible = false; layer.add_child(hud); menu = Menu.new(); menu.game = self; layer.add_child(menu); photo.game = self; layer.add_child(photo)
+	var layer := CanvasLayer.new(); add_child(layer); hud = Hud.new(); hud.game = self; hud.visible = false; layer.add_child(hud); story.game = self; layer.add_child(story); menu = Menu.new(); menu.game = self; layer.add_child(menu); photo.game = self; layer.add_child(photo)
 	if test.has("zone") and came == "": World.place = test.zone
 	elif not test.size() and FileAccess.file_exists(SAVE): var sv: Variant = read(SAVE); if sv is Dictionary and ResourceLoader.exists("res://data/%s/sdf.png" % sv.get("zone", "")): World.place = sv.zone
 	world = World.new(); add_child(world); var t0 := Time.get_ticks_msec(); world.progress.connect(menu.loading); await world.build()
@@ -45,6 +45,7 @@ func _ready() -> void:
 			r.reset_physics_interpolation(); me_walk.position = r.position; enter(r); cam_yaw = r.rotation.y + PI
 		arrive_in = ""; came = ""; print("arrived in ", World.place, " at ", me_walk.position); menu.hide(); play(); hud.say(world.zone.hi, zg.about, 4.0)
 		if carry.size() and ride: ride_on()
+		story.resume()
 	carry = {}; if test.has("money"): money = float(test.money)
 	if test.has("menu"):
 		if test.has("server"): net.enter(); await get_tree().create_timer(2.0).timeout
@@ -112,13 +113,15 @@ func offer() -> void:
 func ground(p: Vector3) -> float: var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, 1.4, p.z), Vector3(p.x, -2, p.z), 1)); return h.position.y if h and h.position.y < 0.6 else 0.15
 func marks() -> Array:
 	var o := []
-	if job.size(): o.append([job.to.p, Color(0.35, 0.85, 0.45)])
+	if story.on: o.append([story.target(), Color(1.0, 0.45, 0.75)])
+	elif job.size(): o.append([job.to.p, Color(0.35, 0.85, 0.45)])
 	elif extra.run.size(): o.append([extra.target(), Color(0.35, 0.85, 0.45)])
 	else: for f in offers: o.append([f.from.p, Hud.GOLD])
 	for x in gates: o.append([x.p, Color(0.3, 0.8, 1.0)])
 	if ride == null: for r in rides: o.append([r.global_position, Color(0.4, 0.7, 1.0)])
 	return o
 func work(dt: float) -> void:
+	if story.on: extra.moved(dt); story.run(dt); return
 	if ride is Flyer:
 		for i in 3: beams[i].visible = false
 		field.fly(dt); return
@@ -136,7 +139,7 @@ func work(dt: float) -> void:
 		if ride and d < 5.0 and absf(ride.speed) < 1.2: arrive()
 	path_t -= dt
 	if path_t < 0.0 and ride: path_t = 1.5; var g := aim(); path = traffic.route(me(), g, ride.global_basis.z)
-func aim() -> Vector3: return field.target() if ride is Flyer else job.to.p if job.size() else extra.target() if extra.run.size() else nearest()
+func aim() -> Vector3: return story.target() if story.on and story.place.has("p") else field.target() if ride is Flyer else job.to.p if job.size() else extra.target() if extra.run.size() else nearest()
 var sunk := 0.0; var help: bool = Q.setting("help", true) != false
 ## below this height one is in deep water; the sand of a river bed is no pond
 func pond() -> float: return -0.9 if world.zone.get("river") == null else -world.zone.river.deep - 1.3
@@ -228,7 +231,7 @@ func _process(dt: float) -> void:
 		for x in gates:
 			if ride == null: x.out = x.get("out", false) and x.p.distance_to(me()) > 9.0      # only somebody who drives up to it goes out
 			elif x.p.distance_to(me()) > 9.0: x.out = true
-			elif ride and not ride is Flyer and job.is_empty() and extra.run.is_empty() and me().distance_to(x.p) < 5.5 and absf(ride.speed) < 1.4 and x.get("out", false): travel(x)
+			elif ride and not ride is Flyer and not story.on and job.is_empty() and extra.run.is_empty() and me().distance_to(x.p) < 5.5 and absf(ride.speed) < 1.4 and x.get("out", false): travel(x)
 		if ride is Flyer: sunk = 0.0
 		elif me().y < pond() and world.low(me()) == 0.0 or maxf(absf(me().x), absf(me().z)) > float(world.zone.half) + 45.0: sunk += dt      # in a pond or off the map: after a moment back on the road
 		else: sunk = 0.0
@@ -238,6 +241,7 @@ func _process(dt: float) -> void:
 		if ride:
 			var dv := (ride.linear_velocity - last_v).length(); last_v = ride.linear_velocity
 			if dv > 2.2 and dt < 0.1: shake = clampf(dv * 0.05, 0, 0.4); sound.play("crash", clampf(-16 + dv * 2, -16, 0)); if job.size(): job.hits += 1
+			if dv > 2.2 and dt < 0.1 and story.on: story.bumped(1)
 	sound.engine(ride if playing else null, dt)
 	for r in rides:
 		if r.driver: var s: Transform3D = r.seat(false); r.driver.basis = s.basis; r.driver.pos = s.origin
@@ -251,6 +255,7 @@ func next_time() -> void:
 	phase = (phase + 1) % order.size(); fade_text = {"day": "सुबह", "evening": "शाम", "night": "रात", "rain": "बारिश"}[order[phase]]; fade_to = 1.0; await get_tree().create_timer(0.7).timeout; set_time(order[phase]); await get_tree().create_timer(0.5).timeout; fade_to = 0.0; ring_clock(-2.0)
 func camera(dt: float) -> void:
 	if photo.visible: photo.aim(cam); return
+	if story.talking and not menu.visible: story.shot(dt, cam); return
 	if not playing and not test.has("drive"):
 		orbit += dt * 0.045; var o: Array = zg.orbit; var oa: float = orbit if o.size() < 7 else o[5] + sin(orbit * 2.0) * o[6]; var c := Vector3(sin(oa) * o[0], o[3] + sin(orbit * 2) * 1.5, cos(oa) * o[1]).rotated(Vector3.UP, -o[2]); var fo: Array = zg.get("focus", [0, 0]); var fv := Vector3(fo[0], 0, fo[1]); cam.position = fv + c; cam.look_at(fv + Vector3(0, o[4], 0) + Vector3(c.z, 0, -c.x) * 0.15); cam.rotate_y(0.24); cam.fov = 60; return
 	if hud.look != Vector2.ZERO: cam_yaw -= hud.look.x * 0.0052; cam_pitch = clampf(cam_pitch - hud.look.y * 0.004, -0.9, 0.45); hud.look = Vector2.ZERO; look_idle = 0.0
@@ -282,7 +287,7 @@ func play() -> void: playing = true; note("playing"); hud.clear(); if trips == 0
 func save_game() -> void:
 	if test.size() and not test.has("keep"): return
 	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE); if f == null: return
-	var ok := f.store_string(JSON.stringify({"money": money, "hero": hero, "owned": owned, "trips": trips, "phase": phase, "zone": World.place, "v": 3, "x": extra.pack(), "cloud": cloud.pack()})); f.close(); if not ok: return
+	var ok := f.store_string(JSON.stringify({"money": money, "hero": hero, "owned": owned, "trips": trips, "phase": phase, "zone": World.place, "v": 3, "x": extra.pack(), "cloud": cloud.pack(), "story": story.pack()})); f.close(); if not ok: return
 	if FileAccess.file_exists(SAVE): DirAccess.rename_absolute(SAVE, SAVE + ".old")       # a phone that dies here still has one whole file
 	DirAccess.rename_absolute(SAVE + ".new", SAVE)
 func load_game() -> void:
@@ -294,6 +299,7 @@ func load_game() -> void:
 		for k in ["scooter", "bike", "car"]: if d.get("owned") is Array and k in d.owned: owned.append(k)
 		if d.get("x") is Dictionary: extra.unpack(d.x)
 		if d.get("cloud") is Dictionary: cloud.unpack(d.cloud)
+		if d.get("story") is Dictionary: story.unpack(d.story)
 		return
 static func read(f: String) -> Variant: # a file of this game, or null when it is missing or broken
 	if not FileAccess.file_exists(f): return null

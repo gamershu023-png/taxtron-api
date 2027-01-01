@@ -21,7 +21,7 @@ func _ready() -> void:
 		else: await c.remove(); print("gone ", c.code == "", Cloud.note, await c.fetch(kk), Cloud.note)
 	if g.test.has("net"): g.net.enter()                                            # --net=1 --server=ws://127.0.0.1:8123/?open=1
 func _physics_process(dt: float) -> void:
-	t += dt; frames += 1
+	t += dt; frames += 1; if g.test.has("story"): tale()
 	if t < 2.5: return
 	var r: Ride = g.ride
 	if r is Flyer: fly(r, dt)
@@ -53,6 +53,7 @@ func _physics_process(dt: float) -> void:
 		dodge_t -= dt
 		if back <= 0 and dodge_t > 0: r.steer = dodge; r.throttle = 0.5 if r.speed < 3.0 else 0.0
 		if back > 0: back -= dt; r.throttle = 0; r.brake = 1.0; r.steer = 0.0 if dodge_t > 0 else -r.steer
+	elif g.story.on and not g.story.talking: var to: Vector3 = g.story.target() - g.me(); g.cam_yaw = atan2(to.x, to.z) + PI; g.hud.stick = Vector2(0, -0.8); g.look_idle = 0.0
 	elif not g.test.has("way"): g.me_walk.move = Vector2(0, -1); g.hud.stick = Vector2(0, -0.8)
 	if frames % 60 == 0 and g.test.has("vv"): print("f", frames, " ", Time.get_ticks_msec())
 	if g.test.has("side"): g.cam_yaw = g.heading() + PI + float(g.test.side); g.look_idle = 0.0; g.cam_dist = 2.6
@@ -64,7 +65,7 @@ func _physics_process(dt: float) -> void:
 			if c.wait: lit.wait += dt
 			for q in (g.traffic.lights.by.get([c.e, c.dir], []) if o[0] == k else []): if o[1] < q.s and c.s >= q.s: var col: int = g.traffic.lights.state(q)[0]; lit[col] = lit.get(col, 0) + 1
 		if frames % 1200 == 0: print("lights ", lit)
-	log_t += dt; get_viewport().disable_3d = log_t < float(g.test.get("every", "6")) - 0.1 and not g.test.has("net")      # saves work between pictures
+	log_t += dt; get_viewport().disable_3d = log_t < float(g.test.get("every", "6")) - 0.1 and not g.test.has("net") and not (g.test.has("snap") and g.story.talking and frames % 40 > 30)      # saves work between pictures
 	if log_t > float(g.test.get("every", "6")):
 		log_t = 0.0; pics += 1; print("t=%.0f pos %.0f,%.0f y %.2f v %.1f km/h money %d cars %d walkers %d job %s draws %d tris %d" % [t, g.me().x, g.me().z, g.me().y, (r.speed if r else g.me_walk.velocity.length()) * 3.6, g.money, g.traffic.cars.size(), g.traffic.walkers.size(), g.job.size() > 0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/drive%d.jpg" % [g.test.get("out", "/tmp"), pics], 0.9)
@@ -78,7 +79,9 @@ func fly(r: Flyer, dt: float) -> void:
 	var f: Airfield = g.field; var to: Vector3 = f.target(); var k: int = f.step_; var turn_: Vector3 = Vector3(f.air.turn[0], 0, f.air.turn[1]); low = minf(low, r.position.y); high = maxf(high, r.position.y); far += r.position.distance_to(was); was = r.position
 	if side != k + 1.0: side = k + 1.0; print("step ", k, " t=%.0f at " % t, r.position.snapped(Vector3.ONE * 0.1), " v %.0f air %s" % [r.speed * 3.6, r.air])
 	if k == 0 and way.is_empty(): way = [turn_, to]
-	if k == 0: to = way[0]; if Vector2(to.x - r.position.x, to.z - r.position.z).length() < 9.0 and way.size() > 1: way.pop_front()
+	if k == 0:
+		to = way[0]
+		if Vector2(to.x - r.position.x, to.z - r.position.z).length() < 9.0 and way.size() > 1: way.pop_front()
 	elif not r.air and k == 1: var u: Vector2 = -f.u; var q := Vector2(r.position.x, r.position.z) - f.a; var c: Vector2 = f.a + f.u * (q.dot(f.u) - 40.0); to = Vector3(c.x, 0, c.y); u = u
 	elif k > f.rings.size() and r.air: var q := Vector2(r.position.x, r.position.z) - f.b; var c: Vector2 = f.b - f.u * (q.dot(-f.u) + 130.0); to = Vector3(c.x, 0, c.y)
 	elif k > f.rings.size(): r.steer = 0.0; r.throttle = 0.0; r.brake = 1.0; return
@@ -86,3 +89,28 @@ func fly(r: Flyer, dt: float) -> void:
 	if r.air: var e := to.y - r.position.y; r.throttle = 1.0 if e > 4.0 else 0.0; r.brake = 1.0 if e < -4.0 or k > f.rings.size() else 0.0
 	else: r.throttle = (1.0 if k == 1 and absf(off) < 0.25 else 0.5 if r.speed < 6.0 else 0.0); r.brake = 1.0 if k == 0 and r.speed > 8.0 else 0.0
 	if g.test.has("v") and frames % 120 == 0: print("fly t=%.0f " % t, r.position.snapped(Vector3.ONE * 0.1), " v %.0f off %.2f gas %.1f brake %.1f slip %.2f up %.2f grounded %d" % [r.speed * 3.6, off, r.throttle, r.brake, r.slip, r.global_basis.y.y, r.grounded])
+## --story=0 : plays one part of the story: drives to every goal, taps through the talks, takes the first answer
+var snaps := 0; var told := ""; var walked := 0
+func tale() -> void:
+	var s: Story = g.story; var k := "%s %d.%d %s on %s talk %s" % [World.place, s.part, s.step, s.now().do if s.on and s.step < s.PARTS[s.part].steps.size() else "-", s.on, s.talking]
+	if g.test.has("plan") and t > 2.6: plan(); g.test.erase("plan")
+	if k != told: told = k; print("tale t=%.0f " % t, k, " at ", g.me().snapped(Vector3.ONE * 0.1), " left %.0f score %d/%d money %d" % [s.left, s.score, s.scored, g.money])
+	if t > 3.0 and not s.on and not s.talking and walked == 0: walked = 1; s.begin(int(g.test.story))
+	if g.test.has("v") and frames % 300 == 0 and s.on and g.ride: print("at ", g.me().snapped(Vector3.ONE * 0.1), " v %.1f path %d to %s gas %.1f brake %.1f" % [g.ride.speed, g.path.size(), g.aim(), g.ride.throttle, g.ride.brake], near(g.ride))
+	if s.talking and g.test.has("snap"):                                            # --snap=1 : a picture of every line that is said
+		if frames % 40 == 31: s.shown = 999.0
+		if frames % 40 == 39: snaps += 1; RenderingServer.force_draw(); get_viewport().get_texture().get_image().save_jpg("%s/talk%02d.jpg" % [g.test.out, snaps], 0.9)
+	if s.talking and frames % 40 == 0:
+		if s.card.size(): print("card ", s.card.t, " ", s.card.s, " ", s.card.p); s.end(); walked = 2; return
+		s.shown = 999.0; if s.li >= s.lines.size() - 1 and s.asks.size(): s.choose(0)
+		else: s.tap(Vector2.ZERO)
+	if g.test.has("v") and frames % 600 == 0: print("foot ", g.me(), g.near_ride, g.rides.map(func(r): return [r.kind, r.global_position.snapped(Vector3.ONE * 0.1), r.freeze, r.brake, r.linear_velocity.length()]))
+	if s.on and not s.talking and s.now().do in ["walk", "plane"] and g.playing:
+		if g.ride and not g.ride is Flyer: g.ride.brake = 1.0; g.ride.throttle = 0.0; g.leave()
+		if s.now().do == "plane" and g.near_ride is Flyer: way = []; side = 0.0; g.enter(g.near_ride)
+## --plan=x_z,x_z,... : metres of road from one of these places to the next, and where one would stop
+func plan() -> void:
+	var was_: Vector3 = g.me()
+	for q in g.test.plan.split(","):
+		var sp: Dictionary = g.story.spot([float(q.split("_")[0]), float(q.split("_")[1])]); var p: PackedVector3Array = g.traffic.route(was_, sp.p); var l := 0.0; for i in p.size() - 1: l += p[i].distance_to(p[i + 1])
+		print("plan ", q, " stop ", sp.p.snapped(Vector3.ONE * 0.1), " road %.1f m wide, %.0f m" % [g.traffic.edges[g.traffic.closest(sp.p)[0]].w, l]); was_ = sp.p

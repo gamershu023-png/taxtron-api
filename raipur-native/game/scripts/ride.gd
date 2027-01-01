@@ -29,6 +29,7 @@ func _physics_process(dt: float) -> void:
 	var mu: float = k.grip * (1.0 - 0.28 * wet); var drive := 0.0; var stop := brake
 	if throttle > 0.0: drive = throttle * minf(k.power, k.power * 9.0 / maxf(absf(speed), 1.0) * 0.55) * clampf((k.top - speed) * 0.5, 0.0, 1.0)
 	elif brake > 0.0 and speed < 0.6: drive = -brake * k.power * 0.45 * clampf((3.5 + speed), 0.0, 1.0); stop = 0.0
+	if driver == null: drive = 0.0; stop = 1.0                                       # parked: the brake is on, nothing rolls away
 	for i in n:
 		var w: Dictionary = wheels[i]; var front: bool = w.at.z > 0; var o := to_global(w.at + Vector3(0, k.r + 0.22, 0)); var reach: float = k.r + 0.22 + SAG + 0.05; var q := PhysicsRayQueryParameters3D.create(o, o - up * reach, 1, [get_rid()]); var h := sp.intersect_ray(q); var d := reach; w.hit = not h.is_empty() and h.normal.y > 0.3
 		if w.hit:

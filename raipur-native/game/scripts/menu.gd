@@ -24,9 +24,9 @@ func go_back() -> void:
 	elif top: shut()
 	else: for i in range(box.get_child_count() - 1, -1, -1): var b := box.get_child(i) as Button; if b and not b.is_queued_for_deletion(): b.pressed.emit(); return
 func title() -> void:
-	show(); wipe(); front = true; head.add_theme_font_size_override("font_size", 66); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); if Cloud.note != "": label(Cloud.note, 24); Cloud.note = ""
+	show(); wipe(); front = true; head.add_theme_font_size_override("font_size", 66); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); button("कहानी" + ("   %d / %d" % [mini(game.story.open, Story.PARTS.size()), Story.PARTS.size()]), tale.bind(title)); if Cloud.note != "": label(Cloud.note, 24); Cloud.note = ""
 	button("खिलाड़ी: " + {"budhru": "बुधारू", "sukwaro": "सुकवारो"}[game.hero], func(): game.hero = "sukwaro" if game.hero == "budhru" else "budhru"; game.dress(); game.save_game(); title()); button("सेटिंग", settings.bind(title)); button("नक्शा और श्रेय", credits)
-func pause() -> void: game.playing = false; show(); wipe(); top = true; head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("फ़ोटो खींचो", func(): hide(); game.photo.start()); button("सब संग खेलो" + ("   •   %d" % maxi(1, game.net.total) if game.net.live else ""), together); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); 
+func pause() -> void: game.playing = false; show(); wipe(); top = true; head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("कहानी", tale.bind(pause)); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("फ़ोटो खींचो", func(): hide(); game.photo.start()); button("सब संग खेलो" + ("   •   %d" % maxi(1, game.net.total) if game.net.live else ""), together); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); 
 func places() -> void:
 	wipe(); label("कहाँ चलें?   पहले संभाग चुनो")
 	for i in World.DIVS.size():
@@ -72,6 +72,12 @@ func talk() -> void:
 	show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.35); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 10); box.add_child(g)
 	for i in game.net.web.shouts.size(): button(game.net.web.shouts[i], func(): shut(); game.net.shout(i)).reparent(g)
 	button("वापस", shut)
+func tale(ret: Callable) -> void:
+	wipe(); small(); var s: Story = game.story; label(Story.CHAPTER, 28); if s.on: button("कहानी रोको, खुला घूमो", func(): s.quit(); shut())
+	for i in Story.PARTS.size():
+		var p: Dictionary = Story.PARTS[i]; var n: int = s.stars[i] if i < s.stars.size() else 0
+		button("%d.  %s   %s" % [i + 1, p.name, "★".repeat(n) + "☆".repeat(3 - n) if n > 0 else "" if i <= s.open else "(बंद)"], func(): shut(); s.begin(i), i > s.open)
+	label("कहानी, लोग और जहाज़ काल्पनिक हैं।", 19); button("वापस", ret)
 func jobs() -> void:
 	wipe(); var x: Extra = game.extra; x.new_day(); label(x.rank_line(), 24, 900)
 	if x.run.size(): button("यह काम छोड़ो, सवारी ढूँढो", func(): x.stop_run(); shut())

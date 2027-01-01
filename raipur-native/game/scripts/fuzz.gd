@@ -2,7 +2,7 @@ extends Node
 ## Feeds broken data to everything that reads from outside: saved game, online copy, messages and positions of other players.
 ##   godot --headless --path . -- --test --keep --fuzz --zone=ddnagar      every "SCRIPT ERROR" in the output is a bug; the saved game of this computer is overwritten
 var g: Node; var r := RandomNumberGenerator.new()
-const KEYS := ["money", "hero", "owned", "trips", "phase", "zone", "x", "cloud", "up", "best", "day", "goals", "streak", "code", "doc", "sent", "c", "g", "own", "cols", "ups", "br", "so", "k", "i", "n", "l", "t", "on", "m", "why", "of", "auto", "car", "engine", "col"]
+const KEYS := ["money", "hero", "owned", "trips", "phase", "zone", "x", "cloud", "up", "best", "day", "goals", "streak", "code", "doc", "sent", "c", "g", "own", "cols", "ups", "br", "so", "k", "i", "n", "l", "t", "on", "m", "why", "of", "auto", "car", "engine", "col", "story", "open", "stars", "heart"]
 func thing(depth := 0) -> Variant:
 	match r.randi() % (10 if depth < 3 else 7):
 		0: return null

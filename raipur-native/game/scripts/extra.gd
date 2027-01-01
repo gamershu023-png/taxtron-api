@@ -33,6 +33,7 @@ func stop_run(say := "") -> void:
 	run = {}; track = []; game.path_t = 0.0; game.path = PackedVector3Array(); game.job_time = -1.0; if say != "": game.hud.say(say, "", 2.5)
 func target() -> Vector3: return run.pts[run.i].p
 func ready_for(what: String) -> String:
+	if game.story.on: return "कहानी चल रही है"
 	if game.ride == null or game.ride is Flyer: return "पहले गाड़ी में बैठो"
 	if game.job.size(): return "पहले सवारी को पहुँचाओ"
 	if what == "parcel" and game.ride.kind == "car": return "पार्सल ऑटो, स्कूटी या मोटरसाइकिल से"

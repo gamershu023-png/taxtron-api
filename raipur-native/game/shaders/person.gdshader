@@ -33,7 +33,7 @@ void fragment() {
 	int l = int(v_l.x); vec3 a; float ro = 0.85, sp = 0.25; vec3 back = vec3(0.0); float s = v_seed;
 	if (l == 0) {
 		vec4 t = texture(s_skin, UV); vec3 tone = mix(vec3(0.27, 0.140, 0.080), vec3(0.120, 0.056, 0.031), fract(s * 5.13));
-		if (fract(v_l.x) > 0.25) { a = vec3(t.r) * vec3(0.86, 0.80, 0.76); ro = 0.12; sp = 0.6; }
+		if (fract(v_l.x) > 0.25) { a = vec3(t.r * t.r) * vec3(1.0, 0.90, 0.82); ro = 0.30; sp = 0.30; }
 		else {
 			float st = step(0.2, v_st) * t.a, grey = step(0.5, v_c.g); a = tone * (t.r * 2.0); a *= mix(vec3(1.0), vec3(1.10, 0.92, 0.88), t.b * 0.5); a = mix(a, tone * vec3(1.05, 0.62, 0.60), t.b * 0.75);
 			a = mix(a, mix(vec3(0.016, 0.012, 0.010), vec3(0.45, 0.43, 0.40), grey), clamp(max(t.g, st) * 0.93, 0.0, 1.0)); ro = 0.52 + 0.2 * t.b * -1.0; sp = 0.4; back = vec3(0.10, 0.02, 0.01);
