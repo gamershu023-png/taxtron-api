@@ -10,6 +10,7 @@ func setup(g: Node) -> void:
 	var f: Array = air.fly; stand = Vector3(f[0], 0.3, f[1]); plane = g.add_ride("plane", stand, f[2]); plane.field = self
 	ring = MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 11.0; tm.outer_radius = 12.0; tm.rings = 40; tm.ring_segments = 8; ring.mesh = tm; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(1.0, 0.72, 0.16); ring.material_override = m; ring.visible = false; ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(ring)
 	beacon = g.beam(); beacon.visible = false; for q in air.rings: rings.append(Vector3(q[0], q[1], q[2]))
+	var land := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(9000, 9000); pm.subdivide_width = 7; pm.subdivide_depth = 7; land.mesh = pm; var lm := ShaderMaterial.new(); lm.shader = load("res://shaders/fields.gdshader"); land.material_override = lm; land.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; land.position.y = -0.8; add_child(land)      # the country beyond the map
 	# the passenger aircraft
 	big = Node3D.new(); add_child(big); for l in 2: var x := Ride.part(big, g.world.kit.turbo[l], Color.WHITE); x.visibility_range_end = [170.0, 0.0][l]; x.visibility_range_begin = [0.0, 170.0][l]
 	for sx in [-4.05, 4.05]: var q := Node3D.new(); q.position = Vector3(sx, 3.77, 5.02); big.add_child(q); Ride.part(q, g.world.kit.turbo_prop[0], Color.WHITE); props.append(q)
