@@ -14,3 +14,7 @@
 - Pictures at eye height for day, evening, night and rain: nothing floating, no flicker between surfaces, no stretched textures.
 - Robot drives with auto, scooter, bike and car finish a fare, no tipping over.
 - Draws and triangles per level: low under 450 and 0.7 M, medium under 800 and 1.3 M, high under 1,100 and 2.6 M.
+
+## Places without a roundabout
+
+Leave out `ring` in `zones.json` and give `widths` per road class. `bake_city.py` then sets crossings and signals where the map has them, compound walls (`walls`), name boards (`board` in `signs.json`), and a `clock` or `skywalk` if the zone has one. Each zone has its own sign sheet (`signs_<zone>.webp`) and a `game` entry with start, parked vehicles, the turn of the menu camera and the way to the next place.

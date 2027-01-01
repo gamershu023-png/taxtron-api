@@ -14,7 +14,7 @@ func _ready() -> void:
 	if not test.has("test"): test.erase("q")
 	cam = Camera3D.new(); add_child(cam); cam.near = 0.12; cam.far = 1500; cam.fov = 62; cam.position = Vector3(-30, 4, 34); cam.look_at(Vector3(0, 3, 0)); cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var layer := CanvasLayer.new(); add_child(layer); hud = Hud.new(); hud.game = self; hud.visible = false; layer.add_child(hud); menu = Menu.new(); menu.game = self; layer.add_child(menu)
-	if test.has("zone"): World.place = test.zone
+	if test.has("zone") and arrive_in == "": World.place = test.zone
 	elif not test.size() and FileAccess.file_exists(SAVE): var sv: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE)); if sv is Dictionary and ResourceLoader.exists("res://data/%s/sdf.png" % sv.get("zone", "")): World.place = sv.zone
 	world = World.new(); add_child(world); var t0 := Time.get_ticks_msec(); world.progress.connect(menu.loading); await world.build()
 	people = People.new(); add_child(people); people.setup(world); print("loaded in ", Time.get_ticks_msec() - t0, " ms")
@@ -27,7 +27,7 @@ func _ready() -> void:
 	set_time(order[phase]); hud.visible = true; menu.title()
 	if arrive_in != "":
 		for r in rides: if r.kind == arrive_in: r.position = gate.p + Vector3(0, 0.7, 0) + Vector3(sin(gate.yaw), 0, cos(gate.yaw)) * 12.0; r.rotation.y = gate.yaw; r.reset_physics_interpolation(); me_walk.position = r.position; enter(r); cam_yaw = gate.yaw + PI
-		arrive_in = ""; menu.hide(); play(); hud.say(world.zone.hi, zg.about, 4.0)
+		arrive_in = ""; print("arrived in ", World.place, " at ", gate.p); menu.hide(); play(); hud.say(world.zone.hi, zg.about, 4.0)
 	if test.has("menu"):
 		for w in [menu.title, menu.pause, menu.garage, menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
 		get_tree().quit()
@@ -75,7 +75,12 @@ func place(p: Vector3) -> String:
 	var dr := ["उत्तर", "पूर्व", "दक्षिण", "पश्चिम"]; var a := int(round(atan2(p.x, -p.z) / (PI / 2))) % 4; return zg.town + " " + dr[(a + 4) % 4]
 func offer() -> void:
 	while offers.size() < 3:
-		var f := roadside(me(), 30, 260); var q := people.add(["didi", "dada", "chhotu", "bhaiya", "dadi", "chacha", "sukwaro"][rng.randi() % 7], rng); q.clip = "idle"; q.pos = f.stand; var dd: Vector3 = f.p - f.stand; q.yaw = atan2(dd.x, dd.z); q.pos.y = ground(f.stand); offers.append({"from": f, "q": q})
+		var f := roadside(me(), 30, 260)
+		for _k in 8:                                                               # near by road, not just near: a divider can lie between
+			var w := way_len(me(), f.p, ride.global_basis.z if ride else Vector3.ZERO)
+			if w > 15.0 and w < 420.0: break
+			f = roadside(me(), 30, 260)
+		var q := people.add(["didi", "dada", "chhotu", "bhaiya", "dadi", "chacha", "sukwaro"][rng.randi() % 7], rng); q.clip = "idle"; q.pos = f.stand; var dd: Vector3 = f.p - f.stand; q.yaw = atan2(dd.x, dd.z); q.pos.y = ground(f.stand); offers.append({"from": f, "q": q})
 func ground(p: Vector3) -> float: var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, 1.4, p.z), Vector3(p.x, -2, p.z), 1)); return h.position.y if h and h.position.y < 0.6 else 0.15
 func marks() -> Array:
 	var o := []
@@ -98,12 +103,19 @@ func work(dt: float) -> void:
 		if ride and d < 5.0 and absf(ride.speed) < 1.2: arrive()
 	path_t -= dt
 	if path_t < 0.0 and ride: path_t = 1.5; var g := job.to.p as Vector3 if job.size() else nearest(); path = traffic.route(me(), g, ride.global_basis.z)
+func way_len(a: Vector3, b: Vector3, head := Vector3.ZERO) -> float:
+	var w := traffic.route(a, b, head); var l := 0.0 if w.size() > 1 else 1e6
+	for i in range(1, w.size()): l += w[i].distance_to(w[i - 1])
+	return l
+var near_f: Dictionary = {}; var near_t := 0
 func nearest() -> Vector3:
-	var b := me(); var bd := 1e9
-	for f in offers: var d := me().distance_to(f.from.p); if d < bd: bd = d; b = f.from.p
+	if near_f in offers and Time.get_ticks_msec() < near_t: return near_f.from.p
+	var b := me(); var bd := 1e9; near_t = Time.get_ticks_msec() + 1400
+	for f in offers: var d := way_len(me(), f.from.p, ride.global_basis.z if ride else Vector3.ZERO) - (40.0 if f == near_f else 0.0); if d < bd: bd = d; b = f.from.p; near_f = f
 	return b
 func board(f: Dictionary) -> void:
-	offers.erase(f); var to := roadside(me(), 180, 620); var way := traffic.route(f.from.p, to.p); var l := 0.0
+	offers.erase(f); var to := roadside(me(), 180, 620); for _k in 6: if way_len(f.from.p, to.p) > 9e5: to = roadside(me(), 180, 620)
+	var way := traffic.route(f.from.p, to.p); var l := 0.0
 	for i in range(1, way.size()): l += way[i].distance_to(way[i - 1])
 	l = maxf(l, me().distance_to(to.p)); job = {"to": to, "q": f.q, "t": 0.0, "limit": 22.0 + l / 5.2, "pay": 20.0 + l * 0.085, "rough": 0.0, "hits": 0}; ride.fare = f.q; f.q.clip = "sit" if ride.kind in ["auto", "car"] else "pillion"; f.q.use_basis = true; path_t = 0.0
 	hud.say(to.name + " चलो", TALK[rng.randi() % TALK.size()], 3.5); sound.play("tap")
@@ -150,7 +162,7 @@ func next_time() -> void:
 	phase = (phase + 1) % order.size(); fade_text = {"day": "सुबह", "evening": "शाम", "night": "रात", "rain": "बारिश"}[order[phase]]; fade_to = 1.0; await get_tree().create_timer(0.7).timeout; set_time(order[phase]); await get_tree().create_timer(0.5).timeout; fade_to = 0.0; ring_clock(-2.0)
 func camera(dt: float) -> void:
 	if not playing and not test.has("drive"):
-		orbit += dt * 0.045; var o: Array = zg.orbit; var c := Vector3(sin(orbit) * o[0], o[3] + sin(orbit * 2) * 1.5, cos(orbit) * o[1]).rotated(Vector3.UP, -o[2]); cam.position = c; cam.look_at(Vector3(0, o[4], 0) + Vector3(c.z, 0, -c.x) * 0.15); cam.fov = 60; return
+		orbit += dt * 0.045; var o: Array = zg.orbit; var c := Vector3(sin(orbit) * o[0], o[3] + sin(orbit * 2) * 1.5, cos(orbit) * o[1]).rotated(Vector3.UP, -o[2]); cam.position = c; cam.look_at(Vector3(0, o[4], 0) + Vector3(c.z, 0, -c.x) * 0.15); cam.rotate_y(0.24); cam.fov = 60; return
 	if hud.look != Vector2.ZERO: cam_yaw -= hud.look.x * 0.0052; cam_pitch = clampf(cam_pitch - hud.look.y * 0.004, -0.9, 0.45); hud.look = Vector2.ZERO; look_idle = 0.0
 	look_idle += dt; var tgt := me(); var h := 1.5; var dist := 3.4; var fov := 62.0
 	if ride:

@@ -1,6 +1,6 @@
-# Raipuriha, native Android game
+# Chhattisgarh Grind: Raipuriha, native Android game
 
-A from-scratch Android game in Godot 4.8 (no browser inside). First area: DD Nagar around Gol Chowk, 1.04 x 1.04 km, on real OpenStreetMap roads. The browser game in `raipur-game/` and its Android wrapper are separate; nothing here changes them.
+A from-scratch Android game in Godot 4.8 (no browser inside). Two places so far, each 1.04 x 1.04 km on real OpenStreetMap roads: DD Nagar around Gol Chowk, and Ghadi Chowk with Shastri Chowk. A blue light on the main road (or the pause menu) leads from one to the other. The browser game in `raipur-game/` and its Android wrapper are separate; nothing here changes them.
 
 | Folder | What |
 |---|---|
