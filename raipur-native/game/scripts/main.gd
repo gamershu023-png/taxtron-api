@@ -220,7 +220,8 @@ func _process(dt: float) -> void:
 	for r in rides:
 		if r.driver: var s: Transform3D = r.seat(false); r.driver.basis = s.basis; r.driver.pos = s.origin
 		if r.fare: var s: Transform3D = r.seat(true); r.fare.basis = s.basis; r.fare.pos = s.origin
-	traffic.step(minf(dt, 0.05)); camera(dt); traffic.draw(cam.position)
+	traffic.step(minf(dt, 0.05)); if ride and playing and traffic.lights and traffic.lights.jumped(ride.global_position, ride.linear_velocity): var f := minf(money, 20.0); money -= f; hud.say("लाल बत्ती!", "चालान ₹%d" % int(f) if f > 0.0 else "अगली बार रुकना", 2.0); sound.play("tap")
+	camera(dt); traffic.draw(cam.position)
 	if crowd: crowd.step(dt, me())
 	if trains: trains.step(minf(dt, 0.05), me()); trains.draw(cam.position)
 	people.draw(dt, cam.position); watch(dt)

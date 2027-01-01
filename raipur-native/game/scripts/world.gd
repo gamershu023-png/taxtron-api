@@ -91,7 +91,7 @@ func items() -> void:
 			for i in c:
 				var b := i * 20; var t := Transform3D(Basis(Vector3.UP, atan2(buf[b + 2], buf[b + 10])), Vector3(buf[b + 3], buf[b + 7], buf[b + 11]))
 				if k.begins_with("shop_"): shops.append([t, k])
-				else: bumps.append([k, t])
+				else: bumps.append([k, t]); if k == "signal": poles.append(t)
 		var parts := [buf]
 		if reach.get(k, "") == "p" and ms.size() > 1:                              # smaller squares: the engine measures the distance to the middle of a group
 			var by := {}
@@ -154,7 +154,7 @@ func solids() -> void:
 func low(p: Vector3) -> float:
 	if zone.get("dip") == null: return 0.0
 	var d: Array = zone.dip; var k := clampf((d[3] - Vector2(p.x - d[0], p.z - d[1]).length()) / (d[3] - d[2]), 0.0, 1.0); return -d[4] * k * k * (3.0 - 2.0 * k)
-var hands: Array = []
+var hands: Array = []; var poles: Array = []
 ## the town clock: four dials that show Indian time
 func clock_hands() -> void:
 	if zone.clock == null: return

@@ -10,6 +10,7 @@ func _ready() -> void:
 	if o.has("line"):
 		var names: Array = pp.info.people.keys(); var ck: Array = o.line.split("+")
 		for i in names.size() * ck.size(): var q := pp.add(names[i % names.size()], rng); q.pos = Vector3(-49.0 + (i % names.size()) * 0.95, 0.0, 1.0 - (i / names.size()) * 1.5); q.yaw = float(o.get("yaw", "0.3")); q.clip = ck[i / names.size()]; q.frame = float(o.get("f", "6")); q.lodmin = int(o.get("lod", "0"))
+	var tr: Traffic = null; if o.has("traffic"): tr = Traffic.new(); get_parent().add_child(tr); tr.setup(get_parent().world, pp)     # --traffic=12 : seconds of traffic before each picture
 	for t in o.time.split(","):
 		get_parent().world.light(t)
 		for s in o.shots.split(","):
@@ -17,6 +18,10 @@ func _ready() -> void:
 			if get_parent().trains: for i in int(float(o.get("skip", "4")) * 10.0): get_parent().trains.step(0.1, c.position)
 			if get_parent().crowd: for i in 8: get_parent().crowd.step(0.1, c.position)
 			if get_parent().trains: get_parent().trains.draw(c.position)
+			if tr:
+				tr.me = c.position - c.basis.z * -6.0; tr.me_r = -2.0
+				for i in int(float(o.traffic) * 30.0): tr.step(1.0 / 30.0)
+				tr.draw(c.position)
 			pp.draw(0.0, c.position)
 			for i in 3: await get_tree().process_frame
 			await RenderingServer.frame_post_draw

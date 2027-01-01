@@ -1,6 +1,7 @@
 extends Node
 ## Test driver:  -- --test --drive=auto --secs=40 --time=day --out=/tmp   drives to fares by itself and reports what happened.
 var g: Node; var t := 0.0; var log_t := 0.0; var pics := 0; var stuck := 0.0; var back := 0.0; var far := 0.0; var was := Vector3.ZERO; var low := 9.0; var high := -9.0; var flips := 0; var side := 0.0; var dodge := 0.0; var dodge_t := 0.0; var frames := 0; var way: Array = []
+var lit := {"wait": 0.0}
 func _ready() -> void:
 	g = get_parent(); get_viewport().disable_3d = true; await get_tree().process_frame; g.menu.hide(); g.play(); if g.test.get("time", "") != "": g.set_time(g.test.time)
 	var k: String = g.test.drive; if k != "walk": var r: Ride = g.rides[0]; if k != "auto": r = g.add_ride(k, Vector3(g.zg.rides[1][0], 0.8, g.zg.rides[1][1]), g.zg.rides[1][2])
@@ -55,6 +56,12 @@ func _physics_process(dt: float) -> void:
 	if g.test.has("side"): g.cam_yaw = g.heading() + PI + float(g.test.side); g.look_idle = 0.0; g.cam_dist = 2.6
 	if g.test.has("go") and t > float(g.test.go): g.test.erase("go"); print("travel"); if World.place == g.test.zone: g.travel()
 	if g.test.has("net") and frames % 300 == 0: print("net ", g.net.live, " ", g.net.total, " me ", g.me().snapped(Vector3.ONE * 0.1), g.net.others.values().map(func(o): return [o.name, o.kind, o.at.snapped(Vector3.ONE * 0.1), snappedf(o.h, 0.1), o.here]))
+	if g.test.has("lights") and g.traffic.lights:                                 # --lights=1 : who crosses on red, who waits
+		for c in g.traffic.cars:
+			var k: int = c.e * 2 + (c.dir + 1) / 2; var o: Array = c.get("seen", [k, c.s]); c.seen = [k, c.s]
+			if c.wait: lit.wait += dt
+			for q in (g.traffic.lights.by.get([c.e, c.dir], []) if o[0] == k else []): if o[1] < q.s and c.s >= q.s: var col: int = g.traffic.lights.state(q)[0]; lit[col] = lit.get(col, 0) + 1
+		if frames % 1200 == 0: print("lights ", lit)
 	log_t += dt; get_viewport().disable_3d = log_t < float(g.test.get("every", "6")) - 0.1 and not g.test.has("net")      # saves work between pictures
 	if log_t > float(g.test.get("every", "6")):
 		log_t = 0.0; pics += 1; print("t=%.0f pos %.0f,%.0f y %.2f v %.1f km/h money %d cars %d walkers %d job %s draws %d tris %d" % [t, g.me().x, g.me().z, g.me().y, (r.speed if r else g.me_walk.velocity.length()) * 3.6, g.money, g.traffic.cars.size(), g.traffic.walkers.size(), g.job.size() > 0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])

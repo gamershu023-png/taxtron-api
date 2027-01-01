@@ -29,6 +29,10 @@ A from-scratch Android game in Godot 4.8 (no browser inside). All 33 districts o
 
 Robot: `--work=parcel` or `--work=lap` with `--drive=...`.
 
+## Traffic lights
+
+`scripts/signals.gd`. Lights stand only where the map has them (Ghadi Chowk, Jaistambh Chowk, Bilaspur). Each finds the lane under its arm; lights within 68 m of each other are one junction and take turns (15 s green, 3 s amber, 2 s all red). Traffic waits behind the line, the seconds count down over the lamp, and a player who drives over on red pays ₹20. Check with `--lights=1`: it counts who crossed on which colour. `--shots=... --traffic=20` takes pictures with traffic in them.
+
 ## Together with the browser game
 
 Both need the internet and both are off until the player turns them on. Nothing else in the game uses the network.

@@ -1,7 +1,7 @@
 class_name Traffic extends Node3D
 ## Cars, autos, scooters and walkers that follow the real road graph, keep left, give way and appear only out of sight.
 var world: World; var people: People; var rng := RandomNumberGenerator.new(); var edges: Array = []; var at_node := {}; var nodes: Array = []
-var cars: Array = []; var walkers: Array = []; var mm := {}; var star := AStar3D.new(); var me := Vector3.ZERO; var me_v := Vector3.ZERO; var me_r := 1.2; var horn := false; var spots: Array = []; var dipped := false
+var cars: Array = []; var walkers: Array = []; var mm := {}; var star := AStar3D.new(); var me := Vector3.ZERO; var me_v := Vector3.ZERO; var me_r := 1.2; var horn := false; var spots: Array = []; var dipped := false; var lights: Signals
 const TYPES := {"car": [2.3, 1.75, 11.0, 1.17], "auto": [1.76, 1.25, 8.5, 1.02], "bike": [1.26, 0.6, 11.0, 0.64], "scooter": [1.18, 0.6, 9.5, 0.62], "bus": [5.3, 2.5, 8.0, 2.95], "minibus": [3.55, 2.15, 8.5, 2.0]}   # wheelbase, width, speed, front axle
 const BIG := ["bus", "minibus"]                          # they keep to the main roads
 const NOSE := {"bus": 4.6, "minibus": 3.1}            # metres more in front and behind than a car needs
@@ -20,7 +20,7 @@ func setup(w: World, p: People) -> void:
 		at_node.get_or_add(a, []).append([i, 1]); star.connect_points(a, b, not e.ow)
 		if not e.ow: at_node.get_or_add(b, []).append([i, -1])
 		elif not at_node.has(b): at_node[b] = []
-	turn_back(float(w.zone.half))
+	turn_back(float(w.zone.half)); if w.poles.size(): lights = Signals.new(); add_child(lights); lights.setup(self, w.poles)
 	var pm := PlaneMesh.new(); var bm := ShaderMaterial.new(); bm.shader = load("res://shaders/blob.gdshader"); pm.material = bm; pm.size = Vector2.ONE; blobs = pool(pm, 60)
 	for k in TYPES:
 		var l := [pool(w.kit[k + "_body"][0] if w.kit.has(k + "_body") else w.kit[k][0], 10), pool(w.kit[k][1 if w.kit[k].size() > 1 else 0], 30)]
@@ -66,6 +66,7 @@ func drop(a: Dictionary) -> void:
 	if a.has("body"): a.body.queue_free(); for r in a.riders: people.all.erase(r[0])
 	else: people.all.erase(a.q)
 func step(dt: float) -> void:
+	if lights: lights.tick(dt)
 	var q: Dictionary = Q.q; var first := cars.is_empty() and walkers.is_empty()
 	for _i in (40 if first else 1):
 		if cars.size() < q.cars: spawn(cars, false, first)
@@ -83,15 +84,18 @@ func drive(c: Dictionary, dt: float) -> void:
 		var f: Dictionary = edges[c.e_next[0]]; var t: Vector3 = (point(f, 4.0, c.e_next[1], 0) - point(f, 0, c.e_next[1], 0)).normalized(); var turn: float = 1.0 - c.h.dot(t); if turn > 0.12 or f.ring: want = minf(want, lerpf(7.0, 2.8, clampf(turn, 0, 1)) + maxf(0.0, left - 4.0) * 0.45)
 	if e.ring: want = minf(want, 6.0)
 	# look ahead: anyone in the way?
-	var half: float = TYPES[c.k][1] * 0.5; var room := 99.0
+	var half: float = TYPES[c.k][1] * 0.5; var room := 99.0; c.wait = false
+	if lights:
+		var g := lights.stop(c.e, c.dir, c.s, c.v); if g > 90.0 and c.e_next != null and c.e_next.size() and left < 30.0: g = lights.stop(c.e_next[0], c.e_next[1], 0.0, c.v, left)
+		if g < 30.0: want = minf(want, maxf(0.0, (g - 0.8 - NOSE.get(c.k, 0.0) * 0.3) * 0.7)); c.wait = g < 6.0
 	if c.free <= 0.0:
 		for o in cars:
 			if o == c: continue
 			var v: Vector3 = o.f.lerp(o.r, 0.5) - c.f; var al: float = v.dot(c.h); if al < -0.3 or al > (16.0 if not c.k in BIG else 24.0) or absf(v.y) > 2.8: continue
-			if absf(v.dot(Vector3(c.h.z, 0, -c.h.x))) < half + TYPES[o.k][1] * 0.5 + 0.35 and (c.h.dot(o.h) > -0.4 or al < 5.0): room = minf(room, al - TYPES[o.k][0] * 0.5 - 1.2 - NOSE.get(o.k, 0.0) * 0.5 - NOSE.get(c.k, 0.0) * 0.45)
+			if absf(v.dot(Vector3(c.h.z, 0, -c.h.x))) < half + TYPES[o.k][1] * 0.5 + 0.35 and (c.h.dot(o.h) > -0.4 or al < 5.0): room = minf(room, al - TYPES[o.k][0] * 0.5 - 1.2 - NOSE.get(o.k, 0.0) * 0.5 - NOSE.get(c.k, 0.0) * 0.45); if o.get("wait", false) and al < 9.0 + NOSE.get(o.k, 0.0): c.wait = true
 	var vm: Vector3 = me - c.f; var am: float = vm.dot(c.h); if am > -0.5 and am < 18.0 and absf(vm.y) < 2.8 and absf(vm.dot(Vector3(c.h.z, 0, -c.h.x))) < half + me_r * 0.6 + 0.4: room = minf(room, am - me_r - 1.0 - NOSE.get(c.k, 0.0) * 0.45)
 	if room < 30.0: want = minf(want, maxf(0.0, room * 0.75))
-	c.v = move_toward(c.v, want, dt * (2.4 if want > c.v else 7.0)); c.stuck = c.stuck + dt if c.v < 0.3 else 0.0; c.free -= dt; if c.stuck > 5.0 + c.var: c.free = 2.5; c.stuck = 0.0
+	c.v = move_toward(c.v, want, dt * (2.4 if want > c.v else 7.0)); c.stuck = c.stuck + dt if c.v < 0.3 and not c.wait else 0.0; c.free -= dt; if c.stuck > 5.0 + c.var: c.free = 2.5; c.stuck = 0.0
 	c.s += c.v * dt
 	if c.s >= e.len:
 		if c.e_next == null: next(c)

@@ -91,7 +91,7 @@ def signal():
     m = M(); m.lathe([(.16, 0), (.16, .3), (.075, .36), (.06, 5.6), (0, 5.62)], 10, (0, 0, 0), 'e0b020', 'paint'); m.tube([(0, 5.3, 0), (0, 5.62, .8), (0, 5.7, 3.6)], .045, 7, '6f7478')
     def head(c, r=None):
         h = M(); h.box((0, 0, 0), (.36, 1.05, .2), '1c1d1f', 'paint', bev=.03); h.box((0, 0, -.11), (.56, 1.25, .02), '232527', 'paint')
-        for i, col in enumerate(('e02418', 'e09a18', '18c05a')): h.lathe([(.125, .105), (0, .12)], 12, (0, .33 - .33 * i, 0), col, 'light' if i == 0 else 'paint', 2 if i == 0 else 0, R=rotm(PI / 2)); h.lathe([(.145, .1), (.145, .24)], 12, (0, .33 - .33 * i, 0), '1c1d1f', 'paint', R=rotm(PI / 2))
+        for i, col in enumerate(('3a0d0a', '3a280a', '0a3018')): h.lathe([(.125, .105), (0, .12)], 12, (0, .33 - .33 * i, 0), col, 'paint', R=rotm(PI / 2)); h.lathe([(.145, .1), (.145, .24)], 12, (0, .33 - .33 * i, 0), '1c1d1f', 'paint', R=rotm(PI / 2))
         m.add(h, c, r)
     head((0, 5.1, 3.5), rotm(0, -PI / 2)); head((0, 3.1, .15), rotm(0, -PI / 2)); return m
 def nameboard():
