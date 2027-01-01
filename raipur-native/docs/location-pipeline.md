@@ -30,3 +30,12 @@ A zone with a `rail` block in `zones.json` also runs `bake_rail.py`. It needs th
 - `axis`: direction of the platforms. `dip`: centre, inner and outer radius and depth of a road under the tracks. `shed`: from where to where roofs stand. `boards`: where name boards stand. `court`: the paved yard in front (from, to along the building; from, to away from it).
 - `zone.json` then holds `rail.ways` (a line for each track that trains use), `rail.crowd` and `rail.clock`.
 - Test a walk or a drive along given points: `-- --test --zone=station --drive=walk --from=x_y_z_yaw --way=x_z,x_z`.
+
+## Temples, water tanks, ghats
+
+`zones.json` can name buildings that must not look like houses. `bake_temple.py` takes them out of the row of houses and builds them on the same plot, with the front towards the nearest road.
+
+- `temples`: `[x, z]` or `[x, z, "mandir_b"]` (white). A plot too small for a porch gets a wayside shrine.
+- `tanks`: overhead water tanks. `ghats`: `[x, z, length]`, stone steps at the nearest bank of a pond.
+
+Place and plot are map data (names from OpenStreetMap and Overture places; where the name's point lies beside a house, the nearest house is used). The form of every temple is a general one of the region and not a copy, and no deity is shown.

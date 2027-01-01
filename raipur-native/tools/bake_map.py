@@ -101,7 +101,8 @@ for i, h in enumerate(houses):
     c = max(polys(c, 0) or [Polygon()], key=lambda v: v.area).simplify(.3)
     h['g'] = shapely.geometry.polygon.orient(Polygon(c.exterior), 1) if not c.is_empty else c
 houses = [h for h in houses if h['g'].area > 10 and h['g'].centroid.within(WIDE)]
-tree = STRtree([h['g'] for h in houses]); SOLID = unary_union([h['g'] for h in houses]); shapely.prepare(SOLID)
+exec(compile((HERE / 'bake_temple.py').read_text(), 'bake_temple.py', 'exec')); TEMPLE1()
+tree = STRtree([h['g'] for h in houses]); SOLID = unary_union([h['g'] for h in houses] + [t[0] for t in TEMPLES]); shapely.prepare(SOLID)
 mainedge = unary_union([r['g'] for r in ground if r['major']]); shapely.prepare(mainedge)
 alledge = unary_union([r['g'] for r in ground]); shapely.prepare(asphalt)
 
@@ -418,6 +419,7 @@ def wire(p0, p1, sag):
     n = 7; wires.append([(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - sag * 4 * t * (1 - t), p0[2] + (p1[2] - p0[2]) * t) for t in np.linspace(0, 1, n)])
 wires = []
 if 'rail' in Z: RAIL2()
+if TEMPLES or TANKS: TEMPLE2()
 def along(g, step, start=0):
     s = start
     while s < g.length:
