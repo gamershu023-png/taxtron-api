@@ -151,7 +151,9 @@ for i, h in enumerate(houses):
 houses = [h for h in houses if h['g'].area > 10 and h['g'].centroid.within(WIDE)]
 exec(compile((HERE / 'bake_temple.py').read_text(), 'bake_temple.py', 'exec')); TEMPLE1()
 if 'bus' in Z: BUS1()
-tree = STRtree([h['g'] for h in houses]); SOLID = unary_union([h['g'] for h in houses] + [t[0] for t in TEMPLES]); shapely.prepare(SOLID)
+RMP = []; LIT = globals().get('LIT', [])
+if 'modern' in Z: exec(compile((HERE / 'bake_modern.py').read_text(), 'bake_modern.py', 'exec'))
+tree = STRtree([h['g'] for h in houses]); SOLID = unary_union([h['g'] for h in houses] + [t[0] for t in TEMPLES] + RMP); shapely.prepare(SOLID)
 mainedge = unary_union([r['g'] for r in ground if r['major']]); shapely.prepare(mainedge)
 alledge = unary_union([r['g'] for r in ground]); shapely.prepare(asphalt)
 
@@ -246,7 +248,7 @@ for s in real:
     if s.get('zone', ZONE) != ZONE: s.pop('board'); s.pop('at')                       # a sheet can serve several towns
 stat = dict(shops=0, floors={})
 for hi, h in enumerate(houses):
-    g = h['g']; c = g.centroid; P = (c.x, c.y); E = edges(g); b = h['b']; R = random.Random(hi * 7919 + 5 + SEED)
+    g = h['g']; c = g.centroid; P = (c.x, c.y); E = edges(g); b = h['b']; R = random.Random(hi * 7919 + 5 + SEED); mod = MSTYLE(hi, h) if 'modern' in Z else None
     known = next((f for x, z, f in Z.get('floors', []) if g.contains(Point(x, z))), None); deckpark = any(g.contains(Point(q)) for q in Z.get('parkade', []))
     dm = g.distance(mainedge); da = g.distance(asphalt); big = g.area
     shop = bool(b.get('shop')) or dm < Z.get('shop', [14, 9])[0] and da < Z.get('shop', [14, 9])[1] and big > 30 and R.random() < (.92 if dm < 9 else .6) or (da < 2.2 and big > 30 and R.random() < .10)
@@ -269,6 +271,7 @@ for hi, h in enumerate(houses):
         np_ = r.interpolate(0) if False else shapely.shortest_line(near, r).coords[-1]; d = np.array(np_) - m; l = np.linalg.norm(d) or 1
         return (o @ d / l) * 1.0 + min(L, 12) * .045 - l * .012
     F = max(range(len(E)), key=lambda i: score(E[i])); h['front'] = F
+    if mod: MODERN(hi, h, E, F, mod); continue
     wins = R.choice(['win_grille', 'win_slide', 'win_grille', 'win_wood']); wtint = trim if R.random() < .6 else hx('e8e4da'); chh = R.random() < .8
     for i, (a, q) in enumerate(E):
         L = float(np.linalg.norm(q - a)); d = (q - a) / L; o = outward(a, q); yaw = math.atan2(o[0], o[1]); m = (a + q) / 2
@@ -501,6 +504,8 @@ if 'bazaar' in Z: BAZAAR2()
 if 'fields' in Z: exec(compile((HERE / 'bake_fields.py').read_text(), 'bake_fields.py', 'exec')); GURU(); FIELDS()       # farmland round a town
 if 'bus' in Z: BUS2()
 if TEMPLES or TANKS: TEMPLE2()
+if 'rammandir' in Z: RAM()
+if 'modern' in Z: LIGHTS()
 if 'stadium' in Z: STADIUM()
 def along(g, step, start=0):
     s = start
@@ -534,6 +539,8 @@ for ri, r in enumerate(ground):
 if 'river' in Z: claim(SPAN); RIVER2()
 if 'ghat' in Z: GHAT2()
 SPOT = []
+VERGE = main.buffer(Z['verge']).buffer(.3 - Z['verge']) if 'verge' in Z else None
+if VERGE is not None: shapely.prepare(VERGE)
 for ri, r in enumerate(ground):                                              # trees and things beside the roads
     if r['ring'] or not r['g'].intersects(AREA): continue
     R = random.Random(ri + 999)
@@ -554,6 +561,7 @@ for ri, r in enumerate(ground):                                              # t
                 k = R.choices(['bike', 'scooter', 'auto', 'car', 'thela_fruit', 'thela_veg', 'gumti', 'bench', 'bin', 'chairs', 'sacks', 'barricade', 'cow', ''], [7, 6, 1.5, 1.6, 1.5, 1.5, 1.1, .7, 1, .8, .6, .5, .5, 3])[0]
                 rad = {'car': 1.0, 'auto': .8, 'gumti': 1.3, 'thela_fruit': .9, 'thela_veg': .9, 'cow': .8}.get(k, .45)
                 q = at(1.1 if k not in ('car', 'gumti') else 1.5, rad) if k else None
+                if q is not None and VERGE is not None and VERGE.contains(Point(q)): q = None     # the strip between a main road and its side road stays clear
                 if q is not None:
                     turn = yaw if k in ('bike', 'scooter', 'thela_fruit', 'thela_veg', 'gumti', 'bench', 'bin') else math.atan2(t[0] * -sd, t[1] * -sd)
                     nrep = R.randint(1, 4) if k in ('bike', 'scooter') else 1; claim(Point(q).buffer(rad))
@@ -645,7 +653,8 @@ for k, x, y, z, yaw, *_ in items:
             px, pz = (x + math.sin(yaw) * o_, z + math.cos(yaw) * o_) if KIT[k] in ('lamp_arm', 'lamp_egg') else (x + math.cos(yaw) * o_, z - math.sin(yaw) * o_); i, j = int((px + H) * k4), int((pz + H) * k4)
             if 0 <= i < n4 and 0 <= j < n4: pool[j, i] += 1
 for x, z, w in globals().get('LIT', []):                                        # lights under platform roofs
-    i, j = int((x + H) * k4), int((z + H) * k4); pool[j, i] += w if 0 <= i < n4 and 0 <= j < n4 else 0
+    i, j = int((x + H) * k4), int((z + H) * k4)
+    if 0 <= i < n4 and 0 <= j < n4: pool[j, i] += w
 pool = np.clip(gaussian_filter(pool, 4.2 * k4) * 2 * math.pi * (4.2 * k4) ** 2 * .8, 0, 1)
 Image.fromarray((np.dstack([np.maximum(gr, wild * .75), pav, np.clip(.5 + noise * .22, 0, 1), pool]) * 255).clip(0, 255).astype('u1')).save(OUT / 'cover.png', optimize=True)
 

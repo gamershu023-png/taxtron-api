@@ -23,6 +23,7 @@ void fragment() {
 	else if (v_l == 19) { ro = 0.88; nk = 0.0; }
 	else if (v_l == 20) { ro = 0.22; sp = 0.6; nk = 0.0; me = 0.1; }
 	else if (v_l == 21) { ro = 0.05; sp = 0.75; nk = 0.0; }
+	if (v_cus.x > 90.0) e += a * vec3(1.0, 0.70, 0.38) * g_night * 0.30 * smoothstep(40.0, 4.0, v_w.y) * (0.55 + 0.45 * v_ao);      // a landmark with flood lights
 	e += a * vec3(1.0, 0.74, 0.42) * g_night * texture(s_cover, (v_w.xz + HALF) / (2.0 * HALF)).a * smoothstep(8.5, 1.5, v_w.y) * 1.3 * v_ao;
 	ALBEDO = a * mix(0.55, 1.0, v_ao); NORMAL_MAP = nk > 0.0 ? unpack_n(nr, 1.0) * 0.5 + 0.5 : vec3(0.5, 0.5, 1.0); NORMAL_MAP_DEPTH = nk; ROUGHNESS = ro; METALLIC = me; SPECULAR = sp; EMISSION = e; AO = v_ao; AO_LIGHT_AFFECT = 0.25;
 }

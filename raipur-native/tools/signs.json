@@ -3434,6 +3434,195 @@
 "fg": "#fff6d8",
 "board": 1
 }
+],
+"vip": [
+{
+"en": "Shree Ram Mandir",
+"hi": "श्री राम मंदिर",
+"bg": "#8a2a10",
+"fg": "#ffe2a8",
+"at": [
+-75,
+-71
+],
+"board": 1
+},
+{
+"en": "VIP Chowk",
+"hi": "वीआईपी चौक",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+-100,
+-262
+],
+"board": 1
+},
+{
+"en": "GE Road",
+"hi": "जीई रोड",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+-330,
+-245
+],
+"board": 1
+},
+{
+"en": "VIP Road",
+"hi": "वीआईपी रोड",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+150,
+210
+],
+"board": 1
+},
+{
+"en": "Labhandi",
+"hi": "लाभांडी",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+330,
+-262
+],
+"board": 1
+},
+{
+"en": "Chandrakhuri City Mall",
+"hi": "चंदखुरी सिटी मॉल",
+"bg": "#14161a",
+"fg": "#ffcf33"
+},
+{
+"en": "Mahamaya Bazaar",
+"hi": "महामाया बाज़ार",
+"bg": "#8a1a2c",
+"fg": "#ffffff"
+},
+{
+"en": "Rajim Mela Hall",
+"hi": "राजिम मेला हॉल",
+"bg": "#5a2f1b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Hotel Sonakhan",
+"hi": "होटल सोनाखान",
+"bg": "#1b1b1d",
+"fg": "#e8c060"
+},
+{
+"en": "Shivnath Club",
+"hi": "शिवनाथ क्लब",
+"bg": "#0f4d58",
+"fg": "#ffffff"
+},
+{
+"en": "Mahanadi Tower",
+"hi": "महानदी टावर",
+"bg": "#16407f",
+"fg": "#ffffff"
+},
+{
+"en": "Hasdeo Hypermart",
+"hi": "हसदेव हाइपरमार्ट",
+"bg": "#c8371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Hotel Chitrangada",
+"hi": "होटल चित्रांगदा",
+"bg": "#6b0f2a",
+"fg": "#ffe2a8"
+},
+{
+"en": "Arpa Motors",
+"hi": "अर्पा मोटर्स",
+"bg": "#0b3f8a",
+"fg": "#ffffff",
+"biz": 1
+},
+{
+"en": "Tandula Automobiles",
+"hi": "तांदुला ऑटोमोबाइल",
+"bg": "#b01818",
+"fg": "#ffffff",
+"biz": 1
+},
+{
+"en": "Kharun Furniture House",
+"hi": "खारुन फर्नीचर हाउस",
+"bg": "#5a3a1e",
+"fg": "#ffe9c0",
+"biz": 1
+},
+{
+"en": "Sondur Tiles",
+"hi": "सोंदूर टाइल्स",
+"bg": "#2f5f4a",
+"fg": "#ffffff",
+"biz": 1
+},
+{
+"en": "Hotel Maikal Inn",
+"hi": "होटल मैकल इन",
+"bg": "#2a1a4a",
+"fg": "#f0d080",
+"biz": 1
+},
+{
+"en": "Pairi Residency",
+"hi": "पैरी रेसीडेंसी",
+"bg": "#123a4a",
+"fg": "#ffffff",
+"biz": 1
+},
+{
+"en": "Jonk Business Park",
+"hi": "जोंक बिज़नेस पार्क",
+"bg": "#20303a",
+"fg": "#bfe0ff",
+"biz": 1
+},
+{
+"en": "Madku Studio",
+"hi": "मदकू स्टूडियो",
+"bg": "#3a3a3a",
+"fg": "#ffffff",
+"biz": 1
+},
+{
+"en": "Karma Banquet",
+"hi": "करमा बैंक्वेट",
+"bg": "#8a1a5c",
+"fg": "#ffe2f0",
+"biz": 1
+},
+{
+"en": "Surhi Cafe",
+"hi": "सुरही कैफे",
+"bg": "#1f5b3a",
+"fg": "#ffffff",
+"biz": 1
+},
+{
+"en": "Kosa Silk House",
+"hi": "कोसा सिल्क हाउस",
+"bg": "#7a1f2b",
+"fg": "#ffd9a0",
+"biz": 1
+},
+{
+"en": "Rautai Electronics",
+"hi": "रउताई इलेक्ट्रॉनिक्स",
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"biz": 1
+}
 ]
 }
 }
