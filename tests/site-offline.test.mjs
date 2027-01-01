@@ -195,8 +195,12 @@ for (const key of ["gantt", "guard", "pdf"]) for (const type of ["mp4", "jpg", "
 }
 for (const price of ["$149", "$249", "$449"]) assert.ok(OUTPUTS["launch-videos/index.html"].includes(`<td>${price}</td>`), price);
 assert.match(OUTPUTS["launch-videos/index.html"], /the voice is computer made/);
-// Until Razorpay approves international cards (USD_OPEN in site-products.mjs), both dollar products say so near the prices.
-for (const f of ["pdf-repair/index.html", "launch-videos/index.html"]) {
+// Razorpay declined international payments on 1 January 2027: launch videos can only be paid from India until USD_OPEN is true.
+for (const [f, text] of [["launch-videos/index.html", "For now, we can only take payments from India"], ["launch-videos/index.html", "We can't take payments from outside India right now"], ["launch-videos/terms.html", "We can't take payments from outside India right now"]]) {
+  assert.equal(OUTPUTS[f].includes(text), !USD_OPEN, f + " says who can pay");
+}
+// While USD_OPEN is false (site-products.mjs), PDF repair says so near the prices.
+for (const f of ["pdf-repair/index.html"]) {
   assert.equal(OUTPUTS[f].includes("Payments in US dollars aren't open yet"), !USD_OPEN, f + " tells the truth about dollar payments");
   assert.equal(OUTPUTS[f].includes("We can't take payments in US dollars yet"), !USD_OPEN, f + " answers how to pay");
 }
