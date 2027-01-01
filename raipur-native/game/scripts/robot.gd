@@ -12,7 +12,8 @@ func _physics_process(dt: float) -> void:
 	if t < 2.5: return
 	var r: Ride = g.ride
 	if r:
-		low = minf(low, r.position.y); high = maxf(high, r.position.y); if r.global_basis.y.y < 0.6: flips += 1
+		low = minf(low, r.position.y); high = maxf(high, r.position.y); if r.global_basis.y.y < 0.6:
+			flips += 1; if flips % 60 == 1: print("tipped at t=%.1f " % t, r.position, " v %.1f " % r.speed, near(r))
 		far += r.position.distance_to(was); was = r.position; var goal: Vector3 = g.job.to.p if g.job.size() else g.nearest(); var tgt := goal; var p: PackedVector3Array = g.path; var bi := -1; var bd := 1e9
 		for i in p.size(): var d := p[i].distance_to(r.position); if d < bd: bd = d; bi = i
 		if p.size() > 1 and goal.distance_to(r.position) > 9:

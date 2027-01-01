@@ -2,7 +2,7 @@ class_name World extends Node3D
 ## Loads one baked zone: walls, ground, 100,000 kit parts as instances, wires, water, light and weather.
 signal progress(part: float, what: String)
 const KITDIR := "res://data/kit/"
-const PLACES := {"ddnagar": "गोल चौक, डीडी नगर", "jaistambh": "जयस्तंभ चौक", "ghadi": "घड़ी चौक"}
+const PLACES := {"ddnagar": "गोल चौक, डीडी नगर", "jaistambh": "जयस्तंभ चौक", "ghadi": "घड़ी चौक", "telibandha": "तेलीबांधा तालाब"}
 static var place := "ddnagar"            # which baked zone is shown
 var dir := "res://data/%s/" % place
 var zone: Dictionary
@@ -19,8 +19,8 @@ var ranged: Array = []             # [node, class, lod] whose draw distance foll
 var time := "evening"
 var rain: GPUParticles3D
 ## how far each kind is drawn: s small, m middle, l large, x always
-const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["chowkframe", "frameboard", "sky_bay", "sky_deck", "sky_roof", "sky_col", "signal", "tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"]}
-const CASTS := ["jaistambh", "chowkframe", "frameboard", "clock", "sky_bay", "sky_deck", "sky_roof", "sky_col", "cwall_b", "cwall_c", "cwall_a", "park_bay", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
+const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["lamp_egg", "stall_a", "stall_b", "stall_c", "letters", "gdome", "nishan", "jetty", "boat_a", "boat_b", "boat_c", "chowkframe", "frameboard", "sky_bay", "sky_deck", "sky_roof", "sky_col", "signal", "tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"]}
+const CASTS := ["lamp_egg", "prail", "stall_a", "stall_b", "stall_c", "table", "letters", "gdome", "nishan", "jetty", "jaistambh", "chowkframe", "frameboard", "clock", "sky_bay", "sky_deck", "sky_roof", "sky_col", "cwall_b", "cwall_c", "cwall_a", "park_bay", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
 var reach := {}; var keep: Array = []
 
 func shader(file: String) -> Shader:
@@ -36,7 +36,7 @@ func materials() -> void:
 	var t := "res://data/tex/"; var sur := {"s_alb": load(t + "surf_albedo.webp"), "s_nr": load(t + "surf_nr.webp"), "s_sign": load(t + zone.game.signs + ".webp"), "s_goods": load(t + "goods.webp"), "s_cover": load(dir + "cover.png")}
 	mats.g = mat("kit.gdshader", sur); mats.shell = mat("shell.gdshader", sur)
 	mats.ground = mat("ground.gdshader", sur.merged({"s_sdf": load(dir + "sdf.png"), "s_shade": load(dir + "shade.png"), "s_cover": load(dir + "cover.png"), "half_size": float(zone.half)}))
-	mats.leaf = mat("leaf.gdshader", {"s_leaf": load(t + "leaf.png"), "s_leafn": load(t + "leaf_n.webp")}); mats.wire = mat("wire.gdshader"); mats.water = mat("water.gdshader")
+	mats.leaf = mat("leaf.gdshader", {"s_leaf": load(t + "leaf.png"), "s_leafn": load(t + "leaf_n.webp"), "s_cover": load(dir + "cover.png")}); mats.wire = mat("wire.gdshader"); mats.water = mat("water.gdshader")
 	for p in ["exterior_aircon_unit", "plastic_monobloc_chair_01", "plastic_crate_02", "small_lpg_tank", "cardboard_box_01", "standing_chalkboard_01"]: mats[p] = mat("prop.gdshader", {"s_tex": load(KITDIR + p + ".webp")})
 func requality() -> void:
 	for k in mats: mats[k].shader = shader(mats[k].get_meta("file"))
@@ -71,7 +71,7 @@ static func faces(v: PackedVector3Array, ix: PackedInt32Array) -> PackedVector3A
 	for j in ix.size(): t[j] = v[ix[j]]
 	return t
 ## things one can bump into: radius and height, or a box
-const SOLID := {"cwall_a": [3.0, 1.9, 0.3], "cwall_b": [3.0, 1.8, 0.3], "cwall_c": [3.0, 1.9, 0.3], "nameboard": [2.6, 2.7, 0.2], "signal": [0.14, 3.0], "tree_neem": [0.24, 3.0], "tree_peepal": [0.45, 3.0], "tree_ashoka": [0.16, 3.0], "tree_gulmohar": [0.22, 3.0], "tree_small": [0.10, 2.0], "palm": [0.22, 3.0], "pole": [0.16, 3.0], "lamp_tall": [0.14, 3.0], "mast": [0.12, 3.0], "car": [1.55, 1.3, 3.5], "auto": [1.2, 1.5, 2.4], "bike": [0.5, 1.0, 1.7], "scooter": [0.5, 1.0, 1.6], "gumti": [1.7, 2.2, 1.4], "thela_fruit": [0.95, 1.2, 1.7], "thela_veg": [0.95, 1.2, 1.7], "bench": [1.5, 0.6, 0.5], "bin": [0.3, 1.0], "cow": [0.6, 1.3, 1.9], "transformer": [1.6, 2.5, 1.0], "barricade": [1.5, 1.0, 0.4], "handpump": [0.2, 1.2], "gate": [0.0, 0.0], "fence": [1.5, 1.1, 0.12], "bricks": [1.4, 0.5, 0.5], "bust": [1.2, 2.5, 1.2]}
+const SOLID := {"lamp_egg": [0.14, 3.0], "table": [0.45, 0.8], "nishan": [1.3, 3.0, 1.3], "cwall_a": [3.0, 1.9, 0.3], "cwall_b": [3.0, 1.8, 0.3], "cwall_c": [3.0, 1.9, 0.3], "nameboard": [2.6, 2.7, 0.2], "signal": [0.14, 3.0], "tree_neem": [0.24, 3.0], "tree_peepal": [0.45, 3.0], "tree_ashoka": [0.16, 3.0], "tree_gulmohar": [0.22, 3.0], "tree_small": [0.10, 2.0], "palm": [0.22, 3.0], "pole": [0.16, 3.0], "lamp_tall": [0.14, 3.0], "mast": [0.12, 3.0], "car": [1.55, 1.3, 3.5], "auto": [1.2, 1.5, 2.4], "bike": [0.5, 1.0, 1.7], "scooter": [0.5, 1.0, 1.6], "gumti": [1.7, 2.2, 1.4], "thela_fruit": [0.95, 1.2, 1.7], "thela_veg": [0.95, 1.2, 1.7], "bench": [1.5, 0.6, 0.5], "bin": [0.3, 1.0], "cow": [0.6, 1.3, 1.9], "transformer": [1.6, 2.5, 1.0], "barricade": [1.5, 1.0, 0.4], "handpump": [0.2, 1.2], "gate": [0.0, 0.0], "fence": [1.5, 1.1, 0.12], "bricks": [1.4, 0.5, 0.5], "bust": [1.2, 2.5, 1.2]}
 var ground_faces: Array = []; var bumps: Array = []; var shops: Array = []
 func items() -> void:
 	for c in REACH:
@@ -165,6 +165,21 @@ func flood(on: bool) -> void:
 	var g: Array = zone.game.get("flood", [])
 	if floods.is_empty(): for p in g: var o := OmniLight3D.new(); o.position = Vector3(p[0], p[1], p[2]); o.omni_range = p[3]; o.light_color = Color(1, 0.80, 0.55); o.light_energy = p[4]; o.omni_attenuation = 1.1; o.shadow_enabled = false; o.light_specular = 0.2; add_child(o); floods.append(o)
 	for o in floods: o.visible = on
+## the lake's big flag on its 82 m pole and the fountain
+func lake() -> void:
+	if zone.get("lake") == null: return
+	var far := 2000.0
+	if zone.lake.flag != null:
+		var p := Vector3(zone.lake.flag[0], zone.lake.flag[1], zone.lake.flag[2]); var c := CylinderMesh.new(); c.height = 82.0; c.bottom_radius = 0.75; c.top_radius = 0.28; c.radial_segments = 20; c.rings = 1; var pm := StandardMaterial3D.new(); pm.albedo_color = Color(0.78, 0.79, 0.80); pm.roughness = 0.42; pm.metallic = 0.5; c.material = pm
+		var o := MeshInstance3D.new(); o.mesh = c; o.position = p + Vector3(0, 41, 0); o.visibility_range_end = far; add_child(o)
+		var b := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.55; s.height = 1.1; s.radial_segments = 16; s.rings = 8; var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.85, 0.62, 0.15); gm.metallic = 0.8; gm.roughness = 0.3; s.material = gm; b.mesh = s; b.position = p + Vector3(0, 82.4, 0); add_child(b)
+		var f := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(32, 21.3); pl.orientation = PlaneMesh.FACE_Z; pl.subdivide_width = 40; pl.subdivide_depth = 14; pl.center_offset = Vector3(16.3, 0, 0); f.mesh = pl; mats.flag = mat("flag.gdshader", {"gain": 0.38 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.9}); f.material_override = mats.flag; f.position = p + Vector3(0, 70.6, 0); f.rotation.y = -0.74; f.custom_aabb = AABB(Vector3(-1, -16, -8), Vector3(36, 32, 16)); add_child(f)
+	var jets := MultiMesh.new(); jets.transform_format = MultiMesh.TRANSFORM_3D; jets.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(1, 1); q.center_offset = Vector3(0, 0.5, 0); jets.mesh = q; var at := Vector3(zone.lake.fountain[0], -0.55, zone.lake.fountain[1]); var rows := [[1, 0.0, 22.0, 5.0], [8, 6.0, 11.0, 2.9], [16, 12.0, 6.0, 2.1]]; var n := 0
+	for r in rows: n += r[0]
+	jets.instance_count = n; var i := 0
+	for r in rows:
+		for k in int(r[0]): var a: float = TAU * k / r[0]; jets.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(r[3], r[2], 1)), at + Vector3(sin(a) * r[1], 0, cos(a) * r[1]))); jets.set_instance_custom_data(i, Color(float(i) / n, r[1] / 12.0, 0, 0)); i += 1
+	var jo := MultiMeshInstance3D.new(); jo.multimesh = jets; mats.jet = mat("jet.gdshader", {}); mats.jet.render_priority = 1; jo.material_override = mats.jet; jo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; jo.custom_aabb = AABB(at - Vector3(18, 1, 18), Vector3(36, 26, 36)); jo.visibility_range_end = 420.0; add_child(jo)
 func light(t: String) -> void:
 	flood(t == "night")
 	time = t; var s: Array = SKY[t]; var q: Dictionary = Q.q
@@ -194,4 +209,4 @@ func build() -> void:
 		if st[1] == "houses": cells("shell.bin", mats.shell, true)
 		elif st[1] == "ground": cells("ground.bin", mats.ground, false)
 		else: st[2].call()
-	clock_hands(); grass(); light(time); distances(); show(); progress.emit(1.0, "")
+	clock_hands(); lake(); grass(); light(time); distances(); show(); progress.emit(1.0, "")

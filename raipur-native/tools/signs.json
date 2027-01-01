@@ -896,6 +896,285 @@
 "fg": "#ffffff",
 "board": 1
 }
+],
+"telibandha": [
+{
+"en": "Hotel Sheetal Lakeview",
+"hi": "होटल शीतल लेकव्यू",
+"at": [
+325,
+-79
+],
+"bg": "#123a7a",
+"fg": "#ffffff"
+},
+{
+"en": "Sip and Bite Cafe",
+"hi": "सिप एंड बाइट कैफे",
+"at": [
+293,
+-92
+],
+"bg": "#5a2f1b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Momo's Adda",
+"hi": "मोमोज़ अड्डा",
+"at": [
+308,
+-93
+],
+"bg": "#c8371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Desi Kitchen",
+"hi": "देसी किचन",
+"at": [
+247,
+-117
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Chef's Kitchen",
+"hi": "शेफ्स किचन",
+"at": [
+215,
+-117
+],
+"bg": "#1b1b1d",
+"fg": "#ffcf33"
+},
+{
+"en": "Pokket Cafe",
+"hi": "पॉकेट कैफे",
+"at": [
+236,
+-135
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+},
+{
+"en": "Kasba In Town",
+"hi": "कस्बा इन टाउन",
+"at": [
+144,
+-158
+],
+"bg": "#8a1a5c",
+"fg": "#ffffff"
+},
+{
+"en": "Cake Studio",
+"hi": "केक स्टूडियो",
+"at": [
+210,
+-156
+],
+"bg": "#e46a8c",
+"fg": "#ffffff"
+},
+{
+"en": "Honeyman Restaurant",
+"hi": "हनीमैन रेस्टोरेंट",
+"at": [
+198,
+-170
+],
+"bg": "#e0a81a",
+"fg": "#5a1f1b"
+},
+{
+"en": "Taprii The Chakafe",
+"hi": "टपरी द चाकैफे",
+"at": [
+177,
+-172
+],
+"bg": "#a8471c",
+"fg": "#fff1c4"
+},
+{
+"en": "It's Me Cafe",
+"hi": "इट्स मी कैफे",
+"at": [
+135,
+-180
+],
+"bg": "#222831",
+"fg": "#ffd23f"
+},
+{
+"en": "Kulfi House Raipur",
+"hi": "कुल्फी हाउस",
+"at": [
+125,
+-175
+],
+"bg": "#f2f2ee",
+"fg": "#c01f2b"
+},
+{
+"en": "Madrasi Grill",
+"hi": "मद्रासी ग्रिल",
+"at": [
+119,
+-194
+],
+"bg": "#1f7a3a",
+"fg": "#fff6c2"
+},
+{
+"en": "Dhaba Cafe",
+"hi": "ढाबा कैफे",
+"at": [
+104,
+-206
+],
+"bg": "#a3271c",
+"fg": "#fff1cf"
+},
+{
+"en": "Raag Music Cafe",
+"hi": "राग म्यूज़िक कैफे",
+"at": [
+81,
+-204
+],
+"bg": "#3a1f6b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Pakwan Restaurant",
+"hi": "पकवान रेस्टोरेंट",
+"at": [
+36,
+-213
+],
+"bg": "#7a1f2b",
+"fg": "#ffd23f"
+},
+{
+"en": "Toyzone",
+"hi": "टॉयज़ोन",
+"at": [
+39,
+-207
+],
+"bg": "#1f5fa8",
+"fg": "#ffcf33"
+},
+{
+"en": "Nukkad Tea Cafe",
+"hi": "नुक्कड़ टी कैफे",
+"at": [
+-147,
+-110
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff"
+},
+{
+"en": "Half & Half Cafe",
+"hi": "हाफ एंड हाफ कैफे",
+"at": [
+-146,
+-92
+],
+"bg": "#5a2f1b",
+"fg": "#ffffff"
+},
+{
+"en": "The Oven Chef",
+"hi": "द अवन शेफ",
+"at": [
+193,
+-175
+],
+"bg": "#d9731a",
+"fg": "#fff8e0"
+},
+{
+"en": "Telibandha Talab",
+"hi": "तेलीबांधा तालाब",
+"at": [
+0,
+0
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Marine Drive",
+"hi": "मरीन ड्राइव",
+"at": [
+0,
+0
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Gurudwara Baba Budha Sahib Ji",
+"hi": "गुरुद्वारा बाबा बुड्ढा साहिब",
+"at": [
+0,
+0
+],
+"bg": "#d9731a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Canal Road",
+"hi": "कैनाल रोड",
+"at": [
+0,
+0
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Bhagat Singh Chowk",
+"hi": "भगत सिंह चौक",
+"at": [
+0,
+0
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Jal Vihar Road",
+"hi": "जलविहार रोड",
+"at": [
+0,
+0
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Horizon Hospital",
+"hi": "होराइज़न अस्पताल",
+"at": [
+0,
+0
+],
+"bg": "#b01c2a",
+"fg": "#ffffff",
+"board": 1
+}
 ]
 }
 }

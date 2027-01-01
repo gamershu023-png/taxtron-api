@@ -18,3 +18,7 @@
 ## Places without a roundabout
 
 Leave out `ring` in `zones.json` and give `widths` per road class. `bake_city.py` then sets crossings and signals where the map has them, compound walls (`walls`), name boards (`board` in `signs.json`), and a `clock` or `skywalk` if the zone has one. Each zone has its own sign sheet (`signs_<zone>.webp`) and a `game` entry with start, parked vehicles, the turn of the menu camera and the way to the next place.
+
+## Places on a lake
+
+Give the zone a `lake` entry (path width, fountain, flagpole, letters, jetties, number of boats, market stretch, gurudwara). `bake_lake.py` follows the mapped shore: paving, railing, lamps, trees, stalls and boats. Footpaths of the map are then not drawn as roads, and no grass grows on paving or water.

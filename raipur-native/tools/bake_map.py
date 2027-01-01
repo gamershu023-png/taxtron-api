@@ -40,7 +40,7 @@ RING = 'ring' in Z; CITY = not RING or 'memorial' in Z; ring = Z.get('ring', dic
 major = [LineString(l) for l in Z['major']]
 roads = []
 for s in table('segment'):
-    if s['subtype'] != 'road' or s['class'] in ('footway', 'cycleway', 'steps', 'path'): continue
+    if s['subtype'] != 'road' or s['class'] in ('footway', 'cycleway', 'steps', 'path') or 'lake' in Z and s['class'] == 'pedestrian': continue
     g = loc(s['geometry'])
     if not g.intersects(WIDE): continue
     ow = any(a.get('access_type') == 'denied' and (a.get('when') or {}).get('heading') == 'backward' for a in s['access_restrictions'] or [])
@@ -66,7 +66,7 @@ lane = unary_union(strips[0]).buffer(1.6).buffer(-1.6)
 asphalt = main.union(lane).buffer(.9).buffer(-.9)
 # the divider between two one-way carriageways
 ones = unary_union([r['g'].buffer(r['w'] / 2) for r in ground if r['ow'] and not r['ring'] and r['major']])
-gap = ones.buffer(4).buffer(-4).difference(ones.buffer(.02)).difference(annulus.buffer(4)).difference(unary_union([r['g'].buffer(r['w'] / 2 + .8) for r in ground if not (r['ow'] and r['major'])]))
+gap = ones.buffer(Z.get('gap', 4)).buffer(-Z.get('gap', 4)).difference(ones.buffer(.02)).difference(annulus.buffer(4)).difference(unary_union([r['g'].buffer(r['w'] / 2 + .8) for r in ground if not (r['ow'] and r['major'])]))
 if CITY: # where main roads meet the crossing stays open
     import collections
     gap = gap.difference(unary_union([Point(p).buffer(11) for p, k in collections.Counter(tuple(np.round(r['g'].coords[i], 1)) for r in ground if r['major'] and not r['link'] for i in (0, -1)).items() if k > 2] or [Polygon()]))
@@ -83,7 +83,7 @@ def regular(p):
     if r.geom_type == 'Polygon' and p.area / r.area > .8: p = r
     return shapely.geometry.polygon.orient(p, 1)
 houses = []; taken = []
-keepout = unary_union([asphalt.buffer(2.4 if CITY else .55), water.buffer(1.5), median, O.buffer(ring['outer'] + 2.4) if RING else Polygon()] + [r['g'].buffer(6.5) for r in roads if r['deck']]); shapely.prepare(keepout)
+keepout = unary_union([asphalt.buffer(2.4 if CITY else .55), water.buffer(1.5 + Z.get('lake', {}).get('width', 0)), median, O.buffer(ring['outer'] + 2.4) if RING else Polygon()] + [r['g'].buffer(6.5) for r in roads if r['deck']]); shapely.prepare(keepout)
 for p, b in sorted(feet, key=lambda f: -f[0].area):
     q = regular(p); a0 = q.area
     if q.intersects(keepout): q = max(polys(q.difference(keepout), 0) or [Polygon()], key=lambda v: v.area)
@@ -191,12 +191,13 @@ for hi, h in enumerate(houses):
     g = h['g']; c = g.centroid; P = (c.x, c.y); E = edges(g); b = h['b']; R = random.Random(hi * 7919 + 5 + SEED)
     known = next((f for x, z, f in Z.get('floors', []) if g.contains(Point(x, z))), None); deckpark = any(g.contains(Point(q)) for q in Z.get('parkade', []))
     dm = g.distance(mainedge); da = g.distance(asphalt); big = g.area
-    shop = bool(b.get('shop')) or dm < 14 and da < 9 and big > 30 and R.random() < (.92 if dm < 9 else .6) or (da < 2.2 and big > 30 and R.random() < .10)
+    shop = bool(b.get('shop')) or dm < Z.get('shop', [14, 9])[0] and da < Z.get('shop', [14, 9])[1] and big > 30 and R.random() < (.92 if dm < 9 else .6) or (da < 2.2 and big > 30 and R.random() < .10)
     n = b['num_floors'] or (1 if big < 32 else R.choices([2, 3, 4], [2, 5, 3])[0] if dm < 14 and big > 70 else R.choices([1, 2, 3], [3, 6, 2])[0])
     n = int(min(n, 5)); hall = big > 420 and not shop
     if hall: n = min(n, 2) if not CITY else R.choices([2, 3], [3, 2])[0] if big < 1500 else 2
     if known: n = known
     if deckpark: shop, hall = False, True
+    if hi in [int(tree.nearest(Point(q))) for q in Z.get('lake', {}).get('gurudwara', [])]: shop = False; n = 2
     stat['floors'][n] = stat['floors'].get(n, 0) + 1
     bare = (not shop and R.random() < .07); paint = PAINT[R.randrange(len(PAINT))]; paint = np.clip(paint * R.uniform(.9, 1.04), 0, 1); trim = TRIM[R.randrange(len(TRIM))]
     second = paint if R.random() < .6 else np.clip(PAINT[R.randrange(len(PAINT))], 0, 1); lay = 3 if bare else (1 if R.random() < .12 else 0); wc = np.ones(3) if bare else paint
@@ -279,7 +280,9 @@ for hi, h in enumerate(houses):
         for _ in range(tries if bb else 0):
             p = shapely.Point(R.uniform(bb[0], bb[2]), R.uniform(bb[1], bb[3])).buffer(r)
             if rr.contains(p) and not any(p.intersects(s) for s in spots): spots.append(p); return p.centroid.x, p.centroid.y
-    if big > 42 and (n > 1 or R.random() < .5) and not hall:
+    domed = hi in [int(tree.nearest(Point(q))) for q in Z.get('lake', {}).get('gurudwara', [])]
+    if domed: pass
+    elif big > 42 and (n > 1 or R.random() < .5) and not hall:
         for (a, q) in sorted(E, key=lambda e: -np.linalg.norm(e[1] - e[0])):
             if np.linalg.norm(q - a) < 3.4: continue
             d = (q - a) / np.linalg.norm(q - a); o = outward(a, q); cc = a + d * 1.9 - o * 1.75; p = quadbox(cc, d, 2.9, 2.5)
@@ -290,7 +293,7 @@ for hi, h in enumerate(houses):
     else:
         s = roofspot(.8)
         if s and R.random() < .75: put('tank', *s, top, R.uniform(0, 6), R.uniform(.8, 1), R.choice([(.06, .06, .07)] * 3 + [(.85, .72, .12)]))
-    for k, pr in (('tank', .3), ('dish', .5), ('heater', .14), ('clothes_roof', .3), ('junk', .25), ('tower', .012)):
+    for k, pr in () if domed else (('tank', .3), ('dish', .5), ('heater', .14), ('clothes_roof', .3), ('junk', .25), ('tower', .012)):
         if R.random() < pr:
             s = roofspot(1.0 if k not in ('dish', 'tank') else .7)
             if s: put(k, *s, top, math.atan2(1, 1) + R.uniform(-.4, .4) if k in ('dish', 'heater') else R.uniform(0, 6.2), col=(.06, .06, .07) if k == 'tank' else (1, 1, 1), v=R.randrange(8))
@@ -405,6 +408,7 @@ for r in roads:
 
 # ================================================================= street furniture
 for e in extra: claim(e)
+if 'lake' in Z: exec(compile((HERE / 'bake_lake.py').read_text(), 'bake_lake.py', 'exec'))       # promenade, boats, food street
 def along(g, step, start=0):
     s = start
     while s < g.length:
@@ -520,7 +524,7 @@ def raster(g, n=N):
 def raster4(g): # edges finer than a pixel
     return np.asarray(Image.fromarray((raster(g, N * 2) * 255).astype('u1')).resize((N, N), Image.BOX), np.float32) / 255
 a4 = raster(asphalt, N * 2); sd = (distance_transform_edt(a4) - distance_transform_edt(~a4)) / (2 * S); sd = sd.reshape(N, 2, N, 2).mean((1, 3))
-Image.fromarray(np.clip(127.5 + sd * 127.5 / 4, 0, 255).astype('u1')).save(OUT / 'sdf.png', optimize=True); del a4
+sd = sd.reshape(N // 2, 2, N // 2, 2).mean((1, 3)); Image.fromarray(np.clip(127.5 + sd * 127.5 / 4, 0, 255).round().astype('u1')).save(OUT / 'sdf.png', optimize=True); del a4   # half size and not compressed for the graphics chip: smoother edges, and 10 MB less per place in the app
 n2 = N // 2; S2 = S / 2
 sol = raster(SOLID, n2).astype(np.float32); ao = np.maximum(gaussian_filter(sol, .8 * S2) * 1.25, gaussian_filter(sol, 2.6 * S2) * .8)
 tr = np.zeros((n2, n2), np.float32); pts = [(x, z, KIT[k]) for k, x, y, z, *_ in items]
@@ -539,12 +543,12 @@ majorm = gaussian_filter(raster(main, n2).astype(np.float32), .6 * S2)
 Image.fromarray((np.dstack([ao, wear, majorm]) * 255).clip(0, 255).astype('u1')).save(OUT / 'shade.png', optimize=True)
 n4 = N // 4; rng = np.random.default_rng(5); noise = sum(gaussian_filter(rng.random((n4, n4)), s_) * s_ * w for s_, w in ((3, .5), (9, .8), (26, 1.0))); noise = (noise - noise.mean()) / noise.std()
 gr = gaussian_filter(raster(green, n4).astype(np.float32), 1.2); wild = np.clip(distance_transform_edt(~(raster(SOLID, n4) | raster(asphalt, n4))) / (S / 4) / 7 - .25 + noise * .22, 0, 1)
-pav = gaussian_filter(raster(unary_union(apron).buffer(0), n4).astype(np.float32), .7); wet = np.clip(1 - distance_transform_edt(~raster(water, n4)) / (S / 4) / 5, 0, 1) if not water.is_empty else gr * 0
+pav = gaussian_filter(raster(unary_union(apron + [water.buffer(.5), globals().get('PROM', Polygon())]).buffer(0), n4).astype(np.float32), .7); wet = np.clip(1 - distance_transform_edt(~raster(water, n4)) / (S / 4) / 5, 0, 1) if not water.is_empty else gr * 0
 pool = np.zeros((n4, n4), np.float32); k4 = S / 4                                   # light under the street lamps at night
 for k, x, y, z, yaw, *_ in items:
-    if KIT[k] in ('lamp_arm', 'lamp_tall'):
-        for o_ in ([1.5] if KIT[k] == 'lamp_arm' else [-1.7, 1.7]):
-            px, pz = (x + math.sin(yaw) * o_, z + math.cos(yaw) * o_) if KIT[k] == 'lamp_arm' else (x + math.cos(yaw) * o_, z - math.sin(yaw) * o_); i, j = int((px + H) * k4), int((pz + H) * k4)
+    if KIT[k] in ('lamp_arm', 'lamp_tall', 'lamp_egg'):
+        for o_ in ([1.5] if KIT[k] == 'lamp_arm' else [.6] if KIT[k] == 'lamp_egg' else [-1.7, 1.7]):
+            px, pz = (x + math.sin(yaw) * o_, z + math.cos(yaw) * o_) if KIT[k] in ('lamp_arm', 'lamp_egg') else (x + math.cos(yaw) * o_, z - math.sin(yaw) * o_); i, j = int((px + H) * k4), int((pz + H) * k4)
             if 0 <= i < n4 and 0 <= j < n4: pool[j, i] += 1
 pool = np.clip(gaussian_filter(pool, 4.2 * k4) * 2 * math.pi * (4.2 * k4) ** 2 * .8, 0, 1)
 Image.fromarray((np.dstack([np.maximum(gr, wild * .75), pav, np.clip(.5 + noise * .22, 0, 1), pool]) * 255).clip(0, 255).astype('u1')).save(OUT / 'cover.png', optimize=True)
@@ -575,7 +579,7 @@ with open(OUT / 'items.bin', 'wb') as f:
 with open(OUT / 'wires.bin', 'wb') as f:
     f.write(struct.pack('<2I', len(wires), 7)); f.write(np.array(wires, '<f4').tobytes())
 ring_ = lambda g: [[round(v, 1) for c_ in p.simplify(.4).exterior.coords for v in c_] for p in polys(g, 4)]
-(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(water), green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), signals=globals().get('SIGNALS', []),
+(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(water), green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), lake=globals().get('LAKE'), signals=globals().get('SIGNALS', []),
     houses=[[round(v, 1) for c_ in h['g'].exterior.coords[:-1] for v in c_] for h in houses], tops=[round(h['top'], 1) for h in houses], shops=[int(h['shop']) for h in houses],
     places=[dict(n=s['en'], hi=s.get('hi', ''), x=s['x'], z=s['z']) for s in real if s['used'] and 'x' in s] + Z['places'], credit='Map data (c) OpenStreetMap contributors, Microsoft, Google Open Buildings, Overture Maps Foundation (ODbL)'), ensure_ascii=False, separators=(',', ':')))
 print('houses', len(houses), stat, 'wires', len(wires), 'poles', len(poles), 'nodes', len(nodes), 'edges', len(edges_), 'median', round(median.area), 'foot', round(foot.area), 'water', round(water.area), 'real signs', [s['en'] for s in real if s['used']])

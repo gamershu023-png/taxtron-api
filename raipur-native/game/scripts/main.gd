@@ -171,7 +171,7 @@ func next_time() -> void:
 	phase = (phase + 1) % order.size(); fade_text = {"day": "सुबह", "evening": "शाम", "night": "रात", "rain": "बारिश"}[order[phase]]; fade_to = 1.0; await get_tree().create_timer(0.7).timeout; set_time(order[phase]); await get_tree().create_timer(0.5).timeout; fade_to = 0.0; ring_clock(-2.0)
 func camera(dt: float) -> void:
 	if not playing and not test.has("drive"):
-		orbit += dt * 0.045; var o: Array = zg.orbit; var c := Vector3(sin(orbit) * o[0], o[3] + sin(orbit * 2) * 1.5, cos(orbit) * o[1]).rotated(Vector3.UP, -o[2]); cam.position = c; cam.look_at(Vector3(0, o[4], 0) + Vector3(c.z, 0, -c.x) * 0.15); cam.rotate_y(0.24); cam.fov = 60; return
+		orbit += dt * 0.045; var o: Array = zg.orbit; var c := Vector3(sin(orbit) * o[0], o[3] + sin(orbit * 2) * 1.5, cos(orbit) * o[1]).rotated(Vector3.UP, -o[2]); var fo: Array = zg.get("focus", [0, 0]); var fv := Vector3(fo[0], 0, fo[1]); cam.position = fv + c; cam.look_at(fv + Vector3(0, o[4], 0) + Vector3(c.z, 0, -c.x) * 0.15); cam.rotate_y(0.24); cam.fov = 60; return
 	if hud.look != Vector2.ZERO: cam_yaw -= hud.look.x * 0.0052; cam_pitch = clampf(cam_pitch - hud.look.y * 0.004, -0.9, 0.45); hud.look = Vector2.ZERO; look_idle = 0.0
 	look_idle += dt; var tgt := me(); var h := 1.5; var dist := 3.4; var fov := 62.0
 	if ride:

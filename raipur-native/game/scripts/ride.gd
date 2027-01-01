@@ -29,7 +29,7 @@ func _physics_process(dt: float) -> void:
 	if throttle > 0.0: drive = throttle * minf(k.power, k.power * 9.0 / maxf(absf(speed), 1.0) * 0.55) * clampf((k.top - speed) * 0.5, 0.0, 1.0)
 	elif brake > 0.0 and speed < 0.6: drive = -brake * k.power * 0.45 * clampf((3.5 + speed), 0.0, 1.0); stop = 0.0
 	for i in n:
-		var w: Dictionary = wheels[i]; var front: bool = w.at.z > 0; var o := to_global(w.at + Vector3(0, k.r + 0.22, 0)); var reach: float = k.r + 0.22 + SAG + 0.05; var q := PhysicsRayQueryParameters3D.create(o, o - up * reach, 1, [get_rid()]); var h := sp.intersect_ray(q); var d := reach; w.hit = not h.is_empty()
+		var w: Dictionary = wheels[i]; var front: bool = w.at.z > 0; var o := to_global(w.at + Vector3(0, k.r + 0.22, 0)); var reach: float = k.r + 0.22 + SAG + 0.05; var q := PhysicsRayQueryParameters3D.create(o, o - up * reach, 1, [get_rid()]); var h := sp.intersect_ray(q); var d := reach; w.hit = not h.is_empty() and h.normal.y > 0.3
 		if w.hit:
 			d = o.distance_to(h.position); var p: Vector3 = h.position - global_position; var v := linear_velocity + angular_velocity.cross(p - global_basis * center_of_mass); var nn: Vector3 = h.normal if h.normal.y > 0.6 else Vector3.UP
 			var comp: float = k.r + 0.22 + SAG - d; var f := maxf(0.0, ks * comp * (1.0 + maxf(0.0, comp - SAG) * 9.0) - cd * v.dot(up)); f = minf(f, load_ * 5.0); bump += absf(v.dot(up)) / n; grounded += 1
@@ -41,7 +41,8 @@ func _physics_process(dt: float) -> void:
 			fx -= clampf(vf * mass / n / dt, -br, br); var fy := -vs * mass / n / dt * 0.55; var mx := mu * f * (0.55 if hand and not front else 1.0); var t := Vector2(fx, fy); if t.length() > mx: slip = maxf(slip, t.length() / mx - 1.0); t *= mx / t.length()
 			apply_force(up * f + wf * t.x + ws * t.y, p)
 		w.d = lerpf(w.d, d, 0.5)
-	if grounded and k.has("lean"): angular_velocity -= fw * angular_velocity.dot(fw) * 0.25
+	if k.has("lean"): var roll := angular_velocity.dot(fw); angular_velocity += fw * (clampf(up.cross(Vector3.UP).dot(fw) * 9.0, -6.0, 6.0) - roll) * 0.25      # the rider keeps the balance, also after a kerb or a knock
+	if k.has("lean") and absf(fw.y) > 0.4: angular_velocity += global_basis.x * clampf(fw.y, -1.0, 1.0) * 20.0 * dt      # and does not ride up a wall
 	apply_central_force(-linear_velocity * linear_velocity.length() * 0.45)
 	var lat := speed * angular_velocity.y; lean = lerpf(lean, clampf(-lat / 9.8, -0.55, 0.55) if k.has("lean") else clampf(lat / 9.8 * 0.08, -0.06, 0.06), 0.14); pitch_up = lerpf(pitch_up, clampf((throttle - stop) * 0.03 * signf(speed + 0.1), -0.05, 0.03), 0.08)
 	upside = upside + dt if up.y < 0.5 else 0.0
