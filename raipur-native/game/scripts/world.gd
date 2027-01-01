@@ -86,7 +86,7 @@ func items() -> void:
 		for k in REACH[c]: reach[k] = c
 	var f := Pack.new(dir + "items.bin"); var n := f.get_32()
 	for _i in n:
-		var k: String = zone.kit[f.get_32()]; f.get_32(); f.get_32(); var c := f.get_32(); var buf := f.get_buffer(c * 80).to_float32_array(); var ms: Array = kit.get(k, [])
+		var k: String = zone.kit[f.get_32()]; var sq := Vector2i(f.get_32(), 0); sq.y = f.get_32(); var c := f.get_32(); var buf := f.get_buffer(c * 80).to_float32_array(); var ms: Array = kit.get(k, [])
 		if SOLID.has(k) or k.begins_with("shop_"):
 			for i in c:
 				var b := i * 20; var t := Transform3D(Basis(Vector3.UP, atan2(buf[b + 2], buf[b + 10])), Vector3(buf[b + 3], buf[b + 7], buf[b + 11]))
@@ -98,10 +98,22 @@ func items() -> void:
 			for i in c: var at := Vector2i(floori(buf[i * 20 + 3] / 24.0), floori(buf[i * 20 + 11] / 24.0)); by.get_or_add(at, []).append(i)
 			parts = []; for at in by: var b := PackedFloat32Array(); for i in by[at]: b.append_array(buf.slice(i * 20, i * 20 + 20)); parts.append(b)
 		for b: PackedFloat32Array in parts: for l in ms.size():
+			var box := block(sq, reach.get(k, "m"), l if l else (1000 if ms.size() == 1 else 0))
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = ms[l]; mm.instance_count = b.size() / 20; mm.buffer = b
-			var o := MultiMeshInstance3D.new(); o.multimesh = mm; add_child(o); ranged.append([o, reach.get(k, "m"), l if l else (1000 if ms.size() == 1 else 0)])
+			var o := MultiMeshInstance3D.new(); o.multimesh = mm; box.add_child(o); ranged.append([o, reach.get(k, "m"), l if l else (1000 if ms.size() == 1 else 0)])
 			if l or not k in CASTS or reach.get(k, "") == "p" and ms.size() > 1: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if l and k in CASTS and reach.get(k, "") == "p": var sh := MultiMeshInstance3D.new(); sh.multimesh = mm; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(sh); ranged.append([sh, "p", 0])      # the light copy throws the shadow
+			if l and k in CASTS and reach.get(k, "") == "p": var sh := MultiMeshInstance3D.new(); sh.multimesh = mm; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; block(sq, "p", 0).add_child(sh); ranged.append([sh, "p", 0])      # the light copy throws the shadow
+## Things of one square that are seen from equally far hang on one node. Squares out of reach are switched off as a whole, so the engine does not go through ten thousand groups for every picture.
+var blocks := {}; var order: Array = []; var turn := 0; var was := Vector3.INF
+func block(sq: Vector2i, c: String, l: int) -> Node3D:
+	var k := [sq, c, l]; if blocks.has(k): return blocks[k][0]
+	var o := Node3D.new(); add_child(o); var s: float = zone.cell; var e := [o, Vector2((sq.x + 0.5) * s - zone.half, (sq.y + 0.5) * s - zone.half), 0.0]; blocks[k] = e; order.append(e); return o
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d(); if cam == null or order.is_empty(): return
+	var p := cam.global_position; var at := Vector2(p.x, p.z); var n := order.size() if p.distance_squared_to(was) > 100.0 else order.size() / 16 + 1; was = p
+	for _i in n:
+		turn = (turn + 1) % order.size(); var e: Array = order[turn]; var on: bool = at.distance_squared_to(e[1]) < e[2] * e[2]
+		if e[0].visible != on: e[0].visible = on
 func distances() -> void:
 	var q: Dictionary = Q.q; var far := {"s": q.near * 0.8, "m": q.mid * 0.75, "l": q.far * 0.8, "w": q.weeds, "x": q.far * 1.3, "p": q.mid * 0.75, "f": maxf(q.weeds * 1.2, 66.0)}
 	mats.water.set_shader_parameter("far", far.x)
@@ -112,6 +124,11 @@ func distances() -> void:
 		if r[2] == 0: e = n
 		elif r[2] == 1: b = n
 		o.visibility_range_begin = b; o.visibility_range_end = e + (40.0 if r[1] == "x" and r[2] else 0.0); o.visibility_range_begin_margin = 0; o.visibility_range_end_margin = 0
+	for k in blocks: # as far as its things are seen, half a square to its corner, and some metres for the time until the next look
+		var far_ := 0.0
+		for o in blocks[k][0].get_children(): far_ = maxf(far_, o.visibility_range_end)
+		blocks[k][2] = far_ + zone.cell * 0.71 + 24.0
+	was = Vector3.INF
 func wires() -> void:
 	var f := Pack.new(dir + "wires.bin"); var n := f.get_32(); var k := f.get_32(); var p := f.get_buffer(n * k * 12).to_vector3_array(); var by := {}
 	for i in n:

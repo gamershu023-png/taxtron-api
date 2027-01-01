@@ -86,3 +86,5 @@ Both need the internet and both are off until the player turns them on. Nothing 
 - Keep the map credit (OpenStreetMap, Overture, ODbL) on the credits page. Fronts, colours and heights of houses are approximate and the game says so.
 - No private homes by name, no logos, no real people except the bust on Gol Chowk.
 - Signing keys never come into this repository.
+
+Squares of 80 m that are out of reach are switched off as a whole (`World.block`, `World._process`), so the engine does not go through ten thousand groups for every picture. Measured at Jaistambh Chowk on low in the cloud: 1.5 ms to 1.0 ms of preparing per picture, same picture. The round map is drawn once and then only moved (`radar.gd`).
