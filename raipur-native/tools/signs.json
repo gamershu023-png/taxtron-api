@@ -1,0 +1,33 @@
+{
+ "real": [
+  {"en": "Thakur Bakery & Cake Shop", "hi": "ठाकुर बेकरी", "at": [-34, 16], "bg": "#8e1b3a", "fg": "#fff3d6"},
+  {"en": "Apollo Pharmacy", "hi": "दवा दुकान", "at": [16, 17], "bg": "#0f6b66", "fg": "#ffffff"},
+  {"en": "Sai Mandir Pooja Samagri", "hi": "साईं पूजा सामग्री", "at": [38, 16], "bg": "#d9731a", "fg": "#fff8e0", "made": 1},
+  {"en": "Lal Ji Coffee House", "hi": "लाल जी कॉफी हाउस", "at": [-25, 39], "bg": "#5a2f1b", "fg": "#ffe2a8"},
+  {"en": "Bhagwati Thali Restaurant", "hi": "भगवती थाली", "at": [-21, 30], "bg": "#b3201f", "fg": "#ffe98a"},
+  {"en": "Chhattisgarh PSC Academy", "hi": "छत्तीसगढ़ PSC एकेडमी", "at": [-46, 31], "bg": "#123a7a", "fg": "#ffffff"},
+  {"en": "Sharma Bhojanalay", "hi": "शर्मा भोजनालय", "at": [-60, 25], "bg": "#c8371b", "fg": "#fff1b8"},
+  {"en": "Mewad Juice Center", "hi": "मेवाड़ जूस सेंटर", "at": [-60, 18], "bg": "#1f7a3a", "fg": "#fff6c2"},
+  {"en": "New Medical Stores", "hi": "न्यू मेडिकल स्टोर्स", "at": [-75, 11], "bg": "#ffffff", "fg": "#c01818"},
+  {"en": "Sagar Jewellers", "hi": "सागर ज्वेलर्स", "at": [-85, -1], "bg": "#6b0f2a", "fg": "#f4cf6b"},
+  {"en": "Raj Blue Heaven Salon", "hi": "राज ब्लू हेवन सैलून", "at": [-86, -2], "bg": "#16407f", "fg": "#ffffff"},
+  {"en": "Indian Overseas Bank", "hi": "इंडियन ओवरसीज़ बैंक", "at": [-27, 106], "bg": "#123f8c", "fg": "#ffffff"},
+  {"en": "The Success Academy", "hi": "द सक्सेस एकेडमी", "at": [-38, 117], "bg": "#f2c21a", "fg": "#16254d"},
+  {"en": "Dr Lal PathLabs", "hi": "पैथोलॉजी जाँच", "at": [-6, -93], "bg": "#f4f4f0", "fg": "#1d3f8a"},
+  {"en": "Fitcross Gym", "hi": "फिटक्रॉस जिम", "at": [-8, -86], "bg": "#161616", "fg": "#ffb31a"},
+  {"en": "Bikaner Sweets", "hi": "बीकानेर", "at": [-18, -20], "bg": "#b01c1c", "fg": "#ffe27a"},
+  {"en": "Indian Bank", "hi": "इंडियन बैंक", "at": [-22, -24], "bg": "#1b3c86", "fg": "#ffffff"}
+ ],
+ "generic": [
+  ["किराना स्टोर", "General Store", "#1f5fa8", "#ffffff"], ["मोबाइल रिपेयरिंग", "Mobile & Recharge", "#d21f2b", "#ffffff"], ["हेयर सैलून", "Gents Parlour", "#222831", "#ffd23f"],
+  ["चाय नाश्ता", "Tea & Snacks", "#a8471c", "#fff1c4"], ["मिठाई भंडार", "Sweets", "#b5172f", "#ffe58a"], ["पुस्तक भंडार", "Books & Stationery", "#14532d", "#ffffff"],
+  ["ऑटो पार्ट्स", "Auto Parts", "#f2b705", "#1a1a1a"], ["कपड़ा दुकान", "Cloth House", "#6a1b6f", "#ffffff"], ["टेलर", "Ladies & Gents Tailor", "#f5f1e6", "#8c1c13"],
+  ["बिजली सामान", "Electricals", "#0d47a1", "#ffeb3b"], ["हार्डवेयर", "Hardware & Paints", "#e2e2dc", "#1f3b73"], ["फोटो कॉपी", "Xerox & Online Work", "#0c7c59", "#ffffff"],
+  ["फल सब्जी", "Fruits & Vegetables", "#3b7d23", "#fff8d0"], ["साइकिल स्टोर", "Cycle Store", "#c2410c", "#ffffff"], ["दूध डेयरी", "Milk Dairy", "#ffffff", "#1565c0"],
+  ["ब्यूटी पार्लर", "Beauty Parlour", "#c2185b", "#ffffff"], ["पान पैलेस", "Pan Palace", "#14532d", "#ffe082"], ["फर्नीचर", "Furniture", "#4e342e", "#ffe0b2"],
+  ["कोचिंग क्लास", "Coaching Classes", "#16306b", "#ffd54f"], ["बर्तन भंडार", "Steel Utensils", "#eceff1", "#37474f"], ["चश्मा घर", "Opticals", "#00695c", "#ffffff"],
+  ["जूता घर", "Footwear", "#212121", "#ff7043"], ["टायर पंचर", "Tyre Works", "#fdd835", "#b71c1c"], ["फास्ट फूड", "Fast Food Corner", "#d84315", "#fff59d"],
+  ["बेकरी", "Bakery", "#6d4c41", "#fff8e1"], ["ट्रैवल्स", "Tours & Travels", "#01579b", "#ffffff"], ["फूल माला", "Flower Shop", "#ad1457", "#ffecb3"],
+  ["रेडीमेड", "Readymade Garments", "#283593", "#ffca28"], ["गिफ्ट सेंटर", "Gift Centre", "#7b1fa2", "#ffffff"], ["आटा चक्की", "Flour Mill", "#f9a825", "#3e2723"], ["दवाखाना", "Clinic", "#ffffff", "#00796b"]
+ ]
+}

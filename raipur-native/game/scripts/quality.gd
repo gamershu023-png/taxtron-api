@@ -1,0 +1,31 @@
+extends Node
+## Graphics levels. "auto" looks at the phone once, then the game measures itself and steps down when it is slow.
+signal changed
+const LEVELS := {
+	"low": {"scale": 0.72, "normals": false, "rooms": false, "shadow": 1024, "splits": 0, "shadow_far": 38.0, "msaa": 0, "near": 42.0, "mid": 110.0, "far": 320.0, "fog": 0.0036, "glow": false, "cars": 8, "people": 8, "lamps": 0, "fps": 30, "weeds": 30.0, "sky": 64},
+	"mid": {"scale": 0.85, "normals": true, "rooms": false, "shadow": 2048, "splits": 1, "shadow_far": 75.0, "msaa": 1, "near": 75.0, "mid": 190.0, "far": 520.0, "fog": 0.0022, "glow": true, "cars": 16, "people": 18, "lamps": 2, "fps": 60, "weeds": 55.0, "sky": 128},
+	"high": {"scale": 1.0, "normals": true, "rooms": true, "shadow": 4096, "splits": 2, "shadow_far": 130.0, "msaa": 2, "near": 120.0, "mid": 300.0, "far": 900.0, "fog": 0.0016, "glow": true, "cars": 26, "people": 32, "lamps": 5, "fps": 60, "weeds": 90.0, "sky": 256}}
+var level := "mid"
+var cfg := ConfigFile.new()
+var q: Dictionary:
+	get: return LEVELS[level]
+func _ready() -> void:
+	cfg.load("user://settings.cfg")
+	level = cfg.get_value("gfx", "level", "")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--q="): level = a.substr(4)
+	if level == "": level = guess()
+	apply()
+func guess() -> String:
+	var ram: float = OS.get_memory_info().get("physical", 0) / 1073741824.0
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility": return "low"
+	if ram > 0 and ram < 5.0 or OS.get_processor_count() < 8: return "low"
+	return "high" if ram > 9.0 else "mid"
+func set_level(l: String) -> void:
+	level = l; cfg.set_value("gfx", "level", l); cfg.save("user://settings.cfg"); apply(); changed.emit()
+func setting(k: String, d: Variant) -> Variant: return cfg.get_value("play", k, d)
+func store(k: String, v: Variant) -> void: cfg.set_value("play", k, v); cfg.save("user://settings.cfg")
+func apply() -> void:
+	var v := get_viewport(); v.scaling_3d_scale = q.scale; v.msaa_3d = q.msaa; v.positional_shadow_atlas_size = 0
+	RenderingServer.directional_shadow_atlas_set_size(q.shadow, true); Engine.max_fps = q.fps
+	if OS.get_cmdline_user_args().has("--test"): Engine.max_fps = 0

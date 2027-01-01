@@ -1,0 +1,130 @@
+class_name World extends Node3D
+## Loads one baked zone: walls, ground, 100,000 kit parts as instances, wires, water, light and weather.
+signal progress(part: float, what: String)
+const KITDIR := "res://data/kit/"
+var dir := "res://data/ddnagar/"
+var zone: Dictionary
+var kit := {}                      # name -> [Mesh lod0, Mesh lod1...]
+var mats := {}
+var sun: DirectionalLight3D
+var env: Environment
+var skymat: ShaderMaterial
+var skies: Dictionary
+var ranged: Array = []             # [node, class, lod] whose draw distance follows the graphics level
+var time := "evening"
+var rain: GPUParticles3D
+## how far each kind is drawn: s small, m middle, l large, x always
+const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning"], "l": ["tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers"]}
+var reach := {}
+
+func shader(file: String) -> Shader:
+	var code := FileAccess.get_file_as_string("res://shaders/" + file); var d := ""
+	if Q.q.normals: d += "#define NORMALS\n"
+	if Q.q.rooms: d += "#define ROOMS\n"
+	var i := code.find("\n") + 1; var s := Shader.new(); s.code = code.substr(0, i) + d + code.substr(i); return s
+func mat(file: String, par := {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = shader(file); m.set_meta("file", file)
+	for k in par: m.set_shader_parameter(k, par[k])
+	return m
+func materials() -> void:
+	var t := "res://data/tex/"; var sur := {"s_alb": load(t + "surf_albedo.webp"), "s_nr": load(t + "surf_nr.webp"), "s_sign": load(t + "signs.webp"), "s_goods": load(t + "goods.webp")}
+	mats.g = mat("kit.gdshader", sur); mats.shell = mat("shell.gdshader", sur)
+	mats.ground = mat("ground.gdshader", sur.merged({"s_sdf": load(dir + "sdf.png"), "s_shade": load(dir + "shade.png"), "s_cover": load(dir + "cover.png"), "half_size": float(zone.half)}))
+	mats.leaf = mat("leaf.gdshader", {"s_leaf": load(t + "leaf.png"), "s_leafn": load(t + "leaf_n.webp")}); mats.wire = mat("wire.gdshader"); mats.water = mat("water.gdshader")
+	for p in ["exterior_aircon_unit", "plastic_monobloc_chair_01", "plastic_crate_02", "small_lpg_tank", "cardboard_box_01", "standing_chalkboard_01"]: mats[p] = mat("prop.gdshader", {"s_tex": load(KITDIR + p + ".webp")})
+	mats.bust = mat("prop.gdshader", {"s_tex": load(KITDIR + "marble_bust_01.webp"), "metal": 0.75, "rough": 0.42, "tint": Vector3(0.42, 0.27, 0.13)})
+func requality() -> void:
+	for k in mats: mats[k].shader = shader(mats[k].get_meta("file"))
+	distances(); light(time)
+
+static func mesh_from(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array, c: PackedByteArray, i: PackedInt32Array, mesh: ArrayMesh, m: Material) -> void:
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = uv2; a[Mesh.ARRAY_CUSTOM0] = c; a[Mesh.ARRAY_INDEX] = i
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); mesh.surface_set_material(mesh.get_surface_count() - 1, m)
+func load_kit() -> void:
+	var b := FileAccess.get_file_as_bytes(KITDIR + "kit.bin"); var ix: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KITDIR + "kit.json"))
+	for k in ix:
+		var l := []
+		for lod in ix[k].lods:
+			var m := ArrayMesh.new()
+			for s in lod:
+				var o := int(s[1]); var n := int(s[2]); var c := int(s[3]); var p := o
+				var v := b.slice(p, p + n * 12).to_vector3_array(); p += n * 12; var nn := b.slice(p, p + n * 12).to_vector3_array(); p += n * 12
+				var uv := b.slice(p, p + n * 8).to_vector2_array(); p += n * 8; var u2 := b.slice(p, p + n * 8).to_vector2_array(); p += n * 8
+				var col := b.slice(p, p + n * 4); p += n * 4; mesh_from(v, nn, uv, u2, col, b.slice(p, p + c * 4).to_int32_array(), m, mats.get(s[0], mats.g))
+			l.append(m)
+		kit[k] = l
+func cells(file: String, m: Material, shadow: bool) -> void:
+	var f := FileAccess.open(dir + file, FileAccess.READ); var n := f.get_32()
+	for _i in n:
+		f.get_32(); f.get_32(); var nv := f.get_32(); var ni := f.get_32(); var me := ArrayMesh.new()
+		var v := f.get_buffer(nv * 12).to_vector3_array(); var nn := f.get_buffer(nv * 12).to_vector3_array(); var uv := f.get_buffer(nv * 8).to_vector2_array(); var u2 := f.get_buffer(nv * 8).to_vector2_array(); var c := f.get_buffer(nv * 4)
+		mesh_from(v, nn, uv, u2, c, f.get_buffer(ni * 4).to_int32_array(), me, m); var o := MeshInstance3D.new(); o.mesh = me; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o); ranged.append([o, "x", 0])
+func items() -> void:
+	for c in REACH:
+		for k in REACH[c]: reach[k] = c
+	var f := FileAccess.open(dir + "items.bin", FileAccess.READ); var n := f.get_32()
+	for _i in n:
+		var k: String = zone.kit[f.get_32()]; f.get_32(); f.get_32(); var c := f.get_32(); var buf := f.get_buffer(c * 80).to_float32_array(); var ms: Array = kit.get(k, [])
+		for l in ms.size():
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = ms[l]; mm.instance_count = c; mm.buffer = buf
+			var o := MultiMeshInstance3D.new(); o.multimesh = mm; add_child(o); ranged.append([o, reach.get(k, "m"), l if l else (1000 if ms.size() == 1 else 0)])
+			if l or k in ["weeds", "flowers", "meter", "vent", "rebar"]: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+func distances() -> void:
+	var q: Dictionary = Q.q; var far := {"s": q.near * 0.8, "m": q.mid * 0.75, "l": q.far * 0.8, "w": q.weeds, "x": q.far * 1.3}
+	for r in ranged:
+		var o: GeometryInstance3D = r[0]; var b := 0.0; var e: float = far[r[1]]
+		if r[2] == 0 and r[1] != "x": e = q.near
+		elif r[2] == 1: b = q.near
+		o.visibility_range_begin = b; o.visibility_range_end = e + (40.0 if r[1] == "x" else 0.0); o.visibility_range_begin_margin = 0; o.visibility_range_end_margin = 0
+func wires() -> void:
+	var f := FileAccess.open(dir + "wires.bin", FileAccess.READ); var n := f.get_32(); var k := f.get_32(); var p := f.get_buffer(n * k * 12).to_vector3_array(); var by := {}
+	for i in n:
+		var c := Vector2i((p[i * k].x + 520) / 130, (p[i * k].z + 520) / 130)
+		if not by.has(c): by[c] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
+		var a: Array = by[c]
+		for j in k:
+			var q := p[i * k + j]; var d := (p[i * k + mini(j + 1, k - 1)] - p[i * k + maxi(j - 1, 0)]).normalized(); var b: int = a[0].size()
+			a[0].append(q); a[0].append(q); a[1].append(d); a[1].append(d); a[2].append(Vector2(-1, 0)); a[2].append(Vector2(1, 0))
+			if j < k - 1: a[3].append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
+	for c in by:
+		var m := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = by[c][0]; a[Mesh.ARRAY_NORMAL] = by[c][1]; a[Mesh.ARRAY_TEX_UV] = by[c][2]; a[Mesh.ARRAY_INDEX] = by[c][3]; var col := PackedColorArray(); col.resize(by[c][0].size()); col.fill(Color.WHITE); a[Mesh.ARRAY_COLOR] = col
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.surface_set_material(0, mats.wire); var o := MeshInstance3D.new(); o.mesh = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o); ranged.append([o, "m", 1000])
+func water() -> void:
+	for w in zone.water:
+		var p := PackedVector2Array(); for i in range(0, w.size() - 2, 2): p.append(Vector2(w[i], w[i + 1]))
+		var t := Geometry2D.triangulate_polygon(p); var a := []; a.resize(Mesh.ARRAY_MAX); var v := PackedVector3Array(); for q in p: v.append(Vector3(q.x, -0.55, q.y))
+		a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_INDEX] = t; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var o := MeshInstance3D.new(); mats.water.render_priority = 0; o.mesh = m; o.material_override = mats.water; add_child(o)
+func solids() -> void:
+	var body := StaticBody3D.new(); add_child(body); var g := CollisionShape3D.new(); g.shape = WorldBoundaryShape3D.new(); body.add_child(g); var by := {}
+	for i in zone.houses.size():
+		var h: Array = zone.houses[i]; var c := Vector2i(int(h[0] + 600) / 80, int(h[1] + 600) / 80); var n := h.size() / 2
+		if not by.has(c): by[c] = PackedVector3Array()
+		for j in n: var a := Vector3(h[j * 2], 0, h[j * 2 + 1]); var b := Vector3(h[(j * 2 + 2) % h.size()], 0, h[(j * 2 + 3) % h.size()]); var u := Vector3(0, zone.tops[i], 0); by[c].append_array([a, b, b + u, a, b + u, a + u])
+	for c in by: var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(by[c]); var o := CollisionShape3D.new(); o.shape = s; body.add_child(o)
+	var cyl := CylinderShape3D.new(); cyl.radius = zone.island - 0.1; cyl.height = 2.4; var isl := CollisionShape3D.new(); isl.shape = cyl; isl.position.y = 0; body.add_child(isl)
+const SKY := {"day": [0.9, 48.0, 2.6, Color(1, 0.955, 0.88), 1.0], "evening": [-1.25, 20.0, 2.5, Color(1, 0.76, 0.50), 0.62], "night": [0.5, 55.0, 0.10, Color(0.62, 0.74, 1), 0.28], "rain": [0.9, 50.0, 0.35, Color(0.9, 0.95, 1), 1.0]}
+func light(t: String) -> void:
+	time = t; var s: Array = SKY[t]; var q: Dictionary = Q.q
+	if sun == null:
+		sun = DirectionalLight3D.new(); add_child(sun); var we := WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we); skymat = ShaderMaterial.new(); skymat.shader = load("res://shaders/sky.gdshader"); var sk := Sky.new(); sk.sky_material = skymat; env.sky = sk; env.background_mode = Environment.BG_SKY; skies = JSON.parse_string(FileAccess.get_file_as_string("res://data/sky/skies.json"))
+	env.sky.radiance_size = {64: Sky.RADIANCE_SIZE_64, 128: Sky.RADIANCE_SIZE_128, 256: Sky.RADIANCE_SIZE_256}[q.sky]; env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	sun.rotation = Vector3(-deg_to_rad(s[1]), -s[0], 0) ; sun.light_energy = s[2]; sun.light_color = s[3]; sun.shadow_enabled = true; sun.directional_shadow_mode = q.splits; sun.directional_shadow_max_distance = q.shadow_far; sun.directional_shadow_blend_splits = false; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.2; sun.shadow_blur = 1.0; sun.light_angular_distance = 0.0; sun.directional_shadow_fade_start = 0.8
+	# the light shines along -z, so the sun stands at +z turned by the same angle: picture middle goes there
+	var hz: Array = skies[t].horizon; var hc := Color(hz[0], hz[1], hz[2]); if t == "evening": hc = Color(0.78, 0.62, 0.47)
+	if t == "day": hc = Color(0.62, 0.66, 0.70)
+	if t == "night": hc = Color(0.035, 0.045, 0.07)
+	skymat.set_shader_parameter("s_pano", load("res://data/sky/%s.webp" % t)); var d := sun.basis.z; skymat.set_shader_parameter("turn", atan2(d.x, -d.z)); skymat.set_shader_parameter("gain", s[4]); skymat.set_shader_parameter("haze", Vector3(hc.r, hc.g, hc.b)); skymat.set_shader_parameter("haze_k", 0.75)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = {"day": 1.0, "evening": 1.0, "night": 1.5, "rain": 1.1}[t]; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = {"day": 0.95, "evening": 1.05, "night": 1.25, "rain": 1.0}[t]; env.tonemap_white = 6.0
+	env.fog_enabled = true; env.fog_light_color = hc; env.fog_density = q.fog * (2.2 if t == "rain" else 1.0); env.fog_sun_scatter = 0.25 if t == "evening" else 0.05; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.0
+	env.glow_enabled = q.glow; env.glow_intensity = 0.5; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.adjustment_enabled = true; env.adjustment_contrast = 1.05; env.adjustment_saturation = 1.06
+	RenderingServer.global_shader_parameter_set("g_night", {"day": 0.0, "evening": 0.12, "night": 1.0, "rain": 0.25}[t]); RenderingServer.global_shader_parameter_set("g_wet", 1.0 if t == "rain" else 0.0); RenderingServer.global_shader_parameter_set("g_wind", 1.6 if t == "rain" else 0.8)
+func build() -> void:
+	zone = JSON.parse_string(FileAccess.get_file_as_string(dir + "zone.json"))
+	for st in [[0.08, "materials", materials], [0.2, "kit", load_kit], [0.35, "houses", cells.bind("shell.bin", null, true)], [0.5, "ground", cells.bind("ground.bin", null, false)], [0.6, "street", items], [0.85, "wires", wires], [0.9, "water", water], [0.95, "solid", solids]]:
+		progress.emit(st[0], st[1]); await get_tree().process_frame
+		if st[1] == "houses": cells("shell.bin", mats.shell, true)
+		elif st[1] == "ground": cells("ground.bin", mats.ground, false)
+		else: st[2].call()
+	light(time); distances(); progress.emit(1.0, "")
