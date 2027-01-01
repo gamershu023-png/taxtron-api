@@ -47,22 +47,25 @@ def fit(t, fonts, w, h, d):
         if b[2] - b[0] <= w and b[3] - b[1] <= h: return f, b
         s -= 3
     return f, b
-sheet = Image.new('RGB', (CO * W, RO * H_), '#888'); R = random.Random(7)
-boards = [(a, b, c, e) for a, b, c, e in sg['generic']] + [(s['hi'], s['en'], s['bg'], s['fg']) for s in sg['real']]
-for i, (hi, en, bg, fg) in enumerate(boards):
-    b = Image.new('RGB', (W, H_), bg); d = ImageDraw.Draw(b); R.seed(i); st = R.randrange(4); f1 = HI[R.randrange(len(HI))]
-    if st == 1: d.rectangle([0, H_ - 62, W, H_], fill=fg)
-    if st == 2: d.rectangle([10, 10, W - 11, H_ - 11], outline=fg, width=6)
-    if st == 3: d.polygon([(0, 0), (190, 0), (110, H_), (0, H_)], fill=fg)
-    x0 = 200 if st == 3 else 24; w = W - x0 - 24
-    f, bb = fit(hi, f1, w, 128, d); tx, ty = x0 + (w - bb[2] + bb[0]) / 2 - bb[0], 30 - bb[1] + (128 - bb[3] + bb[1]) / 2
-    if R.random() < .5: d.text((tx + 5, ty + 5), hi, font=f, fill=tuple(int(v * .45) for v in Image.new('RGB', (1, 1), bg).getpixel((0, 0))))
-    d.text((tx, ty), hi, font=f, fill=fg); f, bb = fit(en, 'Mukta_700Bold.ttf', w, 44, d); d.text((x0 + (w - bb[2] + bb[0]) / 2 - bb[0], (232 if st == 1 else 200) - bb[1]), en, font=f, fill=bg if st == 1 else fg)
-    a = np.asarray(b, np.float32) / 255; g = np.linspace(.96, 1.04, H_)[:, None, None][::-1]; n = gaussian_filter(rng.random((H_, W)), 9); n = (n - n.mean()) / n.std(); streak = gaussian_filter(rng.random((1, W)), (0, 3)); streak = (streak - streak.mean()) / streak.std()
-    a = a * g * (1 + .03 * n[:, :, None]); dirt = np.clip(.10 + .06 * n + .05 * streak * np.linspace(1, .2, H_)[:, None] + .25 * np.linspace(0, 1, H_)[:, None] ** 6, 0, .5)[:, :, None]; a = a * (1 - dirt) + np.array([.45, .40, .33]) * dirt * .9
-    sheet.paste(q(a), ((i % CO) * W, (i // CO) * H_))
-sheet.resize((2048, RO * 142), Image.LANCZOS).resize((2048, 2048), Image.LANCZOS).save(OUT / 'signs.webp', quality=92, method=4); print('boards', len(boards))
+def atlas(name, boards):
+    sheet = Image.new('RGB', (CO * W, RO * H_), '#888'); R = random.Random(7)
+    for i, (hi, en, bg, fg) in enumerate(boards):
+        b = Image.new('RGB', (W, H_), bg); d = ImageDraw.Draw(b); R.seed(i); st = R.randrange(4); f1 = HI[R.randrange(len(HI))]
+        if st == 1: d.rectangle([0, H_ - 62, W, H_], fill=fg)
+        if st == 2: d.rectangle([10, 10, W - 11, H_ - 11], outline=fg, width=6)
+        if st == 3: d.polygon([(0, 0), (190, 0), (110, H_), (0, H_)], fill=fg)
+        x0 = 200 if st == 3 else 24; w = W - x0 - 24
+        f, bb = fit(hi, f1, w, 128, d); tx, ty = x0 + (w - bb[2] + bb[0]) / 2 - bb[0], 30 - bb[1] + (128 - bb[3] + bb[1]) / 2
+        if R.random() < .5: d.text((tx + 5, ty + 5), hi, font=f, fill=tuple(int(v * .45) for v in Image.new('RGB', (1, 1), bg).getpixel((0, 0))))
+        d.text((tx, ty), hi, font=f, fill=fg); f, bb = fit(en, 'Mukta_700Bold.ttf', w, 44, d); d.text((x0 + (w - bb[2] + bb[0]) / 2 - bb[0], (232 if st == 1 else 200) - bb[1]), en, font=f, fill=bg if st == 1 else fg)
+        a = np.asarray(b, np.float32) / 255; g = np.linspace(.96, 1.04, H_)[:, None, None][::-1]; n = gaussian_filter(rng.random((H_, W)), 9); n = (n - n.mean()) / n.std(); streak = gaussian_filter(rng.random((1, W)), (0, 3)); streak = (streak - streak.mean()) / streak.std()
+        a = a * g * (1 + .03 * n[:, :, None]); dirt = np.clip(.10 + .06 * n + .05 * streak * np.linspace(1, .2, H_)[:, None] + .25 * np.linspace(0, 1, H_)[:, None] ** 6, 0, .5)[:, :, None]; a = a * (1 - dirt) + np.array([.45, .40, .33]) * dirt * .9
+        sheet.paste(q(a), ((i % CO) * W, (i // CO) * H_))
+    sheet.resize((2048, RO * 142), Image.LANCZOS).resize((2048, 2048), Image.LANCZOS).save(OUT / name, quality=92, method=4); print('boards', len(boards))
+for z_, rl in [('', sg['real'])] + list(sg['zones'].items()): # 48 boards each: general ones first, then the real places of the zone
+    atlas(f'signs_{z_}.webp' if z_ else 'signs.webp', [tuple(g_) for g_ in sg['generic'][:48 - len(rl)]] + [(s['hi'], s['en'], s['bg'], s['fg']) for s in rl])
 
+R = random.Random(7)
 # ---------------------------------------------------------------- goods: five shelves of packets, jars and bottles
 g = Image.new('RGB', (2048, 2048), '#4a4035'); d = ImageDraw.Draw(g); pal = ['#c8282d', '#e8b923', '#2d62a8', '#2f8a46', '#e9e2d0', '#d9662a', '#7b2f7a', '#1aa0a8', '#f0f0ea', '#8b4a2b', '#e46a8c', '#1f2f57']
 for r in range(5):

@@ -3,7 +3,7 @@ extends Node
 var g: Node; var t := 0.0; var log_t := 0.0; var pics := 0; var stuck := 0.0; var back := 0.0; var far := 0.0; var was := Vector3.ZERO; var low := 9.0; var high := -9.0; var flips := 0; var side := 0.0; var dodge := 0.0; var dodge_t := 0.0; var frames := 0
 func _ready() -> void:
 	g = get_parent(); get_viewport().disable_3d = true; await get_tree().process_frame; g.menu.hide(); g.play(); if g.test.get("time", "") != "": g.set_time(g.test.time)
-	var k: String = g.test.drive; if k != "walk": var r: Ride = g.rides[0]; if k != "auto": r = g.add_ride(k, Vector3(-26, 0.8, 30), 2.3)
+	var k: String = g.test.drive; if k != "walk": var r: Ride = g.rides[0]; if k != "auto": r = g.add_ride(k, Vector3(g.zg.rides[1][0], 0.8, g.zg.rides[1][1]), g.zg.rides[1][2])
 	if k != "walk": await get_tree().create_timer(1.0).timeout
 	if k != "walk": g.enter(g.rides[-1] if k != "auto" else g.rides[0])
 	g.cam_yaw = g.heading() + PI; was = g.me()

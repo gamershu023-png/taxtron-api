@@ -21,7 +21,7 @@ Z = json.loads((HERE / 'zones.json').read_text())[ZONE]
 OUT = HERE.parent / 'game/data' / ZONE; OUT.mkdir(parents=True, exist_ok=True)
 LON, LAT = Z['center']; KX, KZ = 111320 * math.cos(math.radians(LAT)), 110700
 H, CELL = Z['half'], 80
-RND = random.Random(41); AREA = box(-H, -H, H, H); WIDE = AREA.buffer(60, join_style='mitre')
+BLOCKS = []; RND = random.Random(41); SEED = Z.get('seed', 0); AREA = box(-H, -H, H, H); WIDE = AREA.buffer(60, join_style='mitre')
 KIT = [k for g in json.loads((HERE / 'kit.json').read_text()).values() for k in g]; KI = {k: i for i, k in enumerate(KIT)}
 def loc(w): return shapely.transform(shapely.from_wkb(w), lambda a: np.c_[(a[:, 0] - LON) * KX, -(a[:, 1] - LAT) * KZ])
 def table(t): return pq.read_table(SRC / f'{t}.parquet').to_pylist()
@@ -35,7 +35,7 @@ for b in table('building'):
     if g.intersects(WIDE):
         for p in polys(g, 9): feet.append((p, b))
 ft = STRtree([p for p, _ in feet])
-ring = Z['ring']; O = Point(0, 0)
+RING = 'ring' in Z; ring = Z.get('ring', dict(island=0, outer=0, width=0)); O = Point(0, 0); WID = Z.get('widths', {})   # a chowk without a roundabout has no ring
 major = [LineString(l) for l in Z['major']]
 roads = []
 for s in table('segment'):
@@ -43,16 +43,18 @@ for s in table('segment'):
     g = loc(s['geometry'])
     if not g.intersects(WIDE): continue
     ow = any(a.get('access_type') == 'denied' and (a.get('when') or {}).get('heading') == 'backward' for a in s['access_restrictions'] or [])
-    isring = (s['names'] or {}).get('primary') == Z['ring_name']
-    mj = isring or any(shapely.Point(g.interpolate(t, normalized=True)).distance(m) < 15 for m in major for t in (.5,)) and s['class'] != 'living_street' and any(m.hausdorff_distance(substring(m, max(0, m.project(Point(g.coords[0])) - 1), m.project(Point(g.coords[-1])) + 1)) >= 0 for m in major) and max(min(Point(c).distance(m) for m in major) for c in g.coords) < 16
-    deck = s['class'] == 'trunk'
+    isring = (s['names'] or {}).get('primary') == Z.get('ring_name', '-')
+    big = s['class'] in WID; link = s.get('subclass') == 'link' or any('is_link' in (f['values'] or []) for f in s['road_flags'] or [])
+    mj = isring or big or bool(major) and any(shapely.Point(g.interpolate(t, normalized=True)).distance(m) < 15 for m in major for t in (.5,)) and s['class'] != 'living_street' and any(m.hausdorff_distance(substring(m, max(0, m.project(Point(g.coords[0])) - 1), m.project(Point(g.coords[-1])) + 1)) >= 0 for m in major) and max(min(Point(c).distance(m) for m in major) for c in g.coords) < 16
+    deck = s['class'] in Z.get('deck', [])
     if isring: w = ring['width']
     elif deck: w = 8.6
+    elif big: w = WID.get(s['class'] + '_link', 5) if link else WID[s['class']] * (.62 if ow and s['class'] in ('secondary', 'tertiary') else 1)
     else:
         clear = sorted(2 * min([feet[i][0].distance(g.interpolate(d)) for i in ft.query(g.interpolate(d).buffer(14))] or [14]) for d in np.arange(2, max(3, g.length), 6))
         c = clear[len(clear) // 4]; lo, hi = {'secondary': (10, 12), 'tertiary': (7, 8)}.get(s['class'], (4.6, 7) if mj and ow else (6.6, 8.4) if mj else (3.3, 5) if s['class'] == 'residential' else (2.9, 3.9))
         w = min(hi, max(lo, c * .58))
-    roads.append(dict(id=s['id'][:8], g=g, cls=s['class'], name=(s['names'] or {}).get('primary'), ow=ow, ring=isring, major=mj or s['class'] in ('tertiary', 'secondary'), deck=deck, w=round(w, 2), con=[(c['connector_id'][:12], c['at']) for c in s['connectors']]))
+    roads.append(dict(id=s['id'][:8], g=g, cls=s['class'], name=(s['names'] or {}).get('primary'), ow=ow, ring=isring, major=mj or s['class'] in ('tertiary', 'secondary'), deck=deck, link=link, w=round(w, 2), con=[(c['connector_id'][:12], c['at']) for c in s['connectors']]))
 ground = [r for r in roads if not r['deck']]
 strips = {1: [], 0: []}
 for r in ground:
@@ -64,7 +66,10 @@ asphalt = main.union(lane).buffer(.9).buffer(-.9)
 # the divider between two one-way carriageways
 ones = unary_union([r['g'].buffer(r['w'] / 2) for r in ground if r['ow'] and not r['ring'] and r['major']])
 gap = ones.buffer(4).buffer(-4).difference(ones.buffer(.02)).difference(annulus.buffer(4)).difference(unary_union([r['g'].buffer(r['w'] / 2 + .8) for r in ground if not (r['ow'] and r['major'])]))
-median = unary_union([p for p in polys(gap.buffer(-.25).buffer(.25)) if p.area > 6])
+if not RING: # where main roads meet the crossing stays open
+    import collections
+    gap = gap.difference(unary_union([Point(p).buffer(11) for p, k in collections.Counter(tuple(np.round(r['g'].coords[i], 1)) for r in ground if r['major'] and not r['link'] for i in (0, -1)).items() if k > 2] or [Polygon()]))
+median = unary_union([p for p in polys(gap.buffer(-.25).buffer(.25)) if p.area > (6 if RING else 14)])
 island = O.buffer(ring['island'], 64)
 asphalt = asphalt.difference(median).difference(island)
 water = unary_union([p for r in table('water') for p in polys(loc(r['geometry'])) if p.intersects(WIDE)] or [Polygon()]).difference(asphalt.buffer(1.2)).intersection(WIDE)
@@ -77,7 +82,7 @@ def regular(p):
     if r.geom_type == 'Polygon' and p.area / r.area > .8: p = r
     return shapely.geometry.polygon.orient(p, 1)
 houses = []; taken = []
-keepout = unary_union([asphalt.buffer(.55), water.buffer(1.5), median, O.buffer(ring['outer'] + 2.4)] + [r['g'].buffer(6.5) for r in roads if r['deck']]); shapely.prepare(keepout)
+keepout = unary_union([asphalt.buffer(.55 if RING else 2.4), water.buffer(1.5), median, O.buffer(ring['outer'] + 2.4) if RING else Polygon()] + [r['g'].buffer(6.5) for r in roads if r['deck']]); shapely.prepare(keepout)
 for p, b in sorted(feet, key=lambda f: -f[0].area):
     q = regular(p); a0 = q.area
     if q.intersects(keepout): q = max(polys(q.difference(keepout), 0) or [Polygon()], key=lambda v: v.area)
@@ -178,16 +183,19 @@ apron = []; doors = []
 def edges(p):
     c = list(p.exterior.coords); return [(np.array(a), np.array(b)) for a, b in zip(c, c[1:]) if math.dist(a, b) > .05]
 def outward(a, b): d = (b - a) / max(1e-6, np.linalg.norm(b - a)); return np.array([d[1], -d[0]])
-signs = json.loads((HERE / 'signs.json').read_text()); NS = len(signs['generic']); real = [dict(s) for s in signs['real']]
+signs = json.loads((HERE / 'signs.json').read_text()); real = [dict(s) for s in signs['zones'].get(ZONE, signs['real'])]; NS = min(len(signs['generic']), 48 - len(real))
 for s in real: s['used'] = False
 stat = dict(shops=0, floors={})
 for hi, h in enumerate(houses):
-    g = h['g']; c = g.centroid; P = (c.x, c.y); E = edges(g); b = h['b']; R = random.Random(hi * 7919 + 5)
+    g = h['g']; c = g.centroid; P = (c.x, c.y); E = edges(g); b = h['b']; R = random.Random(hi * 7919 + 5 + SEED)
+    known = next((f for x, z, f in Z.get('floors', []) if g.contains(Point(x, z))), None); deckpark = any(g.contains(Point(q)) for q in Z.get('parkade', []))
     dm = g.distance(mainedge); da = g.distance(asphalt); big = g.area
     shop = dm < 14 and da < 9 and big > 30 and R.random() < (.92 if dm < 9 else .6) or (da < 2.2 and big > 30 and R.random() < .10)
     n = b['num_floors'] or (1 if big < 32 else R.choices([2, 3, 4], [2, 5, 3])[0] if dm < 14 and big > 70 else R.choices([1, 2, 3], [3, 6, 2])[0])
     n = int(min(n, 5)); hall = big > 420 and not shop
-    if hall: n = min(n, 2)
+    if hall: n = min(n, 2) if RING else R.choices([2, 3], [3, 2])[0] if big < 1500 else 2
+    if known: n = known
+    if deckpark: shop, hall = False, True
     stat['floors'][n] = stat['floors'].get(n, 0) + 1
     bare = (not shop and R.random() < .07); paint = PAINT[R.randrange(len(PAINT))]; paint = np.clip(paint * R.uniform(.9, 1.04), 0, 1); trim = TRIM[R.randrange(len(TRIM))]
     second = paint if R.random() < .6 else np.clip(PAINT[R.randrange(len(PAINT))], 0, 1); lay = 3 if bare else (1 if R.random() < .12 else 0); wc = np.ones(3) if bare else paint
@@ -213,12 +221,13 @@ for hi, h in enumerate(houses):
                 put(kind, *u, plinth, yaw, col=np.clip(hx(R.choice(['d8d2c4', 'c9dcd6', 'e6d9b8', 'd9c3b0'])), 0, 1), v=R.randrange(8)); stat['shops'] += 1
                 sg = None; W = shapely.Point(u)
                 for s in real:
-                    if not s['used'] and math.dist(s['at'], u) < 34: sg = s; s['used'] = True; s['x'], s['z'] = [round(float(t), 1) for t in u + o * 2]; break
+                    if not s['used'] and 'board' not in s and math.dist(s['at'], u) < 34: sg = s; s['used'] = True; s['x'], s['z'] = [round(float(t), 1) for t in u + o * 2]; break
                 put('sign', *(u + o * .13), plinth + 3.0, yaw, v=NS + real.index(sg) if sg else R.randrange(NS))
                 if R.random() < .5: put('awning', *(u + o * .1), plinth + 2.72, yaw, (1, 1, R.uniform(.8, 1.25)), hx(R.choice(['2f6f9f', 'c24a2e', '2f7d4f', 'd8a02f', 'd7d2c6', '7a3f6d'])), R.randrange(2))
                 if R.random() < .5:
                     kind = R.choice(['crates', 'chairs', 'lpg', 'board', 'sacks', 'cartons']); w_ = u + o * R.uniform(.7, 1.15) + d * R.uniform(-1, 1)
                     if free(shapely.Point(w_).buffer(.35)): put(kind, *w_, .0, yaw + R.uniform(-.3, .3), v=R.randrange(8)); claim(shapely.Point(w_).buffer(.3))
+        elif deckpark and clear: wall(shell, a, q, 0, plinth, CONC, 2, 9); wall(shell, a, q, top, top + par, hx('e6e0d2'), lay, top + par)
         else: wall(shell, a, q, 0, top + par, wc if R.random() < .8 or i == F else second, lay, top + par)
         # parapet inside
         t = .13
@@ -233,6 +242,11 @@ for hi, h in enumerate(houses):
                     z_ = [(a - d * e, 0), (q + d * e, 0), (q + d * e + o * e, 1), (a - d * e + o * e, 1)]
                     shell.add([(p_[0], yy, p_[1]) for p_, _ in z_], UP * up, [(0, 0), (L, 0), (L, e), (0, e)], trim * (.55 if up < 0 else 1), (9, 2), [[0, 1, 2], [0, 2, 3]] if up < 0 else None)
         if not clear or L < 1.5: continue
+        if deckpark:                                                             # a parking house: open decks all round
+            k = max(1, int((L - .6) // 4)); bw = (L - .6) / k
+            for f in range(n):
+                for j in range(k): put('park_bay', *(a + d * (.3 + bw * (j + .5)) + o * .05), plinth + f * FL, yaw, (bw / 4, FL / 3, 1))
+            continue
         # balcony on the front
         bal = front and n > 1 and L > 3.4 and R.random() < .8 and not hall; bw = min(L - .3, R.choice([3.2, 4.6, 6.2, L - .3])) if bal else 0; bs = R.uniform(-.5, .5) * (L - .3 - bw)
         for f in range(n):
@@ -317,8 +331,9 @@ def kerb(p, h0, painted, paver):
         flat(gm, q.difference(inner), h0, KERB, 2); flat(gm, inner, h0, np.ones(3), paver)
 kerb(foot, .15, False, 4)
 kerb(median, .28, True, 6)
-kerb(O.buffer(ring['island'], 40).difference(O.buffer(ring['island'] - 1.3, 40)), .22, True, 4)
-flat(gm, O.buffer(ring['island'] - 1.25, 40), .18, np.ones(3), 6)
+if RING:
+    kerb(O.buffer(ring['island'], 40).difference(O.buffer(ring['island'] - 1.3, 40)), .22, True, 4)
+    flat(gm, O.buffer(ring['island'] - 1.25, 40), .18, np.ones(3), 6)
 # painted lines: a broken middle line, edge lines and crossings on the main roads
 inner_ = asphalt.buffer(-.06); main_ = main.buffer(-.28); lane_ = lane.buffer(.3); tile_ = {}
 def near_road(b): # the road surface round a small thing, cut once per 60 m square
@@ -328,14 +343,25 @@ def near_road(b): # the road surface round a small thing, cut once per 60 m squa
 def paint(g, col='efece2'):
     if g.is_empty: return
     for p in polys(g.intersection(near_road(g.bounds)), .02): flat(gm, p, .014, hx(col), 7)
+# crossings of a place without a ring: where the map has a crosswalk over a main road
+CROSS, ZEBRA = Polygon(), []
+if not RING:
+    wide = unary_union([r['g'].buffer(r['w'] / 2) for r in ground if r['major']])
+    for s in table('segment'):
+        if s['class'] == 'footway' and s.get('subclass') == 'crosswalk':
+            for l in lines(loc(s['geometry']).intersection(wide.intersection(AREA)), 3): ZEBRA.append(l)
+    ends = [Point(p) for p, k in __import__('collections').Counter(tuple(np.round(r['g'].coords[i], 1)) for r in ground if r['major'] for i in (0, -1)).items() if k > 2]
+    CROSS = unary_union([l.buffer(2.6, cap_style='flat') for l in ZEBRA] + [p.buffer(9) for p in ends])
 for r in ground:
     if not r['major'] or r['ring'] or not r['g'].intersects(AREA): continue
-    g = r['g']; far = O.buffer(ring['outer'] + 1.5)
+    g = r['g']; far = O.buffer(ring['outer'] + 1.5) if RING else CROSS
+    if r['ow'] and r['w'] > 9:
+        for s_ in np.arange(4, g.length - 3, 7): [paint(l.buffer(.06, cap_style='flat').difference(far)) for o_ in (-r['w'] / 6, r['w'] / 6) for l in lines(substring(g, s_, s_ + 2.6).offset_curve(o_), .5)]
     if not r['ow'] and r['w'] > 6:
         for s_ in np.arange(4, g.length - 3, 6): paint(substring(g, s_, s_ + 2.6).buffer(.085, cap_style='flat').difference(far))
     for side in (-1, 1):
         for l in lines(g.offset_curve(side * (r['w'] / 2 - .35))): paint(l.buffer(.075, cap_style='flat').difference(far).intersection(main_).difference(lane_), 'e9e4d4')
-    if g.length > 30:
+    if RING and g.length > 30:
         e0 = [q for q in (0, g.length) if Point(g.interpolate(q)).distance(O) < ring['outer'] + 6]
         for q in e0:
             q = next((v for v in (np.arange(0, g.length, .5) if q == 0 else np.arange(g.length, 0, -.5)) if g.interpolate(v).distance(O) > ring['outer'] + 7), None)
@@ -344,13 +370,15 @@ for r in ground:
             for k in np.arange(-r['w'] / 2 + .4, r['w'] / 2 - .2, .95): paint(quadbox(p0 + nr * k, t, 2.8, .48))
             bk = p0 + t * (9 if q < g.length / 2 else -9)
             for k_, (w_, h_) in enumerate(((.95, .03), (.7, .055), (.42, .075))): flat(gm, quadbox(bk, nr, r['w'] - .3, w_).intersection(asphalt), h_, [hx('d9a514'), hx('e8e2d0'), hx('d9a514')][k_], 7)
-paint(O.buffer(ring['island'] + .42, 64).difference(O.buffer(ring['island'] + .30, 64)), 'e9e4d4')
-prism(gm, O.buffer(1.7, 24), .1, 1.0, hx('d8cdbb'), 5, toplayer=6)          # round platform of the bust
-put('bust', 0, 0, 1.0, math.pi * .5)
-for a in np.arange(0, 2 * math.pi - .01, 2 * math.pi / 40): put('fence', math.sin(a) * (ring['island'] - 1.1), math.cos(a) * (ring['island'] - 1.1), .2, a, ((ring['island'] - 1.1) * 2 * math.sin(math.pi / 40) / 1.5, 1, 1), hx('2f6b46'))
-for a in np.arange(.2, 2 * math.pi, 2 * math.pi / 11): put(['shrub', 'flowers'][int(a * 7) % 2], math.sin(a) * 7.4, math.cos(a) * 7.4, .18, a, .7)
-for a in np.arange(.5, 2 * math.pi, math.pi / 2): put('palm', math.sin(a) * 5.0, math.cos(a) * 5.0, .15, a, .62)
-put('mast', 2.9, -3.4, .15, 0); extra.append(O.buffer(ring['island']))
+if RING:
+    paint(O.buffer(ring['island'] + .42, 64).difference(O.buffer(ring['island'] + .30, 64)), 'e9e4d4')
+    prism(gm, O.buffer(1.7, 24), .1, 1.0, hx('d8cdbb'), 5, toplayer=6)          # round platform of the bust
+    put('bust', 0, 0, 1.0, math.pi * .5)
+    for a in np.arange(0, 2 * math.pi - .01, 2 * math.pi / 40): put('fence', math.sin(a) * (ring['island'] - 1.1), math.cos(a) * (ring['island'] - 1.1), .2, a, ((ring['island'] - 1.1) * 2 * math.sin(math.pi / 40) / 1.5, 1, 1), hx('2f6b46'))
+    for a in np.arange(.2, 2 * math.pi, 2 * math.pi / 11): put(['shrub', 'flowers'][int(a * 7) % 2], math.sin(a) * 7.4, math.cos(a) * 7.4, .18, a, .7)
+    for a in np.arange(.5, 2 * math.pi, math.pi / 2): put('palm', math.sin(a) * 5.0, math.cos(a) * 5.0, .15, a, .62)
+    put('mast', 2.9, -3.4, .15, 0); extra.append(O.buffer(ring['island']))
+exec(compile((HERE / 'bake_city.py').read_text(), 'bake_city.py', 'exec')) if not RING else None                    # crossings, signals, the clock, the skywalk, name boards
 soil = WIDE.difference(water)
 for i in range(-1, NC + 1):
     for j in range(-1, NC + 1):
@@ -385,7 +413,7 @@ poles = []
 for ri, r in enumerate(ground):
     if r['ring'] or r['g'].length < 18 or not r['g'].intersects(AREA): continue
     sd = 1 if ri % 2 else -1; last = None; R = random.Random(ri)
-    if r['ow'] and r['major']: sd = -1
+    if r['ow'] and r['major']: sd = -1 if RING else OUTER(r)
     for s, p, t, nr in along(r['g'], 27, 7):
         ok = None
         for off in (.75, 1.2, 1.9, 2.6, 3.4):
@@ -445,7 +473,7 @@ for p in polys(median, 10):
         cut = LineString([mid + t * s + np.array([t[1], -t[0]]) * 20, mid + t * s - np.array([t[1], -t[0]]) * 20]).intersection(p)
         for l in lines(cut, .9):
             q = l.interpolate(.5, normalized=True); k = int(s / 3.2)
-            put('lamp_tall', q.x, q.y, .28, math.atan2(t[1], -t[0])) if k % 9 == 4 else put(['flowers', 'shrub', 'flowers', 'palm'][k % 4], q.x, q.y, .25, k, (.55 if k % 4 < 3 else .5) * min(1.2, l.length / 1.6 + .3))
+            put('lamp_tall', q.x, q.y, .28, math.atan2(t[1], -t[0])) if k % 9 == 4 else (None if any(e.intersects(q.buffer(.5)) for e in extra) else put(['flowers', 'shrub', 'flowers', 'palm'][k % 4], q.x, q.y, .25, k, (.55 if k % 4 < 3 else .5) * min(1.2, l.length / 1.6 + .3)))
 for p in polys(green.difference(SOLID.buffer(1)), 30):                            # parks
     R = random.Random(int(p.area)); bb = p.bounds
     for _ in range(int(p.area / 38)):
@@ -544,9 +572,9 @@ with open(OUT / 'items.bin', 'wb') as f:
 with open(OUT / 'wires.bin', 'wb') as f:
     f.write(struct.pack('<2I', len(wires), 7)); f.write(np.array(wires, '<f4').tobytes())
 ring_ = lambda g: [[round(v, 1) for c_ in p.simplify(.4).exterior.coords for v in c_] for p in polys(g, 4)]
-(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(water), green=ring_(green), island=ring['island'], ring_outer=ring['outer'],
+(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(water), green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), signals=globals().get('SIGNALS', []),
     houses=[[round(v, 1) for c_ in h['g'].exterior.coords[:-1] for v in c_] for h in houses], tops=[round(h['top'], 1) for h in houses], shops=[int(h['shop']) for h in houses],
-    places=[dict(n=s['en'], hi=s.get('hi', ''), x=s['x'], z=s['z']) for s in real if s['used']] + Z['places'], credit='Map data (c) OpenStreetMap contributors, Microsoft, Google Open Buildings, Overture Maps Foundation (ODbL)'), ensure_ascii=False, separators=(',', ':')))
+    places=[dict(n=s['en'], hi=s.get('hi', ''), x=s['x'], z=s['z']) for s in real if s['used'] and 'x' in s] + Z['places'], credit='Map data (c) OpenStreetMap contributors, Microsoft, Google Open Buildings, Overture Maps Foundation (ODbL)'), ensure_ascii=False, separators=(',', ':')))
 print('houses', len(houses), stat, 'wires', len(wires), 'poles', len(poles), 'nodes', len(nodes), 'edges', len(edges_), 'median', round(median.area), 'foot', round(foot.area), 'water', round(water.area), 'real signs', [s['en'] for s in real if s['used']])
 from collections import Counter; print(Counter(KIT[int(k)] for k in it[:, 0]).most_common())
 if '--draw' in sys.argv:

@@ -2,7 +2,8 @@ class_name World extends Node3D
 ## Loads one baked zone: walls, ground, 100,000 kit parts as instances, wires, water, light and weather.
 signal progress(part: float, what: String)
 const KITDIR := "res://data/kit/"
-var dir := "res://data/ddnagar/"
+static var place := "ddnagar"            # which baked zone is shown
+var dir := "res://data/%s/" % place
 var zone: Dictionary
 var kit := {}                      # name -> [Mesh lod0, Mesh lod1...]
 var mats := {}
@@ -17,8 +18,8 @@ var ranged: Array = []             # [node, class, lod] whose draw distance foll
 var time := "evening"
 var rain: GPUParticles3D
 ## how far each kind is drawn: s small, m middle, l large, x always
-const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"]}
-const CASTS := ["tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
+const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["sky_bay", "sky_deck", "sky_roof", "sky_col", "signal", "tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"]}
+const CASTS := ["clock", "sky_bay", "sky_deck", "sky_roof", "sky_col", "cwall_b", "cwall_c", "cwall_a", "park_bay", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
 var reach := {}; var keep: Array = []
 
 func shader(file: String) -> Shader:
@@ -31,7 +32,7 @@ func mat(file: String, par := {}) -> ShaderMaterial:
 	for k in par: m.set_shader_parameter(k, par[k])
 	return m
 func materials() -> void:
-	var t := "res://data/tex/"; var sur := {"s_alb": load(t + "surf_albedo.webp"), "s_nr": load(t + "surf_nr.webp"), "s_sign": load(t + "signs.webp"), "s_goods": load(t + "goods.webp"), "s_cover": load(dir + "cover.png")}
+	var t := "res://data/tex/"; var sur := {"s_alb": load(t + "surf_albedo.webp"), "s_nr": load(t + "surf_nr.webp"), "s_sign": load(t + zone.game.signs + ".webp"), "s_goods": load(t + "goods.webp"), "s_cover": load(dir + "cover.png")}
 	mats.g = mat("kit.gdshader", sur); mats.shell = mat("shell.gdshader", sur)
 	mats.ground = mat("ground.gdshader", sur.merged({"s_sdf": load(dir + "sdf.png"), "s_shade": load(dir + "shade.png"), "s_cover": load(dir + "cover.png"), "half_size": float(zone.half)}))
 	mats.leaf = mat("leaf.gdshader", {"s_leaf": load(t + "leaf.png"), "s_leafn": load(t + "leaf_n.webp")}); mats.wire = mat("wire.gdshader"); mats.water = mat("water.gdshader")
@@ -69,7 +70,7 @@ static func faces(v: PackedVector3Array, ix: PackedInt32Array) -> PackedVector3A
 	for j in ix.size(): t[j] = v[ix[j]]
 	return t
 ## things one can bump into: radius and height, or a box
-const SOLID := {"tree_neem": [0.24, 3.0], "tree_peepal": [0.45, 3.0], "tree_ashoka": [0.16, 3.0], "tree_gulmohar": [0.22, 3.0], "tree_small": [0.10, 2.0], "palm": [0.22, 3.0], "pole": [0.16, 3.0], "lamp_tall": [0.14, 3.0], "mast": [0.12, 3.0], "car": [1.55, 1.3, 3.5], "auto": [1.2, 1.5, 2.4], "bike": [0.5, 1.0, 1.7], "scooter": [0.5, 1.0, 1.6], "gumti": [1.7, 2.2, 1.4], "thela_fruit": [0.95, 1.2, 1.7], "thela_veg": [0.95, 1.2, 1.7], "bench": [1.5, 0.6, 0.5], "bin": [0.3, 1.0], "cow": [0.6, 1.3, 1.9], "transformer": [1.6, 2.5, 1.0], "barricade": [1.5, 1.0, 0.4], "handpump": [0.2, 1.2], "gate": [0.0, 0.0], "fence": [1.5, 1.1, 0.12], "bricks": [1.4, 0.5, 0.5], "bust": [1.2, 2.5, 1.2]}
+const SOLID := {"cwall_a": [3.0, 1.9, 0.3], "cwall_b": [3.0, 1.8, 0.3], "cwall_c": [3.0, 1.9, 0.3], "nameboard": [2.6, 2.7, 0.2], "signal": [0.14, 3.0], "tree_neem": [0.24, 3.0], "tree_peepal": [0.45, 3.0], "tree_ashoka": [0.16, 3.0], "tree_gulmohar": [0.22, 3.0], "tree_small": [0.10, 2.0], "palm": [0.22, 3.0], "pole": [0.16, 3.0], "lamp_tall": [0.14, 3.0], "mast": [0.12, 3.0], "car": [1.55, 1.3, 3.5], "auto": [1.2, 1.5, 2.4], "bike": [0.5, 1.0, 1.7], "scooter": [0.5, 1.0, 1.6], "gumti": [1.7, 2.2, 1.4], "thela_fruit": [0.95, 1.2, 1.7], "thela_veg": [0.95, 1.2, 1.7], "bench": [1.5, 0.6, 0.5], "bin": [0.3, 1.0], "cow": [0.6, 1.3, 1.9], "transformer": [1.6, 2.5, 1.0], "barricade": [1.5, 1.0, 0.4], "handpump": [0.2, 1.2], "gate": [0.0, 0.0], "fence": [1.5, 1.1, 0.12], "bricks": [1.4, 0.5, 0.5], "bust": [1.2, 2.5, 1.2]}
 var ground_faces: Array = []; var bumps: Array = []; var shops: Array = []
 func items() -> void:
 	for c in REACH:
@@ -129,7 +130,23 @@ func solids() -> void:
 		if not by.has(c): by[c] = PackedVector3Array()
 		for j in n: var a := Vector3(h[j * 2], 0, h[j * 2 + 1]); var b := Vector3(h[(j * 2 + 2) % h.size()], 0, h[(j * 2 + 3) % h.size()]); var u := Vector3(0, zone.tops[i], 0); by[c].append_array([a, b, b + u, a, b + u, a + u])
 	for c in by: var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(by[c]); var o := CollisionShape3D.new(); o.shape = s; body.add_child(o)
+	for q in zone.blocks: var bs := BoxShape3D.new(); bs.size = Vector3(q[3], q[5], q[4]); var bo := CollisionShape3D.new(); bo.shape = bs; bo.position = Vector3(q[0], q[5] / 2.0, q[1]); bo.rotation.y = q[2]; body.add_child(bo)
+	if zone.island < 1.0: return
 	var cyl := CylinderShape3D.new(); cyl.radius = zone.island - 0.1; cyl.height = 2.4; var isl := CollisionShape3D.new(); isl.shape = cyl; isl.position.y = 0; body.add_child(isl)
+var hands: Array = []
+## the town clock: four dials that show Indian time
+func clock_hands() -> void:
+	if zone.clock == null: return
+	var b := Basis(Vector3.UP, zone.clock[3]); var at := Vector3(zone.clock[0], zone.clock[1], zone.clock[2]); var bm := StandardMaterial3D.new(); bm.albedo_color = Color(0.04, 0.04, 0.045); bm.roughness = 0.5
+	for i in 4:
+		for j in 2:
+			var m := BoxMesh.new(); m.size = [Vector3(0.085, 0.58, 0.02), Vector3(0.055, 0.86, 0.02)][j]; m.material = bm; var o := MeshInstance3D.new(); o.mesh = m; var piv := Node3D.new(); o.position = Vector3(0, [0.20, 0.32][j], 0); piv.add_child(o); add_child(piv); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.visibility_range_end = 260.0
+			var f := b * Basis(Vector3.UP, i * PI / 2); piv.transform = Transform3D(f, at + f * Vector3(0, 10.35, [1.255, 1.28][j])); hands.append([piv, f, j])
+	tick()
+static func india() -> float: return fposmod(Time.get_unix_time_from_system() + 19800.0, 86400.0)      # seconds since midnight in India
+func tick() -> void:
+	var s := india()
+	for h in hands: h[0].basis = h[1] * Basis(Vector3.BACK, -TAU * (fposmod(s / 43200.0, 1.0) if h[2] == 0 else fposmod(s / 3600.0, 1.0)))
 var tufts: MultiMeshInstance3D
 ## dry grass round the camera, more of it on stronger phones
 func grass() -> void:
@@ -154,8 +171,9 @@ func light(t: String) -> void:
 	skymat.set_shader_parameter("s_pano", load("res://data/sky/%s.webp" % t)); var d := sun.basis.z; skymat.set_shader_parameter("turn", atan2(d.x, -d.z)); skymat.set_shader_parameter("gain", s[4]); skymat.set_shader_parameter("haze", Vector3(hc.r, hc.g, hc.b)); skymat.set_shader_parameter("haze_k", 0.75)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = {"day": 1.55, "evening": 1.6, "night": 2.6, "rain": 1.9}[t]; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = {"day": 0.95, "evening": 1.05, "night": 1.5, "rain": 1.0}[t]; env.tonemap_white = 6.0
-	if gl: env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = GLA[t][0]; env.ambient_light_energy = GLA[t][1] * GLK[0]; env.tonemap_mode = Environment.TONE_MAPPER_REINHARDT; env.tonemap_white = 4.0; sun.light_energy *= GLK[1]; skymat.set_shader_parameter("gain", s[4] * GLK[2]); env.tonemap_exposure *= GLK[3]
+	if gl: env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = GLA[t][0]; env.ambient_light_energy = GLA[t][1] * GLK[0]; env.tonemap_mode = Environment.TONE_MAPPER_REINHARDT; env.tonemap_white = 1.25; sun.light_energy *= GLK[1]; skymat.set_shader_parameter("gain", s[4] * GLK[2] * (0.75 if t == "evening" else 1.0)); env.tonemap_exposure *= GLK[3] * (0.66 if t == "evening" else 1.0) * 0.9
 	if gl and t != "night": hc = hc * 1.25
+	if gl: skymat.set_shader_parameter("soft", 0.42 if t != "night" else 0.0); skymat.set_shader_parameter("haze", Vector3(hc.r, hc.g, hc.b) * (0.8 if t != "night" else 1.0))
 	env.fog_enabled = true; env.fog_light_color = hc; env.fog_density = q.fog * (2.2 if t == "rain" else 1.0) * (0.6 if gl else 1.0); env.fog_sun_scatter = 0.25 if t == "evening" else 0.05; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.0
 	env.glow_enabled = q.glow; env.glow_intensity = 0.5; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = not gl; env.adjustment_contrast = 1.0; env.adjustment_saturation = 0.97
@@ -168,4 +186,4 @@ func build() -> void:
 		if st[1] == "houses": cells("shell.bin", mats.shell, true)
 		elif st[1] == "ground": cells("ground.bin", mats.ground, false)
 		else: st[2].call()
-	grass(); light(time); distances(); show(); progress.emit(1.0, "")
+	clock_hands(); grass(); light(time); distances(); show(); progress.emit(1.0, "")

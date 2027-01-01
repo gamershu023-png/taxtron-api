@@ -32,4 +32,13 @@ n = int(8 * SR); rain = bp(R.normal(0, 1, n), 500, 7000) * .7 + lp(R.normal(0, 1
 t = T(.5); raw('coin', (np.sin(2 * np.pi * 1318 * t) * np.exp(-t * 12) + np.where(t > .08, np.sin(2 * np.pi * 1976 * t) * np.exp(-(t - .08) * 9), 0)), .5); t = T(.05); raw('tap', np.sin(2 * np.pi * 700 * t) * np.exp(-t * 90), .35)
 t = T(3.); raw('bell', sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, a, d in ((880, 1, 1.6), (1770, .6, 2.4), (2420, .5, 3.2), (3550, .3, 5))), .5); t = T(.35); raw('crash', (bp(R.normal(0, 1, len(t)), 200, 3000) + .8 * np.sin(2 * np.pi * 90 * t)) * np.exp(-t * 14), .8); raw('skid', bp(R.normal(0, 1, SR * 2), 900, 2200) * (1 + .3 * np.sin(2 * np.pi * 31 * T(2))), .5); t = T(.12); raw('step', bp(R.normal(0, 1, len(t)), 200, 1800) * np.exp(-t * 45), .4)
 n = int(4 * SR); raw('wind', lp(R.normal(0, 1, n), 500, 1), .5)
+# the town clock: a short tune of our own (flute over a small drum, folk-like five-note scale), then the bell
+N = int(13 * SR); ch = np.zeros(N); beat = .36; tune = [(0, 1), (2, .5), (3, .5), (5, 1), (3, 1), (2, .5), (3, .5), (2, .5), (0, .5), (-2, 1), (0, 1), (5, 1), (7, .5), (5, .5), (3, 1), (2, .5), (0, .5), (2, 1), (-2, .5), (0, .5), (0, 2)]; at = .05
+for st, ln in tune:
+    u = T(ln * beat * 1.12); f = 587.3 * 2 ** (st / 12); ph = 2 * np.pi * np.cumsum(f * (1 + .006 * np.sin(2 * np.pi * 5.2 * u) * np.minimum(1, u * 4))) / SR; e_ = np.minimum(1, u * 28) * np.minimum(1, (u[-1] - u) * 18); k = int(at * SR); ch[k:k + len(u)] += (np.sin(ph) + .28 * np.sin(2 * ph) + .1 * np.sin(3 * ph) + .03 * R.normal(0, 1, len(u))) * e_ * .5; at += ln * beat
+for i in range(int(at / (beat / 2))):
+    hit = [1, 0, .5, .7, 0, .8, .5, .4][i % 8]
+    if hit: u = T(.22); k = int(i * beat / 2 * SR) + 400; lo = i % 8 in (0, 5); ch[k:k + len(u)] += np.sin(2 * np.pi * ((95 if lo else 210) * u + 6 * np.exp(-u * 30))) * np.exp(-u * (14 if lo else 26)) * hit * .55
+u = T(N / SR - at - .15); b_ = sum(a * np.sin(2 * np.pi * f * u) * np.exp(-u * d) for f, a, d in ((262, .8, .7), (523, 1, .9), (629, .5, 1.3), (785, .4, 1.6), (1046, .35, 2.2), (1410, .2, 3.2))); ch[-len(b_):] += b_ * .55
+ch = ch + .22 * np.roll(ch, int(.19 * SR)) + .12 * np.roll(ch, int(.41 * SR)); raw('chime', ch, .7)
 print(sorted(p.name for p in OUT.glob('*.wav')))
