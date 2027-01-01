@@ -1,4 +1,4 @@
-# The Android app of Raipuriha
+# Chhattisgarh Grind: the Android app of Raipuriha
 
 A small app (`com.belvoid.raipuriha`) that opens belvoid.com/raipur full screen, as a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity). The game inside is the one on the site:
 
