@@ -59,7 +59,10 @@ jobs:
       - name: Test app
         working-directory: raipur-native/game
         run: |
-          mkdir -p ../out; timeout 600 godot --headless --path . --export-debug Test ../out/raipuriha-test.apk 2>&1 | tail -30; ls -la ../out; test -s ../out/raipuriha-test.apk
+          mkdir -p ../out; timeout 600 godot --headless --path . --export-debug Test /tmp/raw.apk 2>&1 | tail -30; test -s /tmp/raw.apk
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          pack() { python3 ../android/smaller.py /tmp/raw.apk /tmp/a.apk $2; "$bt/zipalign" -f -P 16 4 /tmp/a.apk ../out/$1; "$bt/apksigner" sign --ks ~/debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --v4-signing-enabled false ../out/$1; "$bt/apksigner" verify --print-certs ../out/$1 | head -3; }
+          pack raipuriha-test.apk x86_64; pack raipuriha-emulator.apk; ls -la /tmp/raw.apk ../out   # the phone file, and the same with the emulator's processor
       - name: Play file
         working-directory: raipur-native/game
         run: |
@@ -97,7 +100,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Open the game on an emulator
         timeout-minutes: 20
-        run: bash raipur-native/android/try.sh app/raipuriha-test.apk shots
+        run: bash raipur-native/android/try.sh app/raipuriha-emulator.apk shots
       - name: Put the pictures into the draft release
         if: always()
         env:

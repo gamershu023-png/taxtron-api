@@ -55,3 +55,14 @@ A zone with a `bus` block runs `bake_bus.py`. The outline (`bus_station`), its l
 - Buses fill the bays beside the halls and keep the mapped lanes free. Signs with `town` in `signs.json` are the names on the buses.
 - `zone.json` then holds `crowd`, the spots where people wait (`crowd.gd`; the railway station uses the same).
 - `--buses=1` in a test drive turns most of the traffic on main roads into buses.
+
+## District towns (all 33 districts)
+
+`district.py` writes the entry of the main crossing of each district town by itself. Raipur, Bhilai and Durg are made by hand and only get their ways out.
+
+1. Get the Overture tables for about 700 m round each chowk (one folder per town) and the list of chowks of the web game (`raipur-game/src/places.js`).
+2. `python3 district.py <folder> <places.json>`: takes the strongest crossing near the chowk, widths by road class, temples that the map names, steps at ponds where the bank is free, room for the vehicles, a free view for the menu, and one way out per neighbour in about its real direction (`LINKS`). It also writes `game/data/places.json`, the list behind "जगह बदलो".
+3. `python3 signs.py <fonts> div0 ... div4`: one sign sheet per division with the chowk boards and town names.
+4. `python3 bake_map.py <folder>/<town> <town>`. Half size is 400 m.
+
+Zones are packed (`pack.py`): numbers are rounded to 4 mm and packed with zstd, about a tenth of the plain size. `world.gd` unpacks them (`Pack`).

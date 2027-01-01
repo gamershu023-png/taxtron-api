@@ -54,5 +54,5 @@ void fragment() {
  back = a * 0.25; ro = 0.9; sp = 0.18;
 	}
 	float ao = mix(0.35, 1.0, v_ao); ao *= mix(0.72, 1.0, smoothstep(0.0, 0.7, v_w.y)); ALBEDO = a * mix(0.6, 1.0, v_ao); ROUGHNESS = ro; SPECULAR = sp; AO = ao; AO_LIGHT_AFFECT = 0.3; BACKLIGHT = back;
-	EMISSION = a * vec3(1.0, 0.74, 0.42) * g_night * texture(s_cover, (v_w.xz + 520.0) / 1040.0).a * 1.3 * ao;
+	EMISSION = a * vec3(1.0, 0.74, 0.42) * g_night * texture(s_cover, (v_w.xz + HALF) / (2.0 * HALF)).a * 1.3 * ao;
 }

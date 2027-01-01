@@ -180,6 +180,10 @@ def claim(p):
     for i in range(int(b[0] // 20), int(b[2] // 20) + 1):
         for j in range(int(b[1] // 20), int(b[3] // 20) + 1): grid.setdefault((i, j), []).append(p)
 
+if 'district' in Z: # room for the player's vehicles, before walls and yards take it
+    rd_ = [np.array(q[:2], float) for q in Z['game']['rides']]; yw_ = Z['game']['rides'][0][2]; hd_ = np.array([math.sin(yw_), math.cos(yw_)]); lf_ = np.array([hd_[1], -hd_[0]])
+    for g_ in (LineString([Z['game']['start'][:2], *rd_[::-1], rd_[0] + hd_ * 5]).buffer(1.9), LineString([rd_[0] + hd_ * 3, rd_[0] + hd_ * 9 - lf_ * 4]).buffer(2.2), LineString([rd_[0] + hd_ * 1, rd_[0] + hd_ * 5 - lf_ * 4]).buffer(1.6)): extra.append(g_); claim(g_)   # and the way from there onto the road
+
 # ================================================================= house grammar
 hx = lambda s: np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)]) / 255
 PAINT = [hx(c) for c in 'f0e2bf f2d9a0 f6eedd efc793 f0b896 e6cfa4 f2dfe2 e9b3aa bfdcc0 a5cddb c3dcea f4f0e6 e3d9c2 f7e6a8 ecc86e dd9a70 d0c8b6 8fbdd0 f0d3c4 f5f0e2 b6d6a6 f3b0a0 c9b6dd f4cf7a'.split()]
@@ -189,10 +193,13 @@ apron = []; doors = []
 def edges(p):
     c = list(p.exterior.coords); return [(np.array(a), np.array(b)) for a, b in zip(c, c[1:]) if math.dist(a, b) > .05]
 def outward(a, b): d = (b - a) / max(1e-6, np.linalg.norm(b - a)); return np.array([d[1], -d[0]])
+GREEN = Z.get('green', 1); LOW = Z.get('low', 0)                                     # smaller towns in the forest districts: more trees, fewer storeys
 TOWN = Z.get('township')                                                             # planned steel town: low quarters in a few washes of colour, shops only in the markets, many trees
 if TOWN: PAINT = [hx(c) for c in TOWN['paint'].split()]
-signs = json.loads((HERE / 'signs.json').read_text()); real = [dict(s) for s in signs['zones'].get(ZONE, signs['real'])]; NS = min(len(signs['generic']), 48 - len(real))
-for s in real: s['used'] = False
+signs = json.loads((HERE / 'signs.json').read_text()); real = [dict(s) for s in signs['zones'].get(Z.get('sheet', ZONE), signs['real'])]; NS = min(len(signs['generic']), 48 - len(real))
+for s in real:
+    s['used'] = False
+    if s.get('zone', ZONE) != ZONE: s.pop('board'); s.pop('at')                       # a sheet can serve several towns
 stat = dict(shops=0, floors={})
 for hi, h in enumerate(houses):
     g = h['g']; c = g.centroid; P = (c.x, c.y); E = edges(g); b = h['b']; R = random.Random(hi * 7919 + 5 + SEED)
@@ -200,6 +207,7 @@ for hi, h in enumerate(houses):
     dm = g.distance(mainedge); da = g.distance(asphalt); big = g.area
     shop = bool(b.get('shop')) or dm < Z.get('shop', [14, 9])[0] and da < Z.get('shop', [14, 9])[1] and big > 30 and R.random() < (.92 if dm < 9 else .6) or (da < 2.2 and big > 30 and R.random() < .10)
     n = b['num_floors'] or (1 if big < 32 else R.choices([2, 3, 4], [2, 5, 3])[0] if dm < 14 and big > 70 else R.choices([1, 2, 3], [3, 6, 2])[0])
+    if LOW and not b['num_floors']: n = max(1, n - (R.random() < LOW))
     if TOWN: shop = shop and any(math.dist(P, m[:2]) < m[2] for m in TOWN['markets']) or any(math.dist(P, m[:2]) < m[2] for m in TOWN['markets']) and da < 14 and big > 30 and R.random() < .7; n = b['num_floors'] or (R.choices([1, 2], [2, 3])[0] if shop else R.choices([1, 2, 3], [5, 5, .5 if big > 150 else 0])[0])
     n = int(min(n, 5)); hall = big > 420 and not shop
     if hall: n = min(n, 2) if not CITY else R.choices([2, 3], [3, 2])[0] if big < 1500 else 2
@@ -471,7 +479,7 @@ for ri, r in enumerate(ground):                                              # t
             def at(o_, rad): 
                 q = p + nr * sd * (off + o_); return q if AREA.contains(Point(q)) and free(Point(q).buffer(rad)) else None
             y = lambda q: .15 if foot.intersects(Point(q)) else 0
-            if x < (.30 if r['major'] else .34) * (TOWN['trees'] if TOWN else 1):
+            if x < (.30 if r['major'] else .34) * (TOWN['trees'] if TOWN else GREEN):
                 q = at(1.25 if r['major'] else 1.3, .5)
                 if q is not None and SOLID.distance(Point(q)) > 1.6:
                     k = R.choices(['tree_neem', 'tree_peepal', 'tree_ashoka', 'tree_gulmohar', 'tree_small', 'palm'], [5, 1.2, 2.5, 1.3, 3, .5])[0]
@@ -510,10 +518,10 @@ for p in polys(green.difference(SOLID.buffer(1)), 30):                          
     for s, q, t, nr in along(LineString(p.buffer(-.3).exterior if p.buffer(-.3).geom_type == 'Polygon' else p.exterior), 1.5):
         if AREA.contains(Point(q)) and free(Point(q).buffer(.2)) and p.area < 9000: put('fence', *q, 0, math.atan2(nr[0], nr[1]), col=hx('3c6e50'))
 R = random.Random(77)                                                              # open plots: weeds, scrub, a few trees
-for _ in range(9000):
+for _ in range(int(9000 * (H / 520) ** 2)):
     q = Point(R.uniform(-H, H), R.uniform(-H, H)); d1 = SOLID.distance(q)
     if d1 > 2.2 and asphalt.distance(q) > 1.6 and free(q.buffer(.5)): 
-        k = R.choices(['weeds', 'shrub', 'tree_small', 'tree_neem', 'tree_peepal', 'sandpile', 'bricks', 'rubble'], [30, 7, 3.2 * (TOWN['open'] if TOWN else 1), 1.6 * (TOWN['open'] if TOWN else 1) if d1 > 4.5 else 0, .4 if d1 > 6 else 0, .4, .4, .9])[0]; put(k, q.x, q.y, 0, R.uniform(0, 6), R.uniform(.7, 1.3)); claim(q.buffer(.9 if k in ('weeds', 'shrub') else 1.4))
+        k = R.choices(['weeds', 'shrub', 'tree_small', 'tree_neem', 'tree_peepal', 'sandpile', 'bricks', 'rubble'], [30, 7, 3.2 * (TOWN['open'] if TOWN else GREEN), 1.6 * (TOWN['open'] if TOWN else GREEN) if d1 > 4.5 else 0, .4 if d1 > 6 else 0, .4, .4, .9])[0]; put(k, q.x, q.y, 0, R.uniform(0, 6), R.uniform(.7, 1.3)); claim(q.buffer(.9 if k in ('weeds', 'shrub') else 1.4))
 def parts(g): return STRtree(list(getattr(g, 'geoms', [g])))
 T_ = {k: parts(g) for k, g in (('solid', SOLID), ('road', asphalt), ('foot', foot), ('water', water), ('median', median)) if not g.is_empty}
 def off(k, P, d): # which points keep at least d metres from it; an index, so that thousands of points stay quick
@@ -525,7 +533,7 @@ def spots(n, **k): # random points; name=metres to keep from that
     for a, d in k.items(): P = P[off(a, P, d)]
     return P
 R = random.Random(78)                                                              # life on open ground near houses: cot, firewood, cricket, washing
-P = spots(2600, road=2.2, solid=1.8); near_, far_ = ~off('solid', P, 16), off('solid', P, 6)
+P = spots(int(2600 * (H / 520) ** 2), road=2.2, solid=1.8); near_, far_ = ~off('solid', P, 16), off('solid', P, 6)
 for q, a, b in zip(P, near_, far_):
     if a and R.random() < .42 and free(q.buffer(1.7)):
         k = R.choices(['charpai', 'woodpile', 'wickets', 'clothes_roof', 'bike', 'cow', 'dog', 'handpump'], [2, 2, .8 if b else 0, 1.5, 2, 1, 1, .2])[0]
@@ -533,7 +541,7 @@ for q, a, b in zip(P, near_, far_):
 TR = {KI[k] for k in ('tree_neem', 'tree_peepal', 'tree_gulmohar')}               # leaves under the crowns
 P = shapely.points([(i_[1] + R.gauss(0, 1.6), i_[3] + R.gauss(0, 1.6)) for i_ in items if i_[0] in TR for _ in range(2)]); P = P[off('road', P, .9)]; P = P[off('solid', P, 1.2)]
 for q, f in zip(P, off('foot', P, 0)): put('litter', q.x, q.y, 0 if f else .16, R.uniform(0, 6))
-for q in spots(4000, road=.9, solid=.6, foot=.3, water=.5, median=.1): put(R.choices(['stones', 'litter'], [4, 1])[0], q.x, q.y, 0, R.uniform(0, 6), R.uniform(.6, 1.25)) # close to other things too; the grass tufts grow in the game (grass.gdshader)
+for q in spots(int(4000 * (H / 520) ** 2), road=.9, solid=.6, foot=.3, water=.5, median=.1): put(R.choices(['stones', 'litter'], [4, 1])[0], q.x, q.y, 0, R.uniform(0, 6), R.uniform(.6, 1.25)) # close to other things too; the grass tufts grow in the game (grass.gdshader)
 
 # ================================================================= ground maps
 N = Z['map_px']; S = N / (2 * H)
@@ -616,3 +624,4 @@ if '--draw' in sys.argv:
         c_ = '#2a7a2a' if 'tree' in kk or kk == 'palm' else '#d02020' if kk in ('car', 'bike', 'scooter', 'auto', 'gumti') or 'thela' in kk else '#222' if kk == 'pole' else None
         if c_: d.ellipse([(x + H) * k - 2, (z + H) * k - 2, (x + H) * k + 2, (z + H) * k + 2], fill=c_)
     im.save('/home/user/w/zone.png')
+sys.path.insert(0, str(HERE)); import pack; pack.pack(OUT)

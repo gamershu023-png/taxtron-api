@@ -74,7 +74,9 @@ if Z.get('walls'):                                                              
         if not r['major'] or not r['g'].intersects(AREA): continue
         for sd in ((OUTER(r),) if r['ow'] else (1, -1)):
             for l in lines(r['g'].offset_curve(-sd * (r['w'] / 2 + 2.3)), 8):
-                R = random.Random(ri * 31 + sd); sty = R.choice('aabcc'); run = R.randrange(4, 12); n = int(l.length // 3)
+                R = random.Random(ri * 31 + sd)
+                if Z['walls'] < 1 and R.random() > Z['walls']: continue
+                sty = R.choice('aabcc'); run = R.randrange(4, 12); n = int(l.length // 3)
                 for k in range(n):
                     if k and k % 16 == run: continue                             # a gateway now and then
                     if k % 32 == 31: sty = R.choice('aabcc')

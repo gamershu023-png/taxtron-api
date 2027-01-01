@@ -2,7 +2,8 @@ class_name World extends Node3D
 ## Loads one baked zone: walls, ground, 100,000 kit parts as instances, wires, water, light and weather.
 signal progress(part: float, what: String)
 const KITDIR := "res://data/kit/"
-const PLACES := {"ddnagar": "गोल चौक, डीडी नगर", "jaistambh": "जयस्तंभ चौक", "ghadi": "घड़ी चौक", "telibandha": "तेलीबांधा तालाब", "station": "रायपुर रेलवे स्टेशन", "bhilai": "ग्लोब चौक, भिलाई", "durg": "दुर्ग बस स्टैंड"}
+static var all_places: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/places.json"))      # {z: folder, hi: name, town, div: division, hand: made by hand}
+const DIVS := ["रायपुर", "दुर्ग", "बिलासपुर", "बस्तर", "सरगुजा"]
 static var place := "ddnagar"            # which baked zone is shown
 var dir := "res://data/%s/" % place
 var zone: Dictionary
@@ -24,7 +25,7 @@ const CASTS := ["bus", "minibus", "globe", "mandir_a", "mandir_b", "mandir_c", "
 var reach := {}; var keep: Array = []
 
 func shader(file: String) -> Shader:
-	var code := FileAccess.get_file_as_string("res://shaders/" + file); var d := ""
+	var code := FileAccess.get_file_as_string("res://shaders/" + file); var d := "#define HALF %.1f\n" % float(zone.half)
 	if Q.q.normals: d += "#define NORMALS\n"
 	if zone.has("rail"): d += "#define BALLAST\n"
 	if Q.q.rooms: d += "#define ROOMS\n"
@@ -59,8 +60,14 @@ func load_kit() -> void:
 				var col := b.slice(p, p + n * 4); p += n * 4; mesh_from(v, nn, uv, u2, col, b.slice(p, p + c * 4).to_int32_array(), m, mats.get(s[0], mats.g))
 			l.append(m)
 		kit[k] = l
+## a packed file of this zone (tools/pack.py), read from front to back
+class Pack:
+	var b: PackedByteArray; var at := 0
+	func _init(path: String) -> void: var r := FileAccess.get_file_as_bytes(path); b = r.slice(8).decompress(r.decode_u32(4), FileAccess.COMPRESSION_ZSTD)
+	func get_32() -> int: at += 4; return b.decode_u32(at - 4)
+	func get_buffer(n: int) -> PackedByteArray: at += n; return b.slice(at - n, at)
 func cells(file: String, m: Material, shadow: bool) -> void:
-	var f := FileAccess.open(dir + file, FileAccess.READ); var n := f.get_32()
+	var f := Pack.new(dir + file); var n := f.get_32()
 	for _i in n:
 		f.get_32(); f.get_32(); var nv := f.get_32(); var ni := f.get_32(); var me := ArrayMesh.new()
 		var v := f.get_buffer(nv * 12).to_vector3_array(); var nn := f.get_buffer(nv * 12).to_vector3_array(); var uv := f.get_buffer(nv * 8).to_vector2_array(); var u2 := f.get_buffer(nv * 8).to_vector2_array(); var c := f.get_buffer(nv * 4)
@@ -77,7 +84,7 @@ var ground_faces: Array = []; var bumps: Array = []; var shops: Array = []
 func items() -> void:
 	for c in REACH:
 		for k in REACH[c]: reach[k] = c
-	var f := FileAccess.open(dir + "items.bin", FileAccess.READ); var n := f.get_32()
+	var f := Pack.new(dir + "items.bin"); var n := f.get_32()
 	for _i in n:
 		var k: String = zone.kit[f.get_32()]; f.get_32(); f.get_32(); var c := f.get_32(); var buf := f.get_buffer(c * 80).to_float32_array(); var ms: Array = kit.get(k, [])
 		if SOLID.has(k) or k.begins_with("shop_"):
@@ -91,13 +98,14 @@ func items() -> void:
 			if l or not k in CASTS: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 func distances() -> void:
 	var q: Dictionary = Q.q; var far := {"s": q.near * 0.8, "m": q.mid * 0.75, "l": q.far * 0.8, "w": q.weeds, "x": q.far * 1.3}
+	mats.water.set_shader_parameter("far", far.x)
 	for r in ranged:
 		var o: GeometryInstance3D = r[0]; var b := 0.0; var e: float = far[r[1]]
 		if r[2] == 0 and r[1] != "x": e = q.near
 		elif r[2] == 1: b = q.near
 		o.visibility_range_begin = b; o.visibility_range_end = e + (40.0 if r[1] == "x" else 0.0); o.visibility_range_begin_margin = 0; o.visibility_range_end_margin = 0
 func wires() -> void:
-	var f := FileAccess.open(dir + "wires.bin", FileAccess.READ); var n := f.get_32(); var k := f.get_32(); var p := f.get_buffer(n * k * 12).to_vector3_array(); var by := {}
+	var f := Pack.new(dir + "wires.bin"); var n := f.get_32(); var k := f.get_32(); var p := f.get_buffer(n * k * 12).to_vector3_array(); var by := {}
 	for i in n:
 		var c := Vector2i((p[i * k].x + 520) / 130, (p[i * k].z + 520) / 130)
 		if not by.has(c): by[c] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]

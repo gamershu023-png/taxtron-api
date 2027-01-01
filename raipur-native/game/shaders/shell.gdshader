@@ -16,5 +16,5 @@ void fragment() {
 		float mud = smoothstep(1.0, 0.05, v_w.y + (n - 0.6) * 1.4); a = mix(a, vec3(0.20, 0.135, 0.085), mud * 0.38);                       // dust splashed up from the ground
 		ao = mix(0.45, 1.0, smoothstep(0.0, 1.5, v_w.y)); a *= 0.90 + 0.25 * (n - 0.5);
 	} else if (v_up > 0.5) { a *= 0.75 + 0.6 * (n - 0.45); ao = 0.9; } else ao = 0.55;
-	ALBEDO = a; NORMAL_MAP = unpack_n(nr, 1.0) * 0.5 + 0.5; ROUGHNESS = ro; SPECULAR = 0.3; AO = ao; AO_LIGHT_AFFECT = 0.3; EMISSION = a * vec3(1.0, 0.74, 0.42) * g_night * texture(s_cover, (v_w.xz + 520.0) / 1040.0).a * smoothstep(8.5, 1.5, v_w.y) * 1.5;
+	ALBEDO = a; NORMAL_MAP = unpack_n(nr, 1.0) * 0.5 + 0.5; ROUGHNESS = ro; SPECULAR = 0.3; AO = ao; AO_LIGHT_AFFECT = 0.3; EMISSION = a * vec3(1.0, 0.74, 0.42) * g_night * texture(s_cover, (v_w.xz + HALF) / (2.0 * HALF)).a * smoothstep(8.5, 1.5, v_w.y) * 1.5;
 }

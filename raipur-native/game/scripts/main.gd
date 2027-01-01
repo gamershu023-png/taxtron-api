@@ -4,7 +4,7 @@ var world: World; var people: People; var traffic: Traffic; var hud: Hud; var so
 var playing := false; var cam_yaw := 0.0; var cam_pitch := -0.16; var cam_pos := Vector3.ZERO; var cam_dist := 4.0; var look_idle := 9.0; var shake := 0.0; var orbit := 0.0
 var money := 0.0; var shown_money := 0.0; var hero := "budhru"; var owned: Array = ["auto"]; var trips := 0; var clock := 0.0; var order := ["day", "evening", "night", "day", "rain", "evening"]; var phase := 0
 var offers: Array = []; var job: Dictionary = {}; var job_time := -1.0; var path := PackedVector3Array(); var path_t := 0.0; var beams: Array = []; var fade := 0.0; var fade_to := 0.0; var fade_text := ""; var rng := RandomNumberGenerator.new(); var test := {}; var auto_t := 0.0; var still := 0.0; var slow := 0.0; var fps_t := 0.0; var last_v := Vector3.ZERO
-var trains: Trains; var crowd: Crowd; var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""            # the ride one comes with from another place
+var trains: Trains; var crowd: Crowd; var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
 const SAVE := "user://save.json"
 const PRICE := {"auto": 0, "scooter": 1500, "bike": 4000, "car": 12000}
 const TALK := ["भैया, ज़रा जल्दी चलो!", "आराम से चलाना, सामान है।", "मीटर से चलोगे ना?", "गोल चौक तो बहुत सुंदर हो गया है।", "आज बहुत धूप है भैया।", "बस यहीं पास में है।"]
@@ -39,8 +39,10 @@ func _ready() -> void:
 			if road: r.position = gate.p + Vector3(0, 0.7, 0) + Vector3(sin(gate.yaw), 0, cos(gate.yaw)) * 12.0; r.rotation.y = gate.yaw
 			r.reset_physics_interpolation(); me_walk.position = r.position; enter(r); cam_yaw = r.rotation.y + PI
 		arrive_in = ""; came = ""; print("arrived in ", World.place, " at ", me_walk.position); menu.hide(); play(); hud.say(world.zone.hi, zg.about, 4.0)
+		if carry.size() and ride: ride_on()
+	carry = {}
 	if test.has("menu"):
-		for w in [menu.title, menu.pause, menu.garage, menu.places, menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
+		for w in [menu.title, menu.pause, menu.garage, menu.places, menu.division.bind(3), menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
 		get_tree().quit()
 	if test.has("drive"): add_child(load("res://scripts/robot.gd").new())
 func waiting() -> void:
@@ -61,7 +63,7 @@ func beam() -> MeshInstance3D:
 func roadside(from: Vector3, lo: float, hi: float) -> Dictionary:
 	for _i in 200:
 		var e: Dictionary = traffic.edges[rng.randi() % traffic.edges.size()]; if e.len < 20 or e.ring or e.w < 3.8: continue
-		var s := rng.randf_range(6, e.len - 6); var d := 1; var p := traffic.point(e, s, d, e.w * 0.5 - 0.9); var r := p.distance_to(from); if r < lo or r > hi or maxf(absf(p.x), absf(p.z)) > 440: continue
+		var s := rng.randf_range(6, e.len - 6); var d := 1; var p := traffic.point(e, s, d, e.w * 0.5 - 0.9); var r := p.distance_to(from); if r < lo or r > hi or maxf(absf(p.x), absf(p.z)) > float(world.zone.half) - 80.0: continue
 		return {"p": p, "stand": traffic.point(e, s, d, e.w * 0.5 + (0.9 if e.major else 0.2)), "name": place(p)}
 	return {"p": from + Vector3(20, 0, 0), "stand": from + Vector3(22, 0, 0), "name": world.zone.hi}
 ## the nearest spot on a main road, in the left lane, heading for the middle of the map
@@ -117,6 +119,14 @@ func work(dt: float) -> void:
 		if ride and d < 5.0 and absf(ride.speed) < 1.2: arrive()
 	path_t -= dt
 	if path_t < 0.0 and ride: path_t = 1.5; var g := job.to.p as Vector3 if job.size() else nearest(); path = traffic.route(me(), g, ride.global_basis.z)
+var sunk := 0.0
+func dry() -> void:
+	var n_low := me().y < -0.9; var away := maxf(absf(me().x), absf(me().z)) > float(world.zone.half) + 40.0; var g := nearest_road(me()); var n: Node3D = ride if ride else me_walk; n.position = g.p + Vector3(0, 0.8, 0); hud.say("अरे, तरिया में!" if n_low else "इधर रास्ता नहीं है" if away else "वापस सड़क पर", "वापस सड़क पर" if n_low or away else "", 2.5)
+	if ride: ride.linear_velocity = Vector3.ZERO; ride.angular_velocity = Vector3.ZERO; ride.rotation = Vector3(0, g.yaw, 0)
+	else: me_walk.velocity = Vector3.ZERO
+	n.reset_physics_interpolation(); path_t = 0.0
+func nearest_road(p: Vector3) -> Dictionary:
+	var c := traffic.closest(p); var e: Dictionary = traffic.edges[c[0]]; var s: float = clampf(c[1], 1.5, maxf(1.5, e.len - 1.5)); var a := traffic.point(e, s, 1, e.w * 0.22); var b := traffic.point(e, minf(s + 1.0, e.len), 1, e.w * 0.22); var h := b - a; return {"p": a, "yaw": atan2(h.x, h.z)}
 func way_len(a: Vector3, b: Vector3, head := Vector3.ZERO) -> float:
 	var w := traffic.route(a, b, head); var l := 0.0 if w.size() > 1 else 1e6
 	for i in range(1, w.size()): l += w[i].distance_to(w[i - 1])
@@ -127,14 +137,33 @@ func nearest() -> Vector3:
 	var b := me(); var bd := 1e9; near_t = Time.get_ticks_msec() + 1400
 	for f in offers: var d := way_len(me(), f.from.p, ride.global_basis.z if ride else Vector3.ZERO) - (40.0 if f == near_f else 0.0); if d < bd: bd = d; b = f.from.p; near_f = f
 	return b
+## kilometres between two places, by road about a quarter more than straight
+static func km(a: String, b: String) -> float:
+	var p := []
+	for q in World.all_places: if q.z == a or q.z == b: p.append(q.at)
+	return 0.0 if p.size() < 2 else maxf(2.0, 1.25 * Vector2((p[0][0] - p[1][0]) * 104.0, (p[0][1] - p[1][1]) * 110.7).length())
 func board(f: Dictionary) -> void:
 	offers.erase(f); var to := roadside(me(), 180, 620); for _k in 6: if way_len(f.from.p, to.p) > 9e5: to = roadside(me(), 180, 620)
+	var far := {}                                                                 # now and then somebody wants to go to another town
+	if gates.size() and (rng.randf() < 0.22 and trips > 1 or test.has("far")):
+		var g: Dictionary = gates[rng.randi() % gates.size()]
+		if way_len(f.from.p, g.p) < 9e5: far = g; to = {"p": g.p, "stand": g.p, "name": g.hi}
 	var way := traffic.route(f.from.p, to.p); var l := 0.0
 	for i in range(1, way.size()): l += way[i].distance_to(way[i - 1])
 	l = maxf(l, me().distance_to(to.p)); job = {"to": to, "q": f.q, "t": 0.0, "limit": 22.0 + l / 5.2, "pay": 20.0 + l * 0.085, "rough": 0.0, "hits": 0}; ride.fare = f.q; f.q.clip = "sit" if ride.kind in ["auto", "car"] else "pillion"; f.q.use_basis = true; path_t = 0.0
+	if far.size():
+		var d := km(World.place, far.to); job.far = far; job.pay += 12.0 + d * 2.0; job.limit += 30.0; hud.say("%s जाना है" % far.hi, "करीब %d किलोमीटर, किराया ₹%d से ऊपर" % [int(d), int(job.pay)], 4.5); sound.play("tap"); return
 	hud.say(to.name + " चलो", TALK[rng.randi() % TALK.size()], 3.5); sound.play("tap")
+## the passenger for another town is still sitting behind: the second half of the ride
+func ride_on() -> void:
+	var c := carry; carry = {}; var q := people.add(c.who, rng); q.c1 = c.c1; q.c2 = c.c2; q.seed = c.seed
+	var to := roadside(me(), 120, 420); for _k in 8: if way_len(me(), to.p) > 9e5: to = roadside(me(), 120, 420)
+	var l := maxf(way_len(me(), to.p), me().distance_to(to.p)); if l > 9e5: l = me().distance_to(to.p)
+	job = {"to": to, "q": q, "t": 0.0, "limit": 32.0 + l / 5.2, "pay": float(c.pay) + l * 0.085, "rough": float(c.rough), "hits": int(c.hits)}; ride.fare = q; q.clip = "sit" if ride.kind in ["auto", "car"] else "pillion"; q.use_basis = true; path_t = 0.0
 func arrive() -> void:
-	var q: People.Person = job.q; var base: float = job.pay; var tip := base * 0.5 * clampf(job_time * 1.6, 0, 1); var smooth := clampf(1.0 - job.rough * 0.04 - job.hits * 0.25, 0, 1); tip *= 0.4 + 0.6 * smooth; var sum := roundf(base + tip); money += sum; trips += 1
+	var q: People.Person = job.q
+	if job.has("far"): carry = {"who": q.who, "c1": q.c1, "c2": q.c2, "seed": q.seed, "pay": job.pay, "rough": job.rough, "hits": job.hits}; travel(job.far); return
+	var base: float = job.pay; var tip := minf(base * 0.5, 60.0) * clampf(job_time * 1.6, 0, 1); var smooth := clampf(1.0 - job.rough * 0.04 - job.hits * 0.25, 0, 1); tip *= 0.4 + 0.6 * smooth; var sum := roundf(base + tip); money += sum; trips += 1
 	var stars := clampi(int(round(2.0 + 1.5 * clampf(job_time + 0.35, 0, 1) + 1.5 * smooth)), 1, 5); hud.say("₹%d मिले" % int(sum), "★".repeat(stars) + "☆".repeat(5 - stars), 3.0); sound.play("coin")
 	q.use_basis = false; q.clip = "idle"; q.pos = job.to.stand; q.pos.y = ground(q.pos); q.yaw = rng.randf() * TAU; ride.fare = null; job = {}; path = PackedVector3Array(); path_t = 0.0; get_tree().create_timer(14.0).timeout.connect(func(): people.all.erase(q)); save_game()
 # ------------------------------------------------------------------ getting in and out
@@ -164,6 +193,9 @@ func _process(dt: float) -> void:
 		for x in gates:
 			if x.p.distance_to(me()) > 9.0: x.out = true
 			elif ride and job.is_empty() and me().distance_to(x.p) < 5.5 and absf(ride.speed) < 1.4 and x.get("out", false): travel(x)
+		if me().y < -0.9 and world.low(me()) == 0.0 or maxf(absf(me().x), absf(me().z)) > float(world.zone.half) + 45.0: sunk += dt      # in a pond or off the map: after a moment back on the road
+		else: sunk = 0.0
+		if sunk > 1.6: sunk = 0.0; dry()
 		hands += dt; if hands > 5.0: hands = 0.0; world.tick()
 		if clock > 260.0: clock = 0.0; next_time()
 		if ride:

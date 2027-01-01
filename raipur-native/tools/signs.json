@@ -1729,6 +1729,605 @@
 "fg": "#1a1a1a",
 "town": 1
 }
+],
+"div0": [
+{
+"en": "Makai Chowk, Dhamtari",
+"hi": "मकई चौक",
+"zone": "dhamtari",
+"at": [
+0,
+0
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Ambedkar Chowk, Baloda Bazar",
+"hi": "अंबेडकर चौक",
+"zone": "baloda",
+"at": [
+0,
+0
+],
+"bg": "#7a1f2b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Mahasamund Bus Stand",
+"hi": "महासमुंद बस स्टैंड",
+"zone": "mahasamund",
+"at": [
+0,
+0
+],
+"bg": "#1f5b3a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Gariaband Main Chowk",
+"hi": "गरियाबंद मुख्य चौक",
+"zone": "gariaband",
+"at": [
+0,
+0
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Dhamtari",
+"hi": "धमतरी",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Baloda Bazar",
+"hi": "बलौदाबाजार",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Mahasamund",
+"hi": "महासमुंद",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Gariaband",
+"hi": "गरियाबंद",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+}
+],
+"div1": [
+{
+"en": "Manav Mandir Chowk, Rajnandgaon",
+"hi": "मानव मंदिर चौक",
+"zone": "nandgaon",
+"at": [
+0,
+0
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Balod Main Chowk",
+"hi": "बालोद मुख्य चौक",
+"zone": "balod",
+"at": [
+0,
+0
+],
+"bg": "#7a1f2b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Old Bus Stand Chowk, Bemetara",
+"hi": "जुन्ना बस स्टैंड",
+"zone": "bemetara",
+"at": [
+0,
+0
+],
+"bg": "#1f5b3a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Raj Mahal Chowk, Kawardha",
+"hi": "राजमहल चौक",
+"zone": "kawardha",
+"at": [
+0,
+0
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Khairagarh Main Chowk",
+"hi": "खैरागढ़ मुख्य चौक",
+"zone": "khairagarh",
+"at": [
+0,
+0
+],
+"bg": "#5a2f1b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Ambagarh Chowki Main Chowk",
+"hi": "अंबागढ़ चौकी मुख्य चौक",
+"zone": "mohla",
+"at": [
+0,
+0
+],
+"bg": "#16407f",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Rajnandgaon",
+"hi": "राजनांदगांव",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Balod",
+"hi": "बालोद",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Bemetara",
+"hi": "बेमेतरा",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Kawardha",
+"hi": "कवर्धा",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Khairagarh",
+"hi": "खैरागढ़",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Ambagarh Chowki",
+"hi": "अंबागढ़ चौकी",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+}
+],
+"div2": [
+{
+"en": "Nehru Chowk, Bilaspur",
+"hi": "नेहरू चौक",
+"zone": "bilaspur",
+"at": [
+0,
+0
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Padav Chowk, Mungeli",
+"hi": "पड़ाव चौक",
+"zone": "mungeli",
+"at": [
+0,
+0
+],
+"bg": "#7a1f2b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Kachahari Chowk, Janjgir",
+"hi": "कचहरी चौक",
+"zone": "janjgir",
+"at": [
+0,
+0
+],
+"bg": "#1f5b3a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Sakti Main Chowk",
+"hi": "सक्ती मुख्य चौक",
+"zone": "sakti",
+"at": [
+0,
+0
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Transport Nagar Chowk, Korba",
+"hi": "टीपी नगर चौक",
+"zone": "korba",
+"at": [
+0,
+0
+],
+"bg": "#5a2f1b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Sarangarh Main Chowk",
+"hi": "सारंगढ़ मुख्य चौक",
+"zone": "sarangarh",
+"at": [
+0,
+0
+],
+"bg": "#16407f",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Satti Gudi Chowk, Raigarh",
+"hi": "सत्ती गुड़ी चौक",
+"zone": "raigarh",
+"at": [
+0,
+0
+],
+"bg": "#6b0f2a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Gaurela Main Chowk",
+"hi": "गौरेला मुख्य चौक",
+"zone": "pendra",
+"at": [
+0,
+0
+],
+"bg": "#234f2a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Bilaspur",
+"hi": "बिलासपुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Mungeli",
+"hi": "मुंगेली",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Janjgir",
+"hi": "जांजगीर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Sakti",
+"hi": "सक्ती",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Korba",
+"hi": "कोरबा",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Sarangarh",
+"hi": "सारंगढ़",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Raigarh",
+"hi": "रायगढ़",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Gaurela",
+"hi": "गौरेला",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+}
+],
+"div3": [
+{
+"en": "Old Bus Stand, Kanker",
+"hi": "कांकेर जुन्ना बस स्टैंड",
+"zone": "kanker",
+"at": [
+0,
+0
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Kondagaon Main Chowk",
+"hi": "कोंडागांव मुख्य चौक",
+"zone": "kondagaon",
+"at": [
+0,
+0
+],
+"bg": "#7a1f2b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Narayanpur Chowk",
+"hi": "नारायणपुर चौक",
+"zone": "narayanpur",
+"at": [
+0,
+0
+],
+"bg": "#1f5b3a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Jagdalpur Main Chowk",
+"hi": "जगदलपुर मुख्य चौक",
+"zone": "jagdalpur",
+"at": [
+0,
+0
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Dantewada Main Chowk",
+"hi": "दंतेवाड़ा मुख्य चौक",
+"zone": "dantewada",
+"at": [
+0,
+0
+],
+"bg": "#5a2f1b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Bijapur Main Chowk",
+"hi": "बीजापुर मुख्य चौक",
+"zone": "bijapur",
+"at": [
+0,
+0
+],
+"bg": "#16407f",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Sukma Chowk",
+"hi": "सुकमा चौक",
+"zone": "sukma",
+"at": [
+0,
+0
+],
+"bg": "#6b0f2a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Kanker",
+"hi": "कांकेर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Kondagaon",
+"hi": "कोंडागांव",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Narayanpur",
+"hi": "नारायणपुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Jagdalpur",
+"hi": "जगदलपुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Dantewada",
+"hi": "दंतेवाड़ा",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Bijapur",
+"hi": "बीजापुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Sukma",
+"hi": "सुकमा",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+}
+],
+"div4": [
+{
+"en": "Ambikapur Main Chowk",
+"hi": "अंबिकापुर मुख्य चौक",
+"zone": "ambikapur",
+"at": [
+0,
+0
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Surajpur Chowk",
+"hi": "सूरजपुर चौक",
+"zone": "surajpur",
+"at": [
+0,
+0
+],
+"bg": "#7a1f2b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Baikunthpur Main Chowk",
+"hi": "बैकुंठपुर मुख्य चौक",
+"zone": "baikunthpur",
+"at": [
+0,
+0
+],
+"bg": "#1f5b3a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Manendragarh Chowk",
+"hi": "मनेंद्रगढ़ चौक",
+"zone": "manendragarh",
+"at": [
+0,
+0
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Balrampur Chowk",
+"hi": "बलरामपुर चौक",
+"zone": "balrampur",
+"at": [
+0,
+0
+],
+"bg": "#5a2f1b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Jashpur Main Chowk",
+"hi": "जशपुर मुख्य चौक",
+"zone": "jashpur",
+"at": [
+0,
+0
+],
+"bg": "#16407f",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Ambikapur",
+"hi": "अंबिकापुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Surajpur",
+"hi": "सूरजपुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Baikunthpur",
+"hi": "बैकुंठपुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Manendragarh",
+"hi": "मनेंद्रगढ़",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Balrampur",
+"hi": "बलरामपुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Jashpur",
+"hi": "जशपुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+}
 ]
 }
 }

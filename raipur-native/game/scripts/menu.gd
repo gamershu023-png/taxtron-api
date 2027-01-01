@@ -15,11 +15,21 @@ func label(t: String, sz := 21) -> void: var l := Label.new(); l.text = t; l.aut
 func shut() -> void: hide(); get_tree().paused = false; game.play()
 func title() -> void:
 	show(); wipe(); head.add_theme_font_size_override("font_size", 66); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); button("खिलाड़ी: " + {"budhru": "बुधारू", "sukwaro": "सुकवारो"}[game.hero], func(): game.hero = "sukwaro" if game.hero == "budhru" else "budhru"; game.dress(); game.save_game(); title()); button("सेटिंग", settings.bind(title)); button("नक्शा और श्रेय", credits)
-func pause() -> void: game.playing = false; show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("गैरेज", garage); button("जगह बदलो", places); button("सेटिंग", settings.bind(pause)); button("नक्शा और श्रेय", credits)
+func pause() -> void: game.playing = false; show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("गैरेज", garage); button("जगह बदलो", places); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); button("नक्शा और श्रेय", credits)
 func places() -> void:
-	wipe(); label("कहाँ चलें?")
-	for k in World.PLACES: button(World.PLACES[k] + ("   (यहीं हो)" if k == World.place else ""), func(): game.travel({"to": k, "hi": World.PLACES[k]}), k == World.place)
+	wipe(); label("कहाँ चलें?   पहले संभाग चुनो")
+	for i in World.DIVS.size():
+		var n := 0; var here := false
+		for p in World.all_places: if int(p.div) == i: n += 1; here = here or p.z == World.place
+		button("%s संभाग   (%d जगह%s)" % [World.DIVS[i], n, ", यहीं हो" if here else ""], division.bind(i))
 	button("वापस", pause)
+func division(i: int) -> void:
+	wipe(); label(World.DIVS[i] + " संभाग"); var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(800, minf(430.0, size.y - 290.0)); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; box.add_child(sc)
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 10); sc.add_child(g)
+	for p in World.all_places:
+		if int(p.div) != i: continue
+		var b := button(p.hi if p.town == "" or p.town in p.hi else "%s, %s" % [p.hi, p.town], func(): game.travel({"to": p.z, "hi": p.hi}), p.z == World.place); b.reparent(g); b.custom_minimum_size.x = 385; b.clip_text = true; b.add_theme_font_size_override("font_size", 22); b.mouse_filter = Control.MOUSE_FILTER_PASS
+	button("वापस", places)
 func garage() -> void:
 	wipe(); label("आपके पास ₹%d हैं" % int(game.money))
 	for k in game.PRICE: var own: bool = k in game.owned; button("%s   %s" % [Ride.KIND[k].hi, "आपकी है" if own else "₹%d" % game.PRICE[k]], func(): if game.buy(k): garage(), own or game.money < game.PRICE[k])
@@ -27,4 +37,4 @@ func garage() -> void:
 func settings(ret: Callable) -> void:
 	wipe(); var n := {"low": "हल्का", "mid": "मध्यम", "high": "बढ़िया"}; button("ग्राफ़िक्स: " + n[Q.level], func(): Q.store("fixed", true); Q.set_level({"low": "mid", "mid": "high", "high": "low"}[Q.level]); settings(ret)); button("आवाज़: " + ("चालू" if game.sound.on else "बंद"), func(): game.sound.mute(game.sound.on); settings(ret)); button("समय बदलो", func(): game.next_time()); button("वापस", ret)
 func credits() -> void:
-	wipe(); label("यह खेल रायपुर (डीडी नगर, जयस्तंभ चौक, घड़ी चौक, तेलीबांधा तालाब, रेलवे स्टेशन) भिलाई (ग्लोब चौक) और दुर्ग (बस स्टैंड) के असली नक्शे पर बना है। घरों के सामने का रूप, रंग और ऊँचाई अंदाज़ से बनाई गई है।"); label(game.world.zone.credit, 17); label("Made with Godot Engine (MIT). Bodies: MakeHuman (CC0). Textures and skies: Poly Haven (CC0). Fonts: Mukta and Baloo 2 by Ek Type (OFL).", 17); button("वापस", title if not game.hud.visible or game.trips == 0 and game.clock == 0.0 else pause)
+	wipe(); label("यह खेल रायपुर (डीडी नगर, जयस्तंभ चौक, घड़ी चौक, तेलीबांधा तालाब, रेलवे स्टेशन) भिलाई (ग्लोब चौक) दुर्ग (बस स्टैंड) और बाकी 31 जिलों के मुख्य चौक के असली नक्शे पर बना है। घरों के सामने का रूप, रंग और ऊँचाई अंदाज़ से बनाई गई है।"); label(game.world.zone.credit, 17); label("Made with Godot Engine (MIT). Bodies: MakeHuman (CC0). Textures and skies: Poly Haven (CC0). Fonts: Mukta and Baloo 2 by Ek Type (OFL).", 17); button("वापस", title if not game.hud.visible or game.trips == 0 and game.clock == 0.0 else pause)
