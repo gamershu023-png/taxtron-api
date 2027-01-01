@@ -7,6 +7,7 @@ func _ready() -> void:
 	if OS.has_feature("mobile") and w.x > 0: var k := get_viewport_rect().size.x / w.x; safe = Vector4(a.position.x * k, a.position.y * k, maxf(0, w.x - a.end.x) * k, maxf(0, w.y - a.end.y) * k)
 func buttons() -> Array: # name, centre, radius
 	var s := size; var r := s.x - 40.0 - safe.z; var b := s.y - 36.0 - safe.w; var o := [["pause", Vector2(r - 8, 40 + safe.y), 30.0]]
+	if game.net.live: o.append(["say", Vector2(r - 8, 112 + safe.y), 30.0])
 	if game.ride: o += [["gas", Vector2(r - 62, b - 86), 76.0], ["brake", Vector2(r - 232, b - 54), 58.0], ["horn", Vector2(r - 206, b - 184), 40.0], ["hand", Vector2(r - 20, b - 228), 38.0], ["exit", Vector2(r - 112, b - 258), 38.0]]
 	else:
 		if game.near_ride: o.append(["enter", Vector2(r - 70, b - 90), 66.0])
@@ -55,6 +56,7 @@ func _draw() -> void:
 			"hand": draw_arc(p, 17, 0, TAU, 24, c, 4, true); text(f2, p + Vector2(0, 8), "P", 24, c, 1)
 			"exit": text(f1, p + Vector2(0, 8), "उतरो", 21, c, 1)
 			"enter": text(f1, p + Vector2(0, 2), "बैठो", 30, c, 1); text(f1, p + Vector2(0, 28), game.near_ride.k.hi, 19, GOLD, 1)
+			"say": draw_rect(Rect2(p + Vector2(-15, -13), Vector2(30, 19)), c, false, 3); draw_polyline(PackedVector2Array([p + Vector2(-6, 6), p + Vector2(-9, 15), p + Vector2(3, 6)]), c, 3, true); text(f2, p + Vector2(-46, 8), str(maxi(1, game.net.total)), 22, GOLD, 2)
 			"run": text(f1, p + Vector2(0, 8), "दौड़ो", 23, c, 1)
 			"pause": draw_rect(Rect2(p + Vector2(-10, -12), Vector2(7, 24)), c); draw_rect(Rect2(p + Vector2(3, -12), Vector2(7, 24)), c)
 	var b := base if stick_id >= 0 else Vector2(140 + safe.x, size.y - 138 - safe.w); knobs(b, 78, false); var k := b + stick * 62.0; draw_circle(k, 34, Color(0.98, 0.94, 0.86, 0.75 if stick_id >= 0 else 0.4))
@@ -84,6 +86,7 @@ func map(c: Vector2, r: float) -> void:
 			if i: var s := clip(last, v, r); if s.size(): draw_line(c + s[0], c + s[1], Color(0.86, 0.83, 0.74) if e.major else Color(0.62, 0.60, 0.54), 5.0 if e.major else 2.6, true)
 			last = v
 	for i in range(1, game.path.size()): var s := clip(to.call(game.path[i - 1]), to.call(game.path[i]), r); if s.size(): draw_line(c + s[0], c + s[1], GOLD, 4.0, true)
+	for q in game.net.near(): var v: Vector2 = to.call(game.net.others[q[1]].at); draw_circle(c + v.limit_length(r - 3), 5.0, Color(0, 0, 0, 0.7)); draw_circle(c + v.limit_length(r - 3), 3.8, Color(0.95, 0.45, 0.75))
 	for m in game.marks(): var v: Vector2 = to.call(m[0]); draw_circle(c + v.limit_length(r - 3), 7, Color(0, 0, 0, 0.7)); draw_circle(c + v.limit_length(r - 3), 5.5, m[1])
 	var f := Vector2(sin(game.heading()), cos(game.heading())).rotated(yaw); var g := Vector2(f.y, -f.x); draw_colored_polygon(PackedVector2Array([c + f * 11, c - f * 7 + g * 7, c - f * 3, c - f * 7 - g * 7]), Color.WHITE)
 	draw_arc(c, r + 1, 0, TAU, 64, Color(GOLD, 0.9), 2.5, true); var nn := Vector2(0, -1).rotated(yaw) * (r + 1); draw_circle(c + nn, 10, Color(0.1, 0.09, 0.08)); text(f2, c + nn + Vector2(0, 6), "N", 15, CREAM, 1)

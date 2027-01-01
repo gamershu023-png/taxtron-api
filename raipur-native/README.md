@@ -29,6 +29,15 @@ A from-scratch Android game in Godot 4.8 (no browser inside). All 33 districts o
 
 Robot: `--work=parcel` or `--work=lap` with `--drive=...`.
 
+## Together with the browser game
+
+Both need the internet and both are off until the player turns them on. Nothing else in the game uses the network.
+
+- **Open world** (`scripts/net.gd`, menu "सब संग खेलो"). The app joins the same open world as belvoid.com/raipur, over the same server (`api/_lib/game-open.js`) and with the same 24 bytes a position. It sends the map, the place in the game, the vehicle, its colour and speed, never the real place of the phone. The server gives a made-up name; shouts are picked from a list, nothing can be typed; a player can be hidden. `data/web.json` holds the browser game's maps, vehicles, names and shouts. **Run `node tools/web_maps.mjs` after changing any of those in raipur-game**, or the numbers no longer match.
+- **Online copy** (`scripts/cloud.gd`, settings, "ऑनलाइन बचाओ"). The same 12-character code as in the browser game (`api/_lib/game-save.js`). Coins, hero, auto, bike, car, engine and paint go both ways. Scooter, brakes and suspension are kept but the browser game doesn't show them. The browser game gives everyone a car, here it costs money, so it counts as bought only when it has a paint of its own.
+- The server accepts the app (it sends no Origin) only once the change in `api/_lib/` is live. Until then the app says that it is not open yet.
+- Test without the live server, where real people play: `--net=1 --server=ws://127.0.0.1:PORT` with `relay()` from `game-relay.js` on a local port, `--api=http://127.0.0.1:PORT/` with `handleGameSave()`.
+
 ## How it stays fast
 
 - Every repeated thing (windows, shops, trees, parked vehicles) is one instanced mesh per 80 m square with a light version for distance.

@@ -14,8 +14,9 @@ func button(t: String, f: Callable, off := false) -> Button:
 func label(t: String, sz := 21) -> void: var l := Label.new(); l.text = t; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 560; l.add_theme_font_size_override("font_size", sz); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75)); box.add_child(l)
 func shut() -> void: hide(); get_tree().paused = false; game.play()
 func title() -> void:
-	show(); wipe(); head.add_theme_font_size_override("font_size", 66); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); button("खिलाड़ी: " + {"budhru": "बुधारू", "sukwaro": "सुकवारो"}[game.hero], func(): game.hero = "sukwaro" if game.hero == "budhru" else "budhru"; game.dress(); game.save_game(); title()); button("सेटिंग", settings.bind(title)); button("नक्शा और श्रेय", credits)
-func pause() -> void: game.playing = false; show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); button("नक्शा और श्रेय", credits)
+	show(); wipe(); head.add_theme_font_size_override("font_size", 66); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); if Cloud.note != "": label(Cloud.note, 24); Cloud.note = ""
+	button("खिलाड़ी: " + {"budhru": "बुधारू", "sukwaro": "सुकवारो"}[game.hero], func(): game.hero = "sukwaro" if game.hero == "budhru" else "budhru"; game.dress(); game.save_game(); title()); button("सेटिंग", settings.bind(title)); button("नक्शा और श्रेय", credits)
+func pause() -> void: game.playing = false; show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("सब संग खेलो" + ("   •   %d" % maxi(1, game.net.total) if game.net.live else ""), together); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); button("नक्शा और श्रेय", credits)
 func places() -> void:
 	wipe(); label("कहाँ चलें?   पहले संभाग चुनो")
 	for i in World.DIVS.size():
@@ -30,6 +31,33 @@ func division(i: int) -> void:
 		if int(p.div) != i: continue
 		var b := button(p.hi if p.town == "" or p.town in p.hi else "%s, %s" % [p.hi, p.town], func(): game.travel({"to": p.z, "hi": p.hi}), p.z == World.place); b.reparent(g); b.custom_minimum_size.x = 385; b.clip_text = true; b.add_theme_font_size_override("font_size", 22); b.mouse_filter = Control.MOUSE_FILTER_PASS
 	button("वापस", places)
+func together() -> void:
+	wipe(); var n: Net = game.net
+	if not Net.on:
+		label("खुला संसार", 26); label("जो लोग अभी यही जगह वेबसाइट पर या ऐप में खेल रहे हैं, वे सड़क पर दिखेंगे और तुम उन्हें। नाम खेल खुद देता है, कोई लिखी बात या फ़ोटो नहीं जाती। इंटरनेट चाहिए।", 20)
+		button("अंदर आओ", func(): n.enter(); shut(), not n.can()); button("वापस", pause); return
+	label("तुम्हारा नाम: " + (n.name_of(Net.nick) if n.live else "जुड़ रहे हैं..."), 24); label("कुल %d खिलाड़ी, पास में %d" % [maxi(1, n.total), n.near().size()])
+	button("कुछ बोलो", talk, not n.live)
+	for q in n.near().slice(0, 3): button("%s को छुपाओ" % q[2], func(): n.hide_one(q[1]); together())
+	button("बाहर निकलो", func(): n.leave(); shut()); button("वापस", pause)
+func online() -> void:
+	wipe(); var c: Cloud = game.cloud; if c.busy: label("रुको..."); return
+	if Cloud.note != "": label(Cloud.note, 22); Cloud.note = ""
+	if c.code != "":
+		label("तुम्हारा कोड", 20); label(c.code, 42); label("नए फ़ोन पर या वेबसाइट वाले खेल में यही कोड डालो। इसे किसी को मत देना।", 19)
+		button("कोड कॉपी करो", func(): DisplayServer.clipboard_set(c.code); Cloud.note = "कॉपी हो गया।"; online()); button("ऑनलाइन कॉपी मिटाओ", func(): wait(c.remove)); button("वापस", pause); return
+	label("पैसे और गाड़ियाँ ऑनलाइन बचती हैं। ईमेल या फ़ोन नंबर नहीं चाहिए, बस 12 अक्षर का कोड मिलता है।", 20); button("बचाओ और कोड लो", func(): wait(c.make))
+	label("पहले से कोड है? उसका खेल इस फ़ोन के पैसे और गाड़ियों की जगह आ जाएगा।", 20); var e := LineEdit.new(); e.placeholder_text = "ABCD-EFGH-JKMN"; e.max_length = 20; e.custom_minimum_size = Vector2(330, 54); e.size_flags_horizontal = SIZE_SHRINK_BEGIN; box.add_child(e)
+	button("यह खेल लाओ", func(): var s := e.text; bring(s)); button("वापस", pause)
+func bring(s: String) -> void:
+	wipe(); label("रुको...")
+	if await game.cloud.fetch(s): get_tree().paused = false; get_tree().reload_current_scene()      # starts again with the saved game, its hero and vehicles
+	else: online()
+func wait(f: Callable) -> void: wipe(); label("रुको..."); await f.call(); if visible: online()
+func talk() -> void:
+	show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.35); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 10); box.add_child(g)
+	for i in game.net.web.shouts.size(): button(game.net.web.shouts[i], func(): shut(); game.net.shout(i)).reparent(g)
+	button("वापस", shut)
 func jobs() -> void:
 	wipe(); var x: Extra = game.extra; x.new_day()
 	if x.run.size(): button("यह काम छोड़ो, सवारी ढूँढो", func(): x.stop_run(); shut())
@@ -53,6 +81,6 @@ func workshop(k: String) -> void:
 	button("रंग: %s   ₹50" % Extra.COL_HI[int(x.up.get(k, {}).get("col", 0))], func(): x.paint(k); workshop(k), game.money < 50)
 	button("वापस", garage)
 func settings(ret: Callable) -> void:
-	wipe(); var n := {"low": "हल्का", "mid": "मध्यम", "high": "बढ़िया"}; button("ग्राफ़िक्स: " + n[Q.level], func(): Q.store("fixed", true); Q.set_level({"low": "mid", "mid": "high", "high": "low"}[Q.level]); settings(ret)); button("आवाज़: " + ("चालू" if game.sound.on else "बंद"), func(): game.sound.mute(game.sound.on); settings(ret)); button("समय बदलो", func(): game.next_time()); button("वापस", ret)
+	wipe(); var n := {"low": "हल्का", "mid": "मध्यम", "high": "बढ़िया"}; button("ग्राफ़िक्स: " + n[Q.level], func(): Q.store("fixed", true); Q.set_level({"low": "mid", "mid": "high", "high": "low"}[Q.level]); settings(ret)); button("आवाज़: " + ("चालू" if game.sound.on else "बंद"), func(): game.sound.mute(game.sound.on); settings(ret)); button("समय बदलो", func(): game.next_time()); button("ऑनलाइन बचाओ", online); button("वापस", ret)
 func credits() -> void:
 	wipe(); label("यह खेल रायपुर (डीडी नगर, जयस्तंभ चौक, घड़ी चौक, तेलीबांधा तालाब, बूढ़ा तालाब, रेलवे स्टेशन) भिलाई (ग्लोब चौक, पावर हाउस) दुर्ग (बस स्टैंड, शिवनाथ नदी) बिलासपुर (नेहरू चौक और अरपा नदी) और बाकी 30 जिलों के मुख्य चौक के असली नक्शे पर बना है। घरों के सामने का रूप, रंग और ऊँचाई अंदाज़ से बनाई गई है।"); label(game.world.zone.credit, 17); label("Made with Godot Engine (MIT). Bodies: MakeHuman (CC0). Textures and skies: Poly Haven (CC0). Fonts: Mukta and Baloo 2 by Ek Type (OFL).", 17); button("वापस", title if not game.hud.visible or game.trips == 0 and game.clock == 0.0 else pause)

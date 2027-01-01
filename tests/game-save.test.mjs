@@ -19,7 +19,10 @@ assert.deepEqual((await call({ do: "get", code })).body.d, d);
 assert.equal((await call({ do: "put", code, d: { ...d, c: 99 } })).code, 200); assert.equal((await call({ do: "get", code })).body.d.c, 99);
 assert.equal((await call({ do: "get", code: makeCode() })).code, 404); for (const c of ["", null, {}, "x", "../users/a", code.toLowerCase()]) assert.equal((await call({ do: "get", code: c })).code, 404);
 assert.equal((await call({ do: "put", code: makeCode(), d })).code, 404, "an unknown code can't create a save"); assert.equal(saved.size, 1);
-for (const origin of ["", "https://spam.example", undefined && ""]) if (origin !== undefined) assert.equal((await call({ do: "new", d }, { origin })).code, 403);
+assert.equal((await call({ do: "new", d }, { origin: "https://spam.example" })).code, 403);
+// The Android game sends no Origin. Its brakes and suspension stay when the browser game saves without knowing them.
+const app = (await call({ do: "new", d: { ...d, own: ["bike", "scooter"], br: { scooter: 2, tank: 1 }, so: { bike: 9 } } }, { origin: "" })).body.code; assert.ok(app); assert.deepEqual((await call({ do: "get", code: app })).body.d, { ...d, own: ["car", "bike", "scooter"], br: { scooter: 2 } });
+await call({ do: "put", code: app, d }); assert.deepEqual((await call({ do: "get", code: app })).body.d.br, { scooter: 2 }); await call({ do: "put", code: app, d: { ...d, br: {} } }); assert.equal((await call({ do: "get", code: app })).body.d.br, undefined); await call({ do: "del", code: app });
 assert.equal((await call({ do: "drop" })).code, 400); assert.equal((await call(null)).code, 400);
 assert.deepEqual(clean({ n: "<b>Ra'm</b>\u0000 1234567890123456", g: "x", f: "12<b>45", c: 1e99, own: ["tank", "suv"], ups: { bike: 9, suv: 1, __proto__: { bus: 1 } }, cols: { car: "red", suv: "#ABCDEF" }, admin: true }), { n: "bRa'mb 123456789", g: "m", f: "", c: 1e7, own: ["car", "suv"], ups: { suv: 1 }, cols: { suv: "#ABCDEF" } });
 assert.deepEqual(clean(null), { n: "", g: "m", f: "", c: 0, own: ["car"], ups: {}, cols: {} }); assert.equal(clean({ c: -5 }).c, 0); assert.equal(clean({ c: "NaN" }).c, 0);

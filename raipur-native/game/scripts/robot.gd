@@ -10,6 +10,15 @@ func _ready() -> void:
 		var f: Array = Array(g.test.from.split("_")).map(func(x): return float(x)); var n: Node3D = g.ride if g.ride else g.me_walk; n.position = Vector3(f[0], f[1], f[2]); n.rotation.y = f[3] if g.ride else 0.0; n.reset_physics_interpolation()
 	if g.test.has("way"): for q in g.test.way.split(","): way.append(Vector3(float(q.split("_")[0]), 0, float(q.split("_")[1])))
 	g.cam_yaw = g.heading() + PI; was = g.me()
+	if g.test.has("keep"):                                                        # --keep=1 --webcode= : a copy from the menu, and the start after it
+		if g.cloud.code == "": g.menu.bring(g.test.webcode); return
+		print("kept ", g.cloud.code, g.money, g.owned, g.hero, g.extra.up, g.rides.size()); g.test.erase("api")
+	if g.test.has("api"):                                                         # --api=http://127.0.0.1:8124/ : make a copy, change, bring it back, delete it
+		var c: Cloud = g.cloud; g.money = 777; g.owned = ["auto", "scooter", "car"]; g.extra.up = {"scooter": {"brake": 2, "col": 3}, "auto": {"engine": 1}}; await c.make(); print("save ", c.code, " ", Cloud.note, " ", c.state()); g.money = 900; await c.push(); var kk := c.code
+		g.money = 0; g.owned = ["auto"]; g.extra.up = {}; c.code = ""; c.doc = {}; print("wrong ", await c.fetch("abcd"), Cloud.note, await c.fetch("ABCDEFGHJKMN"), Cloud.note); print("back ", await c.fetch(kk.to_lower()), " ", g.money, g.owned, g.extra.up, Cloud.note)
+		if g.test.has("webcode"): print("web ", await c.fetch(g.test.webcode), g.money, g.owned, g.hero, g.extra.up, c.state())
+		else: await c.remove(); print("gone ", c.code == "", Cloud.note, await c.fetch(kk), Cloud.note)
+	if g.test.has("net"): g.net.enter()                                            # --net=1 --server=ws://127.0.0.1:8123/?open=1
 func _physics_process(dt: float) -> void:
 	t += dt; frames += 1
 	if t < 2.5: return
@@ -45,7 +54,8 @@ func _physics_process(dt: float) -> void:
 	if frames % 60 == 0 and g.test.has("vv"): print("f", frames, " ", Time.get_ticks_msec())
 	if g.test.has("side"): g.cam_yaw = g.heading() + PI + float(g.test.side); g.look_idle = 0.0; g.cam_dist = 2.6
 	if g.test.has("go") and t > float(g.test.go): g.test.erase("go"); print("travel"); if World.place == g.test.zone: g.travel()
-	log_t += dt; get_viewport().disable_3d = log_t < float(g.test.get("every", "6")) - 0.1      # saves work between pictures
+	if g.test.has("net") and frames % 300 == 0: print("net ", g.net.live, " ", g.net.total, " me ", g.me().snapped(Vector3.ONE * 0.1), g.net.others.values().map(func(o): return [o.name, o.kind, o.at.snapped(Vector3.ONE * 0.1), snappedf(o.h, 0.1), o.here]))
+	log_t += dt; get_viewport().disable_3d = log_t < float(g.test.get("every", "6")) - 0.1 and not g.test.has("net")      # saves work between pictures
 	if log_t > float(g.test.get("every", "6")):
 		log_t = 0.0; pics += 1; print("t=%.0f pos %.0f,%.0f y %.2f v %.1f km/h money %d cars %d walkers %d job %s draws %d tris %d" % [t, g.me().x, g.me().z, g.me().y, (r.speed if r else g.me_walk.velocity.length()) * 3.6, g.money, g.traffic.cars.size(), g.traffic.walkers.size(), g.job.size() > 0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/drive%d.jpg" % [g.test.get("out", "/tmp"), pics], 0.9)

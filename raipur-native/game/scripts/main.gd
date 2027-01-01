@@ -4,7 +4,7 @@ var world: World; var people: People; var traffic: Traffic; var hud: Hud; var so
 var playing := false; var cam_yaw := 0.0; var cam_pitch := -0.16; var cam_pos := Vector3.ZERO; var cam_dist := 4.0; var look_idle := 9.0; var shake := 0.0; var orbit := 0.0
 var money := 0.0; var shown_money := 0.0; var hero := "budhru"; var owned: Array = ["auto"]; var trips := 0; var clock := 0.0; var order := ["day", "evening", "night", "day", "rain", "evening"]; var phase := 0
 var offers: Array = []; var job: Dictionary = {}; var job_time := -1.0; var path := PackedVector3Array(); var path_t := 0.0; var beams: Array = []; var fade := 0.0; var fade_to := 0.0; var fade_text := ""; var rng := RandomNumberGenerator.new(); var test := {}; var auto_t := 0.0; var still := 0.0; var slow := 0.0; var fps_t := 0.0; var last_v := Vector3.ZERO
-var trains: Trains; var crowd: Crowd; var extra := Extra.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
+var trains: Trains; var crowd: Crowd; var extra := Extra.new(); var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
 const SAVE := "user://save.json"
 const PRICE := {"auto": 0, "scooter": 1500, "bike": 4000, "car": 12000}
 const TALK := ["भैया, ज़रा जल्दी चलो!", "आराम से चलाना, सामान है।", "मीटर से चलोगे ना?", "गोल चौक तो बहुत सुंदर हो गया है।", "आज बहुत धूप है भैया।", "बस यहीं पास में है।"]
@@ -21,7 +21,7 @@ func _ready() -> void:
 	if test.has("shots") and world.zone.get("rail") != null: railway(null)
 	if test.has("shots"): waiting()
 	if test.has("shots"): hud.hide(); menu.hide(); add_child(load("res://scripts/test.gd").new()); return
-	traffic = Traffic.new(); add_child(traffic); traffic.setup(world, people); traffic.bus_share = float(test.get("buses", "0.16")); traffic.rides = rides; sound = Sound.new(); add_child(sound); extra.game = self; add_child(extra); load_game(); extra.new_day(); Q.changed.connect(world.requality)
+	traffic = Traffic.new(); add_child(traffic); traffic.setup(world, people); traffic.bus_share = float(test.get("buses", "0.16")); traffic.rides = rides; sound = Sound.new(); add_child(sound); extra.game = self; add_child(extra); load_game(); extra.new_day(); net.game = self; cloud.game = self; Q.changed.connect(world.requality)
 	if world.zone.get("rail") != null: railway(sound)
 	waiting()
 	me_walk = Walker.new(); me_walk.p = people.add(hero, rng); dress(); add_child(me_walk); zg = world.zone.game; var at: Array = zg.rides; var st: Array = zg.start
@@ -30,7 +30,7 @@ func _ready() -> void:
 	for x in zg.exits:
 		var gt := snap(Vector3(x.at[0], 0, x.at[1]), true); var gb := beam(); gb.position = gt.p; gb.material_override = beams[0].material_override.duplicate(); gb.material_override.set_shader_parameter("col", Color(0.25, 0.75, 1.0)); gb.visible = true; var gi := snap(gt.p); gt.inn = gi if gi.p.distance_to(gt.p) < 70.0 and way_len(gi.p, Vector3(zg.rides[0][0], 0, zg.rides[0][1])) < 9e5 else gt.duplicate(); gt.beam = gb; gt.to = x.to; gt.hi = x.hi; gates.append(gt)
 	gate = gates[0]; for x in gates: if x.to == came: gate = x
-	set_time(order[phase]); hud.visible = true; menu.title()
+	set_time(order[phase]); hud.visible = true; menu.title(); add_child(net); add_child(cloud)
 	if test.has("drive"): print("gates of ", World.place, gates.map(func(g): return [g.to, int(Vector2(g.p.x - zg.rides[0][0], g.p.z - zg.rides[0][1]).length()), int(way_len(Vector3(zg.rides[0][0], 0, zg.rides[0][1]), g.p))]))
 	if came != "":
 		var road: bool = gate.to == came                                          # by road one comes in at the light, from the menu at the stand
@@ -43,7 +43,8 @@ func _ready() -> void:
 		if carry.size() and ride: ride_on()
 	carry = {}; if test.has("money"): money = float(test.money)
 	if test.has("menu"):
-		for w in [menu.title, menu.pause, menu.jobs, menu.garage, menu.workshop.bind("auto"), menu.places, menu.division.bind(3), menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
+		if test.has("server"): net.enter(); await get_tree().create_timer(2.0).timeout
+		for w in [menu.title, menu.pause, menu.jobs, menu.garage, menu.workshop.bind("auto"), menu.together, menu.talk, menu.online, menu.places, menu.division.bind(3), menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
 		get_tree().quit()
 	if test.has("drive"): add_child(load("res://scripts/robot.gd").new())
 func waiting() -> void:
@@ -199,6 +200,7 @@ func _process(dt: float) -> void:
 				ride.steer = -(signf(hud.stick.x) * pow(absf(hud.stick.x), 1.4) if absf(hud.stick.x) > 0.04 else key.x); ride.throttle = 1.0 if hud.down("gas") or key.y < -0.1 else 0.0; ride.brake = 1.0 if hud.down("brake") or key.y > 0.1 else 0.0; ride.hand = hud.down("hand")
 			if hud.take("horn"): sound.play({"auto": "bulb", "scooter": "horn2", "bike": "horn2", "car": "horn"}[ride.kind], -5.0)
 			if hud.take("exit"): leave()
+		if hud.take("say"): playing = false; menu.talk()
 		if hud.take("pause"): menu.pause()
 		work(dt); clock += dt; var hr := int(World.india() / 3600.0); if hr != chime: if chime >= 0: ring_clock()
 		chime = hr
@@ -246,14 +248,15 @@ func watch(dt: float) -> void:
 		fps_t = 0.0; slow = 0.0
 func play() -> void: playing = true; hud.clear(); if trips == 0: hud.say("जय जोहार!", "ऑटो में बैठो और सवारी ढूँढो", 5.0)
 func save_game() -> void:
-	if test.size(): return
-	var f := FileAccess.open(SAVE, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"money": money, "hero": hero, "owned": owned, "trips": trips, "phase": phase, "zone": World.place, "v": 3, "x": extra.pack()}))
+	if test.size() and not test.has("keep"): return
+	var f := FileAccess.open(SAVE, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"money": money, "hero": hero, "owned": owned, "trips": trips, "phase": phase, "zone": World.place, "v": 3, "x": extra.pack(), "cloud": cloud.pack()}))
 func load_game() -> void:
-	if test.size() or not FileAccess.file_exists(SAVE): return
+	if test.size() and not test.has("keep") or not FileAccess.file_exists(SAVE): return
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE)); if d is Dictionary: money = d.get("money", 0); shown_money = money; hero = d.get("hero", hero); owned = d.get("owned", owned); trips = int(d.get("trips", 0)); phase = int(d.get("phase", 0)) % order.size(); if d.get("x") is Dictionary: extra.unpack(d.x)
+	if d is Dictionary and d.get("cloud") is Dictionary: cloud.unpack(d.cloud)
 func buy(k: String) -> bool:
 	if k in owned or money < PRICE[k]: return false
 	money -= PRICE[k]; owned.append(k); var p := me() + Vector3(0, 0.8, 0) + (ride.global_basis.x if ride else Vector3.RIGHT) * 3.0; add_ride(k, p, heading()); set_time(order[phase]); save_game(); return true
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if traffic: save_game(); if playing and menu: menu.pause()
+		if traffic: save_game(); cloud.push(); if playing and menu: menu.pause()

@@ -12,9 +12,9 @@
  * Vercel ends every connection after 13 minutes. Whoever was connected may come straight back with the same id: friends wait
  * ten seconds for a maker whose connection ended, and a friend's new connection takes the place of the old one.
  *
- * ?open=1              the open world, see game-open.js.
+ * ?open=1              the open world, see game-open.js. Also for the Android game (raipur-native/game/scripts/net.gd), which has no Origin.
  */
-import { isAllowedOrigin } from "./cors.js";
+import { isAllowedOrigin, isForeignPage } from "./cors.js";
 import { getAdminDb } from "./firebase-admin.js";
 import { openWorld } from "./game-open.js";
 import { roomOf } from "./game-rooms.js";
@@ -28,7 +28,7 @@ export function relay(wss, { db = getAdminDb, quiet = QUIET_MS, back = BACK_MS, 
   const makers = new Map(), waiting = new Map(), known = new Map(), addresses = new Map(); let sockets = 0;
   wss.on("connection", async (ws, req) => {
     const ip = clientIp(req), q = new URL(req.url, "http://x").searchParams, code = q.get("room"), id = q.get("id"), key = q.get("key"); let seen = Date.now(), n = 0, n0 = 0, room = null, ready = null, early = [];
-    if (q.get("open") === "1") return world.join(ws, req, ip, isAllowedOrigin(req.headers.origin) && sockets < MAX_SOCKETS);
+    if (q.get("open") === "1") return world.join(ws, req, ip, !isForeignPage(req) && sockets < MAX_SOCKETS); // the Android game sends no Origin; other websites stay out
     sockets++; addresses.set(ip, (addresses.get(ip) || 0) + 1); const clock = setInterval(() => { if (Date.now() - seen > quiet) ws.close(4408, "quiet"); }, Math.min(quiet, 10e3)); clock.unref?.();
     ws.on("error", () => {});
     ws.on("close", () => { clearInterval(clock); sockets--; const left = addresses.get(ip) - 1; left > 0 ? addresses.set(ip, left) : addresses.delete(ip); if (!room) return; if (key) { if (makers.get(room.id) !== ws) return; makers.delete(room.id); if (!ws.guests.size) return; const w = { guests: ws.guests, clock: setTimeout(() => { if (waiting.get(room.id) === w) waiting.delete(room.id); for (const g of w.guests.values()) g.close(4404, "maker gone"); }, back) }; w.clock.unref?.(); waiting.set(room.id, w); } else { const m = makers.get(room.id), l = m?.guests || waiting.get(room.id)?.guests; if (l?.get(id) === ws) { l.delete(id); m?.send(`-${id}`); } } });
