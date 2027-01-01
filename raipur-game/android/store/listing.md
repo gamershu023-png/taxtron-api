@@ -1,6 +1,6 @@
 # Google Play: texts and answers
 
-Checked against Google's pages on 26 December 2026 and again on 1 January 2027 (policies effective 9 December 2026). Pictures of the game, made on 27 December 2026 with the look of the app on a strong phone, are in `pictures/`; take them again when the look changes much.
+Checked against Google's pages on 26 December 2026 and again on 1 January 2027 (policies effective 9 December 2026). Pictures of the game, made on 1 January 2027 with the look of the app on a strong phone, are in `pictures/`; take them again when the look changes much.
 
 ## Store page
 
@@ -63,13 +63,15 @@ The only thing a player types that others see is a nickname, on a private server
 ## What gets an account closed
 
 - A second developer account, or using this one for somebody whose account was closed.
-- Bought or swapped testers, installs, ratings or reviews, and rewards for them.
+- Bought or swapped installs, ratings or reviews, and rewards for them. Paid testers for the closed test are neither allowed nor forbidden in Google's texts (checked 1 January 2027); if they are used, they must really play, leave no public reviews, and the answer to "how did you recruit testers" must say so.
 - Wrong answers in the forms. Change the answer when the game changes.
 - Sending the same rejected version again. Fix everything first; three suspensions or one grave violation can end the account.
 - Logos, film songs or names of other companies made to look official.
 - The app opens our own site, which Google allows. Never let it open other sites full screen.
 
 ## Closed test (new personal accounts)
+
+Raghav's choice, 1 January 2027: Testers Community (testerscommunity.com), paid. It adds its testers through the Google Group `testers-community@googlegroups.com` and refuses Trusted Web Activity apps, so the app has its own web view since 1.3. Countries of the closed test: all except the 30 of the European Economic Area and the United Kingdom, because the account is non-trader. Public release: India only.
 
 At least 12 people who stay in for 14 days in a row. Google asks afterwards how the test went, so keep what testers say and what was changed. Message to send:
 
