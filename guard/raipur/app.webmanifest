@@ -1,6 +1,6 @@
 {
   "id": "/raipur", "start_url": "/raipur", "scope": "/raipur",
-  "name": "Raipuriha: Raipur driving game", "short_name": "रइपुरिहा", "lang": "hne",
+  "name": "Raipuriha: Chhattisgarh Grind", "short_name": "रइपुरिहा", "lang": "hne",
   "description": "Free 3D driving game on the real roads of Raipur, Bhilai and Durg.",
   "display": "fullscreen", "orientation": "any", "background_color": "#ffc21a", "theme_color": "#1c1410",
   "icons": [

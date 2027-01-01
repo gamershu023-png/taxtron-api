@@ -1284,7 +1284,7 @@ Sitemap: ${SITE}/sitemap.xml
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${p.lastmod || "2026-12-19"}</lastmod></url>`).join("\n")}
-  <url><loc>${SITE}/raipur</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>${SITE}/raipur</loc><lastmod>2027-01-01</lastmod></url>
 </urlset>
 `;
 
@@ -1326,7 +1326,7 @@ ${KIT_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).joi
 
 ## Raipuriha (रइपुरिहा), a free driving game set in Raipur, Chhattisgarh
 
-Raipuriha is a free 3D open-world driving game that runs in the browser, on phones and computers. It uses the real road map of Raipur, Naya Raipur, Bhilai and ${GAME_DISTRICTS.length} districts of Chhattisgarh with their villages: ${GAME_DISTRICTS.join(", ")}. Chhattisgarhi and English. Released on 24 December 2026. No download, no account, no APK. Building looks are approximate and all metro lines and the bullet train are imagined. It is Belvoid's own game and has no connection with Grand Theft Auto.
+Raipuriha, also called Chhattisgarh Grind, is a free 3D open-world driving game that runs in the browser, on phones and computers. It uses the real road map of Raipur, Naya Raipur, Bhilai and ${GAME_DISTRICTS.length} districts of Chhattisgarh with their villages: ${GAME_DISTRICTS.join(", ")}. Chhattisgarhi and English. Released on 24 December 2026. No download, no account, no APK. Building looks are approximate and all metro lines and the bullet train are imagined. It is Belvoid's own game and has no connection with Grand Theft Auto.
 
 - [Play Raipuriha](${SITE}/raipur): ${GAME.description}
 ${GAME_PAGES.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}
