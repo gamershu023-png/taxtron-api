@@ -64,7 +64,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
-      matrix: # the oldest Android, a weak phone with 2 GB, a tablet, the newest. Chrome in them is as old as the image
+      matrix: # the oldest Android, a weak phone with 2 GB, a tablet, the newest. the web view in them is as old as the image
         include:
           - { api: 24, phone: pixel, memory: 2048 }
           - { api: 30, phone: "Nexus 4", memory: 2048 }
@@ -73,6 +73,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/download-artifact@v4
         with:
           name: raipur-app-unsigned
@@ -82,7 +85,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Open the app on an emulator
-        timeout-minutes: 15
+        timeout-minutes: 22
         run: bash raipur-game/android/try.sh app shots ${{ matrix.api }} "${{ matrix.phone }}" ${{ matrix.memory }}
       - uses: actions/upload-artifact@v4
         if: always()

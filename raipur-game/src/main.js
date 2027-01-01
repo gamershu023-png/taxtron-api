@@ -57,7 +57,7 @@ import { Aarti } from './aarti.js';
 import { Coins, Birds, Egrets, Marks, Ground, Kites } from './life.js';
 
 const $ = (s) => document.querySelector(s), qs = new URLSearchParams(location.search), LINK = 'https://belvoid.com/raipur';
-const touch = matchMedia('(pointer: coarse)').matches || qs.has('touch'); if (touch) document.body.classList.add('touch');
+const touch = matchMedia('(pointer: coarse)').matches || qs.has('touch') || (APP && navigator.maxTouchPoints > 0); /* in the app the finger counts even when a mouse is connected */ if (touch) document.body.classList.add('touch');
 const Q = { basic: { view: 230, tex: 0, shadow: 0, trees: 34, treeNear: 32, traffic: 9, peds: 5, pr: 1, rain: 200 }, low: { view: 300, tex: 128, shadow: 0, trees: 80, treeNear: 45, traffic: 14, peds: 8, pr: 1.25 }, mid: { view: 440, tex: 256, shadow: 1024, trees: 95, treeNear: 70, traffic: 20, peds: 14, lamp: 1, pr: 1.5, leaf: 1, shine: 1, detail: 1, rain: 900, post: touch ? 0 : 1 }, high: { view: 760, tex: 512, shadow: 2048, trees: 130, treeNear: 100, traffic: 34, peds: 26, lamp: 1, pr: touch ? 1.75 : 2, leaf: 1, shine: 1, detail: 1, rain: 1800, post: 2 } };
 // Ultra: high plus the film-style effects. For strong graphics cards, only when the player picks it.
 Q.ultra = { ...Q.high, trees: 150, treeNear: 130, ao: 1, film: 18, vol: 16, mirror: 1 };
@@ -426,6 +426,8 @@ function panel(id) { if (pan === 'map' && id !== 'map') { view?.close(); const c
 /** The phone's back button (or a swipe from the edge while steering) opens the menu first. From the menu it leaves the game. */
 function guard() { try { if (!history.state?.play) history.pushState({ play: 1 }, ''); } catch { /* not allowed here */ } }
 addEventListener('popstate', () => { if (state === 'play' && !dead) openMenu(); });
+/** The same for the Android app, which asks here on every back (LauncherActivity.java). False: nothing left to close, so the app goes to the background. */
+window.RAIPUR.back = () => { if (state === 'title' && pan && pan !== 'title') { panel('title'); return true; } if ((state === 'play' || state === 'pause') && !dead && pan !== 'menu') { openMenu(); return true; } return false; };
 const openMenu = () => { $('#quit').hidden = !job; $('#keep').hidden = !window.RAIPUR.app; panel('menu'); hud(); };
 let gt0, kmN = 0, capped = null; const PRICE = { car: 0, cycle: 200, bike: 800, auto: 1200, erick: 1500, tractor: 2000, jeep: 2500, suv: 3000, bus: 5000, truck: 6000 }, NM = { car: 'कार', cycle: 'साइकिल', jeep: 'जीप', tractor: 'ट्रैक्टर', bike: 'फटफटी', auto: 'ऑटो', erick: 'ई-रिक्शा', suv: 'बड़े गाड़ी', bus: 'बस', truck: 'ट्रक' }, NE = { car: 'Car', cycle: 'Cycle', jeep: 'Jeep', tractor: 'Tractor', bike: 'Motorbike', auto: 'Auto', erick: 'E-rickshaw', suv: 'SUV', bus: 'Bus', truck: 'Truck' }, BASE = Object.fromEntries(Object.entries(SPEC).map(([k, s]) => [k, { top: s.top, acc: s.acc }]));
 const tune = () => { for (const k in PRICE) { const u = own.has(k) ? ups[k] || 0 : 0; SPEC[k].top = BASE[k].top * (1 + u * .06); SPEC[k].acc = BASE[k].acc * (1 + u * .1); } }; tune();
@@ -668,11 +670,12 @@ async function card() {
   await keep(c, 'raipuriha-score.jpg', shareText());
 }
 /** Browsers inside other apps often close the clipboard and can't save files, so there are other ways for them. */
-const inApp = /Instagram|FBAN|FBAV|; wv\)/.test(navigator.userAgent);
+const inApp = /Instagram|FBAN|FBAV|; wv\)/.test(navigator.userAgent) && !/ Raipuriha\//.test(navigator.userAgent); // our own Android app is a web view too, with a bridge for photos
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch { /* the old way */ } const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;opacity:0;user-select:text;-webkit-user-select:text'; document.body.append(a); a.select(); a.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } a.remove(); return ok; }
 /** Shares a picture, or saves it, or shows it to hold and save. */
 async function keep(c, name, text) {
   snd.tick(); const bl = await new Promise((r) => c.toBlob(r, 'image/jpeg', .9)), f = new File([bl], name, { type: 'image/jpeg' });
+  if (window.RaipurApp) { const r = new FileReader(); r.onload = () => window.RaipurApp.postMessage(JSON.stringify({ photo: r.result.split(',')[1], text })); r.readAsDataURL(f); return; } // LauncherActivity.java opens the phone's share sheet
   if (touch && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   if (inApp) { const i = $('#pic img'); URL.revokeObjectURL(i.src); i.src = URL.createObjectURL(bl); $('#pic').hidden = false; return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('फोटो बन गे!', 'Saved to your downloads');
