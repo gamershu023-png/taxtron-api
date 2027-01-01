@@ -280,6 +280,11 @@ if __name__ == '__main__':
     import kit_bus, kit_city, kit_lake, kit_living, kit_props, kit_rail, kit_statue, kit_steel, kit_temple            # trees, vehicles, animals; scanned props
     kit_city.build(piece, K); kit_lake.build(piece, K); kit_rail.build(piece, K); kit_temple.build(piece, K); kit_steel.build(piece, K); kit_bus.build(piece, K); kit_living.build(piece, K); kit_props.build(piece, K, Path(sys.argv[1])); kit_statue.build(piece, K, Path(sys.argv[1]))
     only = sys.argv[2:]; OUT.mkdir(parents=True, exist_ok=True); blob = bytearray(); index = {}
+    for name, cell in dict(cow=.1, dog=.08, bike=.075, scooter=.085, thela_fruit=.1, thela_veg=.1, stall_a=.14, stall_b=.14, stall_c=.14, transformer=.12).items():   # light copies for farther than about 40 m
+        l = K[name]['lods']
+        if len(l) == 1 and isinstance(l[0], M): l.append(l[0].thin(cell))
+        elif len(l) == 1 and all(isinstance(m, M) for m in l[0].values()): l.append({k: m.thin(cell) for k, m in l[0].items()})
+        else: print('no light copy for', name)
     for name, p in K.items():
         if only and name not in only: continue
         ls = []

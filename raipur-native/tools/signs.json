@@ -2893,6 +2893,324 @@
 "fg": "#ffffff",
 "board": 1
 }
+],
+"powerhouse": [
+{
+"en": "Bhilai Power House",
+"hi": "भिलाई पावर हाउस",
+"at": [
+-172,
+48
+],
+"bg": "#f2c20f",
+"fg": "#111111",
+"station": 1,
+"board": 1
+},
+{
+"en": "Circular Market",
+"hi": "सर्कुलर मार्केट",
+"at": [
+-202,
+-292
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Nandini Road",
+"hi": "नंदिनी रोड",
+"at": [
+66,
+-340
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Ravi Shankar Shukla Market",
+"hi": "रविशंकर शुक्ल मार्केट",
+"at": [
+94,
+77
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Gayatri Mandir",
+"hi": "गायत्री मंदिर",
+"at": [
+-311,
+-354
+],
+"bg": "#d9731a",
+"fg": "#fff8e0",
+"board": 1
+},
+{
+"en": "Apana Keshari Lodge",
+"hi": "अपना केशरी लॉज",
+"at": [
+98,
+-291
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Ashirvad Restaurant",
+"hi": "आशीर्वाद रेस्टोरेंट",
+"at": [
+74,
+-142
+],
+"bg": "#c8371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Gupta Lodge",
+"hi": "गुप्ता लॉज",
+"at": [
+-16,
+-375
+],
+"bg": "#123a7a",
+"fg": "#ffffff"
+},
+{
+"en": "Hindustan Boot House",
+"hi": "हिंदुस्तान बूट हाउस",
+"at": [
+-172,
+-277
+],
+"bg": "#1b1b1d",
+"fg": "#ffcf33"
+},
+{
+"en": "Hotel Ashish International",
+"hi": "होटल आशीष इंटरनेशनल",
+"at": [
+359,
+108
+],
+"bg": "#5a1f4b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Hotel Harsh",
+"hi": "होटल हर्ष",
+"at": [
+70,
+10
+],
+"bg": "#1f5fa8",
+"fg": "#ffffff"
+},
+{
+"en": "Hotel Nikhil Regency",
+"hi": "होटल निखिल रीजेंसी",
+"at": [
+70,
+-40
+],
+"bg": "#6b1030",
+"fg": "#ffffff"
+},
+{
+"en": "Hotel Lovely Palace",
+"hi": "होटल लवली पैलेस",
+"at": [
+481,
+69
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+},
+{
+"en": "Janta Boot House",
+"hi": "जनता बूट हाउस",
+"at": [
+50,
+0
+],
+"bg": "#d9a514",
+"fg": "#1b1b1d"
+},
+{
+"en": "Jagdamba Sweets",
+"hi": "जगदंबा स्वीट्स",
+"at": [
+20,
+-341
+],
+"bg": "#d9731a",
+"fg": "#fff8e0"
+},
+{
+"en": "Maa Laxmi Sweets",
+"hi": "माँ लक्ष्मी स्वीट्स",
+"at": [
+74,
+-166
+],
+"bg": "#b0431a",
+"fg": "#fff1b8"
+},
+{
+"en": "Jyoti Optical",
+"hi": "ज्योति ऑप्टिकल",
+"at": [
+84,
+-322
+],
+"bg": "#f2f2ee",
+"fg": "#1f5fa8"
+},
+{
+"en": "Nirmal Ladies Wear",
+"hi": "निर्मल लेडीज वियर",
+"at": [
+-138,
+-61
+],
+"bg": "#8a1a5c",
+"fg": "#ffffff"
+},
+{
+"en": "Pradeep Jewellers",
+"hi": "प्रदीप ज्वेलर्स",
+"at": [
+-156,
+-172
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Rajat Jewellers",
+"hi": "रजत ज्वेलर्स",
+"at": [
+-152,
+-206
+],
+"bg": "#5a2f1b",
+"fg": "#f2c75c"
+},
+{
+"en": "Shree Durga Jewellers",
+"hi": "श्री दुर्गा ज्वेलर्स",
+"at": [
+-143,
+-138
+],
+"bg": "#8a1a2c",
+"fg": "#ffcf33"
+},
+{
+"en": "Shyam Medical Stores",
+"hi": "श्याम मेडिकल",
+"at": [
+-158,
+-193
+],
+"bg": "#f2f2ee",
+"fg": "#c01f2b"
+},
+{
+"en": "Sahu Family Restaurant",
+"hi": "साहू फैमिली रेस्टोरेंट",
+"at": [
+88,
+-103
+],
+"bg": "#1f7a3a",
+"fg": "#fff6c2"
+},
+{
+"en": "Hotel Meghdoot",
+"hi": "होटल मेघदूत",
+"at": [
+-114,
+32
+],
+"bg": "#123a7a",
+"fg": "#ffffff"
+},
+{
+"en": "The Highway Restaurant",
+"hi": "हाईवे रेस्टोरेंट",
+"at": [
+-375,
+37
+],
+"bg": "#222831",
+"fg": "#ffd23f"
+},
+{
+"en": "Chhugani Traders",
+"hi": "छुगानी ट्रेडर्स",
+"at": [
+94,
+-423
+],
+"bg": "#0f6b46",
+"fg": "#ffffff"
+},
+{
+"en": "Veena Fashion",
+"hi": "वीणा फैशन",
+"at": [
+-231,
+-316
+],
+"bg": "#5a1f4b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Sai Travels Bhilai",
+"hi": "साई ट्रैवल्स",
+"at": [
+37,
+-407
+],
+"bg": "#1f5fa8",
+"fg": "#ffffff"
+},
+{
+"en": "Value Plus Paints",
+"hi": "वैल्यू प्लस पेंट्स",
+"at": [
+73,
+-146
+],
+"bg": "#e0a81a",
+"fg": "#5a1f1b"
+},
+{
+"en": "Shri Gopal Sweets",
+"hi": "श्री गोपाल स्वीट्स",
+"at": [
+-386,
+-457
+],
+"bg": "#c8371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Delight Dry Cleaners",
+"hi": "डिलाइट ड्राई क्लीनर्स",
+"at": [
+361,
+-285
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+}
 ]
 }
 }

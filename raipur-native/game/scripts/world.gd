@@ -20,7 +20,7 @@ var ranged: Array = []             # [node, class, lod] whose draw distance foll
 var time := "evening"
 var rain: GPUParticles3D
 ## how far each kind is drawn: s small, m middle, l large, x always
-const REACH := {"x": ["globe", "mandir_a", "mandir_b", "mandir_c", "shrine", "watertank", "stn_open", "stn_shut", "stn_end", "stn_mid", "stn_name"], "s": ["busboard", "trolley", "dropper", "meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["bus", "minibus", "track", "pshed", "fobside", "fobroof", "fobcol", "ohe", "truss", "pboard", "coach_red", "coach_blue", "lamp_egg", "stall_a", "stall_b", "stall_c", "letters", "gdome", "nishan", "jetty", "boat_a", "boat_b", "boat_c", "chowkframe", "frameboard", "sky_bay", "sky_deck", "sky_roof", "sky_col", "signal", "tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"]}
+const REACH := {"x": ["globe", "mandir_a", "mandir_b", "mandir_c", "shrine", "watertank", "stn_open", "stn_shut", "stn_end", "stn_mid", "stn_name"], "s": ["busboard", "trolley", "dropper", "meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["bus", "minibus", "track", "pshed", "fobside", "fobroof", "fobcol", "ohe", "truss", "pboard", "coach_red", "coach_blue", "lamp_egg", "stall_a", "stall_b", "stall_c", "letters", "gdome", "nishan", "jetty", "boat_a", "boat_b", "boat_c", "chowkframe", "frameboard", "sky_bay", "sky_deck", "sky_roof", "sky_col", "signal", "tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"], "p": ["cow", "dog", "bike", "scooter", "thela_fruit", "thela_veg", "stall_a", "stall_b", "stall_c", "transformer"]}
 const CASTS := ["bus", "minibus", "globe", "mandir_a", "mandir_b", "mandir_c", "shrine", "watertank", "pshed", "fobside", "fobroof", "fobcol", "ohe", "pboard", "stn_open", "stn_shut", "stn_end", "stn_mid", "coach_red", "coach_blue", "trolley", "lamp_egg", "prail", "stall_a", "stall_b", "stall_c", "table", "letters", "gdome", "nishan", "jetty", "jaistambh", "chowkframe", "frameboard", "clock", "sky_bay", "sky_deck", "sky_roof", "sky_col", "cwall_b", "cwall_c", "cwall_a", "park_bay", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
 var reach := {}; var keep: Array = []
 
@@ -92,17 +92,24 @@ func items() -> void:
 				var b := i * 20; var t := Transform3D(Basis(Vector3.UP, atan2(buf[b + 2], buf[b + 10])), Vector3(buf[b + 3], buf[b + 7], buf[b + 11]))
 				if k.begins_with("shop_"): shops.append([t, k])
 				else: bumps.append([k, t])
-		for l in ms.size():
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = ms[l]; mm.instance_count = c; mm.buffer = buf
+		var parts := [buf]
+		if reach.get(k, "") == "p" and ms.size() > 1:                              # smaller squares: the engine measures the distance to the middle of a group
+			var by := {}
+			for i in c: var at := Vector2i(floori(buf[i * 20 + 3] / 24.0), floori(buf[i * 20 + 11] / 24.0)); by.get_or_add(at, []).append(i)
+			parts = []; for at in by: var b := PackedFloat32Array(); for i in by[at]: b.append_array(buf.slice(i * 20, i * 20 + 20)); parts.append(b)
+		for b: PackedFloat32Array in parts: for l in ms.size():
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = ms[l]; mm.instance_count = b.size() / 20; mm.buffer = b
 			var o := MultiMeshInstance3D.new(); o.multimesh = mm; add_child(o); ranged.append([o, reach.get(k, "m"), l if l else (1000 if ms.size() == 1 else 0)])
-			if l or not k in CASTS: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if l or not k in CASTS or reach.get(k, "") == "p" and ms.size() > 1: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if l and k in CASTS and reach.get(k, "") == "p": var sh := MultiMeshInstance3D.new(); sh.multimesh = mm; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(sh); ranged.append([sh, "p", 0])      # the light copy throws the shadow
 func distances() -> void:
-	var q: Dictionary = Q.q; var far := {"s": q.near * 0.8, "m": q.mid * 0.75, "l": q.far * 0.8, "w": q.weeds, "x": q.far * 1.3}
+	var q: Dictionary = Q.q; var far := {"s": q.near * 0.8, "m": q.mid * 0.75, "l": q.far * 0.8, "w": q.weeds, "x": q.far * 1.3, "p": q.mid * 0.75}
 	mats.water.set_shader_parameter("far", far.x)
 	for r in ranged:
 		var o: GeometryInstance3D = r[0]; var b := 0.0; var e: float = far[r[1]]
-		if r[2] == 0 and r[1] != "x": e = q.near
-		elif r[2] == 1: b = q.near
+		var n: float = q.near if r[1] != "p" else maxf(q.near * 0.5, 27.0)
+		if r[2] == 0 and r[1] != "x": e = n
+		elif r[2] == 1: b = n
 		o.visibility_range_begin = b; o.visibility_range_end = e + (40.0 if r[1] == "x" else 0.0); o.visibility_range_begin_margin = 0; o.visibility_range_end_margin = 0
 func wires() -> void:
 	var f := Pack.new(dir + "wires.bin"); var n := f.get_32(); var k := f.get_32(); var p := f.get_buffer(n * k * 12).to_vector3_array(); var by := {}

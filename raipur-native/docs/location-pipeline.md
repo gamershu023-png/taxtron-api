@@ -33,6 +33,20 @@ A zone with a `rail` block in `zones.json` also runs `bake_rail.py`. It needs th
 - `zone.json` then holds `rail.ways` (a line for each track that trains use), `rail.crowd` and `rail.clock`.
 - Test a walk or a drive along given points: `-- --test --zone=station --drive=walk --from=x_y_z_yaw --way=x_z,x_z`.
 
+A halt without a station building in the map gives `stn` (`[x, z, length, depth]`): a low building of its own is set there (`HALT`), and every mapped track is a way for trains. `steps` adds stairs of the footbridge that the map keeps in another table.
+
+## Flyovers to drive on
+
+A zone with a `fly` list runs `bake_fly.py`. Course, ends and which bridge lies on top come from the map (`is_bridge`, level).
+
+- Each entry: road class `cls`, the axis it follows (`x` or `z`), width `w`, and `prof`, `[[x or z, height]...]`. Keep slopes under 5 %, and 4.5 m free above every road and 5.9 m above rails.
+- The bake makes the deck, walls, lines, lamps, piers that keep off roads and tracks, solid ramps below 5 m, a paved space under the deck with parked vehicles and carts, and edges with a height `h` per point, so that traffic and the guide line use the flyover. People walk below.
+- Drive over each one in both directions: `--from=x_y_z_yaw --way=x_z,x_z,...`.
+
+## Old markets
+
+`bazaar`: `[[x, z, radius]...]`. `bake_bazaar.py` sets rows of small shops along the mapped lanes where the map has no outlines, with carts, stalls, people and paper flags.
+
 ## Temples, water tanks, ghats
 
 `zones.json` can name buildings that must not look like houses. `bake_temple.py` takes them out of the row of houses and builds them on the same plot, with the front towards the nearest road.

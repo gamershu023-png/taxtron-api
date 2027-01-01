@@ -40,7 +40,8 @@ ft = STRtree([p for p, _ in feet])
 RING = 'ring' in Z; CITY = not RING or 'memorial' in Z; ring = Z.get('ring', dict(island=0, outer=0, width=0)); O = Point(0, 0); WID = Z.get('widths', {})   # a chowk without a roundabout has no ring
 major = [LineString(l) for l in Z['major']]
 roads = []
-for s in table('segment'):
+if 'fly' in Z: exec(compile((HERE / 'bake_fly.py').read_text(), 'bake_fly.py', 'exec'))             # flyovers one can drive on
+for s in FLY0(table('segment')) if 'fly' in Z else table('segment'):
     if s['subtype'] != 'road' or s['class'] in ('footway', 'cycleway', 'steps', 'path') or 'lake' in Z and s['class'] == 'pedestrian': continue
     g = loc(s['geometry'])
     if not g.intersects(WIDE): continue
@@ -79,7 +80,11 @@ for q in Z.get('rounds', []):                                                   
     face = [f for f in shapely.ops.polygonize(unary_union([r['g'] for r in ground if r['g'].distance(Point(q[:2])) < 30])) if f.buffer(1).contains(Point(q[:2]))]
     if face: isl_ = min(face, key=lambda f: f.area).buffer(-3.3); asphalt = asphalt.union(min(face, key=lambda f: f.area).buffer(3.6)).difference(isl_); median = median.difference(isl_.buffer(7)); main = main.union(isl_.buffer(6)); print('round', q, 'radius', round(math.sqrt(isl_.area / math.pi), 1))
 if 'bus' in Z: exec(compile((HERE / 'bake_bus.py').read_text(), 'bake_bus.py', 'exec')); BUS0()
+def quadbox(c, ax, lx, lz):
+    """rectangle round c, lx along ax and lz across it"""
+    nx, nz = ax[1], -ax[0]; return Polygon([(c[0] + ax[0] * u * lx / 2 + nx * v * lz / 2, c[1] + ax[1] * u * lx / 2 + nz * v * lz / 2) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
 if 'rail' in Z: exec(compile((HERE / 'bake_rail.py').read_text(), 'bake_rail.py', 'exec')); RAILKEEP = RAIL1(); median = median.difference(Point(DIP[:2]).buffer(DIP[3]))   # tracks, platforms, station
+if 'fly' in Z: FLY1(); median = median.difference(LOWP.buffer(1))
 water = unary_union([p for r in table('water') for p in polys(loc(r['geometry'])) if p.intersects(WIDE)] or [Polygon()]).difference(asphalt.buffer(1.2)).intersection(WIDE)
 water = unary_union(polys(water.buffer(-2).buffer(2), 200) or [Polygon()])
 if 'statue' in Z: exec(compile((HERE / 'bake_statue.py').read_text(), 'bake_statue.py', 'exec')); ISLE()
@@ -91,8 +96,9 @@ def regular(p):
     p = Polygon(p.exterior).simplify(.45); r = p.minimum_rotated_rectangle
     if r.geom_type == 'Polygon' and p.area / r.area > .8: p = r
     return shapely.geometry.polygon.orient(p, 1)
+if 'bazaar' in Z: exec(compile((HERE / 'bake_bazaar.py').read_text(), 'bake_bazaar.py', 'exec')); BAZAAR1()   # rows of small shops where the map has no outlines
 houses = []; taken = []; HALLS = []
-keepout = unary_union([globals().get('LAND_ISLAND', Polygon()), asphalt.buffer(2.4 if CITY else .55), water.buffer(1.5 + Z.get('lake', {}).get('width', 0)), median, O.buffer(ring['outer'] + 2.4) if RING else Polygon()] + [r['g'].buffer(6.5) for r in roads if r['deck']] + ([RAILKEEP] if 'rail' in Z else [])); shapely.prepare(keepout)
+keepout = unary_union([globals().get('LAND_ISLAND', Polygon()), asphalt.buffer(2.4 if CITY else .55), water.buffer(1.5 + Z.get('lake', {}).get('width', 0)), median, O.buffer(ring['outer'] + 2.4) if RING else Polygon()] + [r['g'].buffer(6.5) for r in roads if r['deck']] + ([RAILKEEP] if 'rail' in Z else []) + ([FLYP.buffer(1.6)] if 'fly' in Z else [])); shapely.prepare(keepout)
 for p, b in sorted(feet, key=lambda f: -f[0].area):
     if 'stadium' in Z and p.centroid.distance(Point(Z['stadium'])) < 80 and not p.interiors: continue   # nothing is built on the playing field
     if 'stadium' in Z and p.area > 5000 and any(Polygon(p.exterior).contains(Point(q)) for q in (Z['stadium'], Z['arena'])): HALLS.append(p); continue   # open ground and sports hall, see bake_statue.py
@@ -162,9 +168,6 @@ def prism(m, p, y0, y1, col, layer, top=True, under=False, topcol=None, toplayer
             for a, b in zip(c, c[1:]): wall(m, a, b, y0, y1, col, layer, u0=u); u += math.dist(a, b)
         if top: flat(m, q, y1, topcol if topcol is not None else col, layer if toplayer is None else toplayer)
         if under: flat(m, q, y0, col, layer, False)
-def quadbox(c, ax, lx, lz):
-    """rectangle round c, lx along ax and lz across it"""
-    nx, nz = ax[1], -ax[0]; return Polygon([(c[0] + ax[0] * u * lx / 2 + nx * v * lz / 2, c[1] + ax[1] * u * lx / 2 + nz * v * lz / 2) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
 
 items = []
 def put(kind, x, z, y=0, yaw=0, s=(1, 1, 1), col=(1, 1, 1), v=0):
@@ -348,6 +351,7 @@ foot = main.difference(island).buffer(1.9).difference(main).difference(lane.buff
 foot = unary_union(polys(foot.buffer(-.35).buffer(.35), 5)).difference(unary_union([shapely.Point(u + o * 3).buffer(1.6) for u, o, _ in doors if shapely.Point(u).distance(mainedge) < 12] or [Polygon()]))
 foot = unary_union([p for p in polys(foot, 5)])
 if 'rail' in Z: foot = unary_union(polys(foot.difference(unary_union([RAILKEEP, Point(DIP[:2]).buffer(DIP[3] + 1)])), 5))
+if 'fly' in Z: foot = unary_union(polys(foot.difference(LOWP.buffer(.6)), 5))
 KERB = hx('b9b3a6'); YB = [hx('d9a514'), hx('1f1f1f')]
 def kerb(p, h0, painted, paver):
     for q in polys(p):
@@ -442,11 +446,14 @@ for r in roads:
 
 # ================================================================= street furniture
 for e in extra: claim(e)
+if 'fly' in Z: [claim(quadbox((x + math.sin(w) * 2.5, z + math.cos(w) * 2.5), np.array([math.sin(w), math.cos(w)]), 9, 2.6)) for x, z, w in Z['game']['rides']]   # room to drive off
 if 'lake' in Z: exec(compile((HERE / 'bake_lake.py').read_text(), 'bake_lake.py', 'exec'))       # promenade, boats, food street
 def wire(p0, p1, sag):
     n = 7; wires.append([(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - sag * 4 * t * (1 - t), p0[2] + (p1[2] - p0[2]) * t) for t in np.linspace(0, 1, n)])
 wires = []
 if 'rail' in Z: RAIL2()
+if 'fly' in Z: FLY2()
+if 'bazaar' in Z: BAZAAR2()
 if 'bus' in Z: BUS2()
 if TEMPLES or TANKS: TEMPLE2()
 if 'stadium' in Z: STADIUM()
@@ -610,6 +617,7 @@ for r in ground:
         edges_.append(dict(a=node(k0, Point(s.coords[0])), b=node(k1, Point(s.coords[-1])), w=r['w'], ow=int(r['ow']), m=int(r['major']), ring=int(r['ring']), name=r['name'], p=[round(v, 2) for c_ in s.coords for v in c_]))
 
 # ================================================================= write
+if 'fly' in Z: FLY3()
 print('shell faces, triangles', shell.write(OUT / 'shell.bin')); print('ground', gm.write(OUT / 'ground.bin'))
 it = np.array([(k, x, y, z, yaw, sx, sy, sz, *col, v) for k, x, y, z, yaw, sx, sy, sz, *col, v in items]); print('items', len(it))
 cell = np.clip(((it[:, [1, 3]] + H) // CELL).astype(int), 0, NC - 1); order = np.lexsort((cell[:, 0], cell[:, 1], it[:, 0])); it, cell = it[order], cell[order]
@@ -622,7 +630,7 @@ with open(OUT / 'items.bin', 'wb') as f:
 with open(OUT / 'wires.bin', 'wb') as f:
     f.write(struct.pack('<2I', len(wires), 7)); f.write(np.array(wires, '<f4').tobytes())
 ring_ = lambda g: [[round(v, 1) for c_ in p.simplify(.4).exterior.coords for v in c_] for p in polys(g, 4)]
-(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(unary_union([water.difference(RIVER), CHANNEL]) if 'river' in Z else water), river=dict(y=round(LEVEL, 2), deep=DEEP) if 'river' in Z else None, green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), lake=globals().get('LAKE'), rail=globals().get('RAILOUT'), crowd=globals().get('CROWD', []), dip=globals().get('DIP'), signals=globals().get('SIGNALS', []),
+(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(unary_union([water.difference(RIVER), CHANNEL]) if 'river' in Z else water), river=dict(y=round(LEVEL, 2), deep=DEEP) if 'river' in Z else None, green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), lake=globals().get('LAKE'), rail=globals().get('RAILOUT'), crowd=globals().get('CROWD', []), dip=globals().get('DIP') if 'rail' not in Z or 'dip' in RL else None, signals=globals().get('SIGNALS', []),
     houses=[[round(v, 1) for c_ in h['g'].exterior.coords[:-1] for v in c_] for h in houses], tops=[round(h['top'], 1) for h in houses], shops=[int(h['shop']) for h in houses],
     places=[dict(n=s['en'], hi=s.get('hi', ''), x=s['x'], z=s['z']) for s in real if s['used'] and 'x' in s] + Z['places'], credit='Map data (c) OpenStreetMap contributors, Microsoft, Google Open Buildings, Overture Maps Foundation (ODbL)'), ensure_ascii=False, separators=(',', ':')))
 print('houses', len(houses), stat, 'wires', len(wires), 'poles', len(poles), 'nodes', len(nodes), 'edges', len(edges_), 'median', round(median.area), 'foot', round(foot.area), 'water', round(water.area), 'real signs', [s['en'] for s in real if s['used']])

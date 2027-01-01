@@ -6,7 +6,7 @@ def RAIL1():
     global TRACKS, PLATS, STN, BED, OUTER_, DIP, PARK, asphalt, lane, main, CORR, COURT
     TRACKS = [l for r in table('segment') if r['subtype'] == 'rail' and r['class'] == 'standard_gauge' for l in [loc(r['geometry'])]]
     near = [l.intersection(WIDE) for l in TRACKS if l.intersects(WIDE)]; tl = unary_union(near); BED = unary_union([p for p in polys(tl.buffer(2.6).buffer(4).buffer(-4))])
-    keep = tl.buffer(1.68); STN = max((p for r in table('building') if r['class'] == 'train_station' for p in polys(loc(r['geometry']))), key=lambda p: p.area).minimum_rotated_rectangle
+    keep = tl.buffer(1.68); STN = quadbox(RL['stn'][:2], np.array(RL['axis'], float) / math.hypot(*RL['axis']), *RL['stn'][2:]) if 'stn' in RL else max((p for r in table('building') if r['class'] == 'train_station' for p in polys(loc(r['geometry']))), key=lambda p: p.area).minimum_rotated_rectangle
     PLATS = []
     for g, t, r in infra('platform'):
         for p in polys(g.difference(keep), 60): PLATS.append(p.buffer(-.8).buffer(.8))
@@ -18,11 +18,12 @@ def RAIL1():
     x_ = np.array([f[1], -f[0]]); u0, u1, v0, v1 = RL['court']; AT = lambda u, v: m0 + x_ * u + f * v; lawn = unary_union([p for r in table('land_use') if r['class'] in ('park', 'grass', 'garden') for p in polys(loc(r['geometry']))] or [Polygon()])
     COURT = Polygon([AT(u0, v0), AT(u1, v0), AT(u1, v1), AT(u0, v1)]).difference(lawn.buffer(.5)); SIGHT = Polygon([AT(-13, 8), AT(13, 8), AT(13, 46), AT(-13, 46)])   # the paved yard in front, and a strip without trees so that the front is seen
     asphalt = asphalt.union(unary_union(PARK + [COURT])).difference(allp.buffer(.4))
-    x, z, r0, r1, d = DIP = RL['dip']; C = Point(x, z); CORR = unary_union([p for p in polys(asphalt.intersection(C.buffer(r1, 48)).buffer(.5), 30)]); asphalt = asphalt.difference(OUTER_.difference(C.buffer(r1)))
+    x, z, r0, r1, d = DIP = RL.get('dip', [9e4, 9e4, 1, 2, 0]); C = Point(x, z); CORR = unary_union([p for p in polys(asphalt.intersection(C.buffer(r1, 48)).buffer(.5), 30)]); asphalt = asphalt.difference(OUTER_.difference(C.buffer(r1)))
     return unary_union([OUTER_.buffer(1.2), allp.buffer(.4), CORR.buffer(1), SIGHT] + PARK)
 def low(x, z):
     X, Z_, r0, r1, d = DIP; k = min(1, max(0, (r1 - math.hypot(x - X, z - Z_)) / (r1 - r0))); return -d * k * k * (3 - 2 * k)
 def sheet(m, p, yf, col, lay, step=4): # a surface whose height changes; cut into squares so that it bends
+    if p.is_empty: return
     b = p.bounds
     for i in range(int(b[0] // step), int(b[2] // step) + 1):
         for j in range(int(b[1] // step), int(b[3] // step) + 1):
@@ -69,9 +70,9 @@ def RAIL2():
         if g.geom_type != 'LineString' or not g.intersects(AREA): continue
         if t.get('highway') == 'footway': foot_.append(g)
         elif t.get('highway') == 'steps': steps_.append((g, t))
-    lowp = Point(RL['lowdeck']); fy = [5.0 if g.distance(lowp) < 6 else DECKY for g in foot_]; DK = {y: unary_union([g.buffer(2.0, cap_style='square' if g.length > 12 else 'flat', join_style='mitre') for g, yy in zip(foot_, fy) if yy == y]) for y in set(fy)}
+    lowp = Point(RL.get('lowdeck', [9e4, 9e4])); fy = [5.0 if g.distance(lowp) < 6 else DECKY for g in foot_]; DK = {y: unary_union([g.buffer(2.0, cap_style='square' if g.length > 12 else 'flat', join_style='mitre') for g, yy in zip(foot_, fy) if yy == y]) for y in set(fy)}
     if 5.0 in DK: DK[5.0] = DK[5.0].difference(DK[DECKY].buffer(.05))
-    ST = []; W = 2.5
+    steps_ += [(LineString(l), {}) for l in RL.get('steps', [])]; ST = []; W = 2.5
     for g, t in steps_:
         c = [np.array(g.coords[0]), np.array(g.coords[-1])]; ys = []
         for k in (0, 1):
@@ -122,12 +123,13 @@ def RAIL2():
     c = list(STN.exterior.coords); e = max(zip(c, c[1:]), key=lambda e: math.dist(*e)); t = np.array(e[1]) - np.array(e[0]); L = np.linalg.norm(t); t /= L; f = np.array([t[1], -t[0]]); m0 = np.array(STN.centroid.coords[0])
     if tl.distance(Point(m0 + f * 9)) < tl.distance(Point(m0 - f * 9)): f = -f
     yaw = math.atan2(f[0], f[1]); x_ = np.array([math.cos(yaw), -math.sin(yaw)]); AT = lambda u, v: m0 + x_ * u + f * v; nb = int((L - 20) / 8); sv = NS + next(i for i, s in enumerate(real) if s.get('station'))
-    put('stn_mid', *m0, PLY, yaw); put('stn_name', *AT(0, 8.78), PLY + 10.35, yaw); put('frameboard', *AT(0, 18.06), PLY + 4.7, yaw, (2.4, 1.9, 1), v=sv); put('frameboard', *AT(0, -8.4), PLY + 10.2, yaw + math.pi, (2.4, 2.2, 1), v=sv)
-    for u, w in ((-9.3, 1.5), (-3.1, 1.6), (3.1, 1.6), (9.3, 1.5)):
+    if 'stn' in RL: HALT(AT, yaw, x_, f, sv, L, block)
+    else: put('stn_mid', *m0, PLY, yaw); put('stn_name', *AT(0, 8.78), PLY + 10.35, yaw); put('frameboard', *AT(0, 18.06), PLY + 4.7, yaw, (2.4, 1.9, 1), v=sv); put('frameboard', *AT(0, -8.4), PLY + 10.2, yaw + math.pi, (2.4, 2.2, 1), v=sv)
+    for u, w in ((-9.3, 1.5), (-3.1, 1.6), (3.1, 1.6), (9.3, 1.5)) if 'stn' not in RL else ():
         for v in (8.4, -8): block(AT(u, v), yaw, w, .7, 5)
         block(AT(u, 17.2), yaw, .6, .6, 5)
-    for u in (-3.1, 3.1): [block(AT(u, v), yaw, .8, .8, 5) for v in (-3, 3)]
-    for sd in (-1, 1):
+    for u in (-3.1, 3.1) if 'stn' not in RL else (): [block(AT(u, v), yaw, .8, .8, 5) for v in (-3, 3)]
+    for sd in (-1, 1) if 'stn' not in RL else ():
         for k in range(nb):
             u = sd * (12 + 4 * k); op = k % 3 == 1; put('stn_open' if op else 'stn_shut', *AT(u, 0), PLY, yaw); [block(AT(u - 2, v), yaw, .5, .5, 5) for v in (-3, 3)]
             for v in (7.8, -7.8):
@@ -135,7 +137,7 @@ def RAIL2():
                 else: block(AT(u, v), yaw, 4, .5, 5)
             if not op and k % 2 == 0: [put('bench', *AT(u, v), PLY, yaw + (math.pi if v > 0 else 0)) for v in (-5.6, 5.6)]
         put('stn_end', *AT(sd * (10 + 4 * nb), 0), PLY, yaw + (0 if sd > 0 else math.pi)); block(AT(sd * (10 + 4 * nb) - sd * .1, 0), yaw, .5, 16, 8)
-    hall = quadbox(m0, t, 20 + 8 * nb + .6, 16.4); porch = Polygon([AT(-9.8, 8), AT(9.8, 8), AT(9.8, 18.2), AT(-9.8, 18.2)]); flat(gm, hall.union(porch.difference(asphalt)).difference(allp), PLY, hx('d8cfc2'), 4); prism(gm, hall.union(porch.difference(asphalt)), 0, PLY, hx('b5ab9c'), 2, top=False); claim(hall.buffer(.5)); claim(porch.buffer(1)); RAILOUT = dict(clock=[*[round(float(v), 3) for v in AT(0, 9.0)], PLY + 13.55, round(yaw, 4)])
+    hall = quadbox(m0, t, 20 + 8 * nb + .6, 16.4); porch = Polygon([AT(-9.8, 8), AT(9.8, 8), AT(9.8, 18.2), AT(-9.8, 18.2)]); flat(gm, hall.union(porch.difference(asphalt)).difference(allp), PLY, hx('d8cfc2'), 4); prism(gm, hall.union(porch.difference(asphalt)), 0, PLY, hx('b5ab9c'), 2, top=False); claim(hall.buffer(.5)); claim(porch.buffer(1)); RAILOUT = dict(clock=[*[round(float(v), 3) for v in AT(0, 5.45 if 'stn' in RL else 9.0)], PLY + (7.35 if 'stn' in RL else 13.55), round(yaw, 4)])
     plaza = Polygon([AT(-10 - 4 * nb, 8), AT(10 + 4 * nb, 8), AT(10 + 4 * nb, 24), AT(-10 - 4 * nb, 24)]).difference(asphalt); PROM = unary_union([plaza, allp, OUTER_.buffer(1)])
     # ---------------- what stands on the platforms
     ax = np.array(RL['axis'], float); ax /= np.linalg.norm(ax); nx = np.array([ax[1], -ax[0]]); ayaw = math.atan2(ax[0], ax[1]); busy = HIGH.buffer(.7); CROWD = []; frames = []; nboard = 0
@@ -164,9 +166,9 @@ def RAIL2():
     # ---------------- overhead line: lattice beams across the tracks every 54 m
     prev = {}
     for s in np.arange(-560, 600, 54.):
-        for ds in (0, 9, -9, 15):
+        for ds in (0, 9, -9, 15, -15, 20):
             l = LineString([ax * (s + ds) - nx * 150, ax * (s + ds) + nx * 150])
-            if not l.intersects(HIGH.buffer(1.5)): break
+            if not l.intersects(HIGH.buffer(1.5)) and ('fly' not in Z or not l.intersection(tl.buffer(6)).intersects(FLYP.buffer(1.5))): break
         s += ds; hit = []
         for ti, tr in enumerate(TRACKS):
             g = tr.intersection(l)
@@ -218,15 +220,24 @@ def RAIL2():
             a, b = r.interpolate(k * 3), r.interpolate(k * 3 + 3); d = np.array([b.x - a.x, b.y - a.y]); L_ = np.linalg.norm(d); m_ = ((a.x + b.x) / 2, (a.y + b.y) / 2); bx = quadbox(m_, d / (L_ or 1), L_, .4)
             if L_ < 2.6 or not AREA.contains(bx) or not free(bx) or HIGH.buffer(1.5).intersects(bx) or STN.distance(bx) < 22 or CORR.distance(bx) < .5 or SOLID.distance(bx) < .3 or unary_union(PARK).distance(bx) < .5: continue
             put('cwall_b', *m_, 0, math.atan2(-d[1], d[0]), (L_ / 3, 1, 1)); claim(bx); nw += 1
-    claim(OUTER_); [claim(p) for p in PLATS]; claim(CORR.buffer(.8)); claim(HIGH)
+    claim(OUTER_); [claim(p) for p in PLATS]; CORR.is_empty or claim(CORR.buffer(.8)); claim(HIGH)
     # ---------------- the ways trains take: from one end of the map to the other through every platform track
     import heapq
+    if 'stn' in RL:                                                              # a halt on the open line: every track is a way of its own
+        TRAINS = []; cut = LineString([ax * RL['stop'] - nx * 190, ax * RL['stop'] + nx * 190])
+        for tr in TRACKS:
+            g = max(lines(tr.intersection(box(-760, -760, 760, 760))), key=lambda g: g.length, default=None); x = g.intersection(cut) if g is not None else Polygon()
+            if x.is_empty or x.geom_type != 'Point': continue
+            c_ = np.array([g.interpolate(t).coords[0] for t in np.arange(0, g.length, 6)]); c_ = c_ if (c_[-1] - c_[0]) @ ax > 0 else c_[::-1]
+            for _ in range(6): c_[1:-1] = (c_[:-2] + 2 * c_[1:-1] + c_[2:]) / 4
+            w = LineString(c_); TRAINS.append(dict(p=[round(float(v), 2) for q in w.simplify(.02).coords for v in q], stop=round(w.project(x), 1), plat=int(allp.distance(x) < 2.8)))
+        print('train ways', len(TRAINS), [t_['plat'] for t_ in TRAINS], 'platforms', [round(p.area) for p in PLATS], 'boards', nboard, 'crowd', len(CROWD)); RAILOUT.update(ways=TRAINS, y=RAILY); return
     nodes_, adj = {}, {}; key = lambda p: (round(p[0], 1), round(p[1], 1)); net = unary_union(TRACKS)
     for l in lines(net, .05): a, b = key(l.coords[0]), key(l.coords[-1]); adj.setdefault(a, []).append((b, l, 1)); adj.setdefault(b, []).append((a, l, -1))
-    big, todo = set(), [key(l_.coords[0]) for l_ in lines(net) if l_.distance(Point(ax * RL['stop'])) < 60][:1]
+    big, todo = set(), [key(l_.coords[0]) for l_ in lines(net) if l_.distance(STN.centroid if 'stn' in RL else Point(ax * RL['stop'])) < 60][:None if 'stn' in RL else 1]
     while todo: # everything joined to the tracks in the middle
         u = todo.pop(); big.add(u); todo += [v for v, *_ in adj[u] if v not in big]
-    far_s = [p for p in big if len(adj[p]) == 1 and p[0] < -1000]; far_n = [p for p in big if len(adj[p]) == 1 and p[1] < -1000]; print('rail ends', far_n, far_s)
+    far_s = [p for p in big if len(adj[p]) == 1 and (p[0] < -1000 if 'dip' in RL else np.array(p) @ ax > 1000)]; far_n = [p for p in big if len(adj[p]) == 1 and (p[1] < -1000 if 'dip' in RL else np.array(p) @ ax < -1000)]; print('rail ends', far_n, far_s)
     def walk(src, sign): # shortest ways that always move on along the yard
         D_ = {u: (0, None, None) for u in src}; h = [(0, u) for u in src]
         while h:
@@ -277,3 +288,26 @@ def ramps(): # bridges for cars: they rise from the ground where the map lets th
                     q = [V(pa, na, sd * (w - .25), ya + .85), V(pa, na, sd * w, ya + .85), V(pb, nb_, sd * w, yb + .85), V(pb, nb_, sd * (w - .25), yb + .85)]; quad(gm, *(q if sd > 0 else q[::-1]), hx('d3ccbe'), 2)
             if ya >= 3.2: quad(shell, V(pa, na, w, ya - .9), V(pa, na, -w, ya - .9), V(pb, nb_, -w, yb - .9), V(pb, nb_, w, yb - .9), hx('a39c90'), 2)
             if k % 7 == 3 and ya > 3.4 and Point(pa).distance(asphalt) > 1.1: prism(shell, Point(pa).buffer(.85, 5), 0, ya - 1.5, CONC, 2); prism(shell, quadbox(pa, na, 2 * w - .6, 1.5), ya - 1.5, ya - .9, CONC, 2, False, True); extra.append(Point(pa).buffer(1)); block(pa, 0, 1.6, 1.6, ya - 1)
+
+def HALT(AT, yaw, x_, f, sv, L, block): # the building of a smaller station: two low wings, an open hall between them, a canopy in front. The look is an estimate.
+    CR, MA, WH, ST_ = hx('ecdcb6'), hx('8f3a2c'), hx('efe9dc'), hx('b9b0a0'); Q = lambda u, v, w, d: quadbox(AT(u, v), x_, w, d); W = L / 2; Y0 = PLY
+    for sd in (-1, 1):
+        c = sd * (W + 6.5) / 2; w = W - 6.5; prism(shell, Q(c, 0, w, 10), Y0, Y0 + .9, MA, 0); prism(shell, Q(c, 0, w, 10), Y0 + .9, Y0 + 4.5, CR, 0); prism(shell, Q(c, 0, w + .9, 11), Y0 + 4.5, Y0 + 4.68, WH, 2, True, True); prism(shell, Q(c, 0, w, 10), Y0 + 4.68, Y0 + 5.4, CR, 0, top=False); prism(shell, Q(c, 0, w + .16, 10.16).difference(Q(c, 0, w - .3, 9.7)), Y0 + 5.4, Y0 + 5.52, MA, 2, True, True); flat(shell, Q(c, 0, w - .2, 9.8), Y0 + 4.9, ST_, 2); block(AT(c, 0), yaw, w, 10, 5.4)
+        for k in range(int(w // 3)):
+            u = sd * (6.5 + 1.9 + k * 3.05)
+            for s in (1, -1):
+                y_ = yaw if s > 0 else yaw + math.pi
+                if k % 3 == 1: put('door', *AT(u, 5.02 * s), Y0, y_, col=hx('5b6b4a')); 
+                else: put('win_grille', *AT(u, 5.02 * s), Y0 + 1.15, y_, col=hx('6b4226'))
+                prism(shell, Q(u, 5.3 * s, 1.9, .6), Y0 + 2.75, Y0 + 2.84, WH, 2, True, True)
+            if k % 2 == 0: put('tank', *AT(u, -2.5), Y0 + 4.9, yaw) if k == 2 else None; put('bench', *AT(u, 5.9), Y0, yaw)
+        for v in (-4.6, 0, 4.6): prism(shell, Q(sd * 6.3, v, .5, .8), Y0, Y0 + 5.6, CR, 0); block(AT(sd * 6.3, v), yaw, .5, .8, 5.6)
+        put('ac', *AT(sd * 14, -5.05), Y0 + 2.9, yaw + math.pi)
+    roof = Q(0, 0, 13.2, 11.4); prism(shell, roof, Y0 + 5.6, Y0 + 5.9, WH, 2, True, True); flat(shell, Q(0, 0, 13, 10), Y0 + 5.58, WH, 2, False)
+    for s in (1, -1): prism(shell, Q(0, 5.1 * s, 13.2, .5), Y0 + 5.9, Y0 + 8.1, CR, 0, True); prism(shell, Q(0, 5.1 * s, 13.5, .8), Y0 + 8.1, Y0 + 8.3, MA, 2, True, True); prism(shell, Q(0, 5.1 * s, 4.4, .46), Y0 + 8.3, Y0 + 9.0, CR, 0, True); prism(shell, Q(0, 5.1 * s, 4.7, .76), Y0 + 9.0, Y0 + 9.14, MA, 2, True, True)
+    put('frameboard', *AT(0, 11.42), Y0 + 3.95, yaw, (2.2, 1.5, 1), v=sv); put('frameboard', *AT(0, -5.5), Y0 + 6.1, yaw + math.pi, (2.2, 1.5, 1), v=sv)
+    prism(shell, Q(0, 8.3, 15, 6), Y0 + 3.65, Y0 + 3.9, hx('b5433a'), 7, True, True)  # canopy
+    for u in (-6.6, -2.2, 2.2, 6.6): prism(shell, Q(u, 10.6, .34, .34), 0, Y0 + 3.65, WH, 2); prism(shell, Q(u, 10.6, .5, .5), 0, Y0 + .8, MA, 2); block(AT(u, 10.6), yaw, .4, .4, 3.6)
+    for u in (-2.6, 2.6): # two ticket counters in the hall, with benches behind
+        prism(shell, Q(u, -1.5, 2.4, 1.0), Y0, Y0 + 1.05, MA, 0, True); prism(shell, Q(u, -1.5, 2.5, 1.1), Y0 + 1.05, Y0 + 1.12, WH, 2, True, True); block(AT(u, -1.5), yaw, 2.4, 1.0, 1.1); put('bench', *AT(u, 2.2), Y0, yaw)
+    put('bin', *AT(5.4, 3.4), Y0, yaw); put('bin', *AT(-5.4, -3.6), Y0, yaw)

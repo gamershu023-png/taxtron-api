@@ -62,7 +62,7 @@ func beam() -> MeshInstance3D:
 	var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 1.5; c.bottom_radius = 1.5; c.height = 5.0; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 28; c.rings = 1; m.mesh = c; var s := Shader.new(); s.code = "shader_type spatial; render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled; uniform vec4 col : source_color = vec4(1.0,0.72,0.16,1.0); void fragment() { float h = 1.0 - UV.y * 2.0; float a = pow(clamp(UV.y * 2.0, 0.0, 1.0), 3.0) * 0.55 + smoothstep(0.46, 0.5, UV.y) * 0.6; ALBEDO = col.rgb * a * (0.85 + 0.15 * sin(TIME * 3.0)); }"; var mt := ShaderMaterial.new(); mt.shader = s; m.material_override = mt; m.visible = false; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); return m
 func roadside(from: Vector3, lo: float, hi: float) -> Dictionary:
 	for _i in 200:
-		var e: Dictionary = traffic.edges[rng.randi() % traffic.edges.size()]; if e.len < 20 or e.ring or e.w < 3.8: continue
+		var e: Dictionary = traffic.edges[rng.randi() % traffic.edges.size()]; if e.len < 20 or e.ring or e.fly or e.w < 3.8: continue
 		var s := rng.randf_range(6, e.len - 6); var d := 1; var p := traffic.point(e, s, d, e.w * 0.5 - 0.9); var r := p.distance_to(from); if r < lo or r > hi or maxf(absf(p.x), absf(p.z)) > float(world.zone.half) - 80.0: continue
 		return {"p": p, "stand": traffic.point(e, s, d, e.w * 0.5 + (0.9 if e.major else 0.2)), "name": place(p)}
 	return {"p": from + Vector3(20, 0, 0), "stand": from + Vector3(22, 0, 0), "name": world.zone.hi}
@@ -70,7 +70,7 @@ func roadside(from: Vector3, lo: float, hi: float) -> Dictionary:
 func snap(at: Vector3) -> Dictionary:
 	var bd := 1e9; var o := {"p": at, "yaw": 0.0}
 	for e in traffic.edges:
-		if not e.major or e.len < 12: continue
+		if not e.major or e.fly or e.len < 12: continue
 		for s in range(4, int(e.len) - 4, 4):
 			var d := 1; var a: Vector3 = traffic.point(e, s, d, 0)
 			if a.distance_to(at) < bd:

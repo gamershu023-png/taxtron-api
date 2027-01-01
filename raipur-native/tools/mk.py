@@ -101,6 +101,21 @@ class M:
         o = M(); F = np.array([-1, 1, 1.])
         for p, n, uv, c, l, t in s.f: o.f.append(((p * F)[::-1], (n * F)[::-1], uv[::-1], c, l, t))
         return o
+    def thin(s, cell):
+        """a light copy for far away: points that share a small cube become one, faces that collapse are left out"""
+        q = {}; key = lambda a: tuple(np.floor(a / cell + .5).astype(int)); o = M(); seen = set()
+        for f in s.f:
+            for a in f[0]: q.setdefault(key(a), []).append(a)
+        at = {k: np.mean(v, 0) for k, v in q.items()}
+        for p, n, uv, c, l, t in s.f:
+            ks = [key(a) for a in p]
+            for j in range(1, len(ks) - 1):
+                ix = (0, j, j + 1); w = [ks[i] for i in ix]
+                if len(set(w)) < 3: continue
+                P = np.array([at[k] for k in w]); m = np.cross(P[1] - P[0], P[2] - P[0]); a = np.linalg.norm(m); d = (frozenset(w), bool(m @ n.mean(0) > 0))
+                if a < cell * cell * .15 or d in seen: continue
+                seen.add(d); m /= a; m = m if m @ n.mean(0) > -.2 else -m; N_ = m + n[list(ix)] * .8; o.f.append((P, N_ / np.linalg.norm(N_, axis=1, keepdims=True), uv[list(ix)], c, l, t))
+        return o
     def tris(s): return sum(len(f[0]) - 2 for f in s.f)
     def arrays(s, ao=48, reach=1.2, ground=True, ext=None, soft=1):
         """merged arrays with ambient shade in the colour's alpha"""

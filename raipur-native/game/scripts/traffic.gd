@@ -12,10 +12,10 @@ func setup(w: World, p: People) -> void:
 	for e in w.zone.edges:
 		var pts := PackedVector3Array(); var l := PackedFloat32Array(); var s := 0.0
 		for i in range(0, e.p.size(), 2):
-			var v := Vector3(e.p[i], 0, e.p[i + 1]); if pts.size() and v.distance_to(pts[-1]) < 0.05: continue
+			var v := Vector3(e.p[i], e.h[i >> 1] if e.has("h") else 0.0, e.p[i + 1]); if pts.size() and v.distance_to(pts[-1]) < 0.05: continue
 			if pts.size(): s += v.distance_to(pts[-1])
 			pts.append(v); l.append(s)
-		var a := int(e.a); var b := int(e.b); var i := edges.size(); edges.append({"p": pts, "l": l, "len": s, "a": a, "b": b, "w": float(e.w), "ow": int(e.ow) == 1, "name": e.name, "major": e.w >= 6.0, "ring": int(e.ring) == 1})
+		var a := int(e.a); var b := int(e.b); var i := edges.size(); edges.append({"p": pts, "l": l, "len": s, "a": a, "b": b, "w": float(e.w), "ow": int(e.ow) == 1, "name": e.name, "major": e.w >= 6.0, "ring": int(e.ring) == 1, "fly": e.has("h")})
 		if pts.size() < 2 or a == b: continue
 		at_node.get_or_add(a, []).append([i, 1]); star.connect_points(a, b, not e.ow)
 		if not e.ow: at_node.get_or_add(b, []).append([i, -1])
@@ -36,14 +36,14 @@ func lane(e: Dictionary, k: String) -> float: return (rng.randf_range(-0.2, 0.25
 func next(a: Dictionary, walk := false) -> void:
 	var e: Dictionary = edges[a.e]; var n: int = e.b if a.dir > 0 else e.a; var o: Array = at_node.get(n, []); var best := []; var h: Vector3 = (point(e, e.len, a.dir, 0) - point(e, e.len - 3.0, a.dir, 0)).normalized()
 	for q in o:
-		var f: Dictionary = edges[q[0]]; if q[0] == a.e and o.size() > 1: continue
+		var f: Dictionary = edges[q[0]]; if q[0] == a.e and o.size() > 1 or walk and f.fly: continue
 		if not walk and (f.w < 3.5 and a.k == "car" or a.k in BIG and not f.major): continue
 		var g: Vector3 = (point(f, 3.0, q[1], 0) - point(f, 0, q[1], 0)).normalized(); var s := (1.2 + h.dot(g)) * (2.0 if f.major else 1.0) * (1.6 if f.ring else 1.0) * rng.randf_range(0.3, 1.0); best.append([s, q])
 	if best.is_empty(): a.e_next = [a.e, -a.dir] if not e.ow else []; return
 	best.sort_custom(func(x, y): return x[0] > y[0]); a.e_next = best[0][1]
 func spawn(list: Array, walk: bool, first: bool) -> void:
 	for _t in 12:
-		var i := rng.randi() % edges.size(); var e: Dictionary = edges[i]; if e.len < 14.0 or e.ring or (not walk and not e.major and rng.randf() < 0.55): continue
+		var i := rng.randi() % edges.size(); var e: Dictionary = edges[i]; if e.len < 14.0 or e.ring or walk and e.fly or (not walk and not e.major and rng.randf() < 0.55): continue
 		var dir := 1 if e.ow or rng.randf() < 0.5 else -1; var s := rng.randf_range(3.0, e.len - 6.0); var p := point(e, s, dir, 0); var d := p.distance_to(me); if d > (150.0 if not walk else 75.0) or d < ((18.0 if first else 85.0) if not walk else (4.0 if first else 45.0)): continue
 		if walk:
 			var who: String = people.info.people.keys()[rng.randi() % 8]; var q := people.add(who, rng); var side: float = -1.0 if rng.randf() < 0.5 else 1.0; var a := {"e": i, "dir": dir, "s": s, "side": side, "off": side * (e.w / 2 + (0.75 if e.major else -0.45)), "q": q, "v": people.info.people[who].walk * rng.randf_range(0.9, 1.1), "k": "walk", "e_next": null, "ray": rng.randf(), "y": 0.0, "stand": 0.0, "push": Vector3.ZERO}
@@ -86,9 +86,9 @@ func drive(c: Dictionary, dt: float) -> void:
 	if c.free <= 0.0:
 		for o in cars:
 			if o == c: continue
-			var v: Vector3 = o.f.lerp(o.r, 0.5) - c.f; var al: float = v.dot(c.h); if al < -0.3 or al > (16.0 if not c.k in BIG else 24.0): continue
+			var v: Vector3 = o.f.lerp(o.r, 0.5) - c.f; var al: float = v.dot(c.h); if al < -0.3 or al > (16.0 if not c.k in BIG else 24.0) or absf(v.y) > 2.8: continue
 			if absf(v.dot(Vector3(c.h.z, 0, -c.h.x))) < half + TYPES[o.k][1] * 0.5 + 0.35 and (c.h.dot(o.h) > -0.4 or al < 5.0): room = minf(room, al - TYPES[o.k][0] * 0.5 - 1.2 - NOSE.get(o.k, 0.0) * 0.5 - NOSE.get(c.k, 0.0) * 0.45)
-	var vm: Vector3 = me - c.f; var am: float = vm.dot(c.h); if am > -0.5 and am < 18.0 and absf(vm.dot(Vector3(c.h.z, 0, -c.h.x))) < half + me_r * 0.6 + 0.4: room = minf(room, am - me_r - 1.0 - NOSE.get(c.k, 0.0) * 0.45)
+	var vm: Vector3 = me - c.f; var am: float = vm.dot(c.h); if am > -0.5 and am < 18.0 and absf(vm.y) < 2.8 and absf(vm.dot(Vector3(c.h.z, 0, -c.h.x))) < half + me_r * 0.6 + 0.4: room = minf(room, am - me_r - 1.0 - NOSE.get(c.k, 0.0) * 0.45)
 	if room < 30.0: want = minf(want, maxf(0.0, room * 0.75))
 	c.v = move_toward(c.v, want, dt * (2.4 if want > c.v else 7.0)); c.stuck = c.stuck + dt if c.v < 0.3 else 0.0; c.free -= dt; if c.stuck > 5.0 + c.var: c.free = 2.5; c.stuck = 0.0
 	c.s += c.v * dt
@@ -152,7 +152,7 @@ func closest(p: Vector3) -> Array:
 	for i in edges.size():
 		var e: Dictionary = edges[i]
 		for k in e.p.size() - 1:
-			var c := Geometry3D.get_closest_point_to_segment(p, e.p[k], e.p[k + 1]); var d := Vector2(c.x - p.x, c.z - p.z).length()
+			var c := Geometry3D.get_closest_point_to_segment(p, e.p[k], e.p[k + 1]); var d := Vector2(c.x - p.x, c.z - p.z).length() + maxf(0.0, absf(c.y - p.y) - 1.5) * 3.0
 			if d < bd: bd = d; o = [i, e.l[k] + c.distance_to(e.p[k]), d]
 	return o
 func piece(e: Dictionary, s0: float, s1: float) -> PackedVector3Array:
