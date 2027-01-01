@@ -41,13 +41,15 @@ No "free", "no ads", "best" or other price and rank words in any text or picture
 - **News, health, finance, government app**: No to all.
 - **Advertising ID**: not used.
 - **Content rating** (answer what is true that day; the result is Google's):
-  - Violence: no blood or weapons. A mild police chase; vehicles bump into things. People jump aside.
+  Given by Raghav on 1 January 2027; change them when the game changes.
+  - Violence: vehicles count as violence against non-humans: realistic setting, unrealistic reactions, often, seen from a distance, no blood. No weapons. A mild police chase; people jump aside.
+  - Animals: **yes**, a vehicle can bump a cow.
   - Fear, sex, bad language, gambling, real-money play: none. Coins have no value outside the game.
-  - Alcohol: a tipsy man now and then who talks funny. Nobody is seen drinking. Answer yes to a mention of alcohol.
-  - Players interact: **yes**. Ready-made shouts and positions in the game; no typed chat, voice or pictures. A name typed by the player is seen on their own server and on the same Wi-Fi.
+  - Alcohol: a reference, rarely. A tipsy man now and then who talks funny; nobody is seen drinking.
+  - Players interact: **yes**. Block, report and playing with friends only: **yes**. Chat moderation: **no**, because there is no typed chat, voice or picture, only ready-made shouts. A name typed by the player is seen on their own server and on the same Wi-Fi.
   - Shares the player's real location: **no**.
 - **Data safety**:
-  - Collects data: yes. Encrypted on the way: yes. Can be deleted: yes, in the game ("Delete the online copy") or by email.
+  - Collects data: yes. Encrypted on the way: yes. Can be deleted: yes, in the game ("Delete online copy") or by email. Delete data URL: https://belvoid.com/privacy#raipur-game, where "Delete your data" stands at the top.
   - Name (a nickname; optional): for the online save and for playing with others.
   - App activity, other actions (coins, vehicles; optional): for the online save.
   - App interactions: daily totals of visits without any ID.
