@@ -4,7 +4,7 @@ Checked against Google's pages on 26 December 2026. Pictures of the game, made o
 
 ## Store page
 
-- **App name** (30 at most): `Raipuriha: Raipur driving game` (30)
+- **App name** (30 at most): `Chhattisgarh Grind: Raipuriha` (29). Raghav's choice, 1 January 2027: Chhattisgarh Grind, subtitle Raipuriha. The website keeps the name रइपुरिहा
 - **Short description** (80 at most): `Drive real roads across Chhattisgarh: Raipur, Bhilai, Bastar, Surguja. Free.`
 - **Category**: Game, Racing. **Email**: bliss@belvoid.com. **Website**: https://belvoid.com/raipur
 - **Privacy policy**: https://belvoid.com/privacy#raipur-game
@@ -12,7 +12,7 @@ Checked against Google's pages on 26 December 2026. Pictures of the game, made o
 
 Full description:
 
-> रइपुरिहा: छत्तीसगढ़िया सफर
+> Chhattisgarh Grind: Raipuriha (रइपुरिहा)
 >
 > Drive an auto, a car, a bus or a tractor on the real roads of Chhattisgarh. The maps cover every district, from Raipur, Bhilai and Bilaspur to Bastar and Surguja, with towns and villages in between.
 >
@@ -59,4 +59,4 @@ Full description:
 
 At least 12 people who stay in for 14 days in a row. Google asks afterwards how the test went, so keep what testers say and what was changed. Message to send:
 
-> रइपुरिहा के ऐप के टेस्ट म मोर मदद करव! 1) ए लिंक खोलव अउ "Become a tester" दबावव 2) ऐप डाउनलोड करव 3) 14 दिन तक फोन म रखव अउ बीच-बीच म खेलव। कुछु गड़बड़ दिखे त मोला बतावव।
+> Chhattisgarh Grind (रइपुरिहा) ऐप के टेस्ट म मोर मदद करव! 1) ए लिंक खोलव अउ "Become a tester" दबावव 2) ऐप डाउनलोड करव 3) 14 दिन तक फोन म रखव अउ बीच-बीच म खेलव। कुछु गड़बड़ दिखे त मोला बतावव।

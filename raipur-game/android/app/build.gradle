@@ -8,8 +8,8 @@ android {
         minSdk 24
         targetSdk 36
         // Google Play takes every number once: raise it for each upload.
-        versionCode 1
-        versionName '1.0'
+        versionCode 3
+        versionName '1.2'
     }
     // No signing here on purpose: the build is signed outside the repository, see README.md.
     buildTypes { release { minifyEnabled true; shrinkResources true } }
