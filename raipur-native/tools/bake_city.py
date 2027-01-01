@@ -81,7 +81,7 @@ if Z.get('walls'):                                                              
                     if k and k % 16 == run: continue                             # a gateway now and then
                     if k % 32 == 31: sty = R.choice('aabcc')
                     a, b = l.interpolate(k * 3), l.interpolate(k * 3 + 3); d = np.array([b.x - a.x, b.y - a.y]); L = np.linalg.norm(d); d /= L or 1; m_ = ((a.x + b.x) / 2, (a.y + b.y) / 2); bx = quadbox(m_, d, L, .3); P_ = Point(m_)
-                    if L < 2.6 or any(math.dist(m_, q[:2]) < 17 for q in Z.get('rounds', [])) or not AREA.contains(P_) or not free(bx) or any(e.intersects(bx) for e in extra) or SOLID.distance(bx) < .8 or asphalt.distance(bx) < 1.8 or len(shopt.query(P_, predicate='dwithin', distance=11)): continue
+                    if L < 2.6 or 'steel' in Z and PLANT0.difference(YARD).distance(P_) < 14 or any(math.dist(m_, q[:2]) < 17 for q in Z.get('rounds', [])) or not AREA.contains(P_) or not free(bx) or any(e.intersects(bx) for e in extra) or SOLID.distance(bx) < .8 or asphalt.distance(bx) < 1.8 or len(shopt.query(P_, predicate='dwithin', distance=11)): continue
                     put('cwall_' + sty, *m_, 0, math.atan2(-d[1], d[0]), (L / 3, 1, 1)); WALLS.append(bx); nw += 1
     print('wall panels', nw); extra += WALLS
 print('boards', NB, 'signals', len(SIGNALS), 'crossings', len(ZEBRA))

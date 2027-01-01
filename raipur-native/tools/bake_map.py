@@ -36,6 +36,7 @@ for b in table('building'):
     if g.intersects(WIDE):
         for p in polys(g, 9): feet.append((p, b))
 for h_ in Z.get('houses', []): feet.append((Polygon(h_['g']), dict(num_floors=h_['floors'], shop=h_.get('shop'))))   # buildings the map has no outline for, see docs/locations
+if 'steel' in Z: exec(compile((HERE / 'bake_steel.py').read_text(), 'bake_steel.py', 'exec')); feet = [f for f in feet if not PLANT0.contains(f[0].centroid)]
 ft = STRtree([p for p, _ in feet])
 RING = 'ring' in Z; CITY = not RING or 'memorial' in Z; ring = Z.get('ring', dict(island=0, outer=0, width=0)); O = Point(0, 0); WID = Z.get('widths', {})   # a chowk without a roundabout has no ring
 major = [LineString(l) for l in Z['major']]
@@ -58,7 +59,7 @@ def JOIN(rows): # closes a small gap of the map: the end of one road is led to a
 for s in FLY0(table('segment')) if 'fly' in Z else JOIN(SHIFT(table('segment'))) if 'join' in Z else table('segment'):
     if s['subtype'] != 'road' or s['class'] in ('footway', 'cycleway', 'steps', 'path') or 'lake' in Z and s['class'] == 'pedestrian': continue
     g = loc(s['geometry'])
-    if not g.intersects(WIDE): continue
+    if not g.intersects(WIDE) or 'steel' in Z and INPLANT(s, g): continue
     ow = any(a.get('access_type') == 'denied' and (a.get('when') or {}).get('heading') == 'backward' for a in s['access_restrictions'] or [])
     isring = (s['names'] or {}).get('primary') == Z.get('ring_name', '-')
     big = s['class'] in WID; link = s.get('subclass') == 'link' or any('is_link' in (f['values'] or []) for f in s['road_flags'] or [])
@@ -439,7 +440,7 @@ for r in ground:
 if RING:
     paint(O.buffer(ring['island'] + .42, 64).difference(O.buffer(ring['island'] + .30, 64)), 'e9e4d4')
 if RING and CITY: put(Z['memorial'], 0, 0, .18, Z.get('memorial_yaw', 0)); extra.append(O.buffer(ring['island'])); BLOCKS.append([0, 0, 0, 2.1, 2.1, 7])
-if RING and Z.get('memorial') == 'globe':
+if RING and Z.get('memorial') in ('globe', 'ladle'):
     I_ = ring['island']
     for a in np.arange(0, 2 * math.pi - .01, 2 * math.pi / 30): put('flowers', math.sin(a) * (I_ - 3), math.cos(a) * (I_ - 3), .18, a, .75); put('shrub', math.sin(a + .1) * (I_ - 4.6), math.cos(a + .1) * (I_ - 4.6), .18, a, .55)
     for a in np.arange(.4, 2 * math.pi, math.pi / 4): put('palm', math.sin(a) * (I_ - 6.2), math.cos(a) * (I_ - 6.2), .15, a, .6)
@@ -451,6 +452,7 @@ if not CITY:
     for a in np.arange(.2, 2 * math.pi, 2 * math.pi / 11): put(['shrub', 'flowers'][int(a * 7) % 2], math.sin(a) * 7.4, math.cos(a) * 7.4, .18, a, .7)
     for a in np.arange(.5, 2 * math.pi, math.pi / 2): put('palm', math.sin(a) * 5.0, math.cos(a) * 5.0, .15, a, .62)
     put('mast', 2.9, -3.4, .15, 0); extra.append(O.buffer(ring['island']))
+if 'steel' in Z: STEEL2()
 exec(compile((HERE / 'bake_city.py').read_text(), 'bake_city.py', 'exec')) if CITY else None                    # crossings, signals, the clock, the skywalk, name boards
 soil = WIDE.difference(water)
 if 'river' in Z: ISLANDS(); RIVER1(); soil = soil.difference(unary_union([Polygon(i) for p in polys(asphalt) for i in p.interiors if any(Polygon(i).buffer(2).contains(Point(q[:2])) for q in Z.get('rounds', []))]))
@@ -672,7 +674,7 @@ with open(OUT / 'items.bin', 'wb') as f:
 with open(OUT / 'wires.bin', 'wb') as f:
     f.write(struct.pack('<2I', len(wires), 7)); f.write(np.array(wires, '<f4').tobytes())
 ring_ = lambda g: [[round(v, 1) for c_ in p.simplify(.4).exterior.coords for v in c_] for p in polys(g, 4)]
-(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(unary_union([water.difference(RIVER), CHANNEL]) if 'river' in Z else water), river=dict(y=round(LEVEL, 2), deep=DEEP) if 'river' in Z else None, green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), lake=globals().get('LAKE'), rail=globals().get('RAILOUT'), crowd=globals().get('CROWD', []), dip=globals().get('DIP') if 'rail' not in Z or 'dip' in RL else None, signals=globals().get('SIGNALS', []),
+(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(unary_union([water.difference(RIVER), CHANNEL]) if 'river' in Z else water), river=dict(y=round(LEVEL, 2), deep=DEEP) if 'river' in Z else None, green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), smoke=globals().get('SMOKE'), lake=globals().get('LAKE'), rail=globals().get('RAILOUT'), crowd=globals().get('CROWD', []), dip=globals().get('DIP') if 'rail' not in Z or 'dip' in RL else None, signals=globals().get('SIGNALS', []),
     houses=[[round(v, 1) for c_ in h['g'].exterior.coords[:-1] for v in c_] for h in houses], tops=[round(h['top'], 1) for h in houses], shops=[int(h['shop']) for h in houses],
     places=[dict(n=s['en'], hi=s.get('hi', ''), x=s['x'], z=s['z']) for s in real if s['used'] and 'x' in s] + Z['places'], credit='Map data (c) OpenStreetMap contributors, Microsoft, Google Open Buildings, Overture Maps Foundation (ODbL)'), ensure_ascii=False, separators=(',', ':')))
 print('houses', len(houses), stat, 'wires', len(wires), 'poles', len(poles), 'nodes', len(nodes), 'edges', len(edges_), 'median', round(median.area), 'foot', round(foot.area), 'water', round(water.area), 'real signs', [s['en'] for s in real if s['used']])

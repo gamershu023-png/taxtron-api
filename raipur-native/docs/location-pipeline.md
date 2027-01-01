@@ -69,6 +69,10 @@ Place and plot are map data (names from OpenStreetMap and Overture places; where
 - `memorial: "globe"`: the globe from `kit_steel.py` with a garden on the island. `tools/globe.txt` is its land mask, drawn from Natural Earth (public domain).
 - `game.flood`: lights at a monument at night, `[x, y, z, range, strength]`.
 
+## Beside a factory
+
+`steel`: `gate` (`[x, z, yaw]`), `loop` (id of the road through the gate), `works` (`[piece, x, z, yaw, scale]`), `cycles`, `people`. `bake_steel.py` leaves out roads, rails and houses on the mapped industrial land, draws a wall along its edge and fills it with pieces of our own. Never copy the inside of a real plant.
+
 ## Places with a bus stand
 
 A zone with a `bus` block runs `bake_bus.py`. The outline (`bus_station`), its lanes and the plots come from the map.
