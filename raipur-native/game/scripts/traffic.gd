@@ -51,7 +51,7 @@ func spawn(list: Array, walk: bool, first: bool) -> void:
 		var c := {"k": k, "e": i, "dir": dir, "s": s, "off": lane(e, k), "f": f, "r": f - h * TYPES[k][0], "v": 3.0, "top": TYPES[k][2] * rng.randf_range(0.75, 1.1), "col": col, "stuck": 0.0, "free": 0.0, "spin": 0.0, "lean": 0.0, "e_next": null, "var": rng.randi() % 8, "h": h, "riders": []}
 		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 2; b.collision_mask = 0; var sh := BoxShape3D.new(); sh.size = Vector3(TYPES[k][1], 1.3, 3.5 if k == "car" else (2.5 if k == "auto" else 1.8)); var cs := CollisionShape3D.new(); cs.shape = sh; cs.position.y = 0.95; b.add_child(cs); add_child(b); c.body = b
 		if k != "car":
-			var q := people.add(["budhru", "chacha", "bhaiya", "sukwaro", "didi"][rng.randi() % (5 if k == "scooter" else 3)], rng); q.clip = {"auto": "auto", "bike": "moto", "scooter": "scoot"}[k]; q.old = q.clip; q.use_basis = true; q.lodmin = 1; c.riders.append([q, Ride.KIND[k].seat[2], 0.0])
+			var q := people.add(["budhru", "chacha", "bhaiya", "sukwaro", "didi"][rng.randi() % (5 if k == "scooter" else 3)], rng); q.clip = {"auto": "auto", "bike": "moto", "scooter": "scoot"}[k]; q.old = q.clip; q.use_basis = true; q.lodmin = 1; q.helm = rng.randi() % 6 if rng.randf() < 0.65 else -1; c.riders.append([q, Ride.KIND[k].seat[2], 0.0])
 			if rng.randf() < 0.45: var r := people.add(["sukwaro", "didi", "chhotu", "dada"][rng.randi() % 4], rng); r.clip = "sit" if k == "auto" else "pillion"; r.old = r.clip; r.use_basis = true; r.lodmin = 1; c.riders.append([r, -0.78 if k == "auto" else Ride.KIND[k].seat[2] - 0.42, 0.20 if k == "auto" else 0.0])
 		list.append(c); return
 func drop(a: Dictionary) -> void:

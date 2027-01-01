@@ -14,12 +14,15 @@ adb shell input keyevent 82; adb shell settings put global window_animation_scal
 shot() { timeout 60 adb exec-out screencap -p > "$out/$1.png" || true; }
 adb install -r "$apk"; adb logcat -c
 timeout 90 adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 || true
-for t in 15 30 40; do sleep $t; shot "open-$t"; done
+sleep 15; shot open-15
+for _ in $(seq 50); do adb logcat -d | grep -q "loaded in" && break; sleep 4; done     # an emulator without a graphics card can take minutes
+adb logcat -d | grep -q "loaded in" || { echo "The game did not finish loading"; adb logcat -d | grep -iE "godot|FATAL" | tail -60; exit 1; }
+sleep 15; shot open-40
 # 1600 x 720 on the screen = 1600 x 720 in the game: the first menu button, then sit down and drive
-adb shell input tap 250 290; sleep 12; shot play
+adb shell input tap 250 290; sleep 15; shot play
 adb shell input swipe 200 560 200 480 4000; sleep 2; shot walk
-adb shell input tap 1490 594; sleep 6; shot sit
-adb shell input swipe 1498 598 1498 598 15000 & sleep 9; shot drive; wait $!; shot drive2
+adb shell input tap 1490 594; sleep 10; shot sit
+adb shell input swipe 1498 598 1498 598 25000 & sleep 14; shot drive; wait $!; shot drive2
 adb shell dumpsys meminfo $pkg | head -40 > "$out/memory.txt" || true
 adb shell dumpsys activity activities | grep -E "ResumedActivity|topResumed" | tee "$out/top.txt" || true
 adb logcat -d > "$out/log.txt"; grep -iE "godot" "$out/log.txt" | head -80 > "$out/godot.txt" || true; cat "$out/godot.txt"

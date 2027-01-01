@@ -18,7 +18,7 @@ func make(kd: String, col: Color, world: World) -> Ride:
 	for w in k.w:
 		var n := Node3D.new(); n.position = Vector3(w[0], k.r, w[1]); add_child(n); wheels.append({"n": n, "at": Vector3(w[0], 0, w[1]), "d": k.r + 0.22, "hit": false})
 		if not whole: var m := part(n, world.kit[kd + "_wheel"][0], Color.WHITE); m.rotation.y = 0.0 if w[0] <= 0 else PI
-	lamp = SpotLight3D.new(); lamp.position = Vector3(0, 0.85, k.box[2] * 0.5); lamp.rotation = Vector3(-0.12, PI, 0); lamp.spot_range = 32.0; lamp.spot_angle = 34.0; lamp.light_energy = 7.0; lamp.light_color = Color(1, 0.86, 0.62); lamp.visible = false; add_child(lamp)
+	lamp = SpotLight3D.new(); lamp.position = Vector3(0, 0.85, k.box[2] * 0.5); lamp.rotation = Vector3(-0.12, PI, 0); lamp.spot_range = 38.0; lamp.spot_angle = 36.0; lamp.spot_attenuation = 0.7; lamp.light_energy = 15.0; lamp.light_color = Color(1, 0.86, 0.62); lamp.visible = false; add_child(lamp)
 	return self
 static func part(to: Node3D, mesh: Mesh, col: Color, variant := 0.0) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D()); mm.set_instance_color(0, col); mm.set_instance_custom_data(0, Color(variant, 0.3, 0, 0)); var i := MultiMeshInstance3D.new(); i.multimesh = mm; to.add_child(i); return i
@@ -51,7 +51,7 @@ func _process(dt: float) -> void:
 	spin += speed / k.r * dt; body_vis.transform = Transform3D(Basis(Vector3(0, 0, 1), lean) * Basis(Vector3(1, 0, 0), -pitch_up), Vector3.ZERO); body_vis.position.y = 0.0
 	for w in wheels:
 		var t: Node3D = w.n; t.position.y = k.r + 0.22 - (w.d - k.r); t.rotation = Vector3(spin, 0, 0); t.basis = Basis(Vector3.UP, steering if w.at.z > 0 else 0.0) * Basis(Vector3.RIGHT, spin)
-func lights(on: bool) -> void: lamp.visible = on and Q.level != "low"
+func lights(on: bool) -> void: lamp.visible = on
 ## where somebody sits: the driver, or a passenger behind
 func seat(back: bool) -> Transform3D:
 	var t := get_global_transform_interpolated() * body_vis.transform

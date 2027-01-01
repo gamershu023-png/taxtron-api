@@ -3,13 +3,14 @@ class_name People extends Node3D
 const DIR := "res://data/people/"
 const CLOTH := ["c9d3dc", "e6e1d2", "8fb3cf", "b5433a", "3f6b8a", "d9b36a", "6f8f63", "7a4b6b", "e2c7b0", "385078", "a8552f", "c6c9b2", "9c2f4a", "2f7f78", "d98a3c", "ece9e4"]
 const SAREE := ["b0243c", "d98a1e", "1f7a5c", "6a2a7c", "c2447a", "2a5ba8", "d8c24a", "8c1f2a", "3b8f8a", "e07a5f"]
+const HELM := ["15161a", "b8bcc2", "8e1b22", "1d3f78", "c9c4b4", "2a2c30"]      # helmet colours
 var info: Dictionary
 var mm := {}                       # name -> [MultiMesh per lod]
 var mats: ShaderMaterial
 var all: Array[Person] = []
 class Person:
 	var who := "budhru"; var pos := Vector3.ZERO; var yaw := 0.0; var clip := "idle"; var frame := 0.0; var old := "idle"; var oldframe := 0.0; var blend := 0.0; var rate := 1.0
-	var c1 := Color.WHITE; var c2 := 0; var seed := 0.0; var basis := Basis.IDENTITY; var use_basis := false; var shown := true; var lodmin := 0
+	var c1 := Color.WHITE; var c2 := 0; var seed := 0.0; var basis := Basis.IDENTITY; var use_basis := false; var shown := true; var lodmin := 0; var helm := -1
 	func play(c: String) -> void:
 		if c == clip: return
 		old = clip; oldframe = frame; clip = c; frame = 0.0; blend = 1.0
@@ -19,14 +20,14 @@ func setup(w: World) -> void:
 	var b := FileAccess.get_file_as_bytes(DIR + "people.bin")
 	for k in info.people:
 		var l := []
-		for o in info.people[k].lods:
+		for o in info.people[k].lods + [info.people[k].helmet]:
 			var p := int(o[0]); var n := int(o[1]); var c := int(o[2]); var a := []; a.resize(Mesh.ARRAY_MAX)
 			a[Mesh.ARRAY_VERTEX] = b.slice(p, p + n * 12).to_vector3_array(); p += n * 12; a[Mesh.ARRAY_NORMAL] = b.slice(p, p + n * 12).to_vector3_array(); p += n * 12; a[Mesh.ARRAY_TEX_UV] = b.slice(p, p + n * 8).to_vector2_array(); p += n * 8; a[Mesh.ARRAY_TEX_UV2] = b.slice(p, p + n * 8).to_vector2_array(); p += n * 8
 			for q in 3: a[Mesh.ARRAY_CUSTOM0 + q] = b.slice(p, p + n * 4); p += n * 4
 			a[Mesh.ARRAY_INDEX] = b.slice(p, p + c * 4).to_int32_array(); var m := ArrayMesh.new(); var f := Mesh.ARRAY_CUSTOM_RGBA8_UNORM
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, f << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | f << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT | f << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT); m.surface_set_material(0, mats); m.custom_aabb = AABB(Vector3(-1.2, -0.3, -1.2), Vector3(2.4, 2.6, 2.4))
 			var x := MultiMesh.new(); x.transform_format = MultiMesh.TRANSFORM_3D; x.use_colors = true; x.use_custom_data = true; x.mesh = m; x.instance_count = 24; x.visible_instance_count = 0; var i := MultiMeshInstance3D.new(); i.multimesh = x; i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; i.custom_aabb = AABB(Vector3(-600, -5, -600), Vector3(1200, 40, 1200)); add_child(i); l.append(x)
-			if l.size() == 3: i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if l.size() >= 3: i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mm[k] = l
 func add(who: String, rng: RandomNumberGenerator) -> Person:
 	var p := Person.new(); p.who = who; p.seed = rng.randf(); var fem: bool = who in ["sukwaro", "didi", "dadi"]
@@ -38,12 +39,14 @@ func at(p: Person, clip: String, fr: float) -> float:
 	var c: Array = info.clips[clip]; return info.people[p.who].index * info.frames + c[0] + clampf(fmod(fr, c[1]), 0.0, c[1] - 0.001)
 func draw(dt: float, cam: Vector3) -> void:
 	var n := {}; var nr := 7.0 if Q.level != "low" else 3.5; var md := 24.0 if Q.level != "low" else 14.0
-	for k in mm: n[k] = [0, 0, 0]
+	for k in mm: n[k] = [0, 0, 0, 0]
 	for p in all:
 		p.frame += dt * info.clips[p.clip][2] * p.rate; p.blend = maxf(0.0, p.blend - dt * 4.5)
 		if not p.shown: continue
 		var d := cam.distance_to(p.pos); var l := maxi(p.lodmin, 0 if d < nr else (1 if d < md else 2)); var x: MultiMesh = mm[p.who][l]; var i: int = n[p.who][l]
 		if i >= x.instance_count: continue
 		n[p.who][l] = i + 1; x.set_instance_transform(i, Transform3D(p.basis if p.use_basis else Basis(Vector3.UP, p.yaw), p.pos)); x.set_instance_color(i, Color(p.c1, p.c2 / 15.0)); x.set_instance_custom_data(i, Color(at(p, p.clip, p.frame), at(p, p.old, p.oldframe), p.blend, p.seed))
+		if p.helm >= 0 and p.clip in ["moto", "scoot"] and d < 90.0:
+			var j: int = n[p.who][3]; x = mm[p.who][3]; n[p.who][3] = j + 1; x.set_instance_transform(j, Transform3D(p.basis if p.use_basis else Basis(Vector3.UP, p.yaw), p.pos)); x.set_instance_color(j, Color(HELM[p.helm])); x.set_instance_custom_data(j, Color(at(p, p.clip, p.frame), at(p, p.old, p.oldframe), p.blend, p.seed))
 	for k in mm:
-		for l in 3: mm[k][l].visible_instance_count = n[k][l]
+		for l in 4: mm[k][l].visible_instance_count = n[k][l]

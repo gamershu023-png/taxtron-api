@@ -86,7 +86,7 @@ func arrive() -> void:
 	var stars := clampi(int(round(2.0 + 1.5 * clampf(job_time + 0.35, 0, 1) + 1.5 * smooth)), 1, 5); hud.say("₹%d मिले" % int(sum), "★".repeat(stars) + "☆".repeat(5 - stars), 3.0); sound.play("coin")
 	q.use_basis = false; q.clip = "idle"; q.pos = job.to.stand; q.pos.y = ground(q.pos); q.yaw = rng.randf() * TAU; ride.fare = null; job = {}; path = PackedVector3Array(); path_t = 0.0; get_tree().create_timer(14.0).timeout.connect(func(): people.all.erase(q)); save_game()
 # ------------------------------------------------------------------ getting in and out
-func enter(r: Ride) -> void: ride = r; me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = r.kind != "car"; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0
+func enter(r: Ride) -> void: ride = r; me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.helm = 2 if r.kind == "scooter" else 0; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = r.kind != "car"; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0
 func leave() -> void:
 	if absf(ride.speed) > 2.5: return
 	var r := ride; var side: Vector3 = r.global_basis.x * (r.k.box[0] * 0.5 + 0.55); var p: Vector3 = r.global_position + side; var sp := get_world_3d().direct_space_state

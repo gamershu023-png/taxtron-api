@@ -39,7 +39,7 @@ void fragment() {
 			a = mix(a, mix(vec3(0.016, 0.012, 0.010), vec3(0.45, 0.43, 0.40), grey), clamp(max(t.g, st) * 0.93, 0.0, 1.0)); ro = 0.52 + 0.2 * t.b * -1.0; sp = 0.4; back = vec3(0.10, 0.02, 0.01);
 		}
 	} else if (l == 4) { float h = lin(texture(s_alb, vec3(UV * vec2(14.0, 1.4), 11.0))).g; a = v_c * (0.3 + 1.6 * h); ro = 0.62; sp = 0.3; }
-	else if (l == 5) { a = v_c; ro = 0.45; sp = 0.45; }
+	else if (l == 5) { a = v_c; ro = 0.45; sp = 0.45; if (v_l.y > 2.5) { a = v_c1; ro = 0.22; sp = 0.5; } }
 	else {
 		vec3 base = v_l.y > 1.5 ? v_c2 : (v_l.y > 0.5 ? v_c1 : v_c); vec3 wv = lin(texture(s_alb, vec3(UV * 5.0, 13.0))).rgb; float px = max(fwidth(UV.x), fwidth(UV.y)); float fine = smoothstep(0.012, 0.003, px); a = base; vec3 alt = mix(v_c2, vec3(0.75, 0.70, 0.60), 0.35); int kind = int(fract(s * 7.7) * 4.0);
 		if (l == 2) { vec2 g = fract(UV * 22.0); vec2 q = smoothstep(vec2(0.10), vec2(0.16), g) * smoothstep(vec2(0.42), vec2(0.36), g); float c = kind == 0 ? q.x : (kind == 1 ? max(q.x, q.y) * 0.5 + 0.5 * q.x * q.y : (kind == 2 ? 0.0 : q.x * q.y)); a = mix(a, alt * 0.8, c * 0.55 * fine + (1.0 - fine) * 0.12); }

@@ -1,6 +1,6 @@
 extends Node
 ## Test driver:  -- --test --drive=auto --secs=40 --time=day --out=/tmp   drives to fares by itself and reports what happened.
-var g: Node; var t := 0.0; var log_t := 0.0; var pics := 0; var stuck := 0.0; var back := 0.0; var far := 0.0; var was := Vector3.ZERO; var low := 9.0; var high := -9.0; var flips := 0; var frames := 0
+var g: Node; var t := 0.0; var log_t := 0.0; var pics := 0; var stuck := 0.0; var back := 0.0; var far := 0.0; var was := Vector3.ZERO; var low := 9.0; var high := -9.0; var flips := 0; var side := 0.0; var dodge := 0.0; var dodge_t := 0.0; var frames := 0
 func _ready() -> void:
 	g = get_parent(); get_viewport().disable_3d = true; await get_tree().process_frame; g.menu.hide(); g.play(); if g.test.get("time", "") != "": g.set_time(g.test.time)
 	var k: String = g.test.drive; if k != "walk": var r: Ride = g.rides[0]; if k != "auto": r = g.add_ride(k, Vector3(-26, 0.8, 30), 2.3)
@@ -21,15 +21,21 @@ func _physics_process(dt: float) -> void:
 			var at: Vector3 = Geometry3D.get_closest_point_to_segment(r.position, p[seg - 1], p[seg]); var need := 4.0 + absf(r.speed) * 0.6
 			while seg < p.size() - 1 and need > at.distance_to(p[seg]): need -= at.distance_to(p[seg]); at = p[seg]; seg += 1
 			var d := (p[seg] - at).normalized(); tgt = at + d * need + Vector3(d.z, 0, -d.x) * 1.2
-		var l := r.to_local(tgt); var a := atan2(l.x, l.z); var dist := goal.distance_to(r.position); var vt := clampf(11.0 - absf(a) * 9.0, 2.5, 11.0); vt = minf(vt, maxf(0.0, dist - 2.0) * 0.6); r.steer = clampf(a * 1.9, -1, 1); r.throttle = clampf((vt - r.speed) * 0.5, 0, 1); r.brake = clampf((r.speed - vt - 0.8) * 0.4, 0, 1)
+		var l := r.to_local(tgt); var a := atan2(l.x, l.z); var dist := goal.distance_to(r.position); var vt := clampf(11.0 - absf(a) * 9.0, 2.5, 11.0); vt = minf(vt, maxf(0.0, dist - 2.0) * 0.6); side = signf(a) if side == 0.0 and absf(a) > 1.3 else (0.0 if absf(a) < 0.7 else side); r.steer = side if side != 0.0 else clampf(a * 1.9, -1, 1); r.throttle = clampf((vt - r.speed) * 0.5, 0, 1); r.brake = clampf((r.speed - vt - 0.8) * 0.4, 0, 1)
 		stuck = stuck + dt if absf(r.speed) < 0.4 and dist > 5 else 0.0
-		if stuck > 2.5: back = 1.6; stuck = 0.0
-		if back > 0: back -= dt; r.throttle = 0; r.brake = 1.0; r.steer = -r.steer
+		if stuck > 1.5: var n := near(r); dodge = (-signf(r.to_local(n[0][1]).x) if n.size() else 1.0); dodge_t = 4.4; back = 2.6 if r.kind == "car" else 1.6; stuck = 0.0; if g.test.has("v"): print("reverse at ", r.position, " yaw %.2f " % r.rotation.y, near(r))
+		dodge_t -= dt
+		if back <= 0 and dodge_t > 0: r.steer = dodge; r.throttle = 0.5 if r.speed < 3.0 else 0.0
+		if back > 0: back -= dt; r.throttle = 0; r.brake = 1.0; r.steer = 0.0 if dodge_t > 0 else -r.steer
 	else: g.me_walk.move = Vector2(0, -1); g.hud.stick = Vector2(0, -0.8)
-	if frames % 60 == 0 and g.test.has("v"): print("f", frames, " ", Time.get_ticks_msec())
+	if frames % 60 == 0 and g.test.has("vv"): print("f", frames, " ", Time.get_ticks_msec())
 	if g.test.has("side"): g.cam_yaw = g.heading() + PI + float(g.test.side); g.look_idle = 0.0; g.cam_dist = 2.6
 	log_t += dt; get_viewport().disable_3d = log_t < float(g.test.get("every", "6")) - 0.1      # saves work between pictures
 	if log_t > float(g.test.get("every", "6")):
 		log_t = 0.0; pics += 1; print("t=%.0f pos %.0f,%.0f y %.2f v %.1f km/h money %d cars %d walkers %d job %s draws %d tris %d" % [t, g.me().x, g.me().z, g.me().y, (r.speed if r else g.me_walk.velocity.length()) * 3.6, g.money, g.traffic.cars.size(), g.traffic.walkers.size(), g.job.size() > 0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/drive%d.jpg" % [g.test.get("out", "/tmp"), pics], 0.9)
 	if t > float(g.test.get("secs", "40")): print("END km %.2f trips %d money %d height %.2f..%.2f tipped %d" % [far / 1000, g.trips, g.money, low, high, flips]); get_tree().quit()
+## what solid things stand against the ride
+func near(r: Ride) -> Array:
+	var b := BoxShape3D.new(); b.size = Vector3(r.k.box[0] + 0.2, r.k.box[1], r.k.box[2] + 0.2); var q := PhysicsShapeQueryParameters3D.new(); q.shape = b; q.transform = r.global_transform.translated_local(Vector3(0, r.k.box[3], 0)); q.exclude = [r.get_rid()]
+	return r.get_world_3d().direct_space_state.intersect_shape(q, 6).map(func(h): var x := PhysicsServer3D.body_get_shape(h.rid, h.shape); var at := PhysicsServer3D.body_get_shape_transform(h.rid, h.shape).origin; return ["moving" if h.collider is AnimatableBody3D else "fixed", at, str(PhysicsServer3D.shape_get_data(x)).left(50)])

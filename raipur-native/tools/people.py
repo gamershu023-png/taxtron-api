@@ -231,6 +231,26 @@ def cook(parts, want):
                 ii.append(seen[key])
         bpy.data.objects.remove(o); out.append((P, A(vv), A(nn), A(uu), A(ww), A(ii).reshape(-1, 3)))
     return out
+def helmet(parts):
+    """open-face helmet round this head: shell, dark rim, raised visor; one mesh, held by the head bone"""
+    h = np.concatenate([P.v[P.w[:, IX['head']] > .93] for P in parts if P.lay in ('skin', 'hair') and not getattr(P, 'eye', 0)]); top = h[:, 1].max(); up = h[h[:, 1] > top - .15]; cx = 0.; z0, z1 = np.percentile(up[:, 2], [2, 98]); cz = (z0 + z1) / 2; rx = np.percentile(np.abs(up[:, 0]), 98) + .030; rz = (z1 - z0) / 2 + .030; ry = .155; cy = top + .024 - ry
+    def at(t, f, k=1.): return A([cx + math.sin(f) * math.sin(t) * rx * k, cy + math.cos(t) * ry * k, cz + math.cos(f) * math.sin(t) * rz * k])
+    def low(f): g = abs((f + PI) % (2 * PI) - PI); x = np.clip((g - 1.0) / .35, 0, 1); x = x * x * (3 - 2 * x); return math.radians(74 + x * (132 - 74))
+    V, N, C, L, I = [], [], [], [], []
+    def grid(G, col, tint, out=1):
+        b = len(V); r, n = len(G), len(G[0]); G = A(G); du = np.gradient(G, axis=1); dv = np.gradient(G, axis=0); nn = np.cross(dv, du); nn /= np.linalg.norm(nn, axis=2, keepdims=True) + 1e-9; c = A([cx, cy, cz]); nn *= np.sign(((G - c) * nn).sum(2).mean()) * out
+        for i in range(r):
+            for j in range(n): V.append(G[i, j]); N.append(nn[i, j] if np.linalg.norm(nn[i, j]) > .5 else A([0, 1, 0])); C.append([*col, 1.]); L.append([LAY['leather'], tint])
+        for i in range(r - 1):
+            for j in range(n - 1):
+                q = [b + i * n + j, b + i * n + j + 1, b + (i + 1) * n + j + 1, b + (i + 1) * n + j]
+                for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
+                    fn = np.cross(V[t[1]] - V[t[0]], V[t[2]] - V[t[0]]); I.append(t if fn @ N[t[2]] < 0 else t[::-1])   # Godot: clockwise is the front
+    F = np.linspace(-PI, PI, 29); T = np.linspace(.02, 1, 9); grid([[at(low(f) * t, f) for f in F] for t in T], (1, 1, 1), 3)
+    grid([[at(low(f) - .0, f, k) for f in F] for k in (1.012, 1.02)] + [[at(low(f) + .05, f, k) for f in F] for k in (1.02, .93)], hx('17171a'), 0)
+    grid([[at(low(f) * t, f, .93) for f in F] for t in (1.02, .8, .5)], hx('1d1d20'), 0, -1)
+    W = np.linspace(-1.25, 1.25, 11); S = [[at(math.radians(t), f, 1.0 + .10 * (1 - abs(f) / 1.25) ** .5 + .025) for f in W] for t in (34, 46, 58, 66)]; grid(S, hx('20262c'), 0); grid([[q - (q - A([cx, cy, cz])) * .012 for q in r] for r in S], hx('15181b'), 0, -1)
+    n = len(V); w = np.zeros((n, 4)); w[:, 0] = 1; bi = np.zeros((n, 4)); bi[:, 0] = IX['head']; return A(V), A(N), np.zeros((n, 2)), A(L), A(C), bi, w, A(I)
 def shade(meshes, reach=.16, rays=40):
     """soft shade in folds and under clothes, kept in the vertex colour"""
     vs, fs = [], []
@@ -355,5 +375,7 @@ if __name__ == '__main__':
                 k = len(v); lay = LAY[P.lay]; col = hx(P.col) if P.col else np.ones(3); st = {0: 0, 1: .33, 2: .66}[c.get('stache', 0)] if P.lay == 'skin' else 0; V.append(v); N.append(n); U.append(u); L2.append(np.tile([lay + (.5 if getattr(P, 'eye', 0) else 0), P.tint], (k, 1))); C.append(np.c_[np.tile(col if P.lay != 'skin' else A([st, 1.0 if c.get('haircol') else 0, 0]), (k, 1)), a]); o4 = np.argsort(-w, axis=1)[:, :4]; ww = np.take_along_axis(w, o4, 1); ww /= ww.sum(1, keepdims=True); BI.append(o4); BW.append(ww); I.append(i + b); b += k
             V, N, U, L2, C, BI, BW, I = (np.concatenate(x) for x in (V, N, U, L2, C, BI, BW, I)); qw = np.round(BW * 255).astype(int); qw[:, 0] += 255 - qw.sum(1); info['lods'].append([len(blob), len(V), I.size])
             for x, t in ((V, '<f4'), (N, '<f4'), (U, '<f4'), (L2, '<f4'), (np.round(C * 255), 'u1'), (BI, 'u1'), (qw, 'u1'), (I, '<i4')): blob += x.astype(t).tobytes()
+        H = helmet(parts); info['helmet'] = [len(blob), len(H[0]), H[7].size]; hw = np.round(H[6] * 255)
+        for x, t in ((H[0], '<f4'), (H[1], '<f4'), (H[2], '<f4'), (H[3], '<f4'), (np.round(H[4] * 255), 'u1'), (H[5], 'u1'), (hw, 'u1'), (H[7], '<i4')): blob += x.astype(t).tobytes()
         index['people'][c['name']] = info; print(c['name'], round(o.H, 2), [x[2] // 3 for x in info['lods']], 'walk %.2f run %.2f m/s' % (info['walk'], info['run']), flush=True)
     P = A(poses, np.float32); rows = P.shape[0]; T = P.reshape(rows, -1, 4); index['rows'] = rows; index['cols'] = T.shape[1]; T.astype('<f4').tofile(OUT / 'poses.bin'); open(OUT / 'people.bin', 'wb').write(blob); json.dump(index, open(OUT / 'people.json', 'w')); print('people', len(blob), 'poses', T.shape)
