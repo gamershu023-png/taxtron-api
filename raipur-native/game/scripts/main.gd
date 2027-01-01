@@ -120,8 +120,10 @@ func work(dt: float) -> void:
 	path_t -= dt
 	if path_t < 0.0 and ride: path_t = 1.5; var g := job.to.p as Vector3 if job.size() else nearest(); path = traffic.route(me(), g, ride.global_basis.z)
 var sunk := 0.0
+## below this height one is in deep water; the sand of a river bed is no pond
+func pond() -> float: return -0.9 if world.zone.get("river") == null else -world.zone.river.deep - 1.3
 func dry() -> void:
-	var n_low := me().y < -0.9; var away := maxf(absf(me().x), absf(me().z)) > float(world.zone.half) + 40.0; var g := nearest_road(me()); var n: Node3D = ride if ride else me_walk; n.position = g.p + Vector3(0, 0.8, 0); hud.say("अरे, तरिया में!" if n_low else "इधर रास्ता नहीं है" if away else "वापस सड़क पर", "वापस सड़क पर" if n_low or away else "", 2.5)
+	var n_low := me().y < pond(); var away := maxf(absf(me().x), absf(me().z)) > float(world.zone.half) + 40.0; var g := nearest_road(me()); var n: Node3D = ride if ride else me_walk; n.position = g.p + Vector3(0, 0.8, 0); hud.say("अरे, तरिया में!" if n_low else "इधर रास्ता नहीं है" if away else "वापस सड़क पर", "वापस सड़क पर" if n_low or away else "", 2.5)
 	if ride: ride.linear_velocity = Vector3.ZERO; ride.angular_velocity = Vector3.ZERO; ride.rotation = Vector3(0, g.yaw, 0)
 	else: me_walk.velocity = Vector3.ZERO
 	n.reset_physics_interpolation(); path_t = 0.0
@@ -193,7 +195,7 @@ func _process(dt: float) -> void:
 		for x in gates:
 			if x.p.distance_to(me()) > 9.0: x.out = true
 			elif ride and job.is_empty() and me().distance_to(x.p) < 5.5 and absf(ride.speed) < 1.4 and x.get("out", false): travel(x)
-		if me().y < -0.9 and world.low(me()) == 0.0 or maxf(absf(me().x), absf(me().z)) > float(world.zone.half) + 45.0: sunk += dt      # in a pond or off the map: after a moment back on the road
+		if me().y < pond() and world.low(me()) == 0.0 or maxf(absf(me().x), absf(me().z)) > float(world.zone.half) + 45.0: sunk += dt      # in a pond or off the map: after a moment back on the road
 		else: sunk = 0.0
 		if sunk > 1.6: sunk = 0.0; dry()
 		hands += dt; if hands > 5.0: hands = 0.0; world.tick()

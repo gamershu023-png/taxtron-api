@@ -23,6 +23,11 @@ void fragment() {
 #endif
 	} else
 #endif
+	if (v_l == 17) {                                                                  // sand of a river bed: grains, small ripples, grass creeping in from the bank
+		vec2 uv = v_w.xz; vec3 g, gn; tiled(15, uv * 0.8, vec3(1.0), g, gn); float big = lin(texture(s_alb, vec3(uv * 0.05, 2.0))).g; float l = dot(g, vec3(0.4, 0.4, 0.2));
+		a = v_col * (0.78 + 1.1 * (l - 0.14)) * (0.80 + 0.45 * (big - 0.25)); float rip = sin(uv.x * 7.0 + 3.0 * sin(uv.y * 1.3 + big * 6.0) + uv.y * 2.0); float rk = smoothstep(-2.0, -4.0, v_w.y) * smoothstep(0.2, 0.5, big); a *= 1.0 + 0.07 * rip * rk; vec3 mid = lin(texture(s_alb, vec3(uv * 0.21, 2.0))).rgb; a *= 0.80 + 0.42 * smoothstep(0.15, 0.65, mid.g); a = mix(a, a * vec3(0.66, 0.62, 0.58), smoothstep(0.55, 0.30, big) * 0.55); rip *= 0.35 * rk * smoothstep(45.0, 8.0, distance(v_w, CAMERA_POSITION_WORLD)); a *= 0.86; nr = vec3(0.5 + 0.05 * rip, gn.g, 0.92); ro = 0.95; sp = 0.2;
+		vec3 gr, gn2; tiled(6, uv, vec3(1.0), gr, gn2); a = mix(a, gr, smoothstep(-3.4, -0.6, v_w.y) * smoothstep(0.35, 0.75, big + 0.45 * l + 0.2) * 0.8);
+	} else
 	if (v_l > 0) { tiled(v_l, UV, v_col, a, nr); ro = nr.b; if (v_l == 4) a *= 0.8 + 0.5 * (cv.b - 0.4); if (abs(v_up) < 0.5) ao *= 0.7; if (v_l == 7) { vec3 rd, rn2; tiled(14, v_w.xz, vec3(0.42), rd, rn2); float wn = lin(texture(s_alb, vec3(v_w.xz * 0.11, 2.0))).g; a = mix(v_col * 0.72, rd, clamp(smoothstep(0.86, 0.66, wn) * 0.8 + sh.g * 0.35 + 0.12, 0.0, 0.92)); nr = rn2; ro = 0.8; } }
 	else {
 		float d = (texture(s_sdf, m).r - 0.5) * 8.0;                                     // metres inside the road's edge

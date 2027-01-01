@@ -120,10 +120,10 @@ func wires() -> void:
 func water() -> void:
 	for w in zone.water:
 		var p := PackedVector2Array(); for i in range(0, w.size() - 2, 2): p.append(Vector2(w[i], w[i + 1]))
-		var t := Geometry2D.triangulate_polygon(p); var a := []; a.resize(Mesh.ARRAY_MAX); var v := PackedVector3Array(); for q in p: v.append(Vector3(q.x, -0.55, q.y))
+		var t := Geometry2D.triangulate_polygon(p); var a := []; a.resize(Mesh.ARRAY_MAX); var v := PackedVector3Array(); for q in p: v.append(Vector3(q.x, -0.55 if zone.get("river") == null else zone.river.y, q.y))
 		a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_INDEX] = t; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var o := MeshInstance3D.new(); mats.water.render_priority = 0; o.mesh = m; o.material_override = mats.water; add_child(o)
 func solids() -> void:
-	var body := StaticBody3D.new(); add_child(body); var g := CollisionShape3D.new(); g.shape = WorldBoundaryShape3D.new(); g.position.y = -1.6 if zone.get("dip") == null else -1.6 - zone.dip[4]; body.add_child(g)
+	var body := StaticBody3D.new(); add_child(body); var g := CollisionShape3D.new(); g.shape = WorldBoundaryShape3D.new(); g.position.y = (-1.6 if zone.get("dip") == null else -1.6 - zone.dip[4]) - (0.0 if zone.get("river") == null else zone.river.deep); body.add_child(g)
 	for f in ground_faces: var gs := ConcavePolygonShape3D.new(); gs.set_faces(f); var go := CollisionShape3D.new(); go.shape = gs; body.add_child(go)
 	ground_faces.clear(); var shapes := {}; var cell := {}
 	for q in bumps:

@@ -56,9 +56,17 @@ A zone with a `bus` block runs `bake_bus.py`. The outline (`bus_station`), its l
 - `zone.json` then holds `crowd`, the spots where people wait (`crowd.gd`; the railway station uses the same).
 - `--buses=1` in a test drive turns most of the traffic on main roads into buses.
 
+## Places on a river with bridges
+
+A zone with a `river` block runs `bake_river.py`. The outline of the river and the bridges come from the map.
+
+- `deep` and `bank`: how far the sand lies below the street, and how wide the slope is. The bed is a mesh of 5 m squares with sand banks and two shallow streams; the bridges stay at street level on beams and piers.
+- `walk`: stretches of the bank `[[x, z], [x, z]]` with railing, lamps, benches and paving. `gaps`: openings in it, wide enough to drive down. `steps`: `[x, z, width]`, stone steps to the sand. `cricket`: wickets on the sand.
+- `rounds`: `[x, z, piece]`, small roundabouts of the map, with kerb, garden and a lamp or flag mast in the middle.
+
 ## District towns (all 33 districts)
 
-`district.py` writes the entry of the main crossing of each district town by itself. Raipur, Bhilai and Durg are made by hand and only get their ways out.
+`district.py` writes the entry of the main crossing of each district town by itself. Raipur, Bhilai and Durg are made by hand and only get their ways out. Towns in `BYHAND` (Bilaspur) began here and are now made by hand, so their entry is not written again.
 
 1. Get the Overture tables for about 700 m round each chowk (one folder per town) and the list of chowks of the web game (`raipur-game/src/places.js`).
 2. `python3 district.py <folder> <places.json>`: takes the strongest crossing near the chowk, widths by road class, temples that the map names, steps at ponds where the bank is free, room for the vehicles, a free view for the menu, and one way out per neighbour in about its real direction (`LINKS`). It also writes `game/data/places.json`, the list behind "जगह बदलो".

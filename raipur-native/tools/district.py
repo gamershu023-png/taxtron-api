@@ -122,8 +122,11 @@ def town(i, k):
     print(f"{k:13s} shift {math.hypot(best[1].x, best[1].y):4.0f} arms {n} main {sum(l.length for l in main):5.0f} m houses {len(house):4d} ({sum(1 for h in house if h.area > 20)}) places {len(pl)} temples {len(tem)} ghats {len(gh)} {dict((c, round(v)) for c, v in cls.items() if c in wid)}")
     return zn, main
 MAIN = {}
-for i, k in enumerate(TOWN): Z[k], MAIN[k] = town(i, k)
-for k in TOWN: Z[k]['game']['exits'] = ways_out(k, MAIN[k], HALF)
+BYHAND = {'bilaspur'}                                                              # made by hand later; the entry in zones.json stays, also its ways out
+for i, k in enumerate(TOWN):
+    if k not in BYHAND: Z[k], MAIN[k] = town(i, k)
+    else: CEN[k] = Z[k]['center']
+for k in MAIN: Z[k]['game']['exits'] = ways_out(k, MAIN[k], HALF)
 for k in NEAR:
     if k in TOWN: continue
     zj = json.loads((HERE.parent / f'game/data/{k}/zone.json').read_text()); rd = [LineString(np.reshape(e['p'], (-1, 2))) for e in zj['edges'] if e['w'] >= 6.5 and not e['ring']]; g = Z[k]['game']; g['exits'] = [e for e in g['exits'] if e['to'] not in TOWN] + ways_out(k, rd, Z[k]['half'])
@@ -133,6 +136,6 @@ S = json.loads((HERE / 'signs.json').read_text()); CO = ['#123a7a', '#7a1f2b', '
 for d in range(5):
     ks = [k for k in TOWN if TOWN[k][2] == d]; S['zones'][f'div{d}'] = [dict(en=Z[k]['name'], hi=Z[k]['hi'].split(',')[0], zone=k, at=[0, 0], bg=CO[i % 8], fg='#ffffff', board=1) for i, k in enumerate(ks)] + [dict(en=TOWN[k][1], hi=TOWN[k][0], bg='#f2c230', fg='#1a1a1a', town=1) for k in ks]
 (HERE / 'signs.json').write_text(json.dumps(S, indent=0, ensure_ascii=False)); (HERE / 'zones.json').write_text(json.dumps(Z, indent=1, ensure_ascii=False))
-P = [dict(z=k, hi=dict(ddnagar='गोल चौक, डीडी नगर', jaistambh='जयस्तंभ चौक', ghadi='घड़ी चौक', telibandha='तेलीबांधा तालाब', station='रेलवे स्टेशन', bhilai='ग्लोब चौक, भिलाई', durg='दुर्ग बस स्टैंड')[k], town='रायपुर' if k not in ('bhilai', 'durg') else '', div=0 if k not in ('bhilai', 'durg') else 1, hand=1) for k in ('ddnagar', 'jaistambh', 'ghadi', 'telibandha', 'station', 'bhilai', 'durg')] + [dict(z=k, hi=Z[k]['hi'].split(',')[0], town=t[0], div=t[2], hand=0) for k, t in TOWN.items()]
+P = [dict(z=k, hi=dict(ddnagar='गोल चौक, डीडी नगर', jaistambh='जयस्तंभ चौक', ghadi='घड़ी चौक', telibandha='तेलीबांधा तालाब', station='रेलवे स्टेशन', bhilai='ग्लोब चौक, भिलाई', durg='दुर्ग बस स्टैंड')[k], town='रायपुर' if k not in ('bhilai', 'durg') else '', div=0 if k not in ('bhilai', 'durg') else 1, hand=1) for k in ('ddnagar', 'jaistambh', 'ghadi', 'telibandha', 'station', 'bhilai', 'durg')] + [dict(z=k, hi=Z[k]['hi'].split(',')[0], town=t[0], div=t[2], hand=int(k in BYHAND)) for k, t in TOWN.items()]
 for q in P: q['at'] = [round(v, 3) for v in Z[q['z']]['center']]
 (HERE.parent / 'game/data/places.json').write_text(json.dumps(P, ensure_ascii=False, separators=(',', ':')))

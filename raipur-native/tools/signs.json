@@ -2328,6 +2328,327 @@
 "fg": "#1a1a1a",
 "town": 1
 }
+],
+"bilaspur": [
+{
+"en": "Nehru Chowk",
+"hi": "नेहरू चौक",
+"at": [
+-414,
+347
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Devkinandan Chowk",
+"hi": "देवकीनंदन चौक",
+"at": [
+241,
+285
+],
+"bg": "#7a1f2b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Arpa Bridge",
+"hi": "अरपा पुल",
+"at": [
+-355,
+-180
+],
+"bg": "#1f5b3a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Old Sarkanda Bridge",
+"hi": "पुराना सरकंडा पुल",
+"at": [
+280,
+-140
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Sarkanda",
+"hi": "सरकंडा",
+"at": [
+60,
+-460
+],
+"bg": "#5a2f1b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Chhattisgarh Bhawan",
+"hi": "छत्तीसगढ़ भवन",
+"at": [
+-292,
+308
+],
+"bg": "#16407f",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Konher Garden",
+"hi": "कोन्हेर गार्डन",
+"at": [
+-202,
+308
+],
+"bg": "#6b0f2a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Brihaspati Market",
+"hi": "बृहस्पति बाजार",
+"at": [
+-43,
+485
+],
+"bg": "#234f2a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Vivekanand Udyan",
+"hi": "विवेकानंद उद्यान",
+"at": [
+297,
+371
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "CIMS Hospital",
+"hi": "सिम्स अस्पताल",
+"at": [
+500,
+205
+],
+"bg": "#7a1f2b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Pratap Talkies Chowk",
+"hi": "प्रताप टॉकीज चौक",
+"at": [
+259,
+178
+],
+"bg": "#1f5b3a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Sadar Bazar Road",
+"hi": "सदर बाजार रोड",
+"at": [
+427,
+326
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Shri Siddhi Vinayak Mandir",
+"hi": "श्री सिद्धि विनायक मंदिर",
+"at": [
+308,
+165
+],
+"bg": "#5a2f1b",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Shree Hanuman Mandir",
+"hi": "श्री हनुमान मंदिर",
+"at": [
+170,
+284
+],
+"bg": "#16407f",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Neel Kant Sweet Shop",
+"hi": "नीलकंठ स्वीट्स",
+"at": [
+286,
+182
+],
+"bg": "#c8371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Golden Shoe House",
+"hi": "गोल्डन शू हाउस",
+"at": [
+223,
+186
+],
+"bg": "#1b1b1b",
+"fg": "#f2c230"
+},
+{
+"en": "Ek Onkar Furniture",
+"hi": "एक ओंकार फर्नीचर",
+"at": [
+-168,
+446
+],
+"bg": "#5a2f1b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Jyoti Garment",
+"hi": "ज्योति गारमेंट",
+"at": [
+2,
+309
+],
+"bg": "#a61c4b",
+"fg": "#fff3d6"
+},
+{
+"en": "Maa Bakers",
+"hi": "माँ बेकर्स",
+"at": [
+-324,
+456
+],
+"bg": "#d9731a",
+"fg": "#fff8e0"
+},
+{
+"en": "Rajdeep Flex",
+"hi": "राजदीप फ्लेक्स",
+"at": [
+-116,
+126
+],
+"bg": "#16407f",
+"fg": "#ffffff"
+},
+{
+"en": "Bajaj Glass House",
+"hi": "बजाज ग्लास हाउस",
+"at": [
+339,
+181
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+},
+{
+"en": "Shail Vastralay",
+"hi": "शैल वस्त्रालय",
+"at": [
+296,
+120
+],
+"bg": "#7b2f7a",
+"fg": "#fff3d6"
+},
+{
+"en": "Abha Jewellers",
+"hi": "आभा ज्वेलर्स",
+"at": [
+321,
+123
+],
+"bg": "#6b0f2a",
+"fg": "#ffe2a8"
+},
+{
+"en": "Cityman Tailors",
+"hi": "सिटीमैन टेलर्स",
+"at": [
+70,
+403
+],
+"bg": "#234f2a",
+"fg": "#ffffff"
+},
+{
+"en": "Roshan Stationary",
+"hi": "रोशन स्टेशनरी",
+"at": [
+-488,
+349
+],
+"bg": "#123a7a",
+"fg": "#f2c230"
+},
+{
+"en": "Jagat Medical Hall",
+"hi": "जगत मेडिकल हॉल",
+"at": [
+536,
+387
+],
+"bg": "#1f5b3a",
+"fg": "#ffffff"
+},
+{
+"en": "Santosh Bhawan",
+"hi": "संतोष भवन",
+"at": [
+399,
+308
+],
+"bg": "#a5371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Raipur",
+"hi": "रायपुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Korba",
+"hi": "कोरबा",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Ratanpur",
+"hi": "रतनपुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Mungeli",
+"hi": "मुंगेली",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Janjgir",
+"hi": "जांजगीर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+}
 ]
 }
 }

@@ -1,4 +1,4 @@
-# The 31 district towns
+# The 30 district towns
 
 Roads, plots, ponds and the places of named temples come from OpenStreetMap and the Google and Microsoft footprints in Overture Maps, release 2026-12-16. House fronts, storeys, colours, shops and the form of temples are general ones, not copies. Each town is one map of 800 m round its main crossing, made by `tools/district.py`. These maps are automatic and not worked over by hand like Raipur, Bhilai and Durg.
 
@@ -14,7 +14,6 @@ Roads, plots, ponds and the places of named temples come from OpenStreetMap and 
 | Kawardha | Raj Mahal Chowk | 81.228581, 22.010044 | bemetara, mungeli, khairagarh |
 | Khairagarh Main Chowk | Khairagarh Main Chowk | 80.98007, 21.416849 | durg, kawardha, nandgaon |
 | Ambagarh Chowki Main Chowk | Ambagarh Chowki Main Chowk | 80.745627, 20.772968 | balod, kanker, nandgaon |
-| Bilaspur | Nehru Chowk | 82.143184, 22.087043 | station, baloda, janjgir, pendra, mungeli, korba |
 | Mungeli | Padav Chowk | 81.683897, 22.066215 | bilaspur, kawardha, bemetara |
 | Janjgir | Kachahari Chowk | 82.577984, 22.007526 | sakti, bilaspur, korba |
 | Sakti Main Chowk | Sakti Main Chowk | 82.960504, 22.027665 | korba, janjgir, raigarh |
