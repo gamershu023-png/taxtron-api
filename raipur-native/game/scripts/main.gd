@@ -185,7 +185,9 @@ func arrive() -> void:
 	sound.play("coin")
 	q.use_basis = false; q.clip = "idle"; q.pos = job.to.stand; q.pos.y = ground(q.pos); q.yaw = rng.randf() * TAU; ride.fare = null; job = {}; path = PackedVector3Array(); path_t = 0.0; get_tree().create_timer(14.0).timeout.connect(func(): people.all.erase(q)); save_game()
 # ------------------------------------------------------------------ getting in and out
-func enter(r: Ride) -> void: ride = r; me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.helm = 2 if r.kind == "scooter" else 0; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = r.kind != "car"; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0
+## for android/try.sh, which reads the log of the test app
+func note(t: String) -> void: if OS.is_debug_build() and test.is_empty(): print("now: ", t)
+func enter(r: Ride) -> void: ride = r; note("in " + r.kind); me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.helm = 2 if r.kind == "scooter" else 0; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = r.kind != "car"; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0
 ## "सड़क की मदद": with the steering let go, the vehicle straightens itself along the road it is on. Never turns a corner by itself.
 var road_t := 0.0; var road_yaw := 0.0; var on_road := false
 func along(dt: float) -> float:
@@ -270,7 +272,7 @@ func hold(on: bool) -> void:
 		if is_instance_valid(held[0]): held[0].freeze = false; held[0].linear_velocity = held[1]; held[0].angular_velocity = held[2]; last_v = held[1]
 		held = []
 	if on and me_walk: me_walk.move = Vector2.ZERO; me_walk.run = false
-func play() -> void: playing = true; hud.clear(); if trips == 0 and not Guide.wanted(self): hud.say("जय जोहार!", "", 2.5)
+func play() -> void: playing = true; note("playing"); hud.clear(); if trips == 0 and not Guide.wanted(self): hud.say("जय जोहार!", "", 2.5)
 func save_game() -> void:
 	if test.size() and not test.has("keep"): return
 	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE); if f == null: return

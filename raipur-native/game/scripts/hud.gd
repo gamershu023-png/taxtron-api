@@ -117,7 +117,8 @@ func add_toast(t: String) -> void: toast.append([t, 2.4])
 func _process(dt: float) -> void:
 	msg_t -= dt
 	for i in range(toast.size() - 1, -1, -1): toast[i][1] -= dt; if toast[i][1] < 0: toast.remove_at(i)
-	tick += 1; if tick % 45 == 1: measure()                                                             # the phone may be turned the other way round
+	tick += 1; if tick % 5 == 0 and game.playing and game.ride and OS.is_debug_build(): game.note("turn %.1f speed %.0f" % [turn, game.ride.speed])
+	if tick % 45 == 1: measure()                                                             # the phone may be turned the other way round
 	queue_redraw()
 func text(f: Font, p: Vector2, t: String, sz: int, c: Color, al := 0, w := -1.0) -> void:
 	var l := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x; var q := p - Vector2(l * 0.5 * al, 0); draw_string_outline(f, q, t, HORIZONTAL_ALIGNMENT_LEFT, w, sz, 6, Color(0, 0, 0, 0.55)); draw_string(f, q, t, HORIZONTAL_ALIGNMENT_LEFT, w, sz, c)

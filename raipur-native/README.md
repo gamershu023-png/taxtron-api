@@ -18,7 +18,7 @@ A from-scratch Android game in Godot 4.8 (no browser inside). All 33 districts o
 
 - Broken data: `godot --headless --path game -- --test --keep --fuzz --zone=ddnagar` feeds nonsense to everything that reads a saved game, the online copy or other players' messages. Every `SCRIPT ERROR` is a bug. It overwrites the saved game of the computer it runs on.
 - Controls: `godot --headless --path game -- --test --thumbs=1 --zone=ddnagar` plays with made-up fingers and ends with "bad: 0". `--thumbs=look --out=<folder>` (with a screen) takes pictures of the controls and menus; run it with `--resolution 800x480`, `1024x768` and `1600x720` after changing a menu.
-- `android/try.sh` runs twice in the workflow: Android 16 with a long screen and Vulkan, and Android 9 with a 16:9 screen, 3 GB of memory and no Vulkan. `android/check.py` stops the build when the Play file gets a new permission, misses a processor or does not fit 16 KB memory pages.
+- `android/try.sh` runs twice in the workflow: Android 16 with a long screen and Vulkan, and Android 9 with a 16:9 screen, 3 GB of memory and no Vulkan. The old OpenGL translator of the emulator draws compressed pictures black; `-gpu swangle_indirect` is used for that run. The same OpenGL ES path with the phone's ETC2 pictures looks right here with Mesa (`--rendering-method gl_compatibility --rendering-driver opengl3_es`). `android/check.py` stops the build when the Play file gets a new permission, misses a processor or does not fit 16 KB memory pages.
 
 ## Controls
 

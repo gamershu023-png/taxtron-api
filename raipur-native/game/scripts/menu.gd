@@ -10,6 +10,7 @@ func _ready() -> void:
 func loading(p: float, _w: String) -> void: if is_instance_valid(bar): bar.value = p * 100
 var front := false; var top := false      # the title, the pause menu
 func wipe() -> void:
+	game.note("page")
 	top = false; front = false
 	for c in box.get_children(): c.queue_free()
 func button(t: String, f: Callable, off := false) -> Button:
