@@ -31,6 +31,14 @@ Asked for by the owner on 1 January 2027, because the browser game's stick was u
 - Every button can be moved, made larger or smaller, or changed to the other hand. Their size is measured in millimetres, so that they are not huge on a tablet.
 - Keyboards and game pads work too.
 
+## Story
+
+`game/scripts/story.gd`. Chapter 1, five parts: the uncle's auto and hot chila in DD Nagar, a train to catch from Jaistambh Chowk to the station, diyas for the evening aarti at Mahadev Ghat, the first flight at Nandini. All persons are invented. Everything that happens stands in `PARTS` as plain data: who talks where, where to ride, how long it may take. Nobody can lose: late or rough means other words and fewer stars. A new part needs a new entry only.
+
+- `--story=N --drive=auto` (the flight: `--drive=walk`) with the part's zone plays it by robot and prints every step. With `--snap=1 --out=<folder>` and a screen it also takes a picture of every line.
+- `--plan=x_z,x_z` prints where one would stop near these places and how far it is by road.
+- People stay out of the picture while two talk (`People.stage`), and the camera looks for the most frontal free view (`free_view`).
+
 ## First ride, ranks, photos
 
 - `guide.gd` shows a new player the first ride: a ring round the button that is meant and one sentence, until the first fare is done. `--guide=1 --thumbs=guide --out=<folder>` takes its pictures.

@@ -26,7 +26,12 @@ func go_back() -> void:
 func title() -> void:
 	show(); wipe(); front = true; head.add_theme_font_size_override("font_size", 66); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); button("कहानी" + ("   %d / %d" % [mini(game.story.open, Story.PARTS.size()), Story.PARTS.size()]), tale.bind(title)); if Cloud.note != "": label(Cloud.note, 24); Cloud.note = ""
 	button("खिलाड़ी: " + {"budhru": "बुधारू", "sukwaro": "सुकवारो"}[game.hero], func(): game.hero = "sukwaro" if game.hero == "budhru" else "budhru"; game.dress(); game.save_game(); title()); button("सेटिंग", settings.bind(title)); button("नक्शा और श्रेय", credits)
-func pause() -> void: game.playing = false; show(); wipe(); top = true; head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("कहानी", tale.bind(pause)); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("फ़ोटो खींचो", func(): hide(); game.photo.start()); button("सब संग खेलो" + ("   •   %d" % maxi(1, game.net.total) if game.net.live else ""), together); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); 
+func pause() -> void: game.playing = false; show(); wipe(); top = true; head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("कहानी", tale.bind(pause)); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("फ़ोटो खींचो", func(): hide(); game.photo.start()); button("सब संग खेलो" + ("   •   %d" % maxi(1, game.net.total) if game.net.live else ""), together); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); two()
+## many buttons stand in two columns, so that the last one is on the screen of every phone
+func two() -> void:
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 14); g.add_theme_constant_override("v_separation", 10)
+	for c in box.get_children(): if c is Button and not c.is_queued_for_deletion(): box.remove_child(c); g.add_child(c)
+	box.add_child(g)
 func places() -> void:
 	wipe(); label("कहाँ चलें?   पहले संभाग चुनो")
 	for i in World.DIVS.size():
