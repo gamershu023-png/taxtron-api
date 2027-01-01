@@ -6,7 +6,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("="); if p.size() == 2: o[p[0]] = p[1]
 	var c := Camera3D.new(); add_child(c); c.make_current(); c.fov = 62; c.far = 1500; c.near = 0.15
-	var pp := People.new(); add_child(pp); pp.setup(get_parent().world); var rng := RandomNumberGenerator.new(); rng.seed = 4
+	var pp: People = get_parent().people; var rng := RandomNumberGenerator.new(); rng.seed = 4
 	if o.has("line"):
 		var names: Array = pp.info.people.keys(); var ck: Array = o.line.split("+")
 		for i in names.size() * ck.size(): var q := pp.add(names[i % names.size()], rng); q.pos = Vector3(-49.0 + (i % names.size()) * 0.95, 0.0, 1.0 - (i / names.size()) * 1.5); q.yaw = float(o.get("yaw", "0.3")); q.clip = ck[i / names.size()]; q.frame = float(o.get("f", "6")); q.lodmin = int(o.get("lod", "0"))

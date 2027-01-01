@@ -16,7 +16,7 @@ var rain: GPUParticles3D
 ## how far each kind is drawn: s small, m middle, l large, x always
 const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning"], "l": ["tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers"]}
 const CASTS := ["tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
-var reach := {}
+var reach := {}; var keep: Array = []
 
 func shader(file: String) -> Shader:
 	var code := FileAccess.get_file_as_string("res://shaders/" + file); var d := ""
@@ -59,13 +59,27 @@ func cells(file: String, m: Material, shadow: bool) -> void:
 	for _i in n:
 		f.get_32(); f.get_32(); var nv := f.get_32(); var ni := f.get_32(); var me := ArrayMesh.new()
 		var v := f.get_buffer(nv * 12).to_vector3_array(); var nn := f.get_buffer(nv * 12).to_vector3_array(); var uv := f.get_buffer(nv * 8).to_vector2_array(); var u2 := f.get_buffer(nv * 8).to_vector2_array(); var c := f.get_buffer(nv * 4)
-		mesh_from(v, nn, uv, u2, c, f.get_buffer(ni * 4).to_int32_array(), me, m); var o := MeshInstance3D.new(); o.mesh = me; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o); ranged.append([o, "x", 0])
+		var ix := f.get_buffer(ni * 4).to_int32_array(); mesh_from(v, nn, uv, u2, c, ix, me, m); var o := MeshInstance3D.new(); o.mesh = me
+		if not shadow: ground_faces.append(faces(v, ix))
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o); ranged.append([o, "x", 0])
+static func faces(v: PackedVector3Array, ix: PackedInt32Array) -> PackedVector3Array:
+	var t := PackedVector3Array(); t.resize(ix.size())
+	for j in ix.size(): t[j] = v[ix[j]]
+	return t
+## things one can bump into: radius and height, or a box
+const SOLID := {"tree_neem": [0.24, 3.0], "tree_peepal": [0.45, 3.0], "tree_ashoka": [0.16, 3.0], "tree_gulmohar": [0.22, 3.0], "tree_small": [0.10, 2.0], "palm": [0.22, 3.0], "pole": [0.16, 3.0], "lamp_tall": [0.14, 3.0], "mast": [0.12, 3.0], "car": [1.55, 1.3, 3.5], "auto": [1.2, 1.5, 2.4], "bike": [0.5, 1.0, 1.7], "scooter": [0.5, 1.0, 1.6], "gumti": [1.7, 2.2, 1.4], "thela_fruit": [0.95, 1.2, 1.7], "thela_veg": [0.95, 1.2, 1.7], "bench": [1.5, 0.6, 0.5], "bin": [0.3, 1.0], "cow": [0.6, 1.3, 1.9], "transformer": [1.6, 2.5, 1.0], "barricade": [1.5, 1.0, 0.4], "handpump": [0.2, 1.2], "gate": [0.0, 0.0], "fence": [1.5, 1.1, 0.12], "bricks": [1.4, 0.5, 0.5], "bust": [1.2, 2.5, 1.2]}
+var ground_faces: Array = []; var bumps: Array = []; var shops: Array = []
 func items() -> void:
 	for c in REACH:
 		for k in REACH[c]: reach[k] = c
 	var f := FileAccess.open(dir + "items.bin", FileAccess.READ); var n := f.get_32()
 	for _i in n:
 		var k: String = zone.kit[f.get_32()]; f.get_32(); f.get_32(); var c := f.get_32(); var buf := f.get_buffer(c * 80).to_float32_array(); var ms: Array = kit.get(k, [])
+		if SOLID.has(k) or k.begins_with("shop_"):
+			for i in c:
+				var b := i * 20; var t := Transform3D(Basis(Vector3.UP, atan2(buf[b + 2], buf[b + 10])), Vector3(buf[b + 3], buf[b + 7], buf[b + 11]))
+				if k.begins_with("shop_"): shops.append([t, k])
+				else: bumps.append([k, t])
 		for l in ms.size():
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = ms[l]; mm.instance_count = c; mm.buffer = buf
 			var o := MultiMeshInstance3D.new(); o.multimesh = mm; add_child(o); ranged.append([o, reach.get(k, "m"), l if l else (1000 if ms.size() == 1 else 0)])
@@ -96,7 +110,18 @@ func water() -> void:
 		var t := Geometry2D.triangulate_polygon(p); var a := []; a.resize(Mesh.ARRAY_MAX); var v := PackedVector3Array(); for q in p: v.append(Vector3(q.x, -0.55, q.y))
 		a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_INDEX] = t; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var o := MeshInstance3D.new(); mats.water.render_priority = 0; o.mesh = m; o.material_override = mats.water; add_child(o)
 func solids() -> void:
-	var body := StaticBody3D.new(); add_child(body); var g := CollisionShape3D.new(); g.shape = WorldBoundaryShape3D.new(); body.add_child(g); var by := {}
+	var body := StaticBody3D.new(); add_child(body); var g := CollisionShape3D.new(); g.shape = WorldBoundaryShape3D.new(); g.position.y = -1.6; body.add_child(g)
+	for f in ground_faces: var gs := ConcavePolygonShape3D.new(); gs.set_faces(f); var go := CollisionShape3D.new(); go.shape = gs; body.add_child(go)
+	ground_faces.clear(); var shapes := {}; var cell := {}
+	for q in bumps:
+		var k: String = q[0]; var a: Array = SOLID[k]; if a[1] == 0.0: continue
+		if not shapes.has(k):
+			if a.size() == 2: var s := CylinderShape3D.new(); s.radius = a[0]; s.height = a[1]; shapes[k] = s
+			else: var s := BoxShape3D.new(); s.size = Vector3(a[0], a[1], a[2]); shapes[k] = s
+		var c := Vector2i(int(q[1].origin.x + 600) / 80, int(q[1].origin.z + 600) / 80); if not cell.has(c): var nb := StaticBody3D.new(); add_child(nb); cell[c] = nb.get_rid(); keep.append(nb)
+		PhysicsServer3D.body_add_shape(cell[c], shapes[k].get_rid(), q[1].translated_local(Vector3(0, a[1] / 2, 0)))
+	keep.append(shapes)
+	var by := {}
 	for i in zone.houses.size():
 		var h: Array = zone.houses[i]; var c := Vector2i(int(h[0] + 600) / 80, int(h[1] + 600) / 80); var n := h.size() / 2
 		if not by.has(c): by[c] = PackedVector3Array()
@@ -122,10 +147,11 @@ func light(t: String) -> void:
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.0; env.adjustment_saturation = 0.97
 	RenderingServer.global_shader_parameter_set("g_night", {"day": 0.0, "evening": 0.12, "night": 1.0, "rain": 0.25}[t]); RenderingServer.global_shader_parameter_set("g_wet", 1.0 if t == "rain" else 0.0); RenderingServer.global_shader_parameter_set("g_wind", 1.6 if t == "rain" else 0.8)
 func build() -> void:
+	hide()
 	zone = JSON.parse_string(FileAccess.get_file_as_string(dir + "zone.json"))
 	for st in [[0.08, "materials", materials], [0.2, "kit", load_kit], [0.35, "houses", cells.bind("shell.bin", null, true)], [0.5, "ground", cells.bind("ground.bin", null, false)], [0.6, "street", items], [0.85, "wires", wires], [0.9, "water", water], [0.95, "solid", solids]]:
 		progress.emit(st[0], st[1]); await get_tree().process_frame
 		if st[1] == "houses": cells("shell.bin", mats.shell, true)
 		elif st[1] == "ground": cells("ground.bin", mats.ground, false)
 		else: st[2].call()
-	light(time); distances(); progress.emit(1.0, "")
+	light(time); distances(); show(); progress.emit(1.0, "")

@@ -1,0 +1,26 @@
+class_name Menu extends Control
+## Loading screen, title, pause, garage, settings, credits.
+var game: Node; var box: VBoxContainer; var bar: ProgressBar; var back: ColorRect; var head: Label; var tag: Label; var th := Theme.new(); var f1: Font = load("res://data/font/mukta.ttf"); var f2: Font = load("res://data/font/baloo.ttf")
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); back = ColorRect.new(); back.set_anchors_and_offsets_preset(PRESET_FULL_RECT); back.color = Color(0.07, 0.05, 0.04, 1); add_child(back); th.default_font = f1; th.default_font_size = 24; theme = th
+	for st in [["normal", Color(0.10, 0.07, 0.06, 0.78)], ["hover", Color(0.16, 0.11, 0.08, 0.85)], ["pressed", Color(0.85, 0.55, 0.10, 0.95)], ["disabled", Color(0.1, 0.1, 0.1, 0.5)], ["focus", Color(0, 0, 0, 0)]]: var s := StyleBoxFlat.new(); s.bg_color = st[1]; s.set_corner_radius_all(10); s.content_margin_left = 22; s.content_margin_right = 22; s.content_margin_top = 8; s.content_margin_bottom = 8; s.border_width_left = 4; s.border_color = Color(0.97, 0.72, 0.16, 0.9 if st[0] != "focus" else 0.0); th.set_stylebox(st[0], "Button", s)
+	th.set_color("font_color", "Button", Hud.CREAM); var v := VBoxContainer.new(); v.anchor_left = 0.07; v.anchor_top = 0.08; v.anchor_bottom = 0.95; v.anchor_right = 0.48; v.add_theme_constant_override("separation", 10); add_child(v)
+	head = Label.new(); head.text = "रइपुरिहा"; head.add_theme_font_override("font", f2); head.add_theme_font_size_override("font_size", 84); head.add_theme_color_override("font_color", Color(0.98, 0.75, 0.2)); head.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7)); head.add_theme_constant_override("outline_size", 12); v.add_child(head)
+	tag = Label.new(); tag.text = "रायपुर की सड़कें, अपनी गाड़ी"; tag.add_theme_constant_override("outline_size", 8); tag.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7)); v.add_child(tag); box = VBoxContainer.new(); box.add_theme_constant_override("separation", 10); v.add_child(box); bar = ProgressBar.new(); bar.custom_minimum_size = Vector2(380, 12); bar.show_percentage = false; box.add_child(bar)
+func loading(p: float, _w: String) -> void: if is_instance_valid(bar): bar.value = p * 100
+func wipe() -> void: for c in box.get_children(): c.queue_free()
+func button(t: String, f: Callable, off := false) -> Button:
+	var b := Button.new(); b.text = t; b.custom_minimum_size = Vector2(330, 54); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.disabled = off; b.size_flags_horizontal = SIZE_SHRINK_BEGIN; b.pressed.connect(func(): game.sound.play("tap"); f.call()); box.add_child(b); return b
+func label(t: String, sz := 21) -> void: var l := Label.new(); l.text = t; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 560; l.add_theme_font_size_override("font_size", sz); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75)); box.add_child(l)
+func shut() -> void: hide(); get_tree().paused = false; game.play()
+func title() -> void:
+	show(); wipe(); head.add_theme_font_size_override("font_size", 84); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); button("खिलाड़ी: " + {"budhru": "बुधारू", "sukwaro": "सुकवारो"}[game.hero], func(): game.hero = "sukwaro" if game.hero == "budhru" else "budhru"; game.dress(); game.save_game(); title()); button("सेटिंग", settings.bind(title)); button("नक्शा और श्रेय", credits)
+func pause() -> void: game.playing = false; show(); wipe(); head.add_theme_font_size_override("font_size", 56); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("गैरेज", garage); button("सेटिंग", settings.bind(pause)); button("नक्शा और श्रेय", credits)
+func garage() -> void:
+	wipe(); label("आपके पास ₹%d हैं" % int(game.money))
+	for k in game.PRICE: var own: bool = k in game.owned; button("%s   %s" % [Ride.KIND[k].hi, "आपकी है" if own else "₹%d" % game.PRICE[k]], func(): if game.buy(k): garage(), own or game.money < game.PRICE[k])
+	button("वापस", pause)
+func settings(ret: Callable) -> void:
+	wipe(); var n := {"low": "हल्का", "mid": "मध्यम", "high": "बढ़िया"}; button("ग्राफ़िक्स: " + n[Q.level], func(): Q.store("fixed", true); Q.set_level({"low": "mid", "mid": "high", "high": "low"}[Q.level]); settings(ret)); button("आवाज़: " + ("चालू" if game.sound.on else "बंद"), func(): game.sound.mute(game.sound.on); settings(ret)); button("समय बदलो", func(): game.next_time()); button("वापस", ret)
+func credits() -> void:
+	wipe(); label("यह खेल रायपुर के डीडी नगर के असली नक्शे पर बना है। घरों के सामने का रूप, रंग और ऊँचाई अंदाज़ से बनाई गई है।"); label(game.world.zone.credit, 17); label("Made with Godot Engine (MIT). Bodies: MakeHuman (CC0). Textures and skies: Poly Haven (CC0). Fonts: Mukta and Baloo 2 by Ek Type (OFL).", 17); button("वापस", title if not game.hud.visible or game.trips == 0 and game.clock == 0.0 else pause)

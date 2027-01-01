@@ -305,7 +305,7 @@ def clips(J, c):
             fr.append(p)
         return n, 8, 0, fr
     # seats use the vehicle's own measures, origin = seat's middle on the ground
-    out['auto'] = seat(.66, (.14, .36, .52), (.10, .3), (.27, .98, .46), .10, grip=-.3); out['moto'] = seat(.86, (.17, .36, .02, .1), (.35, .4), (.33, 1.06, .50), .22, grip=-.3); out['scoot'] = seat(.80, (.11, .32, .46), (.15, .4), (.30, 1.00, .44), .05, grip=-.3); out['pillion'] = seat(.90, (.18, .42, .05, .1), (.5, .4), (.13, .93, .24), .05); out['sit'] = seat(.50, (.11, ank, .40), (.12, .5), (.12, .57, .30), -.02, palm=1.4, head=.05)
+    out['auto'] = seat(.66, (.14, .36, .52), (.10, .3), (.27, .98, .46), .10, grip=-.3); out['moto'] = seat(.90, (.19, .37, .25, .05), (.35, .4), (.33, 1.06, .50), .22, grip=-.3); out['scoot'] = seat(.82, (.11, .39, .36), (.15, .4), (.30, 1.00, .44), .05, grip=-.3); out['pillion'] = seat(.90, (.18, .42, .05, .1), (.5, .4), (.13, .93, .24), .05); out['sit'] = seat(.50, (.11, ank, .40), (.12, .5), (.12, .57, .30), -.02, palm=1.4, head=.05)
     return out
 
 # ------------------------------------------------------------------ the face texture, painted by position on the body
