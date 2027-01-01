@@ -23,6 +23,8 @@ Leave out `ring` in `zones.json` and give `widths` per road class. `bake_city.py
 
 Give the zone a `lake` entry (path width, fountain, flagpole, letters, jetties, number of boats, market stretch, gurudwara). `bake_lake.py` follows the mapped shore: paving, railing, lamps, trees, stalls and boats. Footpaths of the map are then not drawn as roads, and no grass grows on paving or water.
 
+A zone with a `statue` entry also runs `bake_statue.py`: the land at the end of the causeway becomes a garden with the statue (`at`, `yaw`) and `gates` (`[x, z, yaw]`). `stadium` is a point on a mapped playing field that gets stands, `arena` a point in a mapped sports hall. `python kit_statue.py <poly haven folder> <picture>` draws the statue alone.
+
 ## Places with a railway
 
 A zone with a `rail` block in `zones.json` also runs `bake_rail.py`. It needs the Overture tables `segment` (rail), `infrastructure` (platform, parking, stairs, bridges) and `building` (train_station).

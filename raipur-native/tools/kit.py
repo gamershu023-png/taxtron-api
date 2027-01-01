@@ -277,8 +277,8 @@ for k in range(4): m.box((0, .04 + .08 * k, 0), (.225, .075, .11), R_.choice(['a
 m.box((.17, .30, .05), (.1, .5, .035), 'd9b980', 'wood', 0, rotm(.06, 0, .22)); m.tube([(.115, .53, .035), (.05, .82, .02)], .016, 6, '2b2a29'); m.lathe([(0, 0), (.025, .007), (.035, .035), (.025, .062), (0, .07)], 8, (-.5, 0, .7), 'c7d23a'); piece('wickets', m)
 
 if __name__ == '__main__':
-    import kit_bus, kit_city, kit_lake, kit_living, kit_props, kit_rail, kit_steel, kit_temple            # trees, vehicles, animals; scanned props
-    kit_city.build(piece, K); kit_lake.build(piece, K); kit_rail.build(piece, K); kit_temple.build(piece, K); kit_steel.build(piece, K); kit_bus.build(piece, K); kit_living.build(piece, K); kit_props.build(piece, K, Path(sys.argv[1]))
+    import kit_bus, kit_city, kit_lake, kit_living, kit_props, kit_rail, kit_statue, kit_steel, kit_temple            # trees, vehicles, animals; scanned props
+    kit_city.build(piece, K); kit_lake.build(piece, K); kit_rail.build(piece, K); kit_temple.build(piece, K); kit_steel.build(piece, K); kit_bus.build(piece, K); kit_living.build(piece, K); kit_props.build(piece, K, Path(sys.argv[1])); kit_statue.build(piece, K, Path(sys.argv[1]))
     only = sys.argv[2:]; OUT.mkdir(parents=True, exist_ok=True); blob = bytearray(); index = {}
     for name, p in K.items():
         if only and name not in only: continue

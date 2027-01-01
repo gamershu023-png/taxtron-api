@@ -2649,6 +2649,250 @@
 "fg": "#1a1a1a",
 "town": 1
 }
+],
+"budhatalab": [
+{
+"en": "Arihant Thali",
+"hi": "अरिहंत थाली",
+"at": [
+311,
+-427
+],
+"bg": "#a3271c",
+"fg": "#fff1cf"
+},
+{
+"en": "Hoonar Coaching Institute",
+"hi": "हुनर कोचिंग",
+"at": [
+428,
+-188
+],
+"bg": "#123a7a",
+"fg": "#ffffff"
+},
+{
+"en": "Kulbhushan Jewellers",
+"hi": "कुलभूषण ज्वेलर्स",
+"at": [
+57,
+-335
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Niranter Jewels",
+"hi": "निरंतर ज्वेल्स",
+"at": [
+294,
+-353
+],
+"bg": "#5a1f4b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Rajdhani Jewellers",
+"hi": "राजधानी ज्वेलर्स",
+"at": [
+333,
+-325
+],
+"bg": "#8a1a2c",
+"fg": "#ffcf33"
+},
+{
+"en": "Shri Ram Jewellers",
+"hi": "श्री राम ज्वेलर्स",
+"at": [
+300,
+-356
+],
+"bg": "#b0431a",
+"fg": "#fff1b8"
+},
+{
+"en": "Patra Bhandar",
+"hi": "पत्रा भंडार",
+"at": [
+489,
+-103
+],
+"bg": "#1f5fa8",
+"fg": "#ffffff"
+},
+{
+"en": "Gareeb Nawaz Travels",
+"hi": "गरीब नवाज़ ट्रैवल्स",
+"at": [
+475,
+-137
+],
+"bg": "#0f6b46",
+"fg": "#ffffff"
+},
+{
+"en": "Safa House",
+"hi": "साफा हाउस",
+"at": [
+-455,
+-89
+],
+"bg": "#c8371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Shyam Cinema",
+"hi": "श्याम टॉकीज",
+"at": [
+-96,
+-351
+],
+"bg": "#1b1b1d",
+"fg": "#ffcf33"
+},
+{
+"en": "Super Sweets",
+"hi": "सुपर स्वीट्स",
+"at": [
+331,
+-389
+],
+"bg": "#e0a81a",
+"fg": "#5a1f1b"
+},
+{
+"en": "TeaMax Cafe",
+"hi": "टीमैक्स कैफे",
+"at": [
+55,
+-336
+],
+"bg": "#1f7a3a",
+"fg": "#fff6c2"
+},
+{
+"en": "Zoop Cafe",
+"hi": "ज़ूप कैफे",
+"at": [
+-406,
+-55
+],
+"bg": "#222831",
+"fg": "#ffd23f"
+},
+{
+"en": "Coffee Dudes",
+"hi": "कॉफी ड्यूड्स",
+"at": [
+348,
+-352
+],
+"bg": "#5a2f1b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Chitra Kapda Bazar",
+"hi": "चित्रा कपड़ा बाज़ार",
+"at": [
+-91,
+-275
+],
+"bg": "#8a1a5c",
+"fg": "#ffffff"
+},
+{
+"en": "Viraj Tyres",
+"hi": "विराज टायर्स",
+"at": [
+370,
+-370
+],
+"bg": "#c01f2b",
+"fg": "#ffffff"
+},
+{
+"en": "Rental Riders",
+"hi": "रेंटल राइडर्स",
+"at": [
+504,
+-76
+],
+"bg": "#2a6f97",
+"fg": "#ffffff"
+},
+{
+"en": "Spark Electronics",
+"hi": "स्पार्क इलेक्ट्रॉनिक्स",
+"at": [
+-375,
+-500
+],
+"bg": "#123a7a",
+"fg": "#ffd23f"
+},
+{
+"en": "Mohan Stores",
+"hi": "मोहन स्टोर्स",
+"at": [
+500,
+-385
+],
+"bg": "#f2f2ee",
+"fg": "#c01f2b"
+},
+{
+"en": "Radha Marketing",
+"hi": "राधा मार्केटिंग",
+"at": [
+482,
+42
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+},
+{
+"en": "Excel Tally",
+"hi": "एक्सेल टैली",
+"at": [
+310,
+-423
+],
+"bg": "#1f7a4a",
+"fg": "#ffffff"
+},
+{
+"en": "Hello Kids",
+"hi": "हेलो किड्स",
+"at": [
+389,
+-359
+],
+"bg": "#e46a8c",
+"fg": "#ffffff"
+},
+{
+"en": "Budha Talab",
+"hi": "बूढ़ा तालाब",
+"at": [
+-400,
+-75
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Vivekanand Sarovar",
+"hi": "विवेकानंद सरोवर",
+"at": [
+-393,
+-40
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+}
 ]
 }
 }

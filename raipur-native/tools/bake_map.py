@@ -82,6 +82,7 @@ if 'bus' in Z: exec(compile((HERE / 'bake_bus.py').read_text(), 'bake_bus.py', '
 if 'rail' in Z: exec(compile((HERE / 'bake_rail.py').read_text(), 'bake_rail.py', 'exec')); RAILKEEP = RAIL1(); median = median.difference(Point(DIP[:2]).buffer(DIP[3]))   # tracks, platforms, station
 water = unary_union([p for r in table('water') for p in polys(loc(r['geometry'])) if p.intersects(WIDE)] or [Polygon()]).difference(asphalt.buffer(1.2)).intersection(WIDE)
 water = unary_union(polys(water.buffer(-2).buffer(2), 200) or [Polygon()])
+if 'statue' in Z: exec(compile((HERE / 'bake_statue.py').read_text(), 'bake_statue.py', 'exec')); ISLE()
 if 'river' in Z: exec(compile((HERE / 'bake_river.py').read_text(), 'bake_river.py', 'exec')); RIVER0()
 green = unary_union([p for r in table('land_use') for p in polys(loc(r['geometry'])) if r['class'] in ('park', 'grass', 'garden', 'recreation_ground', 'pitch') and p.area < 1e6 and p.intersects(WIDE)] or [Polygon()]).difference(asphalt.buffer(2.3))
 
@@ -90,9 +91,11 @@ def regular(p):
     p = Polygon(p.exterior).simplify(.45); r = p.minimum_rotated_rectangle
     if r.geom_type == 'Polygon' and p.area / r.area > .8: p = r
     return shapely.geometry.polygon.orient(p, 1)
-houses = []; taken = []
-keepout = unary_union([asphalt.buffer(2.4 if CITY else .55), water.buffer(1.5 + Z.get('lake', {}).get('width', 0)), median, O.buffer(ring['outer'] + 2.4) if RING else Polygon()] + [r['g'].buffer(6.5) for r in roads if r['deck']] + ([RAILKEEP] if 'rail' in Z else [])); shapely.prepare(keepout)
+houses = []; taken = []; HALLS = []
+keepout = unary_union([globals().get('LAND_ISLAND', Polygon()), asphalt.buffer(2.4 if CITY else .55), water.buffer(1.5 + Z.get('lake', {}).get('width', 0)), median, O.buffer(ring['outer'] + 2.4) if RING else Polygon()] + [r['g'].buffer(6.5) for r in roads if r['deck']] + ([RAILKEEP] if 'rail' in Z else [])); shapely.prepare(keepout)
 for p, b in sorted(feet, key=lambda f: -f[0].area):
+    if 'stadium' in Z and p.centroid.distance(Point(Z['stadium'])) < 80 and not p.interiors: continue   # nothing is built on the playing field
+    if 'stadium' in Z and p.area > 5000 and any(Polygon(p.exterior).contains(Point(q)) for q in (Z['stadium'], Z['arena'])): HALLS.append(p); continue   # open ground and sports hall, see bake_statue.py
     q = regular(p); a0 = q.area
     if 'rail' in Z and RAILKEEP.contains(q.representative_point()): continue
     if q.intersects(keepout): q = max(polys(q.difference(keepout), 0) or [Polygon()], key=lambda v: v.area)
@@ -446,6 +449,7 @@ wires = []
 if 'rail' in Z: RAIL2()
 if 'bus' in Z: BUS2()
 if TEMPLES or TANKS: TEMPLE2()
+if 'stadium' in Z: STADIUM()
 def along(g, step, start=0):
     s = start
     while s < g.length:
