@@ -453,9 +453,11 @@ if not CITY:
     for a in np.arange(.5, 2 * math.pi, math.pi / 2): put('palm', math.sin(a) * 5.0, math.cos(a) * 5.0, .15, a, .62)
     put('mast', 2.9, -3.4, .15, 0); extra.append(O.buffer(ring['island']))
 if 'steel' in Z: STEEL2()
+if 'ghat' in Z: j_ = [np.array(q, float) for q in Z['ghat']['jhula']]; u_ = (j_[1] - j_[0]) / math.dist(*j_); j_ = LineString([j_[0] - u_ * 15, j_[1] + u_ * 15]).buffer(4.5, cap_style='flat'); claim(j_); extra.append(j_)   # no board and no pole before the footbridge
 exec(compile((HERE / 'bake_city.py').read_text(), 'bake_city.py', 'exec')) if CITY else None                    # crossings, signals, the clock, the skywalk, name boards
 soil = WIDE.difference(water)
-if 'river' in Z: ISLANDS(); RIVER1(); soil = soil.difference(unary_union([Polygon(i) for p in polys(asphalt) for i in p.interiors if any(Polygon(i).buffer(2).contains(Point(q[:2])) for q in Z.get('rounds', []))]))
+if 'ghat' in Z: exec(compile((HERE / 'bake_ghat.py').read_text(), 'bake_ghat.py', 'exec')); GHAT0()
+if 'river' in Z: ISLANDS(); RIVER1(); 'ghat' in Z and GHAT1(); soil = soil.difference(unary_union([Polygon(i) for p in polys(asphalt) for i in p.interiors if any(Polygon(i).buffer(2).contains(Point(q[:2])) for q in Z.get('rounds', []))]))
 if 'rail' in Z: soil = soil.difference(unary_union([OUTER_, CORR] + PLATS))
 for i in range(-1, NC + 1):
     for j in range(-1, NC + 1):
@@ -530,6 +532,7 @@ for ri, r in enumerate(ground):
                 e = shapely.shortest_line(Point(ok), hh['g']).coords[-1]; wire((ok[0], 6.9, ok[1]), (e[0], min(hh['top'] - .6, 5.2), e[1]), .3)
         last = (ok, ax)
 if 'river' in Z: claim(SPAN); RIVER2()
+if 'ghat' in Z: GHAT2()
 SPOT = []
 for ri, r in enumerate(ground):                                              # trees and things beside the roads
     if r['ring'] or not r['g'].intersects(AREA): continue

@@ -29,6 +29,7 @@ func _physics_process(dt: float) -> void:
 		if to.length() < (4.0 if r else 1.0): print("reached ", way.pop_front(), " at height %.2f t=%.0f" % [g.me().y, t]); return
 		if r: var k := r.to_local(way[0]); var b := atan2(k.x, k.z); r.steer = clampf(b * 2.0, -1, 1); r.throttle = 0.7 if r.speed < 8.0 - absf(b) * 5.0 else 0.0; r.brake = 0.0; low = minf(low, r.position.y); high = maxf(high, r.position.y)
 		if r and absf(r.speed) < 0.3 and frames % 240 == 0: print("stands at ", r.position, near(r))
+		if not r and frames % 240 == 0 and g.me_walk.velocity.length() < 0.3: for i in g.me_walk.get_slide_collision_count(): var c: KinematicCollision3D = g.me_walk.get_slide_collision(i); print("held at ", c.get_position(), " normal ", c.get_normal().snapped(Vector3.ONE * 0.01), " ", c.get_collider_shape().shape.get_class(), " ", c.get_collider_shape().global_position)
 		if not r: g.cam_yaw = atan2(to.x, to.z) + PI; g.hud.stick = Vector2(0, -0.8); g.look_idle = 0.0
 	elif r:
 		if g.test.has("work") and g.extra.run.is_empty() and g.job.is_empty():     # --work=parcel or lap

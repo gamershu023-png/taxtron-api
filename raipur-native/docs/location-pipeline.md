@@ -90,6 +90,10 @@ A zone with a `river` block runs `bake_river.py`. The outline of the river and t
 - `walk`: stretches of the bank `[[x, z], [x, z]]` with railing, lamps, benches and paving. `gaps`: openings in it, wide enough to drive down. `steps`: `[x, z, width]`, stone steps to the sand. `cricket`: wickets on the sand.
 - `rounds`: `[x, z, piece]`, small roundabouts of the map, with kerb, garden and a lamp or flag mast in the middle.
 
+## A ghat with a hanging footbridge
+
+`ghat` (needs `river`): `bank`, `garden`: two points on the river's edge; the bake follows the mapped edge between them. `jhula`: both ends of the footbridge. `bake_ghat.py` sets flights of steps side by side with low walls between, pavilions, umbrellas, sellers, boats where the water is deep enough, floating lamps, people on the steps (with their height) and a garden. `river.span` is the smallest outline of a road bridge that counts (default 300 m, lower it for a narrow river). Test the footbridge with `--drive=walk --way=...`.
+
 ## District towns (all 33 districts)
 
 `district.py` writes the entry of the main crossing of each district town by itself. Raipur, Bhilai and Durg are made by hand and only get their ways out. Towns in `BYHAND` (Bilaspur) began here and are now made by hand, so their entry is not written again.

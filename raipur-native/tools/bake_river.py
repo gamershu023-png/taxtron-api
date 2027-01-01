@@ -3,7 +3,7 @@ RV = Z['river']; RR = random.Random(61); DEEP, BANK, LEVEL = RV.get('deep', 4.4)
 def RIVER0(): # before the houses: what is river, what is bridge
     global RIVER, SPAN, water
     RIVER = unary_union([p for r in table('water') if (r.get('class') or '') in ('river', 'water') or r.get('subtype') == 'river' for p in polys(loc(r['geometry'])) if p.area > 2e4]).intersection(WIDE); RIVER = max(polys(RIVER.buffer(-12).buffer(24).buffer(-12)), key=lambda p: p.area)
-    SPAN = unary_union([asphalt, median]).buffer(2.2).buffer(min(3, Z.get('close', 5))).buffer(-min(3, Z.get('close', 5))).intersection(RIVER); SPAN = unary_union([p for p in polys(SPAN) if p.length > 300]); water = unary_union([water.difference(RIVER.buffer(3)), RIVER.difference(SPAN)]); shapely.prepare(RIVER)
+    SPAN = unary_union([asphalt, median]).buffer(2.2).buffer(min(3, Z.get('close', 5))).buffer(-min(3, Z.get('close', 5))).intersection(RIVER); SPAN = unary_union([p for p in polys(SPAN) if p.length > RV.get('span', 300)]); water = unary_union([water.difference(RIVER.buffer(3)), RIVER.difference(SPAN)]); shapely.prepare(RIVER)
 _n = np.random.default_rng(9).random((64, 64)); _n = sum(gaussian_filter(_n, s, mode='wrap') * s for s in (1.2, 3)); _n = (_n - _n.mean()) / _n.std()
 def lump(x, z, c): u, v = x / c, z / c; i, j = math.floor(u), math.floor(v); a, b = u - i, v - j; a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b); g = lambda p, q: _n[q % 64, p % 64]; return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b
 def streams(): # two shallow streams that part and meet again between the sand banks; they follow the middle line of the river

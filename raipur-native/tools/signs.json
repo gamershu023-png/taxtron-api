@@ -3319,6 +3319,63 @@
 "fg": "#ffffff",
 "board": 1
 }
+],
+"mahadev": [
+{
+"en": "Mahadev Ghat",
+"hi": "महादेव घाट",
+"at": [
+14,
+-20
+],
+"bg": "#a8401c",
+"fg": "#fff1b8",
+"board": 1
+},
+{
+"en": "Laxman Jhula",
+"hi": "लक्ष्मण झूला",
+"at": [
+60,
+46
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Shree Hatkeshwar Nath Mandir",
+"hi": "श्री हटकेश्वर नाथ मंदिर",
+"at": [
+176,
+70
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8",
+"board": 1
+},
+{
+"en": "Mahadev Ghat Chowk",
+"hi": "महादेव घाट चौक",
+"at": [
+235,
+-300
+],
+"bg": "#1c5e2e",
+"fg": "#fff6d8",
+"board": 1
+},
+{
+"en": "Kharun River",
+"hi": "खारुन नदी",
+"at": [
+-36,
+-84
+],
+"bg": "#0f6b66",
+"fg": "#ffffff",
+"board": 1
+}
 ]
 }
 }
