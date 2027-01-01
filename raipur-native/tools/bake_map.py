@@ -121,7 +121,7 @@ water = unary_union([p for r in table('water') for p in polys(loc(r['geometry'])
 water = unary_union(polys(water.buffer(-2).buffer(2), 200) or [Polygon()])
 if 'statue' in Z: exec(compile((HERE / 'bake_statue.py').read_text(), 'bake_statue.py', 'exec')); ISLE()
 if 'river' in Z: exec(compile((HERE / 'bake_river.py').read_text(), 'bake_river.py', 'exec')); RIVER0()
-green = unary_union([p for r in table('land_use') for p in polys(loc(r['geometry'])) if r['class'] in ('park', 'grass', 'garden', 'recreation_ground', 'pitch') and p.area < 1e6 and p.intersects(WIDE)] or [Polygon()]).difference(asphalt.buffer(2.3))
+green = unary_union([p for r in table('land_use') for p in polys(loc(r['geometry'])) if r['class'] in ('park', 'grass', 'garden', 'recreation_ground', 'pitch') and p.area < 1e6 and p.intersects(WIDE)] + [Polygon(p) for p in Z.get('lawns', [])] or [Polygon()]).difference(asphalt.buffer(2.3))
 
 # ================================================================= houses
 def regular(p):
@@ -517,7 +517,7 @@ for ri, r in enumerate(ground):
         for off in (.75, 1.2, 1.9, 2.6, 3.4):
             for ds in (0, 2.5, -2.5, 5):
                 q = p + t * ds + nr * sd * (r['w'] / 2 + off)
-                if AREA.contains(Point(q)) and free(Point(q).buffer(.3)): ok = q; break
+                if AREA.contains(Point(q)) and free(Point(q).buffer(.3)) and not any(math.dist(q, c[:2]) < c[2] for c in Z.get('nopole', [])): ok = q; break
             if ok is not None: break
         if ok is None: last = None; continue
         claim(Point(ok).buffer(.4)); yaw = math.atan2(t[0], t[1]); poles.append(ok); put('pole', *ok, 0, yaw); y = .15 if foot.intersects(Point(ok)) else 0

@@ -1,16 +1,24 @@
 # Part of bake_map.py (read in its scope) for a place with flyovers one can drive on. Course, ends and which one lies on top come from the map (is_bridge, level);
-# heights, piers, walls and lamps are estimates. A flyover's height is a function of x or z: fly = [{cls, axis, prof [[x or z, height]...], w}].
+# heights, piers, walls and lamps are estimates. A flyover's height is a function of x, of z, or (axis s, for one that bends) of the metres from its start: fly = [{cls, axis, prof [[x, z or metres, height]...], w, all}].
 FLYS = [dict(f, n=i, L=[]) for i, f in enumerate(Z['fly'])]
 for f in FLYS: # height along the axis, with soft bends
     a, b = np.array(f['prof'], float).T; t = np.arange(a[0], a[-1] + .5, 1.); y = np.interp(t, a, b); k = np.hanning(63); k /= k.sum(); y = np.convolve(np.pad(y, 31, mode='edge'), k, 'valid'); w_ = np.clip(np.minimum(t - t[0], t[-1] - t) / 12, 0, 1); f['t'], f['y'] = t, y * w_ * w_ * (3 - 2 * w_) + .03
-def FY(f, x, z): return float(np.interp(x if f['axis'] == 'x' else z, f['t'], f['y']))
+def FT(f, x, z): return x if f['axis'] == 'x' else z if f['axis'] == 'z' else f['L'][0]['g'].project(Point(x, z))
+def FY(f, x, z): return float(np.interp(FT(f, x, z), f['t'], f['y']))
+def ACROSS(f, t): # the line across a flyover at one place
+    if f['axis'] == 'x': return LineString([(t, -900), (t, 900)])
+    if f['axis'] == 'z': return LineString([(-900, t), (900, t)])
+    g = f['L'][0]['g']; a, b, c = (np.array(g.interpolate(max(0, min(g.length, t + e))).coords[0]) for e in (-1, 1, 0)); d = (b - a) / np.linalg.norm(b - a); n = np.array([d[1], -d[0]]) * 12; return LineString([c - n, c + n])
+def REACHOF(f, a, b): # the ground between two places of the course
+    if f['axis'] == 's': return substring(f['L'][0]['g'], max(0, a), max(0, b)).buffer(f['w'] / 2 + 3, cap_style='flat')
+    return box(a, -900, b, 900) if f['axis'] == 'x' else box(-900, a, 900, b)
 def FLY0(rows): # cuts every bridge of the map into its ground part and its raised part
     out = []
     for s in rows:
         br = [(f['between'] or (0, 1)) for f in s['road_flags'] or [] if 'is_bridge' in (f['values'] or [])]; f = next((f for f in FLYS if f['cls'] == s['class']), None)
         if s['subtype'] != 'road' or not br: out.append(s); continue
         s = dict(s, road_flags=[q for q in s['road_flags'] if 'is_bridge' not in (q['values'] or [])])
-        g = shapely.from_wkb(s['geometry']); a, b = br[0]; h = loc(shapely.to_wkb(substring(g, a, b, True)))
+        g = shapely.from_wkb(s['geometry']); a, b = (f or {}).get('all') or br[0]; h = loc(shapely.to_wkb(substring(g, a, b, True)))
         if f is None or h.length < 50 or not h.intersects(AREA.buffer(-60)): out.append(s); continue
         con = [(c['connector_id'], c['at']) for c in s['connectors']]; K = lambda e: f"{s['id'][:8]}fly{e}"
         for u, v, up in ((0, a, 0), (a, b, 1), (b, 1, 0)):
@@ -22,9 +30,9 @@ def FLY0(rows): # cuts every bridge of the map into its ground part and its rais
 def FLY1(): # the ground the ramps need
     global FLYP, LOWP, asphalt, lane, main
     for f in FLYS:
-        p = unary_union([l['g'].buffer(f['w'] / 2 + .75, cap_style='flat') for l in f['L']]); p = p.buffer(4).buffer(-4) if len(f['L']) > 1 else p; c = [q for q in (box(f['t'][0], -900, f['t'][-1], 900) if f['axis'] == 'x' else box(-900, f['t'][0], 900, f['t'][-1]),)][0]; f['P'] = max(polys(p.intersection(c)), key=lambda q: q.area)
+        p = unary_union([l['g'].buffer(f['w'] / 2 + .75, cap_style='flat') for l in f['L']]); p = p.buffer(4).buffer(-4) if len(f['L']) > 1 else p; c = REACHOF(f, f['t'][0], f['t'][-1]); f['P'] = max(polys(p.intersection(c)), key=lambda q: q.area)
         on = f['t'][f['y'] < f.get('wall', 5.0)]; mid = (f['t'][0] + f['t'][-1]) / 2; lo, hi = on[on < mid].max(), on[on > mid].min(); f['lo'], f['hi'] = lo, hi
-        f['R'] = f['P'].difference(box(lo, -900, hi, 900) if f['axis'] == 'x' else box(-900, lo, 900, hi))
+        f['R'] = f['P'].difference(REACHOF(f, lo, hi))
     FLYP = unary_union([f['P'] for f in FLYS]); LOWP = unary_union([f['R'] for f in FLYS])
     for r in ground:
         x = r['g'].intersection(LOWP.buffer(-1))
@@ -51,28 +59,28 @@ def FLY2():
     global LIT; LIT = globals().get('LIT', []); R = random.Random(91); C, DK, PAL = hx('c4bdaf'), hx('a8a195'), [hx('d9a514'), hx('1f1f1f')]; ga = asphalt.buffer(.9); rails_ = globals().get('OUTER_', Polygon())
     B = lambda p, yaw, w, d, h, y=0: BLOCKS.append([round(float(p[0]), 2), round(float(p[1]), 2), round(float(yaw), 4), round(float(w), 2), round(float(d), 2), round(float(h), 2), round(float(y), 2)])
     for f in FLYS:
-        P, Y = f['P'], lambda x, z, f=f: FY(f, x, z); k = 0 if f['axis'] == 'x' else 1; deep = f.get('deep', 1.3); up = P.difference(f['R']); SHEET(gm, P, Y, hx('9a9288'), 14, 5); SHEET(shell, up, lambda x, z: Y(x, z) - deep, DK, 2, 6, False)
+        P, Y = f['P'], lambda x, z, f=f: FY(f, x, z); deep = f.get('deep', 1.3); up = P.difference(f['R']); SHEET(gm, P, Y, hx('9a9288'), 14, 5); SHEET(shell, up, lambda x, z: Y(x, z) - deep, DK, 2, 6, False)
         r = shapely.geometry.polygon.orient(P, 1).exterior; n = int(r.length / 3); pts = [np.array(r.interpolate(i * r.length / n).coords[0]) for i in range(n)] + [np.array(r.coords[0])]
         for i, (a, b) in enumerate(zip(pts, pts[1:])):
             d = b - a; L = np.linalg.norm(d)
-            if L < .3 or abs(d[k]) < .6 * L: continue                            # the open ends
+            if L < .3 or abs(FT(f, *b) - FT(f, *a)) < .6 * L * (.8 if f['axis'] == 's' else 1): continue                            # the open ends
             o = np.array([d[1], -d[0]]) / L; m_ = (a + b) / 2; y = Y(*m_); yaw = math.atan2(d[0], d[1]); s0, s1 = a - o * .16, b - o * .16
             BAR(shell, s0, s1, .3, lambda x, z: Y(x, z) - .1, lambda x, z: Y(x, z) + .85, PAL[i % 2] if y < 2.2 else hx('d6cfc0'), 0); BAR(shell, s0, s1, .07, lambda x, z: Y(x, z) + 1.12, lambda x, z: Y(x, z) + 1.2, hx('8d979d'), 7)
             QUAD(shell, (a[0], Y(*a) + 1.2, a[1]), (a[0] - o[0] * .08, Y(*a) + 1.2, a[1] - o[1] * .08), (a[0] - o[0] * .08, Y(*a) + .8, a[1] - o[1] * .08), (a[0], Y(*a) + .8, a[1]), hx('8d979d'), 7, True)
             if y > 1: B(m_ - o * .16, yaw, .3, L + .1, 1.25, y - .1)
             else: B(m_ - o * .16, yaw, .3, L + .1, 1.0 + y, 0)
-            c = m_[k]; wall_ = c < f['lo'] or c > f['hi']; V = lambda p, y: (p[0], y, p[1]); lowy = (lambda x, z: 0.) if wall_ else (lambda x, z: Y(x, z) - deep)
+            c = FT(f, *m_); wall_ = c < f['lo'] or c > f['hi']; V = lambda p, y: (p[0], y, p[1]); lowy = (lambda x, z: 0.) if wall_ else (lambda x, z: Y(x, z) - deep)
             QUAD(shell, V(a, lowy(*a)), V(b, lowy(*b)), V(b, Y(*b) - .1), V(a, Y(*a) - .1), (C if (i // 2) % 2 else C * .94) if wall_ else DK, 2 if wall_ else 0)
             QUAD(shell, V(a + o * .06, max(.05, Y(*a) - .42)), V(b + o * .06, max(.05, Y(*b) - .42)), V(b + o * .06, Y(*b) - .1), V(a + o * .06, Y(*a) - .1), hx('c9783f') if f.get('band') else hx('e2dccf'), 0, True)
             if wall_ and y > 1.2: B(m_ - o * .3, yaw, .5, L + .1, max(.2, y - .3), 0)
         mid = unary_union([l['g'] for l in f['L']]); c2 = f['L'][0]['g']
         for lim in (f['lo'], f['hi']):                                           # the wall across where the earth ends
-            l = LineString([(lim, -900), (lim, 900)] if k == 0 else [(-900, lim), (900, lim)]).intersection(P)
+            l = ACROSS(f, lim).intersection(P)
             for q in lines(l): a, b = np.array(q.coords[0]), np.array(q.coords[-1]); QUAD(shell, (a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], Y(*b) - .1, b[1]), (a[0], Y(*a) - .1, a[1]), C, 2, True); m_ = (a + b) / 2; B(m_, math.atan2(*(b - a)), .5, math.dist(a, b), Y(*m_) - .4, 0)
         t = f['lo'] + 13; last = f['lo']; np_ = 0
         while t < f['hi'] - 8:                                                   # piers, moved a little where a road or a track is in the way
             for dt in (0, 3, -3, 6, -6, 9, -9, 12):
-                l = lines(LineString([(t + dt, -900), (t + dt, 900)] if k == 0 else [(-900, t + dt), (900, t + dt)]).intersection(P))
+                l = lines(ACROSS(f, t + dt).intersection(P))
                 if not l: continue
                 a, b = np.array(l[0].coords[0]), np.array(l[0].coords[-1]); W = math.dist(a, b); ax = (b - a) / W; c = (a + b) / 2; col = quadbox(c, ax, min(2.6, W * .3) if W < 12 else 5.5, 1.7)
                 if col.intersects(ga) or col.buffer(.8).intersects(rails_) or t + dt - last < 9 or any(g is not f and col.intersects(g['P'].buffer(.5)) for g in FLYS): continue

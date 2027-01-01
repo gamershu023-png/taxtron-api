@@ -69,7 +69,7 @@ func lap() -> void:
 	var l := 0.0; for i in range(1, pts.size()): l += minf(game.way_len(pts[i - 1].p, pts[i].p), 1500.0)
 	var k: String = game.ride.kind; run = {"kind": "lap", "pts": pts, "i": 0, "t": 0.0, "who": [], "veh": k, "par": l / PACE[k], "len": l}; game.path_t = 0.0
 	game.hud.say("चक्कर: %.1f किलोमीटर" % (l / 1000.0), "रोशनी से होकर निकलो, समय वहीं से शुरू", 4.0)
-	var f := ghost_file(k); if FileAccess.file_exists(f): var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(f)); if d is Dictionary and absf(float(d.get("len", 0)) - l) < 1.0: run.old = d.p
+	var f := ghost_file(k); if FileAccess.file_exists(f): var d: Variant = game.read(f); if d is Dictionary and d.get("p") is Array and absf(num(d.get("len")) - l) < 1.0: run.old = d.p
 func ghost_file(k: String) -> String: return "user://ghost_%s_%s.json" % [World.place, k]
 static func clock(t: float) -> String: return "%d:%04.1f" % [int(t / 60.0), fmod(t, 60.0)]
 func step(dt: float) -> void:
@@ -150,5 +150,14 @@ func fit(r: Ride) -> void:
 # ------------------------------------------------------------------ saving
 func pack() -> Dictionary: return {"up": up, "best": best, "day": day, "goals": goals, "streak": streak}
 func unpack(d: Dictionary) -> void:
-	up = d.get("up", {}); best = d.get("best", {}); day = int(d.get("day", 0)); streak = int(d.get("streak", 0)); goals = d.get("goals", []).filter(func(g): return g is Dictionary and GOALS.has(g.get("k", ""))); new_day()
+	var u: Variant = d.get("up"); var b: Variant = d.get("best"); var g0: Variant = d.get("goals"); up = {}; best = {}; goals = []; day = int(num(d.get("day"))); streak = int(num(d.get("streak")))
+	if u is Dictionary:
+		for k in COST:
+			if not u.get(k) is Dictionary: continue
+			up[k] = {}; for p in PARTS: if num(u[k].get(p)) > 0.0: up[k][p] = clampi(int(num(u[k][p])), 0, 3)
+			if num(u[k].get("col")) > 0.0: up[k].col = clampi(int(num(u[k].col)), 0, COLS.size() - 1)
+	if b is Dictionary: for k in b: if num(b[k]) > 0.0: best[k] = num(b[k])
+	if g0 is Array: goals = g0.filter(func(g): return g is Dictionary and GOALS.has(g.get("k", "")) and (g.get("n") is float or g.get("n") is int) and (g.get("of") is float or g.get("of") is int))
+	new_day()
+static func num(v: Variant) -> float: return float(v) if (v is float or v is int) and is_finite(v) else 0.0 # a saved number, 0 when it is something else
 func wants(k: String) -> bool: return goals.any(func(g): return g.k == k and g.n < g.of)

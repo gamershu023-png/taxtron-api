@@ -11,7 +11,7 @@ static func tidy(s: String) -> String: # "abcd efgh-jkmn" -> "ABCD-EFGH-JKMN", o
 		elif not c in " -": return ""
 	return "%s-%s-%s" % [o.substr(0, 4), o.substr(4, 4), o.substr(8, 4)] if o.length() == 12 else ""
 func ask(o: Dictionary) -> Dictionary: # the answer, or {"no": why}
-	var h := HTTPRequest.new(); h.timeout = 20.0; h.process_mode = Node.PROCESS_MODE_ALWAYS; add_child(h); var e := h.request(game.test.get("api", URL), ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(o)); if e != OK: h.queue_free(); return {"no": "NET"}
+	var h := HTTPRequest.new(); h.timeout = 20.0; h.max_redirects = 0; h.body_size_limit = 20000; h.process_mode = Node.PROCESS_MODE_ALWAYS; add_child(h); var e := h.request(game.test.get("api", URL), ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(o)); if e != OK: h.queue_free(); return {"no": "NET"}
 	var r: Array = await h.request_completed; h.queue_free(); if r[0] != HTTPRequest.RESULT_SUCCESS: return {"no": "NET"}
 	var j: Variant = JSON.parse_string(r[3].get_string_from_utf8()) if r[3].size() < 20000 else null; if r[1] == 200 and j is Dictionary: return j
 	return {"no": str(j.get("code", "NET")) if j is Dictionary else "NET"}
@@ -29,8 +29,18 @@ func state() -> Dictionary:
 			if l > 0: d[PART[p]][k] = l
 			else: d[PART[p]].erase(k)
 	d.own = own; d.cols = cols; return d
+static func neat(d: Dictionary) -> Dictionary: # the same with every field of the right kind; what this game doesn't know stays
+	var o := d.duplicate(true); o.c = clampf(Extra.num(d.get("c")), 0.0, 1e7); o.g = "f" if str(d.get("g")) == "f" else "m"; o.own = d.own.filter(func(k): return k is String) if d.get("own") is Array else []
+	for f in ["cols", "ups", "br", "so"]:
+		if not d.has(f): continue
+		o[f] = {}; if not d[f] is Dictionary: continue
+		for k in d[f]:
+			var v: Variant = d[f][k]
+			if f == "cols" and v is String: o[f][k] = v
+			elif f != "cols" and Extra.num(v) > 0.0: o[f][k] = clampi(int(Extra.num(v)), 0, 3)
+	return o
 func take(d: Dictionary) -> void: # the online copy becomes this phone's game
-	doc = d; game.money = float(d.get("c", 0)); game.shown_money = game.money; game.hero = "sukwaro" if d.get("g") == "f" else "budhru"; var cols: Dictionary = d.get("cols", {}); var own: Array = ["auto"]; var up := {}
+	d = neat(d); doc = d; game.money = clampf(Extra.num(d.get("c")), 0.0, 1e7); game.shown_money = game.money; game.hero = "sukwaro" if d.get("g") == "f" else "budhru"; var cols: Dictionary = d.get("cols", {}); var own: Array = ["auto"]; var up := {}
 	for k in ["scooter", "bike", "car"]:
 		if k in d.get("own", []) and (k != "car" or cols.has("car")): own.append(k)
 	for k in own:
@@ -59,4 +69,4 @@ func push() -> void: # only after the player has turned it on, and only when som
 	elif r.get("no") == "NO_SAVE": code = ""; game.save_game()
 func _process(dt: float) -> void: t += dt; if t > 40.0: t = 0.0; push()
 func pack() -> Dictionary: return {"code": code, "doc": doc, "sent": sent}
-func unpack(d: Dictionary) -> void: code = tidy(str(d.get("code", ""))); doc = d.get("doc", {}); sent = str(d.get("sent", ""))
+func unpack(d: Dictionary) -> void: code = tidy(str(d.get("code", ""))); doc = neat(d.doc) if d.get("doc") is Dictionary and d.doc.size() else {}; sent = str(d.get("sent", ""))

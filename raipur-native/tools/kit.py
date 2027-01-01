@@ -277,8 +277,8 @@ for k in range(4): m.box((0, .04 + .08 * k, 0), (.225, .075, .11), R_.choice(['a
 m.box((.17, .30, .05), (.1, .5, .035), 'd9b980', 'wood', 0, rotm(.06, 0, .22)); m.tube([(.115, .53, .035), (.05, .82, .02)], .016, 6, '2b2a29'); m.lathe([(0, 0), (.025, .007), (.035, .035), (.025, .062), (0, .07)], 8, (-.5, 0, .7), 'c7d23a'); piece('wickets', m)
 
 if __name__ == '__main__':
-    import kit_bus, kit_works, kit_city, kit_farm, kit_ghat, kit_lake, kit_living, kit_props, kit_rail, kit_statue, kit_steel, kit_temple            # trees, vehicles, animals; scanned props
-    kit_city.build(piece, K); kit_lake.build(piece, K); kit_rail.build(piece, K); kit_temple.build(piece, K); kit_steel.build(piece, K); kit_works.build(piece, K); kit_ghat.build(piece, K); kit_bus.build(piece, K); kit_living.build(piece, K); kit_farm.build(piece, K); kit_props.build(piece, K, Path(sys.argv[1])); kit_statue.build(piece, K, Path(sys.argv[1]))
+    import kit_bus, kit_works, kit_city, kit_djn, kit_farm, kit_ghat, kit_lake, kit_living, kit_props, kit_rail, kit_statue, kit_steel, kit_temple            # trees, vehicles, animals; scanned props
+    kit_city.build(piece, K); kit_lake.build(piece, K); kit_rail.build(piece, K); kit_djn.build(piece, K); kit_temple.build(piece, K); kit_steel.build(piece, K); kit_works.build(piece, K); kit_ghat.build(piece, K); kit_bus.build(piece, K); kit_living.build(piece, K); kit_farm.build(piece, K); kit_props.build(piece, K, Path(sys.argv[1])); kit_statue.build(piece, K, Path(sys.argv[1]))
     only = sys.argv[2:]; OUT.mkdir(parents=True, exist_ok=True); blob = bytearray(); index = {}
     for name, cell in dict(cow=.1, dog=.08, bike=.075, scooter=.085, thela_fruit=.1, thela_veg=.1, stall_a=.14, stall_b=.14, stall_c=.14, transformer=.12).items():   # light copies for farther than about 40 m
         l = K[name]['lods']

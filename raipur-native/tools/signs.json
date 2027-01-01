@@ -1,8 +1,8 @@
 {
 "real": [
 {
-"en": "Thakur Bakery & Cake Shop",
-"hi": "ठाकुर बेकरी",
+"en": "Karma Bakery",
+"hi": "करमा बेकरी",
 "at": [
 -34,
 16
@@ -11,8 +11,8 @@
 "fg": "#fff3d6"
 },
 {
-"en": "Apollo Pharmacy",
-"hi": "दवा दुकान",
+"en": "Pipar Medical Store",
+"hi": "पीपर मेडिकल स्टोर",
 "at": [
 16,
 17
@@ -21,8 +21,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Sai Mandir Pooja Samagri",
-"hi": "साईं पूजा सामग्री",
+"en": "Gendaphool Pooja Samagri",
+"hi": "गेंदाफूल पूजा सामग्री",
 "at": [
 38,
 16
@@ -32,8 +32,8 @@
 "made": 1
 },
 {
-"en": "Lal Ji Coffee House",
-"hi": "लाल जी कॉफी हाउस",
+"en": "Panthi Cafe",
+"hi": "पंथी कैफे",
 "at": [
 -25,
 39
@@ -42,8 +42,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Bhagwati Thali Restaurant",
-"hi": "भगवती थाली",
+"en": "Mandar Restaurant",
+"hi": "मांदर भोजनालय",
 "at": [
 -21,
 30
@@ -52,8 +52,8 @@
 "fg": "#ffe98a"
 },
 {
-"en": "Chhattisgarh PSC Academy",
-"hi": "छत्तीसगढ़ PSC एकेडमी",
+"en": "Kosa Academy",
+"hi": "कोसा एकेडमी",
 "at": [
 -46,
 31
@@ -62,8 +62,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Sharma Bhojanalay",
-"hi": "शर्मा भोजनालय",
+"en": "Bansuri Restaurant",
+"hi": "बाँसुरी भोजनालय",
 "at": [
 -60,
 25
@@ -72,8 +72,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Mewad Juice Center",
-"hi": "मेवाड़ जूस सेंटर",
+"en": "Sonha Juice & Kulfi",
+"hi": "सोनहा जूस कुल्फी",
 "at": [
 -60,
 18
@@ -82,8 +82,8 @@
 "fg": "#fff6c2"
 },
 {
-"en": "New Medical Stores",
-"hi": "न्यू मेडिकल स्टोर्स",
+"en": "Mandar Medical Store",
+"hi": "मांदर मेडिकल स्टोर",
 "at": [
 -75,
 11
@@ -92,8 +92,8 @@
 "fg": "#c01818"
 },
 {
-"en": "Sagar Jewellers",
-"hi": "सागर ज्वेलर्स",
+"en": "Amraiya Jewellers",
+"hi": "अमरैया ज्वेलर्स",
 "at": [
 -85,
 -1
@@ -102,8 +102,8 @@
 "fg": "#f4cf6b"
 },
 {
-"en": "Raj Blue Heaven Salon",
-"hi": "राज ब्लू हेवन सैलून",
+"en": "Sanjha Salon",
+"hi": "संझा सैलून",
 "at": [
 -86,
 -2
@@ -112,8 +112,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Indian Overseas Bank",
-"hi": "इंडियन ओवरसीज़ बैंक",
+"en": "Bihaniya Gramin Bank",
+"hi": "बिहनिया ग्रामीण बैंक",
 "at": [
 -27,
 106
@@ -122,8 +122,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "The Success Academy",
-"hi": "द सक्सेस एकेडमी",
+"en": "Tendu Academy",
+"hi": "तेंदू एकेडमी",
 "at": [
 -38,
 117
@@ -132,8 +132,8 @@
 "fg": "#16254d"
 },
 {
-"en": "Dr Lal PathLabs",
-"hi": "पैथोलॉजी जाँच",
+"en": "Dhanha Path Lab",
+"hi": "धनहा जाँच केंद्र",
 "at": [
 -6,
 -93
@@ -142,8 +142,8 @@
 "fg": "#1d3f8a"
 },
 {
-"en": "Fitcross Gym",
-"hi": "फिटक्रॉस जिम",
+"en": "Parsa Gym",
+"hi": "परसा जिम",
 "at": [
 -8,
 -86
@@ -152,8 +152,8 @@
 "fg": "#ffb31a"
 },
 {
-"en": "Bikaner Sweets",
-"hi": "बीकानेर",
+"en": "Maina Sweets",
+"hi": "मैना मिष्ठान",
 "at": [
 -18,
 -20
@@ -162,8 +162,8 @@
 "fg": "#ffe27a"
 },
 {
-"en": "Indian Bank",
-"hi": "इंडियन बैंक",
+"en": "Sanjha Gramin Bank",
+"hi": "संझा ग्रामीण बैंक",
 "at": [
 -22,
 -24
@@ -241,7 +241,7 @@
 ],
 [
 "फोटो कॉपी",
-"Xerox & Online Work",
+"Photocopy & Online Work",
 "#0c7c59",
 "#ffffff"
 ],
@@ -363,8 +363,8 @@
 "zones": {
 "ghadi": [
 {
-"en": "Amritsar Haveli",
-"hi": "अमृतसर हवेली",
+"en": "Gendaphool Restaurant",
+"hi": "गेंदाफूल भोजनालय",
 "at": [
 -185,
 -69.1
@@ -373,8 +373,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Amritsari Chhole Bhature",
-"hi": "अमृतसरी छोले भटूरे",
+"en": "Chandaini Restaurant",
+"hi": "चंदैनी भोजनालय",
 "at": [
 29,
 42.9
@@ -383,8 +383,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "De Madras Cafe",
-"hi": "दे मद्रास कैफे",
+"en": "Sua Cafe",
+"hi": "सुआ कैफे",
 "at": [
 37,
 219.9
@@ -393,8 +393,8 @@
 "fg": "#fff6c2"
 },
 {
-"en": "Indian Coffee House",
-"hi": "इंडियन कॉफी हाउस",
+"en": "Dadariya Cafe",
+"hi": "ददरिया कैफे",
 "at": [
 -151,
 -131.1
@@ -403,8 +403,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Tripti Sweets & Restaurant",
-"hi": "तृप्ति स्वीट्स",
+"en": "Karma Sweets",
+"hi": "करमा मिष्ठान",
 "at": [
 42,
 261.9
@@ -413,8 +413,8 @@
 "fg": "#fff8e0"
 },
 {
-"en": "Babulal Jewellers",
-"hi": "बाबूलाल ज्वेलर्स",
+"en": "Boir Jewellers",
+"hi": "बोईर ज्वेलर्स",
 "at": [
 32,
 259.9
@@ -423,8 +423,8 @@
 "fg": "#f2c75c"
 },
 {
-"en": "Hotel Mahendra",
-"hi": "होटल महेंद्रा",
+"en": "Bihaniya Hotel",
+"hi": "बिहनिया होटल",
 "at": [
 -151,
 -152.1
@@ -433,8 +433,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Shanti Diagnostic Center",
-"hi": "शांति डायग्नोस्टिक",
+"en": "Amraiya Path Lab",
+"hi": "अमरैया जाँच केंद्र",
 "at": [
 -128,
 -104.1
@@ -443,8 +443,8 @@
 "fg": "#1f5fa8"
 },
 {
-"en": "Modern Electronics",
-"hi": "मॉडर्न इलेक्ट्रॉनिक्स",
+"en": "Panthi Electronics",
+"hi": "पंथी इलेक्ट्रॉनिक्स",
 "at": [
 -248,
 -68.1
@@ -453,8 +453,8 @@
 "fg": "#ffcf33"
 },
 {
-"en": "Jai Medical",
-"hi": "जय मेडिकल",
+"en": "Bansuri Medical Store",
+"hi": "बाँसुरी मेडिकल स्टोर",
 "at": [
 -193,
 -77.1
@@ -463,8 +463,8 @@
 "fg": "#c01f2b"
 },
 {
-"en": "Trueyes Optical",
-"hi": "ट्रूआइज़ ऑप्टिकल",
+"en": "Pola Opticals",
+"hi": "पोला चश्मा घर",
 "at": [
 -158,
 -70.1
@@ -621,8 +621,8 @@
 ],
 "jaistambh": [
 {
-"en": "Hotel Girnar",
-"hi": "होटल गिरनार",
+"en": "Sanjha Hotel",
+"hi": "संझा होटल",
 "at": [
 -21.1,
 18.2
@@ -631,8 +631,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Poonam Sweets",
-"hi": "पूनम स्वीट्स",
+"en": "Panthi Sweets",
+"hi": "पंथी मिष्ठान",
 "at": [
 -32.1,
 -5.8
@@ -641,8 +641,8 @@
 "fg": "#fff8e0"
 },
 {
-"en": "Hotel Radhika",
-"hi": "होटल राधिका",
+"en": "Mahua Hotel",
+"hi": "महुआ होटल",
 "at": [
 -25.1,
 -10.8
@@ -651,8 +651,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "New Laxmi Telecom",
-"hi": "न्यू लक्ष्मी टेलीकॉम",
+"en": "Sua Electronics",
+"hi": "सुआ इलेक्ट्रॉनिक्स",
 "at": [
 24.9,
 46.2
@@ -661,8 +661,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Jaishree Electronics",
-"hi": "जयश्री इलेक्ट्रॉनिक्स",
+"en": "Dadariya Electronics",
+"hi": "ददरिया इलेक्ट्रॉनिक्स",
 "at": [
 -17.1,
 31.2
@@ -671,8 +671,8 @@
 "fg": "#ffcf33"
 },
 {
-"en": "Yes Sir Tailors",
-"hi": "यस सर टेलर्स",
+"en": "Pipar Tailors",
+"hi": "पीपर टेलर्स",
 "at": [
 -19.1,
 21.2
@@ -681,8 +681,8 @@
 "fg": "#123a7a"
 },
 {
-"en": "Mobile Gallery",
-"hi": "मोबाइल गैलरी",
+"en": "Dhanha Electronics",
+"hi": "धनहा इलेक्ट्रॉनिक्स",
 "at": [
 0.9,
 72.2
@@ -691,8 +691,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Delhi Fancy Stores",
-"hi": "दिल्ली फैंसी स्टोर्स",
+"en": "Maina Traders",
+"hi": "मैना ट्रेडर्स",
 "at": [
 47.9,
 113.2
@@ -701,8 +701,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Surana Sons",
-"hi": "सुराणा संस",
+"en": "Karma Traders",
+"hi": "करमा ट्रेडर्स",
 "at": [
 52.9,
 153.2
@@ -711,8 +711,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Ashoka's Men's Store",
-"hi": "अशोका मेंस स्टोर",
+"en": "Sarai Cloth House",
+"hi": "सरई वस्त्रालय",
 "at": [
 21.9,
 162.2
@@ -721,8 +721,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Lal Gift Centre",
-"hi": "लाल गिफ्ट सेंटर",
+"en": "Mandar Gift Centre",
+"hi": "मांदर गिफ्ट सेंटर",
 "at": [
 -38.1,
 185.2
@@ -731,8 +731,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Watch World",
-"hi": "वॉच वर्ल्ड",
+"en": "Parsa Watch House",
+"hi": "परसा घड़ी घर",
 "at": [
 57.9,
 195.2
@@ -741,8 +741,8 @@
 "fg": "#f2c75c"
 },
 {
-"en": "Veera Apparels",
-"hi": "वीरा अपैरल्स",
+"en": "Maina Cloth House",
+"hi": "मैना वस्त्रालय",
 "at": [
 58.9,
 200.2
@@ -751,8 +751,8 @@
 "fg": "#fff6c2"
 },
 {
-"en": "Madrasi Restaurant",
-"hi": "मद्रासी रेस्टोरेंट",
+"en": "Hareli Restaurant",
+"hi": "हरेली भोजनालय",
 "at": [
 47.9,
 215.2
@@ -761,8 +761,8 @@
 "fg": "#fff6c2"
 },
 {
-"en": "Raj Talkies",
-"hi": "राज टॉकीज",
+"en": "Purvai Talkies",
+"hi": "पुरवाई टॉकीज",
 "at": [
 182.8,
 -31.8
@@ -771,8 +771,8 @@
 "fg": "#ffd23f"
 },
 {
-"en": "Hotel Mayura",
-"hi": "होटल मयूरा",
+"en": "Parsa Hotel",
+"hi": "परसा होटल",
 "at": [
 154.8,
 -31.8
@@ -781,8 +781,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Manju Mamta Restaurant",
-"hi": "मंजू ममता रेस्टोरेंट",
+"en": "Teeja Restaurant",
+"hi": "तीजा भोजनालय",
 "at": [
 -186.2,
 -54.8
@@ -791,8 +791,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Mathuravasi Chat Center",
-"hi": "मथुरावासी चाट सेंटर",
+"en": "Pola Restaurant",
+"hi": "पोला भोजनालय",
 "at": [
 -189.2,
 65.2
@@ -801,8 +801,8 @@
 "fg": "#5a1f1b"
 },
 {
-"en": "Hotel Aditya",
-"hi": "होटल आदित्य",
+"en": "Kosa Hotel",
+"hi": "कोसा होटल",
 "at": [
 -8.2,
 -80.8
@@ -811,8 +811,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Hotel Satnam",
-"hi": "होटल सतनाम",
+"en": "Tendu Hotel",
+"hi": "तेंदू होटल",
 "at": [
 -165.2,
 13.2
@@ -821,8 +821,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Sanjay Camera Care",
-"hi": "संजय कैमरा केयर",
+"en": "Karma Camera Care",
+"hi": "करमा कैमरा केयर",
 "at": [
 -126.2,
 38.2
@@ -842,8 +842,8 @@
 "board": 1
 },
 {
-"en": "Ravi Bhawan",
-"hi": "रवि भवन",
+"en": "Kamal Tal Bhawan",
+"hi": "कमल ताल भवन",
 "at": [
 0,
 0
@@ -886,8 +886,8 @@
 "board": 1
 },
 {
-"en": "Lalganga Shopping Mall",
-"hi": "लालगंगा शॉपिंग मॉल",
+"en": "Kosa Shopping Mall",
+"hi": "कोसा शॉपिंग मॉल",
 "at": [
 0,
 0
@@ -899,8 +899,8 @@
 ],
 "telibandha": [
 {
-"en": "Hotel Sheetal Lakeview",
-"hi": "होटल शीतल लेकव्यू",
+"en": "Sarai Hotel",
+"hi": "सरई होटल",
 "at": [
 325,
 -79
@@ -909,8 +909,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Sip and Bite Cafe",
-"hi": "सिप एंड बाइट कैफे",
+"en": "Dhanha Cafe",
+"hi": "धनहा कैफे",
 "at": [
 293,
 -92
@@ -919,8 +919,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Momo's Adda",
-"hi": "मोमोज़ अड्डा",
+"en": "Chherchhera Restaurant",
+"hi": "छेरछेरा भोजनालय",
 "at": [
 308,
 -93
@@ -929,8 +929,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Desi Kitchen",
-"hi": "देसी किचन",
+"en": "Kamal Tal Restaurant",
+"hi": "कमल ताल भोजनालय",
 "at": [
 247,
 -117
@@ -939,8 +939,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Chef's Kitchen",
-"hi": "शेफ्स किचन",
+"en": "Dhan Katora Restaurant",
+"hi": "धान कटोरा भोजनालय",
 "at": [
 215,
 -117
@@ -949,8 +949,8 @@
 "fg": "#ffcf33"
 },
 {
-"en": "Pokket Cafe",
-"hi": "पॉकेट कैफे",
+"en": "Amraiya Cafe",
+"hi": "अमरैया कैफे",
 "at": [
 236,
 -135
@@ -959,8 +959,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Kasba In Town",
-"hi": "कस्बा इन टाउन",
+"en": "Maina Hotel",
+"hi": "मैना होटल",
 "at": [
 144,
 -158
@@ -969,8 +969,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Cake Studio",
-"hi": "केक स्टूडियो",
+"en": "Panthi Bakery",
+"hi": "पंथी बेकरी",
 "at": [
 210,
 -156
@@ -979,8 +979,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Honeyman Restaurant",
-"hi": "हनीमैन रेस्टोरेंट",
+"en": "Sonha Restaurant",
+"hi": "सोनहा भोजनालय",
 "at": [
 198,
 -170
@@ -989,8 +989,8 @@
 "fg": "#5a1f1b"
 },
 {
-"en": "Taprii The Chakafe",
-"hi": "टपरी द चाकैफे",
+"en": "Boir Cafe",
+"hi": "बोईर कैफे",
 "at": [
 177,
 -172
@@ -999,8 +999,8 @@
 "fg": "#fff1c4"
 },
 {
-"en": "It's Me Cafe",
-"hi": "इट्स मी कैफे",
+"en": "Kaner Cafe",
+"hi": "कनेर कैफे",
 "at": [
 135,
 -180
@@ -1009,8 +1009,8 @@
 "fg": "#ffd23f"
 },
 {
-"en": "Kulfi House Raipur",
-"hi": "कुल्फी हाउस",
+"en": "Jugnu Juice & Kulfi",
+"hi": "जुगनू जूस कुल्फी",
 "at": [
 125,
 -175
@@ -1019,8 +1019,8 @@
 "fg": "#c01f2b"
 },
 {
-"en": "Madrasi Grill",
-"hi": "मद्रासी ग्रिल",
+"en": "Jugnu Restaurant",
+"hi": "जुगनू भोजनालय",
 "at": [
 119,
 -194
@@ -1029,8 +1029,8 @@
 "fg": "#fff6c2"
 },
 {
-"en": "Dhaba Cafe",
-"hi": "ढाबा कैफे",
+"en": "Pipar Cafe",
+"hi": "पीपर कैफे",
 "at": [
 104,
 -206
@@ -1039,8 +1039,8 @@
 "fg": "#fff1cf"
 },
 {
-"en": "Raag Music Cafe",
-"hi": "राग म्यूज़िक कैफे",
+"en": "Mandar Cafe",
+"hi": "मांदर कैफे",
 "at": [
 81,
 -204
@@ -1049,8 +1049,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Pakwan Restaurant",
-"hi": "पकवान रेस्टोरेंट",
+"en": "Purvai Restaurant",
+"hi": "पुरवाई भोजनालय",
 "at": [
 36,
 -213
@@ -1059,8 +1059,8 @@
 "fg": "#ffd23f"
 },
 {
-"en": "Toyzone",
-"hi": "टॉयज़ोन",
+"en": "Amraiya Toys",
+"hi": "अमरैया खिलौना घर",
 "at": [
 39,
 -207
@@ -1069,8 +1069,8 @@
 "fg": "#ffcf33"
 },
 {
-"en": "Nukkad Tea Cafe",
-"hi": "नुक्कड़ टी कैफे",
+"en": "Bansuri Cafe",
+"hi": "बाँसुरी कैफे",
 "at": [
 -147,
 -110
@@ -1079,8 +1079,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Half & Half Cafe",
-"hi": "हाफ एंड हाफ कैफे",
+"en": "Gendaphool Cafe",
+"hi": "गेंदाफूल कैफे",
 "at": [
 -146,
 -92
@@ -1089,8 +1089,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "The Oven Chef",
-"hi": "द अवन शेफ",
+"en": "Sua Bakery",
+"hi": "सुआ बेकरी",
 "at": [
 193,
 -175
@@ -1165,8 +1165,8 @@
 "board": 1
 },
 {
-"en": "Horizon Hospital",
-"hi": "होराइज़न अस्पताल",
+"en": "Purvai Nursing Home",
+"hi": "पुरवाई नर्सिंग होम",
 "at": [
 0,
 0
@@ -1190,8 +1190,8 @@
 "board": 1
 },
 {
-"en": "Hotel Simran",
-"hi": "होटल सिमरन",
+"en": "Karma Hotel",
+"hi": "करमा होटल",
 "at": [
 330,
 -76
@@ -1200,8 +1200,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Hotel Vasundhara",
-"hi": "होटल वसुंधरा",
+"en": "Panthi Hotel",
+"hi": "पंथी होटल",
 "at": [
 217,
 -88
@@ -1210,8 +1210,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Milan Sweets",
-"hi": "मिलन स्वीट्स",
+"en": "Sua Sweets",
+"hi": "सुआ मिष्ठान",
 "at": [
 145,
 -69
@@ -1220,8 +1220,8 @@
 "fg": "#fff8e0"
 },
 {
-"en": "Hotel Sun Om",
-"hi": "होटल सन ओम",
+"en": "Sua Hotel",
+"hi": "सुआ होटल",
 "at": [
 113,
 -66
@@ -1230,8 +1230,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Hotel Panchvati",
-"hi": "होटल पंचवटी",
+"en": "Dadariya Hotel",
+"hi": "ददरिया होटल",
 "at": [
 133,
 -32
@@ -1240,8 +1240,8 @@
 "fg": "#fff6c2"
 },
 {
-"en": "Hotel Dolphin",
-"hi": "होटल डॉल्फिन",
+"en": "Dhanha Hotel",
+"hi": "धनहा होटल",
 "at": [
 127,
 -42
@@ -1250,8 +1250,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Ramkrishna Thali",
-"hi": "रामकृष्ण थाली",
+"en": "Bihaniya Restaurant",
+"hi": "बिहनिया भोजनालय",
 "at": [
 131,
 -50
@@ -1260,8 +1260,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Golden Restaurant",
-"hi": "गोल्डन रेस्टोरेंट",
+"en": "Sanjha Restaurant",
+"hi": "संझा भोजनालय",
 "at": [
 82,
 81
@@ -1270,8 +1270,8 @@
 "fg": "#f2c75c"
 },
 {
-"en": "Hotel Barkha",
-"hi": "होटल बरखा",
+"en": "Amraiya Hotel",
+"hi": "अमरैया होटल",
 "at": [
 94,
 125
@@ -1280,8 +1280,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Indian Biryani House",
-"hi": "इंडियन बिरयानी हाउस",
+"en": "Mahua Restaurant",
+"hi": "महुआ भोजनालय",
 "at": [
 55,
 147
@@ -1290,8 +1290,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Hotel Shanti Home",
-"hi": "होटल शांति होम",
+"en": "Boir Hotel",
+"hi": "बोईर होटल",
 "at": [
 52,
 141
@@ -1300,8 +1300,8 @@
 "fg": "#1f5fa8"
 },
 {
-"en": "Kanhaiya Sales",
-"hi": "कन्हैया सेल्स",
+"en": "Panthi Traders",
+"hi": "पंथी ट्रेडर्स",
 "at": [
 91,
 191
@@ -1310,8 +1310,8 @@
 "fg": "#ffcf33"
 },
 {
-"en": "N J Crockery World",
-"hi": "एन जे क्रॉकरी",
+"en": "Maina Steel & Crockery",
+"hi": "मैना बर्तन भंडार",
 "at": [
 166,
 231
@@ -1320,8 +1320,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Satkar Medical",
-"hi": "सत्कार मेडिकल",
+"en": "Gendaphool Medical Store",
+"hi": "गेंदाफूल मेडिकल स्टोर",
 "at": [
 310,
 -46
@@ -1330,8 +1330,8 @@
 "fg": "#c01f2b"
 },
 {
-"en": "Raj Sweet Mart",
-"hi": "राज स्वीट मार्ट",
+"en": "Dadariya Sweets",
+"hi": "ददरिया मिष्ठान",
 "at": [
 416,
 -54
@@ -1408,8 +1408,8 @@
 "board": 1
 },
 {
-"en": "Kala Mandir",
-"hi": "कला मंदिर",
+"en": "Dhan Katora Bhawan",
+"hi": "धान कटोरा भवन",
 "at": [
 228,
 126
@@ -1419,8 +1419,8 @@
 "board": 1
 },
 {
-"en": "BSP Public Library",
-"hi": "बीएसपी पब्लिक लाइब्रेरी",
+"en": "Public Library",
+"hi": "सार्वजनिक पुस्तकालय",
 "at": [
 179,
 405
@@ -1430,8 +1430,8 @@
 "board": 1
 },
 {
-"en": "Bata",
-"hi": "बाटा",
+"en": "Sanjha Footwear",
+"hi": "संझा जूता घर",
 "at": [
 396,
 146
@@ -1440,8 +1440,8 @@
 "fg": "#1a1a1a"
 },
 {
-"en": "Jain Cloth Stores",
-"hi": "जैन क्लॉथ स्टोर्स",
+"en": "Karma Cloth House",
+"hi": "करमा वस्त्रालय",
 "at": [
 430,
 59
@@ -1450,8 +1450,8 @@
 "fg": "#b3121d"
 },
 {
-"en": "Bhilai Radio House",
-"hi": "भिलाई रेडियो हाउस",
+"en": "Amraiya Electronics",
+"hi": "अमरैया इलेक्ट्रॉनिक्स",
 "at": [
 398,
 135
@@ -1460,8 +1460,8 @@
 "fg": "#fff6d8"
 },
 {
-"en": "Bansal Brothers",
-"hi": "बंसल ब्रदर्स",
+"en": "Sua Traders",
+"hi": "सुआ ट्रेडर्स",
 "at": [
 426,
 54
@@ -1470,8 +1470,8 @@
 "fg": "#ffd257"
 },
 {
-"en": "Relaxo Footwears",
-"hi": "फुटवियर",
+"en": "Mahua Footwear",
+"hi": "महुआ जूता घर",
 "at": [
 380,
 52
@@ -1480,8 +1480,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Kesar",
-"hi": "केसर स्वीट्स",
+"en": "Dhanha Sweets",
+"hi": "धनहा मिष्ठान",
 "at": [
 397,
 63
@@ -1490,8 +1490,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Hindustan Textiles",
-"hi": "हिन्दुस्तान टेक्सटाइल्स",
+"en": "Panthi Cloth House",
+"hi": "पंथी वस्त्रालय",
 "at": [
 469,
 38
@@ -1500,8 +1500,8 @@
 "fg": "#fff8e0"
 },
 {
-"en": "Krazy Kool",
-"hi": "क्रेज़ी कूल",
+"en": "Dadariya Traders",
+"hi": "ददरिया ट्रेडर्स",
 "at": [
 496,
 38
@@ -1510,8 +1510,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "House Of NAAZ",
-"hi": "हाउस ऑफ नाज़",
+"en": "Sua Cloth House",
+"hi": "सुआ वस्त्रालय",
 "at": [
 462,
 54
@@ -1520,8 +1520,8 @@
 "fg": "#1a1a1a"
 },
 {
-"en": "Ashok Watch Company",
-"hi": "अशोक वॉच कंपनी",
+"en": "Kosa Watch House",
+"hi": "कोसा घड़ी घर",
 "at": [
 388,
 105
@@ -1530,8 +1530,8 @@
 "fg": "#b3121d"
 },
 {
-"en": "Agrawal Restaurant",
-"hi": "अग्रवाल रेस्टोरेंट",
+"en": "Parsa Restaurant",
+"hi": "परसा भोजनालय",
 "at": [
 110,
 374
@@ -1540,8 +1540,8 @@
 "fg": "#fff6d8"
 },
 {
-"en": "Brewberrys The Coffee Bar",
-"hi": "कॉफी बार",
+"en": "Chandaini Cafe",
+"hi": "चंदैनी कैफे",
 "at": [
 119,
 366
@@ -1550,8 +1550,8 @@
 "fg": "#ffd257"
 },
 {
-"en": "Impact Study Point",
-"hi": "इम्पैक्ट स्टडी पॉइंट",
+"en": "Sarai Academy",
+"hi": "सरई एकेडमी",
 "at": [
 33,
 419
@@ -1560,8 +1560,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "IPC Academy",
-"hi": "आईपीसी एकेडमी",
+"en": "Maina Academy",
+"hi": "मैना एकेडमी",
 "at": [
 106,
 410
@@ -1570,8 +1570,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Adiraa Overseas",
-"hi": "आदिरा ओवरसीज़",
+"en": "Dadariya Cloth House",
+"hi": "ददरिया वस्त्रालय",
 "at": [
 62,
 469
@@ -1615,8 +1615,8 @@
 "board": 1
 },
 {
-"en": "Janta Saree Center",
-"hi": "जनता साड़ी सेंटर",
+"en": "Dhanha Cloth House",
+"hi": "धनहा वस्त्रालय",
 "at": [
 -180,
 39
@@ -1625,8 +1625,8 @@
 "fg": "#fff3d6"
 },
 {
-"en": "Panna Sweets And Bakers",
-"hi": "पन्ना स्वीट्स",
+"en": "Dadariya Bakery",
+"hi": "ददरिया बेकरी",
 "at": [
 -184,
 75
@@ -1635,8 +1635,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Jain Sales",
-"hi": "जैन सेल्स",
+"en": "Dhanha Traders",
+"hi": "धनहा ट्रेडर्स",
 "at": [
 -204,
 98
@@ -1645,8 +1645,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Alok Dharmik Pustak Bhandar",
-"hi": "आलोक धार्मिक पुस्तक भंडार",
+"en": "Mahua Books",
+"hi": "महुआ पुस्तक भंडार",
 "at": [
 -162,
 143
@@ -1655,8 +1655,8 @@
 "fg": "#fff8e0"
 },
 {
-"en": "Brite Furniture",
-"hi": "ब्राइट फर्नीचर",
+"en": "Sarai Furniture",
+"hi": "सरई फर्नीचर",
 "at": [
 43,
 -242
@@ -1665,8 +1665,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Madhuban NX",
-"hi": "मधुबन",
+"en": "Amraiya Traders",
+"hi": "अमरैया ट्रेडर्स",
 "at": [
 22,
 -206
@@ -1675,8 +1675,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Bd Medicose",
-"hi": "मेडिकोज़",
+"en": "Chandaini Medical Store",
+"hi": "चंदैनी मेडिकल स्टोर",
 "at": [
 50,
 334
@@ -1685,8 +1685,8 @@
 "fg": "#c01818"
 },
 {
-"en": "Navkar Home Appliances",
-"hi": "नवकार होम अप्लायंसेज़",
+"en": "Boir Electronics",
+"hi": "बोईर इलेक्ट्रॉनिक्स",
 "at": [
 3,
 246
@@ -2485,8 +2485,8 @@
 "board": 1
 },
 {
-"en": "Neel Kant Sweet Shop",
-"hi": "नीलकंठ स्वीट्स",
+"en": "Amraiya Sweets",
+"hi": "अमरैया मिष्ठान",
 "at": [
 286,
 182
@@ -2495,8 +2495,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Golden Shoe House",
-"hi": "गोल्डन शू हाउस",
+"en": "Parsa Footwear",
+"hi": "परसा जूता घर",
 "at": [
 223,
 186
@@ -2505,8 +2505,8 @@
 "fg": "#f2c230"
 },
 {
-"en": "Ek Onkar Furniture",
-"hi": "एक ओंकार फर्नीचर",
+"en": "Maina Furniture",
+"hi": "मैना फर्नीचर",
 "at": [
 -168,
 446
@@ -2515,8 +2515,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Jyoti Garment",
-"hi": "ज्योति गारमेंट",
+"en": "Amraiya Cloth House",
+"hi": "अमरैया वस्त्रालय",
 "at": [
 2,
 309
@@ -2525,8 +2525,8 @@
 "fg": "#fff3d6"
 },
 {
-"en": "Maa Bakers",
-"hi": "माँ बेकर्स",
+"en": "Dhanha Bakery",
+"hi": "धनहा बेकरी",
 "at": [
 -324,
 456
@@ -2535,8 +2535,8 @@
 "fg": "#fff8e0"
 },
 {
-"en": "Rajdeep Flex",
-"hi": "राजदीप फ्लेक्स",
+"en": "Pipar Flex Printing",
+"hi": "पीपर फ्लेक्स प्रिंटिंग",
 "at": [
 -116,
 126
@@ -2545,8 +2545,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Bajaj Glass House",
-"hi": "बजाज ग्लास हाउस",
+"en": "Parsa Paints & Glass",
+"hi": "परसा पेंट और काँच",
 "at": [
 339,
 181
@@ -2555,8 +2555,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Shail Vastralay",
-"hi": "शैल वस्त्रालय",
+"en": "Boir Cloth House",
+"hi": "बोईर वस्त्रालय",
 "at": [
 296,
 120
@@ -2565,8 +2565,8 @@
 "fg": "#fff3d6"
 },
 {
-"en": "Abha Jewellers",
-"hi": "आभा ज्वेलर्स",
+"en": "Kaner Jewellers",
+"hi": "कनेर ज्वेलर्स",
 "at": [
 321,
 123
@@ -2575,8 +2575,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Cityman Tailors",
-"hi": "सिटीमैन टेलर्स",
+"en": "Mandar Tailors",
+"hi": "मांदर टेलर्स",
 "at": [
 70,
 403
@@ -2585,8 +2585,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Roshan Stationary",
-"hi": "रोशन स्टेशनरी",
+"en": "Parsa Books",
+"hi": "परसा पुस्तक भंडार",
 "at": [
 -488,
 349
@@ -2595,8 +2595,8 @@
 "fg": "#f2c230"
 },
 {
-"en": "Jagat Medical Hall",
-"hi": "जगत मेडिकल हॉल",
+"en": "Hareli Medical Store",
+"hi": "हरेली मेडिकल स्टोर",
 "at": [
 536,
 387
@@ -2605,8 +2605,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Santosh Bhawan",
-"hi": "संतोष भवन",
+"en": "Sonha Bhawan",
+"hi": "सोनहा भवन",
 "at": [
 399,
 308
@@ -2652,8 +2652,8 @@
 ],
 "budhatalab": [
 {
-"en": "Arihant Thali",
-"hi": "अरिहंत थाली",
+"en": "Kosa Restaurant",
+"hi": "कोसा भोजनालय",
 "at": [
 311,
 -427
@@ -2662,8 +2662,8 @@
 "fg": "#fff1cf"
 },
 {
-"en": "Hoonar Coaching Institute",
-"hi": "हुनर कोचिंग",
+"en": "Karma Academy",
+"hi": "करमा एकेडमी",
 "at": [
 428,
 -188
@@ -2672,8 +2672,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Kulbhushan Jewellers",
-"hi": "कुलभूषण ज्वेलर्स",
+"en": "Pipar Jewellers",
+"hi": "पीपर ज्वेलर्स",
 "at": [
 57,
 -335
@@ -2682,8 +2682,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Niranter Jewels",
-"hi": "निरंतर ज्वेल्स",
+"en": "Mandar Jewellers",
+"hi": "मांदर ज्वेलर्स",
 "at": [
 294,
 -353
@@ -2692,8 +2692,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Rajdhani Jewellers",
-"hi": "राजधानी ज्वेलर्स",
+"en": "Bansuri Jewellers",
+"hi": "बाँसुरी ज्वेलर्स",
 "at": [
 333,
 -325
@@ -2702,8 +2702,8 @@
 "fg": "#ffcf33"
 },
 {
-"en": "Shri Ram Jewellers",
-"hi": "श्री राम ज्वेलर्स",
+"en": "Gendaphool Jewellers",
+"hi": "गेंदाफूल ज्वेलर्स",
 "at": [
 300,
 -356
@@ -2712,8 +2712,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Patra Bhandar",
-"hi": "पत्रा भंडार",
+"en": "Karma Steel & Crockery",
+"hi": "करमा बर्तन भंडार",
 "at": [
 489,
 -103
@@ -2722,8 +2722,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Gareeb Nawaz Travels",
-"hi": "गरीब नवाज़ ट्रैवल्स",
+"en": "Gendaphool Travels",
+"hi": "गेंदाफूल ट्रैवल्स",
 "at": [
 475,
 -137
@@ -2732,8 +2732,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Safa House",
-"hi": "साफा हाउस",
+"en": "Kaner Cloth House",
+"hi": "कनेर वस्त्रालय",
 "at": [
 -455,
 -89
@@ -2742,8 +2742,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Shyam Cinema",
-"hi": "श्याम टॉकीज",
+"en": "Bihaniya Talkies",
+"hi": "बिहनिया टॉकीज",
 "at": [
 -96,
 -351
@@ -2752,8 +2752,8 @@
 "fg": "#ffcf33"
 },
 {
-"en": "Super Sweets",
-"hi": "सुपर स्वीट्स",
+"en": "Boir Sweets",
+"hi": "बोईर मिष्ठान",
 "at": [
 331,
 -389
@@ -2762,8 +2762,8 @@
 "fg": "#5a1f1b"
 },
 {
-"en": "TeaMax Cafe",
-"hi": "टीमैक्स कैफे",
+"en": "Hareli Cafe",
+"hi": "हरेली कैफे",
 "at": [
 55,
 -336
@@ -2772,8 +2772,8 @@
 "fg": "#fff6c2"
 },
 {
-"en": "Zoop Cafe",
-"hi": "ज़ूप कैफे",
+"en": "Teeja Cafe",
+"hi": "तीजा कैफे",
 "at": [
 -406,
 -55
@@ -2782,8 +2782,8 @@
 "fg": "#ffd23f"
 },
 {
-"en": "Coffee Dudes",
-"hi": "कॉफी ड्यूड्स",
+"en": "Pola Cafe",
+"hi": "पोला कैफे",
 "at": [
 348,
 -352
@@ -2792,8 +2792,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Chitra Kapda Bazar",
-"hi": "चित्रा कपड़ा बाज़ार",
+"en": "Pipar Cloth House",
+"hi": "पीपर वस्त्रालय",
 "at": [
 -91,
 -275
@@ -2802,8 +2802,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Viraj Tyres",
-"hi": "विराज टायर्स",
+"en": "Sonha Tyres",
+"hi": "सोनहा टायर्स",
 "at": [
 370,
 -370
@@ -2812,8 +2812,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Rental Riders",
-"hi": "रेंटल राइडर्स",
+"en": "Chandaini Travels",
+"hi": "चंदैनी ट्रैवल्स",
 "at": [
 504,
 -76
@@ -2822,8 +2822,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Spark Electronics",
-"hi": "स्पार्क इलेक्ट्रॉनिक्स",
+"en": "Kaner Electronics",
+"hi": "कनेर इलेक्ट्रॉनिक्स",
 "at": [
 -375,
 -500
@@ -2832,8 +2832,8 @@
 "fg": "#ffd23f"
 },
 {
-"en": "Mohan Stores",
-"hi": "मोहन स्टोर्स",
+"en": "Boir Traders",
+"hi": "बोईर ट्रेडर्स",
 "at": [
 500,
 -385
@@ -2842,8 +2842,8 @@
 "fg": "#c01f2b"
 },
 {
-"en": "Radha Marketing",
-"hi": "राधा मार्केटिंग",
+"en": "Kaner Traders",
+"hi": "कनेर ट्रेडर्स",
 "at": [
 482,
 42
@@ -2852,8 +2852,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Excel Tally",
-"hi": "एक्सेल टैली",
+"en": "Panthi Academy",
+"hi": "पंथी एकेडमी",
 "at": [
 310,
 -423
@@ -2862,8 +2862,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Hello Kids",
-"hi": "हेलो किड्स",
+"en": "Boir Toys",
+"hi": "बोईर खिलौना घर",
 "at": [
 389,
 -359
@@ -2952,8 +2952,8 @@
 "board": 1
 },
 {
-"en": "Apana Keshari Lodge",
-"hi": "अपना केशरी लॉज",
+"en": "Kaner Hotel",
+"hi": "कनेर होटल",
 "at": [
 98,
 -291
@@ -2962,8 +2962,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Ashirvad Restaurant",
-"hi": "आशीर्वाद रेस्टोरेंट",
+"en": "Tendu Restaurant",
+"hi": "तेंदू भोजनालय",
 "at": [
 74,
 -142
@@ -2972,8 +2972,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Gupta Lodge",
-"hi": "गुप्ता लॉज",
+"en": "Pipar Hotel",
+"hi": "पीपर होटल",
 "at": [
 -16,
 -375
@@ -2982,8 +2982,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Hindustan Boot House",
-"hi": "हिंदुस्तान बूट हाउस",
+"en": "Kosa Footwear",
+"hi": "कोसा जूता घर",
 "at": [
 -172,
 -277
@@ -2992,8 +2992,8 @@
 "fg": "#ffcf33"
 },
 {
-"en": "Hotel Ashish International",
-"hi": "होटल आशीष इंटरनेशनल",
+"en": "Mandar Hotel",
+"hi": "मांदर होटल",
 "at": [
 359,
 108
@@ -3002,8 +3002,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Hotel Harsh",
-"hi": "होटल हर्ष",
+"en": "Bansuri Hotel",
+"hi": "बाँसुरी होटल",
 "at": [
 70,
 10
@@ -3012,8 +3012,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Hotel Nikhil Regency",
-"hi": "होटल निखिल रीजेंसी",
+"en": "Gendaphool Hotel",
+"hi": "गेंदाफूल होटल",
 "at": [
 70,
 -40
@@ -3022,8 +3022,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Hotel Lovely Palace",
-"hi": "होटल लवली पैलेस",
+"en": "Chandaini Hotel",
+"hi": "चंदैनी होटल",
 "at": [
 481,
 69
@@ -3032,8 +3032,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Janta Boot House",
-"hi": "जनता बूट हाउस",
+"en": "Tendu Footwear",
+"hi": "तेंदू जूता घर",
 "at": [
 50,
 0
@@ -3042,8 +3042,8 @@
 "fg": "#1b1b1d"
 },
 {
-"en": "Jagdamba Sweets",
-"hi": "जगदंबा स्वीट्स",
+"en": "Kaner Sweets",
+"hi": "कनेर मिष्ठान",
 "at": [
 20,
 -341
@@ -3052,8 +3052,8 @@
 "fg": "#fff8e0"
 },
 {
-"en": "Maa Laxmi Sweets",
-"hi": "माँ लक्ष्मी स्वीट्स",
+"en": "Pipar Sweets",
+"hi": "पीपर मिष्ठान",
 "at": [
 74,
 -166
@@ -3062,8 +3062,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Jyoti Optical",
-"hi": "ज्योति ऑप्टिकल",
+"en": "Chherchhera Opticals",
+"hi": "छेरछेरा चश्मा घर",
 "at": [
 84,
 -322
@@ -3072,8 +3072,8 @@
 "fg": "#1f5fa8"
 },
 {
-"en": "Nirmal Ladies Wear",
-"hi": "निर्मल लेडीज वियर",
+"en": "Mandar Cloth House",
+"hi": "मांदर वस्त्रालय",
 "at": [
 -138,
 -61
@@ -3082,8 +3082,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Pradeep Jewellers",
-"hi": "प्रदीप ज्वेलर्स",
+"en": "Chandaini Jewellers",
+"hi": "चंदैनी ज्वेलर्स",
 "at": [
 -156,
 -172
@@ -3092,8 +3092,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Rajat Jewellers",
-"hi": "रजत ज्वेलर्स",
+"en": "Hareli Jewellers",
+"hi": "हरेली ज्वेलर्स",
 "at": [
 -152,
 -206
@@ -3102,8 +3102,8 @@
 "fg": "#f2c75c"
 },
 {
-"en": "Shree Durga Jewellers",
-"hi": "श्री दुर्गा ज्वेलर्स",
+"en": "Teeja Jewellers",
+"hi": "तीजा ज्वेलर्स",
 "at": [
 -143,
 -138
@@ -3112,8 +3112,8 @@
 "fg": "#ffcf33"
 },
 {
-"en": "Shyam Medical Stores",
-"hi": "श्याम मेडिकल",
+"en": "Teeja Medical Store",
+"hi": "तीजा मेडिकल स्टोर",
 "at": [
 -158,
 -193
@@ -3122,8 +3122,8 @@
 "fg": "#c01f2b"
 },
 {
-"en": "Sahu Family Restaurant",
-"hi": "साहू फैमिली रेस्टोरेंट",
+"en": "Sarai Restaurant",
+"hi": "सरई भोजनालय",
 "at": [
 88,
 -103
@@ -3132,8 +3132,8 @@
 "fg": "#fff6c2"
 },
 {
-"en": "Hotel Meghdoot",
-"hi": "होटल मेघदूत",
+"en": "Hareli Hotel",
+"hi": "हरेली होटल",
 "at": [
 -114,
 32
@@ -3142,8 +3142,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "The Highway Restaurant",
-"hi": "हाईवे रेस्टोरेंट",
+"en": "Maina Restaurant",
+"hi": "मैना भोजनालय",
 "at": [
 -375,
 37
@@ -3152,8 +3152,8 @@
 "fg": "#ffd23f"
 },
 {
-"en": "Chhugani Traders",
-"hi": "छुगानी ट्रेडर्स",
+"en": "Pipar Traders",
+"hi": "पीपर ट्रेडर्स",
 "at": [
 94,
 -423
@@ -3162,8 +3162,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Veena Fashion",
-"hi": "वीणा फैशन",
+"en": "Bansuri Cloth House",
+"hi": "बाँसुरी वस्त्रालय",
 "at": [
 -231,
 -316
@@ -3172,8 +3172,8 @@
 "fg": "#ffe2a8"
 },
 {
-"en": "Sai Travels Bhilai",
-"hi": "साई ट्रैवल्स",
+"en": "Hareli Travels",
+"hi": "हरेली ट्रैवल्स",
 "at": [
 37,
 -407
@@ -3182,8 +3182,8 @@
 "fg": "#ffffff"
 },
 {
-"en": "Value Plus Paints",
-"hi": "वैल्यू प्लस पेंट्स",
+"en": "Kosa Paints & Glass",
+"hi": "कोसा पेंट और काँच",
 "at": [
 73,
 -146
@@ -3192,8 +3192,8 @@
 "fg": "#5a1f1b"
 },
 {
-"en": "Shri Gopal Sweets",
-"hi": "श्री गोपाल स्वीट्स",
+"en": "Mandar Sweets",
+"hi": "मांदर मिष्ठान",
 "at": [
 -386,
 -457
@@ -3202,8 +3202,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Delight Dry Cleaners",
-"hi": "डिलाइट ड्राई क्लीनर्स",
+"en": "Sua Dry Cleaners",
+"hi": "सुआ ड्राई क्लीनर्स",
 "at": [
 361,
 -285
@@ -3236,8 +3236,8 @@
 "board": 1
 },
 {
-"en": "Solanki Krishi Farm",
-"hi": "सोलंकी कृषि फार्म",
+"en": "Chandaini Krishi Kendra",
+"hi": "चंदैनी कृषि केंद्र",
 "at": [
 -254,
 -87
@@ -3247,8 +3247,8 @@
 "board": 1
 },
 {
-"en": "Arun Agriculture",
-"hi": "अरुण एग्रीकल्चर",
+"en": "Hareli Krishi Kendra",
+"hi": "हरेली कृषि केंद्र",
 "at": [
 -302,
 -53
@@ -3257,8 +3257,8 @@
 "fg": "#fff1b8"
 },
 {
-"en": "Marry Gold Marriage Resort",
-"hi": "मैरी गोल्ड मैरिज रिसॉर्ट",
+"en": "Kamal Tal Marriage Garden",
+"hi": "कमल ताल मैरिज गार्डन",
 "at": [
 -290,
 -41
@@ -3269,8 +3269,8 @@
 ],
 "ispat": [
 {
-"en": "BSP Main Gate",
-"hi": "भिलाई इस्पात संयंत्र",
+"en": "Steel Plant Main Gate",
+"hi": "इस्पात संयंत्र मुख्य द्वार",
 "bg": "#1d3f6e",
 "fg": "#ffffff",
 "gate": 1
@@ -3287,8 +3287,8 @@
 "board": 1
 },
 {
-"en": "BIT",
-"hi": "भिलाई इंस्टीट्यूट ऑफ टेक्नोलॉजी",
+"en": "Engineering College",
+"hi": "इंजीनियरिंग कॉलेज",
 "at": [
 150,
 20
@@ -3374,6 +3374,64 @@
 ],
 "bg": "#0f6b66",
 "fg": "#ffffff",
+"board": 1
+}
+],
+"dstation": [
+{
+"en": "Durg Junction",
+"hi": "दुर्ग जंक्शन",
+"at": [
+63,
+168
+],
+"bg": "#f2c20f",
+"fg": "#111111",
+"board": 1,
+"station": 1
+},
+{
+"en": "Shahid Chowk",
+"hi": "शहीद चौक",
+"at": [
+-160,
+140
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8",
+"board": 1
+},
+{
+"en": "Station Road",
+"hi": "स्टेशन रोड",
+"at": [
+40,
+180
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Durg Goods Shed",
+"hi": "दुर्ग मालगोदाम",
+"at": [
+-40,
+-120
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Titurdih",
+"hi": "तितुरडीह",
+"at": [
+-330,
+-300
+],
+"bg": "#1c5e2e",
+"fg": "#fff6d8",
 "board": 1
 }
 ]

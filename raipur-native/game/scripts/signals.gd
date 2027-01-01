@@ -18,7 +18,7 @@ func setup(t: Traffic, poles: Array) -> void:
 		if j < 0: j = centre.size(); centre.append([p.origin, d])
 		var o := {"p": p, "at": p.origin, "d": d, "j": j, "odd": absf(d.dot(centre[j][1])) < 0.7, "e": hit[0], "dir": hit[1], "s": maxf(0.5, hit[2] - 1.5)}; all.append(o); by.get_or_add([hit[0], hit[1]], []).append(o)
 	var disc := CylinderMesh.new(); disc.top_radius = 0.118; disc.bottom_radius = 0.118; disc.height = 0.02; disc.radial_segments = 14; disc.rings = 0; disc.cap_bottom = false; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.disable_receive_shadows = true; disc.material = m
-	if OS.get_cmdline_user_args().has("--lights=1"): print("poles ", all.map(func(o): return [o.at.snapped(Vector3.ONE), o.d.snapped(Vector3.ONE * 0.1), o.j, o.odd, o.has("e")]))
+	if Q.args().has("--lights=1"): print("poles ", all.map(func(o): return [o.at.snapped(Vector3.ONE), o.d.snapped(Vector3.ONE * 0.1), o.j, o.odd, o.has("e")]))
 	lamps = MultiMesh.new(); lamps.transform_format = MultiMesh.TRANSFORM_3D; lamps.use_colors = true; lamps.mesh = disc; lamps.instance_count = all.size() * 2; var v := MultiMeshInstance3D.new(); v.multimesh = lamps; v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(v)
 	for o in all:
 		var l := Label3D.new(); l.font_size = 44; l.pixel_size = 0.009; l.outline_size = 0; l.double_sided = false; l.modulate = COL[0]; l.visibility_range_end = 60.0; l.transform = o.p * Transform3D(Basis(Vector3.UP, -PI / 2), HEADS[0] + Vector3(-0.02, 0.86, 0)); add_child(l); o.num = l

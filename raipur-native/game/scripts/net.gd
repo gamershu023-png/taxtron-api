@@ -29,7 +29,7 @@ func retry() -> void:
 func word(d: Dictionary) -> void: if ws and ws.get_ready_state() == WebSocketPeer.STATE_OPEN: ws.send_text(JSON.stringify(d))
 func name_of(n: Variant) -> String:
 	if not n is Array or n.size() != 3: return "खिलाड़ी"
-	var a := int(n[0]); var b := int(n[1]); var c := int(n[2]); return "%s %s %d" % [web.a[a], web.b[b], c + 10] if a >= 0 and a < web.a.size() and b >= 0 and b < web.b.size() and c >= 0 and c < 90 else "खिलाड़ी"
+	var a := whole(n[0]); var b := whole(n[1]); var c := whole(n[2]); return "%s %s %d" % [web.a[a], web.b[b], c + 10] if a >= 0 and a < web.a.size() and b >= 0 and b < web.b.size() and c >= 0 and c < 90 else "खिलाड़ी"
 # ------------------------------------------------------------------ the line
 func _process(dt: float) -> void:
 	t += dt
@@ -55,20 +55,21 @@ func pump(dt: float) -> void:
 	if t - sent < (0.2 if others.size() else 1.0) or game.me_walk == null: return
 	var p := pack(); if p.slice(0, 20) == last and t - sent < 2.0: return
 	last = p.slice(0, 20); sent = t; ws.send(p, WebSocketPeer.WRITE_MODE_BINARY)
+static func whole(v: Variant) -> int: return clampi(int(v), -1, 1 << 30) if (v is float or v is int) and is_finite(v) else -1
 func heard(d: Variant) -> void:
 	if not d is Dictionary: return
-	match d.get("k"):
-		"hi": live = true; tries = 0; id = int(d.get("i", -1)); nick = d.get("n", []); game.hud.add_toast("खुला संसार: " + name_of(nick))
+	match str(d.get("k")):
+		"hi": live = true; tries = 0; id = whole(d.get("i")); nick = d.n if d.get("n") is Array else []; game.hud.add_toast("खुला संसार: " + name_of(nick))
 		"end": why = str(d.get("why", ""))
 		"in":
-			for c in d.get("l", []).slice(0, 40):
+			for c in d.l.slice(0, 40) if d.get("l") is Array else []:
 				if not c is Array or c.size() < 3: continue
-				var i := int(c[0]); if hidden.has(i): continue
+				var i := whole(c[0]); if hidden.has(i): continue
 				if others.has(i): others[i].name = name_of(c[1]); others[i].tag.text = others[i].name; continue
 				others[i] = {"name": name_of(c[1]), "fem": str(c[2]) == "f", "live": t, "kind": "", "node": null, "who": null, "p": Vector3.ZERO, "at": Vector3.ZERO, "h": 0.0, "v": 0.0, "got": 0.0, "here": false, "tag": label(name_of(c[1])), "say": 0.0, "spin": 0.0}
-		"o": gone(int(d.get("i", -1)))
-		"n": total = int(d.get("on", 0))
-		"y": var i := int(d.get("i", -1)); var q := int(d.get("t", -1)); if others.has(i) and q >= 0 and q < web.shouts.size(): others[i].tag.text = web.shouts[q] + "\n" + others[i].name; others[i].say = 3.5; game.sound.play("tap")
+		"o": gone(whole(d.get("i")))
+		"n": total = maxi(0, whole(d.get("on")))
+		"y": var i := whole(d.get("i")); var q := whole(d.get("t")); if others.has(i) and q >= 0 and q < web.shouts.size(): others[i].tag.text = web.shouts[q] + "\n" + others[i].name; others[i].say = 3.5; game.sound.play("tap")
 func gone(i: int) -> void:
 	if not others.has(i): return
 	var o: Dictionary = others[i]; others.erase(i); o.tag.queue_free(); if o.node: o.node.queue_free()

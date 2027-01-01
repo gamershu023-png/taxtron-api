@@ -9,13 +9,13 @@ const SAVE := "user://save.json"
 const PRICE := {"auto": 0, "scooter": 1500, "bike": 4000, "car": 12000}
 const TALK := ["भैया, ज़रा जल्दी चलो!", "आराम से चलाना, सामान है।", "मीटर से चलोगे ना?", "गोल चौक तो बहुत सुंदर हो गया है।", "आज बहुत धूप है भैया।", "बस यहीं पास में है।"]
 func _ready() -> void:
-	rng.randomize(); var a := OS.get_cmdline_user_args()
+	rng.randomize(); var a := Q.args()                                    # test switches; the store version has none
 	for x in a: var p := x.trim_prefix("--").split("="); test[p[0]] = p[1] if p.size() > 1 else "1"
 	if not test.has("test"): test.erase("q")
 	cam = Camera3D.new(); add_child(cam); cam.near = 0.12; cam.far = 1500; cam.fov = 62; cam.position = Vector3(-30, 4, 34); cam.look_at(Vector3(0, 3, 0)); cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var layer := CanvasLayer.new(); add_child(layer); hud = Hud.new(); hud.game = self; hud.visible = false; layer.add_child(hud); menu = Menu.new(); menu.game = self; layer.add_child(menu)
 	if test.has("zone") and came == "": World.place = test.zone
-	elif not test.size() and FileAccess.file_exists(SAVE): var sv: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE)); if sv is Dictionary and ResourceLoader.exists("res://data/%s/sdf.png" % sv.get("zone", "")): World.place = sv.zone
+	elif not test.size() and FileAccess.file_exists(SAVE): var sv: Variant = read(SAVE); if sv is Dictionary and ResourceLoader.exists("res://data/%s/sdf.png" % sv.get("zone", "")): World.place = sv.zone
 	world = World.new(); add_child(world); var t0 := Time.get_ticks_msec(); world.progress.connect(menu.loading); await world.build()
 	people = People.new(); add_child(people); people.setup(world); print("loaded in ", Time.get_ticks_msec() - t0, " ms")
 	if test.has("shots") and world.zone.get("rail") != null: railway(null)
@@ -47,6 +47,8 @@ func _ready() -> void:
 		for w in [menu.title, menu.pause, menu.jobs, menu.garage, menu.workshop.bind("auto"), menu.together, menu.talk, menu.player.bind(1, "तेज तोता 16"), menu.online, menu.places, menu.division.bind(3), menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
 		get_tree().quit()
 	if test.has("drive"): add_child(load("res://scripts/robot.gd").new())
+	if test.has("thumbs"): add_child(load("res://scripts/thumbs.gd").new())
+	if test.has("fuzz"): add_child(load("res://scripts/fuzz.gd").new())
 func waiting() -> void:
 	if world.zone.get("crowd", []).size(): crowd = Crowd.new(); add_child(crowd); crowd.setup(people, world.zone.crowd)
 func railway(s: Sound) -> void: trains = Trains.new(); add_child(trains); trains.setup(world, people, s)
@@ -128,7 +130,7 @@ func work(dt: float) -> void:
 	path_t -= dt
 	if path_t < 0.0 and ride: path_t = 1.5; var g := aim(); path = traffic.route(me(), g, ride.global_basis.z)
 func aim() -> Vector3: return job.to.p if job.size() else extra.target() if extra.run.size() else nearest()
-var sunk := 0.0
+var sunk := 0.0; var help: bool = Q.setting("help", true) != false
 ## below this height one is in deep water; the sand of a river bed is no pond
 func pond() -> float: return -0.9 if world.zone.get("river") == null else -world.zone.river.deep - 1.3
 func dry() -> void:
@@ -180,7 +182,17 @@ func arrive() -> void:
 	sound.play("coin")
 	q.use_basis = false; q.clip = "idle"; q.pos = job.to.stand; q.pos.y = ground(q.pos); q.yaw = rng.randf() * TAU; ride.fare = null; job = {}; path = PackedVector3Array(); path_t = 0.0; get_tree().create_timer(14.0).timeout.connect(func(): people.all.erase(q)); save_game()
 # ------------------------------------------------------------------ getting in and out
-func enter(r: Ride) -> void: ride = r; me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.helm = 2 if r.kind == "scooter" else 0; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = r.kind != "car"; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0
+func enter(r: Ride) -> void: ride = r; me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.helm = 2 if r.kind == "scooter" else 0; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = r.kind != "car"; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0; told()
+func told() -> void: if not Q.setting("told", false) and test.is_empty(): Q.store("told", true); hud.say("दाएँ गैस, बाएँ मोड़ो", "दूसरा तरीका: रुको, सेटिंग, गाड़ी कैसे चलाओ", 7.0)
+## "सड़क की मदद": with the steering let go, the vehicle straightens itself along the road it is on. Never turns a corner by itself.
+var road_t := 0.0; var road_yaw := 0.0; var on_road := false
+func along(dt: float) -> float:
+	if not help or absf(ride.speed) < 4.0 or ride.speed < 0.0: return 0.0
+	road_t -= dt
+	if road_t < 0.0:
+		road_t = 0.2; var c := traffic.closest(me()); var e: Dictionary = traffic.edges[c[0]]; on_road = c[2] < e.w * 0.5 + 1.0
+		var s := clampf(c[1], 0.0, maxf(0.0, e.len - 3.0)); var d := traffic.point(e, minf(s + 3.0, e.len), 1, 0.0) - traffic.point(e, s, 1, 0.0); road_yaw = atan2(d.x, d.z)
+	var off := wrapf(road_yaw - heading(), -PI * 0.5, PI * 0.5); return clampf(off * 1.4, -0.28, 0.28) if on_road and absf(off) < 0.32 else 0.0
 func leave() -> void:
 	if absf(ride.speed) > 2.5: return
 	var r := ride; var side: Vector3 = r.global_basis.x * (r.k.box[0] * 0.5 + 0.55); var p: Vector3 = r.global_position + side; var sp := get_world_3d().direct_space_state
@@ -193,11 +205,11 @@ func _process(dt: float) -> void:
 		var key := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down")); near_ride = null
 		if ride == null:
 			for r in rides: if r.global_position.distance_to(me_walk.global_position) < 2.9: near_ride = r
-			me_walk.move = hud.stick if hud.stick.length() > 0.05 else key; me_walk.run = hud.down("run") or Input.is_key_pressed(KEY_SHIFT); me_walk.cam_yaw = cam_yaw
+			me_walk.move = hud.stick if hud.stick.length() > 0.05 else key; me_walk.run = hud.running() or Input.is_key_pressed(KEY_SHIFT); me_walk.cam_yaw = cam_yaw
 			if near_ride and hud.take("enter"): enter(near_ride)
 		else:
 			if not test.has("drive"):
-				ride.steer = -(signf(hud.stick.x) * pow(absf(hud.stick.x), 1.4) if absf(hud.stick.x) > 0.04 else key.x); ride.throttle = 1.0 if hud.down("gas") or key.y < -0.1 else 0.0; ride.brake = 1.0 if hud.down("brake") or key.y > 0.1 else 0.0; ride.hand = hud.down("hand")
+				var h := hud.drive(dt, ride.speed); ride.steer = h.steer + (along(dt) if absf(h.steer) < 0.03 else 0.0); ride.throttle = h.gas; ride.brake = h.brake; ride.hand = h.hand
 			if hud.take("horn"): sound.play({"auto": "bulb", "scooter": "horn2", "bike": "horn2", "car": "horn"}[ride.kind], -5.0)
 			if hud.take("exit"): leave()
 		if hud.take("say"): playing = false; menu.talk()
@@ -250,14 +262,30 @@ func watch(dt: float) -> void:
 func play() -> void: playing = true; hud.clear(); if trips == 0: hud.say("जय जोहार!", "ऑटो में बैठो और सवारी ढूँढो", 5.0)
 func save_game() -> void:
 	if test.size() and not test.has("keep"): return
-	var f := FileAccess.open(SAVE, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"money": money, "hero": hero, "owned": owned, "trips": trips, "phase": phase, "zone": World.place, "v": 3, "x": extra.pack(), "cloud": cloud.pack()}))
+	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE); if f == null: return
+	var ok := f.store_string(JSON.stringify({"money": money, "hero": hero, "owned": owned, "trips": trips, "phase": phase, "zone": World.place, "v": 3, "x": extra.pack(), "cloud": cloud.pack()})); f.close(); if not ok: return
+	if FileAccess.file_exists(SAVE): DirAccess.rename_absolute(SAVE, SAVE + ".old")       # a phone that dies here still has one whole file
+	DirAccess.rename_absolute(SAVE + ".new", SAVE)
 func load_game() -> void:
-	if test.size() and not test.has("keep") or not FileAccess.file_exists(SAVE): return
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE)); if d is Dictionary: money = d.get("money", 0); shown_money = money; hero = d.get("hero", hero); owned = d.get("owned", owned); trips = int(d.get("trips", 0)); phase = int(d.get("phase", 0)) % order.size(); if d.get("x") is Dictionary: extra.unpack(d.x)
-	if d is Dictionary and d.get("cloud") is Dictionary: cloud.unpack(d.cloud)
+	if test.size() and not test.has("keep"): return
+	for f in [SAVE, SAVE + ".old"]:
+		var d: Variant = read(f); if not d is Dictionary or not d.has("money"): continue
+		money = maxf(0.0, Extra.num(d.get("money"))); if not is_finite(money): money = 0.0
+		shown_money = money; hero = "sukwaro" if d.get("hero") is String and d.hero == "sukwaro" else "budhru"; owned = ["auto"]; trips = int(Extra.num(d.get("trips"))); phase = posmod(int(Extra.num(d.get("phase"))), order.size())
+		for k in ["scooter", "bike", "car"]: if d.get("owned") is Array and k in d.owned: owned.append(k)
+		if d.get("x") is Dictionary: extra.unpack(d.x)
+		if d.get("cloud") is Dictionary: cloud.unpack(d.cloud)
+		return
+static func read(f: String) -> Variant: # a file of this game, or null when it is missing or broken
+	if not FileAccess.file_exists(f): return null
+	var j := JSON.new(); return j.data if j.parse(FileAccess.get_file_as_string(f)) == OK else null
 func buy(k: String) -> bool:
 	if k in owned or money < PRICE[k]: return false
 	money -= PRICE[k]; owned.append(k); var p := me() + Vector3(0, 0.8, 0) + (ride.global_basis.x if ride else Vector3.RIGHT) * 3.0; add_ride(k, p, heading()); set_time(order[phase]); save_game(); return true
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if traffic: save_game(); cloud.push(); if playing and menu: menu.pause()
+		if traffic: save_game(); cloud.push(); if playing and menu: menu.pause(); return
+	if w == NOTIFICATION_WM_GO_BACK_REQUEST:                                       # the back button: pause, back to the game, or out from the title
+		if menu == null or traffic == null or menu.back.color.a > 0.99: get_tree().quit()
+		elif hud.edit: hud.edit_done(false)
+		elif menu.visible: menu.go_back()

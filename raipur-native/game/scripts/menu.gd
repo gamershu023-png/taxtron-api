@@ -8,15 +8,24 @@ func _ready() -> void:
 	head = Label.new(); head.text = "Chhattisgarh Grind"; head.add_theme_font_override("font", f2); head.add_theme_font_size_override("font_size", 66); head.add_theme_color_override("font_color", Color(0.98, 0.75, 0.2)); head.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7)); head.add_theme_constant_override("outline_size", 12); v.add_child(head)
 	tag = Label.new(); tag.text = "Raipuriha"; tag.add_theme_font_override("font", f2); tag.add_theme_font_size_override("font_size", 38); tag.add_theme_constant_override("outline_size", 8); tag.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7)); v.add_child(tag); box = VBoxContainer.new(); box.add_theme_constant_override("separation", 10); v.add_child(box); bar = ProgressBar.new(); bar.custom_minimum_size = Vector2(380, 12); bar.show_percentage = false; box.add_child(bar)
 func loading(p: float, _w: String) -> void: if is_instance_valid(bar): bar.value = p * 100
-func wipe() -> void: for c in box.get_children(): c.queue_free()
+var front := false; var top := false      # the title, the pause menu
+func wipe() -> void:
+	top = false; front = false
+	for c in box.get_children(): c.queue_free()
 func button(t: String, f: Callable, off := false) -> Button:
 	var b := Button.new(); b.text = t; b.custom_minimum_size = Vector2(330, 54); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.disabled = off; b.size_flags_horizontal = SIZE_SHRINK_BEGIN; b.pressed.connect(func(): game.sound.play("tap"); f.call()); box.add_child(b); return b
-func label(t: String, sz := 21) -> void: var l := Label.new(); l.text = t; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 560; l.add_theme_font_size_override("font_size", sz); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75)); box.add_child(l)
+func label(t: String, sz := 21, wide := 560) -> void: var l := Label.new(); l.text = t; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = wide; l.add_theme_font_size_override("font_size", sz); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75)); box.add_child(l)
 func shut() -> void: hide(); get_tree().paused = false; game.play()
+func small() -> void: head.add_theme_font_size_override("font_size", 46); tag.hide(); front = false
+## the back button of the phone does what the last button of a page says
+func go_back() -> void:
+	if front: get_tree().quit()
+	elif top: shut()
+	else: for i in range(box.get_child_count() - 1, -1, -1): var b := box.get_child(i) as Button; if b and not b.is_queued_for_deletion(): b.pressed.emit(); return
 func title() -> void:
-	show(); wipe(); head.add_theme_font_size_override("font_size", 66); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); if Cloud.note != "": label(Cloud.note, 24); Cloud.note = ""
+	show(); wipe(); front = true; head.add_theme_font_size_override("font_size", 66); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); if Cloud.note != "": label(Cloud.note, 24); Cloud.note = ""
 	button("खिलाड़ी: " + {"budhru": "बुधारू", "sukwaro": "सुकवारो"}[game.hero], func(): game.hero = "sukwaro" if game.hero == "budhru" else "budhru"; game.dress(); game.save_game(); title()); button("सेटिंग", settings.bind(title)); button("नक्शा और श्रेय", credits)
-func pause() -> void: game.playing = false; show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("सब संग खेलो" + ("   •   %d" % maxi(1, game.net.total) if game.net.live else ""), together); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); button("नक्शा और श्रेय", credits)
+func pause() -> void: game.playing = false; show(); wipe(); top = true; head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("सब संग खेलो" + ("   •   %d" % maxi(1, game.net.total) if game.net.live else ""), together); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); button("नक्शा और श्रेय", credits)
 func places() -> void:
 	wipe(); label("कहाँ चलें?   पहले संभाग चुनो")
 	for i in World.DIVS.size():
@@ -34,7 +43,7 @@ func division(i: int) -> void:
 func together() -> void:
 	wipe(); var n: Net = game.net
 	if not Net.on:
-		label("खुला संसार", 26); label("जो लोग अभी यही जगह वेबसाइट पर या ऐप में खेल रहे हैं, वे सड़क पर दिखेंगे और तुम उन्हें। नाम खेल खुद देता है, कोई लिखी बात या फ़ोटो नहीं जाती। इंटरनेट चाहिए।", 20)
+		label("खुला संसार", 26); label("जो लोग अभी यही जगह वेबसाइट पर या ऐप में खेल रहे हैं, वे सड़क पर दिखेंगे और तुम उन्हें। नाम खेल खुद देता है, कोई लिखी बात या फ़ोटो नहीं जाती। इंटरनेट चाहिए।", 20); label("नियम: किसी को परेशान मत करो। कोई करे तो उसके नाम पर दबाकर छुपाओ या शिकायत भेजो। 13 साल से छोटे बच्चे इसमें न आएँ।", 20)
 		button("अंदर आओ", func(): n.enter(); shut(), not n.can()); privacy(); button("वापस", pause); return
 	label("तुम्हारा नाम: " + (n.name_of(Net.nick) if n.live else "जुड़ रहे हैं..."), 24); label("कुल %d खिलाड़ी, पास में %d" % [maxi(1, n.total), n.near().size()])
 	button("कुछ बोलो", talk, not n.live)
@@ -85,6 +94,16 @@ func workshop(k: String) -> void:
 	button("रंग: %s   ₹50" % Extra.COL_HI[int(x.up.get(k, {}).get("col", 0))], func(): x.paint(k); workshop(k), game.money < 50)
 	button("वापस", garage)
 func settings(ret: Callable) -> void:
-	wipe(); var n := {"low": "हल्का", "mid": "मध्यम", "high": "बढ़िया"}; button("ग्राफ़िक्स: " + n[Q.level], func(): Q.store("fixed", true); Q.set_level({"low": "mid", "mid": "high", "high": "low"}[Q.level]); settings(ret)); button("आवाज़: " + ("चालू" if game.sound.on else "बंद"), func(): game.sound.mute(game.sound.on); settings(ret)); button("समय बदलो", func(): game.next_time()); button("ऑनलाइन बचाओ", online); button("वापस", ret)
+	back_to = ret; wipe(); small(); button("गाड़ी कैसे चलाओ", controls.bind(ret)); var n := {"low": "हल्का", "mid": "मध्यम", "high": "बढ़िया"}; button("ग्राफ़िक्स: " + n[Q.level], func(): Q.store("fixed", true); Q.set_level({"low": "mid", "mid": "high", "high": "low"}[Q.level]); settings(ret)); button("आवाज़: " + ("चालू" if game.sound.on else "बंद"), func(): game.sound.mute(game.sound.on); settings(ret)); button("समय बदलो", func(): game.next_time()); button("ऑनलाइन बचाओ", online); button("वापस", ret)
+var back_to: Callable
+## the ways to drive; each tap shows the next one
+func controls(ret: Callable) -> void:
+	wipe(); small(); var h: Hud = game.hud; var w := {"pads": "दो बटन", "wheel": "स्टीयरिंग", "tilt": "फ़ोन झुकाओ"}; var sz: float = clampf(float(Q.setting("size", 1.0)), 0.8, 1.3)
+	var put := func(k: String, v: Variant) -> void: Q.store(k, v); h.choose(); h.measure(); game.help = Q.setting("help", true) != false; controls(ret)
+	button("मोड़ना: " + w[h.way], func(): put.call("drive", {"pads": "wheel", "wheel": "tilt", "tilt": "pads"}[h.way]))
+	label({"pads": "बाएँ अँगूठे से ◀ ▶ दबाओ। अँगूठा उठाए बिना इधर से उधर खिसका सकते हो।", "wheel": "बाईं ओर कहीं भी अँगूठा रखो और बाएँ या दाएँ खिसकाओ।", "tilt": "फ़ोन को बाएँ या दाएँ झुकाओ। ब्रेक बाईं ओर, गैस दाईं ओर।"}[h.way], 20)
+	button("अपने आप गैस: " + ("चालू" if h.auto_gas else "बंद"), func(): put.call("auto_gas", not h.auto_gas)); button("सड़क की मदद: " + ("चालू" if game.help else "बंद"), func(): put.call("help", not game.help))
+	button("बटन: " + ("छोटे" if sz < 0.95 else "बड़े" if sz > 1.05 else "सामान्य"), func(): put.call("size", 1.0 if sz < 0.95 else 0.85 if sz > 1.05 else 1.2)); button("गैस का हाथ: " + ("बायाँ" if h.mirror else "दायाँ"), func(): put.call("mirror", not h.mirror))
+	button("बटन की जगह बदलो", func(): back_to = ret; hide(); h.edit = true); button("वापस", settings.bind(ret))
 func credits() -> void:
-	wipe(); label("यह खेल रायपुर (डीडी नगर, जयस्तंभ चौक, घड़ी चौक, तेलीबांधा तालाब, बूढ़ा तालाब, रेलवे स्टेशन) भिलाई (ग्लोब चौक, पावर हाउस, मेन गेट) दुर्ग (बस स्टैंड, शिवनाथ नदी) बिलासपुर (नेहरू चौक और अरपा नदी) और बाकी 30 जिलों के मुख्य चौक के असली नक्शे पर बना है। घरों के सामने का रूप, रंग और ऊँचाई अंदाज़ से बनाई गई है।"); label(game.world.zone.credit, 17); label("Made with Godot Engine (MIT). Bodies: MakeHuman (CC0). Textures and skies: Poly Haven (CC0). Fonts: Mukta and Baloo 2 by Ek Type (OFL).", 17); privacy(); button("वापस", title if not game.hud.visible or game.trips == 0 and game.clock == 0.0 else pause)
+	wipe(); small(); label("यह खेल रायपुर (डीडी नगर, जयस्तंभ चौक, घड़ी चौक, तेलीबांधा तालाब, बूढ़ा तालाब, रेलवे स्टेशन) भिलाई (ग्लोब चौक, पावर हाउस, मेन गेट) दुर्ग (बस स्टैंड, रेलवे स्टेशन, शिवनाथ नदी) बिलासपुर (नेहरू चौक और अरपा नदी) और बाकी 30 जिलों के मुख्य चौक के असली नक्शे पर बना है। घरों के सामने का रूप, रंग और ऊँचाई अंदाज़ से बनाई गई है। दुकानों और कंपनियों के नाम मनगढ़ंत हैं।", 21, 940); label("यह खेल सरकार, रेलवे या किसी कंपनी का नहीं है और उनसे जुड़ा नहीं है।", 19, 940); label(game.world.zone.credit, 17, 940); label("Made with Godot Engine (MIT). Bodies: MakeHuman (CC0). Textures and skies: Poly Haven (CC0). Fonts: Mukta and Baloo 2 by Ek Type (OFL).", 17, 940); privacy(); button("वापस", title if not game.hud.visible or game.trips == 0 and game.clock == 0.0 else pause)

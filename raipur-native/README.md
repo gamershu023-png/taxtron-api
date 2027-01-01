@@ -1,6 +1,6 @@
 # Chhattisgarh Grind: Raipuriha, native Android game
 
-A from-scratch Android game in Godot 4.8 (no browser inside). All 33 districts on real OpenStreetMap roads. Thirteen places are made by hand, each 1.04 x 1.04 km: DD Nagar around Gol Chowk, Jaistambh Chowk with Malviya Road, Ghadi Chowk with Shastri Chowk, Telibandha Talab with its promenade, Budha Talab with the seated Vivekananda statue on its island, Raipur railway station with moving trains, Mahadev Ghat on the Kharun with its steps, boats and the Laxman Jhula footbridge, Globe Chowk in Bhilai with the steel town around it, Power House in Bhilai with two flyovers one above the other, its station and Circular Market, the main gate of the steel plant in Bhilai with BIT Chowk and smoking chimneys, Durg with its bus stand, Station Road and Indira Market, the Shivnath river west of Durg with two bridges and farmland, and Bilaspur with Nehru Chowk, the Arpa river and two of its bridges. The other 30 districts have the main crossing of their town, 800 x 800 m (`docs/locations/district-towns.md`), made by `tools/district.py`. A blue light on the main road (or the pause menu) leads from one to the other. The browser game in `raipur-game/` and its Android wrapper are separate; nothing here changes them.
+A from-scratch Android game in Godot 4.8 (no browser inside). All 33 districts on real OpenStreetMap roads. Fourteen places are made by hand, each 1.04 x 1.04 km: DD Nagar around Gol Chowk, Jaistambh Chowk with Malviya Road, Ghadi Chowk with Shastri Chowk, Telibandha Talab with its promenade, Budha Talab with the seated Vivekananda statue on its island, Raipur railway station with moving trains, Mahadev Ghat on the Kharun with its steps, boats and the Laxman Jhula footbridge, Globe Chowk in Bhilai with the steel town around it, Power House in Bhilai with two flyovers one above the other, its station and Circular Market, the main gate of the steel plant in Bhilai with BIT Chowk and smoking chimneys, Durg with its bus stand, Station Road and Indira Market, Durg Junction with its trains and a flyover that curves over the tracks, the Shivnath river west of Durg with two bridges and farmland, and Bilaspur with Nehru Chowk, the Arpa river and two of its bridges. The other 30 districts have the main crossing of their town, 800 x 800 m (`docs/locations/district-towns.md`), made by `tools/district.py`. A blue light on the main road (or the pause menu) leads from one to the other. The browser game in `raipur-game/` and its Android wrapper are separate; nothing here changes them.
 
 | Folder | What |
 |---|---|
@@ -15,6 +15,30 @@ A from-scratch Android game in Godot 4.8 (no browser inside). All 33 districts o
 - Pictures from fixed places: `godot --path game -- --test --q=high --time=day --shots=chowk,bust`
 - Robot driver: `godot --headless --path game --fixed-fps 60 -- --test --drive=auto --secs=120` (auto, scooter, bike, car or walk). It looks for a fare, follows the route and prints distance, money and the height range of the vehicle. Use `--every=6 --out=folder` on a screen for pictures.
 - Android: the workflow makes a test app (`com.belvoid.raipuriha.test`, installs next to the other app) and an unsigned Play file, tries the test app on an emulator, and puts all files in the draft release "Native Raipur game, test build". Keep it a draft.
+
+- Broken data: `godot --headless --path game -- --test --keep --fuzz --zone=ddnagar` feeds nonsense to everything that reads a saved game, the online copy or other players' messages. Every `SCRIPT ERROR` is a bug. It overwrites the saved game of the computer it runs on.
+- Controls: `godot --headless --path game -- --test --thumbs=1 --zone=ddnagar` plays with made-up fingers and ends with "bad: 0". `--thumbs=look --out=<folder>` (with a screen) takes pictures of the controls and menus; run it with `--resolution 800x480`, `1024x768` and `1600x720` after changing a menu.
+- `android/try.sh` runs twice in the workflow: Android 16 with a long screen and Vulkan, and Android 9 with a 16:9 screen, 3 GB of memory and no Vulkan. `android/check.py` stops the build when the Play file gets a new permission, misses a processor or does not fit 16 KB memory pages.
+
+## Controls
+
+Asked for by the owner on 1 January 2027, because the browser game's stick was uncomfortable. All of it is in `hud.gd`; the settings are in the menu under "गाड़ी कैसे चलाओ".
+
+- Three ways to steer: two buttons (the start setting), a wheel that begins where the thumb lands, or tilting the phone.
+- The thumb need not hit a button exactly: the nearest pedal counts, and a thumb may slide from gas to brake or from left to right without lifting.
+- Automatic gas keeps about 36 km/h after one tap, until the vehicle is braked to a stop. "सड़क की मदद" straightens the vehicle along the road while nobody steers; it never turns a corner.
+- On foot the stick follows the thumb, and pushing it to the edge runs.
+- Every button can be moved, made larger or smaller, or changed to the other hand. Their size is measured in millimetres, so that they are not huge on a tablet.
+- Keyboards and game pads work too.
+
+## Safety
+
+- The app asks for the internet and nothing else. It uses it only for the open world and the online copy, both off until the player turns them on, only to belvoid.com over TLS, and follows no redirects when saving.
+- The switches after `--` (test, server, money ...) work only in the test app. In the store version `Q.args()` is empty, because on Android another app can start this one with words of its own. `robot.gd`, `test.gd`, `thumbs.gd` and `fuzz.gd` are left out of it.
+- Nothing another player sends is shown as text: names and shouts are numbers that point into lists, positions are checked for range, and every field has its kind checked (`Net.whole`, `Extra.num`, `Cloud.neat`).
+- The saved game is written to a new file first and the last one is kept (`save.json.old`), so a phone that dies while saving loses at most one step.
+- The 12-character code is the only key to an online copy. It is in the phone's private folder and on the screen, never in a log. Coins can be changed by a player; they must never be worth anything outside the game.
+- The build stops when a downloaded tool is not the one whose checksum is in the workflow. Signing keys never go to GitHub.
 
 ## Work and money
 
@@ -51,6 +75,7 @@ Both need the internet and both are off until the player turns them on. Nothing 
 
 ## Rules
 
+- Google Play: shops, hotels, banks, hospitals and companies on signs get invented names, never a real brand. Chowks, roads, temples, stations and government buildings keep theirs. No logos. The credits say that the game belongs to no government office, railway or company.
 - Keep the map credit (OpenStreetMap, Overture, ODbL) on the credits page. Fronts, colours and heights of houses are approximate and the game says so.
 - No private homes by name, no logos, no real people except the bust on Gol Chowk.
 - Signing keys never come into this repository.

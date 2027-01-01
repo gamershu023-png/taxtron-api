@@ -7,7 +7,7 @@ const BIG := ["bus", "minibus"]                          # they keep to the main
 const NOSE := {"bus": 4.6, "minibus": 3.1}            # metres more in front and behind than a car needs
 const WHEEL := {"bus": [0.50, [[-1.08, 2.95], [1.08, 2.95], [-1.05, -2.35], [1.05, -2.35]]], "minibus": [0.41, [[-0.94, 2.0], [0.94, 2.0], [-0.92, -1.55], [0.92, -1.55]]]}
 func setup(w: World, p: People) -> void:
-	world = w; people = p; dipped = w.zone.get("dip") != null; rng.randomize(); if OS.get_cmdline_user_args().has("--test"): rng.seed = 11
+	world = w; people = p; dipped = w.zone.get("dip") != null; rng.randomize(); if Q.args().has("--test"): rng.seed = 11
 	for n in w.zone.nodes: nodes.append(Vector3(n[0], 0, n[1])); star.add_point(nodes.size() - 1, nodes[-1])
 	for e in w.zone.edges:
 		var pts := PackedVector3Array(); var l := PackedFloat32Array(); var s := 0.0

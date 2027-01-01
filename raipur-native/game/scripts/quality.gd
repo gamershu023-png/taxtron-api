@@ -11,12 +11,14 @@ var lite := false                   # below "low": for phones that stay slow the
 var cfg := ConfigFile.new()
 var q: Dictionary:
 	get: return LITE if lite and level == "low" else LEVELS[level]
+## Switches for tests (--test --zone=...). The store version has none: on Android another app can start this one with words of its own.
+func args() -> PackedStringArray: return OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()
 func _ready() -> void:
 	cfg.load("user://settings.cfg")
-	level = cfg.get_value("gfx", "level", "")
-	for a in OS.get_cmdline_user_args():
+	level = str(cfg.get_value("gfx", "level", "")); if not LEVELS.has(level): level = ""
+	for a in args():
 		if a.begins_with("--q="): level = a.substr(4)
-	lite = cfg.get_value("gfx", "lite", false) or OS.get_cmdline_user_args().has("--lite")
+	lite = cfg.get_value("gfx", "lite", false) is bool and cfg.get_value("gfx", "lite", false) or args().has("--lite")
 	if level == "": level = guess()
 	apply()
 func guess() -> String:
@@ -31,4 +33,4 @@ func store(k: String, v: Variant) -> void: cfg.set_value("play", k, v); cfg.save
 func apply() -> void:
 	var v := get_viewport(); v.scaling_3d_scale = q.scale; v.msaa_3d = q.msaa; v.positional_shadow_atlas_size = 0
 	RenderingServer.directional_shadow_atlas_set_size(q.shadow, true); Engine.max_fps = q.fps
-	if OS.get_cmdline_user_args().has("--test"): Engine.max_fps = 0
+	if args().has("--test"): Engine.max_fps = 0

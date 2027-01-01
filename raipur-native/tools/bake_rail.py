@@ -66,21 +66,21 @@ def RAIL2():
             a, b = l.interpolate(k / n, normalized=True), l.interpolate((k + 1) / n, normalized=True); put('track', (a.x + b.x) / 2, (a.y + b.y) / 2, BEDY + R.uniform(-.004, .004), math.atan2(b.x - a.x, b.y - a.y), (1, 1, l.length / n / 3 + .004))
     # ---------------- footbridges
     foot_, steps_ = [], []
-    for g, t, r in infra('bridge'):
+    for g, t, r in infra('bridge') + infra('boardwalk'):
         if g.geom_type != 'LineString' or not g.intersects(AREA): continue
         if t.get('highway') == 'footway': foot_.append(g)
         elif t.get('highway') == 'steps': steps_.append((g, t))
     lowp = Point(RL.get('lowdeck', [9e4, 9e4])); fy = [5.0 if g.distance(lowp) < 6 else DECKY for g in foot_]; DK = {y: unary_union([g.buffer(2.0, cap_style='square' if g.length > 12 else 'flat', join_style='mitre') for g, yy in zip(foot_, fy) if yy == y]) for y in set(fy)}
     if 5.0 in DK: DK[5.0] = DK[5.0].difference(DK[DECKY].buffer(.05))
-    steps_ += [(LineString(l), {}) for l in RL.get('steps', [])]; ST = []; W = 2.5
+    steps_ += [(LineString(l), {}) for l in RL.get('steps', [])]; ST = []; TOPS = []; W = 2.5
     for g, t in steps_:
         c = [np.array(g.coords[0]), np.array(g.coords[-1])]; ys = []
         for k in (0, 1):
             e = min(range(len(foot_)), key=lambda i: foot_[i].distance(Point(c[k]))); on = foot_[e].distance(Point(c[k])) < 1.0
             ys.append(fy[e] if on else PLY if allp.distance(Point(c[k])) < .5 else 0.)
-            if on and g.length > 8: d = c[1 - k] - c[k]; c[k] = c[k] + d / np.linalg.norm(d) * 1.95
+            if on and g.length > 8: d = c[1 - k] - c[k]; c[k] = c[k] + d / np.linalg.norm(d) * 1.5
         if ys[0] < ys[1]: c, ys = c[::-1], ys[::-1]
-        a, b = c; d = b - a; L = np.linalg.norm(d); d /= L; nr = np.array([d[1], -d[0]]); ST.append(quadbox((a + b) / 2, d, L, W)); esc = t.get('conveying'); rise = ys[0] - ys[1]; k_ = max(2, round(rise / .17)); yy = lambda s: ys[0] - rise * s / L
+        a, b = c; d = b - a; L = np.linalg.norm(d); d /= L; nr = np.array([d[1], -d[0]]); ST.append(quadbox((a + b) / 2, d, L, W)); TOPS.append((ys[0], quadbox(a + d * .8, d, 1.6, W + .02))); esc = t.get('conveying'); rise = ys[0] - ys[1]; k_ = max(2, round(rise / .17)); yy = lambda s: ys[0] - rise * s / L
         print('stairs', a.round(1).tolist(), b.round(1).tolist(), [round(y, 1) for y in ys], 'moving' if esc else '')
         P3 = lambda s, o_, y: (*(a + d * s + nr * o_)[:1], y, (a + d * s + nr * o_)[1])
         for k in range(k_): # every step is drawn as a light tread and a dark nosing on one slope, so that people can walk it
@@ -91,6 +91,7 @@ def RAIL2():
             quad(shell, P3(0, sd * W / 2, yy(0) - .35), P3(L, sd * W / 2, yy(L) - .35), P3(L, sd * W / 2, yy(L) + 1.0), P3(0, sd * W / 2, yy(0) + 1.0), hx('3c4145') if esc else hx('9fb2bd'), 7, True)
             n = max(1, round(L / 3)); yw = math.atan2(d[0], d[1])
             for k in range(n): s = L * (k + .5) / n; block(a + d * s + nr * sd * W / 2, yw, .12, L / n, 1.0 + rise / n, yy(s) - rise / n / 2)
+    for y in DK: DK[y] = DK[y].difference(unary_union([q for h, q in TOPS if abs(h - y) < .1] or [Polygon()]))   # the deck ends where the steps begin: an edge over them would stop people
     SU = unary_union(ST); towers = []
     for g, y in zip(foot_, fy):                                                  # a short branch that ends in the air leads to a lift
         for e in (0, -1):
@@ -123,20 +124,21 @@ def RAIL2():
     c = list(STN.exterior.coords); e = max(zip(c, c[1:]), key=lambda e: math.dist(*e)); t = np.array(e[1]) - np.array(e[0]); L = np.linalg.norm(t); t /= L; f = np.array([t[1], -t[0]]); m0 = np.array(STN.centroid.coords[0])
     if tl.distance(Point(m0 + f * 9)) < tl.distance(Point(m0 - f * 9)): f = -f
     yaw = math.atan2(f[0], f[1]); x_ = np.array([math.cos(yaw), -math.sin(yaw)]); AT = lambda u, v: m0 + x_ * u + f * v; nb = int((L - 20) / 8); sv = NS + next(i for i, s in enumerate(real) if s.get('station'))
+    SP = RL.get('style', 'stn') + '_'
     if 'stn' in RL: HALT(AT, yaw, x_, f, sv, L, block)
-    else: put('stn_mid', *m0, PLY, yaw); put('stn_name', *AT(0, 8.78), PLY + 10.35, yaw); put('frameboard', *AT(0, 18.06), PLY + 4.7, yaw, (2.4, 1.9, 1), v=sv); put('frameboard', *AT(0, -8.4), PLY + 10.2, yaw + math.pi, (2.4, 2.2, 1), v=sv)
+    else: put(SP + 'mid', *m0, PLY, yaw); put(SP + 'name', *AT(0, 8.78), PLY + 10.35, yaw); put('frameboard', *AT(0, 18.06), PLY + 4.7, yaw, (2.4, 1.9, 1), v=sv); put('frameboard', *AT(0, -8.4), PLY + 10.2, yaw + math.pi, (2.4, 2.2, 1), v=sv)
     for u, w in ((-9.3, 1.5), (-3.1, 1.6), (3.1, 1.6), (9.3, 1.5)) if 'stn' not in RL else ():
         for v in (8.4, -8): block(AT(u, v), yaw, w, .7, 5)
         block(AT(u, 17.2), yaw, .6, .6, 5)
     for u in (-3.1, 3.1) if 'stn' not in RL else (): [block(AT(u, v), yaw, .8, .8, 5) for v in (-3, 3)]
     for sd in (-1, 1) if 'stn' not in RL else ():
         for k in range(nb):
-            u = sd * (12 + 4 * k); op = k % 3 == 1; put('stn_open' if op else 'stn_shut', *AT(u, 0), PLY, yaw); [block(AT(u - 2, v), yaw, .5, .5, 5) for v in (-3, 3)]
+            u = sd * (12 + 4 * k); op = k % 3 == 1; put(SP + ('open' if op else 'shut'), *AT(u, 0), PLY, yaw); [block(AT(u - 2, v), yaw, .5, .5, 5) for v in (-3, 3)]
             for v in (7.8, -7.8):
                 if op: [block(AT(u + s * 1.75, v), yaw, .6, .5, 5) for s in (-1, 1)]
                 else: block(AT(u, v), yaw, 4, .5, 5)
             if not op and k % 2 == 0: [put('bench', *AT(u, v), PLY, yaw + (math.pi if v > 0 else 0)) for v in (-5.6, 5.6)]
-        put('stn_end', *AT(sd * (10 + 4 * nb), 0), PLY, yaw + (0 if sd > 0 else math.pi)); block(AT(sd * (10 + 4 * nb) - sd * .1, 0), yaw, .5, 16, 8)
+        put(SP + 'end', *AT(sd * (10 + 4 * nb), 0), PLY, yaw + (0 if sd > 0 else math.pi)); block(AT(sd * (10 + 4 * nb) - sd * .1, 0), yaw, .5, 16, 8)
     hall = quadbox(m0, t, 20 + 8 * nb + .6, 16.4); porch = Polygon([AT(-9.8, 8), AT(9.8, 8), AT(9.8, 18.2), AT(-9.8, 18.2)]); flat(gm, hall.union(porch.difference(asphalt)).difference(allp), PLY, hx('d8cfc2'), 4); prism(gm, hall.union(porch.difference(asphalt)), 0, PLY, hx('b5ab9c'), 2, top=False); claim(hall.buffer(.5)); claim(porch.buffer(1)); RAILOUT = dict(clock=[*[round(float(v), 3) for v in AT(0, 5.45 if 'stn' in RL else 9.0)], PLY + (7.35 if 'stn' in RL else 13.55), round(yaw, 4)])
     plaza = Polygon([AT(-10 - 4 * nb, 8), AT(10 + 4 * nb, 8), AT(10 + 4 * nb, 24), AT(-10 - 4 * nb, 24)]).difference(asphalt); PROM = unary_union([plaza, allp, OUTER_.buffer(1)])
     # ---------------- what stands on the platforms

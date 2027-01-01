@@ -35,11 +35,13 @@ A zone with a `rail` block in `zones.json` also runs `bake_rail.py`. It needs th
 
 A halt without a station building in the map gives `stn` (`[x, z, length, depth]`): a low building of its own is set there (`HALT`), and every mapped track is a way for trains. `steps` adds stairs of the footbridge that the map keeps in another table.
 
+`style: "dj"` takes the second station building (`kit_djn.py`: flat roofs, fins, a glass hall) instead of the one with arches; both stand on the same plan. Walk up one staircase and onto the bridge in every new place: the deck has to end where the steps begin, or its edge stops people.
+
 ## Flyovers to drive on
 
 A zone with a `fly` list runs `bake_fly.py`. Course, ends and which bridge lies on top come from the map (`is_bridge`, level).
 
-- Each entry: road class `cls`, the axis it follows (`x` or `z`), width `w`, and `prof`, `[[x or z, height]...]`. Keep slopes under 5 %, and 4.5 m free above every road and 5.9 m above rails.
+- Each entry: road class `cls`, the axis it follows (`x`, `z`, or `s` for one that bends: metres from its start), width `w`, and `prof`, `[[x, z or metres, height]...]`. `all` (`[from, to]` as shares of the line) makes a longer part of the line the flyover than the map marks as a bridge. Keep slopes under 5 %, and 4.5 m free above every road and 5.9 m above rails.
 - The bake makes the deck, walls, lines, lamps, piers that keep off roads and tracks, solid ramps below 5 m, a paved space under the deck with parked vehicles and carts, and edges with a height `h` per point, so that traffic and the guide line use the flyover. People walk below.
 - Drive over each one in both directions: `--from=x_y_z_yaw --way=x_z,x_z,...`.
 
