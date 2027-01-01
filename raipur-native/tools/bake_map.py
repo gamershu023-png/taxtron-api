@@ -74,6 +74,23 @@ for s in FLY0(table('segment')) if 'fly' in Z else JOIN(SHIFT(table('segment')))
     if ow and g.length < 40 and any(Point(q[:2]).distance(g) < 14 for q in Z.get('rounds', [])): w = min(w, 6.4)   # lanes round a small island
     roads.append(dict(id=s['id'][:8], g=g, cls=s['class'], name=(s['names'] or {}).get('primary'), ow=ow, ring=isring, major=mj or s['class'] in ('tertiary', 'secondary'), deck=deck, link=link, w=round(w, 2), con=[(c['connector_id'][:12], c['at']) for c in s['connectors']]))
 ground = [r for r in roads if not r['deck']]
+def TAILS(nodes, edges): # roads that leave the map: their last piece, up to the edge, belongs to the traffic too
+    room = box(-H - 10, -H - 10, H + 10, H + 10); n0 = len(edges); at = {}
+    def node_at(p):
+        for i, q in enumerate(nodes):
+            if abs(q[0] - p[0]) < .7 and abs(q[1] - p[1]) < .7: return i
+        nodes.append([round(p[0], 2), round(p[1], 2)]); return len(nodes) - 1
+    for r in ground:
+        cs = sorted(r['con'], key=lambda c: c[1])
+        for (_, a), (_, b) in zip(cs, cs[1:]):
+            s = substring(r['g'], a, b, True) if b - a > 1e-6 else Point(0, 0)
+            if s.geom_type != 'LineString' or AREA.buffer(20).contains(s): continue
+            for l in lines(s.intersection(room), 12):
+                ends = [l.coords[0], l.coords[-1]]; inner = [math.dist(ends[0], s.coords[0]) < .1, math.dist(ends[1], s.coords[-1]) < .1]
+                if any(inner): edges.append(dict(a=node_at(ends[0]), b=node_at(ends[1]), w=r['w'], ow=int(r['ow']), m=int(r['major']), ring=int(r['ring']), name=r['name'], p=[round(v, 2) for c in l.coords for v in c], tail=1))
+    print('roads to the edge', len(edges) - n0)
+if '--edges' in sys.argv: # only adds these pieces to a finished place
+    f_ = OUT / 'zone.json'; d_ = json.loads(f_.read_text()); d_['edges'] = [e for e in d_['edges'] if not e.get('tail')]; TAILS(d_['nodes'], d_['edges']); f_.write_text(json.dumps(d_, ensure_ascii=False, separators=(',', ':'))); sys.exit()
 strips = {1: [], 0: []}
 for r in ground:
     if not r['ring']: strips[r['major']].append(r['g'].buffer(r['w'] / 2, cap_style='round'))
@@ -642,6 +659,7 @@ for r in ground:
 
 # ================================================================= write
 if 'fly' in Z: FLY3()
+TAILS(nodes, edges_)
 print('shell faces, triangles', shell.write(OUT / 'shell.bin')); print('ground', gm.write(OUT / 'ground.bin'))
 it = np.array([(k, x, y, z, yaw, sx, sy, sz, *col, v) for k, x, y, z, yaw, sx, sy, sz, *col, v in items]); print('items', len(it))
 cell = np.clip(((it[:, [1, 3]] + H) // CELL).astype(int), 0, NC - 1); order = np.lexsort((cell[:, 0], cell[:, 1], it[:, 0])); it, cell = it[order], cell[order]

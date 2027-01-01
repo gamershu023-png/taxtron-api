@@ -8,7 +8,7 @@ const KIND := {
 const SAG := 0.085
 var kind := "auto"; var k: Dictionary; var throttle := 0.0; var brake := 0.0; var steer := 0.0; var hand := false; var steering := 0.0
 var speed := 0.0; var lean := 0.0; var pitch_up := 0.0; var rev := 0.0; var gear := 1; var grounded := 0; var bump := 0.0; var slip := 0.0; var wet := 0.0
-var wheels: Array = []; var body_vis: Node3D; var spin := 0.0; var tint := Color("e6b30f"); var lamp: SpotLight3D; var upside := 0.0; var driver: People.Person; var fare: People.Person
+var wheels: Array = []; var body_vis: Node3D; var spin := 0.0; var tint := Color("e6b30f"); var lamp: SpotLight3D; var upside := 0.0; var driver: People.Person; var fare: People.Person; var bite := 1.0; var soft := 1.0      # better brakes and springs from the workshop
 func make(kd: String, col: Color, world: World) -> Ride:
 	kind = kd; k = KIND[kd]; tint = col; mass = k.mass; continuous_cd = true; center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = Vector3(0, 0.34, 0.0); angular_damp = 0.6; can_sleep = false; collision_layer = 2; collision_mask = 1 | 2 | 4
 	var phys := PhysicsMaterial.new(); phys.friction = 0.25; phys.bounce = 0.12; physics_material_override = phys
@@ -36,7 +36,7 @@ func _physics_process(dt: float) -> void:
 			var a := steering if front else 0.0; var wf := (fw * cos(a) + global_basis.x * sin(a)); wf = (wf - nn * wf.dot(nn)).normalized(); var ws := nn.cross(wf); var vs := v.dot(ws); var vf := v.dot(wf)
 			var fx := 0.0
 			if not front: fx += drive / (n - (1 if n == 3 else 2))
-			var br := stop * mass * 7.0 / n * (1.25 if front else 0.75) + mass * 0.10 / n + absf(vf) * mass * 0.008 / n
+			var br := stop * bite * mass * 7.0 / n * (1.25 if front else 0.75) + mass * 0.10 / n + absf(vf) * mass * 0.008 / n
 			if hand and not front: br += mass * 6.0 / n
 			fx -= clampf(vf * mass / n / dt, -br, br); var fy := -vs * mass / n / dt * 0.55; var mx := mu * f * (0.55 if hand and not front else 1.0); var t := Vector2(fx, fy); if t.length() > mx: slip = maxf(slip, t.length() / mx - 1.0); t *= mx / t.length()
 			apply_force(up * f + wf * t.x + ws * t.y, p)

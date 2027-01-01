@@ -4,7 +4,7 @@ var world: World; var people: People; var traffic: Traffic; var hud: Hud; var so
 var playing := false; var cam_yaw := 0.0; var cam_pitch := -0.16; var cam_pos := Vector3.ZERO; var cam_dist := 4.0; var look_idle := 9.0; var shake := 0.0; var orbit := 0.0
 var money := 0.0; var shown_money := 0.0; var hero := "budhru"; var owned: Array = ["auto"]; var trips := 0; var clock := 0.0; var order := ["day", "evening", "night", "day", "rain", "evening"]; var phase := 0
 var offers: Array = []; var job: Dictionary = {}; var job_time := -1.0; var path := PackedVector3Array(); var path_t := 0.0; var beams: Array = []; var fade := 0.0; var fade_to := 0.0; var fade_text := ""; var rng := RandomNumberGenerator.new(); var test := {}; var auto_t := 0.0; var still := 0.0; var slow := 0.0; var fps_t := 0.0; var last_v := Vector3.ZERO
-var trains: Trains; var crowd: Crowd; var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
+var trains: Trains; var crowd: Crowd; var extra := Extra.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
 const SAVE := "user://save.json"
 const PRICE := {"auto": 0, "scooter": 1500, "bike": 4000, "car": 12000}
 const TALK := ["भैया, ज़रा जल्दी चलो!", "आराम से चलाना, सामान है।", "मीटर से चलोगे ना?", "गोल चौक तो बहुत सुंदर हो गया है।", "आज बहुत धूप है भैया।", "बस यहीं पास में है।"]
@@ -21,35 +21,36 @@ func _ready() -> void:
 	if test.has("shots") and world.zone.get("rail") != null: railway(null)
 	if test.has("shots"): waiting()
 	if test.has("shots"): hud.hide(); menu.hide(); add_child(load("res://scripts/test.gd").new()); return
-	traffic = Traffic.new(); add_child(traffic); traffic.setup(world, people); traffic.bus_share = float(test.get("buses", "0.16")); traffic.rides = rides; sound = Sound.new(); add_child(sound); load_game(); Q.changed.connect(world.requality)
+	traffic = Traffic.new(); add_child(traffic); traffic.setup(world, people); traffic.bus_share = float(test.get("buses", "0.16")); traffic.rides = rides; sound = Sound.new(); add_child(sound); extra.game = self; add_child(extra); load_game(); extra.new_day(); Q.changed.connect(world.requality)
 	if world.zone.get("rail") != null: railway(sound)
 	waiting()
 	me_walk = Walker.new(); me_walk.p = people.add(hero, rng); dress(); add_child(me_walk); zg = world.zone.game; var at: Array = zg.rides; var st: Array = zg.start
 	for i in owned.size(): add_ride(owned[i], Vector3(at[i][0], 0.7, at[i][1]), at[i][2])
 	me_walk.position = Vector3(st[0], 0.3, st[1]); me_walk.yaw = st[2]; cam_yaw = st[3]; for i in 3: var b := beam(); beams.append(b)
 	for x in zg.exits:
-		var gt := snap(Vector3(x.at[0], 0, x.at[1])); var gb := beam(); gb.position = gt.p; gb.material_override = beams[0].material_override.duplicate(); gb.material_override.set_shader_parameter("col", Color(0.25, 0.75, 1.0)); gb.visible = true; gt.beam = gb; gt.to = x.to; gt.hi = x.hi; gates.append(gt)
+		var gt := snap(Vector3(x.at[0], 0, x.at[1]), true); var gb := beam(); gb.position = gt.p; gb.material_override = beams[0].material_override.duplicate(); gb.material_override.set_shader_parameter("col", Color(0.25, 0.75, 1.0)); gb.visible = true; var gi := snap(gt.p); gt.inn = gi if gi.p.distance_to(gt.p) < 70.0 and way_len(gi.p, Vector3(zg.rides[0][0], 0, zg.rides[0][1])) < 9e5 else gt.duplicate(); gt.beam = gb; gt.to = x.to; gt.hi = x.hi; gates.append(gt)
 	gate = gates[0]; for x in gates: if x.to == came: gate = x
 	set_time(order[phase]); hud.visible = true; menu.title()
+	if test.has("drive"): print("gates of ", World.place, gates.map(func(g): return [g.to, int(Vector2(g.p.x - zg.rides[0][0], g.p.z - zg.rides[0][1]).length()), int(way_len(Vector3(zg.rides[0][0], 0, zg.rides[0][1]), g.p))]))
 	if came != "":
 		var road: bool = gate.to == came                                          # by road one comes in at the light, from the menu at the stand
-		if road and arrive_in == "": me_walk.position = gate.p + Vector3(0, 0.3, 0) + Vector3(sin(gate.yaw), 0, cos(gate.yaw)) * 10.0; me_walk.yaw = gate.yaw; cam_yaw = gate.yaw + PI
+		if road and arrive_in == "": me_walk.position = gate.inn.p + Vector3(0, 0.3, 0) + Vector3(sin(gate.inn.yaw), 0, cos(gate.inn.yaw)) * 10.0; me_walk.yaw = gate.inn.yaw; cam_yaw = gate.inn.yaw + PI
 		for r in rides:
 			if r.kind != arrive_in: continue
-			if road: r.position = gate.p + Vector3(0, 0.7, 0) + Vector3(sin(gate.yaw), 0, cos(gate.yaw)) * 12.0; r.rotation.y = gate.yaw
+			if road: r.position = gate.inn.p + Vector3(0, 0.7, 0) + Vector3(sin(gate.inn.yaw), 0, cos(gate.inn.yaw)) * 12.0; r.rotation.y = gate.inn.yaw
 			r.reset_physics_interpolation(); me_walk.position = r.position; enter(r); cam_yaw = r.rotation.y + PI
 		arrive_in = ""; came = ""; print("arrived in ", World.place, " at ", me_walk.position); menu.hide(); play(); hud.say(world.zone.hi, zg.about, 4.0)
 		if carry.size() and ride: ride_on()
-	carry = {}
+	carry = {}; if test.has("money"): money = float(test.money)
 	if test.has("menu"):
-		for w in [menu.title, menu.pause, menu.garage, menu.places, menu.division.bind(3), menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
+		for w in [menu.title, menu.pause, menu.jobs, menu.garage, menu.workshop.bind("auto"), menu.places, menu.division.bind(3), menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
 		get_tree().quit()
 	if test.has("drive"): add_child(load("res://scripts/robot.gd").new())
 func waiting() -> void:
 	if world.zone.get("crowd", []).size(): crowd = Crowd.new(); add_child(crowd); crowd.setup(people, world.zone.crowd)
 func railway(s: Sound) -> void: trains = Trains.new(); add_child(trains); trains.setup(world, people, s)
 func add_ride(k: String, at: Vector3, yaw: float) -> Ride:
-	var r := Ride.new().make(k, Color({"auto": "e6b30f", "scooter": "b5233a", "bike": "18365f", "car": "e8e8e4"}[k]), world); r.position = at; r.rotation.y = yaw; add_child(r); rides.append(r); r.lights(world.time in ["night", "rain"]); return r
+	var r := Ride.new().make(k, Color({"auto": "e6b30f", "scooter": "b5233a", "bike": "18365f", "car": "e8e8e4"}[k]), world); r.position = at; r.rotation.y = yaw; add_child(r); rides.append(r); extra.fit(r); r.lights(world.time in ["night", "rain"]); return r
 func dress() -> void:
 	me_walk.p.who = hero; me_walk.p.seed = 0.31; me_walk.p.lodmin = 0; if hero == "budhru": me_walk.p.c1 = Color("8fb3cf"); me_walk.p.c2 = 3
 	else: me_walk.p.c1 = Color("c2447a"); me_walk.p.c2 = 5
@@ -67,17 +68,21 @@ func roadside(from: Vector3, lo: float, hi: float) -> Dictionary:
 		return {"p": p, "stand": traffic.point(e, s, d, e.w * 0.5 + (0.9 if e.major else 0.2)), "name": place(p)}
 	return {"p": from + Vector3(20, 0, 0), "stand": from + Vector3(22, 0, 0), "name": world.zone.hi}
 ## the nearest spot on a main road, in the left lane, heading for the middle of the map
-func snap(at: Vector3) -> Dictionary:
-	var bd := 1e9; var o := {"p": at, "yaw": 0.0}
+func snap(at: Vector3, free := false) -> Dictionary:                                # free: a way out; a smaller road will do, but not beside the stand or another way out
+	var bd := 1e9; var o := {"p": at, "yaw": 0.0}; var home := Vector3(zg.rides[0][0], 0, zg.rides[0][1]) if free else Vector3.ZERO
 	for e in traffic.edges:
-		if not e.major or e.fly or e.len < 12: continue
+		if not e.major and (not free or e.w < 3.4) or e.fly or e.len < 12: continue
 		for s in range(4, int(e.len) - 4, 4):
 			var d := 1; var a: Vector3 = traffic.point(e, s, d, 0)
-			if a.distance_to(at) < bd:
+			var cost: float = a.distance_to(at) + (0.0 if e.major else 70.0)
+			if free and (a.distance_to(home) < 60.0 or gates.any(func(g): return g.p.distance_to(a) < 30.0) or maxf(absf(a.x), absf(a.z)) > float(world.zone.half) - 12.0): cost += 400.0
+			if cost < bd:
 				var h: Vector3 = (traffic.point(e, s + 1, 1, 0) - a).normalized()
-				if h.dot(-a) < 0: if e.ow: continue
-				else: h = -h; d = -1
-				bd = a.distance_to(at); o = {"p": a + Vector3(h.z, 0, -h.x) * (e.w * 0.25 if e.ow else e.w * 0.24), "yaw": atan2(h.x, h.z)}
+				if h.dot(-a) < 0:
+					if e.ow and not free: continue
+					if not e.ow: h = -h; d = -1
+				if free and way_len(home, a) > 9e5: continue
+				bd = cost; o = {"p": a + Vector3(h.z, 0, -h.x) * (e.w * 0.25 if e.ow else e.w * 0.24), "yaw": atan2(h.x, h.z)}
 	return o
 func travel(x: Dictionary = gate) -> void:
 	if fade_to > 0.5: return
@@ -101,13 +106,15 @@ func ground(p: Vector3) -> float: var h := get_world_3d().direct_space_state.int
 func marks() -> Array:
 	var o := []
 	if job.size(): o.append([job.to.p, Color(0.35, 0.85, 0.45)])
+	elif extra.run.size(): o.append([extra.target(), Color(0.35, 0.85, 0.45)])
 	else: for f in offers: o.append([f.from.p, Hud.GOLD])
 	for x in gates: o.append([x.p, Color(0.3, 0.8, 1.0)])
 	if ride == null: for r in rides: o.append([r.global_position, Color(0.4, 0.7, 1.0)])
 	return o
 func work(dt: float) -> void:
-	offer(); for i in 3: beams[i].visible = false
-	if job.is_empty():
+	offer(); extra.moved(dt); for i in 3: beams[i].visible = false
+	if extra.run.size(): extra.step(dt)
+	elif job.is_empty():
 		hud.task = "सवारी ढूँढो" if ride else ("गाड़ी में बैठो" if near_ride == null else ""); job_time = -1.0
 		for i in offers.size():
 			var f: Dictionary = offers[i]; var d := me().distance_to(f.from.p); beams[i].visible = ride != null; beams[i].position = f.from.p
@@ -115,10 +122,11 @@ func work(dt: float) -> void:
 			if d > 330: people.all.erase(f.q); offers.remove_at(i); return
 	else:
 		beams[0].visible = true; beams[0].position = job.to.p; job.t += dt; job_time = 1.0 - job.t / job.limit; var d := me().distance_to(job.to.p); hud.task = "%s  •  %d मीटर" % [job.to.name, int(d)]
-		if ride: job.rough += maxf(0.0, ride.bump - 1.2) * dt * 2.0
+		if ride: job.rough += maxf(0.0, ride.bump * ride.soft - 1.2) * dt * (4.0 if job.get("wish", "") == "calm" else 2.0)
 		if ride and d < 5.0 and absf(ride.speed) < 1.2: arrive()
 	path_t -= dt
-	if path_t < 0.0 and ride: path_t = 1.5; var g := job.to.p as Vector3 if job.size() else nearest(); path = traffic.route(me(), g, ride.global_basis.z)
+	if path_t < 0.0 and ride: path_t = 1.5; var g := aim(); path = traffic.route(me(), g, ride.global_basis.z)
+func aim() -> Vector3: return job.to.p if job.size() else extra.target() if extra.run.size() else nearest()
 var sunk := 0.0
 ## below this height one is in deep water; the sand of a river bed is no pond
 func pond() -> float: return -0.9 if world.zone.get("river") == null else -world.zone.river.deep - 1.3
@@ -147,7 +155,7 @@ static func km(a: String, b: String) -> float:
 func board(f: Dictionary) -> void:
 	offers.erase(f); var to := roadside(me(), 180, 620); for _k in 6: if way_len(f.from.p, to.p) > 9e5: to = roadside(me(), 180, 620)
 	var far := {}                                                                 # now and then somebody wants to go to another town
-	if gates.size() and (rng.randf() < 0.22 and trips > 1 or test.has("far")):
+	if gates.size() and (rng.randf() < (0.5 if extra.wants("far") else 0.22) and trips > 1 or test.has("far")):
 		var g: Dictionary = gates[rng.randi() % gates.size()]
 		if way_len(f.from.p, g.p) < 9e5: far = g; to = {"p": g.p, "stand": g.p, "name": g.hi}
 	var way := traffic.route(f.from.p, to.p); var l := 0.0
@@ -155,7 +163,7 @@ func board(f: Dictionary) -> void:
 	l = maxf(l, me().distance_to(to.p)); job = {"to": to, "q": f.q, "t": 0.0, "limit": 22.0 + l / 5.2, "pay": 20.0 + l * 0.085, "rough": 0.0, "hits": 0}; ride.fare = f.q; f.q.clip = "sit" if ride.kind in ["auto", "car"] else "pillion"; f.q.use_basis = true; path_t = 0.0
 	if far.size():
 		var d := km(World.place, far.to); job.far = far; job.pay += 12.0 + d * 2.0; job.limit += 30.0; hud.say("%s जाना है" % far.hi, "करीब %d किलोमीटर, किराया ₹%d से ऊपर" % [int(d), int(job.pay)], 4.5); sound.play("tap"); return
-	hud.say(to.name + " चलो", TALK[rng.randi() % TALK.size()], 3.5); sound.play("tap")
+	var w := extra.wish(job); hud.say(to.name + " चलो", w if w != "" else TALK[rng.randi() % TALK.size()], 3.5); sound.play("tap")
 ## the passenger for another town is still sitting behind: the second half of the ride
 func ride_on() -> void:
 	var c := carry; carry = {}; var q := people.add(c.who, rng); q.c1 = c.c1; q.c2 = c.c2; q.seed = c.seed
@@ -164,9 +172,11 @@ func ride_on() -> void:
 	job = {"to": to, "q": q, "t": 0.0, "limit": 32.0 + l / 5.2, "pay": float(c.pay) + l * 0.085, "rough": float(c.rough), "hits": int(c.hits)}; ride.fare = q; q.clip = "sit" if ride.kind in ["auto", "car"] else "pillion"; q.use_basis = true; path_t = 0.0
 func arrive() -> void:
 	var q: People.Person = job.q
-	if job.has("far"): carry = {"who": q.who, "c1": q.c1, "c2": q.c2, "seed": q.seed, "pay": job.pay, "rough": job.rough, "hits": job.hits}; travel(job.far); return
-	var base: float = job.pay; var tip := minf(base * 0.5, 60.0) * clampf(job_time * 1.6, 0, 1); var smooth := clampf(1.0 - job.rough * 0.04 - job.hits * 0.25, 0, 1); tip *= 0.4 + 0.6 * smooth; var sum := roundf(base + tip); money += sum; trips += 1
-	var stars := clampi(int(round(2.0 + 1.5 * clampf(job_time + 0.35, 0, 1) + 1.5 * smooth)), 1, 5); hud.say("₹%d मिले" % int(sum), "★".repeat(stars) + "☆".repeat(5 - stars), 3.0); sound.play("coin")
+	if job.has("far"): carry = {"who": q.who, "c1": q.c1, "c2": q.c2, "seed": q.seed, "pay": job.pay, "rough": job.rough, "hits": job.hits}; extra.note("far"); travel(job.far); return
+	var base: float = job.pay; var tip := minf(base * 0.5, 60.0) * clampf(job_time * 1.6, 0, 1); var smooth := clampf(1.0 - job.rough * 0.04 - job.hits * 0.25, 0, 1); tip *= 0.4 + 0.6 * smooth; var ex: Array = extra.paid(job, job_time, smooth); tip *= ex[0]; var sum := roundf(base + tip); money += sum; trips += 1
+	var stars := clampi(int(round(2.0 + 1.5 * clampf(job_time + 0.35, 0, 1) + 1.5 * smooth)), 1, 5); hud.say("₹%d मिले" % int(sum), "★".repeat(stars) + "☆".repeat(5 - stars) + ("   " + ex[1] if ex[1] != "" else ""), 3.0); extra.note("fare"); if stars == 5: extra.note("five")
+	if job.hits == 0: extra.note("calm")
+	sound.play("coin")
 	q.use_basis = false; q.clip = "idle"; q.pos = job.to.stand; q.pos.y = ground(q.pos); q.yaw = rng.randf() * TAU; ride.fare = null; job = {}; path = PackedVector3Array(); path_t = 0.0; get_tree().create_timer(14.0).timeout.connect(func(): people.all.erase(q)); save_game()
 # ------------------------------------------------------------------ getting in and out
 func enter(r: Ride) -> void: ride = r; me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.helm = 2 if r.kind == "scooter" else 0; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = r.kind != "car"; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0
@@ -193,8 +203,9 @@ func _process(dt: float) -> void:
 		work(dt); clock += dt; var hr := int(World.india() / 3600.0); if hr != chime: if chime >= 0: ring_clock()
 		chime = hr
 		for x in gates:
-			if x.p.distance_to(me()) > 9.0: x.out = true
-			elif ride and job.is_empty() and me().distance_to(x.p) < 5.5 and absf(ride.speed) < 1.4 and x.get("out", false): travel(x)
+			if ride == null: x.out = x.get("out", false) and x.p.distance_to(me()) > 9.0      # only somebody who drives up to it goes out
+			elif x.p.distance_to(me()) > 9.0: x.out = true
+			elif ride and job.is_empty() and extra.run.is_empty() and me().distance_to(x.p) < 5.5 and absf(ride.speed) < 1.4 and x.get("out", false): travel(x)
 		if me().y < pond() and world.low(me()) == 0.0 or maxf(absf(me().x), absf(me().z)) > float(world.zone.half) + 45.0: sunk += dt      # in a pond or off the map: after a moment back on the road
 		else: sunk = 0.0
 		if sunk > 1.6: sunk = 0.0; dry()
@@ -236,10 +247,10 @@ func watch(dt: float) -> void:
 func play() -> void: playing = true; hud.clear(); if trips == 0: hud.say("जय जोहार!", "ऑटो में बैठो और सवारी ढूँढो", 5.0)
 func save_game() -> void:
 	if test.size(): return
-	var f := FileAccess.open(SAVE, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"money": money, "hero": hero, "owned": owned, "trips": trips, "phase": phase, "zone": World.place, "v": 2}))
+	var f := FileAccess.open(SAVE, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"money": money, "hero": hero, "owned": owned, "trips": trips, "phase": phase, "zone": World.place, "v": 3, "x": extra.pack()}))
 func load_game() -> void:
 	if test.size() or not FileAccess.file_exists(SAVE): return
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE)); if d is Dictionary: money = d.get("money", 0); shown_money = money; hero = d.get("hero", hero); owned = d.get("owned", owned); trips = int(d.get("trips", 0)); phase = int(d.get("phase", 0)) % order.size()
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE)); if d is Dictionary: money = d.get("money", 0); shown_money = money; hero = d.get("hero", hero); owned = d.get("owned", owned); trips = int(d.get("trips", 0)); phase = int(d.get("phase", 0)) % order.size(); if d.get("x") is Dictionary: extra.unpack(d.x)
 func buy(k: String) -> bool:
 	if k in owned or money < PRICE[k]: return false
 	money -= PRICE[k]; owned.append(k); var p := me() + Vector3(0, 0.8, 0) + (ride.global_basis.x if ride else Vector3.RIGHT) * 3.0; add_ride(k, p, heading()); set_time(order[phase]); save_game(); return true

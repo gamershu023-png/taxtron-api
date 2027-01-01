@@ -30,7 +30,7 @@ for v in "bilaspur 351" "kanker 418" "ambikapur 485"; do
   set -- $v; n=$(count)
   for try in 1 2; do      # without a graphics card the first pictures of a place take long, and a tap during that time is lost
     [ "$(count)" -gt "$n" ] && break
-    adb shell input tap 1552 40; sleep 6; adb shell input tap 275 305; sleep 5; adb shell input tap 275 "$2"; sleep 5; shot "$1-list"; adb shell input tap 275 215
+    adb shell input tap 1552 40; sleep 6; adb shell input tap 275 372; sleep 5; adb shell input tap 275 "$2"; sleep 5; shot "$1-list"; adb shell input tap 275 215
     for _ in $(seq 30); do [ "$(count)" -gt "$n" ] && break; sleep 3; done
   done
   [ "$(count)" -gt "$n" ] || { echo "$1 did not load"; adb logcat -d | grep -iE "godot|FATAL" | tail -40; exit 1; }

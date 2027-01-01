@@ -20,6 +20,7 @@ func setup(w: World, p: People) -> void:
 		at_node.get_or_add(a, []).append([i, 1]); star.connect_points(a, b, not e.ow)
 		if not e.ow: at_node.get_or_add(b, []).append([i, -1])
 		elif not at_node.has(b): at_node[b] = []
+	turn_back(float(w.zone.half))
 	var pm := PlaneMesh.new(); var bm := ShaderMaterial.new(); bm.shader = load("res://shaders/blob.gdshader"); pm.material = bm; pm.size = Vector2.ONE; blobs = pool(pm, 60)
 	for k in TYPES:
 		var l := [pool(w.kit[k + "_body"][0] if w.kit.has(k + "_body") else w.kit[k][0], 10), pool(w.kit[k][1 if w.kit[k].size() > 1 else 0], 30)]
@@ -159,6 +160,13 @@ func piece(e: Dictionary, s0: float, s1: float) -> PackedVector3Array:
 	var o := PackedVector3Array([point(e, s0, 1, 0)]); var up := s1 >= s0
 	for q in e.p.size(): var k: int = q if up else e.p.size() - 1 - q; if (e.l[k] > s0 and e.l[k] < s1) if up else (e.l[k] < s0 and e.l[k] > s1): o.append(e.p[k])
 	o.append(point(e, s1, 1, 0)); return o
+## where a divided road leaves the map one may turn round to the other side; only for the guide line, as a last way
+func turn_back(half: float) -> void:
+	var rim := func(v: Vector3) -> bool: return maxf(absf(v.x), absf(v.z)) > half - 2.0
+	for e in edges:
+		if not e.ow or not rim.call(nodes[e.b]): continue
+		for f in edges:
+			if f.ow and rim.call(nodes[f.a]) and e.b != f.a and nodes[e.b].distance_to(nodes[f.a]) < 32.0 and not star.are_points_connected(e.b, f.a, false): star.connect_points(e.b, f.a, false); star.set_point_weight_scale(f.a, 12.0)
 func route(a: Vector3, b: Vector3, head := Vector3.ZERO) -> PackedVector3Array:
 	var ca := closest(a); var cb := closest(b); var ea: Dictionary = edges[ca[0]]; var eb: Dictionary = edges[cb[0]]; var best := 1e9; var out := PackedVector3Array()
 	if ca[0] == cb[0] and (not ea.ow or cb[1] >= ca[1]): return piece(ea, ca[1], cb[1])

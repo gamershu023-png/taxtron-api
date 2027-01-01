@@ -16,6 +16,19 @@ A from-scratch Android game in Godot 4.8 (no browser inside). All 33 districts o
 - Robot driver: `godot --headless --path game --fixed-fps 60 -- --test --drive=auto --secs=120` (auto, scooter, bike, car or walk). It looks for a fare, follows the route and prints distance, money and the height range of the vehicle. Use `--every=6 --out=folder` on a screen for pictures.
 - Android: the workflow makes a test app (`com.belvoid.raipuriha.test`, installs next to the other app) and an unsigned Play file, tries the test app on an emulator, and puts all files in the draft release "Native Raipur game, test build". Keep it a draft.
 
+## Work and money
+
+`game/scripts/main.gd` holds the fares, `extra.gd` everything else. All of it is offline and kept in `user://save.json`.
+
+- Passengers: about a fifth is in a hurry (26 % less time, double tip when in time), a fifth carries eggs or has a bad back (double tip without jolts). Some want to go to another town.
+- Parcels: pick up at a shop, three houses, one clock for all.
+- Lap: a fixed course for every place, made from the roads and the name of the place, so it is the same on every phone. Gold, silver and bronze come from the length and the vehicle. The best run is kept as a ghost (`user://ghost_<place>_<vehicle>.json`).
+- Three goals a day, the same for everybody on one day (India time), and a reward for days in a row.
+- Workshop: engine, brakes and springs in three steps, ten colours.
+- Ways out (blue lights): `snap()` takes a road near the edge that can be reached from the stand; one only leaves after driving up to it.
+
+Robot: `--work=parcel` or `--work=lap` with `--drive=...`.
+
 ## How it stays fast
 
 - Every repeated thing (windows, shops, trees, parked vehicles) is one instanced mesh per 80 m square with a light version for distance.

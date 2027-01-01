@@ -15,7 +15,7 @@ func label(t: String, sz := 21) -> void: var l := Label.new(); l.text = t; l.aut
 func shut() -> void: hide(); get_tree().paused = false; game.play()
 func title() -> void:
 	show(); wipe(); head.add_theme_font_size_override("font_size", 66); tag.show(); back.color = Color(0, 0, 0, 0.0); create_tween().tween_property(back, "color", Color(0.02, 0.01, 0.01, 0.18), 0.6).from(Color(0.07, 0.05, 0.04, 1)); button("खेलो", shut); button("खिलाड़ी: " + {"budhru": "बुधारू", "sukwaro": "सुकवारो"}[game.hero], func(): game.hero = "sukwaro" if game.hero == "budhru" else "budhru"; game.dress(); game.save_game(); title()); button("सेटिंग", settings.bind(title)); button("नक्शा और श्रेय", credits)
-func pause() -> void: game.playing = false; show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("गैरेज", garage); button("जगह बदलो", places); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); button("नक्शा और श्रेय", credits)
+func pause() -> void: game.playing = false; show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.55); button("जारी रखो", shut); button("काम चुनो", jobs); button("गैरेज", garage); button("जगह बदलो", places); button("सड़क पर वापस लाओ", func(): game.dry(); shut()); button("सेटिंग", settings.bind(pause)); button("नक्शा और श्रेय", credits)
 func places() -> void:
 	wipe(); label("कहाँ चलें?   पहले संभाग चुनो")
 	for i in World.DIVS.size():
@@ -30,11 +30,29 @@ func division(i: int) -> void:
 		if int(p.div) != i: continue
 		var b := button(p.hi if p.town == "" or p.town in p.hi else "%s, %s" % [p.hi, p.town], func(): game.travel({"to": p.z, "hi": p.hi}), p.z == World.place); b.reparent(g); b.custom_minimum_size.x = 385; b.clip_text = true; b.add_theme_font_size_override("font_size", 22); b.mouse_filter = Control.MOUSE_FILTER_PASS
 	button("वापस", places)
+func jobs() -> void:
+	wipe(); var x: Extra = game.extra; x.new_day()
+	if x.run.size(): button("यह काम छोड़ो, सवारी ढूँढो", func(): x.stop_run(); shut())
+	for w in [["parcel", "पार्सल: 3 घर पहुँचाओ", x.parcels], ["lap", "चक्कर: समय की दौड़", x.lap]]:
+		var no: String = x.ready_for(w[0]); button(w[1] + ("" if no == "" else "   (%s)" % no), func(): shut(); w[2].call(), no != "")
+	var t: float = x.best.get("%s|%s" % [World.place, game.ride.kind if game.ride else "auto"], 0.0); if t > 0.0: label("यहाँ सबसे अच्छा चक्कर: " + Extra.clock(t))
+	label("आज के 3 काम" + ("   •   %d दिन लगातार" % x.streak if x.streak > 0 else ""), 24)
+	for g in x.goals: label("%s  %s   (%s / %d)   ₹%d" % ["✔" if g.n >= g.of else "•", x.words(g), str(snappedf(g.n, 0.1)) if g.k == "km" else str(int(g.n)), int(g.of), x.prize(g)], 21)
+	button("वापस", pause)
 func garage() -> void:
 	wipe(); label("आपके पास ₹%d हैं" % int(game.money))
-	for k in game.PRICE: var own: bool = k in game.owned; button("%s   %s" % [Ride.KIND[k].hi, "आपकी है" if own else "₹%d" % game.PRICE[k]], func(): if game.buy(k): garage(), own or game.money < game.PRICE[k])
+	for k in game.PRICE: var own: bool = k in game.owned; button("%s   %s" % [Ride.KIND[k].hi, "सुधारो और रंगो" if own else "₹%d" % game.PRICE[k]], open_or_buy.bind(k, own), not own and game.money < game.PRICE[k])
 	button("वापस", pause)
+func open_or_buy(k: String, own: bool) -> void:
+	if own: workshop(k)
+	elif game.buy(k): garage()
+func workshop(k: String) -> void:
+	wipe(); var x: Extra = game.extra; label("%s   •   ₹%d" % [Ride.KIND[k].hi, int(game.money)])
+	for p in Extra.PARTS:
+		var l := x.level(k, p); button("%s  %s   %s" % [Extra.PARTS[p], "●".repeat(l) + "○".repeat(3 - l), "पूरा" if l > 2 else "₹%d" % x.cost(k, p)], func(): x.improve(k, p); workshop(k), l > 2 or game.money < x.cost(k, p))
+	button("रंग: %s   ₹50" % Extra.COL_HI[int(x.up.get(k, {}).get("col", 0))], func(): x.paint(k); workshop(k), game.money < 50)
+	button("वापस", garage)
 func settings(ret: Callable) -> void:
 	wipe(); var n := {"low": "हल्का", "mid": "मध्यम", "high": "बढ़िया"}; button("ग्राफ़िक्स: " + n[Q.level], func(): Q.store("fixed", true); Q.set_level({"low": "mid", "mid": "high", "high": "low"}[Q.level]); settings(ret)); button("आवाज़: " + ("चालू" if game.sound.on else "बंद"), func(): game.sound.mute(game.sound.on); settings(ret)); button("समय बदलो", func(): game.next_time()); button("वापस", ret)
 func credits() -> void:
-	wipe(); label("यह खेल रायपुर (डीडी नगर, जयस्तंभ चौक, घड़ी चौक, तेलीबांधा तालाब, बूढ़ा तालाब, रेलवे स्टेशन) भिलाई (ग्लोब चौक) दुर्ग (बस स्टैंड) बिलासपुर (नेहरू चौक और अरपा नदी) और बाकी 30 जिलों के मुख्य चौक के असली नक्शे पर बना है। घरों के सामने का रूप, रंग और ऊँचाई अंदाज़ से बनाई गई है।"); label(game.world.zone.credit, 17); label("Made with Godot Engine (MIT). Bodies: MakeHuman (CC0). Textures and skies: Poly Haven (CC0). Fonts: Mukta and Baloo 2 by Ek Type (OFL).", 17); button("वापस", title if not game.hud.visible or game.trips == 0 and game.clock == 0.0 else pause)
+	wipe(); label("यह खेल रायपुर (डीडी नगर, जयस्तंभ चौक, घड़ी चौक, तेलीबांधा तालाब, बूढ़ा तालाब, रेलवे स्टेशन) भिलाई (ग्लोब चौक, पावर हाउस) दुर्ग (बस स्टैंड, शिवनाथ नदी) बिलासपुर (नेहरू चौक और अरपा नदी) और बाकी 30 जिलों के मुख्य चौक के असली नक्शे पर बना है। घरों के सामने का रूप, रंग और ऊँचाई अंदाज़ से बनाई गई है।"); label(game.world.zone.credit, 17); label("Made with Godot Engine (MIT). Bodies: MakeHuman (CC0). Textures and skies: Poly Haven (CC0). Fonts: Mukta and Baloo 2 by Ek Type (OFL).", 17); button("वापस", title if not game.hud.visible or game.trips == 0 and game.clock == 0.0 else pause)
