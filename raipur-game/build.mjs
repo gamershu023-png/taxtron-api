@@ -39,7 +39,7 @@ if (!alone) { // the site's own copy: link preview, canonical address and the co
 <link rel="manifest" href="/guard/raipur/app.webmanifest">
 <meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Belvoid"><meta property="og:url" content="https://belvoid.com/raipur">
-<meta property="og:title" content="रइपुरिहा: Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur and Durg districts, towns and villages. Free, in your browser.">
+<meta property="og:title" content="रइपुरिहा: Chhattisgarh Grind, the Raipur driving game"><meta property="og:description" content="Drive the real roads of Raipur and Durg districts, towns and villages. Free, in your browser.">
 <meta property="og:image" content="https://belvoid.com/guard/raipur/og.jpg?v=${v('og.jpg')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...GAME_LD })}</script>

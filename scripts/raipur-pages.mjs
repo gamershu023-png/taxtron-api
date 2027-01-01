@@ -7,7 +7,7 @@ import { REGIONS, DISTRICTS } from "../raipur-game/src/places.js";
 import { MORE_SHRINES } from "../raipur-game/src/more.js";
 import { OPERATOR } from "./pdf-repair-pages.mjs";
 
-const SITE = "https://belvoid.com", MAIL = "bliss@belvoid.com", UPDATED = "26 December 2026";
+const SITE = "https://belvoid.com", MAIL = "bliss@belvoid.com", UPDATED = "1 January 2027";
 /** The districts in the game, by name: ["Raipur", "Durg", ...], and the same as a sentence. */
 export const NAMES = DISTRICTS.map((d) => d[1].replace(" district", "")), NAMES_HI = DISTRICTS.map((d) => d[0].replace(" जिला", "").replace("रइपुर", "रायपुर")), and = (l, w) => l.slice(0, -1).join(", ") + ` ${w} ` + l[l.length - 1];
 /** Temples to go into: twelve on the first six maps, the rest from more.js. Stations: counted from the map data. */
@@ -18,7 +18,7 @@ export const GAME = {
   description: "Raipuriha is a free 3D driving game on the real roads of Raipur, Bhilai, Bilaspur and all around. Play in the browser on a phone or PC, no download."
 };
 export const GAME_LD = {
-  "@type": ["VideoGame", "WebApplication"], "@id": SITE + "/raipur#game", name: "Raipuriha", alternateName: ["रइपुरिहा", "रइपुरिहा: छत्तीसगढ़िया सफर", "Raipuriha: Chhattisgarhiya Safar", "रायपुरिहा", "Raipur driving game"],
+  "@type": ["VideoGame", "WebApplication"], "@id": SITE + "/raipur#game", name: "Raipuriha", alternateName: ["रइपुरिहा", "Chhattisgarh Grind", "Raipuriha: Chhattisgarh Grind", "रइपुरिहा: छत्तीसगढ़िया सफर", "Raipuriha: Chhattisgarhiya Safar", "रायपुरिहा", "Raipur driving game"],
   url: SITE + "/raipur", description: GAME.description, image: SITE + "/guard/raipur/og.jpg", inLanguage: ["hne", "en"], datePublished: "2026-12-24",
   genre: ["Driving", "Open world"], playMode: "https://schema.org/SinglePlayer", gamePlatform: "Web browser", applicationCategory: "GameApplication", operatingSystem: "Any with a modern browser", browserRequirements: "Needs JavaScript and WebGL",
   isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
@@ -27,7 +27,7 @@ export const GAME_LD = {
   publisher: { "@type": "Organization", "@id": SITE + "/#org", name: "Belvoid", url: SITE + "/" }
 };
 
-const page = (key, name, title, description, more) => ({ key: "game-" + key, file: `raipur/${key}.html`, path: "/raipur/" + key, name, title, description, brand: "game", updated: UPDATED, lastmod: "2026-12-26", ld: GAME_LD, ...more });
+const page = (key, name, title, description, more) => ({ key: "game-" + key, file: `raipur/${key}.html`, path: "/raipur/" + key, name, title, description, brand: "game", updated: UPDATED, lastmod: "2027-01-01", ld: GAME_LD, ...more });
 const ALT = { alt: { en: "/raipur/about", hi: "/raipur/hindi" } };
 export const GAME_PAGES = [
   page("about", "About the game", "How to play Raipuriha, the free Raipur driving game", "What Raipuriha is, how to play it on a phone or computer, which cities and villages are in it, what is real and what is made up. Free, no download.", ALT),
@@ -36,6 +36,7 @@ export const GAME_PAGES = [
 ];
 
 const PLAY = "/raipur", FAQ = [
+  ["Is Chhattisgarh Grind the same game as Raipuriha?", "Yes. Raipuriha and Chhattisgarh Grind are two names for the same free game by Belvoid, at belvoid.com/raipur."],
   ["Is there a game set in Raipur?", "Yes. Raipuriha is a free 3D driving game set in Raipur, Chhattisgarh, on the city's real road map. It also covers Naya Raipur, Bhilai and " + DISTRICTS.length + " districts of Chhattisgarh with their villages: " + and(NAMES, "and") + ". It opens in a web browser at belvoid.com/raipur."],
   ["Is it free?", "Yes. There is nothing to buy with real money and no sign-up. The coins in the game only buy vehicles and paint inside the game."],
   ["Is there an APK or an app to download?", "No. The game runs at belvoid.com/raipur, and we have not published an APK or a store app. If someone offers you one, it isn't from us. On a phone you can put the game on your home screen from the browser's menu."],
@@ -167,12 +168,12 @@ export function raipurPages({ layout }) {
 
   out["raipur/about.html"] = layout(P.about, `${head({
     h1: "Drive around Raipur, on its real roads",
-    lead: `Raipuriha (रइपुरिहा, छत्तीसगढ़िया सफर) is a free 3D driving game set in Raipur and ${DISTRICTS.length - 1} more districts of Chhattisgarh, India, from Bhilai and Bilaspur to Korba, Raigarh, Bastar and Surguja. It opens in your browser. There is nothing to install and no account to make.`,
+    lead: `Raipuriha (रइपुरिहा, छत्तीसगढ़िया सफर), also called Chhattisgarh Grind, is a free 3D driving game set in Raipur and ${DISTRICTS.length - 1} more districts of Chhattisgarh, India, from Bhilai and Bilaspur to Korba, Raigarh, Bastar and Surguja. It opens in your browser. There is nothing to install and no account to make.`,
     play: "Play the game", more: `<a class="btn btn-line" href="/raipur/hindi" lang="hi">हिन्दी में पढ़ें</a>`
   })}
 <section><div class="wrap prose g-prose">
   <h2 id="what">What you do in it</h2>
-  <p>You pick a hero, Budharu or Sukwaro, and go where you like by car, bike, cycle, auto, jeep, bus, truck or tractor. The name is the Chhattisgarhi word for someone from Raipur. The second name, Chhattisgarhiya Safar, means a Chhattisgarhi journey, because the game now covers ${DISTRICTS.length} of the 33 districts: ${and(NAMES, "and")}.</p>
+  <p>You pick a hero, Budharu or Sukwaro, and go where you like by car, bike, cycle, auto, jeep, bus, truck or tractor. The name is the Chhattisgarhi word for someone from Raipur. In English the game is also called Chhattisgarh Grind. The second name, Chhattisgarhiya Safar, means a Chhattisgarhi journey, because the game now covers ${DISTRICTS.length} of the 33 districts: ${and(NAMES, "and")}.</p>
   ${table([
     ["Drive jobs", "Deliver farra and chila, carry auto passengers, run a city bus, take a patient to hospital in an ambulance, throw newspapers"],
     ["Play together", "An open world for everybody without a code, your own server for up to 6 friends, or the same Wi-Fi, each on any map, with a face of your own"],
@@ -200,14 +201,14 @@ export function raipurPages({ layout }) {
   <h2 id="questions">Questions</h2>
   <div>${faq(FAQ)}</div>
   <h2 id="press">For newspapers, pages and creators</h2>
-  ${table([["Name", "Raipuriha, रइपुरिहा"], ["Second name", "Chhattisgarhiya Safar, छत्तीसगढ़िया सफर"], ["Kind", "Open-world 3D driving game in the browser, one player"], ["Released", "24 December 2026"], ["Price", "Free"], ["Languages", "Chhattisgarhi and English"], ["Made by", `Belvoid, a small business in Raipur run by ${OPERATOR.name}`], ["Address", `<a href="${PLAY}">belvoid.com/raipur</a>`], ["Contact", `<a href="mailto:${MAIL}?subject=Raipuriha">${MAIL}</a>`]], "Fact", "Detail")}
+  ${table([["Name", "Raipuriha, रइपुरिहा"], ["Second name", "Chhattisgarhiya Safar, छत्तीसगढ़िया सफर"], ["Also called", "Chhattisgarh Grind"], ["Kind", "Open-world 3D driving game in the browser, one player"], ["Released", "24 December 2026"], ["Price", "Free"], ["Languages", "Chhattisgarhi and English"], ["Made by", `Belvoid, a small business in Raipur run by ${OPERATOR.name}`], ["Address", `<a href="${PLAY}">belvoid.com/raipur</a>`], ["Contact", `<a href="mailto:${MAIL}?subject=Raipuriha">${MAIL}</a>`]], "Fact", "Detail")}
   <p>You may use the pictures on this page, and film your own play, when you write or post about the game. Please credit “Raipuriha by Belvoid, map © OpenStreetMap contributors”.</p>
   <p class="meta">Last updated ${UPDATED}. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, <a href="https://esa-worldcover.org/">ESA WorldCover 2021</a> (CC BY 4.0), <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles</a> (SRTM and GMTED2010 heights courtesy of the U.S. Geological Survey).</p>
 </div></section>`, { faq: FAQ });
 
   out["raipur/hindi.html"] = layout(P.hindi, `${head({
     hi: true, h1: "रायपुर की असली सड़कों पर गाड़ी चलाएँ",
-    lead: `रइपुरिहा (छत्तीसगढ़िया सफर) एक मुफ़्त 3D ड्राइविंग गेम है, जो छत्तीसगढ़ के ${DISTRICTS.length} ज़िलों में बना है: ${and(NAMES_HI, "और")}। यह ब्राउज़र में खुलता है। न डाउनलोड करना है, न खाता बनाना है।`,
+    lead: `रइपुरिहा (छत्तीसगढ़िया सफर), अंग्रेज़ी में Chhattisgarh Grind, एक मुफ़्त 3D ड्राइविंग गेम है, जो छत्तीसगढ़ के ${DISTRICTS.length} ज़िलों में बना है: ${and(NAMES_HI, "और")}। यह ब्राउज़र में खुलता है। न डाउनलोड करना है, न खाता बनाना है।`,
     play: "गेम खेलें", more: `<a class="btn btn-line" href="/raipur/about" lang="en">Read in English</a>`
   })}
 <section><div class="wrap prose g-prose">
