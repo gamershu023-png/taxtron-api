@@ -53,7 +53,7 @@ export const PAGES = [
 ];
 // The cookie choice (guard/consent.js) changed these policies on 25 December 2026.
 for (const p of PAGES) if (/\/privacy\.html$|^launch-videos\/terms\.html$/.test(p.file)) Object.assign(p, { updated: "25 December 2026", lastmod: "2026-12-25" });
-Object.assign(PAGES.find((p) => p.key === "privacy" && p.path === "/privacy"), { updated: "26 December 2026", lastmod: "2026-12-26" }); // the Android app of the Raipur game
+Object.assign(PAGES.find((p) => p.key === "privacy" && p.path === "/privacy"), { updated: "1 January 2027", lastmod: "2027-01-01" }); // the Android app of the Raipur game
 
 const P = Object.fromEntries(PAGES.map((p) => [p.key, p]));
 const NOT_FOUND = { key: "404", path: "/404", name: "Not found", brand: "home", title: "Page not found | Belvoid", description: "This page doesn't exist on belvoid.com.", noindex: true };
@@ -766,7 +766,7 @@ const privacy = docPage(P.privacy, {
 <p>Changing to "Don't allow" also deletes the Google cookies on belvoid.com.</p>
 
 <h2 id="raipur-game">The Raipur game</h2>
-<p>This part covers Raipuriha (रइपुरिहा), the Raipur driving game by Belvoid, at <a href="/raipur">belvoid.com/raipur</a> and as the Android app Raipuriha (com.belvoid.raipuriha). The app opens the same game, so the same rules apply. It shows no ads, sets no Google cookies, and does not ask for your location, contacts, camera or microphone. Districts you download stay on your phone until you remove them in the menu.</p>
+<p>This part covers Raipuriha (रइपुरिहा), the Raipur driving game by Belvoid, at <a href="/raipur">belvoid.com/raipur</a> and as the Android app Chhattisgarh Grind: Raipuriha (com.belvoid.raipuriha). The app opens the same game, so the same rules apply. It shows no ads, sets no Google cookies, and does not ask for your location, contacts, camera or microphone. Districts you download stay on your phone until you remove them in the menu.</p>
 <p>The game keeps your progress, and the district you choose, on your own device. Saving online is optional and off until you press the button for it. Then we store the hero's name you typed, which hero and face you chose, your coins and vehicles, and the day of the last change, in a Google Firebase database. We don't ask for an email address, phone number or account, and we don't store your IP address or location with the save. Use a nickname, not your full name.</p>
 <p>You get a code that opens the save. We keep only a scrambled form of it, so we can't look up a lost code. The button "Delete the online copy" in the game removes the save at once, and saves not used for a year are removed. Coins have no value outside the game.</p>
 <p>Playing with others is optional too, and starts only when you go into the open world, make a server or room, or join one. There is no typed chat, voice or picture, only ready-made shouts. The place that others see is the place inside the game, never the real place of your phone.</p>

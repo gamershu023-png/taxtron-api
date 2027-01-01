@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">रइपुरिहा</string>
+    <string name="app_name" translatable="false">Chhattisgarh Grind</string>
     <string name="host" translatable="false">belvoid.com</string>
     <string name="launch_url" translatable="false">https://belvoid.com/raipur?app=1</string>
     <string name="provider" translatable="false">com.belvoid.raipuriha.files</string>
