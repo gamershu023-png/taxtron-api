@@ -17,7 +17,7 @@ var ranged: Array = []             # [node, class, lod] whose draw distance foll
 var time := "evening"
 var rain: GPUParticles3D
 ## how far each kind is drawn: s small, m middle, l large, x always
-const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning"], "l": ["tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers"]}
+const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"]}
 const CASTS := ["tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
 var reach := {}; var keep: Array = []
 
@@ -38,7 +38,7 @@ func materials() -> void:
 	for p in ["exterior_aircon_unit", "plastic_monobloc_chair_01", "plastic_crate_02", "small_lpg_tank", "cardboard_box_01", "standing_chalkboard_01"]: mats[p] = mat("prop.gdshader", {"s_tex": load(KITDIR + p + ".webp")})
 func requality() -> void:
 	for k in mats: mats[k].shader = shader(mats[k].get_meta("file"))
-	distances(); light(time)
+	distances(); grass(); light(time)
 
 static func mesh_from(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array, c: PackedByteArray, i: PackedInt32Array, mesh: ArrayMesh, m: Material) -> void:
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = uv2; a[Mesh.ARRAY_CUSTOM0] = c; a[Mesh.ARRAY_INDEX] = i
@@ -130,6 +130,16 @@ func solids() -> void:
 		for j in n: var a := Vector3(h[j * 2], 0, h[j * 2 + 1]); var b := Vector3(h[(j * 2 + 2) % h.size()], 0, h[(j * 2 + 3) % h.size()]); var u := Vector3(0, zone.tops[i], 0); by[c].append_array([a, b, b + u, a, b + u, a + u])
 	for c in by: var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(by[c]); var o := CollisionShape3D.new(); o.shape = s; body.add_child(o)
 	var cyl := CylinderShape3D.new(); cyl.radius = zone.island - 0.1; cyl.height = 2.4; var isl := CollisionShape3D.new(); isl.shape = cyl; isl.position.y = 0; body.add_child(isl)
+var tufts: MultiMeshInstance3D
+## dry grass round the camera, more of it on stronger phones
+func grass() -> void:
+	var n: Array = Q.q.grass
+	if tufts == null:
+		var rg := RandomNumberGenerator.new(); rg.seed = 4; var x := MultiMesh.new(); x.transform_format = MultiMesh.TRANSFORM_3D; x.use_custom_data = true; x.mesh = kit.tufts[1]; x.instance_count = 4200
+		for i in 4200: x.set_instance_transform(i, Transform3D()); x.set_instance_custom_data(i, Color(rg.randf(), rg.randf(), rg.randf(), rg.randf()))
+		tufts = MultiMeshInstance3D.new(); tufts.multimesh = x; tufts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; tufts.custom_aabb = AABB(Vector3(-600, -2, -600), Vector3(1200, 6, 1200)); add_child(tufts)
+		mats.grass = mat("grass.gdshader", {"s_leaf": mats.leaf.get_shader_parameter("s_leaf"), "s_sdf": mats.ground.get_shader_parameter("s_sdf"), "s_cover": mats.ground.get_shader_parameter("s_cover"), "s_shade": mats.ground.get_shader_parameter("s_shade"), "half_size": float(zone.half)}); tufts.material_override = mats.grass
+	tufts.multimesh.mesh = kit.tufts[1 if Q.level == "low" else 0]; tufts.visible = n[0] > 0; tufts.multimesh.visible_instance_count = n[0]; mats.grass.set_shader_parameter("size", float(n[1]))
 const SKY := {"day": [0.9, 48.0, 1.9, Color(1, 0.95, 0.87), 1.15], "evening": [-1.25, 20.0, 2.1, Color(1, 0.76, 0.52), 0.8], "night": [0.5, 55.0, 0.22, Color(0.62, 0.74, 1), 0.6], "rain": [0.9, 50.0, 0.35, Color(0.9, 0.95, 1), 1.0]}
 func light(t: String) -> void:
 	time = t; var s: Array = SKY[t]; var q: Dictionary = Q.q
@@ -146,7 +156,7 @@ func light(t: String) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = {"day": 0.95, "evening": 1.05, "night": 1.5, "rain": 1.0}[t]; env.tonemap_white = 6.0
 	if gl: env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = GLA[t][0]; env.ambient_light_energy = GLA[t][1] * GLK[0]; env.tonemap_mode = Environment.TONE_MAPPER_REINHARDT; env.tonemap_white = 4.0; sun.light_energy *= GLK[1]; skymat.set_shader_parameter("gain", s[4] * GLK[2]); env.tonemap_exposure *= GLK[3]
 	if gl and t != "night": hc = hc * 1.25
-	env.fog_enabled = true; env.fog_light_color = hc; env.fog_density = q.fog * (2.2 if t == "rain" else 1.0); env.fog_sun_scatter = 0.25 if t == "evening" else 0.05; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.0
+	env.fog_enabled = true; env.fog_light_color = hc; env.fog_density = q.fog * (2.2 if t == "rain" else 1.0) * (0.6 if gl else 1.0); env.fog_sun_scatter = 0.25 if t == "evening" else 0.05; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.0
 	env.glow_enabled = q.glow; env.glow_intensity = 0.5; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = not gl; env.adjustment_contrast = 1.0; env.adjustment_saturation = 0.97
 	RenderingServer.global_shader_parameter_set("g_night", {"day": 0.0, "evening": 0.12, "night": 1.0, "rain": 0.25}[t]); RenderingServer.global_shader_parameter_set("g_wet", 1.0 if t == "rain" else 0.0); RenderingServer.global_shader_parameter_set("g_wind", 1.6 if t == "rain" else 0.8)
@@ -158,4 +168,4 @@ func build() -> void:
 		if st[1] == "houses": cells("shell.bin", mats.shell, true)
 		elif st[1] == "ground": cells("ground.bin", mats.ground, false)
 		else: st[2].call()
-	light(time); distances(); show(); progress.emit(1.0, "")
+	grass(); light(time); distances(); show(); progress.emit(1.0, "")

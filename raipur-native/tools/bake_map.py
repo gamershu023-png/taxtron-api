@@ -99,12 +99,12 @@ alledge = unary_union([r['g'] for r in ground]); shapely.prepare(asphalt)
 
 # ================================================================= mesh builders
 class Mesh:
-    def __init__(s): s.v, s.n, s.uv, s.c, s.e, s.i = {}, {}, {}, {}, {}, {}
+    def __init__(s): s.v, s.n, s.uv, s.c, s.e, s.i = {}, {}, {}, {}, {}, {}; s.cnt = {}
     def add(s, pts, nrm, uv, col, ext, tri=None):
         """one flat face; pts n*3, uv n*2 (metres), col rgb 0..1, ext n*2 (metres below top, layer)"""
         pts = np.asarray(pts, float); c = pts.mean(0); k = (int((c[0] + H) // CELL), int((c[2] + H) // CELL))
         k = (min(max(k[0], 0), NC - 1), min(max(k[1], 0), NC - 1))
-        V = s.v.setdefault(k, []); b = sum(len(a) for a in V); V.append(pts); m = len(pts)
+        V = s.v.setdefault(k, []); b = s.cnt.get(k, 0); V.append(pts); m = len(pts); s.cnt[k] = b + m
         s.n.setdefault(k, []).append(np.tile(nrm, (m, 1)) if np.ndim(nrm) == 1 else nrm); s.uv.setdefault(k, []).append(np.asarray(uv, float))
         s.c.setdefault(k, []).append(np.tile(np.append(col, 1)[:4], (m, 1)) if np.ndim(col) == 1 else np.asarray(col)); s.e.setdefault(k, []).append(np.asarray(ext, float) if np.ndim(ext) == 2 else np.tile(ext, (m, 1)))
         t = np.asarray(tri if tri is not None else [[0, 2, 1], [0, 3, 2]]) # clockwise = front in Godot
@@ -149,6 +149,7 @@ def quadbox(c, ax, lx, lz):
 items = []
 def put(kind, x, z, y=0, yaw=0, s=(1, 1, 1), col=(1, 1, 1), v=0):
     if kind in ('weeds', 'sandpile', 'bricks', 'junk', 'bin', 'handpump', 'dog') and max(col) - min(col) > .02 and kind != 'weeds': col = (1, 1, 1)
+    if kind in ('litter', 'stones', 'charpai', 'woodpile', 'wickets'): col = (1, 1, 1)
     if kind == 'weeds': k = R.uniform(.8, 1.1); col = (k, k * R.uniform(.9, 1), k * .9)
     if kind == 'cow': col = hx(R.choice(['d8cbb6', 'cdbfa8', '8f6844', 'a98660', '6b513a', '4a3d33']))
     if abs(x) > H + 60 or abs(z) > H + 60: return
@@ -319,15 +320,21 @@ kerb(median, .28, True, 6)
 kerb(O.buffer(ring['island'], 40).difference(O.buffer(ring['island'] - 1.3, 40)), .22, True, 4)
 flat(gm, O.buffer(ring['island'] - 1.25, 40), .18, np.ones(3), 6)
 # painted lines: a broken middle line, edge lines and crossings on the main roads
+inner_ = asphalt.buffer(-.06); main_ = main.buffer(-.28); lane_ = lane.buffer(.3); tile_ = {}
+def near_road(b): # the road surface round a small thing, cut once per 60 m square
+    k = tuple(int(x // 60) for x in b)
+    if k not in tile_: tile_[k] = shapely.make_valid(shapely.clip_by_rect(inner_, k[0] * 60 - 1, k[1] * 60 - 1, k[2] * 60 + 61, k[3] * 60 + 61))
+    return tile_[k]
 def paint(g, col='efece2'):
-    for p in polys(g.intersection(asphalt.buffer(-.06)), .02): flat(gm, p, .014, hx(col), 7)
+    if g.is_empty: return
+    for p in polys(g.intersection(near_road(g.bounds)), .02): flat(gm, p, .014, hx(col), 7)
 for r in ground:
     if not r['major'] or r['ring'] or not r['g'].intersects(AREA): continue
     g = r['g']; far = O.buffer(ring['outer'] + 1.5)
     if not r['ow'] and r['w'] > 6:
         for s_ in np.arange(4, g.length - 3, 6): paint(substring(g, s_, s_ + 2.6).buffer(.085, cap_style='flat').difference(far))
     for side in (-1, 1):
-        for l in lines(g.offset_curve(side * (r['w'] / 2 - .35))): paint(l.buffer(.075, cap_style='flat').difference(far).intersection(main.buffer(-.28)).difference(lane.buffer(.3)), 'e9e4d4')
+        for l in lines(g.offset_curve(side * (r['w'] / 2 - .35))): paint(l.buffer(.075, cap_style='flat').difference(far).intersection(main_).difference(lane_), 'e9e4d4')
     if g.length > 30:
         e0 = [q for q in (0, g.length) if Point(g.interpolate(q)).distance(O) < ring['outer'] + 6]
         for q in e0:
@@ -452,6 +459,26 @@ for _ in range(9000):
     q = Point(R.uniform(-H, H), R.uniform(-H, H)); d1 = SOLID.distance(q)
     if d1 > 2.2 and asphalt.distance(q) > 1.6 and free(q.buffer(.5)): 
         k = R.choices(['weeds', 'shrub', 'tree_small', 'tree_neem', 'tree_peepal', 'sandpile', 'bricks', 'rubble'], [30, 7, 3.2, 1.6 if d1 > 4.5 else 0, .4 if d1 > 6 else 0, .4, .4, .9])[0]; put(k, q.x, q.y, 0, R.uniform(0, 6), R.uniform(.7, 1.3)); claim(q.buffer(.9 if k in ('weeds', 'shrub') else 1.4))
+def parts(g): return STRtree(list(getattr(g, 'geoms', [g])))
+T_ = {k: parts(g) for k, g in (('solid', SOLID), ('road', asphalt), ('foot', foot), ('water', water), ('median', median)) if not g.is_empty}
+def off(k, P, d): # which points keep at least d metres from it; an index, so that thousands of points stay quick
+    o = np.ones(len(P), bool)
+    if k in T_: o[T_[k].query(P, predicate='dwithin', distance=d)[0]] = False
+    return o
+def spots(n, **k): # random points; name=metres to keep from that
+    P = shapely.points([(R.uniform(-H, H), R.uniform(-H, H)) for _ in range(n)])
+    for a, d in k.items(): P = P[off(a, P, d)]
+    return P
+R = random.Random(78)                                                              # life on open ground near houses: cot, firewood, cricket, washing
+P = spots(2600, road=2.2, solid=1.8); near_, far_ = ~off('solid', P, 16), off('solid', P, 6)
+for q, a, b in zip(P, near_, far_):
+    if a and R.random() < .42 and free(q.buffer(1.7)):
+        k = R.choices(['charpai', 'woodpile', 'wickets', 'clothes_roof', 'bike', 'cow', 'dog', 'handpump'], [2, 2, .8 if b else 0, 1.5, 2, 1, 1, .2])[0]
+        put(k, q.x, q.y, 0, R.uniform(0, 6), 1, hx(R.choice(['7c1717', '18365f', '3a3d42', '1b1b1d'])), v=R.randrange(8)); claim(q.buffer(1.8))
+TR = {KI[k] for k in ('tree_neem', 'tree_peepal', 'tree_gulmohar')}               # leaves under the crowns
+P = shapely.points([(i_[1] + R.gauss(0, 1.6), i_[3] + R.gauss(0, 1.6)) for i_ in items if i_[0] in TR for _ in range(2)]); P = P[off('road', P, .9)]; P = P[off('solid', P, 1.2)]
+for q, f in zip(P, off('foot', P, 0)): put('litter', q.x, q.y, 0 if f else .16, R.uniform(0, 6))
+for q in spots(4000, road=.9, solid=.6, foot=.3, water=.5, median=.1): put(R.choices(['stones', 'litter'], [4, 1])[0], q.x, q.y, 0, R.uniform(0, 6), R.uniform(.6, 1.25)) # close to other things too; the grass tufts grow in the game (grass.gdshader)
 
 # ================================================================= ground maps
 N = Z['map_px']; S = N / (2 * H)

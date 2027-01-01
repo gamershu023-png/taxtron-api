@@ -244,6 +244,26 @@ m.lathe([(.5, 0), (.5, .25), (.35, .25), (.35, .5), (.09, .52), (.045, 11.5), (.
 for b in range(3): m.grid([[(.05 + 2.4 * i / 12, 11.4 - .53 * b - .53 * j / 2 - .12 * (i / 12) ** 2, .16 * math.sin(i * .9 + .4 * b) * i / 12) for i in range(13)] for j in range(3)], cols[b], 'cloth', 0, True)
 m.lathe([(0, -.01), (.2, -.01), (.2, .01), (0, .01)], 16, (1.2, 10.55, .05), '1b2f7a', R=rotm(PI / 2)); piece('mast', m)
 
+# small things that lie about on open ground
+m = M(); R_ = random.Random(12)
+for i in range(11): r = R_.uniform(.035, .11); m.lathe([(0, 0), (r, .1 * r), (r * .8, r * .75), (0, r * .95)], 5, (R_.uniform(-.8, .8), 0, R_.uniform(-.8, .8)), R_.choice(['9d9587', '8a8276', 'a8836a', 'b3ab9c']), 'concrete', 0, rotm(0, R_.uniform(0, 3)))
+piece('stones', m); m = M(); R_ = random.Random(21)
+for i in range(26): # fallen leaves, a few wrappers and a paper cup
+    a, r = R_.uniform(0, 6.28), 1.2 * math.sqrt(R_.random()); x, z = r * math.cos(a), r * math.sin(a); w, l = (.035, .06) if i < 20 else (.07, .1); t = R_.uniform(0, 3.1); c, s_ = math.cos(t), math.sin(t); h = .012 + R_.uniform(0, .012)
+    m.grid([[(x + u * w * c - v * l * s_, h + .012 * (v > 0), z + u * w * s_ + v * l * c) for v in (-1, 1)] for u in (1, -1)], R_.choice(['8a6a35', 'a07c3a', '6f5a30', '75703a']) if i < 20 else R_.choice(['c8453a', '2f6fa8', 'e6dfcf', 'd9a92e']), 'paint', 0, False)
+m.lathe([(0, .01), (.03, .01), (.04, .085)], 8, (.35, 0, -.2), 'e6e0d2'); piece('litter', m)
+m = M(); CO = '7a5330'                                   # charpai: wooden cot with a woven top
+for x in (-.42, .42):
+    m.tube([(x, .42, -.92), (x, .42, .92)], .028, 6, CO, 'wood')
+    for z in (-.92, .92): m.lathe([(.03, 0), (.042, .1), (.03, .2), (.045, .36), (.045, .47), (0, .49)], 8, (x, 0, z), CO, 'wood')
+for z in (-.92, .92): m.tube([(-.42, .42, z), (.42, .42, z)], .028, 6, CO, 'wood')
+for i in range(17): z = -.84 + i * .105; m.grid([[(-.41, .435, z - .042), (-.41, .435, z + .042)], [(0, .395, z - .042), (0, .395, z + .042)], [(.41, .435, z - .042), (.41, .435, z + .042)]], R_.choice(['d9cba6', 'cfbf96', 'c4b188']), 'cloth', 0, True)
+piece('charpai', m); m = M(); R_ = random.Random(5)      # firewood
+for i in range(22): y = .05 + .09 * (i // 6); x = -.28 + .11 * (i % 6) + .05 * (i // 6 % 2); m.tube([(x, y, R_.uniform(-.55, -.4)), (x + R_.uniform(-.04, .04), y, R_.uniform(.4, .6))], R_.uniform(.03, .05), 5, R_.choice(['7d6146', '6a5038', '8d7053']), 'wood')
+piece('woodpile', m); m = M()                            # gully cricket: stumps of bricks and a bat
+for k in range(4): m.box((0, .04 + .08 * k, 0), (.225, .075, .11), R_.choice(['a5502f', 'b05a36', '94452a']), 'concrete', 0, rotm(0, R_.uniform(-.12, .12)))
+m.box((.17, .30, .05), (.1, .5, .035), 'd9b980', 'wood', 0, rotm(.06, 0, .22)); m.tube([(.115, .53, .035), (.05, .82, .02)], .016, 6, '2b2a29'); m.lathe([(0, 0), (.025, .007), (.035, .035), (.025, .062), (0, .07)], 8, (-.5, 0, .7), 'c7d23a'); piece('wickets', m)
+
 if __name__ == '__main__':
     import kit_living, kit_props            # trees, vehicles, animals; scanned props
     kit_living.build(piece, K); kit_props.build(piece, K, Path(sys.argv[1]))

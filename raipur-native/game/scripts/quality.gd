@@ -2,10 +2,10 @@ extends Node
 ## Graphics levels. "auto" looks at the phone once, then the game measures itself and steps down when it is slow.
 signal changed
 const LEVELS := {
-	"low": {"scale": 0.72, "normals": false, "rooms": false, "shadow": 1024, "splits": 0, "shadow_far": 38.0, "msaa": 0, "near": 38.0, "mid": 100.0, "far": 320.0, "fog": 0.0036, "glow": false, "cars": 8, "people": 8, "lamps": 0, "fps": 30, "weeds": 30.0, "sky": 64},
-	"mid": {"scale": 0.85, "normals": true, "rooms": false, "shadow": 2048, "splits": 1, "shadow_far": 75.0, "msaa": 1, "near": 60.0, "mid": 170.0, "far": 520.0, "fog": 0.0022, "glow": true, "cars": 16, "people": 18, "lamps": 2, "fps": 60, "weeds": 55.0, "sky": 128},
-	"high": {"scale": 1.0, "normals": true, "rooms": true, "shadow": 4096, "splits": 2, "shadow_far": 130.0, "msaa": 2, "near": 95.0, "mid": 260.0, "far": 900.0, "fog": 0.0016, "glow": true, "cars": 26, "people": 32, "lamps": 5, "fps": 60, "weeds": 90.0, "sky": 256}}
-var LITE: Dictionary = LEVELS.low.merged({"scale": 0.55, "shadow": 512, "shadow_far": 0.0, "near": 26.0, "mid": 75.0, "far": 240.0, "fog": 0.0042, "cars": 5, "people": 5, "weeds": 12.0}, true)
+	"low": {"scale": 0.72, "normals": false, "rooms": false, "shadow": 1024, "splits": 0, "shadow_far": 38.0, "msaa": 0, "near": 38.0, "mid": 100.0, "far": 320.0, "fog": 0.0036, "glow": false, "cars": 8, "people": 8, "lamps": 0, "fps": 30, "grass": [700, 24.0], "weeds": 30.0, "sky": 64},
+	"mid": {"scale": 0.85, "normals": true, "rooms": false, "shadow": 2048, "splits": 1, "shadow_far": 75.0, "msaa": 1, "near": 60.0, "mid": 170.0, "far": 520.0, "fog": 0.0022, "glow": true, "cars": 16, "people": 18, "lamps": 2, "fps": 60, "grass": [2000, 38.0], "weeds": 55.0, "sky": 128},
+	"high": {"scale": 1.0, "normals": true, "rooms": true, "shadow": 4096, "splits": 2, "shadow_far": 130.0, "msaa": 2, "near": 95.0, "mid": 260.0, "far": 900.0, "fog": 0.0016, "glow": true, "cars": 26, "people": 32, "lamps": 5, "fps": 60, "grass": [4200, 54.0], "weeds": 90.0, "sky": 256}}
+var LITE: Dictionary = LEVELS.low.merged({"scale": 0.55, "shadow": 512, "shadow_far": 0.0, "near": 26.0, "mid": 75.0, "far": 240.0, "fog": 0.0042, "cars": 5, "people": 5, "weeds": 12.0, "grass": [0, 20.0]}, true)
 var level := "mid"
 var lite := false                   # below "low": for phones that stay slow there
 var cfg := ConfigFile.new()
