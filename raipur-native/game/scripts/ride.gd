@@ -46,7 +46,7 @@ func _physics_process(dt: float) -> void:
 	apply_central_force(-linear_velocity * linear_velocity.length() * 0.45)
 	var lat := speed * angular_velocity.y; lean = lerpf(lean, clampf(-lat / 9.8, -0.55, 0.55) if k.has("lean") else clampf(lat / 9.8 * 0.08, -0.06, 0.06), 0.14); pitch_up = lerpf(pitch_up, clampf((throttle - stop) * 0.03 * signf(speed + 0.1), -0.05, 0.03), 0.08)
 	upside = upside + dt if up.y < 0.5 else 0.0
-	if upside > 2.0 or global_position.y < -6.0: global_transform = Transform3D(Basis(Vector3.UP, atan2(fw.x, fw.z)), global_position + Vector3(0, 1.0 - minf(0.0, global_position.y), 0)); linear_velocity = Vector3.ZERO; angular_velocity = Vector3.ZERO; upside = 0.0; reset_physics_interpolation()
+	if upside > 2.0 or global_position.y < -12.0: global_transform = Transform3D(Basis(Vector3.UP, atan2(fw.x, fw.z)), global_position + Vector3(0, 1.0 - minf(0.0, global_position.y), 0)); linear_velocity = Vector3.ZERO; angular_velocity = Vector3.ZERO; upside = 0.0; reset_physics_interpolation()
 	var per: float = k.top / k.gears; gear = clampi(int(absf(speed) / per) + 1, 1, k.gears); var into := clampf((absf(speed) - per * (gear - 1)) / per, 0.0, 1.0); var want := 0.25 * throttle + (0.30 + 0.70 * into if gear > 1 else into) * 0.85; rev = lerpf(rev, clampf(want, 0.0, 1.0), 0.12)
 func _process(dt: float) -> void:
 	spin += speed / k.r * dt; body_vis.transform = Transform3D(Basis(Vector3(0, 0, 1), lean) * Basis(Vector3(1, 0, 0), -pitch_up), Vector3.ZERO); body_vis.position.y = 0.0

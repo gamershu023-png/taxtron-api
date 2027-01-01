@@ -1,17 +1,26 @@
 extends Node
 ## Test driver:  -- --test --drive=auto --secs=40 --time=day --out=/tmp   drives to fares by itself and reports what happened.
-var g: Node; var t := 0.0; var log_t := 0.0; var pics := 0; var stuck := 0.0; var back := 0.0; var far := 0.0; var was := Vector3.ZERO; var low := 9.0; var high := -9.0; var flips := 0; var side := 0.0; var dodge := 0.0; var dodge_t := 0.0; var frames := 0
+var g: Node; var t := 0.0; var log_t := 0.0; var pics := 0; var stuck := 0.0; var back := 0.0; var far := 0.0; var was := Vector3.ZERO; var low := 9.0; var high := -9.0; var flips := 0; var side := 0.0; var dodge := 0.0; var dodge_t := 0.0; var frames := 0; var way: Array = []
 func _ready() -> void:
 	g = get_parent(); get_viewport().disable_3d = true; await get_tree().process_frame; g.menu.hide(); g.play(); if g.test.get("time", "") != "": g.set_time(g.test.time)
 	var k: String = g.test.drive; if k != "walk": var r: Ride = g.rides[0]; if k != "auto": r = g.add_ride(k, Vector3(g.zg.rides[1][0], 0.8, g.zg.rides[1][1]), g.zg.rides[1][2])
 	if k != "walk": await get_tree().create_timer(1.0).timeout
 	if k != "walk": g.enter(g.rides[-1] if k != "auto" else g.rides[0])
+	if g.test.has("from"):                                                         # --from=x_y_z_yaw  --way=x_z,x_z,...  drive or walk along these points
+		var f: Array = Array(g.test.from.split("_")).map(func(x): return float(x)); var n: Node3D = g.ride if g.ride else g.me_walk; n.position = Vector3(f[0], f[1], f[2]); n.rotation.y = f[3] if g.ride else 0.0; n.reset_physics_interpolation()
+	if g.test.has("way"): for q in g.test.way.split(","): way.append(Vector3(float(q.split("_")[0]), 0, float(q.split("_")[1])))
 	g.cam_yaw = g.heading() + PI; was = g.me()
 func _physics_process(dt: float) -> void:
 	t += dt; frames += 1
 	if t < 2.5: return
 	var r: Ride = g.ride
-	if r:
+	if way.size():
+		var to: Vector3 = way[0] - g.me(); to.y = 0.0
+		if to.length() < (4.0 if r else 1.0): print("reached ", way.pop_front(), " at height %.2f t=%.0f" % [g.me().y, t]); return
+		if r: var k := r.to_local(way[0]); var b := atan2(k.x, k.z); r.steer = clampf(b * 2.0, -1, 1); r.throttle = 0.7 if r.speed < 8.0 - absf(b) * 5.0 else 0.0; r.brake = 0.0; low = minf(low, r.position.y); high = maxf(high, r.position.y)
+		if r and absf(r.speed) < 0.3 and frames % 240 == 0: print("stands at ", r.position, near(r))
+		if not r: g.cam_yaw = atan2(to.x, to.z) + PI; g.hud.stick = Vector2(0, -0.8); g.look_idle = 0.0
+	elif r:
 		low = minf(low, r.position.y); high = maxf(high, r.position.y); if r.global_basis.y.y < 0.6:
 			flips += 1; if flips % 60 == 1: print("tipped at t=%.1f " % t, r.position, " v %.1f " % r.speed, near(r))
 		far += r.position.distance_to(was); was = r.position; var goal: Vector3 = g.job.to.p if g.job.size() else g.nearest(); var tgt := goal; var p: PackedVector3Array = g.path; var bi := -1; var bd := 1e9
@@ -28,7 +37,7 @@ func _physics_process(dt: float) -> void:
 		dodge_t -= dt
 		if back <= 0 and dodge_t > 0: r.steer = dodge; r.throttle = 0.5 if r.speed < 3.0 else 0.0
 		if back > 0: back -= dt; r.throttle = 0; r.brake = 1.0; r.steer = 0.0 if dodge_t > 0 else -r.steer
-	else: g.me_walk.move = Vector2(0, -1); g.hud.stick = Vector2(0, -0.8)
+	elif not g.test.has("way"): g.me_walk.move = Vector2(0, -1); g.hud.stick = Vector2(0, -0.8)
 	if frames % 60 == 0 and g.test.has("vv"): print("f", frames, " ", Time.get_ticks_msec())
 	if g.test.has("side"): g.cam_yaw = g.heading() + PI + float(g.test.side); g.look_idle = 0.0; g.cam_dist = 2.6
 	if g.test.has("go") and t > float(g.test.go): g.test.erase("go"); print("travel"); if World.place == g.test.zone: g.travel()

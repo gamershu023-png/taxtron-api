@@ -2,7 +2,7 @@ class_name World extends Node3D
 ## Loads one baked zone: walls, ground, 100,000 kit parts as instances, wires, water, light and weather.
 signal progress(part: float, what: String)
 const KITDIR := "res://data/kit/"
-const PLACES := {"ddnagar": "गोल चौक, डीडी नगर", "jaistambh": "जयस्तंभ चौक", "ghadi": "घड़ी चौक", "telibandha": "तेलीबांधा तालाब"}
+const PLACES := {"ddnagar": "गोल चौक, डीडी नगर", "jaistambh": "जयस्तंभ चौक", "ghadi": "घड़ी चौक", "telibandha": "तेलीबांधा तालाब", "station": "रायपुर रेलवे स्टेशन"}
 static var place := "ddnagar"            # which baked zone is shown
 var dir := "res://data/%s/" % place
 var zone: Dictionary
@@ -19,13 +19,14 @@ var ranged: Array = []             # [node, class, lod] whose draw distance foll
 var time := "evening"
 var rain: GPUParticles3D
 ## how far each kind is drawn: s small, m middle, l large, x always
-const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["lamp_egg", "stall_a", "stall_b", "stall_c", "letters", "gdome", "nishan", "jetty", "boat_a", "boat_b", "boat_c", "chowkframe", "frameboard", "sky_bay", "sky_deck", "sky_roof", "sky_col", "signal", "tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"]}
-const CASTS := ["lamp_egg", "prail", "stall_a", "stall_b", "stall_c", "table", "letters", "gdome", "nishan", "jetty", "jaistambh", "chowkframe", "frameboard", "clock", "sky_bay", "sky_deck", "sky_roof", "sky_col", "cwall_b", "cwall_c", "cwall_a", "park_bay", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
+const REACH := {"x": ["stn_open", "stn_shut", "stn_end", "stn_mid", "stn_name"], "s": ["trolley", "dropper", "meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["track", "pshed", "fobside", "fobroof", "fobcol", "ohe", "truss", "pboard", "coach_red", "coach_blue", "lamp_egg", "stall_a", "stall_b", "stall_c", "letters", "gdome", "nishan", "jetty", "boat_a", "boat_b", "boat_c", "chowkframe", "frameboard", "sky_bay", "sky_deck", "sky_roof", "sky_col", "signal", "tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"]}
+const CASTS := ["pshed", "fobside", "fobroof", "fobcol", "ohe", "pboard", "stn_open", "stn_shut", "stn_end", "stn_mid", "coach_red", "coach_blue", "trolley", "lamp_egg", "prail", "stall_a", "stall_b", "stall_c", "table", "letters", "gdome", "nishan", "jetty", "jaistambh", "chowkframe", "frameboard", "clock", "sky_bay", "sky_deck", "sky_roof", "sky_col", "cwall_b", "cwall_c", "cwall_a", "park_bay", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
 var reach := {}; var keep: Array = []
 
 func shader(file: String) -> Shader:
 	var code := FileAccess.get_file_as_string("res://shaders/" + file); var d := ""
 	if Q.q.normals: d += "#define NORMALS\n"
+	if zone.has("rail"): d += "#define BALLAST\n"
 	if Q.q.rooms: d += "#define ROOMS\n"
 	var i := code.find("\n") + 1; var s := Shader.new(); s.code = code.substr(0, i) + d + code.substr(i); return s
 func mat(file: String, par := {}) -> ShaderMaterial:
@@ -35,7 +36,7 @@ func mat(file: String, par := {}) -> ShaderMaterial:
 func materials() -> void:
 	var t := "res://data/tex/"; var sur := {"s_alb": load(t + "surf_albedo.webp"), "s_nr": load(t + "surf_nr.webp"), "s_sign": load(t + zone.game.signs + ".webp"), "s_goods": load(t + "goods.webp"), "s_cover": load(dir + "cover.png")}
 	mats.g = mat("kit.gdshader", sur); mats.shell = mat("shell.gdshader", sur)
-	mats.ground = mat("ground.gdshader", sur.merged({"s_sdf": load(dir + "sdf.png"), "s_shade": load(dir + "shade.png"), "s_cover": load(dir + "cover.png"), "half_size": float(zone.half)}))
+	mats.ground = mat("ground.gdshader", sur.merged({"s_sdf": load(dir + "sdf.png"), "s_shade": load(dir + "shade.png"), "s_cover": load(dir + "cover.png"), "half_size": float(zone.half)}).merged({"s_ball": load(t + "ballast.webp"), "s_ball_n": load(t + "ballast_n.webp")} if zone.has("rail") else {}))
 	mats.leaf = mat("leaf.gdshader", {"s_leaf": load(t + "leaf.png"), "s_leafn": load(t + "leaf_n.webp"), "s_cover": load(dir + "cover.png")}); mats.wire = mat("wire.gdshader"); mats.water = mat("water.gdshader")
 	for p in ["exterior_aircon_unit", "plastic_monobloc_chair_01", "plastic_crate_02", "small_lpg_tank", "cardboard_box_01", "standing_chalkboard_01"]: mats[p] = mat("prop.gdshader", {"s_tex": load(KITDIR + p + ".webp")})
 func requality() -> void:
@@ -114,7 +115,7 @@ func water() -> void:
 		var t := Geometry2D.triangulate_polygon(p); var a := []; a.resize(Mesh.ARRAY_MAX); var v := PackedVector3Array(); for q in p: v.append(Vector3(q.x, -0.55, q.y))
 		a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_INDEX] = t; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var o := MeshInstance3D.new(); mats.water.render_priority = 0; o.mesh = m; o.material_override = mats.water; add_child(o)
 func solids() -> void:
-	var body := StaticBody3D.new(); add_child(body); var g := CollisionShape3D.new(); g.shape = WorldBoundaryShape3D.new(); g.position.y = -1.6; body.add_child(g)
+	var body := StaticBody3D.new(); add_child(body); var g := CollisionShape3D.new(); g.shape = WorldBoundaryShape3D.new(); g.position.y = -1.6 if zone.get("dip") == null else -1.6 - zone.dip[4]; body.add_child(g)
 	for f in ground_faces: var gs := ConcavePolygonShape3D.new(); gs.set_faces(f); var go := CollisionShape3D.new(); go.shape = gs; body.add_child(go)
 	ground_faces.clear(); var shapes := {}; var cell := {}
 	for q in bumps:
@@ -131,9 +132,13 @@ func solids() -> void:
 		if not by.has(c): by[c] = PackedVector3Array()
 		for j in n: var a := Vector3(h[j * 2], 0, h[j * 2 + 1]); var b := Vector3(h[(j * 2 + 2) % h.size()], 0, h[(j * 2 + 3) % h.size()]); var u := Vector3(0, zone.tops[i], 0); by[c].append_array([a, b, b + u, a, b + u, a + u])
 	for c in by: var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(by[c]); var o := CollisionShape3D.new(); o.shape = s; body.add_child(o)
-	for q in zone.blocks: var bs := BoxShape3D.new(); bs.size = Vector3(q[3], q[5], q[4]); var bo := CollisionShape3D.new(); bo.shape = bs; bo.position = Vector3(q[0], q[5] / 2.0, q[1]); bo.rotation.y = q[2]; body.add_child(bo)
+	for q in zone.blocks: var bs := BoxShape3D.new(); bs.size = Vector3(q[3], q[5], q[4]); var bo := CollisionShape3D.new(); bo.shape = bs; bo.position = Vector3(q[0], q[5] / 2.0 + (q[6] if q.size() > 6 else 0.0), q[1]); bo.rotation.y = q[2]; body.add_child(bo)
 	if zone.island < 1.0: return
 	var cyl := CylinderShape3D.new(); cyl.radius = zone.island - 0.1; cyl.height = 2.4; var isl := CollisionShape3D.new(); isl.shape = cyl; isl.position.y = 0; body.add_child(isl)
+## how far the road lies below the ground here (an underpass)
+func low(p: Vector3) -> float:
+	if zone.get("dip") == null: return 0.0
+	var d: Array = zone.dip; var k := clampf((d[3] - Vector2(p.x - d[0], p.z - d[1]).length()) / (d[3] - d[2]), 0.0, 1.0); return -d[4] * k * k * (3.0 - 2.0 * k)
 var hands: Array = []
 ## the town clock: four dials that show Indian time
 func clock_hands() -> void:

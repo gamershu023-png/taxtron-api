@@ -22,3 +22,11 @@ Leave out `ring` in `zones.json` and give `widths` per road class. `bake_city.py
 ## Places on a lake
 
 Give the zone a `lake` entry (path width, fountain, flagpole, letters, jetties, number of boats, market stretch, gurudwara). `bake_lake.py` follows the mapped shore: paving, railing, lamps, trees, stalls and boats. Footpaths of the map are then not drawn as roads, and no grass grows on paving or water.
+
+## Places with a railway
+
+A zone with a `rail` block in `zones.json` also runs `bake_rail.py`. It needs the Overture tables `segment` (rail), `infrastructure` (platform, parking, stairs, bridges) and `building` (train_station).
+
+- `axis`: direction of the platforms. `dip`: centre, inner and outer radius and depth of a road under the tracks. `shed`: from where to where roofs stand. `boards`: where name boards stand. `court`: the paved yard in front (from, to along the building; from, to away from it).
+- `zone.json` then holds `rail.ways` (a line for each track that trains use), `rail.crowd` and `rail.clock`.
+- Test a walk or a drive along given points: `-- --test --zone=station --drive=walk --from=x_y_z_yaw --way=x_z,x_z`.

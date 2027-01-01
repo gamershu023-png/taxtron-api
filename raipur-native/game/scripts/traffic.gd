@@ -1,10 +1,10 @@
 class_name Traffic extends Node3D
 ## Cars, autos, scooters and walkers that follow the real road graph, keep left, give way and appear only out of sight.
 var world: World; var people: People; var rng := RandomNumberGenerator.new(); var edges: Array = []; var at_node := {}; var nodes: Array = []
-var cars: Array = []; var walkers: Array = []; var mm := {}; var star := AStar3D.new(); var me := Vector3.ZERO; var me_v := Vector3.ZERO; var me_r := 1.2; var horn := false; var spots: Array = []
+var cars: Array = []; var walkers: Array = []; var mm := {}; var star := AStar3D.new(); var me := Vector3.ZERO; var me_v := Vector3.ZERO; var me_r := 1.2; var horn := false; var spots: Array = []; var dipped := false
 const TYPES := {"car": [2.3, 1.75, 11.0, 1.17], "auto": [1.76, 1.25, 8.5, 1.02], "bike": [1.26, 0.6, 11.0, 0.64], "scooter": [1.18, 0.6, 9.5, 0.62]}   # wheelbase, width, speed, front axle
 func setup(w: World, p: People) -> void:
-	world = w; people = p; rng.randomize(); if OS.get_cmdline_user_args().has("--test"): rng.seed = 11
+	world = w; people = p; dipped = w.zone.get("dip") != null; rng.randomize(); if OS.get_cmdline_user_args().has("--test"): rng.seed = 11
 	for n in w.zone.nodes: nodes.append(Vector3(n[0], 0, n[1])); star.add_point(nodes.size() - 1, nodes[-1])
 	for e in w.zone.edges:
 		var pts := PackedVector3Array(); var l := PackedFloat32Array(); var s := 0.0
@@ -26,7 +26,8 @@ func pool(m: Mesh, n: int) -> MultiMesh:
 	var x := MultiMesh.new(); x.transform_format = MultiMesh.TRANSFORM_3D; x.use_colors = true; x.use_custom_data = true; x.mesh = m; x.instance_count = n; x.visible_instance_count = 0; var i := MultiMeshInstance3D.new(); i.multimesh = x; i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; i.custom_aabb = AABB(Vector3(-600, -5, -600), Vector3(1200, 40, 1200)); add_child(i); return x
 func point(e: Dictionary, s: float, dir: int, off: float) -> Vector3:
 	var t := clampf(s, 0.0, e.len); if dir < 0: t = e.len - t
-	var l: PackedFloat32Array = e.l; var i := clampi(l.bsearch(t) - 1, 0, l.size() - 2); var a: Vector3 = e.p[i]; var b: Vector3 = e.p[i + 1]; var d := (b - a).normalized() * dir; return a.lerp(b, (t - l[i]) / maxf(l[i + 1] - l[i], 0.01)) + Vector3(d.z, 0, -d.x) * off
+	var l: PackedFloat32Array = e.l; var i := clampi(l.bsearch(t) - 1, 0, l.size() - 2); var a: Vector3 = e.p[i]; var b: Vector3 = e.p[i + 1]; var d := (b - a).normalized() * dir; var o := a.lerp(b, (t - l[i]) / maxf(l[i + 1] - l[i], 0.01)) + Vector3(d.z, 0, -d.x) * off; if dipped: o.y = world.low(o)
+	return o
 func lane(e: Dictionary, k: String) -> float: return (rng.randf_range(-0.2, 0.25) * e.w if e.ow else e.w * (0.24 if k in ["car", "auto"] else rng.randf_range(0.24, 0.36)))
 func next(a: Dictionary, walk := false) -> void:
 	var e: Dictionary = edges[a.e]; var n: int = e.b if a.dir > 0 else e.a; var o: Array = at_node.get(n, []); var best := []; var h: Vector3 = (point(e, e.len, a.dir, 0) - point(e, e.len - 3.0, a.dir, 0)).normalized()
@@ -111,7 +112,9 @@ func stroll(a: Dictionary, dt: float) -> void:
 	elif q.clip == "walk" or q.clip == "run": q.play("idle"); q.rate = 1.0
 	a.ray -= dt
 	if a.ray < 0.0:
-		a.ray = 0.25; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a.pos + Vector3(0, 1.2 - a.pos.y, 0), a.pos + Vector3(0, -2.0 - a.pos.y, 0), 1)); if h: a.y = h.position.y if h.position.y < 0.6 else 0.15
+		a.ray = 0.25; var lw: float = world.low(a.pos) if dipped else 0.0
+		if lw < -0.05: a.y = lw; a.pos.y = lw; q.pos = a.pos; return
+		var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a.pos + Vector3(0, 1.2 - a.pos.y, 0), a.pos + Vector3(0, -2.0 - a.pos.y, 0), 1)); if h: a.y = h.position.y if h.position.y < 0.6 else 0.15
 	a.pos.y = move_toward(a.pos.y, a.y, dt * 1.2); q.pos = a.pos
 var blobs: MultiMesh; var rides: Array = []
 ## soft patches instead of shadows on the lightest level
@@ -131,7 +134,7 @@ func draw(cam: Vector3) -> void:
 		var n := [0, 0, 0]; var ms: Array = mm[k]
 		for c in cars:
 			if c.k != k: continue
-			var t := Transform3D(Basis(Vector3.UP, atan2(c.h.x, c.h.z)) * Basis(Vector3(0, 0, 1), c.lean), c.f - c.h * TYPES[k][3]); var l: int = 0 if cam.distance_to(c.f) < near else 1; if n[l] >= ms[l].instance_count: continue
+			var t := Transform3D(Basis(Vector3.UP, atan2(c.h.x, c.h.z)) * Basis(Vector3.RIGHT, -asin(clampf(c.h.y, -0.5, 0.5))) * Basis(Vector3(0, 0, 1), c.lean), c.f - c.h * TYPES[k][3]); var l: int = 0 if cam.distance_to(c.f) < near else 1; if n[l] >= ms[l].instance_count: continue
 			ms[l].set_instance_transform(n[l], t); ms[l].set_instance_color(n[l], c.col); ms[l].set_instance_custom_data(n[l], Color(c.var, 0.3, 0, 0)); n[l] += 1
 			if l == 0 and ms.size() > 2:
 				for w in Ride.KIND[k].w: if n[2] < 40: ms[2].set_instance_transform(n[2], t * Transform3D(Basis(Vector3.RIGHT, c.spin) * Basis(Vector3.UP, 0.0 if w[0] <= 0 else PI), Vector3(w[0], Ride.KIND[k].r, w[1]))); ms[2].set_instance_color(n[2], Color.WHITE); n[2] += 1

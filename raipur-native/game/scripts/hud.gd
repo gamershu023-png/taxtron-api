@@ -70,6 +70,13 @@ func _draw() -> void:
 func map(c: Vector2, r: float) -> void:
 	draw_circle(c, r + 4, Color(0.05, 0.05, 0.05, 0.75)); draw_circle(c, r, Color(0.20, 0.20, 0.17, 0.92)); var me: Vector3 = game.me(); var yaw: float = game.cam_yaw; var sc := 0.62 if game.ride and absf(game.ride.speed) > 9 else 0.85
 	var to := func(p: Vector3) -> Vector2: var d := Vector2(p.x - me.x, p.z - me.z).rotated(yaw) * sc; return d
+	if game.trains:                                                                # railway lines, and the trains on them in red
+		for w in game.trains.ways:
+			var q: PackedVector3Array = w.line
+			for i in range(1, q.size()): var s := clip(to.call(q[i - 1]), to.call(q[i]), r); if s.size(): draw_line(c + s[0], c + s[1], Color(0.45, 0.47, 0.50), 1.6, true)
+		for t in game.trains.trains:
+			if t.state == "far": continue
+			var w: Dictionary = game.trains.ways[t.way]; var s := clip(to.call(game.trains.at(w, maxf(t.s - t.l, 0.0), t.dir)), to.call(game.trains.at(w, minf(t.s, w.len), t.dir)), r); if s.size(): draw_line(c + s[0], c + s[1], Color(0.85, 0.30, 0.26), 3.6, true)
 	for e in game.traffic.edges:
 		var l := PackedVector2Array(); var last := Vector2.ZERO; var inl := false
 		for i in e.p.size():

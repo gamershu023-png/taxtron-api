@@ -6,7 +6,7 @@ func _init() -> void:
 func _physics_process(dt: float) -> void:
 	var w := Vector3(move.x, 0, move.y).rotated(Vector3.UP, cam_yaw); var l := minf(1.0, w.length()); var info: Dictionary = (get_parent().people as People).info.people[p.who]; var top: float = info.run if run or l > 0.92 else info.walk * 1.25; var v := w.normalized() * (top if l > 0.12 else 0.0)
 	velocity.x = move_toward(velocity.x, v.x, dt * 14.0); velocity.z = move_toward(velocity.z, v.z, dt * 14.0); velocity.y -= 18.0 * dt
-	move_and_slide(); if global_position.y < -4.0: global_position.y = 1.0
+	move_and_slide(); if global_position.y < -12.0: global_position.y = 1.0
 	var f := Vector2(velocity.x, velocity.z).length()
 	if f > 0.2: yaw = lerp_angle(yaw, atan2(velocity.x, velocity.z), 1.0 - exp(-dt * 10.0))
 	if f < 0.15: p.play("idle"); p.rate = 1.0

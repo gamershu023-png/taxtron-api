@@ -1175,6 +1175,214 @@
 "fg": "#ffffff",
 "board": 1
 }
+],
+"station": [
+{
+"en": "Raipur Junction",
+"hi": "रायपुर जंक्शन",
+"at": [
+-30,
+96
+],
+"bg": "#f2c20f",
+"fg": "#111111",
+"station": 1,
+"board": 1
+},
+{
+"en": "Hotel Simran",
+"hi": "होटल सिमरन",
+"at": [
+330,
+-76
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Hotel Vasundhara",
+"hi": "होटल वसुंधरा",
+"at": [
+217,
+-88
+],
+"bg": "#123a7a",
+"fg": "#ffffff"
+},
+{
+"en": "Milan Sweets",
+"hi": "मिलन स्वीट्स",
+"at": [
+145,
+-69
+],
+"bg": "#d9731a",
+"fg": "#fff8e0"
+},
+{
+"en": "Hotel Sun Om",
+"hi": "होटल सन ओम",
+"at": [
+113,
+-66
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+},
+{
+"en": "Hotel Panchvati",
+"hi": "होटल पंचवटी",
+"at": [
+133,
+-32
+],
+"bg": "#1f7a3a",
+"fg": "#fff6c2"
+},
+{
+"en": "Hotel Dolphin",
+"hi": "होटल डॉल्फिन",
+"at": [
+127,
+-42
+],
+"bg": "#1f5fa8",
+"fg": "#ffffff"
+},
+{
+"en": "Ramkrishna Thali",
+"hi": "रामकृष्ण थाली",
+"at": [
+131,
+-50
+],
+"bg": "#c8371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Golden Restaurant",
+"hi": "गोल्डन रेस्टोरेंट",
+"at": [
+82,
+81
+],
+"bg": "#5a2f1b",
+"fg": "#f2c75c"
+},
+{
+"en": "Hotel Barkha",
+"hi": "होटल बरखा",
+"at": [
+94,
+125
+],
+"bg": "#6b1030",
+"fg": "#ffffff"
+},
+{
+"en": "Indian Biryani House",
+"hi": "इंडियन बिरयानी हाउस",
+"at": [
+55,
+147
+],
+"bg": "#7a2b1f",
+"fg": "#ffe2a8"
+},
+{
+"en": "Hotel Shanti Home",
+"hi": "होटल शांति होम",
+"at": [
+52,
+141
+],
+"bg": "#f2f2ee",
+"fg": "#1f5fa8"
+},
+{
+"en": "Kanhaiya Sales",
+"hi": "कन्हैया सेल्स",
+"at": [
+91,
+191
+],
+"bg": "#1b1b1d",
+"fg": "#ffcf33"
+},
+{
+"en": "N J Crockery World",
+"hi": "एन जे क्रॉकरी",
+"at": [
+166,
+231
+],
+"bg": "#8c1f2a",
+"fg": "#ffffff"
+},
+{
+"en": "Satkar Medical",
+"hi": "सत्कार मेडिकल",
+"at": [
+310,
+-46
+],
+"bg": "#f2f2ee",
+"fg": "#c01f2b"
+},
+{
+"en": "Raj Sweet Mart",
+"hi": "राज स्वीट मार्ट",
+"at": [
+416,
+-54
+],
+"bg": "#c8371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Gurudwara Singh Sabha",
+"hi": "गुरुद्वारा सिंह सभा",
+"at": [
+41,
+174
+],
+"bg": "#123a7a",
+"fg": "#ffcf33",
+"board": 1
+},
+{
+"en": "Sarvadharma Hanuman Mandir",
+"hi": "सर्वधर्म हनुमान मंदिर",
+"at": [
+84,
+-120
+],
+"bg": "#d9731a",
+"fg": "#fff8e0",
+"board": 1
+},
+{
+"en": "Station Road",
+"hi": "स्टेशन रोड",
+"at": [
+40,
+150
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Gudhiyari Underbridge",
+"hi": "गुढ़ियारी अंडरब्रिज",
+"at": [
+133,
+-445
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+}
 ]
 }
 }

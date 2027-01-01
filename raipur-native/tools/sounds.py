@@ -41,4 +41,11 @@ for i in range(int(at / (beat / 2))):
     if hit: u = T(.22); k = int(i * beat / 2 * SR) + 400; lo = i % 8 in (0, 5); ch[k:k + len(u)] += np.sin(2 * np.pi * ((95 if lo else 210) * u + 6 * np.exp(-u * 30))) * np.exp(-u * (14 if lo else 26)) * hit * .55
 u = T(N / SR - at - .15); b_ = sum(a * np.sin(2 * np.pi * f * u) * np.exp(-u * d) for f, a, d in ((262, .8, .7), (523, 1, .9), (629, .5, 1.3), (785, .4, 1.6), (1046, .35, 2.2), (1410, .2, 3.2))); ch[-len(b_):] += b_ * .55
 ch = ch + .22 * np.roll(ch, int(.19 * SR)) + .12 * np.roll(ch, int(.41 * SR)); raw('chime', ch, .7)
+# railway: rolling over rail joints, a two-tone engine horn, the four notes before an announcement
+n = int(3.2 * SR); tr_ = lp(R.normal(0, 1, n), 180) * 2.6 + bp(R.normal(0, 1, n), 300, 1600) * .25
+for a_ in (0, .17, .8, .97, 1.6, 1.77, 2.4, 2.57): u = T(.16); k = int(a_ * SR); tr_[k:k + len(u)] += (np.sin(2 * np.pi * 74 * u) * np.exp(-u * 26) + .35 * bp(R.normal(0, 1, len(u)), 500, 2600) * np.exp(-u * 40)) * 2.2
+raw('train', tr_, .7); t = T(2.6); env = np.minimum(1, t * 9) * np.minimum(1, (t[-1] - t) * 5); raw('trainhorn', (lp(saw(311, t) + .8 * saw(370, t) + .5 * saw(466, t), 1900) + .1 * bp(R.normal(0, 1, len(t)), 800, 3000)) * env, .65)
+N = int(3.4 * SR); dd = np.zeros(N)
+for i_, f_ in enumerate((784, 659, 587, 440)): u = T(1.5); k = int(i_ * .5 * SR); dd[k:k + len(u)] += (np.sin(2 * np.pi * f_ * u) + .35 * np.sin(4 * np.pi * f_ * u) + .12 * np.sin(6 * np.pi * f_ * u)) * np.exp(-u * 2.6) * np.minimum(1, u * 200)
+raw('dingdong', dd + .25 * np.roll(dd, int(.21 * SR)), .55)
 print(sorted(p.name for p in OUT.glob('*.wav')))

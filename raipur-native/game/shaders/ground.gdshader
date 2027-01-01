@@ -4,12 +4,25 @@ render_mode cull_back;
 uniform sampler2D s_sdf : filter_linear_mipmap_anisotropic;
 uniform sampler2D s_shade : filter_linear_mipmap;
 uniform sampler2D s_cover : filter_linear_mipmap;
+#ifdef BALLAST
+uniform sampler2D s_ball : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D s_ball_n : filter_linear_mipmap, repeat_enable;
+#endif
 uniform float half_size = 520.0;
 varying flat int v_l; varying vec3 v_col; varying vec3 v_w; varying flat float v_up;
 void vertex() { v_l = int(UV2.y + 0.5); v_col = pow(CUSTOM0.rgb, vec3(2.2)); v_w = VERTEX; v_up = NORMAL.y;
 	vec3 t = abs(NORMAL.y) < 0.72 ? normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL)) : vec3(1.0, 0.0, 0.0); TANGENT = t; BINORMAL = normalize(cross(NORMAL, t)); }
 void fragment() {
 	vec2 m = (v_w.xz + half_size) / (2.0 * half_size); vec3 sh = texture(s_shade, m).rgb; vec4 cv = texture(s_cover, m); float ao = 1.0 - 0.72 * sh.r; vec3 a, nr; float ro; float sp = 0.3;
+#ifdef BALLAST
+	if (v_l == 16) {                                                                  // crushed stone under the tracks, oil and rust in places
+		vec2 uv = v_w.xz * 0.42; a = lin(texture(s_ball, uv)).rgb; float big = lin(texture(s_alb, vec3(v_w.xz * 0.05, 2.0))).g;
+		a *= mix(vec3(0.84, 0.77, 0.70), vec3(0.55, 0.50, 0.46), smoothstep(0.75, 0.5, big)); nr = vec3(0.5, 0.5, 0.9); ro = 0.95; sp = 0.15;
+#ifdef NORMALS
+		nr.rg = texture(s_ball_n, uv).rg;
+#endif
+	} else
+#endif
 	if (v_l > 0) { tiled(v_l, UV, v_col, a, nr); ro = nr.b; if (v_l == 4) a *= 0.8 + 0.5 * (cv.b - 0.4); if (abs(v_up) < 0.5) ao *= 0.7; if (v_l == 7) { vec3 rd, rn2; tiled(14, v_w.xz, vec3(0.42), rd, rn2); float wn = lin(texture(s_alb, vec3(v_w.xz * 0.11, 2.0))).g; a = mix(v_col * 0.72, rd, clamp(smoothstep(0.86, 0.66, wn) * 0.8 + sh.g * 0.35 + 0.12, 0.0, 0.92)); nr = rn2; ro = 0.8; } }
 	else {
 		float d = (texture(s_sdf, m).r - 0.5) * 8.0;                                     // metres inside the road's edge
