@@ -11,7 +11,8 @@ var env: Environment
 var skymat: ShaderMaterial
 var skies: Dictionary
 var gl := RenderingServer.get_current_rendering_method() == "gl_compatibility"
-var GLK := [4.2, 1.2, 1.9, 1.25]      # the simple renderer reads light stronger and shade darker
+const GLA := {"day": [Color(0.80, 0.88, 1.0), 1.0], "evening": [Color(0.92, 0.84, 0.86), 0.85], "night": [Color(0.50, 0.60, 0.95), 0.42], "rain": [Color(0.86, 0.92, 1.0), 1.7]}   # the simple renderer reads far too little shade light from the sky picture, so it gets a plain colour
+var GLK := [1.3, 1.1, 1.7, 1.75]      # its shade light, sun, sky, exposure
 var ranged: Array = []             # [node, class, lod] whose draw distance follows the graphics level
 var time := "evening"
 var rain: GPUParticles3D
@@ -143,7 +144,7 @@ func light(t: String) -> void:
 	skymat.set_shader_parameter("s_pano", load("res://data/sky/%s.webp" % t)); var d := sun.basis.z; skymat.set_shader_parameter("turn", atan2(d.x, -d.z)); skymat.set_shader_parameter("gain", s[4]); skymat.set_shader_parameter("haze", Vector3(hc.r, hc.g, hc.b)); skymat.set_shader_parameter("haze_k", 0.75)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = {"day": 1.55, "evening": 1.6, "night": 2.6, "rain": 1.9}[t]; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = {"day": 0.95, "evening": 1.05, "night": 1.5, "rain": 1.0}[t]; env.tonemap_white = 6.0
-	if gl: env.ambient_light_energy *= GLK[0]; sun.light_energy *= GLK[1]; skymat.set_shader_parameter("gain", s[4] * GLK[2]); env.tonemap_exposure *= GLK[3]
+	if gl: env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = GLA[t][0]; env.ambient_light_energy = GLA[t][1] * GLK[0]; env.tonemap_mode = Environment.TONE_MAPPER_REINHARDT; env.tonemap_white = 4.0; sun.light_energy *= GLK[1]; skymat.set_shader_parameter("gain", s[4] * GLK[2]); env.tonemap_exposure *= GLK[3]
 	env.fog_enabled = true; env.fog_light_color = hc; env.fog_density = q.fog * (2.2 if t == "rain" else 1.0); env.fog_sun_scatter = 0.25 if t == "evening" else 0.05; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.0
 	env.glow_enabled = q.glow; env.glow_intensity = 0.5; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = not gl; env.adjustment_contrast = 1.0; env.adjustment_saturation = 0.97
