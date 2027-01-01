@@ -42,7 +42,7 @@ export class Sky {
     const s = new THREE.Scene(), d = this.dome.clone(); d.material = this.mat; s.add(d); const g = new THREE.Mesh(new THREE.CircleGeometry(.98, 24).rotateX(-Math.PI / 2).translate(0, -.12, 0), new THREE.MeshBasicMaterial({ color: t.night ? '#141420' : '#8d7758' })); s.add(g); U.envK.value = 0; this.mirror(s, world); this.photo(name, world); return t.hi;
   }
   /** What paint and glass reflect. */
-  mirror(s, world) { const old = this.rt; this.rt = this.pm.fromScene(s, .02, .1, 5); this.env = this.rt.texture; old?.dispose(); if (world?.shiny.isMeshStandardMaterial) { world.shiny.envMap = this.env; world.shiny.needsUpdate = true; for (const z of world.zones) { const f = z.shine = () => { if (z.mat?.isMeshStandardMaterial) { z.mat.envMap = this.env; z.mat.needsUpdate = true; } }; f(); } } }
+  mirror(s, world) { const old = this.rt; this.rt = this.pm.fromScene(s, .02, .1, 5); this.env = this.rt.texture; old?.dispose(); if (world?.shiny.isMeshStandardMaterial) { world.shiny.envMap = this.env; world.shiny.needsUpdate = true; } }
   /** The photographed sky with its real brightness (HDRI) comes a moment later; until then the painted one is reflected. */
   async photo(name, world) {
     const { base = './', v } = document.documentElement.dataset; try {
