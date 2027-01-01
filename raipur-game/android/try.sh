@@ -11,7 +11,7 @@ echo no | avdmanager create avd -n phone -k "$image" -d "${4:-pixel_6}" --force
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory "${5:-4096}" -cores 4 > "$out/emulator.txt" 2>&1 &
 sleep 5; kill -0 $! || { cat "$out/emulator.txt"; exit 1; }
 timeout 180 adb wait-for-device; timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
-adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 front() { adb shell dumpsys activity activities | grep -E "ResumedActivity" | head -2; }
 # What the page says. The port belongs to the process, so it is opened again after every start.
