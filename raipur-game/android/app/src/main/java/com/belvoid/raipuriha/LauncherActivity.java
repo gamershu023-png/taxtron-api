@@ -215,9 +215,10 @@ public class LauncherActivity extends Activity {
 
     // ---------- the phone: back, bars, notch, pause ----------
 
-    /** In the game, back opens the menu (main.js, guard()). On the first screen it leaves the app, which stays open behind. */
+    /** In the game, back opens the menu (main.js, RAIPUR.back). On the first screen it leaves the app, which stays open behind. */
     private void back() {
-        if (web != null && notice.getVisibility() != View.VISIBLE && web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+        if (web == null || notice.getVisibility() == View.VISIBLE) { moveTaskToBack(true); return; }
+        web.evaluateJavascript("!!(window.RAIPUR && RAIPUR.back && RAIPUR.back())", (done) -> { if (!"true".equals(done)) moveTaskToBack(true); });
     }
 
     @Override

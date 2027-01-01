@@ -11,7 +11,7 @@ echo no | avdmanager create avd -n phone -k "$image" -d "${4:-pixel_6}" --force
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory "${5:-4096}" -cores 4 > "$out/emulator.txt" 2>&1 &
 sleep 5; kill -0 $! || { cat "$out/emulator.txt"; exit 1; }
 timeout 180 adb wait-for-device; timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
-adb shell input keyevent 82; adb shell settings put global window_animation_scale 0
+adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 front() { adb shell dumpsys activity activities | grep -E "ResumedActivity" | head -2; }
 # What the page says. The port belongs to the process, so it is opened again after every start.
@@ -22,17 +22,18 @@ timeout 60 adb shell am start -W -n $pkg/.LauncherActivity | tee "$out/start.txt
 for t in 1 3 10 30 30; do sleep $t; shot "open-$t"; done
 front | tee "$out/top.txt" || true
 ask engine "navigator.userAgent"
-ask page "({cls: document.documentElement.className, body: document.body.className, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, online: navigator.onLine, mem: navigator.deviceMemory, rtc: typeof RTCPeerConnection, bridge: typeof RaipurApp, load: document.querySelector('#load p')?.textContent, map: !!window.RAFTAAR?.W, q: localStorage.raftaar_q})"
+ask page "({cls: document.documentElement.className, touch: navigator.maxTouchPoints, body: document.body.className, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, online: navigator.onLine, mem: navigator.deviceMemory, rtc: typeof RTCPeerConnection, bridge: typeof RaipurApp, load: document.querySelector('#load p')?.textContent, map: !!window.RAFTAAR?.W, q: localStorage.raftaar_q})"
 ask drive "(RAFTAAR.begin('free'), RAFTAAR.state)"; sleep 8; shot drive
 adb shell input keyevent 4; sleep 3; shot back; ask back "({menu: !document.querySelector('#menu').hidden})"; front >> "$out/top.txt" || true
+adb shell input keyevent 4; sleep 3; front | tee "$out/left.txt" || true; timeout 60 adb shell am start -W -n $pkg/.LauncherActivity > /dev/null || true; sleep 3; shot again; ask again "RAFTAAR.state"
 ask save "navigator.serviceWorker.ready.then(async()=>{await new Promise(r=>setTimeout(r,9000));return {kept:(await (await caches.open('raipur-1')).keys()).length, worker:!!navigator.serviceWorker.controller}})"; sleep 12
 ask photo "(()=>{const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').fillRect(0,0,64,64);RaipurApp.postMessage(JSON.stringify({photo:c.toDataURL('image/jpeg').split(',')[1],text:'test'}));return 'sent'})()"; sleep 6; shot photo; front >> "$out/top.txt" || true; adb shell input keyevent 4; sleep 2
 ask outside "(()=>{const a=document.createElement('a');a.href='https://belvoid.com/privacy';a.target='_blank';document.body.append(a);a.click();return 'clicked'})()"; sleep 8; shot outside; front >> "$out/top.txt" || true
 # Without internet: the game that was kept opens again.
-adb shell svc wifi disable; adb shell svc data disable; sleep 4; adb shell am force-stop $pkg; timeout 60 adb shell am start -W -n $pkg/.LauncherActivity > /dev/null || true; sleep 40; shot offline; ask offline "({online: navigator.onLine, map: !!window.RAFTAAR?.W})"
+adb shell svc wifi disable || true; adb shell svc data disable || true; sleep 4; adb shell am force-stop $pkg; timeout 60 adb shell am start -W -n $pkg/.LauncherActivity > /dev/null || true; sleep 40; shot offline; ask offline "({online: navigator.onLine, map: !!window.RAFTAAR?.W})"
 # Nothing kept and no internet: the app says so.
-adb shell pm clear $pkg > /dev/null; timeout 60 adb shell am start -W -n $pkg/.LauncherActivity > /dev/null || true; sleep 8; shot nothing
-adb shell svc wifi enable; adb shell svc data enable; sleep 12
+adb shell pm clear $pkg > /dev/null || true; timeout 60 adb shell am start -W -n $pkg/.LauncherActivity > /dev/null || true; sleep 8; shot nothing
+adb shell svc wifi enable || true; adb shell svc data enable || true; sleep 12
 # A link to the game, as a friend sends it, must open the app.
 adb shell pm set-app-links --package $pkg 2 belvoid.com || true
 timeout 60 adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://belvoid.com/raipur?city=bhilai" $pkg | tee "$out/link.txt" || true
