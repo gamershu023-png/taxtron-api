@@ -23,6 +23,8 @@ def flag(m, x, y, z, h, s=1.0):
     m.face([a, b, c], 'f07814', 'cloth'); m.face([a, c, b], 'f07814', 'cloth')
 def pillar(m, x, z, h, cols, far):
     m.box((x, .2, z), (.5, .4, .5), cols[1], 'paint', skip='b'); m.lathe([(.19, .4), (.15, .7), (.19, 1.0), (.15, 1.15), (.14, h - .6), (.2, h - .45), (.14, h - .35), (.24, h - .2)], 6 if far else 12, (x, 0, z), cols[0], 'stone'); m.box((x, h - .1, z), (.62, .2, .62), cols[1], 'paint')
+def _box(w, h, d, col, lay, skip):
+    q = M(); q.box((0, 0, 0), (w, h, d), col, lay, skip=skip); return q
 def mandir(cols, far=False):
     """6 m wide, 9 m deep: shrine with spire behind, pillared porch in front"""
     wall_, trim, band_ = cols; m = M(); H = 3.3; c2 = (wall_, trim); z0, z1 = -4.4, -.2; w = 2.1; cz = (z0 + z1) / 2
@@ -36,9 +38,24 @@ def mandir(cols, far=False):
         for x in (-.3, 0, .3): m.lathe([(.05, .7), (.08, .76), (.02, .77), (.015, .86), (0, .9)], 8, (x, 0, i + .45), 'ffb040', 'light', 2)
         for s in (-1, 1): m.box((s * (d + .09), dh / 2, z1 + .05), (.18, dh, .12), trim, 'paint', skip='kb')
         m.box((0, dh + .1, z1 + .07), (1.75, .2, .18), trim, 'paint', skip='k')
-        for s in (-1, 1):                                                        # framed panels on the side walls
-            for z in (cz - .95, cz + .95): m.box((s * (w + .03), 1.55, z), (.06, 1.7, 1.1), band_, 'paint'); m.box((s * (w + .05), 1.55, z), (.06, 1.45, .85), wall_, 'plaster')
+        D = z1 - z0; faces = [(lambda u, y, o: (w + o, y, cz - u), D, PI / 2), (lambda u, y, o: (-w - o, y, cz + u), D, -PI / 2), (lambda u, y, o: (-u, y, z0 - o), 2 * w, PI)]
+        for F, L_, yw in faces: # carved walls: mouldings at the foot, pilasters, an arched niche under a stepped gable, a frieze of teeth
+            R_ = rotm(0, yw); bx = lambda u, y, o, W_, h, dep, col, lay='plaster', sk='k': m.add(_box(W_, h, dep, col, lay, sk), F(u, y, o), R_)
+            for y, o, h, c in ((.44, .13, .14, wall_), (.58, .09, .1, trim), (.72, .05, .12, wall_)): bx(0, y, o / 2, L_ + 2 * o, h, o, c)
+            for u in (-L_ / 2 + .14, -L_ / 6 - .18, L_ / 6 + .18, L_ / 2 - .14):
+                bx(u, 1.85, .05, .24, 2.15, .1, wall_); bx(u, .9, .07, .32, .14, .14, trim, 'paint'); bx(u, 2.62, .07, .32, .1, .14, trim, 'paint'); bx(u, 2.76, .09, .4, .12, .18, wall_); bx(u, 1.8, .105, .1, 1.3, .03, band_, 'paint')
+            bx(0, 1.62, .012, .62, 1.05, .024, 'b5532a', 'paint'); n = 8; ar = [(.31 * math.cos(PI * k / n), 2.14 + .34 * math.sin(PI * k / n) ** .8) for k in range(n + 1)]
+            m.face([F(x, y, .024) for x, y in ar], 'b5532a', 'paint')
+            for (x0, y0_), (x1, y1_) in zip(ar, ar[1:]): L2 = math.hypot(x1 - x0, y1_ - y0_); q = _box(L2 + .02, .09, .1, trim, 'paint', 'k'); m.add(q, F((x0 + x1) / 2, (y0_ + y1_) / 2, .05), R_ @ rotm(0, 0, math.atan2(y1_ - y0_, x1 - x0)))
+            for s in (-1, 1): bx(s * .36, 1.62, .06, .1, 1.06, .12, trim, 'paint')
+            bx(0, 1.05, .11, .95, .1, .22, trim, 'paint')
+            for W_, y in ((.9, 2.62), (.62, 2.74), (.34, 2.86)): bx(0, y, .06, W_, .1, .12, wall_)
+            m.lathe([(.13, 1.1), (.17, 1.2), (.1, 1.36), (.14, 1.42), (0, 1.56)], 10, (F(0, 0, .1)[0], 0, F(0, 0, .1)[2]), GOLD, 'chrome')      # a brass pot stands in it
+            for u in np.arange(-L_ / 2 + .1, L_ / 2, .24): bx(u, H - .2, .06, .13, .13, .12, trim if round(u / .24) % 2 else wall_, 'paint')
     for y, e, t in ((.16, .16, .32), (H - .05, .28, .14), (H + .1, .18, .18)): m.box((0, y, cz), (2 * w + 2 * e, t, z1 - z0 + 2 * e), trim if y < 1 or y > H else band_, 'paint', skip='b' if y < 1 else '')
+    for sx in (-1, 1) if not far else (): # small spires lean on the large one
+        for sz in (-1, 1): spire(m, sx * 1.62, cz + sz * 1.62, H + .18, 1.5, .46, c2, True)
+        spire(m, sx * 1.72, cz, H + .18, 2.5, .62, c2, True); spire(m, 0, cz + sx * 1.72, H + .18, 2.5, .62, c2, True)
     top = spire(m, 0, cz, H + .18, 5.4, 1.98, c2, far); flag(m, .35, top - .5, cz, 2.6, 1.25)
     P = 2.45
     for x in (-P, P):

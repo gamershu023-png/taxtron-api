@@ -48,4 +48,5 @@ raw('train', tr_, .7); t = T(2.6); env = np.minimum(1, t * 9) * np.minimum(1, (t
 N = int(3.4 * SR); dd = np.zeros(N)
 for i_, f_ in enumerate((784, 659, 587, 440)): u = T(1.5); k = int(i_ * .5 * SR); dd[k:k + len(u)] += (np.sin(2 * np.pi * f_ * u) + .35 * np.sin(4 * np.pi * f_ * u) + .12 * np.sin(6 * np.pi * f_ * u)) * np.exp(-u * 2.6) * np.minimum(1, u * 200)
 raw('dingdong', dd + .25 * np.roll(dd, int(.21 * SR)), .55)
+x_ = engine(74, [(148, 1, 26), (296, .8, 38), (592, .4, 60), (900, .2, 90)], .05); raw('plane', x_ + .10 * bp(R.normal(0, 1, len(x_)), 250, 1800), .7)      # a small aeroplane
 print(sorted(p.name for p in OUT.glob('*.wav')))

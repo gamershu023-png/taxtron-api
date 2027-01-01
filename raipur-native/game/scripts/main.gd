@@ -6,7 +6,7 @@ var playing := false:
 var photo := Photo.new(); var cam_yaw := 0.0; var cam_pitch := -0.16; var cam_pos := Vector3.ZERO; var cam_dist := 4.0; var look_idle := 9.0; var shake := 0.0; var orbit := 0.0
 var money := 0.0; var shown_money := 0.0; var hero := "budhru"; var owned: Array = ["auto"]; var trips := 0; var clock := 0.0; var order := ["day", "evening", "night", "day", "rain", "evening"]; var phase := 0
 var offers: Array = []; var job: Dictionary = {}; var job_time := -1.0; var path := PackedVector3Array(); var path_t := 0.0; var beams: Array = []; var fade := 0.0; var fade_to := 0.0; var fade_text := ""; var rng := RandomNumberGenerator.new(); var test := {}; var auto_t := 0.0; var still := 0.0; var slow := 0.0; var fps_t := 0.0; var last_v := Vector3.ZERO
-var trains: Trains; var crowd: Crowd; var extra := Extra.new(); var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
+var trains: Trains; var crowd: Crowd; var extra := Extra.new(); var field: Airfield; var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
 const SAVE := "user://save.json"
 const PRICE := {"auto": 0, "scooter": 1500, "bike": 4000, "car": 12000}
 const TALK := ["भैया, ज़रा जल्दी चलो!", "आराम से चलाना, सामान है।", "मीटर से चलोगे ना?", "गोल चौक तो बहुत सुंदर हो गया है।", "आज बहुत धूप है भैया।", "बस यहीं पास में है।"]
@@ -31,6 +31,7 @@ func _ready() -> void:
 	me_walk.position = Vector3(st[0], 0.3, st[1]); me_walk.yaw = st[2]; cam_yaw = st[3]; for i in 3: var b := beam(); beams.append(b)
 	for x in zg.exits:
 		var gt := snap(Vector3(x.at[0], 0, x.at[1]), true); var gb := beam(); gb.position = gt.p; gb.material_override = beams[0].material_override.duplicate(); gb.material_override.set_shader_parameter("col", Color(0.25, 0.75, 1.0)); gb.visible = true; var gi := snap(gt.p); gt.inn = gi if gi.p.distance_to(gt.p) < 70.0 and way_len(gi.p, Vector3(zg.rides[0][0], 0, zg.rides[0][1])) < 9e5 else gt.duplicate(); gt.beam = gb; gt.to = x.to; gt.hi = x.hi; gates.append(gt)
+	if zg.has("air"): field = Airfield.new(); add_child(field); field.setup(self)
 	gate = gates[0]; for x in gates: if x.to == came: gate = x
 	set_time(order[phase]); hud.visible = true; if Guide.wanted(self): var gd := Guide.new(); gd.game = self; add_child(gd)
 	menu.title(); add_child(net); add_child(cloud)
@@ -56,7 +57,7 @@ func waiting() -> void:
 	if world.zone.get("crowd", []).size(): crowd = Crowd.new(); add_child(crowd); crowd.setup(people, world.zone.crowd)
 func railway(s: Sound) -> void: trains = Trains.new(); add_child(trains); trains.setup(world, people, s)
 func add_ride(k: String, at: Vector3, yaw: float) -> Ride:
-	var r := Ride.new().make(k, Color({"auto": "e6b30f", "scooter": "b5233a", "bike": "18365f", "car": "e8e8e4"}[k]), world); r.position = at; r.rotation.y = yaw; add_child(r); rides.append(r); extra.fit(r); r.lights(world.time in ["night", "rain"]); return r
+	var r := (Flyer.new() if k == "plane" else Ride.new()).make(k, Color({"auto": "e6b30f", "scooter": "b5233a", "bike": "18365f", "car": "e8e8e4", "plane": "ffffff"}[k]), world); r.position = at; r.rotation.y = yaw; add_child(r); rides.append(r); extra.fit(r); r.lights(world.time in ["night", "rain"]); return r
 func dress() -> void:
 	me_walk.p.who = hero; me_walk.p.seed = 0.31; me_walk.p.lodmin = 0; if hero == "budhru": me_walk.p.c1 = Color("8fb3cf"); me_walk.p.c2 = 3
 	else: me_walk.p.c1 = Color("c2447a"); me_walk.p.c2 = 5
@@ -92,7 +93,7 @@ func snap(at: Vector3, free := false) -> Dictionary:                            
 	return o
 func travel(x: Dictionary = gate) -> void:
 	if fade_to > 0.5: return
-	fade_text = x.hi; fade_to = 1.0; playing = false; var k: String = ride.kind if ride else ""; await get_tree().create_timer(0.8).timeout; arrive_in = k; came = World.place; World.place = x.to; save_game(); get_tree().paused = false; get_tree().reload_current_scene()
+	fade_text = x.hi; fade_to = 1.0; playing = false; var k: String = ride.kind if ride and not ride is Flyer else ""; await get_tree().create_timer(0.8).timeout; arrive_in = k; came = World.place; World.place = x.to; save_game(); get_tree().paused = false; get_tree().reload_current_scene()
 func ring_clock(db := 0.0) -> void:
 	if world.zone.clock != null: var d := me().distance_to(Vector3.ZERO); if d < 260.0: sound.play("chime", lerpf(-3.0, -34.0, clampf((d - 20.0) / 240.0, 0, 1)) + db)
 func place(p: Vector3) -> String:
@@ -118,6 +119,9 @@ func marks() -> Array:
 	if ride == null: for r in rides: o.append([r.global_position, Color(0.4, 0.7, 1.0)])
 	return o
 func work(dt: float) -> void:
+	if ride is Flyer:
+		for i in 3: beams[i].visible = false
+		field.fly(dt); return
 	offer(); extra.moved(dt); for i in 3: beams[i].visible = false
 	if extra.run.size(): extra.step(dt)
 	elif job.is_empty():
@@ -132,7 +136,7 @@ func work(dt: float) -> void:
 		if ride and d < 5.0 and absf(ride.speed) < 1.2: arrive()
 	path_t -= dt
 	if path_t < 0.0 and ride: path_t = 1.5; var g := aim(); path = traffic.route(me(), g, ride.global_basis.z)
-func aim() -> Vector3: return job.to.p if job.size() else extra.target() if extra.run.size() else nearest()
+func aim() -> Vector3: return field.target() if ride is Flyer else job.to.p if job.size() else extra.target() if extra.run.size() else nearest()
 var sunk := 0.0; var help: bool = Q.setting("help", true) != false
 ## below this height one is in deep water; the sand of a river bed is no pond
 func pond() -> float: return -0.9 if world.zone.get("river") == null else -world.zone.river.deep - 1.3
@@ -187,7 +191,7 @@ func arrive() -> void:
 # ------------------------------------------------------------------ getting in and out
 ## for android/try.sh, which reads the log of the test app
 func note(t: String) -> void: if OS.is_debug_build() and test.is_empty(): print("now: ", t)
-func enter(r: Ride) -> void: ride = r; note("in " + r.kind); me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.helm = 2 if r.kind == "scooter" else 0; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = r.kind != "car"; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0
+func enter(r: Ride) -> void: ride = r; note("in " + r.kind); me_walk.process_mode = Node.PROCESS_MODE_DISABLED; me_walk.visible = false; r.driver = me_walk.p; me_walk.p.helm = 2 if r.kind == "scooter" else 0; me_walk.p.use_basis = true; me_walk.p.play(r.k.clip); me_walk.p.blend = 0.0; me_walk.p.old = r.k.clip; me_walk.p.shown = not r.kind in ["car", "plane"]; hud.clear(); cam_dist = r.k.cam[0]; look_idle = 9.0; sound.play("tap"); path_t = 0.0
 ## "सड़क की मदद": with the steering let go, the vehicle straightens itself along the road it is on. Never turns a corner by itself.
 var road_t := 0.0; var road_yaw := 0.0; var on_road := false
 func along(dt: float) -> float:
@@ -198,7 +202,8 @@ func along(dt: float) -> float:
 		var s := clampf(c[1], 0.0, maxf(0.0, e.len - 3.0)); var d := traffic.point(e, minf(s + 3.0, e.len), 1, 0.0) - traffic.point(e, s, 1, 0.0); road_yaw = atan2(d.x, d.z)
 	var off := wrapf(road_yaw - heading(), -PI * 0.5, PI * 0.5); return clampf(off * 1.4, -0.28, 0.28) if on_road and absf(off) < 0.32 else 0.0
 func leave() -> void:
-	if absf(ride.speed) > 2.5: return
+	if absf(ride.speed) > 2.5 or ride is Flyer and ride.air: return
+	if ride is Flyer: field.left()
 	var r := ride; var side: Vector3 = r.global_basis.x * (r.k.box[0] * 0.5 + 0.55); var p: Vector3 = r.global_position + side; var sp := get_world_3d().direct_space_state
 	if sp.intersect_ray(PhysicsRayQueryParameters3D.create(r.global_position + Vector3(0, 0.9, 0), p + Vector3(0, 0.9, 0), 1)): p = r.global_position - side
 	ride = null; r.throttle = 0; r.brake = 1.0; r.driver = null; me_walk.process_mode = Node.PROCESS_MODE_INHERIT; me_walk.global_position = p + Vector3(0, 0.3, 0); me_walk.velocity = Vector3.ZERO; me_walk.reset_physics_interpolation(); me_walk.yaw = atan2(side.x, side.z); me_walk.p.use_basis = false; me_walk.p.shown = true; me_walk.p.play("idle"); hud.clear()
@@ -214,7 +219,7 @@ func _process(dt: float) -> void:
 		else:
 			if not test.has("drive"):
 				var h := hud.drive(dt, ride.speed); ride.steer = h.steer + (along(dt) if absf(h.steer) < 0.03 else 0.0); ride.throttle = h.gas; ride.brake = h.brake; ride.hand = h.hand
-			if hud.take("horn"): sound.play({"auto": "bulb", "scooter": "horn2", "bike": "horn2", "car": "horn"}[ride.kind], -5.0)
+			if hud.take("horn"): sound.play({"auto": "bulb", "scooter": "horn2", "bike": "horn2", "car": "horn", "plane": "horn2"}[ride.kind], -5.0)
 			if hud.take("exit"): leave()
 		if hud.take("say"): playing = false; menu.talk()
 		if hud.take("pause"): menu.pause()
@@ -223,8 +228,9 @@ func _process(dt: float) -> void:
 		for x in gates:
 			if ride == null: x.out = x.get("out", false) and x.p.distance_to(me()) > 9.0      # only somebody who drives up to it goes out
 			elif x.p.distance_to(me()) > 9.0: x.out = true
-			elif ride and job.is_empty() and extra.run.is_empty() and me().distance_to(x.p) < 5.5 and absf(ride.speed) < 1.4 and x.get("out", false): travel(x)
-		if me().y < pond() and world.low(me()) == 0.0 or maxf(absf(me().x), absf(me().z)) > float(world.zone.half) + 45.0: sunk += dt      # in a pond or off the map: after a moment back on the road
+			elif ride and not ride is Flyer and job.is_empty() and extra.run.is_empty() and me().distance_to(x.p) < 5.5 and absf(ride.speed) < 1.4 and x.get("out", false): travel(x)
+		if ride is Flyer: sunk = 0.0
+		elif me().y < pond() and world.low(me()) == 0.0 or maxf(absf(me().x), absf(me().z)) > float(world.zone.half) + 45.0: sunk += dt      # in a pond or off the map: after a moment back on the road
 		else: sunk = 0.0
 		if sunk > 1.6: sunk = 0.0; dry()
 		hands += dt; if hands > 5.0: hands = 0.0; world.tick()

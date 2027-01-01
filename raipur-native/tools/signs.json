@@ -3867,6 +3867,41 @@
 "bg": "#0f6b66",
 "fg": "#ffffff"
 }
+],
+"nandini": [
+{
+"en": "Bhilai Airport",
+"hi": "भिलाई हवाई अड्डा",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+575,
+430
+],
+"board": 1
+},
+{
+"en": "Airport Gate",
+"hi": "हवाई अड्डा गेट",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+352,
+218
+],
+"board": 1
+},
+{
+"en": "Nandini Road",
+"hi": "नंदिनी रोड",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+580,
+-60
+],
+"board": 1
+}
 ]
 }
 }

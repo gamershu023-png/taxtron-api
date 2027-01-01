@@ -4,9 +4,9 @@ var g: Node; var t := 0.0; var log_t := 0.0; var pics := 0; var stuck := 0.0; va
 var lit := {"wait": 0.0}
 func _ready() -> void:
 	g = get_parent(); get_viewport().disable_3d = true; await get_tree().process_frame; g.menu.hide(); g.play(); if g.test.get("time", "") != "": g.set_time(g.test.time)
-	var k: String = g.test.drive; if k != "walk": var r: Ride = g.rides[0]; if k != "auto": r = g.add_ride(k, Vector3(g.zg.rides[1][0], 0.8, g.zg.rides[1][1]), g.zg.rides[1][2])
+	var k: String = g.test.drive; if not k in ["walk", "plane"]: var r: Ride = g.rides[0]; if k != "auto": r = g.add_ride(k, Vector3(g.zg.rides[1][0], 0.8, g.zg.rides[1][1]), g.zg.rides[1][2])
 	if k != "walk": await get_tree().create_timer(1.0).timeout
-	if k != "walk": g.enter(g.rides[-1] if k != "auto" else g.rides[0])
+	if k != "walk": g.enter(g.field.plane if k == "plane" else g.rides[-1] if k != "auto" else g.rides[0])
 	if g.test.has("from"):                                                         # --from=x_y_z_yaw  --way=x_z,x_z,...  drive or walk along these points
 		var f: Array = Array(g.test.from.split("_")).map(func(x): return float(x)); var n: Node3D = g.ride if g.ride else g.me_walk; n.position = Vector3(f[0], f[1], f[2]); n.rotation.y = f[3] if g.ride else 0.0; n.reset_physics_interpolation()
 	if g.test.has("way"): for q in g.test.way.split(","): way.append(Vector3(float(q.split("_")[0]), 0, float(q.split("_")[1])))
@@ -24,7 +24,8 @@ func _physics_process(dt: float) -> void:
 	t += dt; frames += 1
 	if t < 2.5: return
 	var r: Ride = g.ride
-	if way.size():
+	if r is Flyer: fly(r, dt)
+	elif way.size():
 		var to: Vector3 = way[0] - g.me(); to.y = 0.0
 		if to.length() < (4.0 if r else 1.0): print("reached ", way.pop_front(), " at height %.2f t=%.0f" % [g.me().y, t]); return
 		if r: var k := r.to_local(way[0]); var b := atan2(k.x, k.z); r.steer = clampf(b * 2.0, -1, 1); r.throttle = 0.7 if r.speed < 8.0 - absf(b) * 5.0 else 0.0; r.brake = 0.0; low = minf(low, r.position.y); high = maxf(high, r.position.y)
@@ -72,3 +73,16 @@ func _physics_process(dt: float) -> void:
 func near(r: Ride) -> Array:
 	var b := BoxShape3D.new(); b.size = Vector3(r.k.box[0] + 0.2, r.k.box[1], r.k.box[2] + 0.2); var q := PhysicsShapeQueryParameters3D.new(); q.shape = b; q.transform = r.global_transform.translated_local(Vector3(0, r.k.box[3], 0)); q.exclude = [r.get_rid()]
 	return r.get_world_3d().direct_space_state.intersect_shape(q, 6).map(func(h): var x := PhysicsServer3D.body_get_shape(h.rid, h.shape); var at := PhysicsServer3D.body_get_shape_transform(h.rid, h.shape).origin; return ["moving" if h.collider is AnimatableBody3D else "fixed", at, str(PhysicsServer3D.shape_get_data(x)).left(50)])
+## flies the practice round: to the runway, through the rings, down again
+func fly(r: Flyer, dt: float) -> void:
+	var f: Airfield = g.field; var to: Vector3 = f.target(); var k: int = f.step_; var turn_: Vector3 = Vector3(f.air.turn[0], 0, f.air.turn[1]); low = minf(low, r.position.y); high = maxf(high, r.position.y); far += r.position.distance_to(was); was = r.position
+	if side != k + 1.0: side = k + 1.0; print("step ", k, " t=%.0f at " % t, r.position.snapped(Vector3.ONE * 0.1), " v %.0f air %s" % [r.speed * 3.6, r.air])
+	if k == 0 and way.is_empty(): way = [turn_, to]
+	if k == 0: to = way[0]; if Vector2(to.x - r.position.x, to.z - r.position.z).length() < 9.0 and way.size() > 1: way.pop_front()
+	elif not r.air and k == 1: var u: Vector2 = -f.u; var q := Vector2(r.position.x, r.position.z) - f.a; var c: Vector2 = f.a + f.u * (q.dot(f.u) - 40.0); to = Vector3(c.x, 0, c.y); u = u
+	elif k > f.rings.size() and r.air: var q := Vector2(r.position.x, r.position.z) - f.b; var c: Vector2 = f.b - f.u * (q.dot(-f.u) + 130.0); to = Vector3(c.x, 0, c.y)
+	elif k > f.rings.size(): r.steer = 0.0; r.throttle = 0.0; r.brake = 1.0; return
+	var d := to - r.position; var off := wrapf(atan2(d.x, d.z) - atan2(r.global_basis.z.x, r.global_basis.z.z), -PI, PI); r.steer = clampf(off * 2.2, -1, 1); r.brake = 0.0
+	if r.air: var e := to.y - r.position.y; r.throttle = 1.0 if e > 4.0 else 0.0; r.brake = 1.0 if e < -4.0 or k > f.rings.size() else 0.0
+	else: r.throttle = (1.0 if k == 1 and absf(off) < 0.25 else 0.5 if r.speed < 6.0 else 0.0); r.brake = 1.0 if k == 0 and r.speed > 8.0 else 0.0
+	if g.test.has("v") and frames % 120 == 0: print("fly t=%.0f " % t, r.position.snapped(Vector3.ONE * 0.1), " v %.0f off %.2f gas %.1f brake %.1f slip %.2f up %.2f grounded %d" % [r.speed * 3.6, off, r.throttle, r.brake, r.slip, r.global_basis.y.y, r.grounded])

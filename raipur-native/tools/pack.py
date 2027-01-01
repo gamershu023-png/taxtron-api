@@ -26,8 +26,10 @@ def things(b):
 def wires(b): return b[:8] + near(np.frombuffer(b, '<f4', offset=8), 256).tobytes()
 def pack(folder):
     was = now = 0
-    for name, f in (('shell.bin', faces), ('ground.bin', faces), ('items.bin', things), ('wires.bin', wires)):
-        p = Path(folder) / name; b = p.read_bytes(); was += len(b)
+    for name, f in (('shell.bin', faces), ('ground.bin', faces), ('deco.bin', faces), ('items.bin', things), ('wires.bin', wires)):
+        p = Path(folder) / name
+        if not p.exists(): continue
+        b = p.read_bytes(); was += len(b)
         if b[:4] != MAGIC: x = f(b); p.write_bytes(MAGIC + struct.pack('<I', len(x)) + ZSTD.compress(x, asbytes=True))
         now += p.stat().st_size
     print('packed', Path(folder).name, round(was / 1e6, 1), 'MB to', round(now / 1e6, 1), 'MB')

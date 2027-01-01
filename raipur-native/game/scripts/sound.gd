@@ -2,9 +2,9 @@ class_name Sound extends Node
 ## Engine, horn, street sound and short effects.
 var s := {}; var eng: AudioStreamPlayer; var amb: AudioStreamPlayer; var rain: AudioStreamPlayer; var skid: AudioStreamPlayer; var fx: Array = []; var kind := ""; var i := 0; var on := true
 func _ready() -> void:
-	for n in ["auto", "bike", "scooter", "car", "horn", "horn2", "bulb", "day", "night", "rain", "coin", "tap", "bell", "crash", "skid", "step", "wind", "chime", "train", "trainhorn", "dingdong"]:
+	for n in ["auto", "bike", "scooter", "car", "horn", "horn2", "bulb", "day", "night", "rain", "coin", "tap", "bell", "crash", "skid", "step", "wind", "chime", "train", "trainhorn", "dingdong", "plane"]:
 		var a: AudioStreamWAV = load("res://data/snd/%s.wav" % n)
-		if n in ["auto", "bike", "scooter", "car", "day", "night", "rain", "skid", "wind", "train"]: a.loop_mode = AudioStreamWAV.LOOP_FORWARD; a.loop_begin = 0; a.loop_end = int(a.get_length() * a.mix_rate)
+		if n in ["auto", "bike", "scooter", "car", "day", "night", "rain", "skid", "wind", "train", "plane"]: a.loop_mode = AudioStreamWAV.LOOP_FORWARD; a.loop_begin = 0; a.loop_end = int(a.get_length() * a.mix_rate)
 		s[n] = a
 	eng = player(-80); amb = player(-14); rain = player(-80); rain.stream = s.rain; rain.play(); skid = player(-80); skid.stream = s.skid; skid.play()
 	for _k in 6: fx.append(player(-4))

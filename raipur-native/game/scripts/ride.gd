@@ -4,7 +4,8 @@ const KIND := {
 	"auto": {"hi": "ऑटो", "mass": 420.0, "r": 0.225, "w": [[0, 1.02], [-0.66, -0.74], [0.66, -0.74]], "box": [1.30, 1.15, 2.5, 0.95], "power": 1650.0, "top": 15.5, "grip": 0.95, "turn": 0.62, "seat": [0, 0.0, 0.20], "clip": "auto", "cam": [5.4, 2.1], "gears": 4, "snd": "auto"},
 	"scooter": {"hi": "स्कूटी", "mass": 190.0, "r": 0.23, "w": [[-0.26, 0.62], [0.26, 0.62], [-0.26, -0.56], [0.26, -0.56]], "box": [0.55, 0.75, 1.7, 0.75], "power": 820.0, "top": 20.0, "grip": 1.0, "turn": 0.60, "seat": [0, 0.0, -0.30], "clip": "scoot", "cam": [4.2, 1.75], "gears": 1, "snd": "scooter", "lean": true},
 	"bike": {"hi": "मोटरसाइकिल", "mass": 220.0, "r": 0.30, "w": [[-0.26, 0.64], [0.26, 0.64], [-0.26, -0.62], [0.26, -0.62]], "box": [0.55, 0.8, 1.9, 0.85], "power": 1350.0, "top": 27.0, "grip": 1.05, "turn": 0.55, "seat": [0, 0.0, -0.25], "clip": "moto", "cam": [4.4, 1.8], "gears": 4, "snd": "bike", "lean": true},
-	"car": {"hi": "कार", "mass": 920.0, "r": 0.295, "w": [[-0.755, 1.17], [0.755, 1.17], [-0.755, -1.13], [0.755, -1.13]], "box": [1.55, 1.05, 3.5, 0.9], "power": 4200.0, "top": 30.0, "grip": 1.05, "turn": 0.58, "seat": [0.35, -0.2, -0.1], "clip": "auto", "cam": [6.2, 2.2], "gears": 5, "snd": "car"}}
+	"car": {"hi": "कार", "mass": 920.0, "r": 0.295, "w": [[-0.755, 1.17], [0.755, 1.17], [-0.755, -1.13], [0.755, -1.13]], "box": [1.55, 1.05, 3.5, 0.9], "power": 4200.0, "top": 30.0, "grip": 1.05, "turn": 0.58, "seat": [0.35, -0.2, -0.1], "clip": "auto", "cam": [6.2, 2.2], "gears": 5, "snd": "car"},
+	"plane": {"hi": "छोटा जहाज़", "mass": 800.0, "r": 0.21, "w": [[0, 2.62], [-1.15, -0.42], [1.15, -0.42]], "box": [1.25, 1.25, 7.2, 1.30], "power": 9500.0, "top": 46.0, "grip": 1.0, "turn": 0.55, "seat": [0.25, 0.3, 0.3], "clip": "auto", "cam": [11.5, 3.6], "gears": 1, "snd": "plane", "whole": true}}
 const SAG := 0.085
 var kind := "auto"; var k: Dictionary; var throttle := 0.0; var brake := 0.0; var steer := 0.0; var hand := false; var steering := 0.0
 var speed := 0.0; var lean := 0.0; var pitch_up := 0.0; var rev := 0.0; var gear := 1; var grounded := 0; var bump := 0.0; var slip := 0.0; var wet := 0.0
@@ -13,7 +14,7 @@ func make(kd: String, col: Color, world: World) -> Ride:
 	kind = kd; k = KIND[kd]; tint = col; mass = k.mass; continuous_cd = true; center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = Vector3(0, 0.34, 0.0); angular_damp = 0.6; can_sleep = false; collision_layer = 2; collision_mask = 1 | 2 | 4
 	var phys := PhysicsMaterial.new(); phys.friction = 0.25; phys.bounce = 0.12; physics_material_override = phys
 	var b := BoxShape3D.new(); b.size = Vector3(k.box[0], k.box[1], k.box[2]); var c := CollisionShape3D.new(); c.shape = b; c.position.y = k.box[3]; add_child(c)
-	body_vis = Node3D.new(); add_child(body_vis); var whole: bool = k.has("lean")
+	body_vis = Node3D.new(); add_child(body_vis); var whole: bool = k.has("lean") or k.has("whole")
 	part(body_vis, world.kit[kd if whole else kd + "_body"][0], col)
 	for w in k.w:
 		var n := Node3D.new(); n.position = Vector3(w[0], k.r, w[1]); add_child(n); wheels.append({"n": n, "at": Vector3(w[0], 0, w[1]), "d": k.r + 0.22, "hit": false})

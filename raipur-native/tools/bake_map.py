@@ -130,11 +130,13 @@ def regular(p):
     return shapely.geometry.polygon.orient(p, 1)
 if 'bazaar' in Z: exec(compile((HERE / 'bake_bazaar.py').read_text(), 'bake_bazaar.py', 'exec')); BAZAAR1()   # rows of small shops where the map has no outlines
 if 'jayanti' in Z: exec(compile((HERE / 'bake_stadium.py').read_text(), 'bake_stadium.py', 'exec'))
+if 'air' in Z: exec(compile((HERE / 'bake_air.py').read_text(), 'bake_air.py', 'exec'))
 houses = []; taken = []; HALLS = []
 keepout = unary_union([globals().get('LAND_ISLAND', Polygon()), asphalt.buffer(2.4 if CITY else .55), water.buffer(1.5 + Z.get('lake', {}).get('width', 0)), median, O.buffer(ring['outer'] + 2.4) if RING else Polygon()] + [r['g'].buffer(6.5) for r in roads if r['deck']] + ([RAILKEEP] if 'rail' in Z else []) + ([FLYP.buffer(1.6)] if 'fly' in Z else [])); shapely.prepare(keepout)
 for p, b in sorted(feet, key=lambda f: -f[0].area):
     if 'stadium' in Z and p.centroid.distance(Point(Z['stadium'])) < 80 and not p.interiors: continue   # nothing is built on the playing field
     if 'stadium' in Z and p.area > 5000 and any(Polygon(p.exterior).contains(Point(q)) for q in (Z['stadium'], Z['arena'])): HALLS.append(p); continue   # open ground and sports hall, see bake_statue.py
+    if 'air' in Z and p.intersects(AIRNO): continue   # drawn by bake_air.py
     if 'jayanti' in Z and Polygon(p.exterior).intersects(JNO): continue   # the stands are drawn by bake_stadium.py
     q = regular(p); a0 = q.area
     if 'rail' in Z and RAILKEEP.contains(q.representative_point()): continue
@@ -181,7 +183,7 @@ class Mesh:
                 f.write((np.clip(c, 0, 1) * 255).astype('u1').tobytes()); f.write(i.astype('<i4').tobytes())
         return sum(len(x) for x in s.i.values()), sum(sum(len(t) for t in x) for x in s.i.values())
 NC = math.ceil(2 * H / CELL)
-shell, gm = Mesh(), Mesh()
+shell, gm, deco = Mesh(), Mesh(), Mesh(); PLAIN = Z.get('plain', bool(Z.get('district')) and Z.get('half') != 520)     # the towns made automatically keep simple fronts
 UP = np.array([0, 1, 0.])
 def wall(m, a, b, y0, y1, col, layer, top=None, u0=0):
     """upright face from a to b (x, z); its front looks to the right of a->b seen from above with z down"""
@@ -249,6 +251,7 @@ for s in real:
     s['used'] = False
     if s.get('zone', ZONE) != ZONE: s.pop('board'); s.pop('at')                       # a sheet can serve several towns
 stat = dict(shops=0, floors={})
+exec(compile((HERE / 'bake_front.py').read_text(), 'bake_front.py', 'exec'))
 for hi, h in enumerate(houses):
     g = h['g']; c = g.centroid; P = (c.x, c.y); E = edges(g); b = h['b']; R = random.Random(hi * 7919 + 5 + SEED); mod = MSTYLE(hi, h) if 'modern' in Z else None
     known = next((f for x, z, f in Z.get('floors', []) if g.contains(Point(x, z))), None); deckpark = any(g.contains(Point(q)) for q in Z.get('parkade', []))
@@ -274,15 +277,15 @@ for hi, h in enumerate(houses):
         return (o @ d / l) * 1.0 + min(L, 12) * .045 - l * .012
     F = max(range(len(E)), key=lambda i: score(E[i])); h['front'] = F
     if mod: MODERN(hi, h, E, F, mod); continue
-    wins = R.choice(['win_grille', 'win_slide', 'win_grille', 'win_wood']); wtint = trim if R.random() < .6 else hx('e8e4da'); chh = R.random() < .8
+    wins = R.choice(['win_grille', 'win_slide', 'win_grille', 'win_wood']); wtint = trim if R.random() < .6 else hx('e8e4da'); chh = R.random() < .8; stairs = False
     for i, (a, q) in enumerate(E):
         L = float(np.linalg.norm(q - a)); d = (q - a) / L; o = outward(a, q); yaw = math.atan2(o[0], o[1]); m = (a + q) / 2
         clear = not any(houses[j]['g'].distance(shapely.Point(m + o * 1.5)) < .2 for j in tree.query(shapely.Point(m + o * 1.5).buffer(.2)) if j != hi)
         front = i == F or (shop and abs(dm - 5) < 9 and L > 5 and shapely.Point(m + o * 4).distance(mainedge) < 8 and clear)
-        bays = 0
+        bays = 0; nice = not (PLAIN or bare or hall and big > 2500 or deckpark) and clear; units = unit(a, q, random.Random(hi * 13 + i), wc, second) if nice else [(0, L, wc)]
         if shop and front and L > 3.1 and clear:
             bays = int((L - .3) // 3.05); pad = (L - bays * 3.05) / 2; y = plinth + 2.95
-            wall(shell, a, a + d * pad, 0, y, wc, lay, top); wall(shell, q - d * pad, q, 0, y, wc, lay, top); wall(shell, a, q, y, top + par, wc, lay, top + par)
+            wall(shell, a, a + d * pad, 0, y, wc, lay, top); wall(shell, q - d * pad, q, 0, y, wc, lay, top); [wall(shell, a + d * s0, a + d * s1, y, top + par, c_, lay, top + par, s0) for s0, s1, c_ in units]
             wall(shell, a + d * pad, q - d * pad, 0, plinth, CONC, 2, 9)
             for k in range(bays):
                 u = a + d * (pad + (k + .5) * 3.05); kind = R.choices(['shop_a', 'shop_b', 'shop_c', 'shop_shut'], [4, 3, 3, 4])[0]
@@ -296,7 +299,7 @@ for hi, h in enumerate(houses):
                     kind = R.choice(['crates', 'chairs', 'lpg', 'board', 'sacks', 'cartons']); w_ = u + o * R.uniform(.7, 1.15) + d * R.uniform(-1, 1)
                     if free(shapely.Point(w_).buffer(.35)): put(kind, *w_, .0, yaw + R.uniform(-.3, .3), v=R.randrange(8)); claim(shapely.Point(w_).buffer(.3))
         elif deckpark and clear: wall(shell, a, q, 0, plinth, CONC, 2, 9); wall(shell, a, q, top, top + par, hx('e6e0d2'), lay, top + par)
-        else: wall(shell, a, q, 0, top + par, wc if R.random() < .8 or i == F else second, lay, top + par)
+        else: side = wc if R.random() < .8 or i == F else second; [wall(shell, a + d * s0, a + d * s1, 0, top + par, c_ if len(units) > 1 else side, lay, top + par, s0) for s0, s1, c_ in units]
         # parapet inside
         t = .13
         if par > .2: wall(shell, q - o * t, a - o * t, top, top + par, wc * .96, lay, top + par); shell.add([(*(p_),) for p_ in ((a[0], top + par, a[1]), (q[0], top + par, q[1]), (q[0] - o[0] * t, top + par, q[1] - o[1] * t), (a[0] - o[0] * t, top + par, a[1] - o[1] * t))], UP, [(0, 0), (L, 0), (L, t), (0, t)], trim if not bare else CONC, (9, 2), [[0, 1, 2], [0, 2, 3]])
@@ -336,6 +339,9 @@ for hi, h in enumerate(houses):
                 if L / k < 1.7: put('vent', *u, y + 2.0, yaw, col=wtint); continue
                 put(wins + ('_c' if chh and not (bal and f < n - 1 and abs(off) < bw / 2) else ''), *u, y + .95, yaw, col=wtint, v=R.randrange(8))
                 if R.random() < (.16 if f else .05): put('ac', *(u + o * .02 + d * .0), y + .28, yaw)
+        if nice:
+            if front or not stairs: FRONT(hi, a, q, d, o, yaw, L, front, n, plinth, top, par, trim, bays, bal, bw, bs * 1.0, units, hall, asphalt.distance(shapely.Point(m + o * .1)) if L < 9 else min(asphalt.distance(shapely.Point(a + d * L * t + o * .1)) for t in (.1, .5, .9)))
+            if not front and not stairs: stairs = OUTSTAIR(hi, a, q, d, o, L, n, plinth, top, trim)
         if R.random() < .55: put('pipe', *(a + d * .22 + o * .06), 0, yaw, (1, (top + .1) / 3, 1), hx(R.choice(['d9d6cf', 'b9b4a8', '8d8a84'])))
         if front and R.random() < .8: put('meter', *(a + d * min(.7, L / 3) + o * .02), 1.45, yaw)
     # roof
@@ -503,6 +509,7 @@ if Z.get('corners'): # narrow lanes: nothing stands on the corners, so that a ca
             if u_ @ v_ < .8: claim(Point(b_).buffer(Z['corners'] * .8))
 if 'fly' in Z: FLY2()
 if 'bazaar' in Z: BAZAAR2()
+if 'air' in Z: AIRPORT()
 if 'fields' in Z: exec(compile((HERE / 'bake_fields.py').read_text(), 'bake_fields.py', 'exec')); GURU(); FIELDS()       # farmland round a town
 if 'bus' in Z: BUS2()
 if TEMPLES or TANKS: TEMPLE2()
@@ -684,6 +691,8 @@ for r in ground:
 if 'fly' in Z: FLY3()
 TAILS(nodes, edges_)
 print('shell faces, triangles', shell.write(OUT / 'shell.bin')); print('ground', gm.write(OUT / 'ground.bin'))
+if deco.v: print('fronts', deco.write(OUT / 'deco.bin'))
+else: (OUT / 'deco.bin').unlink(missing_ok=True)
 it = np.array([(k, x, y, z, yaw, sx, sy, sz, *col, v) for k, x, y, z, yaw, sx, sy, sz, *col, v in items]); print('items', len(it))
 cell = np.clip(((it[:, [1, 3]] + H) // CELL).astype(int), 0, NC - 1); order = np.lexsort((cell[:, 0], cell[:, 1], it[:, 0])); it, cell = it[order], cell[order]
 with open(OUT / 'items.bin', 'wb') as f:

@@ -10,7 +10,7 @@ def BANKS(l, w, h): # an earth bank with sloping sides, so that wheels climb ove
                 q = [a + o * s * w, b + o * s * w, b, a]; P = np.array([(q[0][0], -.01, q[0][1]), (q[1][0], -.01, q[1][1]), (q[2][0], h, q[2][1]), (q[3][0], h, q[3][1])]); nr = np.cross(P[2] - P[0], P[1] - P[0]); nr = nr if nr[1] > 0 else -nr; nr /= np.linalg.norm(nr); c = np.cross(P[1] - P[0], P[2] - P[0])[1] > 0
                 gm.add(P, nr, [(0, 0), (L_, 0), (L_, w), (0, w)], hx('b39a72'), (9, 15), [[0, 2, 1], [0, 3, 2]] if c else [[0, 1, 2], [0, 2, 3]])
 def FIELDS():
-    R = random.Random(404); ang = FL.get('turn', 0); lo, hi = FL.get('size', [26, 62]); rivr = globals().get('RIVER', Polygon()); rd = unary_union([asphalt.buffer(5.5), SOLID.buffer(7), rivr.buffer(9), water.buffer(4), AREA.buffer(40).difference(AREA.buffer(-1))] + [Point(k[:2]).buffer(k[2]) for k in FL.get('keep', [])]); land = AREA.difference(rd)
+    R = random.Random(404); ang = FL.get('turn', 0); lo, hi = FL.get('size', [26, 62]); rivr = globals().get('RIVER', Polygon()); rd = unary_union([globals().get('AIRF', Polygon()).buffer(3), asphalt.buffer(5.5), SOLID.buffer(7), rivr.buffer(9), water.buffer(4), AREA.buffer(40).difference(AREA.buffer(-1))] + [Point(k[:2]).buffer(k[2]) for k in FL.get('keep', [])]); land = AREA.difference(rd)
     out = []
     def cut(b): # halves a piece of land until it has the size of a plot
         x0, z0, x1, z1 = b; w, d = x1 - x0, z1 - z0

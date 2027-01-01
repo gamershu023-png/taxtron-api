@@ -80,8 +80,9 @@ func shout(i: int) -> void: word({"k": "y", "t": i}); game.hud.say(web.shouts[i]
 func to_web(p: Vector3) -> Vector2: var c := here; return Vector2((c[0] + p.x / c[2] - m.lon) * m.kx, -(c[1] - p.z / c[3] - m.lat) * m.kz)
 func from_web(x: float, z: float) -> Vector3: var c := here; return Vector3((m.lon + x / m.kx - c[0]) * c[2], 0, -(m.lat - z / m.kz - c[1]) * c[3])
 func pack() -> PackedByteArray:
-	var r: Ride = game.ride; var b := PackedByteArray(); b.resize(SIZE); var k: String = r.kind if r else "auto"; if k == "scooter": k = "bike"
-	var at: Vector3 = game.me(); var p := to_web(at); var c: Color = r.body_vis.get_child(0).multimesh.get_instance_color(0) if r else Color(0.9, 0.7, 0.1); var h: float = game.heading(); var v: float = (r.speed if r else me_speed()) if game.playing else 0.0
+	var r: Ride = game.ride; var up: bool = r is Flyer; if up: r = null      # others see somebody who stands at the airport
+	var b := PackedByteArray(); b.resize(SIZE); var k: String = r.kind if r else "auto"; if k == "scooter": k = "bike"
+	var at: Vector3 = game.field.stand if up else game.me(); var p := to_web(at); var c: Color = r.body_vis.get_child(0).multimesh.get_instance_color(0) if r else Color(0.9, 0.7, 0.1); var h: float = game.heading(); var v: float = (r.speed if r else me_speed()) if game.playing else 0.0
 	b.encode_u8(0, map); b.encode_u8(1, (0 if r else 1) | web.types.find(k) << 2); b.encode_u8(2, c.r8); b.encode_u8(3, c.g8); b.encode_u8(4, c.b8); b.encode_float(5, p.x); b.encode_float(9, p.y)
 	b.encode_s16(13, clampi(roundi(maxf(at.y, 0.0) * 50.0), -32768, 32767)); b.encode_s16(15, roundi(wrapf(h, -PI, PI) * 1e4)); b.encode_s16(17, clampi(roundi(v * 200.0), -32768, 32767)); b.encode_s8(19, clampi(roundi((r.steering if r else 0.0) * 120.0), -127, 127)); b.encode_u32(20, Time.get_ticks_msec() & 0xffffffff); return b
 func me_speed() -> float: var v: Vector3 = game.me_walk.velocity; return Vector2(v.x, v.z).length()
