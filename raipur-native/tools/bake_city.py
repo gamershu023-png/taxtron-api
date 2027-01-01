@@ -1,4 +1,4 @@
-# Part of bake_map.py for a place without a roundabout (read in its scope): the crossings, signals and big structures of a city chowk.
+# Part of bake_map.py for a place without a roundabout (read in its scope) or with a memorial in the middle: the crossings, signals and big structures of a city chowk.
 def OUTER(r): # the side of a one-way carriageway that is away from the divider
     g = r['g']; p = g.interpolate(.5, normalized=True); a, b = g.interpolate(max(0, g.length / 2 - 1)), g.interpolate(min(g.length, g.length / 2 + 1)); t = np.array([b.x - a.x, b.y - a.y]); t /= np.linalg.norm(t) or 1; nr = np.array([t[1], -t[0]])
     d = [median.distance(Point(np.array([p.x, p.y]) + nr * k * (r['w'] / 2 + 1))) if not median.is_empty else 0 for k in (1, -1)]; return 1 if d[0] > d[1] else -1
@@ -44,6 +44,17 @@ if 'skywalk' in Z:
             a, b = g.interpolate(k / m_, normalized=True), g.interpolate((k + 1) / m_, normalized=True); yaw = math.atan2(b.x - a.x, b.y - a.y); bay(((a.x + b.x) / 2, (a.y + b.y) / 2), yaw, k, g.length / m_ + .05); last += 1
             if last >= 3 and column((a.x, a.y), yaw): last = 0
     print('skywalk', len(cols), 'columns')
+if 'frames' in Z:                                                                # yellow steel frames with the name of the chowk, across the dividers of the big roads
+    R0, sv = Z['frames'][0], NS + next(i for i, s in enumerate(real) if s['en'] == Z['name']); fr = []
+    for dist_ in (R0, R0 + 4, R0 + 8, R0 + 13, R0 + 20):
+        for p in polys(median.intersection(O.buffer(dist_ + .5).difference(O.buffer(dist_ - .5))), .3):
+            c = np.array(p.centroid.coords[0]); l = np.linalg.norm(c); o = c / l
+            if any(o @ f > .8 for f in fr): continue
+            near = min((r for r in ground if r['ow'] and r['major'] and not r['ring']), key=lambda r: r['g'].distance(Point(c)))['g']; q = near.project(Point(c)); u, v = near.interpolate(max(0, q - 1)), near.interpolate(q + 1); t = np.array([v.x - u.x, v.y - u.y]); t /= np.linalg.norm(t); yaw = math.atan2(t[0], t[1]); ax = np.array([t[1], -t[0]])
+            put('chowkframe', *c, .25, yaw); extra.append(Point(c).buffer(.7)); BLOCKS.append([round(float(c[0]), 1), round(float(c[1]), 1), 0, .7, .7, 5]); fr.append(o)
+            for k in (-1, 1):
+                for f in (0, 1): put('frameboard', *(c + ax * k * 2.1 + t * (.09 if f == 0 else -.09)), 5.05, yaw + math.pi * f, v=sv)
+    print('frames', len(fr))
 NB = 0
 for s in real:                                                                   # name boards of real places, beside the nearest road and facing it
     if 'board' not in s: continue

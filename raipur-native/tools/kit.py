@@ -286,7 +286,7 @@ if __name__ == '__main__':
         for li, lod in enumerate(p['lods']):
             lod = lod if isinstance(lod, dict) else {'g': lod}; sf = []
             for mat, m in lod.items():
-                a = m.arrays(ao=p.get('ao', 40), ground=0. if p['wall'] is False and p.get('ground', 1) else False, ext=p['wall'] is True, reach=p.get('reach', .9)) if isinstance(m, M) else m
+                a = m.arrays(ao=p.get('ao', 40), ground=0. if p['wall'] is False and p.get('ground', 1) else False, ext=p['wall'] is True, reach=p.get('reach', .9), soft=p.get('soft', 1)) if isinstance(m, M) else m
                 o = len(blob)
                 for k, t in (('v', '<f4'), ('n', '<f4'), ('uv', '<f4'), ('e', '<f4')): blob += a[k].astype(t).tobytes()
                 blob += (np.clip(a['c'], 0, 1) * 255).round().astype('u1').tobytes(); blob += a['i'].astype('<i4').tobytes(); sf.append([mat, o, len(a['v']), int(a['i'].size)])

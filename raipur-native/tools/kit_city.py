@@ -119,7 +119,53 @@ def cwall(style, far=False):
         if far: return m
         for k in range(9): x = -1.18 + k * .335; [m.box((x + .0, 1.51, 0), (.47, .05, .08), wc, 'plaster', 0, rotm(0, 0, s * 1.05), skip='lr') for s in (-1, 1)]
     return m
+STEP = 2 * PI / 14
+def jaistambh():
+    """the victory pillar: a low marble drum with a yellow and black edge, railing and panels, an eight-sided stair, a white tapering pillar.
+    Shape and colours follow an openly licensed photo from above; sizes are judged against the cars in it, mouldings are our own drawing"""
+    m = M(); PINK, DARK, WH, BLK = 'c49379', '8f5843', 'f5f1e9', '17181a'
+    for k in range(40): # edge of the drum
+        a0, a1 = k * PI / 20, (k + 1) * PI / 20; c = 'eab21c' if k % 2 else BLK; P = lambda a, r, y: (math.sin(a) * r, y, math.cos(a) * r)
+        m.face([P(a0, 5.05, 0), P(a1, 5.05, 0), P(a1, 5.05, .40), P(a0, 5.05, .40)], c, 'paint'); m.face([P(a0, 5.05, .40), P(a1, 5.05, .40), P(a1, 4.86, .43), P(a0, 4.86, .43)], c, 'paint')
+    m.lathe([(4.9, .40), (4.9, .52), (4.84, .55), (4.0, .55)], 56, (0, 0, 0), PINK, 'stone'); m.lathe([(4.02, .55), (4.02, .60), (2.35, .60)], 48, (0, 0, 0), 'b59a5c', 'paver')
+    for r, y, h, c in ((2.42, .58, .2, PINK), (1.98, .78, .2, DARK), (1.55, .98, .2, PINK)): m.lathe([(r, y), (r, y + h - .03), (r - .03, y + h), (0, y + h)], 8, (0, 0, 0), c, 'stone', R=rotm(0, PI / 8))
+    def side(R):
+        s = M(); w = 4.55 * math.tan(STEP / 2); s.box((0, 1.0, 4.52), (2 * w - .3, .78, .10), WH, 'plaster', bev=.015); s.box((0, 1.0, 4.575), (2 * w - .62, .5, .02), 'd6b09c', 'stone'); s.box((0, 1.0, 4.59), (.26, .26, .02), 'f0e6da', 'stone', 0, rotm(0, 0, PI / 4))
+        s.box((0, 1.0, 4.465), (2 * w - .62, .5, .02), 'd6b09c', 'stone'); s.box((0, 1.41, 4.52), (2 * w - .24, .05, .17), 'e3dccd', 'stone')
+        for y in (1.62, 1.84): s.tube([(-w, y, 4.55), (w, y, 4.55)], .022, 6, BLK, 'paint', caps=False)
+        s.lathe([(.075, 0), (.075, 1.36), (.05, 1.40), (.05, 1.47), (.085, 1.53), (.05, 1.61), (0, 1.63)], 10, (w, .55, 4.55), BLK, 'paint'); m.add(s, (0, 0, 0), R)
+    for k in range(14): side(rotm(0, k * STEP))
+    y0, y1, w0, w1 = 1.18, 6.9, 1.02, .66 # the pillar
+    for y, w, h, c in ((1.18, 2.3, .16, DARK), (1.34, 2.16, .10, WH)): m.box((0, y + h / 2, 0), (w, h, w), c, 'stone', bev=.02)
+    def face(R):
+        s = M(); q = lambda y: w0 + (w1 - w0) * (y - y0) / (y1 - y0); an = -math.atan((w0 - w1) / (y1 - y0))
+        s.face([(-q(1.44), 1.44, q(1.44)), (q(1.44), 1.44, q(1.44)), (w1, y1, w1), (-w1, y1, w1)], WH, 'plaster')
+        for sg in (-1, 1): s.box((sg * .80 * (q(3.9) / .85), 3.95, q(3.95) + .0), (.10, 4.7, .05), 'e6dfd0', 'stone', 0, rotm(an, 0, sg * math.atan((w0 - w1) / (y1 - y0))), skip='k')
+        s.box((0, 2.05, q(2.05) + .02), (1.12, .80, .06), 'b9a98f', 'stone', 0, rotm(an), bev=.02); s.box((0, 2.05, q(2.05) + .052), (1.0, .68, .02), '2b2524', 'stone', 0, rotm(an), skip='k')
+        for j, l in enumerate((.50, .78, .70, .78, .42)): s.box((0, 2.30 - j * .12, q(2.30 - j * .12) + .066), (l, .032, .006), 'c9a95e', 'chrome', 0, rotm(an), skip='k') # lines of writing, not readable
+        s.lathe([(.30, 0), (.30, .05), (.25, .07), (.24, .04), (0, .04)], 24, (0, 5.35, q(5.35) - .005), 'dcd2c0', 'stone', R=rotm(PI / 2 + an)); s.lathe([(.05, .03), (.05, .07), (0, .08)], 10, (0, 5.35, q(5.35)), GOLD, 'chrome', R=rotm(PI / 2 + an))
+        for k in range(12): a = k * PI / 6; s.box((math.sin(a) * .135, 5.35 + math.cos(a) * .135, q(5.35) + .045), (.016, .15, .012), GOLD, 'chrome', 0, rotm(0, 0, -a), skip='k')
+        m.add(s, (0, 0, 0), R)
+    ring4(face)
+    for y, w, h, c in ((6.86, 1.46, .09, 'e6dfd0'), (6.95, 1.62, .10, WH), (7.05, 1.3, .12, WH), (7.17, .96, .30, WH), (7.47, 1.1, .07, 'e6dfd0')): m.box((0, y + h / 2, 0), (w, h, w), c, 'stone', bev=.02)
+    m.lathe([(.32, 7.54), (.26, 7.64), (.11, 7.72), (.13, 7.76), (.21, 7.86), (.22, 7.94), (.16, 8.04), (.05, 8.1), (.035, 8.2), (0, 8.34)], 16, (0, 0, 0), WH, 'plaster')
+    for k in range(4): h = M(); h.box((0, .76, 3.3), (.3, .2, .14), '3a3c3e', 'paint', 0, rotm(-.9), bev=.02); h.box((0, .80, 3.23), (.24, .14, .02), 'fff0cc', 'light', 0, rotm(-.9)); m.add(h, (0, 0, 0), rotm(0, k * PI / 2 + PI / 4))
+    return m
+def jaistambh_far():
+    m = M(); m.lathe([(5.05, 0), (5.05, .4)], 20, (0, 0, 0), '8a6a1c', 'paint'); m.lathe([(4.9, .4), (4.9, .55), (2.4, .58), (2.4, .78), (1.98, .78), (1.98, .98), (1.55, .98), (1.55, 1.18), (0, 1.18)], 16, (0, 0, 0), 'c49379', 'stone'); m.lathe([(4.57, .55), (4.57, 1.42), (4.47, 1.42), (4.47, .55)], 14, (0, 0, 0), 'e6d6ca', 'plaster')
+    def f(R): s = M(); s.face([(-1.02, 1.18, 1.02), (1.02, 1.18, 1.02), (.66, 6.9, .66), (-.66, 6.9, .66)], 'f5f1e9', 'plaster'); s.box((0, 2.05, .99), (1.0, .68, .03), '2b2524', 'stone'); m.add(s, (0, 0, 0), R)
+    ring4(f); m.box((0, 7.0, 0), (1.55, .2, 1.55), 'f5f1e9', 'stone'); m.box((0, 7.3, 0), (1.0, .45, 1.0), 'f5f1e9', 'stone'); m.lathe([(.24, 7.5), (.2, 7.9), (0, 8.3)], 8, (0, 0, 0), 'f5f1e9', 'plaster'); return m
+def chowkframe():
+    m = M(); Y = 'e8ae1a'; m.box((0, .35, 0), (.8, .7, .8), '1c1d1f', 'concrete', bev=.03, skip='b'); [m.box((x, 3.1, z), (.07, 5.9, .07), Y, 'paint', skip='b') for x in (-.2, .2) for z in (-.2, .2)]
+    for k in range(9):
+        for s in (-1, 1): m.box((0, 1.1 + k * .55, s * .2), (.66, .035, .035), Y, 'paint', 0, rotm(0, 0, .95 * (1 if k % 2 else -1)), skip='lr'); m.box((s * .2, 1.1 + k * .55, 0), (.035, .035, .66), Y, 'paint', 0, rotm(.95 * (1 if k % 2 else -1)), skip='fk')
+    for y in (4.9, 6.1): m.box((0, y, 0), (8.2, .09, .09), Y, 'paint')
+    for x in (-4.05, -2.1, 2.1, 4.05): m.box((x, 5.5, 0), (.06, 1.2, .06), Y, 'paint', skip='tb')
+    return m
+def frameboard():
+    m = M(); W, h = 3.5, .98; m.box((0, h / 2, -.03), (W + .08, h + .08, .05), '7d8286', 'paint'); m.face([(-W / 2, 0, 0), (W / 2, 0, 0), (W / 2, h, 0), (-W / 2, h, 0)], 'ffffff', 'sign', 0, uv=[(0, 1), (1, 1), (1, 0), (0, 0)]); return m
 def build(piece, K):
-    for i, n in enumerate(('cwall_a', 'cwall_b', 'cwall_c')): piece(n, [cwall(i), cwall(i, True)])
+    piece('jaistambh', [jaistambh(), jaistambh_far()], reach=.5, soft=.5); piece('chowkframe', chowkframe(), soft=.5); piece('frameboard', frameboard(), ground=0, soft=.4)
+    for i, n in enumerate(('cwall_a', 'cwall_b', 'cwall_c')): piece(n, [cwall(i), cwall(i, True)], soft=.4)
    
-    piece('clock', [clock(), clock_far()], reach=.5); piece('sky_bay', [sky_bay(), sky_far()], ground=0); piece('sky_deck', sky_deck(), ground=0, ao=0); piece('sky_roof', sky_roof(), ground=0); piece('sky_col', sky_col()); piece('signal', [signal(), signal_far()]); piece('nameboard', nameboard()); piece('park_bay', park_bay(), 'in')
+    piece('clock', [clock(), clock_far()], reach=.5); piece('sky_bay', [sky_bay(), sky_far()], ground=0); piece('sky_deck', sky_deck(), ground=0, ao=0); piece('sky_roof', sky_roof(), ground=0); piece('sky_col', sky_col()); piece('signal', [signal(), signal_far()]); piece('nameboard', nameboard(), soft=.4); piece('park_bay', park_bay(), 'in')

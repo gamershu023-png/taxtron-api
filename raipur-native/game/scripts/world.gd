@@ -2,6 +2,7 @@ class_name World extends Node3D
 ## Loads one baked zone: walls, ground, 100,000 kit parts as instances, wires, water, light and weather.
 signal progress(part: float, what: String)
 const KITDIR := "res://data/kit/"
+const PLACES := {"ddnagar": "गोल चौक, डीडी नगर", "jaistambh": "जयस्तंभ चौक", "ghadi": "घड़ी चौक"}
 static var place := "ddnagar"            # which baked zone is shown
 var dir := "res://data/%s/" % place
 var zone: Dictionary
@@ -18,8 +19,8 @@ var ranged: Array = []             # [node, class, lod] whose draw distance foll
 var time := "evening"
 var rain: GPUParticles3D
 ## how far each kind is drawn: s small, m middle, l large, x always
-const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["sky_bay", "sky_deck", "sky_roof", "sky_col", "signal", "tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"]}
-const CASTS := ["clock", "sky_bay", "sky_deck", "sky_roof", "sky_col", "cwall_b", "cwall_c", "cwall_a", "park_bay", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
+const REACH := {"s": ["meter", "pipe", "vent", "clothes", "pots", "steps", "crates", "chairs", "lpg", "board", "sacks", "cartons", "rebar", "junk", "dish", "ac", "dog", "bin", "handpump", "rubble", "awning", "charpai", "woodpile"], "l": ["chowkframe", "frameboard", "sky_bay", "sky_deck", "sky_roof", "sky_col", "signal", "tank", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "pole", "tower", "lamp_tall", "mast", "transformer", "sign", "shop_a", "shop_b", "shop_c", "shop_shut", "win_grille", "win_slide", "win_wood", "win_grille_c", "win_slide_c", "win_wood_c", "door"], "w": ["weeds", "flowers", "tufts", "stones", "litter", "wickets"]}
+const CASTS := ["jaistambh", "chowkframe", "frameboard", "clock", "sky_bay", "sky_deck", "sky_roof", "sky_col", "cwall_b", "cwall_c", "cwall_a", "park_bay", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
 var reach := {}; var keep: Array = []
 
 func shader(file: String) -> Shader:
@@ -158,7 +159,14 @@ func grass() -> void:
 		mats.grass = mat("grass.gdshader", {"s_leaf": mats.leaf.get_shader_parameter("s_leaf"), "s_sdf": mats.ground.get_shader_parameter("s_sdf"), "s_cover": mats.ground.get_shader_parameter("s_cover"), "s_shade": mats.ground.get_shader_parameter("s_shade"), "half_size": float(zone.half)}); tufts.material_override = mats.grass
 	tufts.multimesh.mesh = kit.tufts[1 if Q.level == "low" else 0]; tufts.visible = n[0] > 0; tufts.multimesh.visible_instance_count = n[0]; mats.grass.set_shader_parameter("size", float(n[1]))
 const SKY := {"day": [0.9, 48.0, 1.9, Color(1, 0.95, 0.87), 1.15], "evening": [-1.25, 20.0, 2.1, Color(1, 0.76, 0.52), 0.8], "night": [0.5, 55.0, 0.22, Color(0.62, 0.74, 1), 0.6], "rain": [0.9, 50.0, 0.35, Color(0.9, 0.95, 1), 1.0]}
+var floods: Array[OmniLight3D] = []
+## warm lamps at the foot of the landmark, only at night: two across the corners reach all four sides
+func flood(on: bool) -> void:
+	var g: Array = zone.game.get("flood", [])
+	if floods.is_empty(): for p in g: var o := OmniLight3D.new(); o.position = Vector3(p[0], p[1], p[2]); o.omni_range = p[3]; o.light_color = Color(1, 0.80, 0.55); o.light_energy = p[4]; o.omni_attenuation = 1.1; o.shadow_enabled = false; o.light_specular = 0.2; add_child(o); floods.append(o)
+	for o in floods: o.visible = on
 func light(t: String) -> void:
+	flood(t == "night")
 	time = t; var s: Array = SKY[t]; var q: Dictionary = Q.q
 	if sun == null:
 		sun = DirectionalLight3D.new(); add_child(sun); var we := WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we); skymat = ShaderMaterial.new(); skymat.shader = load("res://shaders/sky.gdshader"); var sk := Sky.new(); sk.sky_material = skymat; env.sky = sk; env.background_mode = Environment.BG_SKY; skies = JSON.parse_string(FileAccess.get_file_as_string("res://data/sky/skies.json"))

@@ -102,7 +102,7 @@ class M:
         for p, n, uv, c, l, t in s.f: o.f.append(((p * F)[::-1], (n * F)[::-1], uv[::-1], c, l, t))
         return o
     def tris(s): return sum(len(f[0]) - 2 for f in s.f)
-    def arrays(s, ao=48, reach=1.2, ground=True, ext=None):
+    def arrays(s, ao=48, reach=1.2, ground=True, ext=None, soft=1):
         """merged arrays with ambient shade in the colour's alpha"""
         V, N_, U, C, E, I, seen = [], [], [], [], [], [], {}
         for p, n, uv, c, l, t in s.f:
@@ -128,6 +128,6 @@ class M:
                     for d, w in zip(dirs, W):
                         r = T.ray_cast(o, Vector(d), reach)
                         if r[0] is not None: h += w * (1 - (r[3] / reach) ** 1.0 * .8)
-                    cache[kk] = 1 - h / W.sum()
+                    cache[kk] = 1 - soft * h / W.sum()
                 A[i] = cache[kk]
         return dict(v=V, n=N_, uv=U, c=np.c_[C, A], e=E, i=I.astype(int))
