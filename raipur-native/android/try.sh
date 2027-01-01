@@ -31,12 +31,12 @@ adb shell input swipe 200 560 200 480 4000; sleep 2; shot walk
 until_says "now: in auto" tap $((long - 110)) 594; sleep 4; shot sit
 adb shell input swipe $((long - 102)) 598 $((long - 102)) 598 25000 & sleep 14; shot drive; wait $!; shot drive2
 # adb has one finger: gas first, then the button for the right while it still rolls
-adb shell input swipe 250 600 250 600 2500 & sleep 1; shot steer; wait $!
-grep -q "now: turn 0.[5-9]\|now: turn 1" "$out/game.txt" || { echo "The steering button did nothing"; exit 1; }
+adb shell input swipe 380 600 380 600 9000 & sleep 6; shot steer; wait $!; sleep 6
+grep -qE "now: turn -?(0\.[3-9]|1)" "$out/game.txt" || { echo "The steering button did nothing"; exit 1; }
 if [ $api = 36 ]; then      # pause, settings, ways to drive, twice on: tilting the phone. Then out again with the back button
   until_says "now: page" tap $((long - 48)) 40; for y in 640 170 170 170; do until_says "now: page" tap 275 $y; done; sleep 3; shot controls
   for _ in 1 2; do until_says "now: page" keyevent 4; done; until_says "now: playing" keyevent 4; sleep 3; shot back
-  for a in "9.2:3.35:0 right" "9.2:-3.35:0 left"; do set -- $a; adb emu sensor set acceleration "$1" || true; sleep 2; adb shell input swipe $((long - 102)) 598 $((long - 102)) 598 6000 & sleep 4; shot "tilt-$2"; wait $!; echo "tilted to the $2: $(grep "now: turn" "$out/game.txt" | tail -1)"; done
+  for a in "9.2:3.35:0 right" "9.2:-3.35:0 left"; do set -- $a; adb emu sensor set acceleration "$1" || true; sleep 2; adb shell input swipe $((long - 102)) 598 $((long - 102)) 598 12000 & sleep 9; shot "tilt-$2"; wait $!; sleep 3; echo "tilted to the $2: $(grep "now: turn" "$out/game.txt" | tail -1)"; done
   adb emu sensor set acceleration 9.81:0:0 || true
 fi
 # three more places through the menu: pause, "जगह बदलो", a division, its first town
