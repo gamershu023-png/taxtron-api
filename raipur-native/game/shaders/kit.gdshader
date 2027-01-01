@@ -5,7 +5,7 @@ uniform sampler2D s_cover : filter_linear_mipmap;
 uniform float lights = 1.0;      // lamps that are on by day too
 varying flat int v_l; varying flat float v_tint; varying vec3 v_col; varying float v_ao; varying flat vec2 v_cus; varying vec3 v_vt; varying vec3 v_w;
 void vertex() {
-	v_l = int(UV2.x + 0.5); v_tint = UV2.y; v_cus = INSTANCE_CUSTOM.xy; v_ao = CUSTOM0.a;
+	v_l = int(UV2.x + 0.5); v_tint = UV2.y; v_cus = INSTANCE_CUSTOM.xy; v_ao = v_l == 15 ? 0.85 : CUSTOM0.a;      // a sign is one flat face inside its frame: corner shade would blacken all of it
 	vec3 c = CUSTOM0.rgb; v_col = pow(c, vec3(2.2)) * (v_tint == 1.0 ? pow(COLOR.rgb, vec3(2.2)) : vec3(1.0));
 	vec3 t = abs(NORMAL.y) < 0.72 ? normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL)) : vec3(1.0, 0.0, 0.0); TANGENT = t; BINORMAL = normalize(cross(NORMAL, t));
 	if (v_l == 14) { vec3 cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; v_vt = VERTEX - cam; }

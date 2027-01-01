@@ -32,7 +32,7 @@ def grow(seed, H, trunk, spread, kind, cards, size, r0, crown, bark='8a7a66', le
             a = a0 + 6.283 * i / k + R.uniform(-.4, .4); el = R.uniform(.5, .95) * spread; nd = d * math.cos(el) + V([math.cos(a), .12, math.sin(a)]) * math.sin(el); branch(pts[-1] if R.random() < .7 else pts[-2], nd, l * R.uniform(.62, .85), rr[-1] * .78, lev + 1)
     branch((0, -.1, 0), (0, 1, 0), trunk, r0, 0); T = V([t[0] for t in tips]); k = H / (T[:, 1].max() + size * .35); ctr = T.mean(0); ctr[1] -= .12 * H; rad = np.linalg.norm(T - ctr, axis=1).max() + size * .3
     for j in range(cards):
-        p, d = tips[j % len(tips)]; o = p - ctr; o = o / (np.linalg.norm(o) or 1); up = d * .5 + o * .6 + V([R.gauss(0, .45), .25 - droop, R.gauss(0, .45)]); c = p + V([R.gauss(0, .3), R.gauss(0, .22), R.gauss(0, .3)]) * size; side = np.cross(up, o + V([R.gauss(0, .5), R.gauss(0, .5), R.gauss(0, .5)])); s = size * R.uniform(.85, 1.25); card(lf, c, up, side, s, s, kind, ctr, rad, col=R.uniform(.82, 1.12))
+        p, d = tips[j % len(tips)]; o = p - ctr; o = o / (np.linalg.norm(o) or 1); up = d * .5 + o * .6 + V([R.gauss(0, .45), .25 - droop, R.gauss(0, .45)]); c = p + V([R.gauss(0, .3), R.gauss(0, .22), R.gauss(0, .3)]) * size; side = np.cross(up, o + V([R.gauss(0, .5), R.gauss(0, .5), R.gauss(0, .5)])); s = size * R.uniform(.85, 1.25); card(lf, c, up, side, s, s, kind, ctr, rad, col=R.uniform(.62, 1.22) ** 1.0)
     for f in m.f: f[0][:] *= k
     for f in lf.f: f[0][:] *= k
     return {'g': m, 'leaf': lf}
@@ -163,11 +163,21 @@ def bike(lod=0):
     m.box((0, .60, -.96), (.22, .09, .008), 'f2f2ee', 'paint', 0, rotm(.3)); m.tube([(-.1, .3, -.1), (-.22, .03, -.14)], .012, 4, '55585a'); [m.tube([(s * .1, .30, .0), (s * .24, .29, .02)], .016, 5, '151515', 'rubber') for s in (-1, 1)]; return m
 def scooter(lod=0):
     m = M(); r = .23; m.add(wheel(r, .10, n=16, rim=.6), (0, r, .62)); m.add(wheel(r, .10, n=16, rim=.6), (0, r, -.56))
-    P = [[(x * w, y, z - .16 * abs(x) ** 2 * d) for x in np.linspace(1, -1, 7)] for y, z, w, d in ((1.00, .42, .10, .4), (.90, .47, .17, .8), (.68, .50, .22, 1.2), (.46, .46, .21, 1.1), (.30, .38, .17, .6))]; m.grid(P, 'ffffff', 'body', 1, True); m.grid([[(x * .19, y, z) for x in np.linspace(-1, 1, 3)] for y, z in ((.92, .36), (.60, .34), (.30, .26))], '2a2b2c', 'paint', 0, True)
-    m.box((0, .27, .05), (.36, .06, .52), '2a2b2c', 'rubber', bev=.02); ell(m, (0, .52, -.46), (.19, .24, .46), 'ffffff', 'body', 1, rotm(-.12), 12, 9, .7); ell(m, (0, .77, -.36), (.145, .065, .42), '1a1a1c', 'cloth', 0, rotm(-.03), 10, 7, .6); m.box((0, .44, -.16), (.30, .34, .10), 'ffffff', 'body', 1, rotm(.15), bev=.03)
-    m.grid([[(x, r + (r + .035) * math.sin(t), .62 + (r + .035) * math.cos(t)) for x in (.085, .05, -.05, -.085)] for t in np.linspace(.2, 2.6, 8)], 'ffffff', 'body', 1, True); m.tube([(.07, r, .62), (.07, .45, .52)], .02, 5, '55585a'); m.tube([(-.07, r, .62), (-.07, .45, .52)], .02, 5, '55585a'); m.box((.10, .24, -.5), (.10, .16, .42), '4a4d50', 'chrome', bev=.03)
+    def sec(z, w, y0, y1, e=2.6, n=14, dz=0.): # one rounded-box section across the body
+        o = []
+        for k in range(n + 1):
+            t = 2 * PI * k / n - PI / 2; c, q = math.cos(t), math.sin(t); o.append((w * math.copysign(abs(c) ** (2 / e), c), (y0 + y1) / 2 + (y1 - y0) / 2 * math.copysign(abs(q) ** (2 / e), q), z + dz * abs(q)))
+        return o
+    m.grid([sec(*a) for a in ((-.955, .02, .60, .64), (-.945, .075, .56, .685), (-.90, .115, .49, .725), (-.78, .155, .415, .75), (-.60, .178, .36, .755), (-.42, .182, .335, .745), (-.28, .172, .33, .735), (-.16, .155, .33, .715), (-.11, .135, .34, .70), (-.108, .01, .5, .55))], 'ffffff', 'body', 1, True)
+    [m.tube([(q * .158, .60, -.88), (q * .186, .575, -.62), (q * .184, .565, -.34)], .007, 5, 'd6d8da', 'chrome') for q in (-1, 1)]   # bright strip along the side
+    m.grid([sec(*a, 2.4) for a in ((-.80, .07, .755, .80), (-.72, .125, .75, .835), (-.50, .15, .745, .845), (-.30, .148, .735, .815), (-.12, .13, .715, .79), (-.04, .085, .70, .765), (-.02, .01, .72, .74))], '1a1a1c', 'cloth', 0, True)
+    m.box((0, .285, .10), (.34, .07, .46), '26272a', 'rubber', bev=.02); [m.box((q * .175, .29, .10), (.018, .095, .48), 'ffffff', 'body', 1, bev=.006) for q in (-1, 1)]
+    P = [[(x * w, y, z - .13 * abs(x) ** 2.2 * d) for x in np.linspace(1, -1, 9)] for y, z, w, d in ((.97, .385, .085, .3), (.92, .425, .15, .7), (.80, .462, .205, 1.0), (.64, .482, .215, 1.1), (.48, .472, .20, 1.0), (.36, .44, .18, .8), (.27, .36, .165, .4))]; m.grid(P, 'ffffff', 'body', 1, True); m.grid([[(x * w, y, z) for x in np.linspace(-1, 1, 5)] for y, z, w in ((.94, .36, .12), (.80, .365, .185), (.60, .36, .195), (.42, .34, .18), (.30, .30, .165))], '303134', 'paint', 0, True)
+    m.grid([sec(*a, 2.2, 10) for a in ((.44, .075, .50, .90), (.485, .07, .54, .875), (.515, .045, .60, .84), (.525, .01, .68, .76))], 'ffffff', 'body', 1, True)   # raised nose on the shield
+    m.box((0, .335, .505), (.16, .05, .012), 'f2f2ee', 'paint', 0, rotm(-.1))
+    m.grid([[(x, r + (r + .035) * math.sin(t), .62 + (r + .035) * math.cos(t)) for x in (.085, .05, -.05, -.085)] for t in np.linspace(.2, 2.6, 8)], 'ffffff', 'body', 1, True); m.tube([(.07, r, .62), (.07, .45, .52)], .02, 5, '55585a'); m.tube([(-.07, r, .62), (-.07, .45, .52)], .02, 5, '55585a'); m.box((.10, .24, -.5), (.10, .16, .42), '4a4d50', 'paint', bev=.03); m.tube([(.13, .26, -.25), (.145, .25, -.5), (.15, .30, -.82)], [.02, .045, .045], 8, '8d9092', 'chrome')
     m.tube([(0, .9, .42), (0, 1.04, .36)], .03, 6, '2a2b2c'); ell(m, (0, 1.03, .40), (.17, .07, .09), 'ffffff', 'body', 1, None, 10, 7); ell(m, (0, 1.03, .455), (.08, .045, .04), 'fff8e6', 'light', 0, None, 8, 5); m.tube([(-.34, 1.04, .26), (-.12, 1.05, .37), (.12, 1.05, .37), (.34, 1.04, .26)], .013, 6, '2a2b2c'); [m.tube([(s * .23, 1.045, .315), (s * .35, 1.038, .255)], .019, 6, '151515', 'rubber') for s in (-1, 1)]; [m.tube([(s * .18, 1.05, .35), (s * .26, 1.2, .34)], .006, 4, '222222') for s in (-1, 1)]; [ell(m, (s * .28, 1.22, .34), (.05, .035, .015), '20262a', 'chrome', 0, None, 8, 5) for s in (-1, 1)]
-    m.box((0, .62, -.90), (.20, .07, .04), 'b01818', 'light', 2, rotm(.3), bev=.015); m.box((0, .42, -.88), (.20, .09, .008), 'f2f2ee', 'paint', 0, rotm(.25)); m.tube([(-.11, .80, -.55), (-.11, .84, -.82), (.11, .84, -.82), (.11, .80, -.55)], .012, 5, 'b9bcbe', 'chrome'); [ell(m, (s * .14, .62, .46), (.035, .025, .03), 'e08a1a', 'light', 1, None, 6, 5) for s in (-1, 1)]; return m
+    m.box((0, .635, -.945), (.17, .06, .03), 'b01818', 'light', 2, rotm(.3), bev=.012); m.box((0, .44, -.925), (.19, .09, .008), 'f2f2ee', 'paint', 0, rotm(.25)); m.tube([(-.11, .80, -.55), (-.11, .84, -.82), (.11, .84, -.82), (.11, .80, -.55)], .012, 5, 'b9bcbe', 'chrome'); [ell(m, (s * .125, .80, .462), (.035, .022, .02), 'e08a1a', 'light', 1, None, 6, 5) for s in (-1, 1)]; return m
 
 # ================================================================== animals, from a skeleton of thick lines
 def skin(nodes, links, lv=2):
@@ -191,7 +201,7 @@ def dog():
 
 def build(piece, K):
     for a, seed, H, tr, sp, kind, n, size, r0, kw in (('tree_neem', 3, 8.5, 2.6, .85, 'neem', 120, 1.75, .20, {}), ('tree_peepal', 8, 11, 2.6, 1.0, 'peepal', 150, 1.9, .34, dict(forks=(4, 5))), ('tree_gulmohar', 5, 7, 2.3, 1.15, 'gulmohar', 110, 1.7, .18, {}), ('tree_small', 6, 4.2, 1.3, .8, 'round', 54, 1.15, .07, dict(levels=3, forks=(2, 3)))):
-        piece(a, [grow(seed, H, tr, sp, kind, n, size, r0, 1, **kw), grow(seed, H, tr, sp, kind, n // 4, size * 1.75, r0, 1, lod=1, **kw)], ground=0, ao=12)
+        piece(a, [grow(seed, H, tr, sp, kind, int(n * 1.45), size * .86, r0, 1, **kw), grow(seed, H, tr, sp, kind, n // 4, size * 1.75, r0, 1, lod=1, **kw)], ground=0, ao=12)
     piece('tree_ashoka', [mast(1, 9, 64, .95), mast(1, 9, 18, .95)], ao=0); piece('palm', [palm(17), palm(9)], ao=0); piece('shrub', [bush('round', 13, .75, 1.0, 1), bush('round', 5, .75, 1.3, 1)]); piece('flowers', [bush('shrub', 13, .75, .95, 2), bush('shrub', 5, .75, 1.2, 2)]); piece('tufts', [weeds(5, .26), weeds(2, .32)]); piece('weeds', [weeds(7, .62), weeds(3, .7)])
     for k, f in (('car', car), ('auto', auto)): r, w, at = WH[k]; piece(k, [with_wheels(f(0), r, w, at), with_wheels(f(1), r, w, at, n=9, spokes=0)], reach=.6); piece(k + '_body', f(0), reach=.6, hero=1); piece(k + '_wheel', wheel(r, w, n=28), ground=0, ao=0, hero=1)
     piece('bike', bike(), reach=.4); piece('scooter', scooter(), reach=.4); piece('cow', cow(), reach=.5); piece('dog', dog(), reach=.3)

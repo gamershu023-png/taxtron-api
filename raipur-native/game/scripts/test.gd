@@ -13,7 +13,7 @@ func _ready() -> void:
 	for t in o.time.split(","):
 		get_parent().world.light(t)
 		for s in o.shots.split(","):
-			var v: Array = S[s]; c.position = Vector3(v[0], v[1], v[2]); c.look_at(Vector3(v[3], v[4], v[5]))
+			var v: Array = S[s] if S.has(s) else Array(s.split("_")).map(func(x): return float(x)); c.position = Vector3(v[0], v[1], v[2]); c.look_at(Vector3(v[3], v[4], v[5]))
 			pp.draw(0.0, c.position)
 			for i in 3: await get_tree().process_frame
 			await RenderingServer.frame_post_draw

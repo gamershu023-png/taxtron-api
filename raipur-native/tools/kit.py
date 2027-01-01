@@ -138,8 +138,20 @@ def shutter(m, y0, z=-.02):
     m.face([(-w / 2, y0, z), (w / 2, y0, z), (w / 2, h, z), (-w / 2, h, z)], 'ffffff', 'shutter', 1); m.box((0, y0 + .03, z + .02), (w, .07, .05), '55585a', 'paint'); [m.box((x, y0 + .2, z + .02), (.12, .03, .03), 'b9bcbd', 'chrome') for x in (-.7, .7)]
 def shop_shut():
     m = M(); W = 3.05 / 2; shutter(m, 0); [m.box((x * (W - .1), 1.47, .03), (.2, 2.95, .1), 'f0ece2', 'plaster', 1, skip='k') for x in (-1, 1)]; m.box((0, 2.83, .02), (2.66, .25, .09), '9a9b98', 'paint', 0, skip='k'); return m
-def shopfar(k):
-    m = M(); m.face([(-1.52, 0, -.02), (1.52, 0, -.02), (1.52, 2.95, -.02), (-1.52, 2.95, -.02)], 'ffffff', 'goods' if k < 3 else 'shutter', 0 if k < 3 else 1, uv=[(k * .37, 0), (k * .37 + 1.1, 0), (k * .37 + 1.1, 1), (k * .37, 1)] if k < 3 else None); return m
+def shopfar(k): # a real recess with a few big shapes, so a far shop reads as a shop and not as a picture
+    m = M(); W = 1.525; d = 2.0
+    if k == 3: m.face([(-1.52, 0, -.02), (1.52, 0, -.02), (1.52, 2.95, -.02), (-1.52, 2.95, -.02)], 'ffffff', 'shutter', 1); return m
+    m.face([(-W, 0, 0), (W, 0, 0), (W, 0, -d), (-W, 0, -d)], '8f887c', 'stone'); m.face([(-W, 2.95, -d), (W, 2.95, -d), (W, 2.95, 0), (-W, 2.95, 0)], '8d8a82', 'plaster')
+    m.face([(-W, 0, 0), (-W, 0, -d), (-W, 2.95, -d), (-W, 2.95, 0)], 'b0aca4', 'plaster', 1); m.face([(W, 0, -d), (W, 0, 0), (W, 2.95, 0), (W, 2.95, -d)], 'b0aca4', 'plaster', 1); m.face([(-W, 0, -d), (W, 0, -d), (W, 2.95, -d), (-W, 2.95, -d)], 'a09c94', 'plaster', 1)
+    for x in (-1, 1): m.face([(x * (W - .09) - .09, 0, .08), (x * (W - .09) + .09, 0, .08), (x * (W - .09) + .09, 2.95, .08), (x * (W - .09) - .09, 2.95, .08)], 'ffffff', 'plaster', 1)
+    m.face([(-1.35, 2.67, .06), (1.35, 2.67, .06), (1.35, 2.95, .06), (-1.35, 2.95, .06)], '9a9b98', 'shutter'); R = random.Random(k)
+    if k == 1:
+        for i in range(5): m.face([(-1.1 + .44 * i, .3, -1.9), (-.7 + .44 * i, .3, -1.9), (-.7 + .44 * i, 1.9, -1.9), (-1.1 + .44 * i, 1.9, -1.9)], R.choice(CLOTH), 'cloth')
+        m.box((0, .22, -1.2), (2.2, .44, .8), 'c9c0ac', 'cloth', skip='k')
+    else:
+        m.face([(-1.3, .2, -1.9), (1.3, .2, -1.9), (1.3, 2.2, -1.9), (-1.3, 2.2, -1.9)], '8c8780', 'goods', 0, uv=[(k * .37, 0), (k * .37 + 1, 0), (k * .37 + 1, 1), (k * .37, 1)])
+        m.box((.1, .5, -.6), (2.1, 1.0, .55), 'c9b58e' if k == 0 else 'b5362b', 'wood' if k == 0 else 'paint', skip='k')
+    return m
 for k, (n, f) in enumerate((('shop_a', shop_a), ('shop_b', shop_b), ('shop_c', shop_c), ('shop_shut', shop_shut))): piece(n, [f(), shopfar(k)], 'in')
 m = M(); W, H_ = 2.95, .82; z = .1; T = lambda y: z + .1 * y # the board leans out a little
 m.face([(-W / 2, 0, T(0)), (W / 2, 0, T(0)), (W / 2, H_, T(1)), (-W / 2, H_, T(1))], 'ffffff', 'sign', 0, uv=[(0, 1), (1, 1), (1, 0), (0, 0)]); fr = M(); fr.box((0, -.02, .05), (W + .06, .05, .14), DARK); fr.box((0, H_ + .02, .1), (W + .06, .05, .24), DARK); [fr.box((s * (W / 2 + .015), H_ / 2, .075), (.035, H_, .19), DARK) for s in (-1, 1)]; far = M(); far.f = list(m.f); m.add(fr)
