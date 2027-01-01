@@ -1,0 +1,16 @@
+# How a place is made
+
+1. **Real map.** `bake_map.py` reads roads, footprints, land use, water and places from Overture Maps (OpenStreetMap, Google and Microsoft footprints). Nothing is loaded from the network in the game.
+2. **Zone entry** in `tools/zones.json`: centre, size, the main roads (so that they get width, footpath and shops) and named places. Coordinates in the game are metres from the centre: x east, z south, y up.
+3. **Roads.** Centre lines get a width by class; main roads are two carriageways with a raised divider where the map has two lines. Roundabouts come from the ring in the map: island radius, lane width, kerb. A signed-distance picture (25 cm) gives the ground shader soft, worn edges.
+4. **Houses.** Every footprint is kept. Storeys come from the data where given, otherwise from size and distance to a main road. A front grammar places windows, doors, chhajjas, balconies, shutters, signs, AC units, pipes, water tanks and bare rods on the edges that face a road.
+5. **Street.** Poles and sagging wires along the road, lamps, trees (neem, peepal, ashoka, gulmohar, palm), parked vehicles, thelas, cows, dogs, chairs, sacks.
+6. **Shade.** Contact shade, lamp light and dirt are baked into small pictures, so that they cost nothing on a phone.
+7. **Notes** in `docs/locations/<place>.md` with sources, measured numbers, and what is a guess.
+
+## Checks before a place counts as done
+
+- Ring radius, road widths and the angle of every arm against the map (`bake_map.py ... --draw`).
+- Pictures at eye height for day, evening, night and rain: nothing floating, no flicker between surfaces, no stretched textures.
+- Robot drives with auto, scooter, bike and car finish a fare, no tipping over.
+- Draws and triangles per level: low under 450 and 0.7 M, medium under 800 and 1.3 M, high under 1,100 and 2.6 M.

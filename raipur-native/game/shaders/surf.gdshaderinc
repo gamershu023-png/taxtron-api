@@ -1,8 +1,9 @@
 // The one street material: 16 tiled surfaces in a texture array, tinted per corner, plus signs, goods, glass, lights and metal.
-uniform sampler2DArray s_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray s_alb : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray s_nr : filter_linear_mipmap, repeat_enable;
-uniform sampler2D s_sign : source_color, filter_linear_mipmap_anisotropic;
-uniform sampler2D s_goods : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D s_sign : filter_linear_mipmap_anisotropic;
+uniform sampler2D s_goods : filter_linear_mipmap, repeat_enable;
+vec4 lin(vec4 c) { return vec4(c.rgb * (c.rgb * (c.rgb * 0.305306 + 0.682171) + 0.012523), c.a); }   // done here and not by the sampler: some phones and the emulator skip it for compressed pictures
 global uniform float g_night;
 global uniform float g_wet;
 //                        plaster worn conc brick paver stone grass paint rust wood corr bark shut cloth asph soil
@@ -10,7 +11,7 @@ const float TILE[16] = { 0.40, 0.28, 0.33, 0.66, 0.75, 0.50, 0.33, 0.50, 0.60, 0
 float hash1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void tiled(int l, vec2 uv, vec3 tint, out vec3 alb, out vec3 nr) {
 	vec3 c = vec3(uv * TILE[l], float(l));
-	alb = texture(s_alb, c).rgb * tint;
+	alb = lin(texture(s_alb, c)).rgb * tint;
 #ifdef NORMALS
 	nr = texture(s_nr, c).rgb;
 #else

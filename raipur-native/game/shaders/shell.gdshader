@@ -8,8 +8,8 @@ void vertex() {
 	vec3 t = abs(NORMAL.y) < 0.72 ? normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL)) : vec3(1.0, 0.0, 0.0); TANGENT = t; BINORMAL = normalize(cross(NORMAL, t));
 }
 void fragment() {
-	vec3 a, nr; tiled(v_l, UV, v_col, a, nr); if (v_l == 1) { vec3 a2, n2; tiled(0, UV, v_col, a2, n2); float wk = smoothstep(0.60, 0.80, texture(s_alb, vec3(v_w.xz * 0.045 + v_w.y * vec2(0.06, 0.05), 2.0)).g) * 0.75; a = mix(a, a2, 0.25 + wk); nr = mix(nr, n2, 0.25 + wk); } float ro = nr.b, ao = 1.0;
-	float n = texture(s_alb, vec3(v_w.xz * 0.021 + v_w.y * 0.013, 2.0)).g, streak = texture(s_alb, vec3(vec2((v_w.x + v_w.z) * 0.16, v_w.y * 0.012), 2.0)).r;
+	vec3 a, nr; tiled(v_l, UV, v_col, a, nr); if (v_l == 1) { vec3 a2, n2; tiled(0, UV, v_col, a2, n2); float wk = smoothstep(0.60, 0.80, lin(texture(s_alb, vec3(v_w.xz * 0.045 + v_w.y * vec2(0.06, 0.05), 2.0))).g) * 0.75; a = mix(a, a2, 0.25 + wk); nr = mix(nr, n2, 0.25 + wk); } float ro = nr.b, ao = 1.0;
+	float n = lin(texture(s_alb, vec3(v_w.xz * 0.021 + v_w.y * 0.013, 2.0))).g, streak = lin(texture(s_alb, vec3(vec2((v_w.x + v_w.z) * 0.16, v_w.y * 0.012), 2.0))).r;
 	if (abs(v_up) < 0.5) {
 		float rain = smoothstep(2.4, 0.0, v_top) * smoothstep(0.80, 0.55, streak) * 0.55 + smoothstep(0.35, 0.0, v_top) * 0.22;      // black monsoon stains from the top edge
 		a = mix(a, a * vec3(0.42, 0.40, 0.37), clamp(rain, 0.0, 0.8));

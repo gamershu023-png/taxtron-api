@@ -27,6 +27,7 @@ func _physics_process(dt: float) -> void:
 		if back > 0: back -= dt; r.throttle = 0; r.brake = 1.0; r.steer = -r.steer
 	else: g.me_walk.move = Vector2(0, -1); g.hud.stick = Vector2(0, -0.8)
 	if frames % 60 == 0 and g.test.has("v"): print("f", frames, " ", Time.get_ticks_msec())
+	if g.test.has("side"): g.cam_yaw = g.heading() + PI + float(g.test.side); g.look_idle = 0.0; g.cam_dist = 2.6
 	log_t += dt; get_viewport().disable_3d = log_t < float(g.test.get("every", "6")) - 0.1      # saves work between pictures
 	if log_t > float(g.test.get("every", "6")):
 		log_t = 0.0; pics += 1; print("t=%.0f pos %.0f,%.0f y %.2f v %.1f km/h money %d cars %d walkers %d job %s draws %d tris %d" % [t, g.me().x, g.me().z, g.me().y, (r.speed if r else g.me_walk.velocity.length()) * 3.6, g.money, g.traffic.cars.size(), g.traffic.walkers.size(), g.job.size() > 0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])

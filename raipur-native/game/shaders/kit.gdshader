@@ -16,9 +16,9 @@ void fragment() {
 	if (v_l < 14) { tiled(v_l, UV, v_col, a, nr); ro = nr.b; if (v_l == 7) ro = 0.45; if (v_l == 10 || v_l == 12) { me = 0.35; ro *= 0.75; }
 		float low = smoothstep(0.9, 0.0, v_w.y); a *= 1.0 - 0.22 * low * v_ao; }
 	else if (v_l == 14) { a = room(UV, v_vt * vec3(1.0, 1.0, 1.0), v_cus.y + v_cus.x * 0.13, e); e *= g_night; ro = 0.06; sp = 0.6; nk = 0.0; }
-	else if (v_l == 15) { float i = v_cus.x; vec2 o = vec2(mod(i, 4.0), floor(i / 4.0)); a = texture(s_sign, (o + clamp(UV, 0.004, 0.996)) / vec2(4.0, 12.0)).rgb; e = a * g_night * 1.15; ro = 0.4; nk = 0.0; }
+	else if (v_l == 15) { float i = v_cus.x; vec2 o = vec2(mod(i, 4.0), floor(i / 4.0)); a = lin(texture(s_sign, (o + clamp(UV, 0.004, 0.996)) / vec2(4.0, 12.0))).rgb; e = a * g_night * 1.15; ro = 0.4; nk = 0.0; }
 	else if (v_l == 16) { float k = v_tint == 2.0 ? 0.25 + g_night * 1.2 : g_night; a = v_col * 0.8; e = v_col * k * 5.0 * lights; ro = 0.2; nk = 0.0; }
-	else if (v_l == 17) { a = texture(s_goods, vec2(UV.x, 1.0 - UV.y)).rgb * v_col; ro = 0.45; nk = 0.0; e = a * g_night * 0.9; }
+	else if (v_l == 17) { a = lin(texture(s_goods, vec2(UV.x, 1.0 - UV.y))).rgb * v_col; ro = 0.45; nk = 0.0; e = a * g_night * 0.9; }
 	else if (v_l == 18) { me = 0.85; ro = 0.28; nk = 0.0; }
 	else if (v_l == 19) { ro = 0.88; nk = 0.0; }
 	else if (v_l == 20) { ro = 0.22; sp = 0.6; nk = 0.0; me = 0.1; }

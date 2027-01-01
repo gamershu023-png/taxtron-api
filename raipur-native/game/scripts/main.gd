@@ -21,6 +21,9 @@ func _ready() -> void:
 	for i in owned.size(): add_ride(owned[i], Vector3(at[i][0], 0.7, at[i][1]), at[i][2])
 	me_walk.position = Vector3(-27.5, 0.3, 19.5); me_walk.yaw = 2.0; cam_yaw = -2.4; for i in 3: var b := beam(); beams.append(b)
 	set_time(order[phase]); hud.visible = true; menu.title()
+	if test.has("menu"):
+		for w in [menu.title, menu.pause, menu.garage, menu.settings.bind(menu.title), menu.credits]: w.call(); await get_tree().create_timer(0.9).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/menu%d.jpg" % [test.out, orbit * 1000], 0.9)
+		get_tree().quit()
 	if test.has("drive"): add_child(load("res://scripts/robot.gd").new())
 func add_ride(k: String, at: Vector3, yaw: float) -> Ride:
 	var r := Ride.new().make(k, Color({"auto": "e6b30f", "scooter": "b5233a", "bike": "18365f", "car": "e8e8e4"}[k]), world); r.position = at; r.rotation.y = yaw; add_child(r); rides.append(r); r.lights(world.time in ["night", "rain"]); return r

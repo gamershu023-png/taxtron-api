@@ -4,9 +4,10 @@ render_mode cull_back;
 // INSTANCE_CUSTOM = frame, other frame, blend, seed;  COLOR = first cloth colour, alpha = second colour (index / 15)
 uniform sampler2D s_pose : filter_nearest, repeat_disable;
 uniform sampler2D s_skin : filter_linear_mipmap;
-uniform sampler2DArray s_alb : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray s_alb : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray s_nr : filter_linear_mipmap, repeat_enable;
 uniform sampler2D s_cover : filter_linear_mipmap;
+vec4 lin(vec4 c) { return vec4(c.rgb * (c.rgb * (c.rgb * 0.305306 + 0.682171) + 0.012523), c.a); }   // done here and not by the sampler: some phones and the emulator skip it for compressed pictures
 global uniform float g_night;
 varying flat vec2 v_l; varying vec3 v_c; varying float v_ao; varying flat vec3 v_c1; varying flat vec3 v_c2; varying flat float v_seed; varying vec3 v_w; varying float v_st;
 const vec3 SEC[16] = { vec3(0.10,0.10,0.12), vec3(0.16,0.17,0.20), vec3(0.20,0.16,0.12), vec3(0.34,0.30,0.24), vec3(0.09,0.12,0.20), vec3(0.72,0.69,0.62), vec3(0.50,0.44,0.34), vec3(0.45,0.06,0.10), vec3(0.72,0.52,0.10), vec3(0.06,0.24,0.20), vec3(0.24,0.08,0.26), vec3(0.07,0.15,0.36), vec3(0.62,0.20,0.07), vec3(0.16,0.28,0.10), vec3(0.60,0.24,0.34), vec3(0.30,0.32,0.34) };
@@ -37,10 +38,10 @@ void fragment() {
 			float st = step(0.2, v_st) * t.a, grey = step(0.5, v_c.g); a = tone * (t.r * 2.0); a *= mix(vec3(1.0), vec3(1.10, 0.92, 0.88), t.b * 0.5); a = mix(a, tone * vec3(1.05, 0.62, 0.60), t.b * 0.75);
 			a = mix(a, mix(vec3(0.016, 0.012, 0.010), vec3(0.45, 0.43, 0.40), grey), clamp(max(t.g, st) * 0.93, 0.0, 1.0)); ro = 0.52 + 0.2 * t.b * -1.0; sp = 0.4; back = vec3(0.10, 0.02, 0.01);
 		}
-	} else if (l == 4) { float h = texture(s_alb, vec3(UV * vec2(14.0, 1.4), 11.0)).g; a = v_c * (0.3 + 1.6 * h); ro = 0.62; sp = 0.3; }
+	} else if (l == 4) { float h = lin(texture(s_alb, vec3(UV * vec2(14.0, 1.4), 11.0))).g; a = v_c * (0.3 + 1.6 * h); ro = 0.62; sp = 0.3; }
 	else if (l == 5) { a = v_c; ro = 0.45; sp = 0.45; }
 	else {
-		vec3 base = v_l.y > 1.5 ? v_c2 : (v_l.y > 0.5 ? v_c1 : v_c); vec3 wv = texture(s_alb, vec3(UV * 5.0, 13.0)).rgb; float px = max(fwidth(UV.x), fwidth(UV.y)); float fine = smoothstep(0.012, 0.003, px); a = base; vec3 alt = mix(v_c2, vec3(0.75, 0.70, 0.60), 0.35); int kind = int(fract(s * 7.7) * 4.0);
+		vec3 base = v_l.y > 1.5 ? v_c2 : (v_l.y > 0.5 ? v_c1 : v_c); vec3 wv = lin(texture(s_alb, vec3(UV * 5.0, 13.0))).rgb; float px = max(fwidth(UV.x), fwidth(UV.y)); float fine = smoothstep(0.012, 0.003, px); a = base; vec3 alt = mix(v_c2, vec3(0.75, 0.70, 0.60), 0.35); int kind = int(fract(s * 7.7) * 4.0);
 		if (l == 2) { vec2 g = fract(UV * 22.0); vec2 q = smoothstep(vec2(0.10), vec2(0.16), g) * smoothstep(vec2(0.42), vec2(0.36), g); float c = kind == 0 ? q.x : (kind == 1 ? max(q.x, q.y) * 0.5 + 0.5 * q.x * q.y : (kind == 2 ? 0.0 : q.x * q.y)); a = mix(a, alt * 0.8, c * 0.55 * fine + (1.0 - fine) * 0.12); }
 		else if (l == 1) { if (kind > 1) { vec2 g = fract(UV * 16.0 + vec2(0.0, 0.5 * step(0.5, fract(UV.x * 8.0)))) - 0.5; a = mix(a, alt, smoothstep(0.20, 0.13, length(g)) * 0.7 * fine); } }
 		else if (l == 3) { vec2 g = fract(UV * vec2(14.0, 14.0)) - 0.5; float mot = smoothstep(0.24, 0.16, abs(g.x) + abs(g.y)) * (kind == 0 ? 0.0 : 0.8) * fine; a = mix(a, v_c2 * 1.1, mot); float b = smoothstep(0.125, 0.115, UV.y); vec3 zari = vec3(0.62, 0.42, 0.10) * (0.7 + 0.5 * step(0.5, fract(UV.x * 40.0))); a = mix(a, mix(v_c2, zari, smoothstep(0.02, 0.03, abs(UV.y - 0.085)) < 0.5 ? 1.0 : 0.0), b); }

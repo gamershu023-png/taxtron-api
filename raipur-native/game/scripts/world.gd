@@ -11,7 +11,7 @@ var env: Environment
 var skymat: ShaderMaterial
 var skies: Dictionary
 var gl := RenderingServer.get_current_rendering_method() == "gl_compatibility"
-var GLK := [2.2, 1.0, 1.5, 1.0]      # the simple renderer reads light stronger and shade darker
+var GLK := [4.2, 1.2, 1.9, 1.25]      # the simple renderer reads light stronger and shade darker
 var ranged: Array = []             # [node, class, lod] whose draw distance follows the graphics level
 var time := "evening"
 var rain: GPUParticles3D
