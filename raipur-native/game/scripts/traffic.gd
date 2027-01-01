@@ -2,7 +2,10 @@ class_name Traffic extends Node3D
 ## Cars, autos, scooters and walkers that follow the real road graph, keep left, give way and appear only out of sight.
 var world: World; var people: People; var rng := RandomNumberGenerator.new(); var edges: Array = []; var at_node := {}; var nodes: Array = []
 var cars: Array = []; var walkers: Array = []; var mm := {}; var star := AStar3D.new(); var me := Vector3.ZERO; var me_v := Vector3.ZERO; var me_r := 1.2; var horn := false; var spots: Array = []; var dipped := false
-const TYPES := {"car": [2.3, 1.75, 11.0, 1.17], "auto": [1.76, 1.25, 8.5, 1.02], "bike": [1.26, 0.6, 11.0, 0.64], "scooter": [1.18, 0.6, 9.5, 0.62]}   # wheelbase, width, speed, front axle
+const TYPES := {"car": [2.3, 1.75, 11.0, 1.17], "auto": [1.76, 1.25, 8.5, 1.02], "bike": [1.26, 0.6, 11.0, 0.64], "scooter": [1.18, 0.6, 9.5, 0.62], "bus": [5.3, 2.5, 8.0, 2.95], "minibus": [3.55, 2.15, 8.5, 2.0]}   # wheelbase, width, speed, front axle
+const BIG := ["bus", "minibus"]                          # they keep to the main roads
+const NOSE := {"bus": 4.6, "minibus": 3.1}            # metres more in front and behind than a car needs
+const WHEEL := {"bus": [0.50, [[-1.08, 2.95], [1.08, 2.95], [-1.05, -2.35], [1.05, -2.35]]], "minibus": [0.41, [[-0.94, 2.0], [0.94, 2.0], [-0.92, -1.55], [0.92, -1.55]]]}
 func setup(w: World, p: People) -> void:
 	world = w; people = p; dipped = w.zone.get("dip") != null; rng.randomize(); if OS.get_cmdline_user_args().has("--test"): rng.seed = 11
 	for n in w.zone.nodes: nodes.append(Vector3(n[0], 0, n[1])); star.add_point(nodes.size() - 1, nodes[-1])
@@ -19,8 +22,8 @@ func setup(w: World, p: People) -> void:
 		elif not at_node.has(b): at_node[b] = []
 	var pm := PlaneMesh.new(); var bm := ShaderMaterial.new(); bm.shader = load("res://shaders/blob.gdshader"); pm.material = bm; pm.size = Vector2.ONE; blobs = pool(pm, 60)
 	for k in TYPES:
-		var l := [pool(w.kit[k + "_body"][0] if k in ["car", "auto"] else w.kit[k][0], 10), pool(w.kit[k][1 if w.kit[k].size() > 1 else 0], 30)]
-		if k in ["car", "auto"]: l.append(pool(w.kit[k + "_wheel"][0], 40))
+		var l := [pool(w.kit[k + "_body"][0] if w.kit.has(k + "_body") else w.kit[k][0], 10), pool(w.kit[k][1 if w.kit[k].size() > 1 else 0], 30)]
+		if w.kit.has(k + "_wheel"): l.append(pool(w.kit[k + "_wheel"][0], 40))
 		mm[k] = l
 func pool(m: Mesh, n: int) -> MultiMesh:
 	var x := MultiMesh.new(); x.transform_format = MultiMesh.TRANSFORM_3D; x.use_colors = true; x.use_custom_data = true; x.mesh = m; x.instance_count = n; x.visible_instance_count = 0; var i := MultiMeshInstance3D.new(); i.multimesh = x; i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; i.custom_aabb = AABB(Vector3(-600, -5, -600), Vector3(1200, 40, 1200)); add_child(i); return x
@@ -28,12 +31,13 @@ func point(e: Dictionary, s: float, dir: int, off: float) -> Vector3:
 	var t := clampf(s, 0.0, e.len); if dir < 0: t = e.len - t
 	var l: PackedFloat32Array = e.l; var i := clampi(l.bsearch(t) - 1, 0, l.size() - 2); var a: Vector3 = e.p[i]; var b: Vector3 = e.p[i + 1]; var d := (b - a).normalized() * dir; var o := a.lerp(b, (t - l[i]) / maxf(l[i + 1] - l[i], 0.01)) + Vector3(d.z, 0, -d.x) * off; if dipped: o.y = world.low(o)
 	return o
-func lane(e: Dictionary, k: String) -> float: return (rng.randf_range(-0.2, 0.25) * e.w if e.ow else e.w * (0.24 if k in ["car", "auto"] else rng.randf_range(0.24, 0.36)))
+var bus_share := 0.16
+func lane(e: Dictionary, k: String) -> float: return (rng.randf_range(-0.2, 0.25) * e.w if e.ow else e.w * (0.24 if k in ["car", "auto"] or k in BIG else rng.randf_range(0.24, 0.36)))
 func next(a: Dictionary, walk := false) -> void:
 	var e: Dictionary = edges[a.e]; var n: int = e.b if a.dir > 0 else e.a; var o: Array = at_node.get(n, []); var best := []; var h: Vector3 = (point(e, e.len, a.dir, 0) - point(e, e.len - 3.0, a.dir, 0)).normalized()
 	for q in o:
 		var f: Dictionary = edges[q[0]]; if q[0] == a.e and o.size() > 1: continue
-		if not walk and f.w < 3.5 and a.k == "car": continue
+		if not walk and (f.w < 3.5 and a.k == "car" or a.k in BIG and not f.major): continue
 		var g: Vector3 = (point(f, 3.0, q[1], 0) - point(f, 0, q[1], 0)).normalized(); var s := (1.2 + h.dot(g)) * (2.0 if f.major else 1.0) * (1.6 if f.ring else 1.0) * rng.randf_range(0.3, 1.0); best.append([s, q])
 	if best.is_empty(): a.e_next = [a.e, -a.dir] if not e.ow else []; return
 	best.sort_custom(func(x, y): return x[0] > y[0]); a.e_next = best[0][1]
@@ -46,13 +50,14 @@ func spawn(list: Array, walk: bool, first: bool) -> void:
 			a.pos = point(e, s, dir, a.off); q.clip = "walk"; if rng.randf() < 0.16: a.stand = 1e9; q.clip = ["idle", "phone", "talk"][rng.randi() % 3]; q.yaw = rng.randf() * TAU
 			list.append(a); return
 		var k: String = ["car", "auto", "bike", "scooter", "bike", "scooter"][rng.randi() % 6]; if e.w < 3.8 and k == "car": k = "scooter"
+		if e.major and e.w >= 6.0 and e.len > 24.0 and d > 30.0 and rng.randf() < bus_share: k = BIG[rng.randi() % 2]
 		var f := point(e, s, dir, lane(e, k)); var ok := true
-		for c in cars: if c.f.distance_to(f) < 7.0: ok = false
+		for c in cars: if c.f.distance_to(f) < (14.0 if k in BIG or c.k in BIG else 7.0): ok = false
 		if not ok: continue
-		var h := (point(e, s + 1.0, dir, 0) - point(e, s, dir, 0)).normalized(); var col: Color = [Color("e6b30f"), Color("e6b30f"), Color("2c7a3c")][rng.randi() % 3] if k == "auto" else Color(["e8e8e4", "d8d8d6", "7c1717", "18365f", "8a8f94", "3a3d42", "1b1b1d"][rng.randi() % 7])
+		var h := (point(e, s + 1.0, dir, 0) - point(e, s, dir, 0)).normalized(); var col: Color = [Color("e6b30f"), Color("e6b30f"), Color("2c7a3c")][rng.randi() % 3] if k == "auto" else Color(["b3272d", "1f5a8c", "1d7a4a", "c9671b", "6a2c70", "20808a"][rng.randi() % 6]) if k in BIG else Color(["e8e8e4", "d8d8d6", "7c1717", "18365f", "8a8f94", "3a3d42", "1b1b1d"][rng.randi() % 7])
 		var c := {"k": k, "e": i, "dir": dir, "s": s, "off": lane(e, k), "f": f, "r": f - h * TYPES[k][0], "v": 3.0, "top": TYPES[k][2] * rng.randf_range(0.75, 1.1), "col": col, "stuck": 0.0, "free": 0.0, "spin": 0.0, "lean": 0.0, "e_next": null, "var": rng.randi() % 8, "h": h, "riders": []}
-		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 2; b.collision_mask = 0; var sh := BoxShape3D.new(); sh.size = Vector3(TYPES[k][1], 1.3, 3.5 if k == "car" else (2.5 if k == "auto" else 1.8)); var cs := CollisionShape3D.new(); cs.shape = sh; cs.position.y = 0.95; b.add_child(cs); add_child(b); c.body = b
-		if k != "car":
+		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 2; b.collision_mask = 0; var sh := BoxShape3D.new(); sh.size = Vector3(TYPES[k][1], 1.3 if not k in BIG else 2.4, 9.8 if k == "bus" else 6.9 if k == "minibus" else 3.5 if k == "car" else (2.5 if k == "auto" else 1.8)); var cs := CollisionShape3D.new(); cs.shape = sh; cs.position.y = 0.95 if not k in BIG else 1.6; b.add_child(cs); add_child(b); c.body = b
+		if k != "car" and not k in BIG:
 			var q := people.add(["budhru", "chacha", "bhaiya", "sukwaro", "didi"][rng.randi() % (5 if k == "scooter" else 3)], rng); q.clip = {"auto": "auto", "bike": "moto", "scooter": "scoot"}[k]; q.old = q.clip; q.use_basis = true; q.lodmin = 1; q.helm = rng.randi() % 6 if rng.randf() < 0.65 else -1; c.riders.append([q, Ride.KIND[k].seat[2], 0.0])
 			if rng.randf() < 0.45: var r := people.add(["sukwaro", "didi", "chhotu", "dada"][rng.randi() % 4], rng); r.clip = "sit" if k == "auto" else "pillion"; r.old = r.clip; r.use_basis = true; r.lodmin = 1; c.riders.append([r, -0.78 if k == "auto" else Ride.KIND[k].seat[2] - 0.42, 0.20 if k == "auto" else 0.0])
 		list.append(c); return
@@ -81,9 +86,9 @@ func drive(c: Dictionary, dt: float) -> void:
 	if c.free <= 0.0:
 		for o in cars:
 			if o == c: continue
-			var v: Vector3 = o.f.lerp(o.r, 0.5) - c.f; var al: float = v.dot(c.h); if al < -0.3 or al > 16.0: continue
-			if absf(v.dot(Vector3(c.h.z, 0, -c.h.x))) < half + TYPES[o.k][1] * 0.5 + 0.35 and (c.h.dot(o.h) > -0.4 or al < 5.0): room = minf(room, al - TYPES[o.k][0] * 0.5 - 1.2)
-	var vm: Vector3 = me - c.f; var am: float = vm.dot(c.h); if am > -0.5 and am < 18.0 and absf(vm.dot(Vector3(c.h.z, 0, -c.h.x))) < half + me_r * 0.6 + 0.4: room = minf(room, am - me_r - 1.0)
+			var v: Vector3 = o.f.lerp(o.r, 0.5) - c.f; var al: float = v.dot(c.h); if al < -0.3 or al > (16.0 if not c.k in BIG else 24.0): continue
+			if absf(v.dot(Vector3(c.h.z, 0, -c.h.x))) < half + TYPES[o.k][1] * 0.5 + 0.35 and (c.h.dot(o.h) > -0.4 or al < 5.0): room = minf(room, al - TYPES[o.k][0] * 0.5 - 1.2 - NOSE.get(o.k, 0.0) * 0.5 - NOSE.get(c.k, 0.0) * 0.45)
+	var vm: Vector3 = me - c.f; var am: float = vm.dot(c.h); if am > -0.5 and am < 18.0 and absf(vm.dot(Vector3(c.h.z, 0, -c.h.x))) < half + me_r * 0.6 + 0.4: room = minf(room, am - me_r - 1.0 - NOSE.get(c.k, 0.0) * 0.45)
 	if room < 30.0: want = minf(want, maxf(0.0, room * 0.75))
 	c.v = move_toward(c.v, want, dt * (2.4 if want > c.v else 7.0)); c.stuck = c.stuck + dt if c.v < 0.3 else 0.0; c.free -= dt; if c.stuck > 5.0 + c.var: c.free = 2.5; c.stuck = 0.0
 	c.s += c.v * dt
@@ -93,7 +98,7 @@ func drive(c: Dictionary, dt: float) -> void:
 		c.s -= e.len; c.e = c.e_next[0]; c.dir = c.e_next[1]; c.e_next = null; c.off = lane(edges[c.e], c.k)
 	var tgt := point(edges[c.e], c.s, c.dir, c.off); var gap: float = tgt.distance_to(c.f); c.f = c.f.move_toward(tgt, (c.v * 1.0 + gap * 1.6) * dt if gap > 0.02 else 1.0)
 	var old: Vector3 = c.h; var d: Vector3 = c.f - c.r; if d.length() > 0.01: c.h = d.normalized(); c.r = c.f - c.h * TYPES[c.k][0]
-	var y := old.signed_angle_to(c.h, Vector3.UP) / maxf(dt, 0.001); c.lean = lerpf(c.lean, clampf(-y * c.v / 9.8, -0.45, 0.45) if c.k in ["bike", "scooter"] else 0.0, 0.12); c.spin += c.v / Ride.KIND[c.k].r * dt; c.body.global_transform = Transform3D(Basis(Vector3.UP, atan2(c.h.x, c.h.z)), c.f - c.h * TYPES[c.k][3])
+	var y := old.signed_angle_to(c.h, Vector3.UP) / maxf(dt, 0.001); c.lean = lerpf(c.lean, clampf(-y * c.v / 9.8, -0.45, 0.45) if c.k in ["bike", "scooter"] else 0.0, 0.12); c.spin += c.v / (WHEEL[c.k][0] if c.k in BIG else Ride.KIND[c.k].r) * dt; c.body.global_transform = Transform3D(Basis(Vector3.UP, atan2(c.h.x, c.h.z)), c.f - c.h * TYPES[c.k][3])
 func stroll(a: Dictionary, dt: float) -> void:
 	var q: People.Person = a.q; var e: Dictionary = edges[a.e]
 	var away: Vector3 = a.pos - me; away.y = 0; var dm := away.length(); var danger := me_v.length() > 2.5 and dm < 2.2 + me_v.length() * 0.55 and me_v.normalized().dot(-away.normalized()) < -0.75
@@ -137,7 +142,8 @@ func draw(cam: Vector3) -> void:
 			var t := Transform3D(Basis(Vector3.UP, atan2(c.h.x, c.h.z)) * Basis(Vector3.RIGHT, -asin(clampf(c.h.y, -0.5, 0.5))) * Basis(Vector3(0, 0, 1), c.lean), c.f - c.h * TYPES[k][3]); var l: int = 0 if cam.distance_to(c.f) < near else 1; if n[l] >= ms[l].instance_count: continue
 			ms[l].set_instance_transform(n[l], t); ms[l].set_instance_color(n[l], c.col); ms[l].set_instance_custom_data(n[l], Color(c.var, 0.3, 0, 0)); n[l] += 1
 			if l == 0 and ms.size() > 2:
-				for w in Ride.KIND[k].w: if n[2] < 40: ms[2].set_instance_transform(n[2], t * Transform3D(Basis(Vector3.RIGHT, c.spin) * Basis(Vector3.UP, 0.0 if w[0] <= 0 else PI), Vector3(w[0], Ride.KIND[k].r, w[1]))); ms[2].set_instance_color(n[2], Color.WHITE); n[2] += 1
+				var wr: float = WHEEL[k][0] if k in BIG else Ride.KIND[k].r
+				for w in (WHEEL[k][1] if k in BIG else Ride.KIND[k].w): if n[2] < 40: ms[2].set_instance_transform(n[2], t * Transform3D(Basis(Vector3.RIGHT, c.spin) * Basis(Vector3.UP, 0.0 if w[0] <= 0 else PI), Vector3(w[0], wr, w[1]))); ms[2].set_instance_color(n[2], Color.WHITE); n[2] += 1
 			for r in c.riders: r[0].basis = t.basis; r[0].pos = t * Vector3(0, r[2], r[1]); r[0].shown = cam.distance_to(c.f) < 90.0
 		for l in ms.size(): ms[l].visible_instance_count = n[l]
 ## closest road and how far along it: [edge index, metres from its start, distance]

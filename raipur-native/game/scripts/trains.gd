@@ -2,7 +2,7 @@ class_name Trains extends Node3D
 ## The railway: trains that come in, stand at the platform and leave, people who wait, the clock on the station's front.
 const CAR := {"loco_wap": [19.6, 5.6, 0], "loco_wag": [19.6, 5.6, 0], "coach_red": [23.5, 7.4, 0], "coach_blue": [23.5, 7.4, 0], "wagon": [10.7, 3.1, 0]}      # length, half distance of the bogies
 const SETS := [["loco_wap", "coach_red", 11], ["loco_wap", "coach_blue", 12], ["loco_wag", "wagon", 26], ["loco_wap", "coach_red", 9]]
-var world: World; var people: People; var sound: Sound; var rail: Dictionary; var ways: Array = []; var trains: Array = []; var mm := {}; var crowd: Array = []; var rng := RandomNumberGenerator.new(); var hands: Array = []; var said := 0.0; var rumble: AudioStreamPlayer; var t := 0.0; var pitch := 1.0
+var world: World; var people: People; var sound: Sound; var rail: Dictionary; var ways: Array = []; var trains: Array = []; var mm := {}; var rng := RandomNumberGenerator.new(); var hands: Array = []; var said := 0.0; var rumble: AudioStreamPlayer; var t := 0.0; var pitch := 1.0
 func setup(w: World, p: People, s: Sound) -> void:
 	world = w; people = p; sound = s; rail = w.zone.rail; rng.seed = 5
 	for q in rail.ways:
@@ -64,22 +64,9 @@ func step(dt: float, me: Vector3) -> void:
 			var d := minf(near(w, q, me), 400.0); loud = maxf(loud, lerpf(-2.0, -46.0, clampf(d / 160.0, 0, 1)) + linear_to_db(clampf(q.v / 12.0, 0.15, 1.0))); pitch = clampf(0.55 + q.v / 26.0, 0.55, 1.25)
 	if rumble: rumble.volume_db = lerpf(rumble.volume_db, loud, 0.1); rumble.pitch_scale = pitch
 	var sec := World.india(); hands[0].rotation = Vector3(0, rail.clock[3], 0); hands[1].rotation = hands[0].rotation; hands[0].rotate_object_local(Vector3.BACK, -TAU * fposmod(sec / 43200.0, 1.0)); hands[1].rotate_object_local(Vector3.BACK, -TAU * fposmod(sec / 3600.0, 1.0))
-	crowds(me)
 func near(w: Dictionary, q: Dictionary, me: Vector3) -> float: var o: float = w.c.get_closest_offset(me); o = o if q.dir > 0 else w.len - o; return me.distance_to(at(w, clampf(o, maxf(0.0, q.s - q.l), minf(w.len, q.s)), q.dir))
 func horn(me: Vector3, p: Vector3) -> void: var d := me.distance_to(p); if sound and d < 500.0: sound.play("trainhorn", lerpf(-5.0, -30.0, d / 500.0))
 func call_out(me: Vector3) -> void: var d := me.distance_to(Vector3(rail.clock[0], 0, rail.clock[1])); said = 30.0; if sound and d < 220.0: sound.play("dingdong", lerpf(-7.0, -30.0, d / 220.0))
-## people who wait on the platforms and in the hall, only round the player
-func crowds(me: Vector3) -> void:
-	var most: int = Q.q.people * 2
-	for i in range(crowd.size() - 1, -1, -1):
-		if crowd[i][0].distance_to(me) > 62.0: people.all.erase(crowd[i][1]); rail.crowd[crowd[i][2]].resize(3); crowd.remove_at(i)
-	if crowd.size() >= most: return
-	for _k in 12:
-		var i: int = rng.randi() % rail.crowd.size(); var c: Array = rail.crowd[i]
-		if c.size() > 3: continue
-		var p := Vector3(c[0], 0.15, c[1]); var d := p.distance_to(me)
-		if d > 55.0 or t > 3.0 and d < 26.0: continue
-		var q = people.add(people.info.people.keys()[rng.randi() % 8], rng); q.pos = p; q.yaw = c[2]; q.clip = ["idle", "idle", "phone", "talk"][rng.randi() % 4]; q.old = q.clip; c.append(1); crowd.append([p, q, i]); if crowd.size() >= most: return
 func draw(cam: Vector3) -> void:
 	var n := {}; var nd: float = Q.q.near * 0.9; for k in mm: n[k] = [0, 0]
 	for q in trains:

@@ -17,6 +17,6 @@ Zone centre: 21.1874384 N, 81.3388015 E. In the game: x 0, z 0. The zone is 1,04
 **In the game.**
 - Houses are low and pale, with trees and open ground between them. Shops stand only at the Civic Centre and in a market area in the south.
 - The globe is lit at night.
-- A blue light on Central Avenue in the east leads to DD Nagar in Raipur.
+- A blue light on Central Avenue in the east leads to DD Nagar in Raipur, one in the west to Durg.
 
 Files: `tools/zones.json` (zone, `township`, `plazas`), `tools/kit_steel.py` (globe), `game/data/bhilai/` (result).

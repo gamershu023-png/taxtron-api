@@ -251,7 +251,7 @@ def RAIL2():
             for _ in range(6): sm[1:-1] = (sm[:-2] + 2 * sm[1:-1] + sm[2:]) / 4
             w = LineString(sm); at = float(np.array(x.coords[0]) @ nx); pl = allp.distance(x) < 2.8; seen.append(round(at, 1)); TRAINS.append(dict(p=[round(float(v), 2) for c_ in w.simplify(.02).coords for v in c_], stop=round(w.project(x), 1), plat=int(pl)))
     print('train ways', len(TRAINS), sorted(seen), [t_['plat'] for t_ in TRAINS]); print('platforms', [round(p.area) for p in PLATS], 'boards', nboard, 'crowd', len(CROWD), 'wall', nw, 'station', round(L, 1), 'bays', nb, 'lifts', len(towers))
-    RAILOUT.update(ways=TRAINS, crowd=CROWD, y=RAILY)
+    RAILOUT.update(ways=TRAINS, y=RAILY)
     for a in RL.get('parked', []):                                               # coaches that stand on a siding
         l = min(TRACKS, key=lambda l: l.distance(Point(a['at']))); s0 = l.project(Point(a['at']))
         for k in range(a['n']):

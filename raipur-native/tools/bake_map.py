@@ -73,6 +73,7 @@ if CITY: # where main roads meet the crossing stays open
 median = unary_union([p for p in polys(gap.buffer(-.25).buffer(.25)) if p.area > (14 if CITY else 6)])
 island = O.buffer(ring['island'], 64)
 asphalt = asphalt.difference(median).difference(island)
+if 'bus' in Z: exec(compile((HERE / 'bake_bus.py').read_text(), 'bake_bus.py', 'exec')); BUS0()
 if 'rail' in Z: exec(compile((HERE / 'bake_rail.py').read_text(), 'bake_rail.py', 'exec')); RAILKEEP = RAIL1(); median = median.difference(Point(DIP[:2]).buffer(DIP[3]))   # tracks, platforms, station
 water = unary_union([p for r in table('water') for p in polys(loc(r['geometry'])) if p.intersects(WIDE)] or [Polygon()]).difference(asphalt.buffer(1.2)).intersection(WIDE)
 water = unary_union(polys(water.buffer(-2).buffer(2), 200) or [Polygon()])
@@ -102,6 +103,7 @@ for i, h in enumerate(houses):
     h['g'] = shapely.geometry.polygon.orient(Polygon(c.exterior), 1) if not c.is_empty else c
 houses = [h for h in houses if h['g'].area > 10 and h['g'].centroid.within(WIDE)]
 exec(compile((HERE / 'bake_temple.py').read_text(), 'bake_temple.py', 'exec')); TEMPLE1()
+if 'bus' in Z: BUS1()
 tree = STRtree([h['g'] for h in houses]); SOLID = unary_union([h['g'] for h in houses] + [t[0] for t in TEMPLES]); shapely.prepare(SOLID)
 mainedge = unary_union([r['g'] for r in ground if r['major']]); shapely.prepare(mainedge)
 alledge = unary_union([r['g'] for r in ground]); shapely.prepare(asphalt)
@@ -229,7 +231,7 @@ for hi, h in enumerate(houses):
                 put(kind, *u, plinth, yaw, col=np.clip(hx(R.choice(['d8d2c4', 'c9dcd6', 'e6d9b8', 'd9c3b0'])), 0, 1), v=R.randrange(8)); stat['shops'] += 1
                 sg = None; W = shapely.Point(u)
                 for s in real:
-                    if not s['used'] and 'board' not in s and math.dist(s['at'], u) < 34: sg = s; s['used'] = True; s['x'], s['z'] = [round(float(t), 1) for t in u + o * 2]; break
+                    if not s['used'] and 'at' in s and 'board' not in s and math.dist(s['at'], u) < 34: sg = s; s['used'] = True; s['x'], s['z'] = [round(float(t), 1) for t in u + o * 2]; break
                 put('sign', *(u + o * .13), plinth + 3.0, yaw, v=NS + real.index(sg) if sg else R.randrange(NS))
                 if R.random() < .5: put('awning', *(u + o * .1), plinth + 2.72, yaw, (1, 1, R.uniform(.8, 1.25)), hx(R.choice(['2f6f9f', 'c24a2e', '2f7d4f', 'd8a02f', 'd7d2c6', '7a3f6d'])), R.randrange(2))
                 if R.random() < .5:
@@ -427,6 +429,7 @@ def wire(p0, p1, sag):
     n = 7; wires.append([(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - sag * 4 * t * (1 - t), p0[2] + (p1[2] - p0[2]) * t) for t in np.linspace(0, 1, n)])
 wires = []
 if 'rail' in Z: RAIL2()
+if 'bus' in Z: BUS2()
 if TEMPLES or TANKS: TEMPLE2()
 def along(g, step, start=0):
     s = start
@@ -598,7 +601,7 @@ with open(OUT / 'items.bin', 'wb') as f:
 with open(OUT / 'wires.bin', 'wb') as f:
     f.write(struct.pack('<2I', len(wires), 7)); f.write(np.array(wires, '<f4').tobytes())
 ring_ = lambda g: [[round(v, 1) for c_ in p.simplify(.4).exterior.coords for v in c_] for p in polys(g, 4)]
-(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(water), green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), lake=globals().get('LAKE'), rail=globals().get('RAILOUT'), dip=globals().get('DIP'), signals=globals().get('SIGNALS', []),
+(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(water), green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), lake=globals().get('LAKE'), rail=globals().get('RAILOUT'), crowd=globals().get('CROWD', []), dip=globals().get('DIP'), signals=globals().get('SIGNALS', []),
     houses=[[round(v, 1) for c_ in h['g'].exterior.coords[:-1] for v in c_] for h in houses], tops=[round(h['top'], 1) for h in houses], shops=[int(h['shop']) for h in houses],
     places=[dict(n=s['en'], hi=s.get('hi', ''), x=s['x'], z=s['z']) for s in real if s['used'] and 'x' in s] + Z['places'], credit='Map data (c) OpenStreetMap contributors, Microsoft, Google Open Buildings, Overture Maps Foundation (ODbL)'), ensure_ascii=False, separators=(',', ':')))
 print('houses', len(houses), stat, 'wires', len(wires), 'poles', len(poles), 'nodes', len(nodes), 'edges', len(edges_), 'median', round(median.area), 'foot', round(foot.area), 'water', round(water.area), 'real signs', [s['en'] for s in real if s['used']])

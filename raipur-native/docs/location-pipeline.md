@@ -46,3 +46,12 @@ Place and plot are map data (names from OpenStreetMap and Overture places; where
 - `plazas`: polygons that are paved for walking, such as a market centre.
 - `memorial: "globe"`: the globe from `kit_steel.py` with a garden on the island. `tools/globe.txt` is its land mask, drawn from Natural Earth (public domain).
 - `game.flood`: lights at a monument at night, `[x, y, z, range, strength]`.
+
+## Places with a bus stand
+
+A zone with a `bus` block runs `bake_bus.py`. The outline (`bus_station`), its lanes and the plots come from the map.
+
+- `halls`: middle points of the mapped buildings that become open halls. `front`: numbers of the halls that look at the main road on one side; no buses stand there.
+- Buses fill the bays beside the halls and keep the mapped lanes free. Signs with `town` in `signs.json` are the names on the buses.
+- `zone.json` then holds `crowd`, the spots where people wait (`crowd.gd`; the railway station uses the same).
+- `--buses=1` in a test drive turns most of the traffic on main roads into buses.

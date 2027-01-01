@@ -1,6 +1,6 @@
 # Chhattisgarh Grind: Raipuriha, native Android game
 
-A from-scratch Android game in Godot 4.8 (no browser inside). Six places so far, each 1.04 x 1.04 km on real OpenStreetMap roads: DD Nagar around Gol Chowk, Jaistambh Chowk with Malviya Road, Ghadi Chowk with Shastri Chowk, Telibandha Talab with its promenade, Raipur railway station with moving trains, and Globe Chowk in Bhilai with the steel town around it. A blue light on the main road (or the pause menu) leads from one to the other. The browser game in `raipur-game/` and its Android wrapper are separate; nothing here changes them.
+A from-scratch Android game in Godot 4.8 (no browser inside). Seven places so far, each 1.04 x 1.04 km on real OpenStreetMap roads: DD Nagar around Gol Chowk, Jaistambh Chowk with Malviya Road, Ghadi Chowk with Shastri Chowk, Telibandha Talab with its promenade, Raipur railway station with moving trains, Globe Chowk in Bhilai with the steel town around it, and Durg with its bus stand, Station Road and Indira Market. A blue light on the main road (or the pause menu) leads from one to the other. The browser game in `raipur-game/` and its Android wrapper are separate; nothing here changes them.
 
 | Folder | What |
 |---|---|

@@ -1579,6 +1579,156 @@
 "bg": "#d9731a",
 "fg": "#fff8e0"
 }
+],
+"durg": [
+{
+"en": "Durg Bus Stand",
+"hi": "दुर्ग बस स्टैंड",
+"at": [
+57,
+300
+],
+"bg": "#123a7a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Indira Market",
+"hi": "इंदिरा मार्केट",
+"at": [
+-60,
+-110
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8",
+"board": 1
+},
+{
+"en": "Station Road",
+"hi": "स्टेशन रोड",
+"at": [
+90,
+-330
+],
+"bg": "#1f5b3a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Janta Saree Center",
+"hi": "जनता साड़ी सेंटर",
+"at": [
+-180,
+39
+],
+"bg": "#a61c4b",
+"fg": "#fff3d6"
+},
+{
+"en": "Panna Sweets And Bakers",
+"hi": "पन्ना स्वीट्स",
+"at": [
+-184,
+75
+],
+"bg": "#c8371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Jain Sales",
+"hi": "जैन सेल्स",
+"at": [
+-204,
+98
+],
+"bg": "#16407f",
+"fg": "#ffffff"
+},
+{
+"en": "Alok Dharmik Pustak Bhandar",
+"hi": "आलोक धार्मिक पुस्तक भंडार",
+"at": [
+-162,
+143
+],
+"bg": "#d9731a",
+"fg": "#fff8e0"
+},
+{
+"en": "Brite Furniture",
+"hi": "ब्राइट फर्नीचर",
+"at": [
+43,
+-242
+],
+"bg": "#5a2f1b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Madhuban NX",
+"hi": "मधुबन",
+"at": [
+22,
+-206
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+},
+{
+"en": "Bd Medicose",
+"hi": "मेडिकोज़",
+"at": [
+50,
+334
+],
+"bg": "#ffffff",
+"fg": "#c01818"
+},
+{
+"en": "Navkar Home Appliances",
+"hi": "नवकार होम अप्लायंसेज़",
+"at": [
+3,
+246
+],
+"bg": "#f2c21a",
+"fg": "#16254d"
+},
+{
+"en": "Raipur",
+"hi": "रायपुर",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Bhilai",
+"hi": "भिलाई",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Rajnandgaon",
+"hi": "राजनांदगांव",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Balod",
+"hi": "बालोद",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+},
+{
+"en": "Bemetara",
+"hi": "बेमेतरा",
+"bg": "#f2c230",
+"fg": "#1a1a1a",
+"town": 1
+}
 ]
 }
 }
