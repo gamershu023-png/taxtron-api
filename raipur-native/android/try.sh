@@ -34,7 +34,7 @@ adb shell input swipe $((long - 102)) 598 $((long - 102)) 598 25000 & sleep 14; 
 adb shell input swipe 380 600 380 600 9000 & sleep 6; shot steer; wait $!; sleep 6
 grep -qE "now: turn -?(0\.[3-9]|1)" "$out/game.txt" || { echo "The steering button did nothing"; exit 1; }
 if [ $api = 36 ]; then      # pause, settings, ways to drive, twice on: tilting the phone. Then out again with the back button
-  until_says "now: page" tap $((long - 48)) 40; for y in 640 170 170 170; do until_says "now: page" tap 275 $y; done; sleep 3; shot controls
+  until_says "now: page" tap $((long - 48)) 40; for y in 438 170 170 170; do until_says "now: page" tap 275 $y; done; sleep 3; shot controls
   for _ in 1 2; do until_says "now: page" keyevent 4; done; until_says "now: playing" keyevent 4; sleep 3; shot back
   for a in "9.2:3.35:0 right" "9.2:-3.35:0 left"; do set -- $a; adb emu sensor set acceleration "$1" || true; sleep 2; adb shell input swipe $((long - 102)) 598 $((long - 102)) 598 12000 & sleep 9; shot "tilt-$2"; wait $!; sleep 3; echo "tilted to the $2: $(grep "now: turn" "$out/game.txt" | tail -1)"; done
   adb emu sensor set acceleration 9.81:0:0 || true
@@ -45,7 +45,7 @@ for v in "${places[@]}"; do
   set -- $v; n=$(count "loaded in")
   for try in 1 2; do      # without a graphics card the first pictures of a place take long, and a tap during that time is lost
     [ "$(count "loaded in")" -gt "$n" ] && break
-    adb shell input tap $((long - 48)) 40; sleep 6; adb shell input tap 275 372; sleep 5; adb shell input tap 275 "$2"; sleep 5; shot "$1-list"; adb shell input tap 275 215
+    adb shell input tap $((long - 48)) 40; sleep 6; adb shell input tap 275 305; sleep 5; adb shell input tap 275 "$2"; sleep 5; shot "$1-list"; adb shell input tap 275 215
     for _ in $(seq 30); do [ "$(count "loaded in")" -gt "$n" ] && break; sleep 3; done
   done
   [ "$(count "loaded in")" -gt "$n" ] || { echo "$1 did not load"; adb logcat -d | grep -iE "godot|FATAL" | tail -40; exit 1; }
