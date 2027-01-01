@@ -428,7 +428,7 @@ Our own, with the second name छत्तीसगढ़िया सफर bel
 
 ## Airports
 
-- `src/airport.js`: Raipur, Bilaspur, Jagdalpur and Ambikapur. Runways, aprons and taxiways follow open map data (Overture); a runway may be shorter in that data than it is said to be. The plane, the tower, the halls, the parked aircraft and the flight itself are imagined, and the game says so. No airline is shown.
+- `src/airport.js`: Raipur, Bilaspur, Jagdalpur, Ambikapur and Bhilai (2 January 2027: the real airstrip at Nandini, place id `bhair`; its terminal, hall, tower, planes and flights are imagined, no regular passenger flights are known there, and its owner is not named. For it the map `bhilai` reaches 21.312 north instead of 21.275, and `rdurg` begins there). Runways, aprons and taxiways follow open map data (Overture); a runway may be shorter in that data than it is said to be. The plane, the tower, the halls, the parked aircraft and the flight itself are imagined, and the game says so. No airline is shown.
 - "Fly from an airport" in the menu brings the player to the airport of the map, or of the nearest map that has one. Flights to the other three airports go through `travel(k, 'air')`; `sessionStorage.air` holds the vehicle, time of day and camera, and the plane lands on the next map. "Fly it myself" is free flying: gas is up, brake is down. It cannot crash, turns round before the edge of the map and lands by itself on the button.
 - `airfield()` clears houses, trees and fields from the runway (`W.open`). In the air `seeFar()` lets the eye go further.
 
