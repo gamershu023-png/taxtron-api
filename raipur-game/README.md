@@ -472,3 +472,13 @@ Natural places added with it: Damau Dhara, Kari and Dangari waterfalls, the Croc
 ## Words on buttons
 
 Buttons and menu controls are in English first, with a small Chhattisgarhi line under it where there is room (asked for on 27 December 2026). Names of places, signs, what people say, temple words and the game's name stay in Chhattisgarhi. `mBtn(do, value, chhattisgarhi, english)` in `main.js` puts the two in that order.
+
+## Touch controls of the app
+
+The Android app (`?app=1`; for tests also `?touch&pad`) has its own controls, `src/pad.js`. The website keeps the pad and the buttons of `index.html`.
+
+- Driving: the left thumb may land anywhere on the left side and slides to steer. The middle follows the thumb, so turning back works at once. Or two arrow buttons (menu, Controls).
+- On foot: the same place is a stick. The hero walks where it points, seen from the camera, and runs when it is pushed right out. The camera turns in slowly.
+- Right thumb: large brake and gas next to each other, the thumb may roll from one to the other. "Gas stays on": one tap on gas keeps the vehicle going until the brake.
+- Saved as `steer`, `sens`, `gasstay`. Keyboard and gamepad still work.
+- Test with real touches: `pad.cjs` (and `padx.cjs` for boat, tractor, home) in the tools folder.
