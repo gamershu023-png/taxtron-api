@@ -12,11 +12,12 @@ sleep 5; kill -0 $! || { cat "$out/emulator.txt"; exit 1; }
 timeout 180 adb wait-for-device; timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
 adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm size 720x1600; adb shell wm density 280
 shot() { timeout 60 adb exec-out screencap -p > "$out/$1.png" || true; }
+sleep 25      # the new screen size reaches every app first: an activity that is rebuilt in its first second makes the engine quit
 adb install -r "$apk"; adb logcat -c
 timeout 90 adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 || true
 sleep 15; shot open-15
 for _ in $(seq 50); do adb logcat -d | grep -q "loaded in" && break; sleep 4; done     # an emulator without a graphics card can take minutes
-adb logcat -d | grep -q "loaded in" || { echo "The game did not finish loading"; adb logcat -d | grep -iE "godot|FATAL" | tail -60; exit 1; }
+adb logcat -d | grep -q "loaded in" || { echo "The game did not finish loading"; adb logcat -d | grep -iE "godot|FATAL|config changes|relaunch" | tail -60; exit 1; }
 sleep 15; shot open-40
 # 1600 x 720 on the screen = 1600 x 720 in the game: the first menu button, then sit down and drive
 adb shell input tap 250 290; sleep 15; shot play
