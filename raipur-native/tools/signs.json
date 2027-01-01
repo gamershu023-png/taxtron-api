@@ -3211,6 +3211,61 @@
 "bg": "#0f6b66",
 "fg": "#ffffff"
 }
+],
+"shivnath": [
+{
+"en": "Shivnath River",
+"hi": "शिवनाथ नदी",
+"at": [
+-150,
+20
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Shaheed Baba Deep Singh Ji Gurudwara",
+"hi": "शहीद बाबा दीप सिंह जी गुरुद्वारा",
+"at": [
+92,
+110
+],
+"bg": "#123a7a",
+"fg": "#ffcf33",
+"board": 1
+},
+{
+"en": "Solanki Krishi Farm",
+"hi": "सोलंकी कृषि फार्म",
+"at": [
+-254,
+-87
+],
+"bg": "#1f7a3a",
+"fg": "#fff6c2",
+"board": 1
+},
+{
+"en": "Arun Agriculture",
+"hi": "अरुण एग्रीकल्चर",
+"at": [
+-302,
+-53
+],
+"bg": "#c8371b",
+"fg": "#fff1b8"
+},
+{
+"en": "Marry Gold Marriage Resort",
+"hi": "मैरी गोल्ड मैरिज रिसॉर्ट",
+"at": [
+-290,
+-41
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+}
 ]
 }
 }

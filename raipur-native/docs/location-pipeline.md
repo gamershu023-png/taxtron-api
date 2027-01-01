@@ -47,6 +47,12 @@ A zone with a `fly` list runs `bake_fly.py`. Course, ends and which bridge lies 
 
 `bazaar`: `[[x, z, radius]...]`. `bake_bazaar.py` sets rows of small shops along the mapped lanes where the map has no outlines, with carts, stalls, people and paper flags.
 
+`fields`: `{turn, size, keep}`. `bake_fields.py` divides open land at the edge of a town into plots with low earth banks, crops, straw stacks, tube wells and trees. The map has no plots, so these are our own. Crops are drawn only near by (class `f` in `world.gd`); far fields keep their colour.
+
+Small options for odd roads: `shift` leads a road a little aside where two lines run closer than their widths, `join` ties a loose end to another road, `close` (default 5 m) sets how wide a gap between main roads is paved over, `corners` keeps things off the corners of narrow lanes.
+
+**After every bake run `godot --headless --path game --import`**, or the old light and road pictures are drawn.
+
 ## Temples, water tanks, ghats
 
 `zones.json` can name buildings that must not look like houses. `bake_temple.py` takes them out of the row of houses and builds them on the same plot, with the front towards the nearest road.

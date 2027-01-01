@@ -41,7 +41,21 @@ RING = 'ring' in Z; CITY = not RING or 'memorial' in Z; ring = Z.get('ring', dic
 major = [LineString(l) for l in Z['major']]
 roads = []
 if 'fly' in Z: exec(compile((HERE / 'bake_fly.py').read_text(), 'bake_fly.py', 'exec'))             # flyovers one can drive on
-for s in FLY0(table('segment')) if 'fly' in Z else table('segment'):
+def SHIFT(rows): # two roads that run closer together than their widths: one is led a little aside, back on its line at both ends; shift = [[end of an id, dx, dz, from m, to m, metres to change over]...]
+    for i, dx, dz, a, b, t in Z.get('shift', []):
+        s = next(r for r in rows if r['id'].endswith(i)); g = loc(s['geometry']); n = int(g.length / 8); o = []
+        for k in range(n + 1):
+            q = g.interpolate(g.length * k / n); d = g.length * k / n; f = max(0, min(1, (d - a) / t, (b - d) / t)); f = f * f * (3 - 2 * f); o.append((Z['center'][0] + (q.x + dx * f) / KX, Z['center'][1] - (q.y + dz * f) / KZ))
+        s['geometry'] = shapely.to_wkb(LineString(o))
+    return rows
+def JOIN(rows): # closes a small gap of the map: the end of one road is led to a point on another; join = [[end of an id, end of an id, x, z]...]
+    for a, b, x, z in Z['join']:
+        s, t = [next(r for r in rows if r['id'].endswith(i)) for i in (a, b)]; lon, lat = Z['center'][0] + x / KX, Z['center'][1] - z / KZ; g, h = shapely.from_wkb(s['geometry']), shapely.from_wkb(t['geometry']); at = h.project(Point(lon, lat), normalized=True); q = h.interpolate(at, normalized=True); k = 'join' + a + b
+        near_end = Point(g.coords[-1]).distance(q) < Point(g.coords[0]).distance(q); c = list(g.coords); L0 = g.length; g = LineString(c + [q.coords[0]] if near_end else [q.coords[0]] + c); f = L0 / g.length
+        s['geometry'] = shapely.to_wkb(g); s['connectors'] = [dict(connector_id=e['connector_id'], at=e['at'] * f if near_end else 1 - (1 - e['at']) * f) for e in s['connectors']]; s['connectors'] = s['connectors'] + [dict(connector_id=k, at=1.)] if near_end else [dict(connector_id=k, at=0.)] + s['connectors']
+        t['connectors'] = sorted(t['connectors'] + [dict(connector_id=k, at=at)], key=lambda e: e['at'])
+    return rows
+for s in FLY0(table('segment')) if 'fly' in Z else JOIN(SHIFT(table('segment'))) if 'join' in Z else table('segment'):
     if s['subtype'] != 'road' or s['class'] in ('footway', 'cycleway', 'steps', 'path') or 'lake' in Z and s['class'] == 'pedestrian': continue
     g = loc(s['geometry'])
     if not g.intersects(WIDE): continue
@@ -64,7 +78,7 @@ strips = {1: [], 0: []}
 for r in ground:
     if not r['ring']: strips[r['major']].append(r['g'].buffer(r['w'] / 2, cap_style='round'))
 annulus = O.buffer(ring['outer'], 64)
-main = unary_union(strips[1] + [annulus]).buffer(5).buffer(-5)
+main = unary_union(strips[1] + [annulus]).buffer(Z.get('close', 5)).buffer(-Z.get('close', 5))   # close: less where two bridges stand side by side
 lane = unary_union(strips[0]).buffer(1.6).buffer(-1.6)
 asphalt = main.union(lane).buffer(.9).buffer(-.9)
 # the divider between two one-way carriageways
@@ -225,10 +239,11 @@ for hi, h in enumerate(houses):
     if hall: n = min(n, 2) if not CITY else R.choices([2, 3], [3, 2])[0] if big < 1500 else 2
     if known: n = known
     if deckpark: shop, hall = False, True
-    if hi in [int(tree.nearest(Point(q))) for q in Z.get('lake', {}).get('gurudwara', [])]: shop = False; n = 2
+    if hi in [int(tree.nearest(Point(q))) for q in Z.get('lake', {}).get('gurudwara', []) + Z.get('gurudwara', [])]: shop = False; n = 2
     stat['floors'][n] = stat['floors'].get(n, 0) + 1
     bare = (not shop and R.random() < (.07 if not TOWN else .01)); paint = PAINT[R.randrange(len(PAINT))]; paint = np.clip(paint * R.uniform(.9, 1.04), 0, 1); trim = TRIM[R.randrange(len(TRIM))]
     second = paint if R.random() < .6 else np.clip(PAINT[R.randrange(len(PAINT))], 0, 1); lay = 3 if bare else (1 if R.random() < .12 else 0); wc = np.ones(3) if bare else paint
+    if Z.get('gurudwara') and hi in [int(tree.nearest(Point(q))) for q in Z['gurudwara']]: bare = False; lay = 0; paint = second = wc = hx('f3efe4'); trim = hx('e2b04a')
     plinth = .18 if shop else PL; top = plinth + n * FL; par = .95 if R.random() < .85 else .35
     # the front: the long edge that looks at the nearest road
     def score(e):
@@ -308,7 +323,7 @@ for hi, h in enumerate(houses):
         for _ in range(tries if bb else 0):
             p = shapely.Point(R.uniform(bb[0], bb[2]), R.uniform(bb[1], bb[3])).buffer(r)
             if rr.contains(p) and not any(p.intersects(s) for s in spots): spots.append(p); return p.centroid.x, p.centroid.y
-    domed = hi in [int(tree.nearest(Point(q))) for q in Z.get('lake', {}).get('gurudwara', [])]
+    domed = hi in [int(tree.nearest(Point(q))) for q in Z.get('lake', {}).get('gurudwara', []) + Z.get('gurudwara', [])]
     if domed: pass
     elif big > 42 and (n > 1 or R.random() < .5) and not hall:
         for (a, q) in sorted(E, key=lambda e: -np.linalg.norm(e[1] - e[0])):
@@ -452,8 +467,17 @@ def wire(p0, p1, sag):
     n = 7; wires.append([(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - sag * 4 * t * (1 - t), p0[2] + (p1[2] - p0[2]) * t) for t in np.linspace(0, 1, n)])
 wires = []
 if 'rail' in Z: RAIL2()
+if Z.get('corners'): # narrow lanes: nothing stands on the corners, so that a car can turn
+    ends_ = [tuple(np.round(r['g'].coords[k], 0)) for r in ground for k in (0, -1)]; lanes_ = [r for r in ground if not r['major']]
+    for q in {tuple(np.round(r['g'].coords[k], 0)) for r in lanes_ for k in (0, -1) if ends_.count(tuple(np.round(r['g'].coords[k], 0))) > 1}: claim(Point(q).buffer(Z['corners']))
+    for r in lanes_:
+        c_ = np.array(r['g'].simplify(.6).coords)
+        for a_, b_, d_ in zip(c_, c_[1:], c_[2:]):
+            u_, v_ = (b_ - a_) / np.linalg.norm(b_ - a_), (d_ - b_) / np.linalg.norm(d_ - b_)
+            if u_ @ v_ < .8: claim(Point(b_).buffer(Z['corners'] * .8))
 if 'fly' in Z: FLY2()
 if 'bazaar' in Z: BAZAAR2()
+if 'fields' in Z: exec(compile((HERE / 'bake_fields.py').read_text(), 'bake_fields.py', 'exec')); GURU(); FIELDS()       # farmland round a town
 if 'bus' in Z: BUS2()
 if TEMPLES or TANKS: TEMPLE2()
 if 'stadium' in Z: STADIUM()

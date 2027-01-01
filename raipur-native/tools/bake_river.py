@@ -3,7 +3,7 @@ RV = Z['river']; RR = random.Random(61); DEEP, BANK, LEVEL = RV.get('deep', 4.4)
 def RIVER0(): # before the houses: what is river, what is bridge
     global RIVER, SPAN, water
     RIVER = unary_union([p for r in table('water') if (r.get('class') or '') in ('river', 'water') or r.get('subtype') == 'river' for p in polys(loc(r['geometry'])) if p.area > 2e4]).intersection(WIDE); RIVER = max(polys(RIVER.buffer(-12).buffer(24).buffer(-12)), key=lambda p: p.area)
-    SPAN = unary_union([asphalt, median]).buffer(2.2).buffer(3).buffer(-3).intersection(RIVER); SPAN = unary_union([p for p in polys(SPAN) if p.length > 300]); water = unary_union([water.difference(RIVER.buffer(3)), RIVER.difference(SPAN)]); shapely.prepare(RIVER)
+    SPAN = unary_union([asphalt, median]).buffer(2.2).buffer(min(3, Z.get('close', 5))).buffer(-min(3, Z.get('close', 5))).intersection(RIVER); SPAN = unary_union([p for p in polys(SPAN) if p.length > 300]); water = unary_union([water.difference(RIVER.buffer(3)), RIVER.difference(SPAN)]); shapely.prepare(RIVER)
 _n = np.random.default_rng(9).random((64, 64)); _n = sum(gaussian_filter(_n, s, mode='wrap') * s for s in (1.2, 3)); _n = (_n - _n.mean()) / _n.std()
 def lump(x, z, c): u, v = x / c, z / c; i, j = math.floor(u), math.floor(v); a, b = u - i, v - j; a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b); g = lambda p, q: _n[q % 64, p % 64]; return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b
 def streams(): # two shallow streams that part and meet again between the sand banks; they follow the middle line of the river
@@ -12,7 +12,7 @@ def streams(): # two shallow streams that part and meet again between the sand b
         c = RIVER.intersection(LineString([(x, -H - 60), (x, H + 60)])); l = max(lines(c, 1) or [None], key=lambda l: l.length if l else 0)
         if l is not None: y0, y1 = sorted((l.coords[0][1], l.coords[-1][1])); mid.append((x, y0, y1))
     out = []
-    for f0, amp, ph, w in ((.30, .10, .4, 15), (.66, .12, 2.1, 10)): out.append((LineString([(x, y0 + (y1 - y0) * (f0 + amp * math.sin(x / 105 + ph) + .04 * math.sin(x / 37 + ph * 3))) for x, y0, y1 in mid]), w))
+    for f0, amp, ph, w in RV.get('streams', ((.30, .10, .4, 15), (.66, .12, 2.1, 10))): out.append((LineString([(x, y0 + (y1 - y0) * (f0 + amp * math.sin(x / 105 + ph) + .04 * math.sin(x / 37 + ph * 3))) for x, y0, y1 in mid]), w))
     return out
 def RIVER1(): # the bed, the bridges
     global STREAMS, bed, CHANNEL
