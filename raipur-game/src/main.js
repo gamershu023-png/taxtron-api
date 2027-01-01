@@ -668,11 +668,12 @@ async function card() {
   await keep(c, 'raipuriha-score.jpg', shareText());
 }
 /** Browsers inside other apps often close the clipboard and can't save files, so there are other ways for them. */
-const inApp = /Instagram|FBAN|FBAV|; wv\)/.test(navigator.userAgent);
+const inApp = /Instagram|FBAN|FBAV|; wv\)/.test(navigator.userAgent) && !/ Raipuriha\//.test(navigator.userAgent); // our own Android app is a web view too, with a bridge for photos
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch { /* the old way */ } const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;opacity:0;user-select:text;-webkit-user-select:text'; document.body.append(a); a.select(); a.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } a.remove(); return ok; }
 /** Shares a picture, or saves it, or shows it to hold and save. */
 async function keep(c, name, text) {
   snd.tick(); const bl = await new Promise((r) => c.toBlob(r, 'image/jpeg', .9)), f = new File([bl], name, { type: 'image/jpeg' });
+  if (window.RaipurApp) { const r = new FileReader(); r.onload = () => window.RaipurApp.postMessage(JSON.stringify({ photo: r.result.split(',')[1], text })); r.readAsDataURL(f); return; } // LauncherActivity.java opens the phone's share sheet
   if (touch && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   if (inApp) { const i = $('#pic img'); URL.revokeObjectURL(i.src); i.src = URL.createObjectURL(bl); $('#pic').hidden = false; return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('फोटो बन गे!', 'Saved to your downloads');
