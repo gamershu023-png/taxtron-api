@@ -70,7 +70,7 @@ func step(dt: float) -> void:
 	var q: Dictionary = Q.q; var first := cars.is_empty() and walkers.is_empty()
 	for _i in (40 if first else 1):
 		if cars.size() < q.cars: spawn(cars, false, first)
-		if walkers.size() < q.people: spawn(walkers, true, first)
+		if walkers.size() < q.people * float(world.zone.game.get("folk", 1.0)): spawn(walkers, true, first)
 	for i in range(cars.size() - 1, -1, -1):
 		var c: Dictionary = cars[i]; if c.f.distance_to(me) > 175.0 or c.e_next is Array and c.e_next.is_empty(): drop(c); cars.remove_at(i); continue
 		drive(c, dt)

@@ -1,7 +1,7 @@
 class_name Story extends Control
 ## The story, chapter by chapter: people who come back, what they say, and what has to be done between two talks. Everything that happens stands in PARTS as plain data.
 ## Nobody can lose: who is late or drives roughly hears other words and gets fewer stars. All persons are invented.
-const CAST := {"kaka": ["chacha", "मंगलू काका", "d9c9a0", 5], "dai": ["dadi", "फूलमती दाई", "b0243c", 9], "sonu": ["chhotu", "सोनू", "d9dde2", 4], "tara": ["didi", "तारा दीदी", "2a5ba8", 8], "baba": ["dada", "बिसाहू बबा", "e9e4d8", 5]}
+const CAST := {"kaka": ["kaka", "मंगलू काका", "d8c7a0", 5], "dai": ["dadi", "फूलमती दाई", "a8323c", 9], "sonu": ["chhotu", "सोनू", "d9dde2", 4], "tara": ["tara", "तारा दीदी", "7fb2d9", 5], "baba": ["dada", "बिसाहू बबा", "e9e4d8", 5]}
 const CHAPTER := "अध्याय 1: गाँव ले शहर"
 ## steps:  talk (by = where, lines) | ride (to, name, limit, calm) | drops (pts, heat) | go (to another place) | walk (to) | fly | time
 ## a line: [who, words]; who "me" is the player.  ask = two answers, each [words, heart, follow-up line]
@@ -57,7 +57,8 @@ func clean() -> void:
 	for k in who: game.people.all.erase(who[k])
 	who = {}; if game.ride: game.ride.fare = null
 	if mark: mark.queue_free(); mark = null
-	on = false; talking = false; visible = false; place = {}; box = {}; card = {}; game.path = PackedVector3Array(); game.path_t = 0.0
+	on = false; talking = false; visible = false; game.people.stage = {}; if glow: glow.visible = false
+	place = {}; box = {}; card = {}; game.path = PackedVector3Array(); game.path_t = 0.0
 func quit() -> void: heart = start_heart if on else heart; clean(); carry = {}
 func person(k: String) -> People.Person:
 	if who.has(k): return who[k]
@@ -67,7 +68,7 @@ func spot(at: Array, raw := false) -> Dictionary:
 	var p := Vector3(at[0], 0, at[1]); if raw: return {"p": p, "stand": p, "face": p + Vector3.BACK}
 	var c: Array = game.traffic.closest(p); var e: Dictionary = game.traffic.edges[c[0]]; var s: float = clampf(c[1], minf(5.0, e.len * 0.5), maxf(e.len - 5.0, e.len * 0.5)); var d := 1
 	if not e.ow and game.traffic.point(e, e.len - s, -1, e.w * 0.5).distance_to(p) < game.traffic.point(e, s, 1, e.w * 0.5).distance_to(p): d = -1; s = e.len - s
-	return {"p": game.traffic.point(e, s, d, e.w * 0.5 - 1.0), "stand": game.traffic.point(e, s, d, e.w * 0.5 + 0.9), "face": game.traffic.point(e, s, d, 0.0)}
+	return {"p": game.traffic.point(e, s, d, e.w * 0.5 - 1.0), "stand": game.traffic.point(e, s, d, e.w * 0.5 + 1.5), "face": game.traffic.point(e, s, d, 0.0)}
 func put(k: String, sp: Dictionary) -> void: var q := person(k); q.use_basis = false; q.play("idle"); q.pos = sp.stand; q.pos.y = game.ground(sp.stand); var d: Vector3 = sp.face - sp.stand; q.yaw = atan2(d.x, d.z)
 func now() -> Dictionary: return PARTS[part].steps[step]
 func next(i := -1) -> void:
@@ -170,7 +171,8 @@ func tap(at: Vector2) -> void:
 func choose(i: int) -> void:
 	var a: Array = asks[i]; game.sound.play("coin" if a[1] > 0 else "tap"); heart += a[1]; cost = float(now().get("cost", 0)) if a[1] > 0 else 0.0; asks = []; lines = [["me", a[0]], a[2]]; li = 0; shown = 0.0; box = {}; face()
 func done() -> void:
-	talking = false; visible = false; for k in who: if who[k].clip == "talk": who[k].play("idle")
+	talking = false; visible = false; game.people.stage = {}; if glow: glow.visible = false
+	for k in who: if who[k].clip == "talk": who[k].play("idle")
 	game.hold(false); game.playing = true; game.cam_dist = 2.0; game.last_v = game.ride.linear_velocity if game.ride else Vector3.ZERO; next()
 func finish() -> void:
 	var p: Dictionary = PARTS[part]; var n := 3 if scored == 0 or score == scored else 2 if score > 0 else 1; while stars.size() <= part: stars.append(0)
@@ -179,6 +181,19 @@ func finish() -> void:
 	card = {"t": "%s पूरा" % ("अध्याय 1" if all else p.name), "s": "★".repeat(n) + "☆".repeat(3 - n), "p": "₹%d मिले" % pay + ("   •   दिल जीते: %d" % heart if heart > 0 else ""), "x": "गाँव ले आय लइका अब शहर के अपन हो गे। कहानी आगे बढ़ही..." if all else "आगे: " + PARTS[mini(i + 1, PARTS.size() - 1)].name, "r": [],
 		"b": [["शहर में घूमो", end]] if all else [["अगला भाग", func(): end(); begin(i + 1)], ["शहर में घूमो", end]]}
 func end() -> void: clean(); game.hold(false); game.playing = true
+var shot_key := ""; var angle := 0.4; var glow: OmniLight3D
+## how far the camera can go back from a head before something stands in between
+func reach(head: Vector3, dir: Vector3, far: float, mine: bool) -> float:
+	var ex: Array[RID] = [game.me_walk.get_rid()]; if mine and game.ride: ex.append(game.ride.get_rid())
+	var h: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head, head + dir * (far + 0.3), 1 | 2 | 4, ex)); return maxf(0.7, head.distance_to(h.position) - 0.25) if h.size() else far
+## the most frontal view with nothing in the way
+func free_view(head: Vector3, f: Vector3, far: float, mine: bool) -> float:
+	var best := 0.4; var bs := -9.0
+	for a in [0.42, -0.42, 0.15, 0.8, -0.8, 1.15, -1.15, 1.5, -1.5]:
+		var r := minf(minf(reach(head, f.rotated(Vector3.UP, a), far, mine), reach(head, f.rotated(Vector3.UP, a - 0.16), far, mine)), reach(head, f.rotated(Vector3.UP, a + 0.16), far, mine)); var s := r / far - absf(a) * 0.12; var d := f.rotated(Vector3.UP, a)
+		for k in who: var q: Vector3 = who[k].pos + Vector3(0, head.y - who[k].pos.y, 0); if q.distance_to(head) > 0.3 and Geometry3D.get_closest_point_to_segment(q, head + d * 0.4, head + d * (far + 0.5)).distance_to(q) < 0.75: s -= 0.6
+		if s > bs: bs = s; best = a
+	return best
 ## the camera stands in front of whoever speaks
 func shot(dt: float, cam: Camera3D) -> void:
 	shown += dt * 34.0; t += dt; queue_redraw(); var head := Vector3.ZERO; var f := Vector3.ZERO; var w: String = lines[li][0] if card.is_empty() and li < lines.size() else "me"; var far := 1.9
@@ -188,9 +203,13 @@ func shot(dt: float, cam: Camera3D) -> void:
 	elif game.ride: head = game.ride.global_position + Vector3(0, 1.25, 0); f = game.ride.global_basis.z; far = 3.6 if not game.ride is Flyer else 8.0
 	else: head = game.me_walk.p.pos + Vector3(0, 1.38, 0); f = Vector3(sin(game.me_walk.yaw), 0, cos(game.me_walk.yaw))
 	if card.size(): far += 2.2
-	var side := Vector3(f.z, 0, -f.x); var dir := (f * 1.0 + side * (0.42 + 0.05 * sin(t * 0.4)) + Vector3(0, 0.06, 0)).normalized(); var ex: Array[RID] = [game.me_walk.get_rid()]; for r in game.rides: ex.append(r.get_rid())
-	var h: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head, head + dir * (far + 0.3), 1, ex)); if h.size(): far = maxf(0.8, head.distance_to(h.position) - 0.25)
+	var key := "%s%d%s%d" % [w, li, card.size() > 0, step]; f.y = 0.0; f = f.normalized() if f.length() > 0.01 else Vector3.BACK
+	if key != shot_key: shot_key = key; angle = free_view(head, f, far, w == "me")
+	var dir := (f.rotated(Vector3.UP, angle + 0.04 * sin(t * 0.4)) + Vector3(0, 0.06, 0)).normalized(); far = reach(head, dir, far, w == "me")
 	cam.position = head + dir * far; cam.look_at(head + Vector3(0, -0.22 * minf(far, 3.0) / 1.9, 0)); cam.fov = 46.0
+	if glow == null: glow = OmniLight3D.new(); glow.omni_range = 7.0; glow.light_color = Color(1.0, 0.86, 0.68); glow.shadow_enabled = false; glow.light_specular = 0.1; game.add_child(glow)
+	glow.visible = game.world.time == "night"; glow.light_energy = 1.1; glow.position = head + dir.rotated(Vector3.UP, 0.7) * 1.8 + Vector3(0, 0.7, 0)
+	game.people.stage = {"a": cam.position, "b": head - dir * 2.5, "who": who.values() + [game.me_walk.p]}
 func _input(e: InputEvent) -> void:
 	if not talking or not visible or game.menu.visible: return
 	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and not DisplayServer.is_touchscreen_available(): get_viewport().set_input_as_handled(); tap(e.position)

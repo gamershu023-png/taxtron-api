@@ -66,6 +66,12 @@ class Part:
     def rip(s, mask):
         """cuts the faces off where every corner is masked, and straightens the edge"""
         s.f = [f for f in s.f if not all(mask[v] for v in f)]; return s
+def outside(S, T, rows, gap):
+    """lifts the points of S that `rows` names until they lie `gap` outside of T"""
+    t = BVHTree.FromPolygons([Vector(v) for v in T.v], T.f); c = A([T.v[:, 0].mean(), 0, T.v[:, 2].mean()])
+    for i in np.where(rows)[0]:
+        q = S.v[i]; d = A([q[0] - c[0], 0, q[2] - c[2]]); l = np.linalg.norm(d); d = d / (l or 1); o = A([c[0], q[1], c[2]]); h = t.ray_cast(Vector(o + d * .6), Vector(-d), .6)
+        if h[0] is not None and (r := .6 - h[3] + gap) > l: S.v[i] = o + d * r
 def join(a, b, r=.012):
     P = Part(np.r_[a.v, b.v], a.f + [[i + len(a.v) for i in f] for f in b.f], np.r_[a.w, b.w]); return P
 def sheet(G, w, lay, tint, thick=True):
@@ -92,6 +98,7 @@ def dress(B, c):
             for i in np.where(kk > 0)[0]:
                 p = t.find_nearest(Vector(S.v[i]))
                 if p[0]: S.v[i] = S.v[i] * (1 - kk[i]) + (A(p[0]) + A(p[1]) * (.0035 * (1 if p[1].dot(Vector((S.v[i][0], 0, S.v[i][2] - J['spine_01'][2]))) > 0 else -1))) * kk[i]
+            outside(S, T, S.v[:, 1] > yj - .10, .0012); low = T.v[:, 1] < yj - .015; T.v[low] -= T.normals()[low] * .004
             T = join(T, S)
         return T.set(lay, tint, col)
     def legs(hem, cut, lay, tint, top_y=None, col=None, knee=.02):
@@ -123,13 +130,13 @@ def dress(B, c):
     if 'legs' in wear: T = legs(*wear['legs']); parts.append(T); cover.append(T)
     if 'skirt' in wear:
         hem, flare, lay, tint = wear['skirt']; S = o.part('helper-skirt'); lowest = S.v[:, 1].min(); k = np.clip((waist - S.v[:, 1]) / (waist - lowest), 0, 1); S.v[:, 1] = np.where(S.v[:, 1] < waist, waist - (waist - S.v[:, 1]) * (waist - hem) / (waist - lowest), S.v[:, 1]); S.rip(S.v[:, 1] > waist + .075); S.v[:, 1] = np.minimum(S.v[:, 1], waist + .07); S.relax(3); ang = np.arctan2(S.v[:, 0], S.v[:, 2]); fr = np.exp(-(ang / .5) ** 2)
-        S.puff(.014 + flare * k + k ** .6 * (.013 * np.sin(ang * 26) * fr + .010 * np.sin(ang * 9 + 1.2 * np.sin(ang * 3)) * (1 - fr)) + .012 * fr); parts.append(S.set(lay, tint)); cover.append(S)
+        S.puff(.014 + flare * k + k ** .6 * (.013 * np.sin(ang * 26) * fr + .010 * np.sin(ang * 9 + 1.2 * np.sin(ang * 3)) * (1 - fr)) + .012 * fr); cover and outside(S, cover[0], S.v[:, 1] > waist - .08, .008); parts.append(S.set(lay, tint)); cover.append(S)
     sh = J['upperarm_l'][1]; ch = J['spine_03'][1]
     if 'pallu' in wear: # from the right hip over the chest, across the left shoulder and down the back
-        G = drape([(-1.5, waist - .02), (-.75, waist + .06), (-.15, ch - .02), (.55, sh - .06), (1.05, sh + .05), (2.1, sh + .03), (2.65, ch), (2.75, waist), (2.8, crotch - .05), (2.8, crotch - .28)], [.20, .26, .26, .20, .15, .16, .24, .28, .30, .30], 9, .021, 'saree', 1); parts.append(sheet(G, near(G, cover), 'saree', 1)); parts[-1].pallu = True
+        G = drape([(-1.5, waist - .02), (-.75, waist + .06), (-.15, ch - .02), (.55, sh - .06), (1.05, sh + .05), (2.1, sh + .03), (2.65, ch), (2.75, waist), (2.8, crotch - .05), (2.8, crotch - .28)], [.24, .30, .28, .20, .15, .16, .24, .28, .30, .30], 9, .027, 'saree', 1); parts.append(sheet(G, near(G, cover), 'saree', 1)); parts[-1].pallu = True
     if 'dupatta' in wear: # over the left shoulder
         G = drape([(.45, waist - .10), (.42, waist + .04), (.42, ch), (.62, sh - .04), (1.15, sh + .05), (2.1, sh + .04), (2.6, ch), (2.7, waist), (2.72, crotch)], [.26, .24, .20, .16, .13, .14, .20, .26, .28], 7, .021, 'cloth', 2); parts.append(sheet(G, near(G, cover), 'saree', 2))
-    if 'gamcha' in wear: G = drape([(-.45, waist + .05), (-.45, ch), (-.9, sh + .02), (-2.2, sh + .03), (-3.14, sh + .02), (-4.0, sh + .03), (-5.35, sh + .02), (-5.8, ch), (-5.8, waist + .02)], .13, 6, .018, 'check', 2); parts.append(sheet(G, near(G, cover), 'check', 2))
+    if 'gamcha' in wear: G = drape([(-.42, waist + .06), (-.44, ch - .03), (-.62, sh), (-1.1, neck - .005), (-2.2, neck + .01), (-3.14, neck + .01), (-4.08, neck + .01), (-5.18, neck - .005), (-5.66, sh), (-5.84, ch - .03), (-5.86, waist + .02)], [.10, .10, .09, .07, .07, .07, .07, .07, .09, .10, .10], 6, .020, 'check', 2); parts.append(sheet(G, near(G, cover), 'check', 2))
     if c.get('collar'):
         n_ = 17; G = np.zeros((3, n_, 3)); vs = [Vector(v) for v in V]; t = BVHTree.FromPolygons(vs, [B.F[i] for i in o.g['body']]); cz0 = J['neck_01'][2] + .01
         for j in range(n_):
@@ -357,13 +364,13 @@ CAST = [
  dict(name='sukwaro', sex='female', age={'young': .9, 'old': .1}, fat=-.05, tall=.1, seed=2, hair='long', braid=1, sole='5a2f1c', wear=dict(shirt=(.75, .46, .014, 'cloth', 1, dict(flare=.045, collar=False)), legs=(.05, .062, 'plain', 2), dupatta=1)),
  dict(name='chacha', sex='male', collar=1, age={'young': .5, 'old': .5}, fat=.55, mus=-.1, tall=-.1, seed=3, hair='short', stache=1, shoes='1c1512', wear=dict(shirt=(.7, .78, .014, 'check', 1), legs=(.05, .085, 'plain', 2)), extra=MEN),
  dict(name='dada', sex='male', age={'young': .1, 'old': .9}, fat=-.35, mus=-.3, tall=-.15, seed=4, hair='old', haircol='c9c5bd', collar=0, stache=2, glasses=1, sole='4a3020', wear=dict(shirt=(1.75, .44, .024, 'cloth', 1, dict(flare=.03)), legs=(.05, .095, 'plain', 2), gamcha=1), extra=MEN),
- dict(name='didi', sex='female', age={'young': .6, 'old': .4}, fat=.35, tall=-.05, seed=5, hair='long', bun=1, sole='3c2115', wear=dict(shirt=(.5, .97, .009, 'plain', 2, dict(collar=False)), skirt=(.035, .035, 'saree', 1), pallu=1)),
- dict(name='dadi', sex='female', age={'young': .1, 'old': .9}, fat=.1, tall=-.2, seed=6, hair='long', haircol='a9a49c', bun=1, glasses=1, sole='3c2115', wear=dict(shirt=(.8, .92, .011, 'plain', 2, dict(collar=False)), skirt=(.04, .03, 'saree', 1), pallu=1)),
+ dict(name='didi', sex='female', age={'young': .6, 'old': .4}, fat=.35, tall=-.05, seed=5, hair='long', bun=1, sole='3c2115', wear=dict(shirt=(.5, .88, .007, 'plain', 2, dict(collar=False)), skirt=(.035, .035, 'saree', 1), pallu=1)),
+ dict(name='dadi', sex='female', age={'young': .1, 'old': .9}, fat=.1, tall=-.2, seed=6, hair='long', haircol='a9a49c', bun=1, glasses=1, sole='3c2115', wear=dict(shirt=(.8, .82, .009, 'plain', 2, dict(collar=False)), skirt=(.04, .03, 'saree', 1), pallu=1)),
  dict(name='chhotu', sex='male', collar=1, age={'child': .75, 'young': .25}, fat=-.1, seed=7, hair='short', shoes='15110f', wear=dict(shirt=(.7, .68, .014, 'plain', 1), legs=(.42, .085, 'plain', 2))),
  dict(name='bhaiya', sex='male', age='young', fat=.05, mus=.35, tall=.08, seed=8, hair='side', shoes='d9d5cd', wear=dict(shirt=(.5, .86, .016, 'plain', 1, dict(collar=False)), legs=(.05, .074, 'denim', 2)), extra=MEN),
  # two people of the story
  dict(name='kaka', sex='male', age={'young': .25, 'old': .75}, fat=.2, mus=-.1, tall=-.08, seed=9, hair='old', haircol='8d8a84', collar=0, stache=2, sole='3a2418', wear=dict(shirt=(1.1, .62, .020, 'cloth', 1, dict(flare=.02)), legs=(.05, .100, 'plain', 2), gamcha=1), extra=MEN),
- dict(name='tara', sex='female', collar=1, age={'young': .95, 'old': .05}, fat=-.1, tall=.15, seed=10, hair='long', bun=1, shoes='15110f', wear=dict(shirt=(.75, .84, .012, 'plain', 1), legs=(.05, .070, 'plain', 2)))]
+ dict(name='tara', sex='female', age={'young': .92, 'old': .08}, fat=.0, tall=.15, seed=10, hair='long', braid=1, ribbon='2a2a30', shoes='15110f', wear=dict(shirt=(1.15, .60, .014, 'plain', 1, dict(flare=.035, collar=False)), legs=(.05, .062, 'plain', 2), dupatta=1))]
 if __name__ == '__main__':
     B = Base(sys.argv[1]); only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; bpy.ops.wm.read_factory_settings(use_empty=True); blob = bytearray(); index = {'bones': len(BONES), 'people': {}, 'clips': {}}; poses = []
     if not only: skin_texture(B)

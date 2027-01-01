@@ -255,6 +255,7 @@ func next_time() -> void:
 	phase = (phase + 1) % order.size(); fade_text = {"day": "सुबह", "evening": "शाम", "night": "रात", "rain": "बारिश"}[order[phase]]; fade_to = 1.0; await get_tree().create_timer(0.7).timeout; set_time(order[phase]); await get_tree().create_timer(0.5).timeout; fade_to = 0.0; ring_clock(-2.0)
 func camera(dt: float) -> void:
 	if photo.visible: photo.aim(cam); return
+	if test.has("watch") and field: var q: PackedStringArray = test.watch.split("_"); cam.position = Vector3(float(q[0]), float(q[1]), float(q[2])); cam.look_at(field.big.position + Vector3(0, 2, 0)); cam.fov = 50.0; return      # --watch=x_y_z : a camera that follows the passenger aircraft
 	if story.talking and not menu.visible: story.shot(dt, cam); return
 	if not playing and not test.has("drive"):
 		orbit += dt * 0.045; var o: Array = zg.orbit; var oa: float = orbit if o.size() < 7 else o[5] + sin(orbit * 2.0) * o[6]; var c := Vector3(sin(oa) * o[0], o[3] + sin(orbit * 2) * 1.5, cos(oa) * o[1]).rotated(Vector3.UP, -o[2]); var fo: Array = zg.get("focus", [0, 0]); var fv := Vector3(fo[0], 0, fo[1]); cam.position = fv + c; cam.look_at(fv + Vector3(0, o[4], 0) + Vector3(c.z, 0, -c.x) * 0.15); cam.rotate_y(0.24); cam.fov = 60; return

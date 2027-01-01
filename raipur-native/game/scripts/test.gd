@@ -2,6 +2,9 @@ extends Node
 ## Takes pictures from fixed places:  -- --test --q=high --shots=chowk,lane --time=day --out=/tmp
 const S := {"chowk": [-26, 1.7, 30, 0, 2.5, 0], "south": [-9, 2.2, 62, -2, 3, 0], "west": [-60, 1.7, 3, -95, 2.6, 2], "shops": [-38, 1.6, 4, -47, 1.9, -8], "lane": [60, 1.7, -98, 128, 2, -105], "lane2": [-250, 1.7, 150, -230, 2, 90], "east": [60, 1.7, 36, 120, 3, 33], "air": [-60, 45, 90, 10, 0, -10], "roof": [30, 14, 60, 100, 5, 30], "pond": [90, 2.5, 430, 180, 0, 440], "park": [5, 1.7, -60, 40, 2, -80], "line": [-45.6, 1.5, 6.4, -45.6, 0.95, 1], "face": [-46.9, 1.50, 2.7, -46.9, 1.36, 1], "face2": [-44.0, 1.50, 2.7, -44.0, 1.36, 1], "bust": [4.6, 2.7, 1.3, 0, 2.5, 0], "bust2": [17, 2.2, 5, 0, 2.3, 0], "close": [-44.5, 1.6, -3.5, -47, 1.7, -9]}
 func _ready() -> void:
+	if get_parent().test.has("faces"):                                             # --faces=x_z : everybody stands in a row there, looking south
+		var f: PackedStringArray = get_parent().test.faces.split("_"); var i := 0; var pp: People = get_parent().people
+		for k in pp.info.people: var q: People.Person = pp.add(k, RandomNumberGenerator.new()); q.pos = Vector3(float(f[0]) + i * 0.75, get_parent().ground(Vector3(float(f[0]) + i * 0.75, 0, float(f[1]))), float(f[1])); q.play("talk"); i += 1
 	var o := {"shots": "chowk", "time": "evening", "out": "/tmp"}
 	for a in Q.args():
 		var p := a.trim_prefix("--").split("="); if p.size() == 2: o[p[0]] = p[1]

@@ -97,6 +97,8 @@ func tale() -> void:
 	if k != told: told = k; print("tale t=%.0f " % t, k, " at ", g.me().snapped(Vector3.ONE * 0.1), " left %.0f score %d/%d money %d" % [s.left, s.score, s.scored, g.money])
 	if t > 3.0 and not s.on and not s.talking and walked == 0: walked = 1; s.begin(int(g.test.story))
 	if g.test.has("v") and frames % 300 == 0 and s.on and g.ride: print("at ", g.me().snapped(Vector3.ONE * 0.1), " v %.1f path %d to %s gas %.1f brake %.1f" % [g.ride.speed, g.path.size(), g.aim(), g.ride.throttle, g.ride.brake], near(g.ride))
+	if g.test.has("snap"): RenderingServer.render_loop_enabled = s.talking and frames % 40 > 30 or t < 1.0      # needs --fixed-fps
+	if g.test.has("snap") and s.on and not s.talking and g.playing and frames % 50 == 0 and s.place.has("p") and g.ride and not g.ride is Flyer: g.ride.global_position = s.place.p + Vector3(0, 0.4, 0); g.ride.linear_velocity = Vector3.ZERO; g.ride.reset_physics_interpolation()
 	if s.talking and g.test.has("snap"):                                            # --snap=1 : a picture of every line that is said
 		if frames % 40 == 31: s.shown = 999.0
 		if frames % 40 == 39: snaps += 1; RenderingServer.force_draw(); get_viewport().get_texture().get_image().save_jpg("%s/talk%02d.jpg" % [g.test.out, snaps], 0.9)

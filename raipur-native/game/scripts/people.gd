@@ -8,6 +8,7 @@ var info: Dictionary
 var mm := {}                       # name -> [MultiMesh per lod]
 var mats: ShaderMaterial
 var all: Array[Person] = []
+var stage := {}                   # while two talk: nobody else walks between them and the camera
 class Person:
 	var who := "budhru"; var pos := Vector3.ZERO; var yaw := 0.0; var clip := "idle"; var frame := 0.0; var old := "idle"; var oldframe := 0.0; var blend := 0.0; var rate := 1.0
 	var c1 := Color.WHITE; var c2 := 0; var seed := 0.0; var basis := Basis.IDENTITY; var use_basis := false; var shown := true; var lodmin := 0; var helm := -1
@@ -42,7 +43,7 @@ func draw(dt: float, cam: Vector3) -> void:
 	for k in mm: n[k] = [0, 0, 0, 0]
 	for p in all:
 		p.frame += dt * info.clips[p.clip][2] * p.rate; p.blend = maxf(0.0, p.blend - dt * 4.5)
-		if not p.shown: continue
+		if not p.shown or stage.size() and not p in stage.who and Geometry3D.get_closest_point_to_segment(p.pos + Vector3(0, 1.3, 0), stage.a, stage.b).distance_to(p.pos + Vector3(0, 1.3, 0)) < 1.5: continue
 		var d := cam.distance_to(p.pos); var l := maxi(p.lodmin, 0 if d < nr else (1 if d < md else 2)); var x: MultiMesh = mm[p.who][l]; var i: int = n[p.who][l]
 		if i >= x.instance_count: continue
 		n[p.who][l] = i + 1; x.set_instance_transform(i, Transform3D(p.basis if p.use_basis else Basis(Vector3.UP, p.yaw), p.pos)); x.set_instance_color(i, Color(p.c1, p.c2 / 15.0)); x.set_instance_custom_data(i, Color(at(p, p.clip, p.frame), at(p, p.old, p.oldframe), p.blend, p.seed))
