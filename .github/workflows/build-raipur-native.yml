@@ -32,13 +32,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # one test key for all builds, so that a newer test app installs over an older one; it signs nothing that is published
+      - uses: actions/cache@v4
+        with:
+          path: ~/debug.keystore
+          key: raipur-native-test-key
       - name: Get Godot and its Android templates
         run: |
           base=https://github.com/godotengine/godot/releases/download/$GODOT
           curl -fsSL -o /tmp/g.zip $base/Godot_v${GODOT}_linux.x86_64.zip; unzip -q /tmp/g.zip -d /tmp/godot; sudo mv /tmp/godot/Godot_v${GODOT}_linux.x86_64 /usr/local/bin/godot
           t=$HOME/.local/share/godot/export_templates/${GODOT/-/.}; mkdir -p "$t"
           curl -fsSL -o /tmp/t.tpz $base/Godot_v${GODOT}_export_templates.tpz; unzip -q -j /tmp/t.tpz 'templates/android*' templates/version.txt -d "$t"; rm /tmp/t.tpz; ls -la "$t"
-          mkdir -p ~/.config/godot; keytool -genkeypair -keyalg RSA -alias androiddebugkey -keypass android -keystore ~/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          mkdir -p ~/.config/godot; [ -f ~/debug.keystore ] || keytool -genkeypair -keyalg RSA -alias androiddebugkey -keypass android -keystore ~/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
           cat > ~/.config/godot/editor_settings-4.8.tres <<S
           [gd_resource type="EditorSettings" format=3]
           [resource]
