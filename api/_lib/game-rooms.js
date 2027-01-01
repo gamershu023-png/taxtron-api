@@ -26,6 +26,7 @@
  * {do: "say", code, key, id, a | no} -> {ok}                      the maker's answer, or why not: "full", "shut", "lan"
  * {do: "ask", code, o, old} -> {id}      a player asks to join; `old` is the id of the try before, which is dropped
  * {do: "look", code, id} -> {} | {a} | {no}                       has the maker answered yet?
+ * {do: "report", why, n, open, map} -> {ok}   a player reports another one: the reason (0 to 3), the name they saw, where. "r_<random>" {rep, why, n, open, map, t}, kept for 90 days, read on /numbers
  * {do: "close", code, key, keep} -> {ok}   with `keep` the room is only shut and can be opened again
  *
  * BELVOID_ROOMS_OFF=1 closes all of it; the game then says that playing together is resting, and solo play goes on.
@@ -56,6 +57,7 @@ const LIMITS = {
   near: [{ name: "room-near", limit: 200, windowSec: 600 }],
   open: [{ name: "room-open", limit: 40, windowSec: 3600 }, { name: "room-open-all", limit: 3000, windowSec: 86400, key: "everyone" }],
   ask: [{ name: "room-ask", limit: 120, windowSec: 600 }],
+  report: [{ name: "room-report", limit: 20, windowSec: 3600 }, { name: "room-report-all", limit: 2000, windowSec: 86400, key: "everyone" }],
   look: [{ name: "room-look", limit: 2000, windowSec: 600 }],
   wait: [{ name: "room-wait", limit: 3000, windowSec: 600 }]
 };
@@ -69,14 +71,20 @@ export async function handleGameRoom(req, body, res, { now = Date.now() } = {}) 
   res.setHeader("Cache-Control", "no-store");
   const bad = (status, code, error) => res.status(status).json({ error, code }), gone = () => bad(404, "NO_ROOM", "No room has this code.");
   if (!isAllowedOrigin(req.headers?.origin)) return bad(403, "BAD_ORIGIN", "Open the game on belvoid.com.");
-  const what = body?.do; if (!["open", "near", "wait", "say", "ask", "look", "close"].includes(what)) return bad(400, "BAD_REQUEST", "Unknown request.");
-  if (process.env.BELVOID_ROOMS_OFF === "1") return bad(503, "ROOMS_OFF", "Playing together is resting right now.");
+  const what = body?.do; if (!["open", "near", "wait", "say", "ask", "look", "close", "report"].includes(what)) return bad(400, "BAD_REQUEST", "Unknown request.");
+  if (process.env.BELVOID_ROOMS_OFF === "1" && what !== "report") return bad(503, "ROOMS_OFF", "Playing together is resting right now.");
   if (await enforceRateLimit(req, res, LIMITS[what] || LIMITS.wait, { persist: false })) return;
   const again = body.code !== undefined || body.key !== undefined;
-  if (what !== "near" && (what !== "open" || again) && !isWord(body.code, 6)) return gone();
+  if (what !== "near" && what !== "report" && (what !== "open" || again) && !isWord(body.code, 6)) return gone();
   const db = await getAdminDb(req); if (!db) return bad(503, "NO_DB", "Playing together is not available right now.");
   const rooms = db.collection(COLLECTION);
 
+  if (what === "report") {
+    if (![0, 1, 2, 3].includes(body.why)) return bad(400, "BAD_REQUEST", "Unknown reason.");
+    const n = [...(typeof body.n === "string" ? body.n.slice(0, 120) : "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'-]/gu, "").trim()].slice(0, 40).join("");
+    await rooms.doc(`r_${letters(16)}`).set({ rep: now, why: body.why, n, open: body.open === true, map: typeof body.map === "string" && /^[a-z]{2,20}$/.test(body.map) ? body.map : "", t: now + 90 * 864e5 });
+    return res.status(200).json({ ok: true });
+  }
   if (what === "near") { const w = network(req), list = await rooms.where("w", "==", w).limit(20).get(); return res.status(200).json({ rooms: list.docs.map((x) => x.data()).filter((d) => d.t > now).sort((a, b) => b.t - a.t).slice(0, 8).map((d) => d.c) }); }
   const doc = (code, key, asked, until) => ({ k: hash(key), asked, ...(body.lan === true ? { w: network(req), c: code, t: now + LAN_MS } : { on: now + ROOM_MS, t: until }) });
   if (what === "open" && !again) {

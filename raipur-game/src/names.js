@@ -1,0 +1,4 @@
+// Names that other players see. Google Play and decency ask for it: the worst words never show, on any phone.
+// Only words that are no part of ordinary names (Chutki, Randhir and Londhe are fine).
+const BAD = /f+u+c+k|bitch|nigg(a|er)|porn|\bsex(y)?\b|\brape|\bpenis|\bcock\b|\bdick\b|\bslut|whore|hitler|madar ?ch|mader ?ch|b[ea]h[ea]?n ?ch[ou]|bhen ?ch[ou]|ben ?chod|bhos[ad]|ch[uo]+t(iy|ya|ia)|\bchut\b|\bga+nd(u|oo)?\b|\blund\b|\blau?da\b|\brandi\b|harami|hara+mza|चूतिय|चुतिय|\u092e\u093e\u0926\u0930\u091a|बहनच|बहिनच|भोस[डड़]|गांड|गाँड|लंड(?!न)|लौड़|रंडी|हरामी|हरामज/iu;
+export const rude = (s) => { const t = s.normalize('NFC').replace(/[._'-]/g, '').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a'); return BAD.test(t) || BAD.test(t.replace(/\b(\p{L}) (?=\p{L}\b)/gu, '$1')); };

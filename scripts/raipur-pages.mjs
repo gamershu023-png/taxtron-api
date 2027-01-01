@@ -198,6 +198,16 @@ export function raipurPages({ layout }) {
   <h2 id="real">What is real and what is made up</h2>
   <p><strong>Real:</strong> the shape, names and one-way directions of the roads, where buildings stand, the lakes, the courses of the rivers, the railway lines and stations, the named places and the names of about 1,500 shops, petrol pumps, banks, schools, hospitals and places of worship along the main roads. They come from OpenStreetMap, Overture Maps, Google Open Buildings, Microsoft and ESA WorldCover.</p>
   <p><strong>Approximate or made up:</strong> building heights and colours, most shop fronts, how the landmarks and stations look, train times, which house a shop is in, what stands in front of it, trees, fields, traffic, the hills and how the dams look, all metro lines, the bullet train, the fair, the markets, the paddy buying centres, the ore yard at Dalli and what stands inside Jubilee Park. The look of all buildings in Sirwe village is invented too, and its pink skyscraper, Kuldeep Tower, does not exist. The heroes, their homes and the inside of every temple are invented.</p>
+  <h2 id="rules">Rules for playing with others</h2>
+  <p>These rules hold on the website and in the Android app. You agree to them before you play with others for the first time. Playing alone needs no agreement.</p>
+  <ul>
+    <li>You are 13 or older. If you are under 18, a parent knows that you play with others.</li>
+    <li>The name that friends see must not be rude, sexual, hateful or threatening, must not insult a religion, caste, community or person, and must not pretend to be somebody else. Use a nickname, not a full name, phone number or address.</li>
+    <li>Don't bother, follow or threaten other players, and don't ask anybody for private details or money.</li>
+    <li>Don't cheat other players with changed versions of the game, and don't disturb the servers.</li>
+  </ul>
+  <p><strong>If somebody breaks them:</strong> open “Play together” in the menu. “Hide” makes a player disappear for you, and “Report” tells us what happened and hides the player too. In the open world, somebody hidden by four players has to leave at once. On a private server the maker can remove anybody. We look at the reports, and we can close a server or keep somebody out. For anything urgent, write to <a href="mailto:${MAIL}?subject=Raipuriha%3A%20report">${MAIL}</a>.</p>
+  <p>There is no typed chat, no voice and no pictures, only nine ready-made shouts. Coins have no value outside the game and can't be bought, sold or won as money.</p>
   <h2 id="questions">Questions</h2>
   <div>${faq(FAQ)}</div>
   <h2 id="press">For newspapers, pages and creators</h2>
