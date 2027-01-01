@@ -295,7 +295,9 @@ static func read(f: String) -> Variant: # a file of this game, or null when it i
 func buy(k: String) -> bool:
 	if k in owned or money < PRICE[k]: return false
 	money -= PRICE[k]; owned.append(k); var p := me() + Vector3(0, 0.8, 0) + (ride.global_basis.x if ride else Vector3.RIGHT) * 3.0; add_ride(k, p, heading()); set_time(order[phase]); save_game(); return true
+var back_t := -1000      # Android hands over every press of the back button twice
 func _notification(w: int) -> void:
+	if w == NOTIFICATION_WM_GO_BACK_REQUEST: var n := Time.get_ticks_msec(); var again := n - back_t < 250; back_t = n; if again: return
 	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if traffic: save_game(); cloud.push(); if playing and menu: menu.pause(); return
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST:                                       # the back button: pause, back to the game, or out from the title
