@@ -11,11 +11,11 @@ echo no | avdmanager create avd -n phone -k "$image" -d "${4:-pixel_6}" --force
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory "${5:-4096}" -cores 4 > "$out/emulator.txt" 2>&1 &
 sleep 5; kill -0 $! || { cat "$out/emulator.txt"; exit 1; }
 timeout 180 adb wait-for-device; timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
-adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 front() { adb shell dumpsys activity activities | grep -E "ResumedActivity" | head -2; }
 # What the page says. The port belongs to the process, so it is opened again after every start.
-ask() { local pid; pid=$(adb shell pidof $pkg | tr -d '\r'); adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid" > /dev/null || true; echo "$1: $(timeout 30 node "$here/probe.mjs" "$2" 2>&1 | tail -1)" | tee -a "$out/page.txt"; }
+ask() { local pid; pid=$(adb shell pidof $pkg | tr -d '\r') || true; adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid" > /dev/null || true; echo "$1: $(timeout 30 node "$here/probe.mjs" "$2" 2>&1 | tail -1)" | tee -a "$out/page.txt"; }
 ends() { adb logcat -d > "$out/log.txt"; if grep -E "FATAL EXCEPTION" -A12 "$out/log.txt" | grep -q "$pkg"; then grep -E "FATAL EXCEPTION" -A25 "$out/log.txt"; echo "The app crashed"; exit 1; fi; }
 adb install -r "$apk"; adb logcat -c
 timeout 60 adb shell am start -W -n $pkg/.LauncherActivity | tee "$out/start.txt" || true
@@ -38,7 +38,12 @@ adb shell svc wifi enable || true; adb shell svc data enable || true; sleep 12
 adb shell pm set-app-links --package $pkg 2 belvoid.com || true
 timeout 60 adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://belvoid.com/raipur?city=bhilai" $pkg | tee "$out/link.txt" || true
 sleep 45; shot link; ask link "location.href"
-ends; [ "$api" = 36 ] || exit 0
+ends
+# The file players get, signed with a key made up here: it has to start too.
+keytool -genkeypair -keystore "$out/try.p12" -storetype PKCS12 -storepass trytry -alias try -keyalg RSA -dname CN=try > /dev/null 2>&1
+java -jar "$1/apksigner.jar" sign --ks "$out/try.p12" --ks-pass pass:trytry --out "$out/release.apk" "$1/app-release-unsigned.apk"; rm "$out/try.p12"
+adb uninstall $pkg > /dev/null; adb install "$out/release.apk"; rm "$out"/release.apk*; timeout 60 adb shell am start -W -n $pkg/.LauncherActivity > /dev/null || true; sleep 45; shot release; ends
+[ "$api" = 36 ] || exit 0
 # Any app can start this one with any address: nothing but the game may open, and nothing may crash it.
 n=0; for bad in "https://example.com/raipur" "https://belvoid.com.example.com/raipur" "http://belvoid.com/raipur" "https://belvoid.com/privacy" "mailto:someone" "javascript:alert(1)" "https://belvoid.com@example.com/raipur"; do
   adb shell am force-stop $pkg; timeout 60 adb shell "am start -W -n $pkg/.LauncherActivity -a android.intent.action.VIEW -d '$bad'" | tee -a "$out/bad.txt" || true

@@ -13,7 +13,8 @@ android {
     }
     // No signing here on purpose: the build is signed outside the repository, see README.md.
     buildFeatures { buildConfig true }
-    buildTypes { release { minifyEnabled true; shrinkResources true } }
+    // Not shrunk: it would save 2 MB, and what the emulators try stays the same code as what players get.
+    buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     bundle { language { enableSplit = false } }
 }
