@@ -109,7 +109,7 @@ func light(t: String) -> void:
 	if sun == null:
 		sun = DirectionalLight3D.new(); add_child(sun); var we := WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we); skymat = ShaderMaterial.new(); skymat.shader = load("res://shaders/sky.gdshader"); var sk := Sky.new(); sk.sky_material = skymat; env.sky = sk; env.background_mode = Environment.BG_SKY; skies = JSON.parse_string(FileAccess.get_file_as_string("res://data/sky/skies.json"))
 	env.sky.radiance_size = {64: Sky.RADIANCE_SIZE_64, 128: Sky.RADIANCE_SIZE_128, 256: Sky.RADIANCE_SIZE_256}[q.sky]; env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
-	sun.rotation = Vector3(-deg_to_rad(s[1]), -s[0], 0) ; sun.light_energy = s[2]; sun.light_color = s[3]; sun.shadow_enabled = true; sun.directional_shadow_mode = q.splits; sun.directional_shadow_max_distance = q.shadow_far; sun.directional_shadow_blend_splits = false; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.2; sun.shadow_blur = 1.0; sun.light_angular_distance = 0.0; sun.directional_shadow_fade_start = 0.8
+	sun.rotation = Vector3(-deg_to_rad(s[1]), -s[0], 0) ; sun.light_energy = s[2]; sun.light_color = s[3]; sun.shadow_enabled = true; sun.directional_shadow_mode = q.splits; sun.directional_shadow_max_distance = q.shadow_far; sun.directional_shadow_blend_splits = false; sun.shadow_bias = 0.06; sun.shadow_normal_bias = 2.2; sun.shadow_blur = 1.0; sun.light_angular_distance = 0.0; sun.directional_shadow_fade_start = 0.8
 	# the light shines along -z, so the sun stands at +z turned by the same angle: picture middle goes there
 	var hz: Array = skies[t].horizon; var hc := Color(hz[0], hz[1], hz[2]); if t == "evening": hc = Color(0.78, 0.62, 0.47)
 	if t == "day": hc = Color(0.62, 0.66, 0.70)

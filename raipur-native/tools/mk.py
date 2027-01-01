@@ -58,11 +58,11 @@ class M:
             if up is None: up = np.array([0, 1., 0]) if abs(d[1]) < .9 else np.array([1., 0, 0])
             a = np.cross(up, d); a /= np.linalg.norm(a) or 1; b = np.cross(d, a); up = b
             rings.append([(p + (a * math.cos(t) + b * math.sin(t)) * rr[i], a * math.cos(t) + b * math.sin(t)) for t in np.linspace(0, 2 * math.pi, n + 1)])
-        u = 0
+        u = 0; ru = float(np.mean(rr))
         for i in range(len(pts) - 1):
             l = np.linalg.norm(pts[i + 1] - pts[i])
             for k in range(n):
-                A, B, C, D = rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]; c0, c1 = 2 * math.pi * rr[i] * k / n, 2 * math.pi * rr[i] * (k + 1) / n
+                A, B, C, D = rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]; c0, c1 = 2 * math.pi * ru * k / n, 2 * math.pi * ru * (k + 1) / n
                 s.face([A[0], B[0], C[0], D[0]], col, lay, tint, [A[1], B[1], C[1], D[1]], [(c0, u), (c1, u), (c1, u + l), (c0, u + l)])
             u += l
         if caps and n > 2:

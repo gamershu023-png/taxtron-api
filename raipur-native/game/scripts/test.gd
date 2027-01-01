@@ -1,15 +1,20 @@
 extends Node
 ## Takes pictures from fixed places:  -- --test --q=high --shots=chowk,lane --time=day --out=/tmp
-const S := {"chowk": [-26, 1.7, 30, 0, 2.5, 0], "south": [-9, 2.2, 62, -2, 3, 0], "west": [-60, 1.7, 3, -95, 2.6, 2], "shops": [-38, 1.6, 4, -47, 1.9, -8], "lane": [60, 1.7, -98, 128, 2, -105], "lane2": [-250, 1.7, 150, -230, 2, 90], "east": [60, 1.7, 36, 120, 3, 33], "air": [-60, 45, 90, 10, 0, -10], "roof": [30, 14, 60, 100, 5, 30], "pond": [90, 2.5, 430, 180, 0, 440], "park": [5, 1.7, -60, 40, 2, -80], "close": [-44.5, 1.6, -3.5, -47, 1.7, -9]}
+const S := {"chowk": [-26, 1.7, 30, 0, 2.5, 0], "south": [-9, 2.2, 62, -2, 3, 0], "west": [-60, 1.7, 3, -95, 2.6, 2], "shops": [-38, 1.6, 4, -47, 1.9, -8], "lane": [60, 1.7, -98, 128, 2, -105], "lane2": [-250, 1.7, 150, -230, 2, 90], "east": [60, 1.7, 36, 120, 3, 33], "air": [-60, 45, 90, 10, 0, -10], "roof": [30, 14, 60, 100, 5, 30], "pond": [90, 2.5, 430, 180, 0, 440], "park": [5, 1.7, -60, 40, 2, -80], "line": [-45.6, 1.5, 6.4, -45.6, 0.95, 1], "face": [-46.9, 1.50, 2.7, -46.9, 1.36, 1], "face2": [-44.0, 1.50, 2.7, -44.0, 1.36, 1], "close": [-44.5, 1.6, -3.5, -47, 1.7, -9]}
 func _ready() -> void:
 	var o := {"shots": "chowk", "time": "evening", "out": "/tmp"}
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("="); if p.size() == 2: o[p[0]] = p[1]
 	var c := Camera3D.new(); add_child(c); c.make_current(); c.fov = 62; c.far = 1500; c.near = 0.15
+	var pp := People.new(); add_child(pp); pp.setup(get_parent().world); var rng := RandomNumberGenerator.new(); rng.seed = 4
+	if o.has("line"):
+		var names: Array = pp.info.people.keys(); var ck: Array = o.line.split("+")
+		for i in names.size() * ck.size(): var q := pp.add(names[i % names.size()], rng); q.pos = Vector3(-49.0 + (i % names.size()) * 0.95, 0.0, 1.0 - (i / names.size()) * 1.5); q.yaw = float(o.get("yaw", "0.3")); q.clip = ck[i / names.size()]; q.frame = float(o.get("f", "6")); q.lodmin = int(o.get("lod", "0"))
 	for t in o.time.split(","):
 		get_parent().world.light(t)
 		for s in o.shots.split(","):
 			var v: Array = S[s]; c.position = Vector3(v[0], v[1], v[2]); c.look_at(Vector3(v[3], v[4], v[5]))
+			pp.draw(0.0, c.position)
 			for i in 3: await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("%s/%s-%s-%s.jpg" % [o.out, Q.level, t, s], 0.92)
