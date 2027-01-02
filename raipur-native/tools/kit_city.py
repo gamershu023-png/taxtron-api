@@ -164,8 +164,29 @@ def chowkframe():
     return m
 def frameboard():
     m = M(); W, h = 3.5, .98; m.box((0, h / 2, -.03), (W + .08, h + .08, .05), '7d8286', 'paint'); m.face([(-W / 2, 0, 0), (W / 2, 0, 0), (W / 2, h, 0), (-W / 2, h, 0)], 'ffffff', 'sign', 0, uv=[(0, 1), (1, 1), (1, 0), (0, 0)]); return m
+def small_clock(far=False):
+    """the clock of Supela's Ghadi Chowk, our own drawing: a slim pillar 8.6 m high with four dials of the town clock's size, so that world.gd hangs its hands here too (dials 5.9 m up)"""
+    m = M(); T, W, B = '8f2f24', 'efe8da', '2f4a63'; sq = lambda y0, y1, w, col, lay='stone', bev=.03: m.box((0, (y0 + y1) / 2, 0), (w, y1 - y0, w), col, lay, 0, bev=0 if far else bev)
+    sq(0, .22, 3.0, 'b5ad9f'); sq(.22, .44, 2.5, 'c9c2b4'); sq(.44, 1.5, 1.7, T); sq(1.5, 1.62, 1.84, W); sq(1.62, 4.25, 1.25, W, 'plaster'); sq(4.25, 4.42, 1.6, T); sq(4.42, 4.66, 2.0, W); sq(4.66, 7.14, 2.42, W, 'plaster', .05); sq(7.14, 7.3, 2.75, T); sq(7.3, 7.42, 2.5, W)
+    for k in range(4):
+        R = rotm(0, k * PI / 2); d = M()
+        if far: d.lathe([(.915, .03), (0, .03)], 16, (0, 0, 0), 'fdf8ea', 'light', 2, R=rotm(PI / 2))
+        else: d = dial(d)
+        m.add(d, tuple(R @ __import__('numpy').array([0, 5.9, 1.21])), R)
+        if far: continue
+        b = M(); [b.box((x, 2.93, .635), (.10, 2.4, .03), T, 'plaster') for x in (-.45, .45)]; b.box((0, .97, .86), (1.1, .66, .03), 'd9d0be', 'stone', bev=.01); [b.box((x, 4.52, 1.02), (.14, .2, .1), T, 'stone') for x in (-.7, 0, .7)]; m.add(b, (0, 0, 0), R)
+    q = M(); q.lathe([(1.5, 0), (.75, .55), (.18, .95), (.10, 1.05), (.12, 1.15), (.03, 1.45), (0, 1.47)], 4, (0, 0, 0), T, 'plaster'); m.add(q, (0, 7.42, 0), rotm(0, PI / 4)); return m
+def hbar():
+    """the bar before a low bridge: two posts and a beam in yellow and black, 7.6 m wide, 3.1 m high"""
+    m = M(); Y, K_ = 'e0ac18', '1f1f1f'
+    for s in (-1, 1):
+        for i in range(6): m.box((s * 3.8, .27 + i * .54, 0), (.16, .54, .16), Y if i % 2 else K_, 'paint')
+        m.box((s * 3.8, .05, 0), (.45, .1, .45), 'a8a195', 'stone')
+    for i in range(12): m.box((-3.8 + .317 + i * .633, 3.24, 0), (.633, .28, .12), Y if i % 2 else K_, 'paint')
+    for i in range(7): m.box((-3.3 + i * 1.1, 2.98, 0), (.03, .24, .03), '8d979d', 'chrome'); m.box((-3.3 + i * 1.1, 2.84, 0), (.10, .06, .02), 'c8281f', 'paint')
+    return m
 def build(piece, K):
     piece('jaistambh', [jaistambh(), jaistambh_far()], reach=.5, soft=.5); piece('chowkframe', chowkframe(), soft=.5); piece('frameboard', frameboard(), ground=0, soft=.4)
     for i, n in enumerate(('cwall_a', 'cwall_b', 'cwall_c')): piece(n, [cwall(i), cwall(i, True)], soft=.4)
    
-    piece('clock', [clock(), clock_far()], reach=.5); piece('sky_bay', [sky_bay(), sky_far()], ground=0); piece('sky_deck', sky_deck(), ground=0, ao=0); piece('sky_roof', sky_roof(), ground=0); piece('sky_col', sky_col()); piece('signal', [signal(), signal_far()]); piece('nameboard', nameboard(), soft=.4); piece('park_bay', park_bay(), 'in')
+    piece('clock', [clock(), clock_far()], reach=.5); piece('clock_small', [small_clock(), small_clock(True)], reach=.5); piece('hbar', hbar(), soft=.4); piece('sky_bay', [sky_bay(), sky_far()], ground=0); piece('sky_deck', sky_deck(), ground=0, ao=0); piece('sky_roof', sky_roof(), ground=0); piece('sky_col', sky_col()); piece('signal', [signal(), signal_far()]); piece('nameboard', nameboard(), soft=.4); piece('park_bay', park_bay(), 'in')

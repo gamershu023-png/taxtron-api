@@ -1,6 +1,8 @@
 # Part of bake_map.py (read in its scope) for a place with a railway station. RAIL1() runs before the houses (what the tracks need), RAIL2() builds everything.
 # Tracks, platforms, footbridges, stairs, the station's outline and the road tunnel are map data; heights, sheds, masts and the building's look are estimates.
-RL = Z['rail']; BEDY, RAILY, PLY, DECKY = -.75, -.55, .15, 6.9
+RL = Z['rail']; LINE = 'line' in RL           # line: only tracks that pass through, no station
+if LINE: RL.setdefault('court', [0, 0, 0, 0]); RL.setdefault('shed', [0, 0]); RL.setdefault('boards', []); RL.setdefault('stn', [5000, 5000, 20, 10])
+BEDY, RAILY, PLY, DECKY = -.75, -.55, .15, 6.9
 def infra(c): return [(loc(r['geometry']), dict(r['source_tags'] or []), r) for r in table('infrastructure') if r['class'] == c]
 def RAIL1():
     global TRACKS, PLATS, STN, BED, OUTER_, DIP, PARK, asphalt, lane, main, CORR, COURT
@@ -8,15 +10,18 @@ def RAIL1():
     near = [l.intersection(WIDE) for l in TRACKS if l.intersects(WIDE)]; tl = unary_union(near); BED = unary_union([p for p in polys(tl.buffer(2.6).buffer(4).buffer(-4))])
     keep = tl.buffer(1.68); STN = quadbox(RL['stn'][:2], np.array(RL['axis'], float) / math.hypot(*RL['axis']), *RL['stn'][2:]) if 'stn' in RL else max((p for r in table('building') if r['class'] == 'train_station' for p in polys(loc(r['geometry']))), key=lambda p: p.area).minimum_rotated_rectangle
     PLATS = []
-    for g, t, r in infra('platform'):
+    for g, t, r in infra('platform') if not LINE else ():
         for p in polys(g.difference(keep), 60): PLATS.append(p.buffer(-.8).buffer(.8))
-    PLATS = [q for p in PLATS for q in polys(p, 60) if q.length and q.area / q.length > .9]; home = min(range(len(PLATS)), key=lambda i: PLATS[i].distance(STN) - PLATS[i].area * 1e-4)
-    PLATS[home] = max(polys(PLATS[home].union(STN).buffer(4, join_style='mitre').buffer(-4, join_style='mitre').difference(keep).union(STN)), key=lambda p: p.area)
+    PLATS = [q for p in PLATS for q in polys(p, 60) if q.length and q.area / q.length > .9]
+    if not LINE:
+        home = min(range(len(PLATS)), key=lambda i: PLATS[i].distance(STN) - PLATS[i].area * 1e-4)
+        PLATS[home] = max(polys(PLATS[home].union(STN).buffer(4, join_style='mitre').buffer(-4, join_style='mitre').difference(keep).union(STN)), key=lambda p: p.area)
     allp = unary_union(PLATS); BED = BED.difference(allp).intersection(WIDE); BED = unary_union(polys(BED, 20)); OUTER_ = BED.buffer(1.2).difference(allp).intersection(WIDE)
-    PARK = [p for g, t, r in infra('parking') for p in polys(g, 200)]
+    PARK = [] if LINE else [p for g, t, r in infra('parking') for p in polys(g, 200)]
     c = list(STN.exterior.coords); e = max(zip(c, c[1:]), key=lambda e: math.dist(*e)); t = np.subtract(e[1], e[0]) / math.dist(*e); f = np.array([t[1], -t[0]]); m0 = np.array(STN.centroid.coords[0]); f = -f if tl.distance(Point(m0 + f * 9)) < tl.distance(Point(m0 - f * 9)) else f
     x_ = np.array([f[1], -f[0]]); u0, u1, v0, v1 = RL['court']; AT = lambda u, v: m0 + x_ * u + f * v; lawn = unary_union([p for r in table('land_use') if r['class'] in ('park', 'grass', 'garden') for p in polys(loc(r['geometry']))] or [Polygon()])
     COURT = Polygon([AT(u0, v0), AT(u1, v0), AT(u1, v1), AT(u0, v1)]).difference(lawn.buffer(.5)); SIGHT = Polygon([AT(-13, 8), AT(13, 8), AT(13, 46), AT(-13, 46)])   # the paved yard in front, and a strip without trees so that the front is seen
+    if LINE: COURT = SIGHT = Polygon()
     asphalt = asphalt.union(unary_union(PARK + [COURT])).difference(allp.buffer(.4))
     x, z, r0, r1, d = DIP = RL.get('dip', [9e4, 9e4, 1, 2, 0]); C = Point(x, z); CORR = unary_union([p for p in polys(asphalt.intersection(C.buffer(r1, 48)).buffer(.5), 30)]); asphalt = asphalt.difference(OUTER_.difference(C.buffer(r1)))
     return unary_union([OUTER_.buffer(1.2), allp.buffer(.4), CORR.buffer(1), SIGHT] + PARK)
@@ -123,9 +128,10 @@ def RAIL2():
     # ---------------- the station building: 16 m deep pieces along its long side, front away from the tracks
     c = list(STN.exterior.coords); e = max(zip(c, c[1:]), key=lambda e: math.dist(*e)); t = np.array(e[1]) - np.array(e[0]); L = np.linalg.norm(t); t /= L; f = np.array([t[1], -t[0]]); m0 = np.array(STN.centroid.coords[0])
     if tl.distance(Point(m0 + f * 9)) < tl.distance(Point(m0 - f * 9)): f = -f
-    yaw = math.atan2(f[0], f[1]); x_ = np.array([math.cos(yaw), -math.sin(yaw)]); AT = lambda u, v: m0 + x_ * u + f * v; nb = int((L - 20) / 8); sv = NS + next(i for i, s in enumerate(real) if s.get('station'))
+    yaw = math.atan2(f[0], f[1]); x_ = np.array([math.cos(yaw), -math.sin(yaw)]); AT = lambda u, v: m0 + x_ * u + f * v; nb = int((L - 20) / 8); sv = 0 if LINE else NS + next(i for i, s in enumerate(real) if s.get('station'))
     SP = RL.get('style', 'stn') + '_'
-    if 'stn' in RL: HALT(AT, yaw, x_, f, sv, L, block)
+    if LINE: pass
+    elif 'stn' in RL: HALT(AT, yaw, x_, f, sv, L, block)
     else: put(SP + 'mid', *m0, PLY, yaw); put(SP + 'name', *AT(0, 8.78), PLY + 10.35, yaw); put('frameboard', *AT(0, 18.06), PLY + 4.7, yaw, (2.4, 1.9, 1), v=sv); put('frameboard', *AT(0, -8.4), PLY + 10.2, yaw + math.pi, (2.4, 2.2, 1), v=sv)
     for u, w in ((-9.3, 1.5), (-3.1, 1.6), (3.1, 1.6), (9.3, 1.5)) if 'stn' not in RL else ():
         for v in (8.4, -8): block(AT(u, v), yaw, w, .7, 5)
@@ -139,8 +145,10 @@ def RAIL2():
                 else: block(AT(u, v), yaw, 4, .5, 5)
             if not op and k % 2 == 0: [put('bench', *AT(u, v), PLY, yaw + (math.pi if v > 0 else 0)) for v in (-5.6, 5.6)]
         put(SP + 'end', *AT(sd * (10 + 4 * nb), 0), PLY, yaw + (0 if sd > 0 else math.pi)); block(AT(sd * (10 + 4 * nb) - sd * .1, 0), yaw, .5, 16, 8)
-    hall = quadbox(m0, t, 20 + 8 * nb + .6, 16.4); porch = Polygon([AT(-9.8, 8), AT(9.8, 8), AT(9.8, 18.2), AT(-9.8, 18.2)]); flat(gm, hall.union(porch.difference(asphalt)).difference(allp), PLY, hx('d8cfc2'), 4); prism(gm, hall.union(porch.difference(asphalt)), 0, PLY, hx('b5ab9c'), 2, top=False); claim(hall.buffer(.5)); claim(porch.buffer(1)); RAILOUT = dict(clock=[*[round(float(v), 3) for v in AT(0, 5.45 if 'stn' in RL else 9.0)], PLY + (7.35 if 'stn' in RL else 13.55), round(yaw, 4)])
-    plaza = Polygon([AT(-10 - 4 * nb, 8), AT(10 + 4 * nb, 8), AT(10 + 4 * nb, 24), AT(-10 - 4 * nb, 24)]).difference(asphalt); PROM = unary_union([plaza, allp, OUTER_.buffer(1)])
+    if LINE: hall = plaza = Polygon(); PROM = OUTER_.buffer(.1); RAILOUT = dict(clock=RL['clock'])
+    else:
+        hall = quadbox(m0, t, 20 + 8 * nb + .6, 16.4); porch = Polygon([AT(-9.8, 8), AT(9.8, 8), AT(9.8, 18.2), AT(-9.8, 18.2)]); flat(gm, hall.union(porch.difference(asphalt)).difference(allp), PLY, hx('d8cfc2'), 4); prism(gm, hall.union(porch.difference(asphalt)), 0, PLY, hx('b5ab9c'), 2, top=False); claim(hall.buffer(.5)); claim(porch.buffer(1)); RAILOUT = dict(clock=[*[round(float(v), 3) for v in AT(0, 5.45 if 'stn' in RL else 9.0)], PLY + (7.35 if 'stn' in RL else 13.55), round(yaw, 4)])
+        plaza = Polygon([AT(-10 - 4 * nb, 8), AT(10 + 4 * nb, 8), AT(10 + 4 * nb, 24), AT(-10 - 4 * nb, 24)]).difference(asphalt); PROM = unary_union([plaza, allp, OUTER_.buffer(1)])
     # ---------------- what stands on the platforms
     ax = np.array(RL['axis'], float); ax /= np.linalg.norm(ax); nx = np.array([ax[1], -ax[0]]); ayaw = math.atan2(ax[0], ax[1]); busy = HIGH.buffer(.7); CROWD = []; frames = []; nboard = 0
     def strips(s, reach=190): # where a line across the yard meets each platform
@@ -164,12 +172,12 @@ def RAIL2():
         for i, q in strips(s):
             c_ = np.array(q.interpolate(.5, normalized=True).coords[0])
             if q.length > 4.6 and STN.distance(Point(c_)) > 12 and not busy.intersects(quadbox(c_, nx, 4, .6)): put('pboard', *c_, PLY, ayaw, v=sv); block(c_, ayaw, 3.7, .2, 2.6); nboard += 1
-    for _ in range(40): u = AT(R.uniform(-45, 45), R.choice([R.uniform(-5, 5), R.uniform(9.5, 15)])); CROWD.append([round(float(u[0]), 2), round(float(u[1]), 2), round(R.uniform(0, 6.28), 2)]) if min(abs(((u - m0) @ x_) % 4 - 2), 9) < 1.4 else None
+    for _ in range(0 if LINE else 40): u = AT(R.uniform(-45, 45), R.choice([R.uniform(-5, 5), R.uniform(9.5, 15)])); CROWD.append([round(float(u[0]), 2), round(float(u[1]), 2), round(R.uniform(0, 6.28), 2)]) if min(abs(((u - m0) @ x_) % 4 - 2), 9) < 1.4 else None
     # ---------------- overhead line: lattice beams across the tracks every 54 m
     prev = {}
     for s in np.arange(-560, 600, 54.):
         for ds in (0, 9, -9, 15, -15, 20):
-            l = LineString([ax * (s + ds) - nx * 150, ax * (s + ds) + nx * 150])
+            l = LineString([ax * (s + ds) - nx * (420 if LINE else 150), ax * (s + ds) + nx * (420 if LINE else 150)])
             if not l.intersects(HIGH.buffer(1.5)) and ('fly' not in Z or not l.intersection(tl.buffer(6)).intersects(FLYP.buffer(1.5))): break
         s += ds; hit = []
         for ti, tr in enumerate(TRACKS):
@@ -211,10 +219,10 @@ def RAIL2():
             if kind != 'bike': w_ = 2.7 if kind == 'car' else 2.1; flat(gm, quadbox(AT(u - w_ / 2, v), x_, .09, 4.6), .012, hx('e6e2d6'), 7)
             if not free(bx, False) or R.random() < (.3 if kind == 'car' else .22): continue
             k = kind if kind != 'bike' or R.random() < .6 else 'scooter'; put(k, *q, 0, yaw + (math.pi if R.random() < .6 else 0) + R.uniform(-.04, .04), col=hx(R.choice(['e8e8e4'] * 4 + ['7c1717', '18365f', '8a8f94', '3a3d42'])) if kind != 'auto' else hx('e6b30f'), v=R.randrange(8)); claim(bx)
-    for u, v, k in ((-17, 20, 'thela_fruit'), (-20.5, 20.2, 'thela_veg'), (-16, 31.5, 'stall_a'), (-20, 31.5, 'stall_b'), (-13.6, 20.5, 'gumti')):
+    for u, v, k in () if LINE else ((-17, 20, 'thela_fruit'), (-20.5, 20.2, 'thela_veg'), (-16, 31.5, 'stall_a'), (-20, 31.5, 'stall_b'), (-13.6, 20.5, 'gumti')):
         q = AT(u, v); bx = quadbox(q, x_, 2.2, 2)
         if free(bx, False): put(k, *q, 0, yaw); claim(bx); block(q, yaw, 2, 1.4, 1.6); [CROWD.append([round(float(c), 2) for c in (*AT(u + e, v + 1.9), yaw + math.pi)]) for e in (-.6, .5)]
-    LIT.extend([(*AT(u, v), .7) for u in range(-18, 74, 14) for v in (19, 34)]); LIT.extend([(*AT(u, v), .4) for u in range(-44, 45, 8) for v in (-3, 4, 11)])
+    if not LINE: LIT.extend([(*AT(u, v), .7) for u in range(-18, 74, 14) for v in (19, 34)]); LIT.extend([(*AT(u, v), .4) for u in range(-44, 45, 8) for v in (-3, 4, 11)])
     nw = 0
     for q in polys(unary_union([OUTER_, allp]).buffer(2.2).buffer(6).buffer(-6)):
         r = q.exterior.simplify(.3); n = int(r.length // 3)
@@ -226,7 +234,7 @@ def RAIL2():
     # ---------------- the ways trains take: from one end of the map to the other through every platform track
     import heapq
     if 'stn' in RL:                                                              # a halt on the open line: every track is a way of its own
-        TRAINS = []; cut = LineString([ax * RL['stop'] - nx * 190, ax * RL['stop'] + nx * 190])
+        TRAINS = []; cut = LineString([ax * RL['stop'] - nx * (190 if not LINE else 420), ax * RL['stop'] + nx * (190 if not LINE else 420)])
         for tr in TRACKS:
             g = max(lines(tr.intersection(box(-760, -760, 760, 760))), key=lambda g: g.length, default=None); x = g.intersection(cut) if g is not None else Polygon()
             if x.is_empty or x.geom_type != 'Point': continue

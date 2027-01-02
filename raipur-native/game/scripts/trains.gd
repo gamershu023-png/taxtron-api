@@ -66,7 +66,9 @@ func step(dt: float, me: Vector3) -> void:
 	var sec := World.india(); hands[0].rotation = Vector3(0, rail.clock[3], 0); hands[1].rotation = hands[0].rotation; hands[0].rotate_object_local(Vector3.BACK, -TAU * fposmod(sec / 43200.0, 1.0)); hands[1].rotate_object_local(Vector3.BACK, -TAU * fposmod(sec / 3600.0, 1.0))
 func near(w: Dictionary, q: Dictionary, me: Vector3) -> float: var o: float = w.c.get_closest_offset(me); o = o if q.dir > 0 else w.len - o; return me.distance_to(at(w, clampf(o, maxf(0.0, q.s - q.l), minf(w.len, q.s)), q.dir))
 func horn(me: Vector3, p: Vector3) -> void: var d := me.distance_to(p); if sound and d < 500.0: sound.play("trainhorn", lerpf(-5.0, -30.0, d / 500.0))
-func call_out(me: Vector3) -> void: var d := me.distance_to(Vector3(rail.clock[0], 0, rail.clock[1])); said = 30.0; if sound and d < 220.0: sound.play("dingdong", lerpf(-7.0, -30.0, d / 220.0))
+func call_out(me: Vector3) -> void:
+	if rail.clock[2] < -10.0: return                                           # a line without a station
+	var d := me.distance_to(Vector3(rail.clock[0], 0, rail.clock[1])); said = 30.0; if sound and d < 220.0: sound.play("dingdong", lerpf(-7.0, -30.0, d / 220.0))
 func draw(cam: Vector3) -> void:
 	var n := {}; var nd: float = Q.q.near * 0.9; for k in mm: n[k] = [0, 0]
 	for q in trains:

@@ -227,6 +227,7 @@ def free(p, road=True, r=None):
             if any(q.intersects(p) for q in grid.get((i, j), ())): return False
     return not water.intersects(p) and not median.intersects(p)
 def claim(p):
+    if p.is_empty: return
     b = p.bounds
     for i in range(int(b[0] // 20), int(b[2] // 20) + 1):
         for j in range(int(b[1] // 20), int(b[3] // 20) + 1): grid.setdefault((i, j), []).append(p)
@@ -523,6 +524,8 @@ def along(g, step, start=0):
     while s < g.length:
         a, b_, p = g.interpolate(max(0, s - .5)), g.interpolate(min(g.length, s + .5)), g.interpolate(s); l = math.hypot(b_.x - a.x, b_.y - a.y) or 1; t = np.array([(b_.x - a.x) / l, (b_.y - a.y) / l]); yield s, np.array([p.x, p.y]), t, np.array([t[1], -t[0]]); s += step
 if 'zoo' in Z: ZOO()
+for k_, x_, z_, y_, yaw_, sc_, rad_, bl_ in Z.get('things', []): # single pieces set by hand: kind, x, z, y, yaw, scale, clear radius, blocks [along, across, w, d, h]
+    put(k_, x_, z_, y_, yaw_, tuple(sc_)); claim(Point(x_, z_).buffer(rad_)); c_, s_ = math.cos(yaw_), math.sin(yaw_); BLOCKS.extend([round(x_ + c_ * a + s_ * b, 2), round(z_ - s_ * a + c_ * b, 2), yaw_, w, d, h, 0] for a, b, w, d, h in bl_)
 junction = [Point(r['g'].coords[k]) for r in ground for k in (0, -1)]
 poles = []
 for ri, r in enumerate(ground):
@@ -567,7 +570,7 @@ for ri, r in enumerate(ground):                                              # t
                 q = at(1.25 if r['major'] else 1.3, .5)
                 if q is not None and SOLID.distance(Point(q)) > 1.6:
                     k = R.choices(['tree_neem', 'tree_peepal', 'tree_ashoka', 'tree_gulmohar', 'tree_small', 'palm'], [5, 1.2, 2.5, 1.3, 3, .5])[0]
-                    if SOLID.distance(Point(q)) < 3 and k not in ('tree_ashoka', 'palm'): k = 'tree_small'
+                    if (SOLID.distance(Point(q)) < 3 or 'fly' in Z and FLYP.distance(Point(q)) < 6.5) and k not in ('tree_ashoka', 'palm'): k = 'tree_small'
                     put(k, *q, 0, R.uniform(0, 6), R.uniform(.75, 1.15), (R.uniform(.88, 1.08), R.uniform(.92, 1.05), R.uniform(.8, 1))); claim(Point(q).buffer(.5)); SPOT.append(q)
             elif r['major']:
                 k = R.choices(['bike', 'scooter', 'auto', 'car', 'thela_fruit', 'thela_veg', 'gumti', 'bench', 'bin', 'chairs', 'sacks', 'barricade', 'cow', ''], [7, 6, 1.5, 1.6, 1.5, 1.5, 1.1, .7, 1, .8, .6, .5, .5, 3])[0]
@@ -710,7 +713,7 @@ ring_ = lambda g: [[round(v, 1) for c_ in p.simplify(.4).exterior.coords for v i
 def STANDS(b): # a pillar that reaches into a lane would stop the traffic: it stays to be seen, but one can drive past
     return len(b) > 6 and b[6] > 2.5 or not any(r['g'].distance(Point(b[:2])) < r['w'] / 2 - .5 + min(b[3], b[4]) / 2 for r in ground if max(b[3], b[4]) < 2.5)
 if 'fly' not in Z and 'river' not in Z: k_ = len(BLOCKS); BLOCKS[:] = [b for b in BLOCKS if STANDS(b)]; print('blocks on a road, left out:', k_ - len(BLOCKS))
-(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(unary_union([water.difference(RIVER), CHANNEL]) if 'river' in Z else water), river=dict(y=round(LEVEL, 2), deep=DEEP) if 'river' in Z else None, green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('clock'), smoke=globals().get('SMOKE'), lake=globals().get('LAKE'), rail=globals().get('RAILOUT'), crowd=globals().get('CROWD', []), dip=globals().get('DIP') if 'rail' not in Z or 'dip' in RL else None, signals=globals().get('SIGNALS', []),
+(OUT / 'zone.json').write_text(json.dumps(dict(name=Z['name'], hi=Z['hi'], game=Z['game'], half=H, cell=CELL, nc=NC, kit=KIT, nodes=nodes, edges=edges_, water=ring_(unary_union([water.difference(RIVER), CHANNEL]) if 'river' in Z else water), river=dict(y=round(LEVEL, 2), deep=DEEP) if 'river' in Z else None, green=ring_(green), island=ring['island'], ring_outer=ring['outer'], blocks=BLOCKS, clock=Z.get('dial') or Z.get('clock'), smoke=globals().get('SMOKE'), lake=globals().get('LAKE'), rail=globals().get('RAILOUT'), crowd=globals().get('CROWD', []), dip=globals().get('DIP') if 'rail' not in Z or 'dip' in RL else None, signals=globals().get('SIGNALS', []),
     houses=[[round(v, 1) for c_ in h['g'].exterior.coords[:-1] for v in c_] for h in houses], tops=[round(h['top'], 1) for h in houses], shops=[int(h['shop']) for h in houses],
     places=[dict(n=s['en'], hi=s.get('hi', ''), x=s['x'], z=s['z']) for s in real if s['used'] and 'x' in s] + Z['places'], credit='Map data (c) OpenStreetMap contributors, Microsoft, Google Open Buildings, Overture Maps Foundation (ODbL)'), ensure_ascii=False, separators=(',', ':')))
 print('houses', len(houses), stat, 'wires', len(wires), 'poles', len(poles), 'nodes', len(nodes), 'edges', len(edges_), 'median', round(median.area), 'foot', round(foot.area), 'water', round(water.area), 'real signs', [s['en'] for s in real if s['used']])

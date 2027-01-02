@@ -18,7 +18,10 @@ def FLY0(rows): # cuts every bridge of the map into its ground part and its rais
         br = [(f['between'] or (0, 1)) for f in s['road_flags'] or [] if 'is_bridge' in (f['values'] or [])]; f = next((f for f in FLYS if f['cls'] == s['class']), None)
         if s['subtype'] != 'road' or not br: out.append(s); continue
         s = dict(s, road_flags=[q for q in s['road_flags'] if 'is_bridge' not in (q['values'] or [])])
-        g = shapely.from_wkb(s['geometry']); a, b = (f or {}).get('all') or br[0]; h = loc(shapely.to_wkb(substring(g, a, b, True)))
+        g = shapely.from_wkb(s['geometry']); a, b = (f or {}).get('all') or br[0]
+        if f and f.get('cut'): # a deck that leaves the map: only what lies on it
+            k_ = loc(s['geometry']).intersection(box(-H - 10, -H - 10, H + 10, H + 10)); k_ = max(getattr(k_, 'geoms', [k_]), key=lambda q: q.length); L_ = loc(s['geometry']); e_ = sorted(L_.project(Point(c)) / L_.length for c in (k_.coords[0], k_.coords[-1])); a, b = max(a, e_[0]), min(b, e_[1])
+        h = loc(shapely.to_wkb(substring(g, a, b, True)))
         if f is None or h.length < 50 or not h.intersects(AREA.buffer(-60)): out.append(s); continue
         con = [(c['connector_id'], c['at']) for c in s['connectors']]; K = lambda e: f"{s['id'][:8]}fly{e}"
         for u, v, up in ((0, a, 0), (a, b, 1), (b, 1, 0)):

@@ -3968,6 +3968,325 @@
 "bg": "#5a3f28",
 "fg": "#ffffff"
 }
+],
+"supela": [
+{
+"en": "Supela Ghadi Chowk",
+"hi": "घड़ी चौक, सुपेला",
+"at": [
+200,
+-70
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Supela Market",
+"hi": "सुपेला मार्केट",
+"at": [
+190,
+-316
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Kohka Road",
+"hi": "कोहका रोड",
+"at": [
+178,
+-420
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Civil Hospital",
+"hi": "सिविल अस्पताल",
+"at": [
+208,
+-95
+],
+"bg": "#0f4f8a",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Gurudwara",
+"hi": "गुरुद्वारा",
+"at": [
+190,
+-252
+],
+"bg": "#d98a1a",
+"fg": "#1a1a5a",
+"board": 1
+},
+{
+"en": "Akash Ganga Park",
+"hi": "आकाश गंगा पार्क",
+"at": [
+350,
+99
+],
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Supela Police Station",
+"hi": "सुपेला थाना",
+"at": [
+-356,
+13
+],
+"bg": "#7a1c1c",
+"fg": "#ffffff",
+"board": 1
+},
+{
+"en": "Palash Hotel",
+"hi": "पलाश होटल",
+"at": [
+395,
+-21
+],
+"bg": "#123a7a",
+"fg": "#ffffff"
+},
+{
+"en": "Sarai Furniture",
+"hi": "सरई फर्नीचर",
+"at": [
+118,
+110
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Tendu Furniture",
+"hi": "तेंदू फर्नीचर",
+"at": [
+156,
+110
+],
+"bg": "#b0431a",
+"fg": "#fff1b8"
+},
+{
+"en": "Mahua Lights",
+"hi": "महुआ लाइट्स",
+"at": [
+241,
+78
+],
+"bg": "#f2c20f",
+"fg": "#1b1b1d"
+},
+{
+"en": "Jugnu Lights and Decor",
+"hi": "जुगनू लाइट एंड डेकोर",
+"at": [
+212,
+137
+],
+"bg": "#1b1b1d",
+"fg": "#ffcf33"
+},
+{
+"en": "Karma Hardware",
+"hi": "करमा हार्डवेयर",
+"at": [
+240,
+53
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+},
+{
+"en": "Kosa Sarees",
+"hi": "कोसा साड़ी सेंटर",
+"at": [
+210,
+-140
+],
+"bg": "#8a1a5c",
+"fg": "#ffffff"
+},
+{
+"en": "Hareli Jewellers",
+"hi": "हरेली ज्वेलर्स",
+"at": [
+200,
+-180
+],
+"bg": "#5a2f1b",
+"fg": "#f2c75c"
+},
+{
+"en": "Mandar Mobile",
+"hi": "मांदर मोबाइल",
+"at": [
+240,
+-130
+],
+"bg": "#c8371b",
+"fg": "#ffffff"
+},
+{
+"en": "Chila House",
+"hi": "चीला हाउस",
+"at": [
+190,
+-200
+],
+"bg": "#d9731a",
+"fg": "#fff8e0"
+},
+{
+"en": "Bansuri Sweets",
+"hi": "बाँसुरी मिष्ठान",
+"at": [
+232,
+-170
+],
+"bg": "#6b1030",
+"fg": "#ffffff"
+},
+{
+"en": "Pipar Medical Store",
+"hi": "पीपर मेडिकल स्टोर",
+"at": [
+180,
+-90
+],
+"bg": "#f2f2ee",
+"fg": "#c01f2b"
+},
+{
+"en": "Teeja Cloth House",
+"hi": "तीजा वस्त्रालय",
+"at": [
+180,
+-290
+],
+"bg": "#8a1a2c",
+"fg": "#ffcf33"
+},
+{
+"en": "Suwa Footwear",
+"hi": "सुआ जूता घर",
+"at": [
+160,
+-320
+],
+"bg": "#1f5fa8",
+"fg": "#ffffff"
+},
+{
+"en": "Kaner Opticals",
+"hi": "कनेर चश्मा घर",
+"at": [
+250,
+-90
+],
+"bg": "#f2f2ee",
+"fg": "#1f5fa8"
+},
+{
+"en": "Mainpat Travels",
+"hi": "मैनपाट ट्रेवल्स",
+"at": [
+252,
+135
+],
+"bg": "#1f7a3a",
+"fg": "#fff6c2"
+},
+{
+"en": "Chherchhera Tiles",
+"hi": "छेरछेरा टाइल्स",
+"at": [
+295,
+-74
+],
+"bg": "#5a1f4b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Arpa Sanitary",
+"hi": "अरपा सेनेटरी",
+"at": [
+344,
+-120
+],
+"bg": "#0f4f8a",
+"fg": "#ffffff"
+},
+{
+"en": "Indravati Book Depot",
+"hi": "इंद्रावती बुक डिपो",
+"at": [
+120,
+-70
+],
+"bg": "#f2c20f",
+"fg": "#1b1b1d"
+},
+{
+"en": "Bhuiya Restaurant",
+"hi": "भुइँया भोजनालय",
+"at": [
+80,
+-60
+],
+"bg": "#7a1f2b",
+"fg": "#ffe2a8"
+},
+{
+"en": "Sonha Dairy",
+"hi": "सोनहा डेयरी",
+"at": [
+150,
+-250
+],
+"bg": "#ffffff",
+"fg": "#1f5fa8"
+},
+{
+"en": "Madai Electronics",
+"hi": "मड़ई इलेक्ट्रॉनिक्स",
+"at": [
+170,
+-380
+],
+"bg": "#1b1b1d",
+"fg": "#ffffff"
+},
+{
+"en": "Panthi Tailors",
+"hi": "पंथी टेलर्स",
+"at": [
+120,
+-330
+],
+"bg": "#0f6b66",
+"fg": "#ffffff"
+},
+{
+"en": "Shivnath Petrol Pump",
+"hi": "शिवनाथ पेट्रोल पंप",
+"at": [
+202,
+385
+],
+"bg": "#c8371b",
+"fg": "#ffffff"
+}
 ]
 }
 }
