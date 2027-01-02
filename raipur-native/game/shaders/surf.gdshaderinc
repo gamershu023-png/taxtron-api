@@ -32,5 +32,5 @@ vec3 room(vec2 uv, vec3 vt, float seed, out vec3 glow) {
 	float cu = fract(seed * 3.71); vec3 cc = mix(vec3(0.60, 0.20, 0.13), mix(vec3(0.16, 0.33, 0.42), vec3(0.72, 0.62, 0.38), step(0.5, fract(seed * 5.1))), step(0.35, fract(seed * 2.3)));
 	float fold = 0.75 + 0.25 * sin(uv.x * 46.0 + seed * 20.0); float shut = cu < 0.35 ? 1.0 : step(uv.x, 0.30 * cu) + step(1.0 - 0.30 * cu, uv.x);
 	col = mix(col, cc * fold * 0.55, clamp(shut, 0.0, 1.0)); col *= 0.35 + 0.65 * smoothstep(1.02, 0.75, uv.y) * smoothstep(-0.02, 0.12, uv.x) * smoothstep(1.02, 0.88, uv.x);
-	float on = step(0.52, fract(seed * 11.7)); glow = col * vec3(1.0, 0.72, 0.40) * on * 2.6; return col * 0.55;
+	float on = step(0.52, fract(seed * 11.7)); glow = col * vec3(1.0, 0.72, 0.40) * on * 2.6; return col * 0.85;
 }

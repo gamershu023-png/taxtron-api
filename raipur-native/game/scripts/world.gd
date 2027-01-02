@@ -288,6 +288,9 @@ func light(t: String) -> void:
 	if mats.has("water"):
 		for k in ["s_pano", "turn", "gain", "haze", "soft"]: mats.water.set_shader_parameter("s_sky" if k == "s_pano" else k, skymat.get_shader_parameter(k) if skymat.get_shader_parameter(k) != null else 0.0)
 		var sh: Vector3 = {"day": Vector3(0.20, 0.21, 0.17), "evening": Vector3(0.20, 0.15, 0.11), "night": Vector3(0.016, 0.016, 0.020), "rain": Vector3(0.16, 0.17, 0.17)}[t]; mats.water.set_shader_parameter("shore", sh); mats.water.set_shader_parameter("body", sh * Vector3(0.24, 0.34, 0.24) if t != "night" else Vector3(0.007, 0.012, 0.016)); mats.water.set_shader_parameter("count", 0)
+	if mats.has("g"):
+		for k in ["s_pano", "turn", "gain", "haze"]: mats.g.set_shader_parameter(k, skymat.get_shader_parameter(k))
+		mats.g.set_shader_parameter("across", {"day": Vector3(0.36, 0.35, 0.32), "evening": Vector3(0.42, 0.32, 0.22), "night": Vector3(0.02, 0.018, 0.018), "rain": Vector3(0.20, 0.21, 0.22)}[t])
 	env.fog_enabled = true; env.fog_light_color = hc; env.fog_density = q.fog * (2.2 if t == "rain" else 1.0) * (0.6 if gl else 1.0); env.fog_sun_scatter = 0.25 if t == "evening" else 0.05; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.0
 	env.glow_enabled = q.glow; env.glow_intensity = 0.5; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = not gl; env.adjustment_contrast = 1.0; env.adjustment_saturation = 0.97
