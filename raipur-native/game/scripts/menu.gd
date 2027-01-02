@@ -78,10 +78,12 @@ func talk() -> void:
 	for i in game.net.web.shouts.size(): button(game.net.web.shouts[i], func(): shut(); game.net.shout(i)).reparent(g)
 	button("वापस", shut)
 func tale(ret: Callable) -> void:
-	wipe(); small(); var s: Story = game.story; label(Story.CHAPTER, 28); if s.on: button("कहानी रोको, खुला घूमो", func(): s.quit(); shut())
-	for i in Story.PARTS.size():
+	wipe(); small(); var s: Story = game.story; if s.on: button("कहानी रोको, खुला घूमो", func(): s.quit(); shut())
+	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(900, minf(380.0, size.y - 290.0)); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; box.add_child(sc); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 14); sc.add_child(g); var col: VBoxContainer
+	for i in Story.PARTS.size(): # one column for a chapter
+		for c in Story.CHAPTERS: if c[0] == i: col = VBoxContainer.new(); col.add_theme_constant_override("separation", 8); g.add_child(col); label(c[1], 24, 430); box.get_child(-1).reparent(col)
 		var p: Dictionary = Story.PARTS[i]; var n: int = s.stars[i] if i < s.stars.size() else 0
-		button("%d.  %s   %s" % [i + 1, p.name, "★".repeat(n) + "☆".repeat(3 - n) if n > 0 else "" if i <= s.open else "(बंद)"], func(): shut(); s.begin(i), i > s.open)
+		var b := button("%d.  %s   %s" % [i + 1, p.name, "★".repeat(n) + "☆".repeat(3 - n) if n > 0 else "" if i <= s.open else "(बंद)"], func(): shut(); s.begin(i), i > s.open); b.reparent(col); b.custom_minimum_size.x = 430; b.clip_text = true; b.add_theme_font_size_override("font_size", 22); b.mouse_filter = Control.MOUSE_FILTER_PASS
 	label("कहानी, लोग और जहाज़ काल्पनिक हैं।", 19); button("वापस", ret)
 func jobs() -> void:
 	wipe(); var x: Extra = game.extra; x.new_day(); label(x.rank_line(), 24, 900)

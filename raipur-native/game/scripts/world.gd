@@ -187,8 +187,9 @@ func clock_hands() -> void:
 			var f := b * Basis(Vector3.UP, i * PI / 2); piv.transform = Transform3D(f, at + f * Vector3(0, 10.35, [1.255, 1.28][j])); hands.append([piv, f, j])
 	tick()
 static func india() -> float: return fposmod(Time.get_unix_time_from_system() + 19800.0, 86400.0)      # seconds since midnight in India
+var stopped := false                                                               # the clock of Supela at the start of the second chapter
 func tick() -> void:
-	var s := india()
+	var s := 36660.0 if stopped else india()
 	for h in hands: h[0].basis = h[1] * Basis(Vector3.BACK, -TAU * (fposmod(s / 43200.0, 1.0) if h[2] == 0 else fposmod(s / 3600.0, 1.0)))
 var tufts: MultiMeshInstance3D
 ## dry grass round the camera, more of it on stronger phones

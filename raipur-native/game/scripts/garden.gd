@@ -111,7 +111,7 @@ func step(dt: float, me: Vector3) -> void:
 	t += dt; var m2 := Vector2(me.x, me.z); for h in herds: if h.box.grow(150.0).has_point(m2): herd(h, dt, m2)
 	var to := fposmod(float(zoo.stop) + 10.0 - s, long); var want := 5.2; if to < 30.0 and hold <= 0.0 and lap > 60.0: want = minf(want, sqrt(maxf(0.0, 2.0 * 0.5 * to)) + 0.06)
 	if off: want = 0.0
-	var front := at(s + 2.0); var block := not aboard and Vector2(front.x - me.x, front.z - me.z).length() < 3.2 and me.y < 1.5
+	var front := at(s + 2.0); var block := not aboard and Vector2(front.x - me.x, front.z - me.z).length() < 3.2 and me.y < 0.2      # somebody on the platform is no danger
 	if block: want = 0.0; if v > 1.0 and game and hold <= 0.0: toot(-4.0); v = minf(v, 1.0)
 	if hold > 0.0:
 		hold -= dt; v = 0.0; if hold <= 0.0: lap = 0.0; toot(-8.0, me)
@@ -143,7 +143,12 @@ var mine: Array = []; var yaw_was := 0.0
 func board() -> void:
 	var w: Walker = game.me_walk; var free: Array = seats.filter(func(k): return k[2] == null); free.sort_custom(func(a, b): return (cars[a[0]].transform * a[1]).distance_to(w.global_position) < (cars[b[0]].transform * b[1]).distance_to(w.global_position)); mine = free[0]; aboard = true; off = false; near = false; w.velocity = Vector3.ZERO; w.process_mode = Node.PROCESS_MODE_DISABLED; w.p.play("sit"); w.p.blend = 0.0; w.p.old = "sit"
 	var f: float = minf(game.money, 20.0); game.money -= f; game.hud.clear(); game.hud.say("टॉय ट्रेन", "टिकट ₹%d, तरिया का पूरा चक्कर" % int(f) if f > 0.0 else "आज की सवारी मुफ़्त", 3.0); game.sound.play("bell", -10.0); hold = minf(hold, 4.0); yaw_was = cars[mine[0]].rotation.y; game.cam_yaw = yaw_was + PI * 0.75; game.note("train")
-func arrived() -> void: game.hud.say("स्टेशन आ गया", "मज़ा आया?", 2.5); leave()
+func guest(q: People.Person) -> void: # somebody from the story sits in the nearest free seat
+	var k: Array = mine; for o in seats: if o[2] == null and o != mine and o[0] == mine[0] and (k == mine or o[1].distance_to(mine[1]) < k[1].distance_to(mine[1])): k = o
+	if k == mine: q.shown = false; return
+	var x: Transform3D = cars[k[0]].transform; q.use_basis = true; q.basis = x.basis; q.pos = x * k[1]; q.clip = "sit"; q.old = "sit"; q.blend = 0.0
+var rounds := 0
+func arrived() -> void: rounds += 1; game.hud.say("स्टेशन आ गया", "मज़ा आया?", 2.5); leave()
 func leave() -> void:
 	var w: Walker = game.me_walk; var x: Transform3D = cars[mine[0]].transform; var st := Vector3(zoo.stand[0], 0, zoo.stand[1]); var side := x.basis.x if (st - x.origin).dot(x.basis.x) > 0.0 or x.origin.distance_to(st) > 20.0 else -x.basis.x
 	aboard = false; off = false; w.process_mode = Node.PROCESS_MODE_INHERIT; w.global_position = x * Vector3(0, 0, mine[1].z) + side * 1.7 + Vector3(0, 0.45, 0); w.velocity = Vector3.ZERO; w.yaw = atan2(side.x, side.z); w.p.use_basis = false; w.p.play("idle"); w.reset_physics_interpolation(); game.hud.clear(); mine = []

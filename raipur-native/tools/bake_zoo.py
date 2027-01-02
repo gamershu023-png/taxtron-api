@@ -38,7 +38,7 @@ def ZOO():
     for s in (-1, 1): blk(G + l * s * 7.2, a, 2.9, 2.9, 9); blk(G + l * s * 10.3, a, 3.9, .6, 2.9); person(G + l * s * 10.3 + f * 1.3, G + l * s * 10.3, .2); person(G + l * s * 10.9 + f * 2.3, G + l * s * 10.3, .2)
     blk(G, a, 7.3, .3, 3.2)
     gap_ = quadbox(G, l, 25, 6)
-    for g in lines(ZPOLY.exterior.difference(unary_union([gap_, asphalt.buffer(1.5)])).intersection(AREA.buffer(30)).union(LineString([G + l * 12.2, G + l * 40])).union(LineString([G - l * 12.2, G - l * 40])), 2): # the wall round the garden
+    for g in lines(ZPOLY.exterior.difference(unary_union([gap_, asphalt.buffer(1.5)] + [g.buffer(w / 2 + .5) for g, w in PATHS[:1]])).intersection(AREA.buffer(30)).union(LineString([G + l * 12.2, G + l * 40])).union(LineString([G - l * 12.2, G - l * 40])), 2): # the wall round the garden
         for p_, q_ in zip(g.coords, g.coords[1:]):
             p_, q_ = np.array(p_), np.array(q_); L2 = math.dist(p_, q_); k = max(1, round(L2 / 9)); t = (q_ - p_) / max(L2, .01)
             for i in range(k):
@@ -71,7 +71,11 @@ def ZOO():
     L0 = RAILC.length; n_ = round(L0 / 3); st = L0 / n_; bed = RAILC.buffer(1.05); flat(gm, bed.difference(WALK), .015, hx('8f877b'), 2)
     for k in range(n_): p0, p1 = np.array(RAILC.interpolate(k * st).coords[0]), np.array(RAILC.interpolate((k + 1) * st % L0).coords[0]); put('zoo_track', *((p0 + p1) / 2), .012, yw(p1 - p0), (1, 1, math.dist(p0, p1) / 3))
     claim(TRK); sf = np.array([math.sin(STY), math.cos(STY)]); sr = np.array([sf[1], -sf[0]]); pl_ = quadbox(STN - sf * 1.5, sr, 19, 9.4).difference(RAILC.buffer(.95)); prism(gm, pl_, 0, .32, hx('c9bda8'), 2, topcol=hx('d9cbb3'), toplayer=4); put('zoo_station', *STN, .32, STY); [put('lamp_egg', *(STN + sr * q_ - sf * 5.6), .32, STY + PI if 'PI' in globals() else STY + math.pi) for q_ in (-8.8, 0, 8.8)]; claim(pl_.buffer(.5)); apron.extend(polys(pl_))
-    blk(STN, STY, 19, 5.4, .33); blk(STN + sf * 1.0, STY, 2.5, 1.5, 2.8); [blk(STN + sr * x + sf * .95, STY, 1.9, .5, 1.2) for x in (-5, 5)]; [blk(STN + sr * x + sf * z, STY, .25, .25, 3) for x in np.linspace(-6.6, 6.6, 5) for z in (-1.5, 1.5)]
+    st_ = pl_.union(quadbox(STN + sf * 3.42, sr, 19.9, .5)).union(quadbox(STN + sr * 9.72 + sf * .6, sf, 5.6, .5)).union(quadbox(STN - sr * 9.72 + sf * .6, sf, 5.6, .5)).difference(pl_); prism(gm, st_, 0, .16, hx('b9ad98'), 2) # one step up to the platform, behind and at both ends
+    blk(STN + sf * 3.42, STY, 19.9, .5, .16); [blk(STN + sr * s * 9.72 + sf * .6, STY, .5, 5.6, .16) for s in (-1, 1)]
+    for x in np.arange(-8.55, 9, 1.9): # the platform itself, in strips as far as the track allows
+        b_ = quadbox(STN + sr * x - sf * 1.5, sr, 1.9, 9.4).intersection(pl_); z_ = [float(np.dot(np.array(c) - STN, sf)) for c in b_.exterior.coords] if b_.geom_type == 'Polygon' and b_.area > 1 else []; z_ and blk(STN + sr * x + sf * (min(z_) + max(z_)) / 2, STY, 1.9, max(z_) - min(z_), .32)
+    blk(STN + sf * 1.0, STY, 2.5, 1.5, 2.8); [blk(STN + sr * x + sf * .95, STY, 1.9, .5, 1.2) for x in (-5, 5)]; [blk(STN + sr * x + sf * z, STY, .25, .25, 3) for x in np.linspace(-6.6, 6.6, 5) for z in (-1.5, 1.5)]
     for x in (-6, -3.4, 1.6, 3.6, 6.2): p = STN + sr * x - sf * R.uniform(.2, 1); CROWD.append([round(float(p[0]), 2), round(float(p[1]), 2), round(yw(-sf) + R.uniform(-.5, .5), 2), .32])
     # ---- the houses of the map: low sheds with a tin roof
     for g in ZFEET:

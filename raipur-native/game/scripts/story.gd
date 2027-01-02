@@ -2,8 +2,9 @@ class_name Story extends Control
 ## The story, chapter by chapter: people who come back, what they say, and what has to be done between two talks. Everything that happens stands in PARTS as plain data.
 ## Nobody can lose: who is late or drives roughly hears other words and gets fewer stars. All persons are invented.
 const CAST := {"kaka": ["kaka", "मंगलू काका", "d8c7a0", 7], "dai": ["dadi", "फूलमती दाई", "a8323c", 9], "sonu": ["chhotu", "सोनू", "d9dde2", 4], "tara": ["tara", "तारा दीदी", "7fb2d9", 5], "baba": ["dada", "बिसाहू बबा", "e9e4d8", 12]}
-const CHAPTER := "अध्याय 1: गाँव ले शहर"
-## steps:  talk (by = where, lines) | ride (to, name, limit, calm) | drops (pts, heat) | go (to another place) | walk (to) | fly | time
+const CHAPTERS := [[0, "अध्याय 1: गाँव ले शहर"], [5, "अध्याय 2: रुके घड़ी"]]      # first part, name
+static func starts(i: int) -> bool: return CHAPTERS.any(func(c): return c[0] == i)
+## steps:  talk (by = where, lines) | ride (to, name, limit, calm) | drops (pts, heat, words) | go (to another place) | walk (to) | fly | time | clock (run: the clock of Supela stands or goes) | toy (a round on the toy train, with = who comes along)
 ## a line: [who, words]; who "me" is the player.  ask = two answers, each [words, heart, follow-up line]
 const PARTS := [
 	{"zone": "ddnagar", "name": "काका का ऑटो", "pay": 150, "steps": [
@@ -32,14 +33,51 @@ const PARTS := [
 		{"do": "talk", "who": "tara", "here": true, "bell": true, "lines": [["tara", "देख, दीया मन खारुन मा कइसे तैरत हें।"], ["me", "गाँव मा घलो अइसने लागथे। मन शांत हो जाथे।"], ["tara", "मैं नंदिनी मा जहाज उड़ाय बर सीखत हँव। कालि मोर संग चलबे?"], ["me", "जहाज? मैं? ... हव!"]]}]},
 	{"zone": "nandini", "name": "पहली उड़ान", "pay": 1000, "steps": [
 		{"do": "time", "to": "day"},
-		{"do": "talk", "who": "tara", "at": [75.5, 168.5], "raw": true, "lines": [["tara", "आ गेस! डर तो नइ लागत हे?"], ["me", "थोरकुन। ऑटो मा तीन चक्का रहिथे, येमा घलो तीन चक्का!"], ["tara", "हा हा! चल, हॉल के भीतर ले जाबो। जहाज पाछू खड़े हे।"]]},
+		{"do": "talk", "who": "tara", "at": [79.4, 167.1], "raw": true, "lines": [["tara", "आ गेस! डर तो नइ लागत हे?"], ["me", "थोरकुन। ऑटो मा तीन चक्का रहिथे, येमा घलो तीन चक्का!"], ["tara", "हा हा! चल, हॉल के भीतर ले जाबो। जहाज पाछू खड़े हे।"]]},
 		{"do": "walk", "via": [[74.3, 167.3], [69.4, 162.4], [63.7, 159.5], [55.2, 151.1], [45.5, 159.3], [39.9, 153.7]], "to": [20, 148], "name": "हॉल के अंदर से मैदान तक"},
 		{"do": "plane", "name": "छोटे जहाज़ तक चलो और बैठो"},
 		{"do": "fly"},
-		{"do": "talk", "who": "tara", "near": true, "lines": [["tara", "सब्बो छल्ला! पहिली बार मा अइसन कोनो नइ उड़ाय।"], ["me", "ऊपर ले खेत, सड़क, गाँव... सब्बो एक संग दिखथे दीदी।"], ["tara", "अब तोर सपना घलो बड़े होना चाही।"], ["kaka", "बेटा! ऑटो ले जहाज तक! मोर छाती फूल गे।"]]}]}]
+		{"do": "talk", "who": "tara", "near": true, "lines": [["tara", "सब्बो छल्ला! पहिली बार मा अइसन कोनो नइ उड़ाय।"], ["me", "ऊपर ले खेत, सड़क, गाँव... सब्बो एक संग दिखथे दीदी।"], ["tara", "अब तोर सपना घलो बड़े होना चाही।"], ["kaka", "बेटा! ऑटो ले जहाज तक! मोर छाती फूल गे।"]]}]},
+	{"zone": "supela", "name": "रुके घड़ी", "pay": 450, "steps": [
+		{"do": "time", "to": "day"}, {"do": "clock", "run": false},
+		{"do": "talk", "who": "baba", "at": [217, -118], "lines": [["baba", "राम राम बेटा! देख, चौक के घड़ी बछर भर ले रुके हे।"], ["me", "बबा, तुमन घड़ी बनाय बर घलो जानथव?"], ["baba", "मोर ददा घड़ी साज रिहिस। महूँ थोरकुन सीखे हँव।"], ["baba", "तीन ठन पुरजा चाही। बजार ले ला दे, संझा के पहिली बना देबो।"]]},
+		{"do": "drops", "pts": [[190, -300, "घड़ी साज के दुकान"], [160, -318, "सुपेला मार्केट"], [200, -205, "हार्डवेयर दुकान"]], "heat": 200, "words": ["बहुत समय है", "जल्दी करो", "दुकान बंद हो रही है"], "toast": "पुरजा मिला"},
+		{"do": "talk", "who": "baba", "at": [217, -118], "good": [["baba", "वाह! सब्बो पुरजा समय मा मिल गे।"]], "bad": [["baba", "दुकान मन बंद होवत रिहिन, फेर मिल गे। चलही।"]], "lines": [["baba", "अब मोर संग घड़ी तीर चल। सीढ़ी तैं धरबे।"]]},
+		{"do": "walk", "who": "baba", "to": [224.6, -89.5], "name": "घड़ी के पास"},
+		{"do": "clock", "run": true},
+		{"do": "talk", "who": "baba", "here": true, "bell": true, "look": [[218.5, 3.4, -82.5], [227, 6.4, -92]], "lines": [["baba", "सुनत हस? टन... टन... चल परिस!"], ["me", "अब सब्बो झन ला बेरा पता चलही बबा।"], ["baba", "बेरा काकरो बर नइ रुकय बेटा। बस चलइया चाही।"]],
+			"ask": [["बबा, मैं हर महिना घड़ी देखहूँ", 1, ["baba", "जुग जुग जी! ये घड़ी अब तोर जिम्मा।"]], ["चलौ बबा, चाय पीबो", 0, ["baba", "हा हा! चल, अदरक वाले चाय।"]]]}]},
+	{"zone": "powerhouse", "name": "रात पाली के डब्बा", "pay": 480, "steps": [
+		{"do": "time", "to": "night"},
+		{"do": "talk", "who": "dai", "at": [-88, 22], "lines": [["dai", "आ बेटा! आज चीला नइ, डब्बा भरे हँव। दार, भात, बोहार भाजी।"], ["dai", "रात पाली वाले मन भूखे काम करत हें। चार जगह पहुँचा दे।"], ["me", "दाई, तोर हाथ के भात ठंडा नइ होवन दँव!"]]},
+		{"do": "drops", "pts": [[-172, 60, "टेसन के कुली"], [-311, -340, "कैंप 2 के चौकीदार"], [66, -340, "नंदिनी रोड के गैरेज"], [52, -40, "फ्लाईओवर के सिपाही"]], "heat": 290, "toast": "डब्बा पहुँचा"},
+		{"do": "talk", "who": "dai", "at": [-88, 22], "good": [["dai", "सब्बो डब्बा गरम मिलिस! एक झन तो रो डारिस, घर के सुरता आ गे।"]], "bad": [["dai", "थोरकुन जुड़ा गे रिहिस, फेर खाली पेट ले बने हे।"]], "lines": [["dai", "ओमन पइसा पठोय हें। आधा तोर।"]],
+			"ask": [["दाई, कालि घलो डब्बा पहुँचाहूँ, बिन पइसा", 1, ["dai", "तोर महतारी ला बता देबे, ओकर लइका हीरा हे।"]], ["ठीक हे दाई, आधा-आधा", 0, ["dai", "मेहनत के पइसा हे बेटा, रख ले।"]]]}]},
+	{"zone": "civic", "name": "सोनू पास हो गे", "pay": 520, "steps": [
+		{"do": "time", "to": "day"},
+		{"do": "talk", "who": "sonu", "at": [-60, 60], "lines": [["sonu", "भइया! भइया! मैं पास हो गेंव!"], ["me", "अरे वाह! मिठाई कहाँ हे?"], ["sonu", "मिठाई ले बड़का बात! मैत्री बाग चलबो। टॉय ट्रेन मा मैं कभू नइ बइठे हँव।"]]},
+		{"do": "ride", "who": "sonu", "gate": "maitri", "name": "मैत्री बाग की ओर", "limit": 200},
+		{"do": "go", "to": "maitri", "hi": "मैत्री बाग"},
+		{"do": "ride", "who": "sonu", "to": [-68, 184], "raw": true, "name": "मैत्री बाग गेट", "limit": 200, "keep": true},
+		{"do": "walk", "who": "sonu", "via": [[-55.5, 178.4], [-52.9, 175.5], [-50, 172], [-45.2, 162.3]], "to": [0, 122], "name": "गेट के बगल से बाग के भीतर"},
+		{"do": "toy", "with": "sonu", "name": "टॉय ट्रेन स्टेशन"},
+		{"do": "talk", "who": "sonu", "here": true, "good": [["sonu", "सीटी सुनेव? कू... छुक छुक! मजा आ गे भइया!"]], "bad": [["sonu", "देर होइस ते का होइस, ट्रेन तो मिल गे! मजा आ गे!"]], "lines": [["me", "अब आगे का पढ़बे सोनू?"], ["sonu", "इंजीनियर बनहूँ। फेर असली ट्रेन चलाहूँ!"], ["sonu", "भइया... दीदी थोरकुन चिंता मा हे। संझा तेलीबांधा मा मिल लेबे।"]]}]},
+	{"zone": "telibandha", "name": "दीदी के फीस", "pay": 560, "steps": [
+		{"do": "time", "to": "evening"},
+		{"do": "talk", "who": "tara", "at": [110, -160], "lines": [["tara", "तैं आ गेस। सोनू बतइस होही।"], ["me", "का होगे दीदी? जहाज उड़ाय बर छोड़ देबे का?"], ["tara", "आखरी परीक्षा के फीस कम परत हे। चल, थोरकुन झंडा तक घुमा दे। सोचे बर हवा चाही।"]]},
+		{"do": "ride", "who": "tara", "to": [-235, 240], "name": "बड़ा तिरंगा", "limit": 260, "calm": true},
+		{"do": "talk", "who": "tara", "here": true, "good": [["tara", "तोर संग बइठे ले मन शांत हो जाथे। एक भी झटका नइ।"]], "bad": [["tara", "अरे धीरे! हवा चाही कहे रेहेंव, तूफान नइ।"]], "lines": [["tara", "देख, कतका ऊँचा फहरावत हे। ऊपर हवा हमेशा तेज रहिथे।"]],
+			"ask": [["दीदी, मोर गुल्लक ले ले। ₹200", 1, ["tara", "तैं... पक्का लहुटाहूँ। नइ, उड़ के लहुटाहूँ!"]], ["हिम्मत राख दीदी, रद्दा निकलही", 0, ["tara", "हव। काका घलो कुछु जोड़े हे कहत रिहिस।"]]], "give": 200}]},
+	{"zone": "nandini", "name": "सब्बो झन आसमान देखत हें", "pay": 1500, "steps": [
+		{"do": "time", "to": "evening"},
+		{"do": "talk", "who": "kaka", "at": [79.4, 167.1], "raw": true, "lines": [["kaka", "आ गेस बेटा! पूरा मोहल्ला आय हे।"], ["tara", "मैं पास हो गेंव! अब मैं पक्का पायलट हँव।"], ["dai", "चीला धरे हँव, उतरबे त खाबे!"], ["tara", "आज फेर तैं उड़ाबे। बुड़ती सूरज के संग।"]]},
+		{"do": "walk", "who": "tara", "via": [[74.3, 167.3], [69.4, 162.4], [63.7, 159.5], [55.2, 151.1], [45.5, 159.3], [39.9, 153.7]], "to": [20, 148], "name": "हॉल के अंदर से मैदान तक"},
+		{"do": "plane", "name": "छोटे जहाज़ तक चलो और बैठो"},
+		{"do": "fly"},
+		{"do": "talk", "who": "tara", "near": true, "lines": [["tara", "आठ गाँव के मनखे हाथ हलावत रिहिन!"], ["sonu", "भइया, मैं ऊपर ले दिखेंव का?"], ["me", "सब्बो झन दिखेव। सुपेला के घड़ी घलो।"], ["baba", "बेरा अपन चाल मा चलत हे बेटा। अब तोर बेरा हे।"]]}]}]
 static var carry := {}                                                             # a part that goes on in another place
 var game: Node; var on := false; var part := 0; var step := 0; var open := 0; var stars: Array = []; var heart := 0
-var who := {}; var place := {}; var left := 0.0; var total := 0.0; var hits := 0; var rough := 0.0; var idx := 0; var ok := true; var late := false; var flown := 0; var start_heart := 0; var score := 0; var scored := 0
+var who := {}; var place := {}; var left := 0.0; var total := 0.0; var hits := 0; var rough := 0.0; var idx := 0; var ok := true; var late := false; var flown := 0; var toured := 0; var start_heart := 0; var score := 0; var scored := 0
 var talking := false; var lines: Array = []; var li := 0; var asks: Array = []; var shown := 0.0; var t := 0.0; var way: Array = []; var box := {}; var card := {}; var mark: MeshInstance3D; var f1: Font = load("res://data/font/mukta.ttf"); var f2: Font = load("res://data/font/baloo.ttf")
 func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = false
 func begin(i: int) -> void:
@@ -57,6 +95,7 @@ func clean() -> void:
 	for k in who: game.people.all.erase(who[k])
 	who = {}; if game.ride: game.ride.fare = null
 	if mark: mark.queue_free(); mark = null
+	if game.world: game.world.stopped = false
 	on = false; talking = false; visible = false; game.people.stage = {}; if glow: glow.visible = false
 	place = {}; box = {}; card = {}; game.path = PackedVector3Array(); game.path_t = 0.0
 func quit() -> void: heart = start_heart if on else heart; clean(); carry = {}
@@ -75,16 +114,20 @@ func next(i := -1) -> void:
 	step = step + 1 if i < 0 else i; if step >= PARTS[part].steps.size(): finish(); return
 	var s := now(); place = {}; late = false; game.path_t = 0.0; game.note("story %d.%d %s" % [part, step, s.do])
 	match s.do:
+		"clock": game.world.stopped = not s.run; game.world.tick()
+		"toy": toured = game.garden.rounds if game.garden else 0; place = {"p": Vector3(game.garden.zoo.stand[0], 0, game.garden.zoo.stand[1])} if game.garden else {}
 		"time": if game.world.time != s.to: game.phase = maxi(0, game.order.find(s.to)); game.set_time(s.to)
 		"talk":
 			if s.get("near", false): var b: Vector3 = game.me() + (game.ride.global_basis.x * 3.4 + game.ride.global_basis.z * 2.0 if game.ride else Vector3(1.6, 0, 1.6)); put(s.who, {"stand": b, "face": game.me()}); say(s); return
 			if s.get("here", false):
 				if not who.has(s.who) or who[s.who].use_basis or not who[s.who].shown: put(s.who, spot([game.me().x, game.me().z]))
+				if game.garden and s.has("good"):
+					var z: Dictionary = game.garden.zoo; var b := Vector3(sin(z.yaw), 0, cos(z.yaw)); var o := Vector3(z.stand[0], 0.32, z.stand[1]); game.me_walk.global_position = o + b * 1.2 + Vector3(b.z, 0, -b.x) * 2.4 + Vector3(0, 0.1, 0); game.me_walk.reset_physics_interpolation(); game.me_walk.p.pos = game.me_walk.global_position; put(s.who, {"stand": o + b * 1.2 + Vector3(b.z, 0, -b.x) * 4.2, "face": o + b * 1.2}); who[s.who].pos.y = 0.32
 				say(s); return
 			place = spot(s.at, s.get("raw", false)); put(s.who, place); if s.get("raw", false): who[s.who].yaw = 0.8
 		"ride":
 			if s.has("gate"): for g in game.gates: if g.to == s.gate: place = {"p": g.p}
-			if place.is_empty(): place = spot(s.to)
+			if place.is_empty(): place = spot(s.to, s.get("raw", false))
 			if not s.get("keep", false): left = s.limit + extra_time(); hits = 0; rough = 0.0
 			else: left += s.limit
 			total = left; sit(s.who)
@@ -94,7 +137,7 @@ func next(i := -1) -> void:
 		"plane": if game.field: place = {"p": game.field.stand}
 		"fly": flown = game.field.done; game.field.step_ = 0
 		"go": carry = {"part": part, "step": step + 1, "hits": hits, "rough": rough, "left": left, "heart0": start_heart, "score": score, "scored": scored}; game.travel({"to": s.to, "hi": s.hi}); return
-	if s.do == "time": next()
+	if s.do in ["time", "clock"]: next()
 var cost := 0.0
 func extra_time() -> float: var c := cost; cost = 0.0; return -c
 func sit(k: String) -> void: var q := person(k); if game.ride: game.ride.fare = q; q.clip = "sit" if game.ride.kind in ["auto", "car"] else "pillion"; q.old = q.clip; q.use_basis = true
@@ -123,9 +166,9 @@ func run(dt: float) -> void:
 				if not s.has("gate"): grade(left > 0.0 and (not s.get("calm", false) or hits < 2 and rough < 9.0)); game.ride.fare = null; put(s.who, place if place.has("stand") else spot([me.x, me.z])); game.sound.play("coin")
 				next()
 		"drops":
-			left -= dt; game.job_time = clampf(left / total, 0.0, 1.0); game.hud.task = "%s  •  %d मीटर  •  %s" % [s.pts[idx][2], int(d), "गरम" if left > total * 0.5 else "गुनगुना" if left > 0.0 else "ठंडा"]
+			left -= dt; game.job_time = clampf(left / total, 0.0, 1.0); game.hud.task = "%s  •  %d मीटर  •  %s" % [s.pts[idx][2], int(d), s.get("words", ["गरम", "गुनगुना", "ठंडा"])[0 if left > total * 0.5 else 1 if left > 0.0 else 2]]
 			if near:
-				game.sound.play("bell"); game.hud.add_toast("चीला पहुँचा %d / %d" % [idx + 1, s.pts.size()]); idx += 1
+				game.sound.play("bell"); game.hud.add_toast("%s %d / %d" % [s.get("toast", "चीला पहुँचा"), idx + 1, s.pts.size()]); idx += 1
 				if idx >= s.pts.size(): grade(left > 0.0); next()
 				else: place = spot(s.pts[idx]); game.path_t = 0.0
 		"walk":
@@ -134,6 +177,12 @@ func run(dt: float) -> void:
 				if way.is_empty(): next()
 				else: place = {"p": way[0]}
 			follow(dt)
+		"toy":
+			if game.garden == null: next(); return
+			if not game.garden.aboard: game.hud.task = ("उतरकर " if game.ride else "") + "%s  •  %d मीटर" % [s.name, int(d)] if d > 8.0 else "ट्रेन रुकते ही बैठो"
+			else: game.beams[0].visible = false
+			follow(dt)
+			if game.garden.rounds > toured and not game.garden.aboard: next(); return
 		"plane": game.hud.task = s.name; follow(dt); if game.ride is Flyer: for k in who: who[k].shown = false
 	if s.do == "plane" and game.ride is Flyer: next(); return
 	game.path_t -= dt
@@ -141,8 +190,10 @@ func run(dt: float) -> void:
 ## the one who was talked to last walks along
 func follow(dt: float) -> void:
 	for k in who:
-		if k != "tara": continue
-		var q: People.Person = who[k]; var b: Vector3 = game.me() - Vector3(sin(game.heading()), 0, cos(game.heading())) * 1.3 + Vector3(cos(game.heading()), 0, -sin(game.heading())) * 0.9; var d := b - q.pos; d.y = 0.0; var l := d.length()
+		if k != now().get("who", now().get("with", "tara")): continue
+		var q: People.Person = who[k]
+		if game.garden and game.garden.aboard: game.garden.guest(q); continue
+		q.use_basis = false; var b: Vector3 = game.me() - Vector3(sin(game.heading()), 0, cos(game.heading())) * 1.3 + Vector3(cos(game.heading()), 0, -sin(game.heading())) * 0.9; var d := b - q.pos; d.y = 0.0; var l := d.length()
 		if l > 0.5 and game.ride == null: q.pos += d / l * minf(l, dt * (1.5 if l < 2.5 else 4.6)); q.pos.y = lerpf(q.pos.y, game.me_walk.global_position.y, minf(1.0, dt * 9.0)); q.yaw = lerp_angle(q.yaw, atan2(d.x, d.z), minf(1.0, dt * 9.0)); q.play("walk" if l < 2.5 else "run")
 		else: q.play("idle")
 func bumped(n: int) -> void: hits += n
@@ -151,11 +202,13 @@ func say(s: Dictionary) -> void:
 	lines = (s.get("good" if ok else "bad", []) as Array) + s.lines; asks = s.get("ask", []); li = 0; shown = 0.0; talking = true; visible = true; if s.get("bell", false): game.sound.play("bell", -4.0)
 	game.hold(true); game.me_walk.move = Vector2.ZERO; game.me_walk.velocity = Vector3.ZERO
 	if game.ride: game.ride.linear_velocity = Vector3.ZERO; game.ride.throttle = 0.0; game.ride.steer = 0.0
+	if game.ride and s.get("who", "") in who and not who[s.who].use_basis: # somebody stands aside when the ride has stopped on the very spot
+		var q: People.Person = who[s.who]; var l: Vector3 = game.ride.to_local(q.pos); if absf(l.x) < 1.5 and absf(l.z) < 3.0: q.pos = game.ride.to_global(Vector3(2.3 if l.x >= 0.0 else -2.3, 0.0, l.z * 0.5)); q.pos.y = game.ground(q.pos)
 	game.playing = false; game.hud.clear(); face()
 func face() -> void:
 	for k in who: if who[k].clip == "talk": who[k].play("idle")
 	var w: String = lines[li][0]; if w == "me": return
-	if not who.has(w): var b: Vector3 = who[now().who].pos; put(w, {"stand": b + Vector3(cos(who[now().who].yaw), 0, -sin(who[now().who].yaw)) * 1.0, "face": b + Vector3(sin(who[now().who].yaw), 0, cos(who[now().who].yaw)) * 3.0})
+	if not who.has(w): var b: Vector3 = who[now().who].pos; var side: float = [1.0, 1.0, -1.0, 2.0, -2.0][mini(who.size(), 4)]; put(w, {"stand": b + Vector3(cos(who[now().who].yaw), 0, -sin(who[now().who].yaw)) * side, "face": b + Vector3(sin(who[now().who].yaw), 0, cos(who[now().who].yaw)) * 3.0})
 	var q: People.Person = who[w]; q.shown = true; q.play("talk"); var d: Vector3 = game.me() - q.pos; d.y = 0.0
 	if not q.use_basis and not game.ride and d.length() < 1.2: # room between two who talk
 		var b := d.normalized() if d.length() > 0.1 else Vector3(sin(game.me_walk.yaw + PI), 0, cos(game.me_walk.yaw + PI)); q.pos -= b * (1.2 - d.length()); d = b * 1.2
@@ -174,7 +227,7 @@ func tap(at: Vector2) -> void:
 	game.sound.play("tap"); if last: done() 
 	else: li += 1; shown = 0.0; face()
 func choose(i: int) -> void:
-	var a: Array = asks[i]; game.sound.play("coin" if a[1] > 0 else "tap"); heart += a[1]; cost = float(now().get("cost", 0)) if a[1] > 0 else 0.0; asks = []; lines = [["me", a[0]], a[2]]; li = 0; shown = 0.0; box = {}; face()
+	var a: Array = asks[i]; game.sound.play("coin" if a[1] > 0 else "tap"); heart += a[1]; game.money = maxf(0.0, game.money - (float(now().get("give", 0)) if a[1] > 0 else 0.0)); cost = float(now().get("cost", 0)) if a[1] > 0 else 0.0; asks = []; lines = [["me", a[0]], a[2]]; li = 0; shown = 0.0; box = {}; face()
 func done() -> void:
 	talking = false; visible = false; game.people.stage = {}; if glow: glow.visible = false
 	for k in who: if who[k].clip == "talk": who[k].play("idle")
@@ -182,9 +235,9 @@ func done() -> void:
 func finish() -> void:
 	var p: Dictionary = PARTS[part]; var n := 3 if scored == 0 or score == scored else 2 if score > 0 else 1; while stars.size() <= part: stars.append(0)
 	var first: bool = stars[part] == 0; stars[part] = maxi(stars[part], n); open = maxi(open, mini(part + 1, PARTS.size())); var pay := int(p.pay * (0.5 + 0.25 * (n - 1))) if first else int(p.pay * 0.2); game.money += pay
-	var all := part + 1 >= PARTS.size(); var i := part; game.sound.play("chime" if all else "bell", -6.0); game.hold(true); game.playing = false; talking = true; visible = true; game.save_game()
-	card = {"t": "%s पूरा" % ("अध्याय 1" if all else p.name), "s": "★".repeat(n) + "☆".repeat(3 - n), "p": "₹%d मिले" % pay + ("   •   दिल जीते: %d" % heart if heart > 0 else ""), "x": "गाँव ले आय लइका अब शहर के अपन हो गे। कहानी आगे बढ़ही..." if all else "आगे: " + PARTS[mini(i + 1, PARTS.size() - 1)].name, "r": [],
-		"b": [["शहर में घूमो", end]] if all else [["अगला भाग", func(): end(); begin(i + 1)], ["शहर में घूमो", end]]}
+	var last := part + 1 >= PARTS.size(); var all := last or starts(part + 1); var ch := CHAPTERS.filter(func(c): return c[0] <= part).size(); var i := part; game.sound.play("chime" if all else "bell", -6.0); game.hold(true); game.playing = false; talking = true; visible = true; game.save_game()
+	card = {"t": "%s पूरा" % ("अध्याय %d" % ch if all else p.name), "s": "★".repeat(n) + "☆".repeat(3 - n), "p": "₹%d मिले" % pay + ("   •   दिल जीते: %d" % heart if heart > 0 else ""), "x": ["गाँव ले आय लइका अब शहर के अपन हो गे।", "रुके घड़ी चल परिस, अउ सब्बो झन के बेरा घलो। कहानी आगे बढ़ही..."][ch - 1] if all else "आगे: " + PARTS[mini(i + 1, PARTS.size() - 1)].name, "r": [],
+		"b": [["शहर में घूमो", end]] if last else [["अध्याय %d" % (ch + 1) if all else "अगला भाग", func(): end(); begin(i + 1)], ["शहर में घूमो", end]]}
 func end() -> void: clean(); game.hold(false); game.playing = true
 var shot_key := ""; var angle := 0.4; var glow: OmniLight3D
 ## how far the camera can go back from a head before something stands in between
@@ -200,6 +253,7 @@ func free_view(head: Vector3, f: Vector3, far: float, mine: bool) -> float:
 		if s > bs: bs = s; best = a
 	return best
 ## the camera stands in front of whoever speaks
+func now_look() -> Array: return now().get("look", []) if card.is_empty() and li == 0 and step < PARTS[part].steps.size() else []
 func shot(dt: float, cam: Camera3D) -> void:
 	shown += dt * 34.0; t += dt; queue_redraw(); var head := Vector3.ZERO; var f := Vector3.ZERO; var w: String = lines[li][0] if card.is_empty() and li < lines.size() else "me"; var far := 1.45; var tall := func(p: People.Person) -> float: return game.people.info.people[p.who].height * 0.865
 	if w != "me" and who.has(w):
@@ -208,6 +262,9 @@ func shot(dt: float, cam: Camera3D) -> void:
 	elif game.ride: head = game.ride.global_position + Vector3(0, 1.25, 0); f = game.ride.global_basis.z; far = 3.6 if not game.ride is Flyer else 8.0
 	else: head = game.me_walk.p.pos + Vector3(0, tall.call(game.me_walk.p), 0); f = Vector3(sin(game.me_walk.yaw), 0, cos(game.me_walk.yaw))
 	if card.size(): far += 2.2
+	if now_look().size(): # the first line goes with a view of a thing
+		var l: Array = now_look(); var a := Vector3(l[0][0], l[0][1], l[0][2]); var b := Vector3(l[1][0], l[1][1], l[1][2]); cam.position = a.lerp(b, minf(0.18, shown * 0.0016)); cam.look_at(b); cam.fov = 44.0; if glow: glow.visible = false
+		game.people.stage = {}; return
 	var key := "%s%d%s%d" % [w, li, card.size() > 0, step]; f.y = 0.0; f = f.normalized() if f.length() > 0.01 else Vector3.BACK
 	if key != shot_key: shot_key = key; angle = free_view(head, f, far, w == "me")
 	var dir := (f.rotated(Vector3.UP, angle + 0.04 * sin(t * 0.4)) + Vector3(0, 0.06, 0)).normalized(); far = reach(head, dir, far, w == "me")

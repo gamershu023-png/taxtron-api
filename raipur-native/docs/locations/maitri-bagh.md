@@ -30,3 +30,5 @@ No free photo of the gate or the enclosures was found, so nobody should take the
 - `game/scripts/garden.gd`: herds walk, graze, lie down; the train goes round and waits 24 s at the station; visitors stroll; fountains
 
 Check after a change: `-- --test --zone=maitri --drive=walk --toy=1 --secs=260` rides the whole round and counts animals that left their pen (must be 0).
+
+The garden's wall is left open where the path from the gate comes in, one step leads up to the platform, and the train also stops when somebody waits on the platform. `--story=7 --zone=civic --drive=auto --secs=620` walks that way from the gate to the train.

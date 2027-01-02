@@ -101,7 +101,7 @@ func tale() -> void:
 	if t > 3.0 and not s.on and not s.talking and walked == 0: walked = 1; s.begin(int(g.test.story))
 	if g.test.has("v") and frames % 300 == 0 and s.on and g.ride: print("at ", g.me().snapped(Vector3.ONE * 0.1), " v %.1f path %d to %s gas %.1f brake %.1f" % [g.ride.speed, g.path.size(), g.aim(), g.ride.throttle, g.ride.brake], near(g.ride))
 	if g.test.has("snap"): RenderingServer.render_loop_enabled = s.talking and frames % 40 > 30 or t < 1.0      # needs --fixed-fps
-	if g.test.has("snap") and s.on and not s.talking and g.playing and frames % 50 == 0 and s.place.has("p") and g.ride and not g.ride is Flyer: g.ride.global_position = s.place.p + Vector3(0, 0.4, 0); g.ride.linear_velocity = Vector3.ZERO; g.ride.reset_physics_interpolation()
+	if g.test.has("snap") and s.on and not s.talking and g.playing and frames % 50 == 0 and s.place.has("p") and g.ride and not g.ride is Flyer and not (s.now().get("raw", false) and g.me().distance_to(s.place.p) < 13.0): g.ride.global_position = s.place.p + Vector3(0, 0.4, 0); g.ride.linear_velocity = Vector3.ZERO; g.ride.reset_physics_interpolation()
 	if s.talking and g.test.has("snap"):                                            # --snap=1 : a picture of every line that is said
 		if frames % 40 == 31: s.shown = 999.0
 		if frames % 40 == 39: snaps += 1; RenderingServer.force_draw(); get_viewport().get_texture().get_image().save_jpg("%s/talk%02d.jpg" % [g.test.out, snaps], 0.9)
@@ -110,6 +110,15 @@ func tale() -> void:
 		s.shown = 999.0; if s.li >= s.lines.size() - 1 and s.asks.size(): s.choose(0)
 		else: s.tap(Vector2.ZERO)
 	if g.test.has("v") and frames % 600 == 0: print("foot ", g.me(), g.near_ride, g.rides.map(func(r): return [r.kind, r.global_position.snapped(Vector3.ONE * 0.1), r.freeze, r.brake, r.linear_velocity.length()]))
+	if s.on and not s.talking and g.playing and g.ride and s.now().get("raw", false) and s.now().do == "talk" and g.me().distance_to(s.target()) < 13.0: g.ride.brake = 1.0; g.ride.throttle = 0.0
+	if s.on and not s.talking and g.playing and g.ride and s.now().get("raw", false) and s.now().do == "ride": # off the road: straight on
+		if way.is_empty() and g.me().distance_to(s.target()) < 95.0 and g.me().distance_to(s.target()) > 5.0: way = [s.target()]
+		elif g.me().distance_to(s.target()) < 6.0: way = []; g.ride.brake = 1.0; g.ride.throttle = 0.0
+	if s.on and not s.talking and g.playing and s.now().do == "toy": # on foot through the gate to the little station, in when the train stands
+		if g.ride: g.ride.brake = 1.0; g.ride.throttle = 0.0; g.leave()
+		if way.is_empty() and not g.garden.aboard and g.me().distance_to(s.target()) > 5.0: way = [Vector3(-10, 0, 90), s.target()]
+		if g.garden.near and not g.garden.aboard: g.hud.tapped.append("enter"); way = []
+		if g.garden.aboard: way = []
 	if s.on and not s.talking and s.now().do in ["walk", "plane"] and g.playing:
 		if g.ride and not g.ride is Flyer: g.ride.brake = 1.0; g.ride.throttle = 0.0; g.leave()
 		if s.now().do == "plane" and g.near_ride is Flyer: way = []; side = 0.0; g.enter(g.near_ride)
