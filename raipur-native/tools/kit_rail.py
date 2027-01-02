@@ -153,11 +153,11 @@ def middle(far=False, W=20.0):
     for x in (-9, -3.1, 3.1, 9): m.lathe([(.34, 0), (.34, 1.0), (.24, 1.05), (.22, 4.2)], 7 if far else 14, (x, 0, 17.2), WHITE, 'stone')
     for x in (-6, 0, 6): m.box((x, 4.15, 13.3), (1.3, .05, .3), 'f7f4e6', 'light', 2)
     return m
-def words(text, size):
+def words(text, size, col='c8282d', lay='paint'):
     import bpy; from pathlib import Path
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.object.text_add(); o = bpy.context.object; d = o.data; d.body = text; d.font = bpy.data.fonts.load(str(Path(__file__).resolve().parent.parent / 'game/data/font/baloo.ttf')); d.size = size; d.extrude = .09; d.resolution_u = 2; d.align_x = 'CENTER'; d.space_character = 1.1
     me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); me.calc_loop_triangles(); m = M(); V = [tuple(v.co) for v in me.vertices]
-    for t in me.loop_triangles: m.face([(V[i][0], V[i][1], V[i][2]) for i in t.vertices], 'c8282d', 'paint', 2 if False else 0)
+    for t in me.loop_triangles: m.face([(V[i][0], V[i][1], V[i][2]) for i in t.vertices], col, lay)
     return m
 # ------------------------------------------------------------------ trains; z = along the train, y = 0 is the rail top
 def bogie(m, z, far, wb=2.6, r=.46, col='3a3b3c'):

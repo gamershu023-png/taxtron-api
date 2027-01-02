@@ -89,5 +89,8 @@ func fly(dt: float) -> void:
 		if not plane.air and absf(plane.speed) < 3.0 and on_run(p):
 			var pay := maxf(200.0, 520.0 - clock * 1.2); game.money += pay; done += 1; h.say("शानदार उड़ान!", "₹%d  •  समय %s" % [int(pay), Extra.clock(clock)], 5.0); game.sound.play("bell"); step_ = 0; clock = 0.0; game.save_game()
 	if not plane.air and flown and h.msg_t <= 0.0: h.add_toast("ज़मीन पर")
+	if air.has("via") and step_ == 0:                          # along the middle of the taxiway: only the points still ahead
+		var w := PackedVector3Array([p]); for q in air.via: if Vector2(q[0] - tg.x, q[1] - tg.z).length() < far - 4.0 and Vector2(q[0] - p.x, q[1] - p.z).length() > 9.0: w.append(Vector3(q[0], 0, q[1]))
+		w.append(tg); game.path = w; flown = plane.air; return
 	flown = plane.air; game.path = PackedVector3Array() if step_ > 0 else PackedVector3Array([p, Vector3(air.turn[0], 0, air.turn[1]), tg] if p.distance_to(Vector3(air.turn[0], 0, air.turn[1])) > 30.0 and Vector2(p.x - tg.x, p.z - tg.z).length() > 190.0 else [p, tg])
 func left() -> void: ring.visible = false; beacon.visible = false; step_ = 0

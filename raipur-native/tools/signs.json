@@ -4287,6 +4287,63 @@
 "bg": "#c8371b",
 "fg": "#ffffff"
 }
+],
+"mana": [
+{
+"en": "Raipur Airport",
+"hi": "रायपुर हवाई अड्डा",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+-700,
+-560
+],
+"board": 1
+},
+{
+"en": "Departures",
+"hi": "प्रस्थान",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+-60,
+-350
+],
+"board": 1
+},
+{
+"en": "Parking",
+"hi": "पार्किंग",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+-120,
+-420
+],
+"board": 1
+},
+{
+"en": "V.I.P. Road",
+"hi": "वीआईपी रोड",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+-820,
+-728
+],
+"board": 1
+},
+{
+"en": "Mana Camp",
+"hi": "माना कैंप",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+-560,
+-345
+],
+"board": 1
+}
 ]
 }
 }

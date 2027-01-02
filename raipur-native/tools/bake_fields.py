@@ -10,7 +10,7 @@ def BANKS(l, w, h): # an earth bank with sloping sides, so that wheels climb ove
                 q = [a + o * s * w, b + o * s * w, b, a]; P = np.array([(q[0][0], -.01, q[0][1]), (q[1][0], -.01, q[1][1]), (q[2][0], h, q[2][1]), (q[3][0], h, q[3][1])]); nr = np.cross(P[2] - P[0], P[1] - P[0]); nr = nr if nr[1] > 0 else -nr; nr /= np.linalg.norm(nr); c = np.cross(P[1] - P[0], P[2] - P[0])[1] > 0
                 gm.add(P, nr, [(0, 0), (L_, 0), (L_, w), (0, w)], hx('b39a72'), (9, 15), [[0, 2, 1], [0, 3, 2]] if c else [[0, 1, 2], [0, 2, 3]])
 def FIELDS():
-    R = random.Random(404); ang = FL.get('turn', 0); lo, hi = FL.get('size', [26, 62]); rivr = globals().get('RIVER', Polygon()); rd = unary_union([globals().get('AIRF', Polygon()).buffer(3), asphalt.buffer(5.5), SOLID.buffer(7), rivr.buffer(9), water.buffer(4), AREA.buffer(40).difference(AREA.buffer(-1))] + [Point(k[:2]).buffer(k[2]) for k in FL.get('keep', [])]); land = AREA.difference(rd)
+    R = random.Random(404); ang = FL.get('turn', 0); lo, hi = FL.get('size', [26, 62]); rivr = globals().get('RIVER', Polygon()); rd = unary_union([globals().get('AIRF', Polygon()).buffer(3), asphalt.buffer(5.5), SOLID.buffer(7), rivr.buffer(9), water.buffer(4), AREA.buffer(40).difference(AREA.buffer(-1))] + [Point(k[:2]).buffer(k[2]) for k in FL.get('keep', [])] + [Polygon(q).buffer(2) for q in Z.get('lawns', [])]); land = AREA.difference(rd)
     out = []
     def cut(b): # halves a piece of land until it has the size of a plot
         x0, z0, x1, z1 = b; w, d = x1 - x0, z1 - z0
@@ -23,7 +23,7 @@ def FIELDS():
         for p in polys(turn(box(*b)).intersection(land), lo * lo * .45):
             p = p.buffer(-3).buffer(3, join_style='mitre').simplify(.4)
             for p in polys(p, lo * lo * .45):
-                kind = R.choices(['wheat', 'young', 'veg', 'stubble', 'gram', 'bare'], [5, 3, 2.2, 3, 2, 1.2])[0]; inn = p.buffer(-1.0, join_style='mitre'); bank.append(p.buffer(-.25).exterior); n[kind] += 1
+                kind = R.choices(['wheat', 'young', 'veg', 'stubble', 'gram', 'bare'], [5, 3, 2.2, 3, 2, 1.2])[0]; inn = p.buffer(-1.0, join_style='mitre'); bank.extend(q.exterior for q in polys(p.buffer(-.25))); n[kind] += 1
                 col = dict(wheat='a8a24a', young='5f8434', veg='8b7048', stubble='c9ad70', gram='738544', bare='96764f')[kind]; flat(gm, inn, .035, hx(col) * R.uniform(.92, 1.06), 15 if kind in ('veg', 'bare') else 17)
                 step = dict(wheat=(3.1, 2.05), young=(3.1, 2.3), veg=(3.2, 2.3), gram=(3.2, 2.6), stubble=(3.6, 3.4), bare=(0, 0))[kind]; f = turn(inn, -1); x0, z0, x1, z1 = f.bounds; shapely.prepare(f)
                 tone = np.array(dict(wheat=(1.12, 1.0, .62), young=(.72, 1.12, .5), veg=(1, 1, 1), gram=(.85, 1.02, .75), stubble=(1.25, 1.05, .7), bare=(1, 1, 1))[kind]) * R.uniform(.92, 1.06)

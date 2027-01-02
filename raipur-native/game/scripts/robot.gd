@@ -58,7 +58,7 @@ func _physics_process(dt: float) -> void:
 	elif not g.test.has("way") and not g.test.has("toy") and not g.story.talking: g.me_walk.move = Vector2(0, -1); g.hud.stick = Vector2(0, -0.8)
 	if frames % 60 == 0 and g.test.has("vv"): print("f", frames, " ", Time.get_ticks_msec())
 	if g.test.has("side"): g.cam_yaw = g.heading() + PI + float(g.test.side); g.look_idle = 0.0; g.cam_dist = 2.6
-	if g.test.has("go") and t > float(g.test.go): g.test.erase("go"); print("travel"); if World.place == g.test.zone: g.travel()
+	if g.test.has("go") and t > float(g.test.go): g.test.erase("go"); print("travel"); if World.place == g.test.zone: for x in g.gates: if x.to == g.test.get("to", g.gate.to): g.travel(x); break
 	if g.test.has("net") and frames % 300 == 0: print("net ", g.net.live, " ", g.net.total, " me ", g.me().snapped(Vector3.ONE * 0.1), g.net.others.values().map(func(o): return [o.name, o.kind, o.at.snapped(Vector3.ONE * 0.1), snappedf(o.h, 0.1), o.here]))
 	if g.test.has("lights") and g.traffic.lights:                                 # --lights=1 : who crosses on red, who waits
 		for c in g.traffic.cars:

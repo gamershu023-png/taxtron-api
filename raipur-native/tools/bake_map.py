@@ -666,7 +666,7 @@ wear = gaussian_filter(np.asarray(wear, np.float32) / 255, .22 * S2)
 majorm = gaussian_filter(raster(main, n2).astype(np.float32), .6 * S2)
 Image.fromarray((np.dstack([ao, wear, majorm]) * 255).clip(0, 255).astype('u1')).save(OUT / 'shade.png', optimize=True)
 n4 = N // 4; rng = np.random.default_rng(5); noise = sum(gaussian_filter(rng.random((n4, n4)), s_) * s_ * w for s_, w in ((3, .5), (9, .8), (26, 1.0))); noise = (noise - noise.mean()) / noise.std()
-gr = gaussian_filter(raster(unary_union([green, LAWN]) if 'zoo' in Z else green, n4).astype(np.float32), 1.2); gr = np.maximum(gr, gaussian_filter(raster(WOODS, n4).astype(np.float32), 9) * np.clip(.62 + noise * .2, 0, 1)) if 'woods' in Z else gr; wild = np.clip(distance_transform_edt(~(raster(SOLID, n4) | raster(asphalt, n4))) / (S / 4) / 7 - .25 + noise * .22, 0, 1)
+gr = gaussian_filter(raster(unary_union([green, LAWN]) if 'zoo' in Z else green, n4).astype(np.float32), 1.2); gr = np.maximum(gr, gaussian_filter(raster(WOODS, n4).astype(np.float32), 9) * np.clip(.62 + noise * .2, 0, 1)) if 'woods' in Z else gr; wild = np.clip(distance_transform_edt(~(raster(unary_union([SOLID, TFOOT.buffer(6)]) if 'air' in Z else SOLID, n4) | raster(asphalt, n4))) / (S / 4) / 7 - .25 + noise * .22, 0, 1)
 pav = gaussian_filter(raster(unary_union(apron + [*[Polygon(q).difference(asphalt) for q in Z.get('plazas', [])], water.buffer(.5), globals().get('PROM', Polygon())]).buffer(0), n4).astype(np.float32), .7); wet = np.clip(1 - distance_transform_edt(~raster(water, n4)) / (S / 4) / 5, 0, 1) if not water.is_empty else gr * 0
 pool = np.zeros((n4, n4), np.float32); k4 = S / 4                                   # light under the street lamps at night
 for k, x, y, z, yaw, *_ in items:
