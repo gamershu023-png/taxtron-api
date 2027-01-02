@@ -28,9 +28,9 @@ def frame(far=False, gate=False):
         bar(118, 118, 0, 7.6, 'e6dcc8', 'plaster', (0, 0, 1)); bar(118.02, 118.02, 0, .9, 'b5623c', 'stone', (0, 0, 1))
         if not far:
             for x in (-3.9, 0, 3.9): m.box((x, 1.75, -2.96), (2.7, 2.9, .1), ('5f7f96', '7c8f6a', '5f7f96')[int(x / 3.9) + 1], 'shutter', skip='k'); m.box((x, 3.35, -2.6), (3.1, .12, .9), CO, 'concrete'); m.box((x, 5.5, -2.97), (2.4, 1.0, .1), '4a6474', 'carglass', skip='k')
-    bar(121.3, 121.3, 7.45, 8.05, W, 'concrete', (0, 0, 1)); bar(118, 121.3, 7.55, 7.55, CO, 'concrete', (0, -1, 0))
+    bar(121.3, 121.3, 7.45, 8.05, W, 'plaster', (0, 0, 1)); bar(118, 121.3, 7.55, 7.55, CO, 'plaster', (0, -1, 0))
     # the upper stand: steps, soffit, faces
-    if far: bar(106, 121, 12.0, 20.3, 'bdb7a9', 'concrete', (0, 1, -.5))
+    if far: bar(106, 121, 12.0, 20.3, 'bdb7a9', 'plaster', (0, 1, -.5))
     else:
         for i in range(n): r, y = UPP(i); bar(r, r, y - .5, y, CO, 'concrete', (0, 0, -1)); bar(r, r + .88, y, y, 'd4cfc2', 'concrete', (0, 1, 0))
     bar(105.6, 122, 10.9, 19.2, 'd8d2c4', 'plaster', (0, -1, .4)); bar(105.6, 105.6, 10.9, 13.0, W, 'paint', (0, 0, -1)); bar(105.58, 105.58, 11.3, 11.75, SF, 'paint', (0, 0, -1)); bar(105.58, 105.58, 11.95, 12.1, BL, 'paint', (0, 0, -1)); bar(105.6, 105.8, 13, 13, W, 'paint', (0, 1, 0)); bar(105.8, 105.8, 12, 13, W, 'paint', (0, 0, 1))
@@ -41,8 +41,8 @@ def frame(far=False, gate=False):
     x = -1; c = lambda r, y: np.array(at(x, r, y)); m.tube([c(120, 0), c(120, 7.5)], .42, 6 if far else 12, W, 'plaster', caps=False); m.tube([c(119.6, 8), c(121.2, 17.5)], .36, 6 if far else 10, W, 'plaster', caps=False); m.tube([c(106.8, 8), c(106.8, 11.4)], .3, 6 if far else 10, W, 'plaster', caps=False)
     if not far:
         a, b = c(106, 10.9), c(122, 19.0)
-        for s in (-1, 1): q(m, [a + [s * .22, 0, 0], b + [s * .22, 0, 0], b + [s * .22, -1.1, 0], a + [s * .22, -.5, 0]], W, 'concrete', (s, 0, 0))
-        q(m, [a + [-.22, -.5, 0], a + [.22, -.5, 0], b + [.22, -1.1, 0], b + [-.22, -1.1, 0]], W, 'concrete', (0, -1, .5))
+        for s in (-1, 1): q(m, [a + [s * .22, 0, 0], b + [s * .22, 0, 0], b + [s * .22, -1.1, 0], a + [s * .22, -.5, 0]], W, 'plaster', (s, 0, 0))
+        q(m, [a + [-.22, -.5, 0], a + [.22, -.5, 0], b + [.22, -1.1, 0], b + [-.22, -1.1, 0]], W, 'plaster', (0, -1, .5))
         m.box((0, 10.6, -7), (3.2, .07, .3), 'fff2d6', 'light'); m.box((0, 7.4, -1.4), (2.4, .07, .3), 'fff2d6', 'light')
     return m
 def roof(far=False): # white skin on steel arms, open to the field; a row of lamps along the inner edge
@@ -66,7 +66,7 @@ def tower(far=False):
         if lift:
             q(m, [c(R1, a, ya), c(R1, b, yb), c(R1, b, yb + lift), c(R1, a, ya + lift)], W, 'paint', inn); q(m, [c(R1, a, ya + lift), c(R1 + .12, a, ya + lift), c(R1 + .12, b, yb + lift), c(R1, b, yb + lift)], BL, 'paint', (0, 1, 0))
             q(m, [c(R1 + .13, a, ya + .7), c(R1 + .13, b, yb + .7), c(R1 + .13, b, yb + .98), c(R1 + .13, a, ya + .98)], SF, 'paint', out)
-    for k in range(7): a = .35 + k * 4.75 / 6; m.tube([c(R1 + .3, a, 0), c(R1 + .3, a, 12.0)], .24, 6 if far else 10, W, 'concrete', caps=False)
+    for k in range(7): a = .35 + k * 4.75 / 6; m.tube([c(R1 + .3, a, 0), c(R1 + .3, a, 12.0)], .24, 6 if far else 10, W, 'plaster', caps=False)
     n = 12 if far else 32; m.lathe([(R1 + .9, 11.9), (R1 + .9, 12.3), (R1 - 1, 12.9), (R0, 14.0), (1.2, 14.7), (0, 14.9)], n, (0, 0, 0), 'e9e6dc', 'paint'); m.lathe([(0, 11.88), (R1 + .9, 11.9)], n, (0, 0, 0), 'd8d2c4', 'paint')
     for g in ([(1.2, 14.7), (1.0, 15.9), (.1, 16.6)],): m.lathe(g, 8 if far else 14, (0, 0, 0), SF, 'paint')
     return m

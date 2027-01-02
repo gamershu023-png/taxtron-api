@@ -27,9 +27,9 @@ func audience(c: Dictionary) -> MultiMeshInstance3D:
 				for k in [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]: s.set_normal(n); s.set_uv(Vector2(b[2], b[3])); s.add_vertex(b[0] + (n + u * k[0] + w * k[1]) * b[1] * 0.5)
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = s.commit(); var r := RandomNumberGenerator.new(); r.seed = 5; var all: Array = []; var shirts := ["e8862e", "f1eee6", "2c8a4a", "3b78c4", "c0392b", "e2c044", "7b4a9e", "dcd6c8", "41484f", "d9769a", "2f9c95"]
 	for k in 60:
-		if k in c.gates or k in c.screens: continue
+		if float(k) in c.screens: continue                                          # numbers from a file are never whole ones
 		var busy := r.randf_range(0.10, 0.34); var yaw := deg_to_rad(6.0 * k); var bs := Basis(Vector3.UP, yaw)
-		for up in 2:
+		for up in range(1 if float(k) in c.gates else 0, 2):
 			for i in (17 if up else 19):
 				var rad: float = (106.0 + 0.88 * i if up else 84.0 + 0.9 * i) + 0.6; var y: float = 12.0 + 0.5 * i if up else 1.2 + 0.38 * i; var half := rad * tan(deg_to_rad(3.0)) - 0.9
 				for j in int(half * 2.0 / 0.56): if r.randf() < busy * (0.55 if up else 1.0): all.append([Transform3D(bs, mid + bs * Vector3(-half + 0.28 + 0.56 * j, y, rad)), Color(shirts[r.randi() % shirts.size()]).srgb_to_linear(), Color(r.randf(), r.randf(), r.randf(), r.randf())])
