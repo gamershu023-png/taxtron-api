@@ -59,9 +59,6 @@ void fragment() {
 			float h0 = t.a - 0.5 * wr; vec2 dx = dFdx(UV), dy = dFdy(UV); vec4 tx = texture(s_skin, UV + dx), ty = texture(s_skin, UV + dy); float ak = mix(0.10, 1.0, clamp(v_age * 1.6, 0.0, 1.0)) * 0.5;
 			float hx = tx.a - ak * max(0.0, 1.0 - tx.b * 2.0) - h0, hy = ty.a - ak * max(0.0, 1.0 - ty.b * 2.0) - h0; if (abs(hx) + abs(hy) < 0.6) { vec3 px = dFdx(VERTEX), py = dFdy(VERTEX), n = normalize(NORMAL); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); NORMAL = normalize(abs(det) * n - sign(det) * 0.0007 * (hx * r1 + hy * r2)); }
 		}
-	} else if (l == 8) { // one lock of hair: many fine hairs side by side, light running across them
-		float f = UV.x * 420.0, k = 0.5 + 0.5 * sin(f) * sin(f * 0.37 + 2.0); a = v_c * (0.55 + 0.75 * k); ro = 0.44; sp = 0.42; back = v_c * 0.35;
-	} else if (l == 9) { a = v_c; if (v_l.y > 2.5) { ro = 0.8; sp = 0.2; } else if (v_c.g > 0.2) { ro = 0.28; sp = 0.8; METALLIC = 0.85; } else { ro = 0.25; sp = 0.6; }
 	} else
 #endif
 	if (l == 0) {
@@ -71,6 +68,9 @@ void fragment() {
 			float st = step(0.2, v_st) * t.a, grey = step(0.5, v_c.g); a = tone * (t.r * 2.0); a *= mix(vec3(1.0), vec3(1.10, 0.92, 0.88), t.b * 0.5); a = mix(a, tone * vec3(1.05, 0.62, 0.60), t.b * 0.75);
 			a = mix(a, mix(vec3(0.016, 0.012, 0.010), vec3(0.45, 0.43, 0.40), grey), clamp(max(t.g, st) * 0.93, 0.0, 1.0)); ro = 0.52 + 0.2 * t.b * -1.0; sp = 0.4; back = vec3(0.10, 0.02, 0.01);
 		}
+	} else if (l == 8) { // one lock of hair: many fine hairs side by side, light running across them
+		float f = UV.x * 420.0, k = 0.5 + 0.5 * sin(f) * sin(f * 0.37 + 2.0); a = v_c * (0.55 + 0.75 * k); ro = 0.44; sp = 0.42; back = v_c * 0.35;
+	} else if (l == 9) { a = v_c; if (v_l.y > 2.5) { ro = 0.8; sp = 0.2; } else if (v_c.g > 0.2) { ro = 0.28; sp = 0.8; METALLIC = 0.85; } else { ro = 0.25; sp = 0.6; }
 	} else if (l == 4) { float h = lin(texture(s_alb, vec3(UV * vec2(14.0, 1.4), 11.0))).g; a = v_c * (0.3 + 1.6 * h); ro = 0.62; sp = 0.3; }
 	else if (l == 5) { a = v_c; ro = 0.45; sp = 0.45; if (v_l.y > 2.5) { a = v_c1; ro = 0.22; sp = 0.5; } }
 	else {

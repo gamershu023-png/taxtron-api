@@ -26,7 +26,7 @@ func _ready() -> void:
 	traffic = Traffic.new(); add_child(traffic); traffic.setup(world, people); traffic.bus_share = float(test.get("buses", "0.16")); traffic.rides = rides; sound = Sound.new(); add_child(sound); extra.game = self; add_child(extra); load_game(); extra.new_day(); net.game = self; cloud.game = self; Q.changed.connect(world.requality)
 	if world.zone.get("rail") != null: railway(sound)
 	waiting()
-	me_walk = Walker.new(); me_walk.p = people.add(hero, rng); dress(); add_child(me_walk); zg = world.zone.game; var at: Array = zg.rides; var st: Array = zg.start
+	me_walk = Walker.new(); me_walk.p = people.add(hero, rng); dress(); add_child(me_walk); people.mine = me_walk.p; zg = world.zone.game; var at: Array = zg.rides; var st: Array = zg.start
 	for i in owned.size(): add_ride(owned[i], Vector3(at[i][0], 0.7, at[i][1]), at[i][2])
 	me_walk.position = Vector3(st[0], 0.3, st[1]); me_walk.yaw = st[2]; cam_yaw = st[3]; for i in 3: var b := beam(); beams.append(b)
 	for x in zg.exits:

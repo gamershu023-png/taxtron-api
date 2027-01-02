@@ -56,8 +56,9 @@ def grow(H, S, root, way, length, lift, width, col, steps=7, **k):
         if d is None: break
         d = d - n * (d @ n); p = q + unit(d) * ds
     if len(pts) > 2: S.add(pts, nor, width, col, **k)
-def hair(o, B, c, cover):
-    """the hair of one person -> Strands"""
+def hair(o, B, c, cover, lite=False):
+    """the hair of one person -> Strands; lite = few broad locks, for people on the street"""
+    less, wide = (.15, 2.5) if lite else (1, 1)
     rng = np.random.default_rng(c['seed'] + 40); S = Strands(); H = Head(o, B, c['sex'], c['hair']); base = A([int(c.get('haircol', '17110d')[i:i + 2], 16) for i in (0, 2, 4)]) / 255; old = c['hair'] == 'old' or c.get('haircol', '1')[0] in '89abcdef'
     def tint(k=.22):
         if old: g = rng.random(); q = base * (.55 if g < .18 else .80 + .30 * rng.random()); return np.clip(q, 0, 1)
@@ -69,8 +70,8 @@ def hair(o, B, c, cover):
     inside = lambda m=.0: (lambda p: p[:, 1] > H.line(p) + m)
     fem = c['sex'] == 'female'
     if fem:
-        bun = c.get('bun'); T = A([0, H.ey + H.fh * (.02 if bun else -.34), H.bk - (.004 if bun else -.006)]); n = c.get('locks', 2100); R = scatter(H, n, rng, inside())
-        edge = [r for r in scatter(H, 9000, rng, lambda p: np.abs(p[:, 1] - H.line(p) - .005) < .011)][:520]; pr = scatter(H, 360, rng, lambda p: (np.abs(p[:, 0]) < .014) & (p[:, 2] > H.cz + .01) & (p[:, 1] > H.line(p))); R = np.r_[R, A(edge), pr]
+        bun = c.get('bun'); T = A([0, H.ey + H.fh * (.02 if bun else -.34), H.bk - (.004 if bun else -.006)]); n = int(2100 * less); R = scatter(H, n, rng, inside())
+        edge = [r for r in scatter(H, 9000, rng, lambda p: np.abs(p[:, 1] - H.line(p) - .005) < .011)][:int(520 * less * 1.6)]; pr = scatter(H, int(360 * less), rng, lambda p: (np.abs(p[:, 0]) < .014) & (p[:, 2] > H.cz + .01) & (p[:, 1] > H.line(p))); R = np.r_[R, A(edge), pr]
         for i, r in enumerate(R):
             if abs(r[0]) < .0015: r[0] = .002 * (1 if rng.random() < .5 else -1)
             sd = 1 if r[0] > 0 else -1; fr = r[2] > H.cz - .01; vol = .0045 + .0065 * rng.random(); L = np.linalg.norm(T - r) * 1.45 + .012; low = smooth(H.ey + H.fh * .2, H.ey + H.fh * .7, r[1])
@@ -78,10 +79,10 @@ def hair(o, B, c, cover):
                 v = T - p; l = np.linalg.norm(v)
                 if l < .012: return None
                 part = smooth(.060, .0, abs(p[0])) * smooth(H.cz - .05, H.cz + .01, p[2]) * smooth(H.ey + H.fh * .3, H.ey + H.fh * .75, p[1]); return unit(v) + A([sd * 2.4, -.25, -.2]) * part
-            e = i >= n; grow(H, S, r, way, min(L, .26), lambda t, v=vol, e=e: (.0015 if e else .003) + v * math.sin(min(1, t * 2.2) * PI / 2) * (1 - .55 * max(0, t - .7) / .3), (.0026 if e else .0044) * (.8 + .5 * rng.random()), tint(), steps=10, tip=.5, ao0=.5)
-        for i in range(34 if c['seed'] != 6 else 20): # short fine hair at the forehead and the temples
+            e = i >= n; grow(H, S, r, way, min(L, .26), lambda t, v=vol, e=e: (.0015 if e else .003) + v * math.sin(min(1, t * 2.2) * PI / 2) * (1 - .55 * max(0, t - .7) / .3), (.0026 if e else .0044) * wide * (.8 + .5 * rng.random()), tint(), steps=6 if lite else 10, tip=.5, ao0=.5)
+        for i in range(0 if lite else 34 if c['seed'] != 6 else 20): # short fine hair at the forehead and the temples
             r = edge[int(rng.integers(len(edge)))]; sd = 1 if r[0] > 0 else -1; grow(H, S, r, lambda p, t, sd=sd: A([sd * .9, .35 - t * 1.5, -.25 + .4 * rng.normal()]), .018 + .02 * rng.random(), lambda t: .002 + .006 * t, .0011, tint(), steps=5, tip=.2)
-        if c.get('wisps'):
+        if c.get('wisps') and not lite:
             for sd in (-1, 1): # loose locks beside the face
                 for i in range(9):
                     az = math.radians(50 + 9 * rng.random()); x0, z0 = sd * .070 * math.sin(az), H.cz + .088 * math.cos(az); q, _ = H.near((x0, H.ey + H.fh * .45, z0)); L = .125 + .05 * rng.random(); j = rng.normal(size=2) * .003; pts = []
@@ -89,9 +90,9 @@ def hair(o, B, c, cover):
                     S.add(pts, [unit(A([sd * .7, .1, .7]))] * 9, .0014, tint(), tip=.2, ao0=.7)
         if bun:
             C = T + A([0, .004, -.020]); k = 3
-            for j in range(9):
-                f = j / 9 * 2 * PI; th = np.linspace(0, 2 * PI * 1.15, 40); pts = [C + A([math.cos(a + f) * (.027 + .007 * math.cos(3 * a + f * 2)), math.sin(a + f) * (.030 + .007 * math.cos(3 * a + f * 2)), -.006 + .013 * math.sin(3 * a + f * 2) ]) for a in th]; tube(S, pts, [.0100 * (.35 + .65 * math.sin(PI * min(1, max(0, i / 39)))) for i in range(40)], tint(), 7, 1, 2)
-            pts = [C + A([math.cos(a) * r_, math.sin(a) * r_, -.012]) for a, r_ in zip(np.linspace(0, 4 * PI, 40), np.linspace(.020, .003, 40))]; tube(S, pts, [.0095] * 40, tint(), 7, 1, 2)
+            for j in range(4 if lite else 9):
+                f = j / (4 if lite else 9) * 2 * PI; th = np.linspace(0, 2 * PI * 1.15, 14 if lite else 40); pts = [C + A([math.cos(a + f) * (.027 + .007 * math.cos(3 * a + f * 2)), math.sin(a + f) * (.030 + .007 * math.cos(3 * a + f * 2)), -.006 + .013 * math.sin(3 * a + f * 2) ]) for a in th]; tube(S, pts, [(.0150 if lite else .0100) * (.35 + .65 * math.sin(PI * i / (len(pts) - 1))) for i in range(len(pts))], tint(), 4 if lite else 7, 1, 2)
+            pts = [C + A([math.cos(a) * r_, math.sin(a) * r_, -.012]) for a, r_ in zip(np.linspace(0, 4 * PI, 12 if lite else 40), np.linspace(.020, .003, 12 if lite else 40))]; tube(S, pts, [.0110] * len(pts), tint(), 4 if lite else 7, 1, 2)
         if c.get('braid'):
             vs, fs = [], []
             for P in cover: q = len(vs); vs += [Vector(v) for v in P.v]; fs += [[i + q for i in f] for f in P.f]
@@ -107,27 +108,27 @@ def hair(o, B, c, cover):
                     if h[0] is not None and h[3] < .045: h2 = bt.ray_cast(Vector((ctl[i][0], ctl[i][1] + .3, ctl[i][2])), Vector((0, -1, 0)), .6); ctl[i] = A([ctl[i][0], max(ctl[i][1], (h2[0].y + .017) if h2[0] else ctl[i][1]), ctl[i][2]])
             else:
                 for y in np.linspace(nk[1] + .02, end, 6): h = bt.ray_cast(Vector((0, y, -1)), Vector((0, 0, 1)), 2); ctl.append(A([0, y, min((h[0].z if h[0] else H.bk), H.bk + .05) - .018]))
-            ctl = A(ctl); m = 90; s_ = np.linspace(0, len(ctl) - 1, m); path = np.c_[[np.interp(s_, range(len(ctl)), ctl[:, i]) for i in range(3)]].T
+            ctl = A(ctl); m = 34 if lite else 90; s_ = np.linspace(0, len(ctl) - 1, m); path = np.c_[[np.interp(s_, range(len(ctl)), ctl[:, i]) for i in range(3)]].T
             for _ in range(14): path[1:-1] = path[1:-1] * .5 + (path[:-2] + path[2:]) * .25
             L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]; tan = np.gradient(path, axis=0); r0 = np.interp(L / L[-1], [0, .08, .6, .9, 1], [.013, .0150, .0125, .0080, .0065]); col3 = [tint(.1) for _ in range(3)]; nrm = []
             for i in range(m): near_ = bt.find_nearest(Vector(path[i])); d = unit(tan[i]); w = unit(path[i] - A(near_[0])) if near_[0] else A([0, 0, 1.]); w = unit(w - d * (w @ d)); nrm.append(w)
             nrm = A(nrm)
             for _ in range(12): nrm[1:-1] = nrm[1:-1] * .5 + (nrm[:-2] + nrm[2:]) * .25
             for j in range(3):
-                for sub in range(3): # every strand of the braid is itself three locks
+                for sub in ([1] if lite else range(3)): # every strand of the braid is itself three locks
                     pts = []
                     for i in range(m): a = L[i] / .060 * 2 * PI + j * 2 * PI / 3; d = unit(tan[i]); w = unit(nrm[i]); x = np.cross(d, w); off = (sub - 1) * .30; pts.append(path[i] + x * r0[i] * (.80 * math.sin(a) + off * math.cos(a)) + w * r0[i] * (.42 * math.sin(2 * a) + .15 * (sub == 1)))
-                    tube(S, pts, r0 * .50, tint(.12), 6, 1, L[-1] * 12)
+                    tube(S, pts, r0 * (.72 if lite else .50), tint(.12), 4 if lite else 6, 1, L[-1] * 12)
             e = path[-1]; d = unit(tan[-1]); S.tie = (path[-4], e, d)
-            for i in range(60): a = rng.random() * 2 * PI; w = nrm[-1]; x = np.cross(d, w); q = x * math.cos(a) + w * math.sin(a); k = .3 + .7 * rng.random(); S.add([e + q * .004 * k, e + d * .018 + q * .008 * k, e + d * .038 + q * .009 * k, e + d * (.055 + .012 * rng.random()) + q * .004 * k], [unit(q + w * .5)] * 4, .0032, tint(), tip=.15)
+            for i in range(10 if lite else 60): a = rng.random() * 2 * PI; w = nrm[-1]; x = np.cross(d, w); q = x * math.cos(a) + w * math.sin(a); k = .3 + .7 * rng.random(); S.add([e + q * .004 * k, e + d * .018 + q * .008 * k, e + d * .038 + q * .009 * k, e + d * (.055 + .012 * rng.random()) + q * .004 * k], [unit(q + w * .5)] * 4, .0032 * wide, tint(), tip=.15)
     else:
-        px = {'side': .030, 'short': .034, 'old': .040}[c['hair']]; kid = c['hair'] == 'short'; n = 3000 if c['hair'] != 'old' else 2200; long_ = {'side': .062, 'short': .036, 'old': .040}[c['hair']]; rise = {'side': .015, 'short': .008, 'old': .006}[c['hair']]; R = np.r_[scatter(H, n, rng, inside()), scatter(H, 420, rng, lambda p: np.abs(p[:, 1] - H.line(p) - .004) < .008)]
+        px = {'side': .030, 'short': .034, 'old': .040}[c['hair']]; kid = c['hair'] == 'short'; n = int((3000 if c['hair'] != 'old' else 2200) * less); long_ = {'side': .062, 'short': .036, 'old': .040}[c['hair']]; rise = {'side': .015, 'short': .008, 'old': .006}[c['hair']]; R = np.r_[scatter(H, n, rng, inside()), scatter(H, int(420 * less), rng, lambda p: np.abs(p[:, 1] - H.line(p) - .004) < .008)]
         for i, r in enumerate(R):
             topk = smooth(H.ey + H.fh * .42, H.ey + H.fh * .68, r[1]); fr = smooth(H.cz + .0, H.cz + .07, r[2]); sd = 1 if r[0] > px + .003 * rng.normal() else -1; jit = rng.normal(size=3) * .16
             def way(p, t, sd=sd, topk=topk, fr=fr, jit=jit):
                 side = A([0, -1, -.45]) + A([0, 0, .30]) * (p[2] > H.cz + .03); up = A([sd * 1.0, -.15, -.15 - .35 * fr]) if sd < 0 else A([.9, -.5, -.3]); return up * topk + side * (1 - topk) + jit
             L = (.014 + (long_ - .014) * topk) * (.75 + .5 * rng.random()); e = i >= n; z0 = .0022 + .002 * rng.random() * (.4 + topk); q = rise * topk * (.55 + .75 * fr * (sd < 0)) * (.65 + .5 * rng.random())
-            grow(H, S, r, way, L, lambda t, z0=z0, q=q: z0 + q * math.sin(min(1, t * 1.25) * PI / 2) * (1 - .35 * max(0, t - .6) / .4), (.0022 if topk < .5 else .0032) * (.7 + .6 * rng.random()) * (.75 if e else 1), tint(), steps=5 if topk < .4 else 8, tip=.12)
+            grow(H, S, r, way, L, lambda t, z0=z0, q=q: z0 + q * math.sin(min(1, t * 1.25) * PI / 2) * (1 - .35 * max(0, t - .6) / .4), (.0022 if topk < .5 else .0032) * wide * (.7 + .6 * rng.random()) * (.75 if e else 1), tint(), steps=(3 if topk < .4 else 5) if lite else (5 if topk < .4 else 8), tip=.12)
     return S, H
 def face_hair(B, c, V, blink, S, H):
     """brows, lashes and moustache: rooted on the base face, so they fit every face"""

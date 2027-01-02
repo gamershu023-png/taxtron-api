@@ -1,17 +1,25 @@
 class_name Radar extends Control
 ## The round map. The roads are drawn once, in metres, and then only moved and turned by the graphics chip; drawing every road again for each picture took more time than all the rest of the game's own work.
 ## What changes all the time (the way, marks, other players, trains, the arrow) lies in a second layer on top.
-var hud: Hud; var game: Node; var roads := Control.new(); var top := Control.new(); var mat := ShaderMaterial.new(); var sc := 0.85; var done := false
+var hud: Hud; var game: Node; var roads := Control.new(); var top := Control.new(); var mat := ShaderMaterial.new(); var sc := 0.85; var done := false; var mesh: ArrayMesh
 const R := 92.0
 func _init(h: Hud) -> void:
-	hud = h; game = h.game; mouse_filter = MOUSE_FILTER_IGNORE; mat.shader = Shader.new(); mat.shader.code = "shader_type canvas_item; uniform vec2 mid; uniform float far; varying vec2 v; void vertex() { v = VERTEX; } void fragment() { COLOR.a *= clamp((far - distance(v, mid)) * 0.8, 0.0, 1.0); }"
+	hud = h; game = h.game; mouse_filter = MOUSE_FILTER_IGNORE; mat.shader = Shader.new(); mat.shader.code = "shader_type canvas_item; uniform vec2 mid; uniform float far; varying vec2 v; void vertex() { v = VERTEX; } void fragment() { float s = fwidth(UV.y) + 0.001; COLOR.a *= clamp((UV.x - abs(UV.y)) / s + 0.5, 0.0, 1.0); COLOR.a *= clamp((far - distance(v, mid)) * 0.8, 0.0, 1.0); }"
 	for c in [roads, top]: c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
 	roads.material = mat; roads.draw.connect(lines); top.draw.connect(marks)
+## all roads as one mesh: one draw instead of nearly two thousand. UV = half the width, distance from the middle line
 func lines() -> void:
-	if game.trains: for w in game.trains.ways: var l := flat(w.line); if l.size() > 1: roads.draw_polyline(l, Color(0.45, 0.47, 0.50), 2.2, true)
+	var v := PackedVector2Array(); var t := PackedVector2Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
+	var add := func(l: PackedVector2Array, col: Color, w: float) -> void:
+		var h := w * 0.5; var o := h + 1.5
+		for k in l.size() - 1:
+			var d := (l[k + 1] - l[k]).normalized(); var n := Vector2(-d.y, d.x) * o; var a := l[k] - d * h * 0.5; var b := l[k + 1] + d * h * 0.5; var q := v.size()
+			v.append_array([a - n, a + n, b + n, b - n]); t.append_array([Vector2(h, -o), Vector2(h, o), Vector2(h, o), Vector2(h, -o)]); c.append_array([col, col, col, col]); ix.append_array([q, q + 1, q + 2, q, q + 2, q + 3])
+	if game.trains: for w in game.trains.ways: add.call(flat(w.line), Color(0.45, 0.47, 0.50), 2.2)
 	for big in [false, true]:
-		for e in game.traffic.edges:
-			var l := flat(e.p); if bool(e.major) == big and l.size() > 1: roads.draw_polyline(l, Color(0.86, 0.83, 0.74) if big else Color(0.62, 0.60, 0.54), 7.0 if big else 3.6, true)
+		for e in game.traffic.edges: if bool(e.major) == big: add.call(flat(e.p), Color(0.86, 0.83, 0.74) if big else Color(0.62, 0.60, 0.54), 7.0 if big else 3.6)
+	if v.is_empty(): return
+	var m := []; m.resize(Mesh.ARRAY_MAX); m[Mesh.ARRAY_VERTEX] = v; m[Mesh.ARRAY_TEX_UV] = t; m[Mesh.ARRAY_COLOR] = c; m[Mesh.ARRAY_INDEX] = ix; mesh = ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m); roads.draw_mesh(mesh, null)
 static func flat(p: Variant) -> PackedVector2Array:
 	var l := PackedVector2Array(); for q: Vector3 in p: if l.is_empty() or l[-1].distance_squared_to(Vector2(q.x, q.z)) > 0.01: l.append(Vector2(q.x, q.z))
 	return l

@@ -39,7 +39,18 @@ var close := {}
 func near(who: String) -> MultiMesh:
 	if close.has(who): return close[who]
 	if near_mat == null: near_mat = world.mat("person.gdshader", {"s_pose": mats.get_shader_parameter("s_pose"), "s_skin": load(DIR + "face.png"), "s_alb": mats.get_shader_parameter("s_alb"), "s_nr": mats.get_shader_parameter("s_nr"), "s_cover": mats.get_shader_parameter("s_cover")}, "#define CLOSE\n"); world.mats.person_close = near_mat
-	var c: Array = info.people[who].close; var b := FileAccess.get_file_as_bytes(DIR + who + ".close").decompress(int(c[3]), FileAccess.COMPRESSION_GZIP); close[who] = draws(mesh(b, int(c[0]), int(c[1]), int(c[2]), near_mat, true), 4).multimesh; return close[who]
+	if not raw.has(who): fetch(who)
+	if jobs.has(who): WorkerThreadPool.wait_for_task_completion(jobs[who]); jobs.erase(who)
+	var c: Array = info.people[who].close; close[who] = draws(mesh(raw[who], int(c[0]), int(c[1]), int(c[2]), near_mat, true), 4).multimesh; raw[who] = PackedByteArray(); return close[who]
+var raw := {}; var jobs := {}; var mine: Person = null
+func fetch(who: String) -> void: raw[who] = FileAccess.get_file_as_bytes(DIR + who + ".close").decompress(int(info.people[who].close[3]), FileAccess.COMPRESSION_GZIP)
+## true when the fine version may be drawn now; unpacks it in the background first, so nothing stutters
+func fine(who: String) -> bool:
+	if close.has(who): return true
+	if not jobs.has(who): raw[who] = PackedByteArray(); jobs[who] = WorkerThreadPool.add_task(fetch.bind(who)); return false
+	return WorkerThreadPool.is_task_completed(jobs[who])
+func _exit_tree() -> void:
+	for k in jobs: WorkerThreadPool.wait_for_task_completion(jobs[k])
 func add(who: String, rng: RandomNumberGenerator) -> Person:
 	var p := Person.new(); p.who = who; p.seed = rng.randf(); var fem: bool = who in ["sukwaro", "didi", "dadi"]
 	p.c1 = Color(SAREE[rng.randi() % SAREE.size()] if fem else CLOTH[rng.randi() % CLOTH.size()]); p.c2 = rng.randi_range(7, 14) if fem else rng.randi_range(0, 6)
@@ -52,15 +63,18 @@ func draw(dt: float, cam: Vector3) -> void:
 	var n := {}; var nr := 7.0 if Q.level != "low" else 3.5; var md := 24.0 if Q.level != "low" else 14.0
 	for k in mm: n[k] = [0, 0, 0, 0]
 	for k in close: close[k].visible_instance_count = 0
+	var spare: int = {"low": 0, "mid": 1}.get(Q.level, 2)      # strangers near the camera in the fine version
 	for p in all:
 		p.frame += dt * info.clips[p.clip][2] * p.rate; p.blend = maxf(0.0, p.blend - dt * 4.5)
 		if not p.shown or stage.size() and not p in stage.who and Geometry3D.get_closest_point_to_segment(p.pos + Vector3(0, 1.3, 0), stage.a, stage.b).distance_to(p.pos + Vector3(0, 1.3, 0)) < 1.5: continue
 		var d := cam.distance_to(p.pos); var l := maxi(p.lodmin, 0 if d < nr else (1 if d < md else 2)); var x: MultiMesh = mm[p.who][l]; var i: int = n[p.who][l]
 		if i >= x.instance_count: continue
-		if stage.size() and p in stage.who and d < 6.0 and p.helm < 0:
+		var talk: bool = stage.size() > 0 and p in stage.who and d < 6.0
+		if p.helm < 0 and (talk or stage.is_empty() and (p == mine and not p.use_basis and d < 7.0 and Q.level != "low" or d < 3.2 and spare > 0) and fine(p.who)):
+			if not talk and p != mine: spare -= 1
 			x = near(p.who); i = x.visible_instance_count; if i >= 4: continue
 			x.visible_instance_count = i + 1
-			near_mat.set_shader_parameter("u_talker", stage.get("say", p.seed))
+			near_mat.set_shader_parameter("u_talker", stage.get("say", p.seed) if talk else -1.0)
 		else: n[p.who][l] = i + 1
 		x.set_instance_transform(i, Transform3D(p.basis if p.use_basis else Basis(Vector3.UP, p.yaw), p.pos)); x.set_instance_color(i, Color(p.c1, p.c2 / 15.0)); x.set_instance_custom_data(i, Color(at(p, p.clip, p.frame), at(p, p.old, p.oldframe), p.blend, p.seed))
 		if p.helm >= 0 and p.clip in ["moto", "scoot"] and d < 90.0:
