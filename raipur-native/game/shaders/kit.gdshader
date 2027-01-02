@@ -6,9 +6,9 @@ uniform float lights = 1.0;      // lamps that are on by day too
 uniform sampler2D s_pano : filter_linear, repeat_enable; uniform float turn = 0.0; uniform float gain = 1.0; uniform vec3 haze = vec3(0.6); uniform vec3 across = vec3(0.25);
 // what a pane mirrors: the sky picture above the roofs of the other side, the sunlit or dark street below; old glass is never quite flat
 vec3 mirrored(vec3 r, float seed, vec2 uv) {
-	r = normalize(r + vec3(sin(uv.y * 5.0 + seed * 40.0), cos(uv.x * 4.0 + seed * 23.0), sin(uv.x * 3.0 + seed * 9.0)) * 0.018); float az = atan(r.x, -r.z);
+	r = normalize(r + vec3(sin(uv.y * 5.0 + seed * 40.0), cos(uv.x * 4.0 + seed * 23.0), sin(uv.x * 3.0 + seed * 9.0)) * 0.009); float az = atan(r.x, -r.z);
 	float cell = floor(az * 7.0 + seed * 3.0); float roof = 0.10 + 0.20 * hash1(vec2(cell, 3.0)); vec3 town = across * (0.55 + 0.75 * hash1(vec2(cell, 9.0))) * mix(vec3(1.0, 0.92, 0.80), vec3(0.82, 0.95, 1.0), hash1(vec2(cell, 5.0))) * smoothstep(-0.5, 0.05, r.y);
-	vec2 w = fract(vec2(az * 42.0, r.y * 15.0 + 0.5)) - 0.5; town *= (1.0 - 0.62 * smoothstep(0.30, 0.20, max(abs(w.x), abs(w.y))) * step(-0.05, r.y)) * mix(0.55, 1.0, smoothstep(-0.10, -0.03, r.y + 0.03 * sin(az * 31.0)));      // its windows, and the shade at its foot
+	vec2 w = fract(vec2(az * 42.0, r.y * 15.0 + 0.5)) - 0.5; town *= (1.0 - 0.36 * smoothstep(0.34, 0.16, max(abs(w.x), abs(w.y))) * step(-0.05, r.y)) * mix(0.55, 1.0, smoothstep(-0.10, -0.03, r.y + 0.03 * sin(az * 31.0)));      // its windows, and the shade at its foot
 	vec3 c = textureLod(s_pano, vec2(fract(az / TAU + 0.5 - turn / TAU), 0.001 + min(acos(clamp(r.y, -1.0, 1.0)) / PI, 0.492) * 2.0), 0.0).rgb; c = min(c * c * 6.0, vec3(2.0)) * gain; c = mix(c, haze, smoothstep(0.16, 0.0, r.y) * 0.75);
 	return mix(town, c, smoothstep(roof - 0.012, roof + 0.012, r.y));
 }
