@@ -6,7 +6,7 @@ var playing := false:
 var photo := Photo.new(); var cam_yaw := 0.0; var cam_pitch := -0.16; var cam_pos := Vector3.ZERO; var cam_dist := 4.0; var look_idle := 9.0; var shake := 0.0; var orbit := 0.0
 var money := 0.0; var shown_money := 0.0; var hero := "budhru"; var owned: Array = ["auto"]; var trips := 0; var clock := 0.0; var order := ["day", "evening", "night", "day", "rain", "evening"]; var phase := 0
 var offers: Array = []; var job: Dictionary = {}; var job_time := -1.0; var path := PackedVector3Array(); var path_t := 0.0; var beams: Array = []; var fade := 0.0; var fade_to := 0.0; var fade_text := ""; var rng := RandomNumberGenerator.new(); var test := {}; var auto_t := 0.0; var still := 0.0; var slow := 0.0; var fps_t := 0.0; var last_v := Vector3.ZERO
-var trains: Trains; var crowd: Crowd; var extra := Extra.new(); var field: Airfield; var story := Story.new(); var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
+var trains: Trains; var garden: Garden; var crowd: Crowd; var extra := Extra.new(); var field: Airfield; var story := Story.new(); var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
 const SAVE := "user://save.json"
 const PRICE := {"auto": 0, "scooter": 1500, "bike": 4000, "car": 12000}
 const TALK := ["भैया, ज़रा जल्दी चलो!", "आराम से चलाना, सामान है।", "मीटर से चलोगे ना?", "गोल चौक तो बहुत सुंदर हो गया है।", "आज बहुत धूप है भैया।", "बस यहीं पास में है।"]
@@ -22,10 +22,12 @@ func _ready() -> void:
 	people = People.new(); add_child(people); people.setup(world); print("loaded in ", Time.get_ticks_msec() - t0, " ms")
 	if test.has("shots") and world.zone.get("rail") != null: railway(null)
 	if test.has("shots"): waiting()
+	if test.has("shots") and world.zone.game.has("zoo"): garden = Garden.new(); add_child(garden); garden.setup(world, people)
 	if test.has("shots"): hud.hide(); menu.hide(); add_child(load("res://scripts/test.gd").new()); return
 	traffic = Traffic.new(); add_child(traffic); traffic.setup(world, people); traffic.bus_share = float(test.get("buses", "0.16")); traffic.rides = rides; sound = Sound.new(); add_child(sound); extra.game = self; add_child(extra); load_game(); extra.new_day(); net.game = self; cloud.game = self; Q.changed.connect(world.requality)
 	if world.zone.get("rail") != null: railway(sound)
 	waiting()
+	if world.zone.game.has("zoo"): garden = Garden.new(); add_child(garden); garden.setup(world, people, self)
 	me_walk = Walker.new(); me_walk.p = people.add(hero, rng); dress(); add_child(me_walk); people.mine = me_walk.p; zg = world.zone.game; var at: Array = zg.rides; var st: Array = zg.start
 	for i in owned.size(): add_ride(owned[i], Vector3(at[i][0], 0.7, at[i][1]), at[i][2])
 	me_walk.position = Vector3(st[0], 0.3, st[1]); me_walk.yaw = st[2]; cam_yaw = st[3]; for i in 3: var b := beam(); beams.append(b)
@@ -229,6 +231,7 @@ func _process(dt: float) -> void:
 		if hud.take("pause"): menu.pause()
 		work(dt); clock += dt; var hr := int(World.india() / 3600.0); if hr != chime: if chime >= 0: ring_clock()
 		chime = hr
+		if garden: garden.play(dt, hud)
 		for x in gates:
 			if ride == null: x.out = x.get("out", false) and x.p.distance_to(me()) > 9.0      # only somebody who drives up to it goes out
 			elif x.p.distance_to(me()) > 9.0: x.out = true
@@ -251,6 +254,7 @@ func _process(dt: float) -> void:
 	camera(dt); traffic.draw(cam.position)
 	if crowd: crowd.step(dt, me())
 	if trains: trains.step(minf(dt, 0.05), me()); trains.draw(cam.position)
+	if garden: garden.step(minf(dt, 0.05), me()); garden.draw(cam.position)
 	people.draw(dt, cam.position); watch(dt)
 func next_time() -> void:
 	phase = (phase + 1) % order.size(); fade_text = {"day": "सुबह", "evening": "शाम", "night": "रात", "rain": "बारिश"}[order[phase]]; fade_to = 1.0; await get_tree().create_timer(0.7).timeout; set_time(order[phase]); await get_tree().create_timer(0.5).timeout; fade_to = 0.0; ring_clock(-2.0)
@@ -265,6 +269,7 @@ func camera(dt: float) -> void:
 	if ride:
 		dist = ride.k.cam[0]; h = ride.k.cam[1] - 0.45; var sp := absf(ride.speed); var back := ride.speed < -1.0; fov = 62.0 + clampf(sp * 0.75, 0, 16)
 		if look_idle > 1.6: cam_yaw = lerp_angle(cam_yaw, heading() + PI, 1.0 - exp(-dt * clampf(1.0 + sp * 0.30, 1.0, 4.2))) if not back else cam_yaw; cam_pitch = lerpf(cam_pitch, -0.17, 1.0 - exp(-dt * 2.0))
+	elif garden and garden.aboard: dist = 4.6; h = 1.1
 	elif look_idle > 2.5 and me_walk.velocity.length() > 0.8 and absf(wrapf(me_walk.yaw - cam_yaw - PI, -PI, PI)) < 2.3: cam_yaw = lerp_angle(cam_yaw, me_walk.yaw + PI, 1.0 - exp(-dt * 0.9))
 	cam_pos = tgt + Vector3(0, h, 0); var dir := Vector3(0, 0, 1).rotated(Vector3.RIGHT, cam_pitch).rotated(Vector3.UP, cam_yaw); var ex: Array[RID] = [me_walk.get_rid()]; for r in rides: ex.append(r.get_rid())
 	var q := PhysicsRayQueryParameters3D.create(cam_pos, cam_pos + dir * (dist + 0.3), 1, ex); var hit := get_world_3d().direct_space_state.intersect_ray(q); var want := dist if hit.is_empty() else maxf(0.7, cam_pos.distance_to(hit.position) - 0.3); cam_dist = want if want < cam_dist else lerpf(cam_dist, want, 1.0 - exp(-dt * 3.5))

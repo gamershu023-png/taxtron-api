@@ -29,6 +29,8 @@ func _ready() -> void:
 		for s in o.shots.split(","):
 			var v: Array = S[s] if S.has(s) else Array(s.split("_")).map(func(x): return float(x)); c.position = Vector3(v[0], v[1], v[2]); c.look_at(Vector3(v[3], v[4], v[5]))
 			if get_parent().trains: for i in int(float(o.get("skip", "4")) * 10.0): get_parent().trains.step(0.1, c.position)
+			if get_parent().garden: for i in int(float(o.get("skip", "4")) * 20.0): get_parent().garden.step(0.05, c.position)
+			if get_parent().garden: get_parent().garden.draw(c.position)
 			if get_parent().crowd: for i in 8: get_parent().crowd.step(0.1, c.position)
 			if get_parent().trains: get_parent().trains.draw(c.position)
 			if tr:

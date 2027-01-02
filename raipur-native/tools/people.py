@@ -96,7 +96,7 @@ def sheet(G, w, lay, tint, thick=True):
 
 def dress(B, c):
     """one person -> list of parts"""
-    R = random.Random(c['seed']); hi = c.get('_hero'); lite = c.get('_lite'); V_ = B.body(c['sex'], c['age'], c.get('fat', 0), c.get('mus', 0), c.get('tall', 0), c.get('extra', {})); U = lambda *n: sum(hero.face_unit(B, UNITS, x + sd) for x in n for sd in ('Left', 'Right')); V_ += U('eyeBlink') * c.get('lids', .17 if c['sex'] == 'female' else .06) + U('mouthSmile') * c.get('smile', .22); blink = U('eyeBlink') * (1 - c.get('lids', .17 if c['sex'] == 'female' else .06)); jaw = hero.face_unit(B, UNITS, 'jawOpen') * .30; o = Body(B, V_, blink + jaw); o.at = None; drop_ = None; V, J, H = o.V, o.J, o.H; parts = []; wear = c['wear']
+    R = random.Random(c['seed']); hi = c.get('_hero'); lite = c.get('_lite'); V_ = B.body(c['sex'], c['age'], c.get('fat', 0), c.get('mus', 0), c.get('tall', 0), c.get('extra', {})); U = lambda *n: sum(hero.face_unit(B, B.src.parent / 'faceunits01/targets/faceunits', x + sd) for x in n for sd in ('Left', 'Right')); V_ += U('eyeBlink') * c.get('lids', .17 if c['sex'] == 'female' else .06) + U('mouthSmile') * c.get('smile', .22); blink = U('eyeBlink') * (1 - c.get('lids', .17 if c['sex'] == 'female' else .06)); jaw = hero.face_unit(B, (B.src.parent / 'faceunits01/targets/faceunits'), 'jawOpen') * .30; o = Body(B, V_, blink + jaw); o.at = None; drop_ = None; V, J, H = o.V, o.J, o.H; parts = []; wear = c['wear']
     arm = lambda P: sum(P.w[:, IX[b + s]] for b in ('upperarm', 'lowerarm', 'hand') for s in ('_l', '_r')); crotch = J['thigh_l'][1] - .075 * H / 1.65; waist = J['spine_01'][1] + .03; neck = J['neck_01'][1]
     def along(P, a, b): # 0..1 along a limb, both sides
         t = np.zeros(len(P.v))
@@ -512,7 +512,7 @@ CAST = [
  dict(name='kaka', sex='male', age={'young': .25, 'old': .75}, fat=.2, mus=-.1, tall=-.08, seed=9, hair='old', haircol='8d8a84', collar=0, stache=2, sole='3a2418', wear=dict(shirt=(1.1, .62, .020, 'cloth', 1, dict(flare=.02)), legs=(.05, .100, 'plain', 1), gamcha=1, trim=1), extra=MEN),
  dict(name='tara', jewels='ears bindi', wisps=1, front=-1, smile=.38, extra=GIRL, sex='female', age={'young': .92, 'old': .08}, fat=.0, tall=.15, seed=10, hair='long', braid=1, ribbon='2a2a30', shoes='15110f', wear=dict(shirt=(1.15, .60, .014, 'plain', 1, dict(flare=.035, collar=False)), legs=(.05, .062, 'plain', 2), scarf=1, trim=1))]
 if __name__ == '__main__':
-    B = Base(sys.argv[1]); UNITS = Path(sys.argv[1]).parent / 'faceunits01/targets/faceunits'; only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; bpy.ops.wm.read_factory_settings(use_empty=True); blob = bytearray(); index = {'bones': len(BONES), 'people': {}, 'clips': {}}; poses = []
+    B = Base(sys.argv[1]); only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; bpy.ops.wm.read_factory_settings(use_empty=True); blob = bytearray(); index = {'bones': len(BONES), 'people': {}, 'clips': {}}; poses = []
     if not only: skin_texture(B); skin_texture(B, 2048, True)
     if only == ['skin']: skin_texture(B, 2048, True); sys.exit()
     for ci, c in enumerate(c for c in CAST if not only or c['name'] in only):

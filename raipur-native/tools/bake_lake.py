@@ -1,5 +1,5 @@
 # Part of bake_map.py (read in its scope) for a place with a city lake: promenade, railing, egg lamps, stalls, jetty and boats, letters, gurudwara domes.
-LK = Z['lake']; LR = random.Random(51); shore = max(polys(water), key=lambda p: p.area)
+LK = Z['lake']; LR = random.Random(51); shore = max(polys(water), key=lambda p: p.area) if 'at' not in LK else min(polys(water, 2000), key=lambda p: p.distance(Point(LK['at'])))
 ROAD = asphalt.buffer(2.1); PROM = shore.buffer(LK['width']).union(shore.buffer(26).intersection(unary_union([r['g'].buffer(r['w'] / 2 + 17) for r in ground if r['cls'] == 'primary']))).difference(shore.buffer(.15)).difference(ROAD).difference(SOLID.buffer(.5)); PROM = unary_union([p for p in polys(PROM.buffer(-.8).buffer(.8), 60)])
 if 'statue' in Z: PROM = PROM.buffer(3.5).buffer(-3.5).difference(shore.buffer(.15)).difference(ROAD).difference(LAND_ISLAND)
 kerb(PROM, .15, False, 4); print('promenade', round(PROM.area), 'm2, lake', round(shore.area))

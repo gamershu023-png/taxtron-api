@@ -57,7 +57,7 @@ def JOIN(rows): # closes a small gap of the map: the end of one road is led to a
         t['connectors'] = sorted(t['connectors'] + [dict(connector_id=k, at=at)], key=lambda e: e['at'])
     return rows
 for s in FLY0(table('segment')) if 'fly' in Z else JOIN(SHIFT(table('segment'))) if 'join' in Z else table('segment'):
-    if s['subtype'] != 'road' or s['class'] in ('footway', 'cycleway', 'steps', 'path') or 'lake' in Z and s['class'] == 'pedestrian': continue
+    if s['subtype'] != 'road' or s['class'] in ('footway', 'cycleway', 'steps', 'path') or 'lake' in Z and s['class'] == 'pedestrian' or s['id'][-8:] in Z.get('drop', []): continue
     g = loc(s['geometry'])
     if not g.intersects(WIDE) or 'steel' in Z and INPLANT(s, g): continue
     ow = any(a.get('access_type') == 'denied' and (a.get('when') or {}).get('heading') == 'backward' for a in s['access_restrictions'] or [])
@@ -121,6 +121,7 @@ water = unary_union([p for r in table('water') for p in polys(loc(r['geometry'])
 water = unary_union(polys(water.buffer(-2).buffer(2), 200) or [Polygon()])
 if 'statue' in Z: exec(compile((HERE / 'bake_statue.py').read_text(), 'bake_statue.py', 'exec')); ISLE()
 if 'river' in Z: exec(compile((HERE / 'bake_river.py').read_text(), 'bake_river.py', 'exec')); RIVER0()
+if 'zoo' in Z: exec(compile((HERE / 'bake_zoo.py').read_text(), 'bake_zoo.py', 'exec'))
 green = unary_union([p for r in table('land_use') for p in polys(loc(r['geometry'])) if r['class'] in ('park', 'grass', 'garden', 'recreation_ground', 'pitch') and p.area < 1e6 and p.intersects(WIDE)] + [Polygon(p) for p in Z.get('lawns', [])] or [Polygon()]).difference(asphalt.buffer(2.3))
 
 # ================================================================= houses
@@ -521,6 +522,7 @@ def along(g, step, start=0):
     s = start
     while s < g.length:
         a, b_, p = g.interpolate(max(0, s - .5)), g.interpolate(min(g.length, s + .5)), g.interpolate(s); l = math.hypot(b_.x - a.x, b_.y - a.y) or 1; t = np.array([(b_.x - a.x) / l, (b_.y - a.y) / l]); yield s, np.array([p.x, p.y]), t, np.array([t[1], -t[0]]); s += step
+if 'zoo' in Z: ZOO()
 junction = [Point(r['g'].coords[k]) for r in ground for k in (0, -1)]
 poles = []
 for ri, r in enumerate(ground):
@@ -630,8 +632,9 @@ for q, a, b in zip(P, near_, far_):
         put(k, q.x, q.y, 0, R.uniform(0, 6), 1, hx(R.choice(['7c1717', '18365f', '3a3d42', '1b1b1d'])), v=R.randrange(8)); claim(q.buffer(1.8))
 TR = {KI[k] for k in ('tree_neem', 'tree_peepal', 'tree_gulmohar')}               # leaves under the crowns
 P = shapely.points([(i_[1] + R.gauss(0, 1.6), i_[3] + R.gauss(0, 1.6)) for i_ in items if i_[0] in TR for _ in range(2)]); P = P[off('road', P, .9)]; P = P[off('solid', P, 1.2)]
-for q, f in zip(P, off('foot', P, 0)): put('litter', q.x, q.y, 0 if f else .16, R.uniform(0, 6))
-for q in spots(int(4000 * (H / 520) ** 2), road=.9, solid=.6, foot=.3, water=.5, median=.1): put(R.choices(['stones', 'litter'], [4, 1])[0], q.x, q.y, 0, R.uniform(0, 6), R.uniform(.6, 1.25)) # close to other things too; the grass tufts grow in the game (grass.gdshader)
+for q, f in zip(P, off('foot', P, 0)):
+  if 'zoo' not in Z or not ZIN.contains(q) or R.random() < .06: put('litter', q.x, q.y, 0 if f else .16, R.uniform(0, 6))
+for q in spots(int(4000 * (H / 520) ** 2), road=.9, solid=.6, foot=.3, water=.5, median=.1): put(R.choices(['stones', 'litter'], [4, 0 if 'zoo' in Z else 1])[0], q.x, q.y, 0, R.uniform(0, 6), R.uniform(.6, 1.25)) # close to other things too; the grass tufts grow in the game (grass.gdshader)
 
 # ================================================================= ground maps
 N = Z['map_px']; S = N / (2 * H)
@@ -660,7 +663,7 @@ wear = gaussian_filter(np.asarray(wear, np.float32) / 255, .22 * S2)
 majorm = gaussian_filter(raster(main, n2).astype(np.float32), .6 * S2)
 Image.fromarray((np.dstack([ao, wear, majorm]) * 255).clip(0, 255).astype('u1')).save(OUT / 'shade.png', optimize=True)
 n4 = N // 4; rng = np.random.default_rng(5); noise = sum(gaussian_filter(rng.random((n4, n4)), s_) * s_ * w for s_, w in ((3, .5), (9, .8), (26, 1.0))); noise = (noise - noise.mean()) / noise.std()
-gr = gaussian_filter(raster(green, n4).astype(np.float32), 1.2); gr = np.maximum(gr, gaussian_filter(raster(WOODS, n4).astype(np.float32), 9) * np.clip(.62 + noise * .2, 0, 1)) if 'woods' in Z else gr; wild = np.clip(distance_transform_edt(~(raster(SOLID, n4) | raster(asphalt, n4))) / (S / 4) / 7 - .25 + noise * .22, 0, 1)
+gr = gaussian_filter(raster(unary_union([green, LAWN]) if 'zoo' in Z else green, n4).astype(np.float32), 1.2); gr = np.maximum(gr, gaussian_filter(raster(WOODS, n4).astype(np.float32), 9) * np.clip(.62 + noise * .2, 0, 1)) if 'woods' in Z else gr; wild = np.clip(distance_transform_edt(~(raster(SOLID, n4) | raster(asphalt, n4))) / (S / 4) / 7 - .25 + noise * .22, 0, 1)
 pav = gaussian_filter(raster(unary_union(apron + [*[Polygon(q).difference(asphalt) for q in Z.get('plazas', [])], water.buffer(.5), globals().get('PROM', Polygon())]).buffer(0), n4).astype(np.float32), .7); wet = np.clip(1 - distance_transform_edt(~raster(water, n4)) / (S / 4) / 5, 0, 1) if not water.is_empty else gr * 0
 pool = np.zeros((n4, n4), np.float32); k4 = S / 4                                   # light under the street lamps at night
 for k, x, y, z, yaw, *_ in items:

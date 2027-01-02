@@ -16,6 +16,7 @@ func lines() -> void:
 			var d := (l[k + 1] - l[k]).normalized(); var n := Vector2(-d.y, d.x) * o; var a := l[k] - d * h * 0.5; var b := l[k + 1] + d * h * 0.5; var q := v.size()
 			v.append_array([a - n, a + n, b + n, b - n]); t.append_array([Vector2(h, -o), Vector2(h, o), Vector2(h, o), Vector2(h, -o)]); c.append_array([col, col, col, col]); ix.append_array([q, q + 1, q + 2, q, q + 2, q + 3])
 	if game.trains: for w in game.trains.ways: add.call(flat(w.line), Color(0.45, 0.47, 0.50), 2.2)
+	if game.garden: add.call(flat(game.garden.line.get_baked_points()), Color(0.72, 0.36, 0.30), 1.6); for w in game.garden.walks: add.call(flat(w), Color(0.70, 0.56, 0.44), 4.4)
 	for big in [false, true]:
 		for e in game.traffic.edges: if bool(e.major) == big: add.call(flat(e.p), Color(0.86, 0.83, 0.74) if big else Color(0.62, 0.60, 0.54), 7.0 if big else 3.6)
 	if v.is_empty(): return

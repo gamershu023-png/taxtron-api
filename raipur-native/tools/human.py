@@ -4,6 +4,7 @@ from pathlib import Path
 ETH = {'caucasian': .45, 'asian': .25, 'african': .30}
 class Base:
     def __init__(s, root):
+        s.src = Path(root)
         s.D = Path(root); s.cache = {}; V, T, F, FT, G, g = [], [], [], [], [], ''
         for l in open(s.D / '3dobjs/base.obj'):
             p = l.split()

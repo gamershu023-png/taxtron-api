@@ -36,7 +36,8 @@ func buttons() -> Array: # name, centre, radius
 		else: at.call("brake", r - 244 * u, b - 64 * u, 64.0)
 		at.call("horn", r - 196 * u, b - 190 * u, 40.0); at.call("hand", r - 20 * u, b - 226 * u, 38.0)
 		if edit or absf(game.ride.speed) < 2.5: at.call("exit", r - 112 * u, b - 262 * u, 40.0)
-	elif game.near_ride: at.call("enter", r - 74 * u, b - 96 * u, 72.0)
+	elif game.garden and game.garden.aboard: at.call("exit", r - 74 * u, b - 96 * u, 52.0)
+	elif game.near_ride or game.garden and game.garden.near: at.call("enter", r - 74 * u, b - 96 * u, 72.0)
 	return o
 func wheel_at() -> Vector2: return spot("steer", Vector2((180.0 if way == "pads" else 150.0) * u + maxf(safe.x, safe.z), size.y - (118.0 if way == "pads" else 150.0) * u - safe.w), 120.0 * u)
 func stick_at() -> Vector2: return spot("stick", Vector2(150 * u + maxf(safe.x, safe.z), size.y - 150 * u - safe.w), 90.0 * u)
@@ -151,7 +152,7 @@ func controls() -> void:
 			"horn": draw_colored_polygon(PackedVector2Array([Vector2(-16, -6), Vector2(-4, -6), Vector2(12, -17), Vector2(12, 17), Vector2(-4, 6), Vector2(-16, 6)].map(func(v): return p + v * k)), c); draw_arc(p + Vector2(12, 0) * k, 11 * k, -0.9, 0.9, 10, c, 3, true)
 			"hand": draw_arc(p, 17 * k, 0, TAU, 24, c, 4 * k, true); text(f2, p + Vector2(0, 8) * k, "P", int(24 * k), c, 1)
 			"exit": text(f1, p + Vector2(0, 8) * k, "उतरो", int(21 * k), c, 1)
-			"enter": text(f1, p + Vector2(0, 2) * k, "बैठो", int(32 * k), c, 1); text(f1, p + Vector2(0, 30) * k, game.near_ride.k.hi, int(20 * k), GOLD, 1)
+			"enter": text(f1, p + Vector2(0, 2) * k, "बैठो", int(32 * k), c, 1); text(f1, p + Vector2(0, 30) * k, game.near_ride.k.hi if game.near_ride else "टॉय ट्रेन", int(20 * k), GOLD, 1)
 			"say": draw_rect(Rect2(p + Vector2(-15, -13), Vector2(30, 19)), c, false, 3); draw_polyline(PackedVector2Array([p + Vector2(-6, 6), p + Vector2(-9, 15), p + Vector2(3, 6)]), c, 3, true); text(f2, p + Vector2(-46, 8), str(maxi(1, game.net.total)), 22, GOLD, 2)
 			"pause": draw_rect(Rect2(p + Vector2(-10, -12), Vector2(7, 24)), c); draw_rect(Rect2(p + Vector2(3, -12), Vector2(7, 24)), c)
 	if game.ride or edit:

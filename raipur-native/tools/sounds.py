@@ -49,4 +49,10 @@ N = int(3.4 * SR); dd = np.zeros(N)
 for i_, f_ in enumerate((784, 659, 587, 440)): u = T(1.5); k = int(i_ * .5 * SR); dd[k:k + len(u)] += (np.sin(2 * np.pi * f_ * u) + .35 * np.sin(4 * np.pi * f_ * u) + .12 * np.sin(6 * np.pi * f_ * u)) * np.exp(-u * 2.6) * np.minimum(1, u * 200)
 raw('dingdong', dd + .25 * np.roll(dd, int(.21 * SR)), .55)
 x_ = engine(74, [(148, 1, 26), (296, .8, 38), (592, .4, 60), (900, .2, 90)], .05); raw('plane', x_ + .10 * bp(R.normal(0, 1, len(x_)), 250, 1800), .7)      # a small aeroplane
+# the garden: a big cat, a peacock, the whistle of the toy train
+t = T(2.6); f_ = 62 + 46 * np.exp(-((t - .7) / .55) ** 2) + 5 * np.sin(2 * np.pi * 23 * t); g_ = saw(1, np.cumsum(f_) / SR) * (1 + .7 * np.sin(2 * np.pi * np.cumsum(25 + 6 * np.sin(2 * np.pi * 1.3 * t)) / SR)) + .7 * R.normal(0, 1, len(t)); e_ = np.minimum(1, t * 5) * np.exp(-np.maximum(0, t - .9) * 1.9); raw('roar', (bp(g_, 90, 520) * 1.6 + .7 * bp(g_, 520, 1500)) * e_, .75)
+N = int(3.2 * SR); m_ = np.zeros(N)
+for a_, d_ in ((.05, .62), (.95, .62), (1.85, .9)): u = T(d_); x_ = u / d_; f_ = 620 + 520 * np.sin(np.pi * np.minimum(1, x_ * 1.25)) ** .8 - 160 * x_; y = saw(1, np.cumsum(f_) / SR) * np.minimum(1, u * 25) * np.minimum(1, (d_ - u) * 9); k = int(a_ * SR); m_[k:k + len(u)] += bp(y, 700, 4200)
+raw('mor', m_ + .25 * np.roll(m_, int(.16 * SR)), .55)
+t = T(1.5); e_ = np.minimum(1, t * 14) * np.minimum(1, (t[-1] - t) * 7); w_ = sum(np.sin(2 * np.pi * f * (t + .0006 * np.sin(2 * np.pi * 6 * t))) for f in (698, 880, 1046)) / 3; raw('whistle', (w_ + .3 * bp(R.normal(0, 1, len(t)), 900, 4000)) * e_ * ((t < .45) | (t > .6)), .5)
 print(sorted(p.name for p in OUT.glob('*.wav')))

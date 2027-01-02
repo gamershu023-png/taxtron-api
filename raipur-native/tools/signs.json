@@ -3902,6 +3902,72 @@
 ],
 "board": 1
 }
+],
+"maitri": [
+{
+"en": "Maitri Bagh",
+"hi": "मैत्री बाग",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+-120,
+262
+],
+"board": 1
+},
+{
+"en": "Maroda Sector",
+"hi": "मरोदा सेक्टर",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+-380,
+-60
+],
+"board": 1
+},
+{
+"en": "White Tiger",
+"hi": "सफेद बाघ",
+"bg": "#5a3f28",
+"fg": "#ffffff"
+},
+{
+"en": "Lion",
+"hi": "शेर",
+"bg": "#5a3f28",
+"fg": "#ffffff"
+},
+{
+"en": "Sloth Bear",
+"hi": "भालू",
+"bg": "#5a3f28",
+"fg": "#ffffff"
+},
+{
+"en": "Chital",
+"hi": "चीतल",
+"bg": "#5a3f28",
+"fg": "#ffffff"
+},
+{
+"en": "Sambar",
+"hi": "सांभर",
+"bg": "#5a3f28",
+"fg": "#ffffff"
+},
+{
+"en": "Crocodile",
+"hi": "मगरमच्छ",
+"bg": "#5a3f28",
+"fg": "#ffffff"
+},
+{
+"en": "Peacocks",
+"hi": "मोर",
+"bg": "#5a3f28",
+"fg": "#ffffff"
+}
 ]
 }
 }
