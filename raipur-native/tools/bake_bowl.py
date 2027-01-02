@@ -17,7 +17,7 @@ def BOWL():
     for a in np.arange(0, 2 * math.pi, math.pi / 24): q = BC + 27.4 * np.array([math.sin(a), math.cos(a)]); flat(gm, Point(q).buffer(.16, 6), .05, W, 2)
     flat(gm, bx(-15, -12, 15, 12), .04, hx('dbe8a8'), 6)
     for i in range(-3, 4): flat(gm, bx(i * 3.4 - 1.55, -10.9, i * 3.4 + 1.55, 10.9), .05, hx('cdb684' if i == 0 else 'b9bd84' if i % 2 else 'c3b98a'), 5)
-    for k in (-1, 1): put('wickets', BC[0], BC[1] + k * 10.06, .06, 0 if k < 0 else math.pi); flat(gm, unary_union([bx(-1.5, k * 8.84 - .04, 1.5, k * 8.84 + .04), bx(-1.3, k * 10.06 - .04, 1.3, k * 10.06 + .04)]), .06, W, 2); prism(shell, bx(-8, k * 78 - .1, 8, k * 78 + .1), .3, 6.5, W, 7); blk((BC[0], BC[1] + k * 78), 0, 16, .4, 6)
+    for k in (-1, 1): flat(gm, unary_union([bx(-1.5, k * 8.84 - .04, 1.5, k * 8.84 + .04), bx(-1.3, k * 10.06 - .04, 1.3, k * 10.06 + .04)]), .06, W, 2); prism(shell, bx(-8, k * 78 - .1, 8, k * 78 + .1), .3, 6.5, W, 7); blk((BC[0], BC[1] + k * 78), 0, 16, .4, 6)
     wedge = lambda k, r0, r1: quadbox(BC + F(k) * (r0 + r1) / 2, X(F(k)), 2 * (r0 + .2) * BT, r1 - r0)
     boards = ['1f5fa8', 'e8862e', '2c8a48', 'f4f4ee', '7c1717', 'f0c42a']                            # low boards behind the rope, colours only
     for k in range(BN):

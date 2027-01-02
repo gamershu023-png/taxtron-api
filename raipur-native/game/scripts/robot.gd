@@ -21,7 +21,8 @@ func _ready() -> void:
 		else: await c.remove(); print("gone ", c.code == "", Cloud.note, await c.fetch(kk), Cloud.note)
 	if g.test.has("net"): g.net.enter()                                            # --net=1 --server=ws://127.0.0.1:8123/?open=1
 func _physics_process(dt: float) -> void:
-	t += dt; frames += 1; if g.test.has("story"): tale()
+	t += dt; frames += 1; if g.test.has("bat"): over()
+	if g.test.has("story"): tale()
 	if g.test.has("toy"): toy()
 	if t < 2.5: return
 	var r: Ride = g.ride
@@ -55,7 +56,7 @@ func _physics_process(dt: float) -> void:
 		if back <= 0 and dodge_t > 0: r.steer = dodge; r.throttle = 0.5 if r.speed < 3.0 else 0.0
 		if back > 0: back -= dt; r.throttle = 0; r.brake = 1.0; r.steer = 0.0 if dodge_t > 0 else -r.steer
 	elif g.story.on and not g.story.talking and not g.test.has("toy"): var to: Vector3 = g.story.target() - g.me(); g.cam_yaw = atan2(to.x, to.z) + PI; g.hud.stick = Vector2(0, -0.8); g.look_idle = 0.0
-	elif not g.test.has("way") and not g.test.has("toy") and not g.story.talking: g.me_walk.move = Vector2(0, -1); g.hud.stick = Vector2(0, -0.8)
+	elif not g.test.has("way") and not g.test.has("toy") and not g.test.has("bat") and not g.story.talking: g.me_walk.move = Vector2(0, -1); g.hud.stick = Vector2(0, -0.8)
 	if frames % 60 == 0 and g.test.has("vv"): print("f", frames, " ", Time.get_ticks_msec())
 	if g.test.has("side"): g.cam_yaw = g.heading() + PI + float(g.test.side); g.look_idle = 0.0; g.cam_dist = 2.6
 	if g.test.has("go") and t > float(g.test.go): g.test.erase("go"); print("travel"); if World.place == g.test.zone: for x in g.gates: if x.to == g.test.get("to", g.gate.to): g.travel(x); break
@@ -140,3 +141,16 @@ func toy() -> void:
 	if frames % 300 == 0:
 		for h in z.herds: for a in h.all: if a.do != "float" and not z.inside(h, a.at): n += 1
 		print("toy t=%.0f v %.1f herds out of place %d, strolling %d, walking %d, me " % [t, z.v, n, z.strollers.size(), z.herds.reduce(func(s, h): return s + h.all.filter(func(a): return a.amp > 0.5).size(), 0)], g.me().snapped(Vector3.ONE * 0.1))
+
+## --zone=parsada --drive=walk --bat=0.05 : plays one over; the number is the greatest error of the tap in seconds
+var err := 0.0; var was_state := ""
+func over() -> void:
+	var c: Cricket = g.cricket; if t < 1.0 or c == null: return
+	if not c.on:
+		if c.near and g.hud.msg == "" or c.near and not c.balls: g.hud.tapped.append("enter")
+		elif c.balls == 0 and t < 3.0: g.me_walk.global_position = c.crease() + Vector3(0, 0.3, 2)
+		return
+	if c.state != was_state:
+		was_state = c.state; print("bat %s ball %d runs %d out %d  due %.2f  at %s far %.0f  chaser %s" % [c.state, c.balls, c.runs, c.outs, c.due, (c.ball.position - c.mid).snapped(Vector3.ONE * 0.1), c.flat(c.ball.position), c.chaser.get("s", -1.0)]); if c.state == "dead": print("   ", g.hud.msg, " ", g.hud.sub, " ", c.log)
+		if c.state == "arm": err = g.rng.randf_range(-1, 1) * float(g.test.bat); g.hud.stick = Vector2(g.rng.randf_range(-1, 1), -1.0 if g.rng.randf() < 0.5 else 0.0)
+	if c.state == "fly" and c.hit_t < 0.0 and c.t >= c.due - Cricket.REACH + err: g.hud.tapped.append("hit")

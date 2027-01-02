@@ -465,7 +465,20 @@ def clips(J, c):
         return n, 8, 0, fr
     # seats use the vehicle's own measures, origin = seat's middle on the ground
     out['auto'] = seat(.66, (.14, .36, .52), (.10, .3), (.27, .98, .46), .10, grip=-.3); out['moto'] = seat(.90, (.19, .37, .25, .05), (.35, .4), (.33, 1.06, .50), .22, grip=-.3); out['scoot'] = seat(.82, (.11, .39, .36), (.15, .4), (.30, 1.00, .44), .05, grip=-.3); out['pillion'] = seat(.90, (.18, .42, .05, .1), (.5, .4), (.13, .93, .24), .05); out['sit'] = seat(.50, (.11, ank, .40), (.12, .5), (.12, .57, .30), -.02, palm=1.4, head=.05)
+    # cricket: the batter stands side on, the bowler's end is to the left (+x); hands and bat follow CRICKET, which the game also reads for the bat
+    def bat(u):
+        h, d = batway(u); g = smooth(.3, 1, u); side = np.cross(d, (0, 0, 1.)); return {'foot_l': (.21 + .20 * g, ank, fz + .05, 0, 0, .5), 'foot_r': (-.20, ank, fz, 0, 0, .05), 'at': (.05 + .10 * g, -.085, -.02), 'pelvis': (.05, .35 * g, 0), 'spine': (.26 - .1 * g, -.25 + .95 * g, 0), 'head': (.02, 1.15 - .75 * g, 0),
+                                       'hand_l': tuple(h * [1, H / 1.7, 1]), 'hand_r': tuple(h * [1, H / 1.7, 1] + d * .11), 'elbow_l': (.7, -.15, .5), 'elbow_r': (-.5, -.7, -.1), 'palm_l': -.6, 'palm_r': .3}
+    fr = []
+    for i in range(24): w = S(2 * PI * i / 24); p = bat(0); p['at'] = (.05, -.085 - .008 * w, -.02); fr.append(p)
+    out['bat'] = (24, 12, 0, fr); out['swing'] = (17, 40, 0, [bat(i / 16) for i in range(17)]); fr = []
+    for i in range(21): # bowling: the arm goes round behind and over, the left foot lands in front
+        u = i / 20; g = smooth(0, .55, u); q = smooth(.5, 1, u); a = -.4 - 5.0 * smooth(.05, .85, u); fr.append({'foot_l': (hipx * .7, ank + .22 * S(PI * g) * (u < .55), fz - .25 + .75 * g, .1, 0), 'foot_r': (-hipx * .7, ank + .16 * S(PI * q), fz - .15 - .15 * g + .35 * q, .5 * g, 0), 'at': (0, -.05 - .05 * g, .12 * g + .16 * q), 'spine': (-.16 + .30 * g + .45 * q, -.5 + .5 * g + .45 * q, .12 * S(PI * u)), 'head': (.05 - .2 * q, .3 - .3 * g, 0), 'arm_r': (a, .10, .06, 0), 'arm_l': (2.5 - 2.9 * smooth(.2, .8, u), .2, .25 + .5 * q, 0)})
+    out['bowl'] = (21, 26, 0, fr)
     return out
+CRICKET = [(0, (.06, .88, .36), (-.22, -.97, .04)), (.25, (-.20, 1.05, .28), (-.72, .66, -.12)), (.5, (.24, .84, .44), (.12, -.99, .06)), (.72, (.44, 1.12, .38), (.93, .34, .05)), (1, (.26, 1.40, .26), (.15, .80, -.58))]
+def batway(u): # where the upper hand is and where the bat points, for a person of 1.7 m
+    K = [k[0] for k in CRICKET]; f = lambda j: A([np.interp(smooth(0, 1, 1) * u, K, [k[j][c] for k in CRICKET]) for c in range(3)], float); return f(1), unit(f(2))
 
 # ------------------------------------------------------------------ the face texture, painted by position on the body
 def skin_texture(B, n=1024, close=False):
@@ -538,4 +551,4 @@ if __name__ == '__main__':
         H = helmet(parts); info['helmet'] = [len(blob), len(H[0]), H[7].size]; hw = np.round(H[6] * 255)
         for x, t in ((H[0], '<f4'), (H[1], '<f4'), (H[2], '<f4'), (H[3], '<f4'), (np.round(H[4] * 255), 'u1'), (H[5], 'u1'), (hw, 'u1'), (H[7], '<i4')): blob += x.astype(t).tobytes()
         index['people'][c['name']] = info; print(c['name'], round(o.H, 2), [x[2] // 3 for x in info['lods']], 'walk %.2f run %.2f m/s' % (info['walk'], info['run']), flush=True)
-    P = A(poses, np.float32); rows = P.shape[0]; T = P.reshape(rows, -1, 4); index['rows'] = rows; index['cols'] = T.shape[1]; T.astype('<f4').tofile(OUT / 'poses.bin'); open(OUT / 'people.bin', 'wb').write(blob); json.dump(index, open(OUT / 'people.json', 'w')); print('people', len(blob), 'poses', T.shape)
+    P = A(poses, np.float32); rows = P.shape[0]; T = P.reshape(rows, -1, 4); index['bat'] = [[round(float(v), 3) for v in (*batway(i / 16)[0], *batway(i / 16)[1])] for i in range(17)]; index['rows'] = rows; index['cols'] = T.shape[1]; T.astype('<f4').tofile(OUT / 'poses.bin'); open(OUT / 'people.bin', 'wb').write(blob); json.dump(index, open(OUT / 'people.json', 'w')); print('people', len(blob), 'poses', T.shape)

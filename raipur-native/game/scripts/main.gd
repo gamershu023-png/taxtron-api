@@ -6,7 +6,7 @@ var playing := false:
 var photo := Photo.new(); var cam_yaw := 0.0; var cam_pitch := -0.16; var cam_pos := Vector3.ZERO; var cam_dist := 4.0; var look_idle := 9.0; var shake := 0.0; var orbit := 0.0
 var money := 0.0; var shown_money := 0.0; var hero := "budhru"; var owned: Array = ["auto"]; var trips := 0; var clock := 0.0; var order := ["day", "evening", "night", "day", "rain", "evening"]; var phase := 0
 var offers: Array = []; var job: Dictionary = {}; var job_time := -1.0; var path := PackedVector3Array(); var path_t := 0.0; var beams: Array = []; var fade := 0.0; var fade_to := 0.0; var fade_text := ""; var rng := RandomNumberGenerator.new(); var test := {}; var auto_t := 0.0; var still := 0.0; var slow := 0.0; var fps_t := 0.0; var last_v := Vector3.ZERO
-var trains: Trains; var garden: Garden; var crowd: Crowd; var extra := Extra.new(); var field: Airfield; var story := Story.new(); var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
+var trains: Trains; var garden: Garden; var cricket: Cricket; var crowd: Crowd; var extra := Extra.new(); var field: Airfield; var story := Story.new(); var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
 const SAVE := "user://save.json"
 const PRICE := {"auto": 0, "scooter": 1500, "bike": 4000, "car": 12000}
 const TALK := ["भैया, ज़रा जल्दी चलो!", "आराम से चलाना, सामान है।", "मीटर से चलोगे ना?", "गोल चौक तो बहुत सुंदर हो गया है।", "आज बहुत धूप है भैया।", "बस यहीं पास में है।"]
@@ -33,6 +33,7 @@ func _ready() -> void:
 	me_walk.position = Vector3(st[0], 0.3, st[1]); me_walk.yaw = st[2]; cam_yaw = st[3]; for i in 3: var b := beam(); beams.append(b)
 	for x in zg.exits:
 		var gt := snap(Vector3(x.at[0], 0, x.at[1]), true); var gb := beam(); gb.position = gt.p; gb.material_override = beams[0].material_override.duplicate(); gb.material_override.set_shader_parameter("col", Color(0.25, 0.75, 1.0)); gb.visible = true; var gi := snap(gt.p); gt.inn = gi if gi.p.distance_to(gt.p) < 70.0 and way_len(gi.p, Vector3(zg.rides[0][0], 0, zg.rides[0][1])) < 9e5 else gt.duplicate(); gt.beam = gb; gt.to = x.to; gt.hi = x.hi; gates.append(gt)
+	if zg.has("cricket"): cricket = Cricket.new(); add_child(cricket); cricket.setup(self)
 	if zg.has("air"): field = Airfield.new(); add_child(field); field.setup(self)
 	gate = gates[0]; for x in gates: if x.to == came: gate = x
 	set_time(order[phase]); hud.visible = true; if Guide.wanted(self): var gd := Guide.new(); gd.game = self; add_child(gd)
@@ -232,6 +233,7 @@ func _process(dt: float) -> void:
 		work(dt); clock += dt; var hr := int(World.india() / 3600.0); if hr != chime: if chime >= 0: ring_clock()
 		chime = hr
 		if garden: garden.play(dt, hud)
+		if cricket: cricket.play(minf(dt, 0.05), hud)
 		for x in gates:
 			if ride == null: x.out = x.get("out", false) and x.p.distance_to(me()) > 9.0      # only somebody who drives up to it goes out
 			elif x.p.distance_to(me()) > 9.0: x.out = true
@@ -262,6 +264,7 @@ func camera(dt: float) -> void:
 	if photo.visible: photo.aim(cam); return
 	if test.has("watch") and field: var q: PackedStringArray = test.watch.split("_"); cam.position = Vector3(float(q[0]), float(q[1]), float(q[2])); cam.look_at(field.big.position + Vector3(0, 2, 0)); cam.fov = 50.0; return      # --watch=x_y_z : a camera that follows the passenger aircraft
 	if story.talking and not menu.visible: story.shot(dt, cam); return
+	if cricket and cricket.on and playing: cricket.shot(dt, cam); return
 	if not playing and not test.has("drive"):
 		orbit += dt * 0.045; var o: Array = zg.orbit; var oa: float = orbit if o.size() < 7 else o[5] + sin(orbit * 2.0) * o[6]; var c := Vector3(sin(oa) * o[0], o[3] + sin(orbit * 2) * 1.5, cos(oa) * o[1]).rotated(Vector3.UP, -o[2]); var fo: Array = zg.get("focus", [0, 0]); var fv := Vector3(fo[0], 0, fo[1]); cam.position = fv + c; cam.look_at(fv + Vector3(0, o[4], 0) + Vector3(c.z, 0, -c.x) * 0.15); cam.rotate_y(0.24); cam.fov = 60; return
 	if hud.look != Vector2.ZERO: cam_yaw -= hud.look.x * 0.0052; cam_pitch = clampf(cam_pitch - hud.look.y * 0.004, -0.9, 0.45); hud.look = Vector2.ZERO; look_idle = 0.0
