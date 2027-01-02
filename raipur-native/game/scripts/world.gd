@@ -87,7 +87,7 @@ var ground_faces: Array = []; var bumps: Array = []; var shops: Array = []
 func items() -> void:
 	for c in REACH:
 		for k in REACH[c]: reach[k] = c
-	var f := Pack.new(dir + "items.bin"); var n := f.get_32()
+	var f := Pack.new(dir + "items.bin"); var n := f.get_32(); var far_ := {}
 	for _i in n:
 		var k: String = zone.kit[f.get_32()]; var sq := Vector2i(f.get_32(), 0); sq.y = f.get_32(); var c := f.get_32(); var buf := f.get_buffer(c * 80).to_float32_array(); var ms: Array = kit.get(k, [])
 		if SOLID.has(k) or k.begins_with("shop_"):
@@ -100,25 +100,42 @@ func items() -> void:
 			var by := {}
 			for i in c: var at := Vector2i(floori(buf[i * 20 + 3] / 24.0), floori(buf[i * 20 + 11] / 24.0)); by.get_or_add(at, []).append(i)
 			parts = []; for at in by: var b := PackedFloat32Array(); for i in by[at]: b.append_array(buf.slice(i * 20, i * 20 + 20)); parts.append(b)
+		if reach.get(k, "") == "l" and ms.size() > 1:
+			var g := Vector2i(floori(sq.x / float(WIDE)), floori(sq.y / float(WIDE))); var h: Dictionary = far_.get_or_add(g, {}); if not h.has(k): h[k] = PackedFloat32Array()
+			h[k].append_array(buf)
 		for b: PackedFloat32Array in parts: for l in ms.size():
 			var box := block(sq, reach.get(k, "m"), l if l else (1000 if ms.size() == 1 else 0))
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = ms[l]; mm.instance_count = b.size() / 20; mm.buffer = b
 			var o := MultiMeshInstance3D.new(); o.multimesh = mm; box.add_child(o); ranged.append([o, reach.get(k, "m"), l if l else (1000 if ms.size() == 1 else 0)])
 			if l or not k in CASTS or reach.get(k, "") == "p" and ms.size() > 1: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if l and k in CASTS and reach.get(k, "") == "p": var sh := MultiMeshInstance3D.new(); sh.multimesh = mm; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; block(sq, "p", 0).add_child(sh); ranged.append([sh, "p", 0])      # the light copy throws the shadow
+	for g: Vector2i in far_:
+		var s: float = zone.cell * WIDE; var o := Node3D.new(); o.visible = false; add_child(o); var mine := []; for k: String in far_[g]: var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = kit[k][-1]; mm.instance_count = far_[g][k].size() / 20; mm.buffer = far_[g][k]; var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.add_child(i)
+		for x in WIDE: for y in WIDE: for l in [0, 1, 2]: var e: Variant = blocks.get([g * WIDE + Vector2i(x, y), "l", l]); if e != null: e[3] = true; mine.append(e)
+		wide.append([o, Rect2(g.x * s - zone.half, g.y * s - zone.half, s, s), mine, false])
+## Far away the houses' doors, windows and trees of 3 x 3 squares are one group for each kind: a third of the calls. [node, its ground, the blocks it stands for, in use]
+const WIDE := 3
+var wide: Array = []; var wide_from := 200.0; var wide_to := 400.0
+func widen(at: Vector2) -> void:
+	for w in wide:
+		var r: Rect2 = w[1]; var d: float = at.distance_to(at.clamp(r.position, r.end)); var on: bool = d > wide_from + (0.0 if w[3] else 6.0)
+		if on != w[3]: w[3] = on; for e in w[2]: e[3] = not on; e[0].visible = not on and at.distance_squared_to(e[1]) < e[2] * e[2]
+		var see: bool = on and at.distance_to(r.get_center()) < wide_to; if w[0].visible != see: w[0].visible = see
 ## Things of one square that are seen from equally far hang on one node. Squares out of reach are switched off as a whole, so the engine does not go through ten thousand groups for every picture.
 var blocks := {}; var order: Array = []; var turn := 0; var was := Vector3.INF
 func block(sq: Vector2i, c: String, l: int) -> Node3D:
 	var k := [sq, c, l]; if blocks.has(k): return blocks[k][0]
-	var o := Node3D.new(); add_child(o); var s: float = zone.cell; var e := [o, Vector2((sq.x + 0.5) * s - zone.half, (sq.y + 0.5) * s - zone.half), 0.0]; blocks[k] = e; order.append(e); return o
+	var o := Node3D.new(); add_child(o); var s: float = zone.cell; var e := [o, Vector2((sq.x + 0.5) * s - zone.half, (sq.y + 0.5) * s - zone.half), 0.0, true]; blocks[k] = e; order.append(e); return o
 func _process(_dt: float) -> void:
 	var cam := get_viewport().get_camera_3d(); if cam == null or order.is_empty(): return
-	var p := cam.global_position; var at := Vector2(p.x, p.z); var n := order.size() if p.distance_squared_to(was) > 100.0 else order.size() / 16 + 1; was = p
+	var p := cam.global_position; var at := Vector2(p.x, p.z); if zone.has("game") and p.y > (4.8 if up else 6.2) != up: up = not up; distances()
+	var n := order.size() if p.distance_squared_to(was) > 100.0 else order.size() / 16 + 1; was = p; widen(at)
 	for _i in n:
-		turn = (turn + 1) % order.size(); var e: Array = order[turn]; var on: bool = at.distance_squared_to(e[1]) < e[2] * e[2]
+		turn = (turn + 1) % order.size(); var e: Array = order[turn]; var on: bool = e[3] and at.distance_squared_to(e[1]) < e[2] * e[2]
 		if e[0].visible != on: e[0].visible = on
+var up := false      # the eye is on a flyover's deck or a roof: much more is in view at once, so small things end sooner
 func distances() -> void:
-	var q: Dictionary = Q.q; var k_ := clampf(1900.0 / maxf(zone.houses.size(), 1.0), 0.74, 1.0)      # in a crowded quarter houses hide what is behind them: small things are drawn less far
+	var q: Dictionary = Q.q; var k_ := clampf(1900.0 / maxf(zone.houses.size(), 1.0), 0.74, 1.0) * (0.66 if up else 1.0)      # in a crowded quarter houses hide what is behind them: small things are drawn less far
 	var far := {"s": q.near * 0.8 * k_, "m": q.mid * 0.75 * k_, "l": q.far * 0.8, "w": q.weeds, "x": q.far * 1.3, "p": q.mid * 0.75 * k_, "f": maxf(q.weeds * 1.2, 66.0)}
 	mats.water.set_shader_parameter("far", far.x)
 	for r in ranged:
@@ -128,6 +145,7 @@ func distances() -> void:
 		if r[2] == 0: e = n
 		elif r[2] == 1: b = n
 		o.visibility_range_begin = b; o.visibility_range_end = e + (40.0 if r[1] == "x" and r[2] else 0.0); o.visibility_range_begin_margin = 0; o.visibility_range_end_margin = 0
+	wide_from = maxf(q.near, q.shadow_far) + zone.cell * 0.2 + 8.0; wide_to = far.l
 	for k in blocks: # as far as its things are seen, half a square to its corner, and some metres for the time until the next look
 		var far_ := 0.0
 		for o in blocks[k][0].get_children(): far_ = maxf(far_, o.visibility_range_end)

@@ -45,5 +45,5 @@ void fragment() {
 #endif
 	}
 	a *= 1.0 - 0.38 * g_wet; ro = mix(ro, ro * 0.45, g_wet);
-	ALBEDO = a * mix(0.75, 1.0, ao); NORMAL_MAP = unpack_n(nr, 1.0) * 0.5 + 0.5; ROUGHNESS = ro; SPECULAR = sp; AO = ao; AO_LIGHT_AFFECT = 0.3; EMISSION = a * vec3(1.0, 0.74, 0.42) * cv.a * g_night * 2.6;
+	ALBEDO = a * mix(0.75, 1.0, ao); NORMAL_MAP = unpack_n(nr, 1.0) * 0.5 + 0.5; ROUGHNESS = ro; SPECULAR = sp; AO = ao; AO_LIGHT_AFFECT = 0.3; float lp = mix(cv.a, max(cv.a, 0.28) * 1.9, smoothstep(3.0, 5.5, v_w.y) * step(0.7, v_up)); EMISSION = a * vec3(1.0, 0.74, 0.42) * lp * g_night * 2.6;      // the deck of a flyover has only its own lamps
 }
