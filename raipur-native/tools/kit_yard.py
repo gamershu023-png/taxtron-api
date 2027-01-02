@@ -90,8 +90,14 @@ def rangoli():          # chowk of rice flour: lines and petals a few millimetre
     for f in m.f:
         if f[1][0][1] < 0: f[0][:] = f[0][::-1].copy(); f[1][:] *= -1
     return m
+def bench():            # stone slab on two brick piers along the wall: 0.5 m high, two sit on it
+    m = M(); m.box((0, .47, 0), (1.5, .06, .42), 'b3aa9a', 'stone'); R = random.Random(2)
+    for s in (-1, 1):
+        for k in range(5): m.box((s * .55, .044 + .088 * k, 0), (.24, .08, .34), R.choice(['a5502f', 'b05a36', '94452a']), 'concrete', r=rotm(0, R.uniform(-.04, .04)))
+        m.box((s * .55, .22, 0), (.2, .44, .3), '9c9484', 'plaster')
+    m.lathe([(0, .5), (.035, .5), (.042, .57), (.036, .57), (.03, .51), (0, .51)], 9, (.05, 0, .08), 'c9ccd0', 'chrome'); m.lathe([(0, .5), (.028, .5), (.032, .56), (.027, .56), (0, .515)], 8, (-.06, 0, .03), 'e6e0d2'); return m
 def build(piece):
-    piece('yard_tulsi', tulsi('e8ddc4', 'b5532f')); piece('yard_tulsi_b', tulsi('7fb0b8', 'f0ece2')); piece('yard_water', water()); piece('yard_wash', wash()); piece('yard_stove', stove()); piece('yard_chilli', chilli()); piece('yard_line', line(), reach=.3); piece('yard_slippers', slippers()); piece('yard_rangoli', rangoli(), flat=True)
+    piece('yard_tulsi', tulsi('e8ddc4', 'b5532f')); piece('yard_tulsi_b', tulsi('7fb0b8', 'f0ece2')); piece('yard_water', water()); piece('yard_wash', wash()); piece('yard_stove', stove()); piece('yard_chilli', chilli()); piece('yard_line', line(), reach=.3); piece('yard_slippers', slippers()); piece('yard_rangoli', rangoli(), flat=True); piece('yard_bench', bench())
 if __name__ == '__main__':
     import kit
     kit.K.clear(); build(kit.piece); kit.write('yard')

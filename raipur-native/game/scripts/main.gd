@@ -6,7 +6,7 @@ var playing := false:
 var photo := Photo.new(); var cam_yaw := 0.0; var cam_pitch := -0.16; var cam_pos := Vector3.ZERO; var cam_dist := 4.0; var look_idle := 9.0; var shake := 0.0; var orbit := 0.0
 var money := 0.0; var shown_money := 0.0; var hero := "budhru"; var owned: Array = ["auto"]; var trips := 0; var clock := 0.0; var order := ["day", "evening", "night", "day", "rain", "evening"]; var phase := 0
 var offers: Array = []; var job: Dictionary = {}; var job_time := -1.0; var path := PackedVector3Array(); var path_t := 0.0; var beams: Array = []; var fade := 0.0; var fade_to := 0.0; var fade_text := ""; var rng := RandomNumberGenerator.new(); var test := {}; var auto_t := 0.0; var still := 0.0; var slow := 0.0; var fps_t := 0.0; var last_v := Vector3.ZERO
-var trains: Trains; var garden: Garden; var cricket: Cricket; var crowd: Crowd; var extra := Extra.new(); var field: Airfield; var story := Story.new(); var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
+var trains: Trains; var garden: Garden; var cricket: Cricket; var crowd: Crowd; var homes: Crowd; var extra := Extra.new(); var field: Airfield; var story := Story.new(); var net := Net.new(); var cloud := Cloud.new(); var zg: Dictionary = {}; var gate := {}; var gates: Array[Dictionary] = []; var hands := 0.0; var chime := -1; static var came := ""; static var arrive_in := ""; static var carry := {}            # the ride one comes with from another place
 const SAVE := "user://save.json"
 const PRICE := {"auto": 0, "scooter": 1500, "bike": 4000, "car": 12000}
 const TALK := ["भैया, ज़रा जल्दी चलो!", "आराम से चलाना, सामान है।", "मीटर से चलोगे ना?", "गोल चौक तो बहुत सुंदर हो गया है।", "आज बहुत धूप है भैया।", "बस यहीं पास में है।"]
@@ -59,6 +59,7 @@ func _ready() -> void:
 	if test.has("fuzz"): add_child(load("res://scripts/fuzz.gd").new())
 func waiting() -> void:
 	if world.zone.get("crowd", []).size(): crowd = Crowd.new(); add_child(crowd); crowd.setup(people, world.zone.crowd)
+	if world.homes.size(): homes = Crowd.new(); add_child(homes); homes.share = 0.8; homes.setup(people, world.homes)
 func railway(s: Sound) -> void: trains = Trains.new(); add_child(trains); trains.setup(world, people, s)
 func add_ride(k: String, at: Vector3, yaw: float) -> Ride:
 	var r := (Flyer.new() if k == "plane" else Ride.new()).make(k, Color({"auto": "e6b30f", "scooter": "b5233a", "bike": "18365f", "car": "e8e8e4", "plane": "ffffff"}[k]), world); r.position = at; r.rotation.y = yaw; add_child(r); rides.append(r); extra.fit(r); r.lights(world.time in ["night", "rain"]); return r
@@ -255,6 +256,7 @@ func _process(dt: float) -> void:
 	traffic.step(minf(dt, 0.05)); if ride and playing and traffic.lights and traffic.lights.jumped(ride.global_position, ride.linear_velocity): var f := minf(money, 20.0); money -= f; hud.say("लाल बत्ती!", "चालान ₹%d" % int(f) if f > 0.0 else "अगली बार रुकना", 2.0); sound.play("tap")
 	camera(dt); traffic.draw(cam.position)
 	if crowd: crowd.step(dt, me())
+	if homes: homes.inside = world.time == "rain"; homes.step(dt, me())
 	if trains: trains.step(minf(dt, 0.05), me()); trains.draw(cam.position)
 	if garden: garden.step(minf(dt, 0.05), me()); garden.draw(cam.position)
 	people.draw(dt, cam.position); watch(dt)

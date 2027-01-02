@@ -8,7 +8,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
 D = Path(__file__).resolve().parent.parent / 'game/data'; Z = pa.Codec('zstd', compression_level=19); NAMES = list(json.loads((D / 'kit/yard.json').read_text()))
 #        half width, half depth of each thing and the room it wants
-SIZE = dict(yard_tulsi=(.4, .4), yard_water=(1.0, .5), yard_wash=(1.1, .5), yard_stove=(.8, .7), yard_chilli=(1.25, 1.0), yard_line=(2.5, .35), yard_slippers=(.45, .2), yard_rangoli=(.72, .72))
+SIZE = dict(yard_tulsi=(.4, .4), yard_water=(1.0, .5), yard_wash=(1.1, .5), yard_stove=(.8, .7), yard_chilli=(1.25, 1.0), yard_line=(2.5, .35), yard_slippers=(.45, .2), yard_rangoli=(.72, .72), yard_bench=(.8, .5))
 SMALL = {'litter', 'stones', 'weeds', 'tufts', 'steps', 'door', 'win_grille', 'win_slide', 'win_wood', 'win_grille_c', 'win_slide_c', 'win_wood_c', 'vent', 'pipe', 'meter', 'ac', 'clothes'}
 def read(z, kit):
     b = (D / z / 'items.bin').read_bytes(); b = Z.decompress(b[8:], struct.unpack_from('<I', b, 4)[0]).to_pybytes() if b[:3] == b'ZP1' else b; n, = struct.unpack_from('<I', b); p = 4
@@ -38,6 +38,7 @@ def yard(z):
         if r() < .6: put('yard_slippers', o, s * 1.15, .32)
         if r() < .34: put(R.choice(['yard_tulsi', 'yard_tulsi_b']), o, -s * R.uniform(1.5, 2.3), R.uniform(1.3, 1.9))
         if r() < .36: put('yard_water', o, s * R.uniform(2.3, 2.8), .58)
+        elif r() < .5: put('yard_bench', o, s * R.uniform(2.2, 2.7), .56)
         k = R.choices(['', 'yard_wash', 'yard_stove', 'yard_chilli', 'yard_line'], [30, 16, 14, 20, 20])[0]
         if k: put(k, o, -s * R.uniform(2.9, 3.6) if k != 'yard_line' else s * R.uniform(.5, 2.5), R.uniform(1.2, 1.8) if k != 'yard_line' else R.uniform(2.7, 3.4), R.uniform(-.25, .25))
     f = bytearray(); H, C, N = d['half'], d['cell'], d['nc']; by = {}

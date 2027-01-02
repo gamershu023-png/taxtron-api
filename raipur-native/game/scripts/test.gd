@@ -32,6 +32,7 @@ func _ready() -> void:
 			if get_parent().garden: for i in int(float(o.get("skip", "4")) * 20.0): get_parent().garden.step(0.05, c.position)
 			if get_parent().garden: get_parent().garden.draw(c.position)
 			if get_parent().crowd: for i in 8: get_parent().crowd.step(0.1, c.position)
+			if get_parent().homes: get_parent().homes.t = 0.0; for i in 60: get_parent().homes.step(0.01, c.position)
 			if get_parent().trains: get_parent().trains.draw(c.position)
 			if tr:
 				tr.me = c.position - c.basis.z * -6.0; tr.me_r = -2.0
