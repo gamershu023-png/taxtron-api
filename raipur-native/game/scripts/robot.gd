@@ -54,7 +54,7 @@ func _physics_process(dt: float) -> void:
 		if back <= 0 and dodge_t > 0: r.steer = dodge; r.throttle = 0.5 if r.speed < 3.0 else 0.0
 		if back > 0: back -= dt; r.throttle = 0; r.brake = 1.0; r.steer = 0.0 if dodge_t > 0 else -r.steer
 	elif g.story.on and not g.story.talking: var to: Vector3 = g.story.target() - g.me(); g.cam_yaw = atan2(to.x, to.z) + PI; g.hud.stick = Vector2(0, -0.8); g.look_idle = 0.0
-	elif not g.test.has("way"): g.me_walk.move = Vector2(0, -1); g.hud.stick = Vector2(0, -0.8)
+	elif not g.test.has("way") and not g.story.talking: g.me_walk.move = Vector2(0, -1); g.hud.stick = Vector2(0, -0.8)
 	if frames % 60 == 0 and g.test.has("vv"): print("f", frames, " ", Time.get_ticks_msec())
 	if g.test.has("side"): g.cam_yaw = g.heading() + PI + float(g.test.side); g.look_idle = 0.0; g.cam_dist = 2.6
 	if g.test.has("go") and t > float(g.test.go): g.test.erase("go"); print("travel"); if World.place == g.test.zone: g.travel()

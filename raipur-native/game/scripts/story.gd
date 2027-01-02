@@ -1,7 +1,7 @@
 class_name Story extends Control
 ## The story, chapter by chapter: people who come back, what they say, and what has to be done between two talks. Everything that happens stands in PARTS as plain data.
 ## Nobody can lose: who is late or drives roughly hears other words and gets fewer stars. All persons are invented.
-const CAST := {"kaka": ["kaka", "मंगलू काका", "d8c7a0", 5], "dai": ["dadi", "फूलमती दाई", "a8323c", 9], "sonu": ["chhotu", "सोनू", "d9dde2", 4], "tara": ["tara", "तारा दीदी", "7fb2d9", 5], "baba": ["dada", "बिसाहू बबा", "e9e4d8", 5]}
+const CAST := {"kaka": ["kaka", "मंगलू काका", "d8c7a0", 7], "dai": ["dadi", "फूलमती दाई", "a8323c", 9], "sonu": ["chhotu", "सोनू", "d9dde2", 4], "tara": ["tara", "तारा दीदी", "7fb2d9", 5], "baba": ["dada", "बिसाहू बबा", "e9e4d8", 12]}
 const CHAPTER := "अध्याय 1: गाँव ले शहर"
 ## steps:  talk (by = where, lines) | ride (to, name, limit, calm) | drops (pts, heat) | go (to another place) | walk (to) | fly | time
 ## a line: [who, words]; who "me" is the player.  ask = two answers, each [words, heart, follow-up line]
@@ -156,7 +156,12 @@ func face() -> void:
 	for k in who: if who[k].clip == "talk": who[k].play("idle")
 	var w: String = lines[li][0]; if w == "me": return
 	if not who.has(w): var b: Vector3 = who[now().who].pos; put(w, {"stand": b + Vector3(cos(who[now().who].yaw), 0, -sin(who[now().who].yaw)) * 1.0, "face": b + Vector3(sin(who[now().who].yaw), 0, cos(who[now().who].yaw)) * 3.0})
-	var q: People.Person = who[w]; q.shown = true; q.play("talk"); var d: Vector3 = game.me() - q.pos; if not q.use_basis and Vector2(d.x, d.z).length() > 0.4: q.yaw = atan2(d.x, d.z)
+	var q: People.Person = who[w]; q.shown = true; q.play("talk"); var d: Vector3 = game.me() - q.pos; d.y = 0.0
+	if not q.use_basis and not game.ride and d.length() < 1.2: # room between two who talk
+		var b := d.normalized() if d.length() > 0.1 else Vector3(sin(game.me_walk.yaw + PI), 0, cos(game.me_walk.yaw + PI)); q.pos -= b * (1.2 - d.length()); d = b * 1.2
+	if not q.use_basis and Vector2(d.x, d.z).length() > 0.4:
+		q.yaw = atan2(d.x, d.z)
+		if not game.ride: game.me_walk.yaw = q.yaw + PI
 func tap(at: Vector2) -> void:
 	if card.size():
 		for i in card.b.size(): if card.r[i].has_point(at): game.sound.play("tap"); var f: Callable = card.b[i][1]; f.call(); return
@@ -191,25 +196,25 @@ func free_view(head: Vector3, f: Vector3, far: float, mine: bool) -> float:
 	var best := 0.4; var bs := -9.0
 	for a in [0.42, -0.42, 0.15, 0.8, -0.8, 1.15, -1.15, 1.5, -1.5]:
 		var r := minf(minf(reach(head, f.rotated(Vector3.UP, a), far, mine), reach(head, f.rotated(Vector3.UP, a - 0.16), far, mine)), reach(head, f.rotated(Vector3.UP, a + 0.16), far, mine)); var s := r / far - absf(a) * 0.12; var d := f.rotated(Vector3.UP, a)
-		for k in who: var q: Vector3 = who[k].pos + Vector3(0, head.y - who[k].pos.y, 0); if q.distance_to(head) > 0.3 and Geometry3D.get_closest_point_to_segment(q, head + d * 0.4, head + d * (far + 0.5)).distance_to(q) < 0.75: s -= 0.6
+		for k in who: var q: Vector3 = who[k].pos + Vector3(0, head.y - who[k].pos.y, 0); var v := q - head - d * minf(r, far); var dp := -v.dot(d); if q.distance_to(head) > 0.3 and dp > -0.3 and dp < far - 0.2 and (v + d * dp).length() < maxf(dp, 0.0) * 0.55 + 0.45: s -= 0.8
 		if s > bs: bs = s; best = a
 	return best
 ## the camera stands in front of whoever speaks
 func shot(dt: float, cam: Camera3D) -> void:
-	shown += dt * 34.0; t += dt; queue_redraw(); var head := Vector3.ZERO; var f := Vector3.ZERO; var w: String = lines[li][0] if card.is_empty() and li < lines.size() else "me"; var far := 1.9
+	shown += dt * 34.0; t += dt; queue_redraw(); var head := Vector3.ZERO; var f := Vector3.ZERO; var w: String = lines[li][0] if card.is_empty() and li < lines.size() else "me"; var far := 1.45; var tall := func(p: People.Person) -> float: return game.people.info.people[p.who].height * 0.865
 	if w != "me" and who.has(w):
-		var q: People.Person = who[w]; head = q.pos + Vector3(0, 1.38, 0); f = Vector3(sin(q.yaw), 0, cos(q.yaw))
+		var q: People.Person = who[w]; head = q.pos + Vector3(0, tall.call(q), 0); f = Vector3(sin(q.yaw), 0, cos(q.yaw))
 		if q.use_basis: head = q.pos + Vector3(0, 1.1, 0); f = q.basis.z
 	elif game.ride: head = game.ride.global_position + Vector3(0, 1.25, 0); f = game.ride.global_basis.z; far = 3.6 if not game.ride is Flyer else 8.0
-	else: head = game.me_walk.p.pos + Vector3(0, 1.38, 0); f = Vector3(sin(game.me_walk.yaw), 0, cos(game.me_walk.yaw))
+	else: head = game.me_walk.p.pos + Vector3(0, tall.call(game.me_walk.p), 0); f = Vector3(sin(game.me_walk.yaw), 0, cos(game.me_walk.yaw))
 	if card.size(): far += 2.2
 	var key := "%s%d%s%d" % [w, li, card.size() > 0, step]; f.y = 0.0; f = f.normalized() if f.length() > 0.01 else Vector3.BACK
 	if key != shot_key: shot_key = key; angle = free_view(head, f, far, w == "me")
 	var dir := (f.rotated(Vector3.UP, angle + 0.04 * sin(t * 0.4)) + Vector3(0, 0.06, 0)).normalized(); far = reach(head, dir, far, w == "me")
-	cam.position = head + dir * far; cam.look_at(head + Vector3(0, -0.22 * minf(far, 3.0) / 1.9, 0)); cam.fov = 46.0
+	cam.position = head + dir * far; cam.look_at(head + Vector3(0, -0.14 * minf(far, 3.0) / 1.45, 0)); cam.fov = 44.0
 	if glow == null: glow = OmniLight3D.new(); glow.omni_range = 7.0; glow.light_color = Color(1.0, 0.86, 0.68); glow.shadow_enabled = false; glow.light_specular = 0.1; game.add_child(glow)
-	glow.visible = game.world.time == "night"; glow.light_energy = 1.1; glow.position = head + dir.rotated(Vector3.UP, 0.7) * 1.8 + Vector3(0, 0.7, 0)
-	game.people.stage = {"a": cam.position, "b": head - dir * 2.5, "who": who.values() + [game.me_walk.p]}
+	glow.light_energy = 1.1 if game.world.time == "night" else 0.45; glow.visible = true; glow.position = head + dir.rotated(Vector3.UP, 0.7) * 1.8 + Vector3(0, 0.7, 0)
+	game.people.stage = {"a": cam.position, "b": head - dir * 2.5, "who": who.values() + [game.me_walk.p], "say": who[w].seed if w != "me" and who.has(w) else game.me_walk.p.seed}
 func _input(e: InputEvent) -> void:
 	if not talking or not visible or game.menu.visible: return
 	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and not DisplayServer.is_touchscreen_available(): get_viewport().set_input_as_handled(); tap(e.position)

@@ -24,14 +24,14 @@ const REACH := {"x": ["air_hall", "air_tower", "air_hangar", "air_gate", "air_na
 const CASTS := ["air_hall", "air_tower", "air_hangar", "air_gate", "air_turbo", "air_jet", "air_plane", "air_fuel", "air_carts", "air_stairs", "sd_back", "sd_roof", "sd_pav", "sd_score", "rammandir", "rm_gate", "rm_wall", "rm_deep", "mg_entry", "jtower", "nao_a", "nao_b", "nao_c", "chhatri", "chhata", "aarti", "bfurnace", "bstack", "bcool", "bmill", "maingate", "ladle", "pwall", "cstand", "cycle", "bus", "minibus", "globe", "mandir_a", "mandir_b", "mandir_c", "shrine", "watertank", "pshed", "fobside", "fobroof", "fobcol", "ohe", "pboard", "stn_open", "dj_open", "dj_shut", "dj_end", "dj_mid", "dj_name", "stn_shut", "stn_end", "stn_mid", "coach_red", "coach_blue", "trolley", "lamp_egg", "prail", "stall_a", "stall_b", "stall_c", "table", "letters", "gdome", "nishan", "jetty", "jaistambh", "chowkframe", "frameboard", "clock", "sky_bay", "sky_deck", "sky_roof", "sky_col", "cwall_b", "cwall_c", "cwall_a", "park_bay", "tree_neem", "tree_peepal", "tree_ashoka", "tree_gulmohar", "tree_small", "palm", "shrub", "pole", "lamp_tall", "transformer", "tank", "awning", "rail_jali", "gumti", "thela_fruit", "thela_veg", "bike", "scooter", "auto", "car", "cow", "dog", "chairs", "bench", "clothes_roof", "bust", "mast", "barricade", "bin", "gate", "sign", "heater"]
 var reach := {}; var keep: Array = []
 
-func shader(file: String) -> Shader:
-	var code := FileAccess.get_file_as_string("res://shaders/" + file); var d := "#define HALF %.1f\n" % float(zone.half)
+func shader(file: String, more := "") -> Shader:
+	var code := FileAccess.get_file_as_string("res://shaders/" + file); var d := more + "#define HALF %.1f\n" % float(zone.half)
 	if Q.q.normals: d += "#define NORMALS\n"
 	if zone.has("rail"): d += "#define BALLAST\n"
 	if Q.q.rooms: d += "#define ROOMS\n"
-	var i := code.find("\n") + 1; var s := Shader.new(); s.code = code.substr(0, i) + d + code.substr(i); return s
-func mat(file: String, par := {}) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = shader(file); m.set_meta("file", file)
+	code = code.replace("render_mode CULL;", "render_mode cull_disabled;" if more else "render_mode cull_back;"); var i := code.find("\n") + 1; var s := Shader.new(); s.code = code.substr(0, i) + d + code.substr(i); return s
+func mat(file: String, par := {}, more := "") -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = shader(file, more); m.set_meta("file", file); m.set_meta("more", more)
 	for k in par: m.set_shader_parameter(k, par[k])
 	return m
 func materials() -> void:
@@ -41,7 +41,7 @@ func materials() -> void:
 	mats.leaf = mat("leaf.gdshader", {"s_leaf": load(t + "leaf.png"), "s_leafn": load(t + "leaf_n.webp"), "s_cover": load(dir + "cover.png")}); mats.wire = mat("wire.gdshader"); mats.water = mat("water.gdshader")
 	for p in ["exterior_aircon_unit", "plastic_monobloc_chair_01", "plastic_crate_02", "small_lpg_tank", "cardboard_box_01", "standing_chalkboard_01"]: mats[p] = mat("prop.gdshader", {"s_tex": load(KITDIR + p + ".webp")})
 func requality() -> void:
-	for k in mats: mats[k].shader = shader(mats[k].get_meta("file"))
+	for k in mats: mats[k].shader = shader(mats[k].get_meta("file"), mats[k].get_meta("more"))
 	distances(); grass(); light(time)
 
 static func mesh_from(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array, c: PackedByteArray, i: PackedInt32Array, mesh: ArrayMesh, m: Material) -> void:

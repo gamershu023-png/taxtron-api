@@ -39,6 +39,8 @@ Asked for by the owner on 1 January 2027, because the browser game's stick was u
 - `--plan=x_z,x_z` prints where one would stop near these places and how far it is by road.
 - People stay out of the picture while two talk (`People.stage`), and the camera looks for the most frontal free view (`free_view`).
 
+While two people talk, they are drawn from a close-up version of their figure (`game/data/people/<name>.close`, loaded on first use; material `person.gdshader` with `CLOSE`): thousands of locks of hair, brows and lashes as real strands, a finer skin (`face.png`), lids that blink and lips that move. `tools/hero.py` makes the hair, `tools/people.py` everything else. Portraits: `-- --test --shots=x --zone=mahadev --close=26_14 --only=tara --look=1.4_12 --out=/tmp`.
+
 ## First ride, ranks, photos
 
 - `guide.gd` shows a new player the first ride: a ring round the button that is meant and one sentence, until the first fare is done. `--guide=1 --thumbs=guide --out=<folder>` takes its pictures.

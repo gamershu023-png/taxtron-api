@@ -13,6 +13,16 @@ func _ready() -> void:
 	if o.has("line"):
 		var names: Array = pp.info.people.keys(); var ck: Array = o.line.split("+")
 		for i in names.size() * ck.size(): var q := pp.add(names[i % names.size()], rng); q.pos = Vector3(-49.0 + (i % names.size()) * 0.95, 0.0, 1.0 - (i / names.size()) * 1.5); q.yaw = float(o.get("yaw", "0.3")); q.clip = ck[i / names.size()]; q.frame = float(o.get("f", "6")); q.lodmin = int(o.get("lod", "0"))
+	if o.has("close"):                                                            # --close=x_z : one portrait of each person, as in the story's talks (--look=0.9_15: distance and side in degrees)
+		var f: PackedStringArray = o.close.split("_"); var lk: PackedStringArray = str(o.get("look", "0.95_12")).split("_"); var g := Vector3(float(f[0]), 0, float(f[1])); g.y = get_parent().ground(g); get_parent().world.light(o.time); c.fov = 34; c.near = 0.05; var i := 0
+		for k in str(o.get("only", ",".join(pp.info.people.keys()))).split(","):
+			var q := pp.add(k, rng); q.pos = g; q.yaw = float(o.get("yaw", "0")); q.clip = "talk"; q.frame = 8.0; q.seed = 0.1 + 0.17 * (i % 5); pp.stage = {"a": g + Vector3(0, 9, 0), "b": g + Vector3(0, 9, 1), "who": [q]}; i += 1
+			var sk: Array = {"tara": ["8fc1e8", 5], "kaka": ["d8c7a0", 7], "dadi": ["a8323c", 9], "dada": ["e9e4d8", 12]}.get(k, []); if sk.size(): q.c1 = Color(sk[0]); q.c2 = sk[1]
+			var h: float = pp.info.people[k].height - float(o.get("down", "0.12")); var an := q.yaw + deg_to_rad(float(lk[1])); c.position = g + Vector3(sin(an), 0, cos(an)) * float(lk[0]) + Vector3(0, h + 0.03, 0); c.look_at(g + Vector3(0, h, 0)); pp.draw(0.0, c.position)
+			for j in 3: await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/close-%s.jpg" % [o.out, k], 0.93); pp.all.erase(q); print(k, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " vram ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576)
+		get_tree().quit(); return
 	var tr: Traffic = null; if o.has("traffic"): tr = Traffic.new(); get_parent().add_child(tr); tr.setup(get_parent().world, pp)     # --traffic=12 : seconds of traffic before each picture
 	for t in o.time.split(","):
 		get_parent().world.light(t)
