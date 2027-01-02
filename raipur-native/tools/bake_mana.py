@@ -22,6 +22,13 @@ def BIGHALL(C, u, n, ya, yw):
         for z in (-19.3, -4.7): put('flowers' if round(x * 10) % 4 else 'shrub', *W3(x, z), .66, R.uniform(0, 6), R.uniform(.55, .75))
     for x, z in ((-10.5, -8), (-1, -16.5), (10.5, -16), (2.2, -8)): put('palm', *W3(x, z), .66, R.uniform(0, 6), R.uniform(.5, .62))
     for x, z in ((-9, -16), (-2, -10), (0, -13), (4, -10.5), (3.2, -17), (10, -12)): put(R.choice(['shrub', 'flowers']), *W3(x, z), .66, R.uniform(0, 6), R.uniform(.6, .9))
+    global CROWD; CROWD = globals().get('CROWD', []); person = lambda x, z, a: (lambda q: CROWD.append([round(float(q[0]), 2), round(float(q[1]), 2), round((ya + a) % 6.283, 2), .2]))(W3(x, z))
+    for s in (-1, 1): # queues at the counters, people who wait, look at the board and come through the doors
+        for k in range(9):
+            for j in range(R.choice([0, 1, 1, 2, 3])): person(s * (34 + 5.2 * k) + R.uniform(-.3, .3), 12.1 + j * .95, math.pi + R.uniform(-.3, .3))
+        for _ in range(16): person(s * R.uniform(4, 88), R.uniform(17, 22), R.uniform(0, 6.3))
+        for _ in range(14): person(s * R.uniform(18, 70), R.choice([R.uniform(-9, -3), R.uniform(-36, -26)]), R.uniform(0, 6.3))
+    for _ in range(14): person(R.uniform(-60, 60), R.uniform(28, 34), R.uniform(0, 6.3))
     # the way in front: paving, lamps, palms, the iron figures
     fore = quadbox(W3(0, 40), u, 204, 34).difference(asphalt); flat(gm, fore, .03, hx('cbbfae'), 4); apron.extend(polys(fore)); claim(quadbox(W3(0, 5), u, 196, 104))
     for x in np.arange(-96, 97, 9.6):
@@ -51,18 +58,5 @@ def BIGHALL(C, u, n, ya, yw):
             x0, z0, x1, z1 = g.bounds; q = Point(R.uniform(x0, x1), R.uniform(z0, z1))
             if g.buffer(-10).contains(q) and free(q.buffer(2.5)): put(R.choice(['tree_gulmohar', 'tree_neem', 'tree_small', 'palm', 'tree_ashoka']), q.x, q.y, .05, R.uniform(0, 6), R.uniform(.8, 1.2)); claim(q.buffer(2.5))
         print('garden', round(g.area))
-    # car parks: stone grid with grass, rows of cars, a tree now and then
-    for p in MPARKS:
-        q = list(p.minimum_rotated_rectangle.exterior.coords); e = max((np.subtract(q[1], q[0]), np.subtract(q[2], q[1])), key=np.linalg.norm); t = e / np.linalg.norm(e); o = np.array([t[1], -t[0]]); c = np.array(p.centroid.coords[0]); L2 = np.linalg.norm(e); g = p.difference(asphalt); flat(gm, g, .03, hx('a9ab8c'), 4); apron.extend(polys(g)); k = 0
-        for r_ in np.arange(-140, 141, 16):
-            for s in np.arange(-L2 / 2, L2 / 2, 2.7):
-                for w in (-2.6, 2.6):
-                    v = c + o * (r_ + w) + t * s; b_ = quadbox(v, t, 2.2, 4.6)
-                    if not g.buffer(-.8).contains(b_): continue
-                    k += 1
-                    if R.random() < .42: put('car' if R.random() < .86 else 'auto', *v, .03, yw(o * (1 if w > 0 else -1)) + R.uniform(-.05, .05), col=hx(R.choice(['e8e8e4', '7c1717', '18365f', '8a8f94', 'd8d8d6', '2c3a30'])))
-            for s in np.arange(-L2 / 2 + 4, L2 / 2, 19):
-                v = c + o * r_ + t * s
-                if g.buffer(-3).contains(Point(v)): put('tree_small', *v, .0)
-        claim(p); print('car park', round(p.area), 'places', k)
+    CARPARKS(MPARKS, .42)
     return

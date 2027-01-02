@@ -4344,6 +4344,63 @@
 ],
 "board": 1
 }
+],
+"parsada": [
+{
+"en": "Cricket Stadium",
+"hi": "क्रिकेट स्टेडियम",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+-330,
+-310
+],
+"board": 1
+},
+{
+"en": "Nava Raipur",
+"hi": "नवा रायपुर",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+-500,
+-388
+],
+"board": 1
+},
+{
+"en": "Gate 1",
+"hi": "द्वार 1",
+"bg": "#123a7a",
+"fg": "#ffffff",
+"at": [
+-20,
+172
+],
+"board": 1
+},
+{
+"en": "Parking",
+"hi": "पार्किंग",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+-300,
+-80
+],
+"board": 1
+},
+{
+"en": "Parsada",
+"hi": "परसदा",
+"bg": "#0c5a3c",
+"fg": "#ffffff",
+"at": [
+300,
+-130
+],
+"board": 1
+}
 ]
 }
 }

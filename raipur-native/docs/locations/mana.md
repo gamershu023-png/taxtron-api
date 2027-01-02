@@ -1,6 +1,6 @@
 # Raipur Airport, Mana (`mana`)
 
-Centre 81.7406, 21.1834, about 13 km south-east of Raipur. Map square 1,920 m, the largest of the places made by hand. Joins the Ram Mandir on VIP Road and Gariaband.
+Centre 81.7406, 21.1834, about 13 km south-east of Raipur. Map square 1,920 m, the largest of the places made by hand. Joins the Ram Mandir on VIP Road, Gariaband and the cricket stadium of Nava Raipur.
 
 ## From the map (OpenStreetMap through Overture, release 2026-12-16)
 

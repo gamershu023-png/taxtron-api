@@ -130,6 +130,8 @@ def regular(p):
     if r.geom_type == 'Polygon' and p.area / r.area > .8: p = r
     return shapely.geometry.polygon.orient(p, 1)
 if 'bazaar' in Z: exec(compile((HERE / 'bake_bazaar.py').read_text(), 'bake_bazaar.py', 'exec')); BAZAAR1()   # rows of small shops where the map has no outlines
+if 'air' in Z or 'bowl' in Z: exec(compile((HERE / 'bake_parks.py').read_text(), 'bake_parks.py', 'exec'))
+if 'bowl' in Z: exec(compile((HERE / 'bake_bowl.py').read_text(), 'bake_bowl.py', 'exec'))
 if 'jayanti' in Z: exec(compile((HERE / 'bake_stadium.py').read_text(), 'bake_stadium.py', 'exec'))
 if 'air' in Z: exec(compile((HERE / 'bake_air.py').read_text(), 'bake_air.py', 'exec'))
 houses = []; taken = []; HALLS = []
@@ -138,6 +140,7 @@ for p, b in sorted(feet, key=lambda f: -f[0].area):
     if 'stadium' in Z and p.centroid.distance(Point(Z['stadium'])) < 80 and not p.interiors: continue   # nothing is built on the playing field
     if 'stadium' in Z and p.area > 5000 and any(Polygon(p.exterior).contains(Point(q)) for q in (Z['stadium'], Z['arena'])): HALLS.append(p); continue   # open ground and sports hall, see bake_statue.py
     if 'air' in Z and p.intersects(AIRNO): continue   # drawn by bake_air.py
+    if 'bowl' in Z and p.distance(Point(Z['bowl']['at'])) < 158: continue   # drawn by bake_bowl.py
     if 'jayanti' in Z and Polygon(p.exterior).intersects(JNO): continue   # the stands are drawn by bake_stadium.py
     q = regular(p); a0 = q.area
     if 'rail' in Z and RAILKEEP.contains(q.representative_point()): continue
@@ -518,6 +521,7 @@ if TEMPLES or TANKS: TEMPLE2()
 if 'rammandir' in Z: RAM()
 if 'modern' in Z: LIGHTS()
 if 'stadium' in Z: STADIUM()
+if 'bowl' in Z: BOWL()
 if 'jayanti' in Z: JAYANTI()
 def along(g, step, start=0):
     s = start
@@ -699,6 +703,8 @@ TAILS(nodes, edges_)
 print('shell faces, triangles', shell.write(OUT / 'shell.bin')); print('ground', gm.write(OUT / 'ground.bin'))
 if deco.v: print('fronts', deco.write(OUT / 'deco.bin'))
 else: (OUT / 'deco.bin').unlink(missing_ok=True)
+if 'bowl' in Z or 'mana' in Z.get('air', {}): # nothing wild in the stadium and in the hall
+    clean = BRING(123) if 'bowl' in Z else TFOOT.buffer(-2); shapely.prepare(clean); wild_ = {KI[k] for k in ('stones', 'litter', 'weeds', 'rubble', 'sandpile', 'bricks')}; items = [i for i in items if i[0] not in wild_ or not clean.contains(Point(i[1], i[3]))]
 it = np.array([(k, x, y, z, yaw, sx, sy, sz, *col, v) for k, x, y, z, yaw, sx, sy, sz, *col, v in items]); print('items', len(it))
 cell = np.clip(((it[:, [1, 3]] + H) // CELL).astype(int), 0, NC - 1); order = np.lexsort((cell[:, 0], cell[:, 1], it[:, 0])); it, cell = it[order], cell[order]
 with open(OUT / 'items.bin', 'wb') as f:
