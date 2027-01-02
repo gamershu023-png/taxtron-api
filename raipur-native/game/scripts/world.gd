@@ -38,7 +38,7 @@ func materials() -> void:
 	var t := "res://data/tex/"; var sur := {"s_alb": load(t + "surf_albedo.webp"), "s_nr": load(t + "surf_nr.webp"), "s_sign": load(t + zone.game.signs + ".webp"), "s_goods": load(t + "goods.webp"), "s_cover": load(dir + "cover.png")}
 	mats.g = mat("kit.gdshader", sur); mats.shell = mat("shell.gdshader", sur)
 	mats.ground = mat("ground.gdshader", sur.merged({"s_sdf": load(dir + "sdf.png"), "s_shade": load(dir + "shade.png"), "s_cover": load(dir + "cover.png"), "half_size": float(zone.half)}).merged({"s_ball": load(t + "ballast.webp"), "s_ball_n": load(t + "ballast_n.webp")} if zone.has("rail") else {}))
-	mats.leaf = mat("leaf.gdshader", {"s_leaf": load(t + "leaf.png"), "s_leafn": load(t + "leaf_n.webp"), "s_cover": load(dir + "cover.png")}); mats.wire = mat("wire.gdshader"); mats.water = mat("water.gdshader")
+	mats.leaf = mat("leaf.gdshader", {"s_leaf": load(t + "leaf.png"), "s_leafn": load(t + "leaf_n.webp"), "s_cover": load(dir + "cover.png")}); mats.wire = mat("wire.gdshader"); mats.water = mat("water.gdshader", {"s_n": load(t + "ripple_n.png")})
 	for p in ["exterior_aircon_unit", "plastic_monobloc_chair_01", "plastic_crate_02", "small_lpg_tank", "cardboard_box_01", "standing_chalkboard_01"]: mats[p] = mat("prop.gdshader", {"s_tex": load(KITDIR + p + ".webp")})
 func requality() -> void:
 	for k in mats: mats[k].shader = shader(mats[k].get_meta("file"), mats[k].get_meta("more"))
@@ -84,12 +84,28 @@ static func faces(v: PackedVector3Array, ix: PackedInt32Array) -> PackedVector3A
 ## things one can bump into: radius and height, or a box
 const SOLID := {"pwall": [3.0, 2.6, 0.25], "cstand": [6.0, 1.0, 1.0], "bus": [2.5, 3.0, 9.9], "minibus": [2.15, 2.6, 7.0], "lamp_egg": [0.14, 3.0], "table": [0.45, 0.8], "nishan": [1.3, 3.0, 1.3], "cwall_a": [3.0, 1.9, 0.3], "cwall_b": [3.0, 1.8, 0.3], "cwall_c": [3.0, 1.9, 0.3], "nameboard": [2.6, 2.7, 0.2], "signal": [0.14, 3.0], "tree_neem": [0.24, 3.0], "tree_peepal": [0.45, 3.0], "tree_ashoka": [0.16, 3.0], "tree_gulmohar": [0.22, 3.0], "tree_small": [0.10, 2.0], "palm": [0.22, 3.0], "pole": [0.16, 3.0], "lamp_tall": [0.14, 3.0], "mast": [0.12, 3.0], "car": [1.55, 1.3, 3.5], "auto": [1.2, 1.5, 2.4], "bike": [0.5, 1.0, 1.7], "scooter": [0.5, 1.0, 1.6], "gumti": [1.7, 2.2, 1.4], "thela_fruit": [0.95, 1.2, 1.7], "thela_veg": [0.95, 1.2, 1.7], "bench": [1.5, 0.6, 0.5], "bin": [0.3, 1.0], "cow": [0.6, 1.3, 1.9], "transformer": [1.6, 2.5, 1.0], "barricade": [1.5, 1.0, 0.4], "handpump": [0.2, 1.2], "gate": [0.0, 0.0], "fence": [1.5, 1.1, 0.12], "bricks": [1.4, 0.5, 0.5], "bust": [1.2, 2.5, 1.2]}
 var ground_faces: Array = []; var bumps: Array = []; var shops: Array = []
+const LAMPS := {"lamp_egg": [3.1, 0.6], "lamp_arm": [7.0, 1.5], "lamp_tall": [8.6, 0.0]}      # height of the light, how far in front of the post
+var shore_lamps: Array = []; var lamp_t := 0.0
+## at night the water mirrors the lamps next to the viewer; they fade out at the end of the list, so that none jumps
+func mirror(cam: Camera3D) -> void:
+	var n: int = {"low": 6, "mid": 10}.get(Q.level, 16); var l: Array = []; var at := cam.global_position; var look := -cam.global_basis.z
+	for p: Vector3 in shore_lamps: var d := p - at; var far := d.length(); if far < 420.0 and (far < 12.0 or d.dot(look) > far * 0.35): l.append([far, p])
+	l.sort_custom(func(a, b): return a[0] < b[0]); var out := PackedVector4Array(); out.resize(16)
+	for i in mini(n, l.size()): var p: Vector3 = l[i][1]; out[i] = Vector4(p.x, p.y, p.z, clampf((n - i) / (n * 0.35), 0.0, 1.0) * clampf((420.0 - l[i][0]) / 120.0, 0.0, 1.0))
+	mats.water.set_shader_parameter("lamps", out); mats.water.set_shader_parameter("count", mini(n, l.size()))
+func ashore(p: Vector3) -> bool:
+	var at := Vector2(p.x, p.z)
+	for w in zone.water:
+		for i in range(0, w.size() - 3, 2): if Geometry2D.get_closest_point_to_segment(at, Vector2(w[i], w[i + 1]), Vector2(w[i + 2], w[i + 3])).distance_squared_to(at) < 2025.0: return true
+	return false
 func items() -> void:
 	for c in REACH:
 		for k in REACH[c]: reach[k] = c
 	var f := Pack.new(dir + "items.bin"); var n := f.get_32(); var far_ := {}
 	for _i in n:
 		var k: String = zone.kit[f.get_32()]; var sq := Vector2i(f.get_32(), 0); sq.y = f.get_32(); var c := f.get_32(); var buf := f.get_buffer(c * 80).to_float32_array(); var ms: Array = kit.get(k, [])
+		if LAMPS.has(k) and zone.water.size():
+			for i in c: var b := i * 20; var at: Vector3 = Vector3(buf[b + 3], LAMPS[k][0], buf[b + 11]) + Vector3(buf[b + 2], 0, buf[b + 10]).normalized() * LAMPS[k][1]; shore_lamps.append(at)
 		if SOLID.has(k) or k.begins_with("shop_"):
 			for i in c:
 				var b := i * 20; var t := Transform3D(Basis(Vector3.UP, atan2(buf[b + 2], buf[b + 10])), Vector3(buf[b + 3], buf[b + 7], buf[b + 11]))
@@ -129,6 +145,8 @@ func block(sq: Vector2i, c: String, l: int) -> Node3D:
 func _process(_dt: float) -> void:
 	var cam := get_viewport().get_camera_3d(); if cam == null or order.is_empty(): return
 	var p := cam.global_position; var at := Vector2(p.x, p.z); if zone.has("game") and p.y > (4.8 if up else 6.2) != up: up = not up; distances()
+	if time == "night" and shore_lamps.size():
+		lamp_t -= _dt; if lamp_t <= 0.0: lamp_t = 0.1; mirror(cam)
 	var n := order.size() if p.distance_squared_to(was) > 100.0 else order.size() / 16 + 1; was = p; widen(at)
 	for _i in n:
 		turn = (turn + 1) % order.size(); var e: Array = order[turn]; var on: bool = e[3] and at.distance_squared_to(e[1]) < e[2] * e[2]
@@ -165,6 +183,7 @@ func wires() -> void:
 		var m := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = by[c][0]; a[Mesh.ARRAY_NORMAL] = by[c][1]; a[Mesh.ARRAY_TEX_UV] = by[c][2]; a[Mesh.ARRAY_INDEX] = by[c][3]; var col := PackedColorArray(); col.resize(by[c][0].size()); col.fill(Color.WHITE); a[Mesh.ARRAY_COLOR] = col
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.surface_set_material(0, mats.wire); var o := MeshInstance3D.new(); o.mesh = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o); ranged.append([o, "m", 1000])
 func water() -> void:
+	shore_lamps = shore_lamps.filter(ashore)
 	for w in zone.water:
 		var p := PackedVector2Array(); for i in range(0, w.size() - 2, 2): p.append(Vector2(w[i], w[i + 1]))
 		var t := Geometry2D.triangulate_polygon(p); var a := []; a.resize(Mesh.ARRAY_MAX); var v := PackedVector3Array(); for q in p: v.append(Vector3(q.x, -0.55 if zone.get("river") == null else zone.river.y, q.y))
@@ -266,6 +285,9 @@ func light(t: String) -> void:
 	if gl: env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = GLA[t][0]; env.ambient_light_energy = GLA[t][1] * GLK[0]; env.tonemap_mode = Environment.TONE_MAPPER_REINHARDT; env.tonemap_white = 1.25; sun.light_energy *= GLK[1]; skymat.set_shader_parameter("gain", s[4] * GLK[2] * (0.75 if t == "evening" else 1.0)); env.tonemap_exposure *= GLK[3] * (0.66 if t == "evening" else 1.0) * 0.9
 	if gl and t != "night": hc = hc * 1.25
 	if gl: skymat.set_shader_parameter("soft", 0.42 if t != "night" else 0.0); skymat.set_shader_parameter("haze", Vector3(hc.r, hc.g, hc.b) * (0.8 if t != "night" else 1.0))
+	if mats.has("water"):
+		for k in ["s_pano", "turn", "gain", "haze", "soft"]: mats.water.set_shader_parameter("s_sky" if k == "s_pano" else k, skymat.get_shader_parameter(k) if skymat.get_shader_parameter(k) != null else 0.0)
+		var sh: Vector3 = {"day": Vector3(0.20, 0.21, 0.17), "evening": Vector3(0.20, 0.15, 0.11), "night": Vector3(0.016, 0.016, 0.020), "rain": Vector3(0.16, 0.17, 0.17)}[t]; mats.water.set_shader_parameter("shore", sh); mats.water.set_shader_parameter("body", sh * Vector3(0.24, 0.34, 0.24) if t != "night" else Vector3(0.007, 0.012, 0.016)); mats.water.set_shader_parameter("count", 0)
 	env.fog_enabled = true; env.fog_light_color = hc; env.fog_density = q.fog * (2.2 if t == "rain" else 1.0) * (0.6 if gl else 1.0); env.fog_sun_scatter = 0.25 if t == "evening" else 0.05; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.0
 	env.glow_enabled = q.glow; env.glow_intensity = 0.5; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = not gl; env.adjustment_contrast = 1.0; env.adjustment_saturation = 0.97

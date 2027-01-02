@@ -102,3 +102,7 @@ Both need the internet and both are off until the player turns them on. Nothing 
 - Signing keys never come into this repository.
 
 Squares of 80 m that are out of reach are switched off as a whole (`World.block`, `World._process`), so the engine does not go through ten thousand groups for every picture. Measured at Jaistambh Chowk on low in the cloud: 1.5 ms to 1.0 ms of preparing per picture, same picture. The round map is drawn once and then only moved (`radar.gd`).
+
+## Sky and water
+
+`tools/skies.py` stores the upper half of four open skies without loss (a lossy picture shows square blocks in the blue); stars come from `shaders/sky.gdshader`. `shaders/water.gdshader` mirrors that same picture in small waves (`tools/ripples.py`), a soft dark band for the houses on the shore, and at night the street lamps within 45 m of the water: 6, 10 or 16 of them by quality (`mirror` in `scripts/world.gd`).
