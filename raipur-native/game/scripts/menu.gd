@@ -77,6 +77,10 @@ func talk() -> void:
 	show(); wipe(); head.add_theme_font_size_override("font_size", 46); tag.hide(); back.color = Color(0.03, 0.02, 0.02, 0.35); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 10); box.add_child(g)
 	for i in game.net.web.shouts.size(): button(game.net.web.shouts[i], func(): shut(); game.net.shout(i)).reparent(g)
 	button("वापस", shut)
+## the list opens where the player stands in the story
+func see(sc: ScrollContainer, b: Control) -> void:
+	for i in 2: await get_tree().process_frame
+	if is_instance_valid(b): sc.ensure_control_visible(b)
 func tale(ret: Callable) -> void:
 	wipe(); small(); var s: Story = game.story; if s.on: button("कहानी रोको, खुला घूमो", func(): s.quit(); shut())
 	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(900, minf(380.0, size.y - 290.0)); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; box.add_child(sc); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 14); sc.add_child(g); var col: VBoxContainer
@@ -84,6 +88,7 @@ func tale(ret: Callable) -> void:
 		for c in Story.CHAPTERS: if c[0] == i: col = VBoxContainer.new(); col.add_theme_constant_override("separation", 8); g.add_child(col); label(c[1], 24, 430); box.get_child(-1).reparent(col)
 		var p: Dictionary = Story.PARTS[i]; var n: int = s.stars[i] if i < s.stars.size() else 0
 		var b := button("%d.  %s   %s" % [i + 1, p.name, "★".repeat(n) + "☆".repeat(3 - n) if n > 0 else "" if i <= s.open else "(बंद)"], func(): shut(); s.begin(i), i > s.open); b.reparent(col); b.custom_minimum_size.x = 430; b.clip_text = true; b.add_theme_font_size_override("font_size", 22); b.mouse_filter = Control.MOUSE_FILTER_PASS
+		if i == mini(s.open, Story.PARTS.size() - 1): see(sc, b)
 	label("कहानी, लोग और जहाज़ काल्पनिक हैं।", 19); button("वापस", ret)
 func jobs() -> void:
 	wipe(); var x: Extra = game.extra; x.new_day(); label(x.rank_line(), 24, 900)

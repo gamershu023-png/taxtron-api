@@ -276,15 +276,8 @@ piece('woodpile', m); m = M()                            # gully cricket: stumps
 for k in range(4): m.box((0, .04 + .08 * k, 0), (.225, .075, .11), R_.choice(['a5502f', 'b05a36', '94452a']), 'concrete', 0, rotm(0, R_.uniform(-.12, .12)))
 m.box((.17, .30, .05), (.1, .5, .035), 'd9b980', 'wood', 0, rotm(.06, 0, .22)); m.tube([(.115, .53, .035), (.05, .82, .02)], .016, 6, '2b2a29'); m.lathe([(0, 0), (.025, .007), (.035, .035), (.025, .062), (0, .07)], 8, (-.5, 0, .7), 'c7d23a'); piece('wickets', m)
 
-if __name__ == '__main__':
-    import kit_bowl, kit_zoo, kit_air, kit_mana, kit_modern, kit_stadium, kit_bus, kit_works, kit_city, kit_djn, kit_farm, kit_ghat, kit_lake, kit_living, kit_props, kit_rail, kit_statue, kit_steel, kit_temple            # trees, vehicles, animals; scanned props
-    kit_city.build(piece, K); kit_lake.build(piece, K); kit_rail.build(piece, K); kit_djn.build(piece, K); kit_modern.build(piece, K); kit_stadium.build(piece, K); kit_air.build(piece, K); kit_mana.build(piece, K); kit_bowl.build(piece, K); kit_zoo.build(piece, K); kit_temple.build(piece, K); kit_steel.build(piece, K); kit_works.build(piece, K); kit_ghat.build(piece, K); kit_bus.build(piece, K); kit_living.build(piece, K); kit_farm.build(piece, K); kit_props.build(piece, K, Path(sys.argv[1])); kit_statue.build(piece, K, Path(sys.argv[1]))
-    only = sys.argv[2:]; OUT.mkdir(parents=True, exist_ok=True); blob = bytearray(); index = {}
-    for name, cell in dict(cow=.1, dog=.08, bike=.075, scooter=.085, thela_fruit=.1, thela_veg=.1, stall_a=.14, stall_b=.14, stall_c=.14, transformer=.12).items():   # light copies for farther than about 40 m
-        l = K[name]['lods']
-        if len(l) == 1 and isinstance(l[0], M): l.append(l[0].thin(cell))
-        elif len(l) == 1 and all(isinstance(m, M) for m in l[0].values()): l.append({k: m.thin(cell) for k, m in l[0].items()})
-        else: print('no light copy for', name)
+def write(stem, only=()):
+    blob = bytearray(); index = {}
     for name, p in K.items():
         if only and name not in only: continue
         ls = []
@@ -297,4 +290,14 @@ if __name__ == '__main__':
                 blob += (np.clip(a['c'], 0, 1) * 255).round().astype('u1').tobytes(); blob += a['i'].astype('<i4').tobytes(); sf.append([mat, o, len(a['v']), int(a['i'].size)])
             ls.append(sf)
         index[name] = dict(lods=ls); print(name, [[(s[0], s[3] // 3) for s in l] for l in ls], flush=True)
-    (OUT / 'kit.bin').write_bytes(blob); (OUT / 'kit.json').write_text(json.dumps(index, separators=(',', ':'))); print(len(blob))
+    (OUT / (stem + '.bin')).write_bytes(blob); (OUT / (stem + '.json')).write_text(json.dumps(index, separators=(',', ':'))); print(len(blob))
+if __name__ == '__main__':
+    import kit_bowl, kit_zoo, kit_air, kit_mana, kit_modern, kit_stadium, kit_bus, kit_works, kit_city, kit_djn, kit_farm, kit_ghat, kit_lake, kit_living, kit_props, kit_rail, kit_statue, kit_steel, kit_temple            # trees, vehicles, animals; scanned props
+    kit_city.build(piece, K); kit_lake.build(piece, K); kit_rail.build(piece, K); kit_djn.build(piece, K); kit_modern.build(piece, K); kit_stadium.build(piece, K); kit_air.build(piece, K); kit_mana.build(piece, K); kit_bowl.build(piece, K); kit_zoo.build(piece, K); kit_temple.build(piece, K); kit_steel.build(piece, K); kit_works.build(piece, K); kit_ghat.build(piece, K); kit_bus.build(piece, K); kit_living.build(piece, K); kit_farm.build(piece, K); kit_props.build(piece, K, Path(sys.argv[1])); kit_statue.build(piece, K, Path(sys.argv[1]))
+    only = sys.argv[2:]; OUT.mkdir(parents=True, exist_ok=True)
+    for name, cell in dict(cow=.1, dog=.08, bike=.075, scooter=.085, thela_fruit=.1, thela_veg=.1, stall_a=.14, stall_b=.14, stall_c=.14, transformer=.12).items():   # light copies for farther than about 40 m
+        l = K[name]['lods']
+        if len(l) == 1 and isinstance(l[0], M): l.append(l[0].thin(cell))
+        elif len(l) == 1 and all(isinstance(m, M) for m in l[0].values()): l.append({k: m.thin(cell) for k, m in l[0].items()})
+        else: print('no light copy for', name)
+    write('kit', only)

@@ -110,3 +110,7 @@ After a bake run `check_blocks.py <zone>`: it lists solid blocks that stand in a
 4. `python3 bake_map.py <folder>/<town> <town>`. Half size is 400 m.
 
 Zones are packed (`pack.py`): numbers are rounded to 4 mm and packed with zstd, about a tenth of the plain size. `world.gd` unpacks them (`Pack`).
+
+## In front of the doors
+
+`tools/kit_yard.py` models what stands there (tulsi planter, water pots, washing stone, clay stove, chillies and papad that dry, clothes line, slippers, rangoli) and writes `game/data/kit/yard.bin`, apart from the big kit file. `tools/yards.py [zone ...]` reads a finished zone and writes its `yard.bin`: run it after every bake. It keeps clear of roads, footpaths, houses, water and everything that the bake has placed. What stands where is our own choice, not map data.
