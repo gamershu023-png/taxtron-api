@@ -10,6 +10,9 @@ uniform sampler2D s_ball_n : filter_linear_mipmap, repeat_enable;
 #endif
 uniform float half_size = 520.0;
 uniform sampler2D s_pano : filter_linear, repeat_enable; uniform float turn = 0.0; uniform float gain = 1.0; uniform vec3 haze = vec3(0.6);
+uniform vec3 across = vec3(0.2);
+// what stands round the street, upside down in the water: blocks of houses and round crowns of trees, different for every direction
+float ridge(float az) { float c = floor(az * 9.0); return max(0.05 + 0.17 * hash1(vec2(c, 7.0)) * step(0.35, hash1(vec2(c, 2.0))), 0.04 + 0.13 * hash1(vec2(floor(az * 14.0 + 0.4), 5.0)) * sqrt(max(0.0, 1.0 - pow(fract(az * 14.0 + 0.4) * 2.0 - 1.0, 2.0)))); }
 vec3 clouds(vec3 r) { vec3 c = textureLod(s_pano, vec2(fract(atan(r.x, -r.z) / TAU + 0.5 - turn / TAU), 0.001 + min(acos(clamp(r.y, -1.0, 1.0)) / PI, 0.492) * 2.0), 0.0).rgb; c = min(c * c * 6.0, vec3(2.5)) * gain; return mix(haze * 1.1, c * 1.25, smoothstep(0.02, 0.30, r.y)); }
 float soft1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash1(i), hash1(i + vec2(1.0, 0.0)), f.x), mix(hash1(i + vec2(0.0, 1.0)), hash1(i + vec2(1.0, 1.0)), f.x), f.y); }
 // rings of falling drops: one in every cell, each at its own time
@@ -45,11 +48,11 @@ void fragment() {
 		float edge = smoothstep(1.5, 0.1, d + (rb.g - 0.7) * 1.6); road = mix(road, soil * 0.9, edge * 0.62 * (1.0 - 0.5 * sh.b));                     // dust lies along the edges
 		float k = smoothstep(-0.10, 0.16, d + (rn.r - 0.5) * 0.5 + (big.g - 0.78) * 1.1 * (1.0 - sh.b)); a = mix(soil, road, k); nr = mix(sn, rn, k); ro = mix(0.95, nr.b * 0.95, k);
 		float dash = 0.0;
-		if (g_wet > 0.0) { float low = soft1(uv * 0.17 + 40.0) * 0.62 + soft1(uv * mat2(vec2(0.31, 0.42), vec2(-0.42, 0.31))) * 0.30 + 0.14 * sh.r + 0.05 * (rn.r - 0.5) + 0.10 * smoothstep(1.3, 0.3, d) * step(0.0, d); pud = g_wet * smoothstep(0.50, 0.545, low) * (1.0 - gk); film = g_wet * k * (1.0 - 0.7 * edge) * (0.45 + 0.55 * smoothstep(0.38, 0.55, low)); ro = mix(ro, 0.05, pud); nr = mix(nr, vec3(0.5, 0.5, 0.05), pud); a *= 1.0 - 0.45 * pud; sp = mix(0.3, 0.6, pud); }
+		if (g_wet > 0.0) { float low = soft1(uv * 0.17 + 40.0) * 0.62 + soft1(uv * mat2(vec2(0.31, 0.42), vec2(-0.42, 0.31))) * 0.30 + 0.14 * sh.r + 0.05 * (rn.r - 0.5) + 0.10 * smoothstep(1.3, 0.3, d) * step(0.0, d); pud = g_wet * smoothstep(0.585, 0.625, low) * (1.0 - gk); film = g_wet * k * (1.0 - 0.7 * edge) * (0.45 + 0.55 * smoothstep(0.38, 0.55, low)); ro = mix(ro, 0.05, pud); nr = mix(nr, vec3(0.5, 0.5, 0.05), pud); a *= 1.0 - 0.45 * pud; sp = mix(0.3, 0.6, pud); }
 	}
 	a *= 1.0 - 0.38 * g_wet; ro = mix(ro, ro * 0.45, g_wet);
 	ALBEDO = a * mix(0.75, 1.0, ao); NORMAL_MAP = unpack_n(nr, 1.0) * 0.5 + 0.5; ROUGHNESS = ro; SPECULAR = sp; AO = ao; AO_LIGHT_AFFECT = 0.3; float lp = mix(cv.a, max(cv.a, 0.28) * 1.9, smoothstep(3.0, 5.5, v_w.y) * step(0.7, v_up)); EMISSION = a * vec3(1.0, 0.74, 0.42) * lp * g_night * 2.6;      // the deck of a flyover has only its own lamps
 	float wet = max(pud, film * 0.55);
 	if (wet > 0.01) { vec3 d = v_w - CAMERA_POSITION_WORLD; float far = length(d); d /= far; vec2 o = pud > 0.3 && far < 22.0 ? drops(v_w.xz) * 0.10 * smoothstep(22.0, 6.0, far) : vec2(0.0); o += (nr.rg - 0.5) * 0.35 * (1.0 - pud); vec3 r = reflect(d, normalize(vec3(o.x, 1.0, o.y))); r.y = abs(r.y);
-		float f = wet * (0.12 + 0.82 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 4.0)); ALBEDO *= 1.0 - f; EMISSION += clouds(r) * f; SPECULAR = 0.1; }
+		float f = wet * (0.045 + 0.87 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 4.6)); ALBEDO *= 1.0 - f; float az = atan(r.x, -r.z) + 0.012 * sin(v_w.x * 3.0 + v_w.z * 2.0); float top = ridge(az); vec3 town = mix(across * vec3(0.9, 0.85, 0.8), vec3(0.05, 0.07, 0.035) * (0.4 + across * 2.0), step(0.5, hash1(vec2(floor(az * 9.0), 4.0)))) * 0.75; EMISSION += mix(town, clouds(r), smoothstep(top - 0.015, top + 0.02 + 0.25 * (1.0 - min(pud, 1.0)), r.y)) * f; SPECULAR = 0.1; }
 }
