@@ -9,13 +9,18 @@ export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 image="system-images;android-$api;google_apis;x86_64"
 yes | sdkmanager --install emulator "$image" > /dev/null || true
 echo no | avdmanager create avd -n phone -k "$image" -d pixel_6 --force
-emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu $gpu -memory $mem -cores 4 $more > "$out/emulator.txt" 2>&1 &
-sleep 5; kill -0 $! || { cat "$out/emulator.txt"; exit 1; }
-timeout 180 adb wait-for-device; timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
-adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm size 720x$long; adb shell wm density 280
+# now and then an emulator hangs while it starts, before the game is on it: then a second one gets a try
+phone() {
+  emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu $gpu -memory $mem -cores 4 $more > "$out/emulator.txt" 2>&1 &
+  emu=$!; sleep 5; kill -0 $emu || { cat "$out/emulator.txt"; return 1; }
+  timeout 180 adb wait-for-device || return 1
+  timeout 300 bash -c 'until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done' || return 1
+  local c; for c in "input keyevent 82" "settings put global window_animation_scale 0" "settings put secure immersive_mode_confirmations confirmed" "wm size 720x$long" "wm density 280"; do timeout 60 adb shell $c || { echo "No answer to: $c"; return 1; }; done
+}
+phone || { echo "The emulator did not start; once more"; kill -9 $emu || true; timeout 20 adb kill-server || true; sleep 5; phone; }
 shot() { timeout 60 adb exec-out screencap -p > "$out/$1.png" || true; }
 sleep 25      # the new screen size reaches every app first: an activity that is rebuilt in its first second makes the engine quit
-adb install -r "$apk"; adb logcat -G 16M; adb logcat -c
+timeout 300 adb install -r "$apk"; timeout 30 adb logcat -G 16M; timeout 30 adb logcat -c
 adb logcat -v time godot:V Godot:V AndroidRuntime:E DEBUG:V "*:S" > "$out/game.txt" & 
 # without a graphics card a picture can take a second and a tap can be lost: tap again until the game says that it happened
 count() { grep -c "$1" "$out/game.txt" || true; }

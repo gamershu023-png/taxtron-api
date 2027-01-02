@@ -5,7 +5,7 @@ const G := 9.8; const REACH := 0.2              # seconds from the tap to the mo
 const FIELD := [[-34, 30], [36, 28], [-52, -6], [54, 4], [-30, -42], [28, -46], [4, 62], [-60, 40], [58, -36]]
 var game: Node; var mid := Vector3.ZERO; var rope := 74.0; var near := false; var on := false; var state := ""; var t := 0.0
 var bat: Node3D; var ball: MeshInstance3D; var bowler: People.Person; var keeper: People.Person; var men: Array = []; var way: Array = []
-var balls := 0; var runs := 0; var outs := 0; var log: Array = []; var hit_t := -1.0; var v := Vector3.ZERO; var bounced := 0; var landed := false; var speed := 20.0; var drift := 0.0; var pitch_z := 4.0; var due := 0.0; var q := 0.0; var eye := Vector3.ZERO; var look := Vector3.ZERO; var chaser := {}; var loft := false; var shot_t := 0.0; var stumps: Array = []; var fans: MultiMeshInstance3D; var joy := 0.0; var fell := -1.0
+var balls := 0; var runs := 0; var outs := 0; var log: Array = []; var hit_t := -1.0; var v := Vector3.ZERO; var bounced := 0; var landed := false; var speed := 20.0; var drift := 0.0; var pitch_z := 4.0; var due := 0.0; var q := 0.0; var eye := Vector3.ZERO; var look := Vector3.ZERO; var chaser := {}; var loft := false; var shot_t := 0.0; var stumps: Array = []; var fans: MultiMeshInstance3D; var joy := 0.0; var fell := -1.0; var overs := 0; var need := 0
 func setup(g: Node) -> void:
 	game = g; var c: Dictionary = g.zg.cricket; mid = Vector3(c.at[0], 0.06, c.at[1]); rope = c.rope; way = g.people.info.bat
 	bat = Node3D.new(); var wood := StandardMaterial3D.new(); wood.albedo_color = Color("d9b57c"); wood.roughness = 0.55; var dark := StandardMaterial3D.new(); dark.albedo_color = Color("20242c"); dark.roughness = 0.9
@@ -49,7 +49,7 @@ func play(dt: float, hud: Hud) -> void:
 		if near and hud.take("enter"): start()
 		elif game.ride == null and not near and game.me().distance_to(mid) < 78.0: hud.task = "पिच पर जाओ, बल्ला पकड़ो"
 		return
-	t += dt; hud.task = "%d रन  •  गेंद %d / 6%s" % [runs, mini(balls + 1, 6), "  •  %d विकेट" % outs if outs else ""]
+	t += dt; hud.task = ("%d रन और चाहिए  •  " % (need - runs) if need > runs else "जीत गए!  •  " if need else "") + "%d रन  •  गेंद %d / 6%s" % [runs, mini(balls + 1, 6), "  •  %d विकेट" % outs if outs else ""]
 	if hud.take("exit"): stop(); return
 	var tap := hud.take("hit") or Input.is_action_just_pressed("ui_accept"); var me: People.Person = game.me_walk.p
 	match state:
@@ -91,7 +91,7 @@ func fly(dt: float) -> void:
 	v.y -= G * dt; ball.position += v * dt
 	if not landed and ball.position.y < mid.y + 0.04: landed = true; ball.position.y = mid.y + 0.04; v.y = absf(v.y) * 0.52 + 0.35; v.z *= 0.88; v.x = v.x * 0.5 + drift
 func swing(_hud: Hud) -> void:
-	hit_t = t; shot_t = 0.0; var late := t + REACH - due; q = 1.0 - absf(late) / 0.17; var me: People.Person = game.me_walk.p; me.play("swing"); me.frame = 0.0; me.rate = 0.0; me.blend = 0.5; loft = game.hud.stick.y < -0.35 or Input.is_key_pressed(KEY_UP)
+	hit_t = t; shot_t = 0.0; var late := t + REACH - due; q = 1.0 - absf(late) / 0.15; var me: People.Person = game.me_walk.p; me.play("swing"); me.frame = 0.0; me.rate = 0.0; me.blend = 0.5; loft = game.hud.stick.y < -0.35 or Input.is_key_pressed(KEY_UP)
 	due = maxf(due, t + 0.05)
 func strike() -> void:
 	var r: RandomNumberGenerator = game.rng; var late := clampf((hit_t + REACH - due) / 0.17, -1, 1); var s: float = clampf(game.hud.stick.x + (Input.get_axis("ui_left", "ui_right")), -1, 1); var a := s * 1.05 + late * 0.55 + r.randf_range(-0.10, 0.10) * (1.5 - q)
@@ -148,7 +148,7 @@ func finish() -> void:
 	stop(); game.hud.say("%d रन, %d गेंद" % [runs, balls], "%s   ₹%d   %s" % ["  ".join(log), int(pay), "नया रिकॉर्ड!" if new and best > 0.0 else "सबसे अच्छा: %d" % int(maxf(best, runs))], 6.0); game.sound.play("coin"); if runs >= 20: game.sound.play("cheer", -5.0)
 	game.save_game()
 func stop() -> void:
-	on = false; state = ""; bat.visible = false; ball.visible = false; fans.visible = false; game.people.all.erase(bowler); for m in men: game.people.all.erase(m.p)
+	on = false; overs += 1; state = ""; bat.visible = false; ball.visible = false; fans.visible = false; game.people.all.erase(bowler); for m in men: game.people.all.erase(m.p)
 	men = []; var w: Walker = game.me_walk; w.process_mode = Node.PROCESS_MODE_INHERIT; w.p.rate = 1.0; w.p.play("idle"); w.global_position = mid + Vector3(-1.6, 0.2, 9.4); w.yaw = PI; w.reset_physics_interpolation(); game.cam_yaw = 0.0; game.hud.clear()
 ## behind the batter; after the hit the view follows the ball
 func shot(dt: float, cam: Camera3D) -> void:

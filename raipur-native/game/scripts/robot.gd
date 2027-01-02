@@ -120,6 +120,8 @@ func tale() -> void:
 		if way.is_empty() and not g.garden.aboard and g.me().distance_to(s.target()) > 5.0: way = [Vector3(-10, 0, 90), s.target()]
 		if g.garden.near and not g.garden.aboard: g.hud.tapped.append("enter"); way = []
 		if g.garden.aboard: way = []
+	if s.on and not s.talking and g.cricket and g.cricket.on: way = []; if not g.test.has("bat"): g.test.bat = "0.05"
+	elif s.on and not s.talking and s.now().do == "bat" and g.playing and way.is_empty() and g.me().distance_to(s.target()) > 2.0: way = [s.target()]
 	if s.on and not s.talking and s.now().do in ["walk", "plane"] and g.playing:
 		if g.ride and not g.ride is Flyer: g.ride.brake = 1.0; g.ride.throttle = 0.0; g.leave()
 		if s.now().do == "plane" and g.near_ride is Flyer: way = []; side = 0.0; g.enter(g.near_ride)

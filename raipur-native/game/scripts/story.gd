@@ -2,9 +2,9 @@ class_name Story extends Control
 ## The story, chapter by chapter: people who come back, what they say, and what has to be done between two talks. Everything that happens stands in PARTS as plain data.
 ## Nobody can lose: who is late or drives roughly hears other words and gets fewer stars. All persons are invented.
 const CAST := {"kaka": ["kaka", "मंगलू काका", "d8c7a0", 7], "dai": ["dadi", "फूलमती दाई", "a8323c", 9], "sonu": ["chhotu", "सोनू", "d9dde2", 4], "tara": ["tara", "तारा दीदी", "7fb2d9", 5], "baba": ["dada", "बिसाहू बबा", "e9e4d8", 12]}
-const CHAPTERS := [[0, "अध्याय 1: गाँव ले शहर"], [5, "अध्याय 2: रुके घड़ी"]]      # first part, name
+const CHAPTERS := [[0, "अध्याय 1: गाँव ले शहर"], [5, "अध्याय 2: रुके घड़ी"], [10, "अध्याय 3: छह गेंद"]]      # first part, name
 static func starts(i: int) -> bool: return CHAPTERS.any(func(c): return c[0] == i)
-## steps:  talk (by = where, lines) | ride (to, name, limit, calm) | drops (pts, heat, words) | go (to another place) | walk (to) | fly | time | clock (run: the clock of Supela stands or goes) | toy (a round on the toy train, with = who comes along)
+## steps:  talk (by = where, lines) | ride (to, name, limit, calm) | drops (pts, heat, words) | go (to another place) | walk (to) | fly | time | clock (run: the clock of Supela stands or goes) | bat (an over in the stadium, need = runs for the better ending) | toy (a round on the toy train, with = who comes along)
 ## a line: [who, words]; who "me" is the player.  ask = two answers, each [words, heart, follow-up line]
 const PARTS := [
 	{"zone": "ddnagar", "name": "काका का ऑटो", "pay": 150, "steps": [
@@ -74,7 +74,34 @@ const PARTS := [
 		{"do": "walk", "who": "tara", "via": [[74.3, 167.3], [69.4, 162.4], [63.7, 159.5], [55.2, 151.1], [45.5, 159.3], [39.9, 153.7]], "to": [20, 148], "name": "हॉल के अंदर से मैदान तक"},
 		{"do": "plane", "name": "छोटे जहाज़ तक चलो और बैठो"},
 		{"do": "fly"},
-		{"do": "talk", "who": "tara", "near": true, "lines": [["tara", "आठ गाँव के मनखे हाथ हलावत रिहिन!"], ["sonu", "भइया, मैं ऊपर ले दिखेंव का?"], ["me", "सब्बो झन दिखेव। सुपेला के घड़ी घलो।"], ["baba", "बेरा अपन चाल मा चलत हे बेटा। अब तोर बेरा हे।"]]}]}]
+		{"do": "talk", "who": "tara", "near": true, "lines": [["tara", "आठ गाँव के मनखे हाथ हलावत रिहिन!"], ["sonu", "भइया, मैं ऊपर ले दिखेंव का?"], ["me", "सब्बो झन दिखेव। सुपेला के घड़ी घलो।"], ["baba", "बेरा अपन चाल मा चलत हे बेटा। अब तोर बेरा हे।"]]}]},
+	{"zone": "budhatalab", "name": "ग्यारहवां खिलाड़ी", "pay": 600, "steps": [
+		{"do": "time", "to": "day"},
+		{"do": "talk", "who": "sonu", "at": [-409, -61], "lines": [["sonu", "भइया! मोर कॉलेज के टीम फाइनल मा पहुँच गे!"], ["me", "शाबाश सोनू! कहाँ होही मैच?"], ["sonu", "नवा रायपुर के बड़का स्टेडियम मा, रात के लाइट मा! फेर एक झन के पाँव मुचक गे।"], ["sonu", "ग्यारहवां खिलाड़ी तैं बनबे भइया। गाँव मा तोर छक्का सब्बो झन जानथें।"], ["me", "ऑटो के हैंडल पकड़े हाथ बल्ला पकड़ही? चल, देखथन!"], ["sonu", "पहिली सामान सकेल ले। बल्ला, गेंद अउ कुरता, तीन जगह ले।"]]},
+		{"do": "drops", "pts": [[-240, -330, "बल्ला बनइया कारीगर"], [75, -330, "खेल सामान के दुकान"], [314, -425, "दर्जी के दुकान"]], "heat": 280, "words": ["बहुत समय है", "जल्दी करो", "दुकान बंद हो रही है"], "toast": "सामान मिला"},
+		{"do": "talk", "who": "sonu", "near": true, "good": [["sonu", "सब्बो सामान बेरा मा! अउ कुरता मा तोर नाम घलो लिखाय हे।"]], "bad": [["sonu", "थोरकुन देर होइस, फेर सामान पूरा हे। कुरता मा तोर नाम घलो लिखाय हे।"]], "lines": [["me", "पीठ मा का लिखे हे? ... 'ऑटो वाला'!"], ["sonu", "हा हा! इही नाम ले तो सब्बो झन चिन्हथें।"]],
+			"ask": [["ये कुरता मैं सम्हाल के रखहूँ", 1, ["sonu", "जीतबो त फोटो मा इही पहिरबे!"]], ["चल, अब अभ्यास करबो", 0, ["sonu", "हव! संझा तक गेंद फेंकत रहूँ।"]]]}]},
+	{"zone": "mana", "name": "दाई के पहिली जहाज", "pay": 700, "steps": [
+		{"do": "time", "to": "evening"},
+		{"do": "talk", "who": "dai", "at": [-38.9, -335.3], "lines": [["dai", "बेटा! मैं जहाज मा बइठ के आ गेंव!"], ["me", "दाई! डर नइ लागिस?"], ["dai", "डर? बादर ला खिड़की ले देखेंव, रुई असन! तारा टिकट पठोय रिहिस।"], ["dai", "अब चल, मैच देखे बर जाना हे। झोला मा सब्बो झन बर चीला हे, दबाबे झन!"]]},
+		{"do": "ride", "who": "dai", "gate": "parsada", "name": "स्टेडियम की ओर", "limit": 300, "calm": true},
+		{"do": "go", "to": "parsada", "hi": "नवा रायपुर स्टेडियम"},
+		{"do": "time", "to": "evening"},
+		{"do": "ride", "who": "dai", "to": [10, 80], "name": "स्टेडियम का गेट", "limit": 200, "calm": true, "keep": true},
+		{"do": "talk", "who": "dai", "here": true, "good": [["dai", "जहाज ले जादा आराम तोर ऑटो मा हे बेटा!"]], "bad": [["dai", "अरे! जहाज मा अतका झटका नइ लागिस!"]], "lines": [["dai", "ये तो तरिया ले घलो बड़े हे! इहाँ कतका मनखे बइठहीं?"], ["me", "पैंसठ हजार कहिथें दाई।"], ["dai", "अतका झन बर चीला तो नइ लाय हँव!"]]}]},
+	{"zone": "parsada", "name": "छह गेंद", "pay": 1200, "steps": [
+		{"do": "time", "to": "night"},
+		{"do": "talk", "who": "sonu", "at": [10, 80], "lines": [["sonu", "भइया, आखरी ओवर बाँचे हे! बारह रन चाही।"], ["me", "छह गेंद मा बारह... अउ सब्बो झन देखत हें।"], ["sonu", "गेंद ला देख, मनखे ला झन देख। पास आवय तभे मारबे।"], ["sonu", "लीवर आगे ढकेलबे त लंबा शॉट। चल, भीतर!"]]},
+		{"do": "walk", "who": "sonu", "via": [[1.6, 70], [-15.7, 60], [-34.8, 49]], "to": [-62, 33], "name": "गेट से मैदान के भीतर"},
+		{"do": "bat", "need": 12, "name": "पिच पर जाओ"},
+		{"do": "talk", "who": "sonu", "near": true, "bell": true, "good": [["sonu", "जीत गेन! जीत गेन! भइया, सुनत हस? पूरा स्टेडियम तोर नाम लेवत हे!"]], "bad": [["sonu", "थोरकुन रन कम परिस... फेर अइसन मैच कोनो नइ भुलाय भइया।"]], "lines": [["dai", "मोर लइका! बल्ला ला घलो चीला असन पलटत हस!"], ["tara", "ऊपर ले देखेंव, स्टेडियम दीया असन चमकत रिहिस।"], ["baba", "जीत हार दुनो के बेरा होथे बेटा। संग मा खेले के सुख रहि जाथे।"]],
+			"ask": [["ये इनाम पूरा टीम के हे", 1, ["sonu", "भइया... अब ले तैं हमर कप्तान!"]], ["चलौ, सब्बो झन चीला खाबो", 0, ["dai", "आवव आवव! गरम नइ हे, फेर मया के हे।"]]]}]},
+	{"zone": "ddnagar", "name": "ऑटो के नाम", "pay": 2000, "steps": [
+		{"do": "time", "to": "evening"},
+		{"do": "talk", "who": "kaka", "at": [-20, 27], "lines": [["kaka", "आ गेस बेटा? तोर फोटो अखबार मा छपे हे!"], ["me", "काका, तुमन मैच मा काबर नइ आएव?"], ["kaka", "तोर बर एक ठन काम करत रेहेंव। पहिली मोला मंदिर तक ले चल। ओही रद्दा, पहिली दिन असन।"]]},
+		{"do": "ride", "who": "kaka", "to": [-90, -156], "name": "श्री हनुमान मंदिर", "limit": 150, "calm": true},
+		{"do": "talk", "who": "kaka", "here": true, "bell": true, "good": [["kaka", "एक भी झटका नइ। पहिली दिन के सुरता आ गे।"]], "bad": [["kaka", "हा हा! अभी घलो हवाई जहाज समझथस!"]], "lines": [["kaka", "ये ले, ऑटो के कागज। अब येमा तोर नाम लिखाय हे।"], ["me", "काका... ये तो तुँहर जिनगी भर के कमई ए।"], ["kaka", "जिनगी भर के कमई तैं हस बेटा। ऑटो त बस चक्का ए।"]],
+			"ask": [["काका, रोज बिहनिया पहिली सवारी तुमन", 1, ["kaka", "पक्का! अउ भाड़ा मैं नइ देवँव, हा हा!"]], ["तुँहर नाम घलो लिखाही काका", 0, ["kaka", "त लिख दे: मंगलू अउ बेटा।"]]]}]}]
 static var carry := {}                                                             # a part that goes on in another place
 var game: Node; var on := false; var part := 0; var step := 0; var open := 0; var stars: Array = []; var heart := 0
 var who := {}; var place := {}; var left := 0.0; var total := 0.0; var hits := 0; var rough := 0.0; var idx := 0; var ok := true; var late := false; var flown := 0; var toured := 0; var start_heart := 0; var score := 0; var scored := 0
@@ -92,6 +119,7 @@ func resume() -> void:
 	var c := carry; carry = {}; if PARTS[c.part].zone == World.place and c.step == 0: begin(c.part); return
 	on = true; part = c.part; start_heart = c.heart0; score = c.score; scored = c.scored; ok = true; hits = c.hits; rough = c.rough; left = c.left; game.offers.clear(); next(c.step)
 func clean() -> void:
+	if game.cricket: game.cricket.need = 0; if game.cricket.on: game.cricket.stop()
 	for k in who: game.people.all.erase(who[k])
 	who = {}; if game.ride: game.ride.fare = null
 	if mark: mark.queue_free(); mark = null
@@ -134,6 +162,7 @@ func next(i := -1) -> void:
 		"drops": idx = 0; left = s.heat; total = left; place = spot(s.pts[0]); ok = true
 		"walk":
 			way = (s.get("via", []) + [s.to]).map(func(q): return Vector3(q[0], 0, q[1])); place = {"p": way[0]}
+		"bat": toured = game.cricket.overs if game.cricket else 0; place = {"p": game.cricket.crease()} if game.cricket else {}; if game.cricket: game.cricket.need = s.need
 		"plane": if game.field: place = {"p": game.field.stand}
 		"fly": flown = game.field.done; game.field.step_ = 0
 		"go": carry = {"part": part, "step": step + 1, "hits": hits, "rough": rough, "left": left, "heart0": start_heart, "score": score, "scored": scored}; game.travel({"to": s.to, "hi": s.hi}); return
@@ -152,6 +181,10 @@ func run(dt: float) -> void:
 		else: game.hud.task = "छोटे जहाज़ में बैठो"
 		if game.field.done > flown: grade(true); game.ride.brake = 1.0; next()
 		return
+	if s.do == "bat":
+		if game.cricket == null: next(); return
+		if game.cricket.on: return
+		if game.cricket.overs > toured: grade(game.cricket.runs >= s.need); game.cricket.need = 0; game.hud.msg_t = 0.0; next(); return
 	if place.has("p"): d = Vector2(place.p.x - me.x, place.p.z - me.z).length(); game.beams[0].visible = true; game.beams[0].position = place.p
 	var near: bool = d < 5.0 and v < 1.2
 	match s.do:
@@ -183,6 +216,7 @@ func run(dt: float) -> void:
 			else: game.beams[0].visible = false
 			follow(dt)
 			if game.garden.rounds > toured and not game.garden.aboard: next(); return
+		"bat": game.hud.task = ("उतरकर " if game.ride else "") + "%s  •  %d मीटर" % [s.name, int(d)]; follow(dt); if d < 3.0 and game.ride == null: game.cricket.start()
 		"plane": game.hud.task = s.name; follow(dt); if game.ride is Flyer: for k in who: who[k].shown = false
 	if s.do == "plane" and game.ride is Flyer: next(); return
 	game.path_t -= dt
@@ -236,7 +270,7 @@ func finish() -> void:
 	var p: Dictionary = PARTS[part]; var n := 3 if scored == 0 or score == scored else 2 if score > 0 else 1; while stars.size() <= part: stars.append(0)
 	var first: bool = stars[part] == 0; stars[part] = maxi(stars[part], n); open = maxi(open, mini(part + 1, PARTS.size())); var pay := int(p.pay * (0.5 + 0.25 * (n - 1))) if first else int(p.pay * 0.2); game.money += pay
 	var last := part + 1 >= PARTS.size(); var all := last or starts(part + 1); var ch := CHAPTERS.filter(func(c): return c[0] <= part).size(); var i := part; game.sound.play("chime" if all else "bell", -6.0); game.hold(true); game.playing = false; talking = true; visible = true; game.save_game()
-	card = {"t": "%s पूरा" % ("अध्याय %d" % ch if all else p.name), "s": "★".repeat(n) + "☆".repeat(3 - n), "p": "₹%d मिले" % pay + ("   •   दिल जीते: %d" % heart if heart > 0 else ""), "x": ["गाँव ले आय लइका अब शहर के अपन हो गे।", "रुके घड़ी चल परिस, अउ सब्बो झन के बेरा घलो। कहानी आगे बढ़ही..."][ch - 1] if all else "आगे: " + PARTS[mini(i + 1, PARTS.size() - 1)].name, "r": [],
+	card = {"t": "%s पूरा" % ("अध्याय %d" % ch if all else p.name), "s": "★".repeat(n) + "☆".repeat(3 - n), "p": "₹%d मिले" % pay + ("   •   दिल जीते: %d" % heart if heart > 0 else ""), "x": ["गाँव ले आय लइका अब शहर के अपन हो गे।", "रुके घड़ी चल परिस, अउ सब्बो झन के बेरा घलो।", "ऑटो अब तोर नाम के हे, अउ ये शहर घलो। कहानी आगे बढ़ही..."][ch - 1] if all else "आगे: " + PARTS[mini(i + 1, PARTS.size() - 1)].name, "r": [],
 		"b": [["शहर में घूमो", end]] if last else [["अध्याय %d" % (ch + 1) if all else "अगला भाग", func(): end(); begin(i + 1)], ["शहर में घूमो", end]]}
 func end() -> void: clean(); game.hold(false); game.playing = true
 var shot_key := ""; var angle := 0.4; var glow: OmniLight3D

@@ -107,7 +107,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Open the game on an emulator
-        timeout-minutes: 20
+        timeout-minutes: 25
         run: bash raipur-native/android/try.sh app/raipuriha-emulator.apk shots ${{ matrix.phone }}
       - name: Put the pictures into the draft release
         if: always()
