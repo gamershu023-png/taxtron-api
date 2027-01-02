@@ -20,7 +20,13 @@ phone() {
 phone || { echo "The emulator did not start; once more"; kill -9 $emu || true; timeout 20 adb kill-server || true; sleep 5; phone; }
 shot() { timeout 60 adb exec-out screencap -p > "$out/$1.png" || true; }
 sleep 25      # the new screen size reaches every app first: an activity that is rebuilt in its first second makes the engine quit
-timeout 300 adb install -r "$apk"; timeout 30 adb logcat -G 16M; timeout 30 adb logcat -c
+put_on() {      # copied first, then installed: sent in one stream, a big app can hang on the old Android
+  echo "$(date +%T) copying"; timeout 240 adb push "$apk" /data/local/tmp/game.apk || return 1
+  echo "$(date +%T) installing"; timeout 300 adb shell pm install -r /data/local/tmp/game.apk || return 1; echo "$(date +%T) installed"; timeout 60 adb shell rm -f /data/local/tmp/game.apk || true
+}
+put_on || { echo "The game did not go on the phone"; timeout 20 adb devices -l || true; timeout 20 adb shell df /data || true; timeout 20 adb logcat -d -t 400 | grep -iE "package|install|lowmem|fatal|dex" | tail -40 || true
+  echo "a fresh phone"; kill -9 $emu || true; timeout 20 adb kill-server || true; sleep 5; phone; sleep 25; put_on; }
+timeout 30 adb logcat -G 16M; timeout 30 adb logcat -c
 adb logcat -v time godot:V Godot:V AndroidRuntime:E DEBUG:V "*:S" > "$out/game.txt" & 
 # without a graphics card a picture can take a second and a tap can be lost: tap again until the game says that it happened
 count() { grep -c "$1" "$out/game.txt" || true; }
